@@ -29,7 +29,6 @@ import {
 } from './lib'
 
 const EVENT = '48jDIqIBRoScrgju6Dyu'
-const SOURCE_IP = '77.239.124.78'
 const PAYLOAD =
   '12013662c71da69de977c04cd7021f13a70cf7bed4ca6c82acbc100464d4b0ef'
 
@@ -111,7 +110,8 @@ await page
   })
   .catch(() => {})
 await watchDefaults(page)
-const ip = page.getByRole('link', { name: SOURCE_IP }).first()
+// The first IPv4 address the page links to: whatever the sensors captured today.
+const ip = page.getByRole('link', { name: /^\d{1,3}(\.\d{1,3}){3}$/ }).first()
 await ip.waitFor({ timeout: 30_000 })
 await ip.click({ button: 'right' })
 await opensMenu(page, 'ip: right-click opens its menu at the cursor', [
