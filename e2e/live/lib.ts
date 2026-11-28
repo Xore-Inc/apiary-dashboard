@@ -6,6 +6,10 @@
 //   BETA_STORAGE_STATE  a Playwright storage-state file holding a signed-in
 //                       session (the viewer account); read only, never written
 //   SHOTS_DIR           where screenshots and result files go
+//   BETA_ADMIN_STORAGE_STATE  optional: a signed-in administrator's session
+//                       (a second, temporary test account). The checks that
+//                       need an administrator run only when it is set and
+//                       name a file; otherwise they say SKIPPED and pass.
 //
 // Exit codes, the same for every check: 0 every step passed, 1 a step
 // failed, 2 the check could not run (no BETA_URL, no session file, no
@@ -70,6 +74,22 @@ const VIEWPORT = { width: 1440, height: 900 }
 /** A context carrying the signed-in session. */
 export const signedIn = (browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> =>
   browser.newContext({ storageState: statePath, viewport: VIEWPORT, ...options })
+
+/** The administrator's session file, when the run has one. Set but missing
+ * is a skip, the same as unset: admin checks never fall back to the viewer. */
+export const adminStatePath: string | undefined = (() => {
+  const value = process.env.BETA_ADMIN_STORAGE_STATE?.trim()
+  if (!value) return undefined
+  if (!existsSync(value)) {
+    console.log(`SKIP BETA_ADMIN_STORAGE_STATE names no file (${value}): administrator checks are skipped`)
+    return undefined
+  }
+  return value
+})()
+
+/** A context carrying the administrator's session; only with adminStatePath. */
+export const adminSignedIn = (browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> =>
+  browser.newContext({ storageState: adminStatePath, viewport: VIEWPORT, ...options })
 
 /** A context with no session at all: what a stranger's browser sends. */
 export const anonymous = (browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> => browser.newContext({ viewport: VIEWPORT, ...options })

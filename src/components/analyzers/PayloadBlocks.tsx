@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -49,20 +51,29 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
       toast({ type: 'error', body: `Not queued: ${describeError(e)}` })
     }
   }
+  // One list of operator actions: the Operator actions menu shows it, and the
+  // right-click menu on the same control offers the same entries at the cursor.
+  const actions: Array<{ label: string; description?: string; onClick?: () => void; isDisabled?: boolean; endContent?: ReactNode }> = [
+    { label: 'New analysis run…', description: 'Pick analyzers or a recipe for this sample', onClick: () => setAnalyzing(true) },
+    // No backend endpoint generates a payload's PDF yet (api.ts queuePayloadAction): shown, not offered.
+    { label: 'Generate PDF report', description: 'Not available yet: the backend has no PDF generation for a sample', isDisabled: true },
+    { label: 'Publish to GitHub…', description: 'Public, and sent to third-party scanners', onClick: () => setConfirmPublish(true) },
+    { label: 'Download sample', description: 'Live malware: the captured bytes, unchanged', endContent: <Icon icon={ArrowDownTrayIcon} size="sm" />, onClick: () => void window.location.assign(apiHref(`/api/payload/${encodeURIComponent(hash)}/download`)) },
+  ]
   return (
     <>
-      <DropdownMenu
-        placement="below"
-        alignment="end"
-        menuWidth={300}
-        button={{ label: 'Operator actions', size: 'sm', variant: 'secondary', icon: <Icon icon={WrenchScrewdriverIcon} size="sm" /> }}
-      >
-        <DropdownMenuItem label="New analysis run…" description="Pick analyzers or a recipe for this sample" onClick={() => setAnalyzing(true)} />
-        {/* No backend endpoint generates a payload's PDF yet (api.ts queuePayloadAction): shown, not offered. */}
-        <DropdownMenuItem label="Generate PDF report" description="Not available yet: the backend has no PDF generation for a sample" isDisabled />
-        <DropdownMenuItem label="Publish to GitHub…" description="Public, and sent to third-party scanners" onClick={() => setConfirmPublish(true)} />
-        <DropdownMenuItem label="Download sample" description="Live malware: the captured bytes, unchanged" endContent={<Icon icon={ArrowDownTrayIcon} size="sm" />} onClick={() => void window.location.assign(apiHref(`/api/payload/${encodeURIComponent(hash)}/download`))} />
-      </DropdownMenu>
+      <ContextMenu triggerAs="span" size="sm" menuWidth="240px" label="Operator actions" items={actions.map(({ label, onClick, isDisabled }) => ({ label, onClick, isDisabled }))}>
+        <DropdownMenu
+          placement="below"
+          alignment="end"
+          menuWidth={300}
+          button={{ label: 'Operator actions', size: 'sm', variant: 'secondary', icon: <Icon icon={WrenchScrewdriverIcon} size="sm" /> }}
+        >
+          {actions.map((action) => (
+            <DropdownMenuItem key={action.label} label={action.label} description={action.description} isDisabled={action.isDisabled} endContent={action.endContent} onClick={action.onClick} />
+          ))}
+        </DropdownMenu>
+      </ContextMenu>
       <AnalysisRunDialog isOpen={analyzing} onOpenChange={setAnalyzing} initialHash={hash} onQueued={(queued) => void toast({ body: queuedMessage(queued).title })} />
       <ConfirmDialog
         isOpen={confirmPublish}

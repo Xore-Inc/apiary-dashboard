@@ -11,7 +11,8 @@
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/run.ts
 //   ONLY=records bun e2e/live/run.ts
-import { SKELETON, base, check, done, fail, info, launch, requireSession, settle, shot, signedIn } from './lib'
+import type { Page } from 'playwright-core'
+import { SKELETON, adminSignedIn, adminStatePath, base, check, done, fail, info, launch, requireSession, settle, shot, signedIn } from './lib'
 
 const EVENT = 'v8i9IqIBRoScrgjujw8M'
 const PACKET_B64 = 'AgGa81eUggGa81eUCABFYAAs1DEAAPgG2nqTuYWwV2qi69qFJwzL2gDLAAAAAGAC//+2LwAAAgQFtA=='
@@ -54,20 +55,39 @@ await page.screenshot({ path: shot('event-raw-record'), fullPage: true })
 
 // ---- Payload picker --------------------------------------------------------
 // The analysis dialog is administrator-only on both pages that open it
-// (PayloadBlocks and the payload index use useIsAdmin). The uitest account is
-// a viewer, so the picker runs only in an administrator session.
-await page.goto(`${base}/payloads/${PAYLOAD}`, { waitUntil: 'domcontentloaded' })
-await settledPage('payload page')
-if ((await page.getByRole('button', { name: 'Operator actions' }).count()) === 0) {
-  info('picker: SKIPPED, the analysis dialog is administrator-only and this session is a viewer; no administrator session is available to this run')
+// (PayloadBlocks and the payload index use useIsAdmin). The viewer session
+// cannot reach it: the picker runs in the administrator's session only, when
+// BETA_ADMIN_STORAGE_STATE names one, and is skipped otherwise.
+if (!adminStatePath) {
+  info('picker: SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE to run it)')
 } else {
-  await pickerChecks()
+  const adminContext = await adminSignedIn(browser)
+  const adminPage = await adminContext.newPage()
+  adminPage.on('pageerror', (e) => pageErrors.push(e.message.slice(0, 160)))
+  await adminPage.goto(`${base}/payloads/${PAYLOAD}`, { waitUntil: 'domcontentloaded' })
+  await requireSession(adminPage, browser)
+  await settledPageOf(adminPage, 'admin payload page')
+  if ((await adminPage.getByRole('button', { name: 'Operator actions' }).count()) === 0) {
+    fail('picker', 'administrator session shows no Operator actions: it is not an administrator')
+  } else {
+    await pickerChecks(adminPage)
+  }
+  await adminContext.close()
 }
 
-async function pickerChecks() {
-  await page.getByRole('button', { name: 'Operator actions' }).click()
-  await page.getByText('New analysis run', { exact: false }).first().click()
-  const dialog = page.getByRole('dialog')
+async function settledPageOf(target: Page, label: string) {
+  try {
+    await target.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 60_000 })
+    check(true, `${label}: loaded`)
+  } catch {
+    fail(label, `${await target.locator(SKELETON).count()} skeletons after 60 s`)
+  }
+}
+
+async function pickerChecks(target: Page) {
+  await target.getByRole('button', { name: 'Operator actions' }).click()
+  await target.getByText('New analysis run', { exact: false }).first().click()
+  const dialog = target.getByRole('dialog')
   await dialog.waitFor({ timeout: 30_000 })
   await dialog.getByText(PAYLOAD_KIND).first().waitFor({ timeout: 30_000 })
   const opened = (await dialog.textContent()) ?? ''
@@ -81,24 +101,24 @@ async function pickerChecks() {
   // Back to the sample step, then search the whole inventory by a hash prefix and by kind.
   await dialog.getByRole('button', { name: 'Back' }).click()
   await dialog.getByText(PAYLOAD_KIND).first().click()
-  const search = page.getByPlaceholder('Hash prefix, kind, platform, MIME type, source')
+  const search = target.getByPlaceholder('Hash prefix, kind, platform, MIME type, source')
   await search.waitFor({ timeout: 15_000 })
   await search.fill('elf')
-  await page.waitForTimeout(1500)
-  await settle(page)
-  const byKind = (await page.textContent('body')) ?? ''
+  await target.waitForTimeout(1500)
+  await settle(target)
+  const byKind = (await target.textContent('body')) ?? ''
   check(byKind.includes(PAYLOAD.slice(0, 16)), 'picker: typing a kind (case-insensitive) finds the sample', 'elf')
   await search.fill('12013662c')
-  await page.waitForTimeout(1500)
-  await settle(page)
-  const byPrefix = (await page.textContent('body')) ?? ''
+  await target.waitForTimeout(1500)
+  await settle(target)
+  const byPrefix = (await target.textContent('body')) ?? ''
   check(byPrefix.includes(PAYLOAD.slice(0, 16)) && byPrefix.includes('found'), 'picker: typing a hash prefix finds the sample', '12013662c')
-  await page.screenshot({ path: shot('payload-picker-search'), fullPage: true })
+  await target.screenshot({ path: shot('payload-picker-search'), fullPage: true })
+  // Close without queuing: Escape out of the picker and the dialog.
+  await target.keyboard.press('Escape')
+  await target.keyboard.press('Escape')
 }
 
-// Close without queuing: Escape out of the picker and the dialog.
-await page.keyboard.press('Escape')
-await page.keyboard.press('Escape')
 info(`page errors=${pageErrors.length}`)
 for (const e of pageErrors) fail('uncaught page error', e)
 await done(browser)
