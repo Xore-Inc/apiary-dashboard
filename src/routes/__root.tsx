@@ -38,15 +38,27 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       {
         title: 'APIARY',
       },
+      // The browser's own chrome (mobile address bar, tab strip) in the page's
+      // ground: ivory in light, charcoal in dark (DESIGN.md).
+      {
+        name: 'theme-color',
+        content: '#f7f6f2',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        name: 'theme-color',
+        content: '#20201f',
+        media: '(prefers-color-scheme: dark)',
+      },
     ],
     links: [
       {
         rel: 'stylesheet',
         href: appCss,
       },
-      // The APIARY favicon set, from the brand's own assets (APIARY
-      // branding/assets/favicon): the optically simplified mark at small sizes,
-      // the touch icon and the install manifest.
+      // The APIARY favicon set, rebuilt by scripts/brand-assets.sh from the
+      // hand-authored honeycomb-cell mark (public/brand/*.svg): the mark at
+      // small sizes, the touch icon and the install manifest.
       { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
       { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
