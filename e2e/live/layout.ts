@@ -27,13 +27,12 @@ import {
 } from './lib'
 
 const EVENT = '48jDIqIBRoScrgju6Dyu'
-/** The compact header of the overview, in CSS px at 1440 wide, from the
- * header's top edge to its bottom edge: the Layout's 24 px top padding, the
- * trail (28 px), 8 px of gap, one title line (32 px), and the bottom padding
- * (about 16 px). 112 px is that stack with the description on the title's
- * line; 120 px allows the wrap of a long description and no more. The header
- * before this change measured 137 px, with the description on a line of its
- * own. */
+/** The overview's header at 1440 wide, from its top edge to its bottom edge,
+ * measured after this change at 101 px (it was 137 px): the Layout's 24 px top
+ * padding, the trail, one title line, the bottom padding. The 120 px budget
+ * leaves room for the description to wrap to a second line. A header over
+ * budget means a second title line or a toolbar has crept into the shared
+ * frame. */
 const HEADER_BUDGET = 120
 
 const VIEWPORTS = [
@@ -166,8 +165,9 @@ for (const vp of VIEWPORTS) {
     .catch(() => {})
   await settle(page)
   const header = await page.evaluate(() => {
-    const el = document.querySelector('.astryx-layout-header')
+    // The page's own header: the layout header that holds its trail (the shell has one too).
     const crumbs = document.querySelector('nav[aria-label="You are here"]')
+    const el = [...document.querySelectorAll('.astryx-layout-header')].find((h) => crumbs && h.contains(crumbs)) ?? null
     const title = document.querySelector('h1, h2')?.textContent.trim() ?? ''
     return {
       height: el ? Math.round(el.getBoundingClientRect().height) : -1,
