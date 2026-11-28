@@ -44,7 +44,7 @@ export function RangePicker({ compact = false }: { compact?: boolean }) {
  * logo): the compact mark, as the brand asks below 64 px, in its light or
  * dark artwork. A chosen theme picks it on the server; the system theme lets
  * the browser pick before it paints. The heading beside it names the link. */
-const MARK = { light: '/brand/apiary-compact-mark-for-light.png', dark: '/brand/apiary-compact-mark-for-dark.png' }
+const MARK = { light: '/brand/apiary-compact-mark-for-light.svg', dark: '/brand/apiary-compact-mark-for-dark.svg' }
 
 function BrandMark() {
   const theme = usePreferences()?.theme
