@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <title>APIARY</title>
+  <!-- honeycomb mark, three cells: outer cell 7.5, inner cells radius 1.732 with 1.0 gaps in a triangle (the 16 and 32 px variant) -->
+  <path fill="#af593f" fill-rule="evenodd" d="M8 0.5 L14.495 4.25 L14.495 11.75 L8 15.5 L1.505 11.75 L1.505 4.25ZM8 2.804 L12.5 5.402 L12.5 10.598 L8 13.196 L3.5 10.598 L3.5 5.402ZM8 3.959 L9.5 4.825 L9.5 6.557 L8 7.423 L6.5 6.557 L6.5 4.825ZM10 7.423 L11.5 8.289 L11.5 10.021 L10 10.887 L8.5 10.021 L8.5 8.289ZM6 7.423 L7.5 8.289 L7.5 10.021 L6 10.887 L4.5 10.021 L4.5 8.289Z"/>
+</svg>
