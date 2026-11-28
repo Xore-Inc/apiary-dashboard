@@ -86,7 +86,8 @@ async function settledPageOf(target: Page, label: string) {
 
 async function pickerChecks(target: Page) {
   await target.getByRole('button', { name: 'Operator actions' }).click()
-  await target.getByText('New analysis run', { exact: false }).first().click()
+  // The visible menu only: the right-click menu on the same control keeps its items in the DOM.
+  await target.locator('[role="menu"]:visible').getByText('New analysis run', { exact: false }).first().click()
   const dialog = target.getByRole('dialog')
   await dialog.waitFor({ timeout: 30_000 })
   await dialog.getByText(PAYLOAD_KIND).first().waitFor({ timeout: 30_000 })

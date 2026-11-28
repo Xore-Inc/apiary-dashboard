@@ -14,6 +14,7 @@ bun e2e/live/run.ts
 - `SHOTS_DIR`: screenshots and result files, one folder per check. Default: a folder under the system temp directory. They hold real addresses and hashes: keep them out of the repository (`.live-shots/` is ignored).
 - `CHROME_PATH`: the browser, if not `/usr/bin/google-chrome`.
 - WebKit (`webkit-first-load.ts` only): Playwright's own build, `bunx playwright-core install webkit`. On a Linux host it also needs the system libraries `bunx playwright-core install-deps` lists; where they are not packaged, run the check in the matching `mcr.microsoft.com/playwright` image with the repository mounted. Without WebKit the check exits 2.
+- `BETA_ADMIN_STORAGE_STATE`: optional. A signed-in administrator's session (a second test account). The admin-only checks (the payload picker in `records.ts`, the Operator actions menu in `contextmenu.ts`) run only when it names a file and skip otherwise. Never the viewer session: admin checks do not fall back to it.
 - `ONLY=authorization,crawl`: run a subset.
 
 Each check also runs on its own (`bun e2e/live/authorization.ts`). Exit codes: 0 passed, 1 a step failed, 2 the check could not run (no URL, no session file, no browser, or a session that is not a viewer where one is needed), 3 the session was not accepted. The runner exits non-zero unless every check it ran passed.
@@ -32,6 +33,8 @@ Each check also runs on its own (`bun e2e/live/authorization.ts`). Exit codes: 0
 | `a11y.ts` | axe-core WCAG 2.1 A/AA over every kind of page, the graphs, the settings dialog and the phone layout, against `docs/baselines/accessibility.json`. | `scripts/a11y.ts` |
 | `responsive.ts` | Phone, tablet, laptop and 4K: no sideways scroll, no top-bar control off screen or overlapping, the shell fits, no console error. | `scripts/responsive.ts` |
 | `perf.ts` | Cold-load JavaScript and CSS within 25 % of `docs/baselines/performance.json`; HTML size and timings recorded, not gated. `--update` records a new baseline. | `scripts/perf.ts` |
+| `layout.ts` | The event page's Related panel: no two text boxes overlap and none runs past the panel, at desktop and phone widths (a flow's note once ran over the next column). The overview's page header stays within 120 px and its trail does not repeat the page's title. | nothing: new |
+| `contextmenu.ts` | The right-click policy: an IP, a table row and (with an administrator session) the Operator actions open their menu at the cursor, and the keyboard reaches it (Shift+F10). Plain text prevents the browser menu; a text field keeps it (`defaultPrevented` false). | nothing: new |
 
 ## What they cannot prove
 
