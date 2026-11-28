@@ -38,23 +38,30 @@ export const DetailContext = createContext(false)
 
 /** The way up: the page's section, its parent list when this is a page
  * opened from one, and anything the page adds at the end (a list stepper).
- * Every page has one (a page outside the sections names only itself), so
- * the title sits at the same height on every page.
  * `parent` overrides it: back to the list this page was opened from, with
- * its filters, under that list's own title. */
-export function PageTrail({ parent: from, end }: { parent?: { href: string; title: string }; end?: ReactNode }) {
+ * its filters, under that list's own title. `title` is the page's heading
+ * beside the trail: when it is the page's own name, that crumb is dropped so
+ * the name is said once. */
+export function PageTrail({ parent: from, end, title }: { parent?: { href: string; title: string }; end?: ReactNode; title?: string }) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const section = sectionFor(pathname)
   const parent = navItemFor(pathname)
   const isDrillDown = parent !== undefined && parent.to !== pathname
+  const current = pageFor(pathname)
+  const showCurrent = title !== current
+  const crumbs = [
+    section && <BreadcrumbItem key="section" isCurrent={false}>{section}</BreadcrumbItem>,
+    from ? <BreadcrumbItem key="from" href={from.href}>{from.title}</BreadcrumbItem> : isDrillDown && <BreadcrumbItem key="from" href={parent.to}>{parent.label}</BreadcrumbItem>,
+    showCurrent && <BreadcrumbItem key="current" isCurrent>{current}</BreadcrumbItem>,
+  ].filter(Boolean)
+  // One height, whether the trail has one crumb or a stepper.
   return (
-    // One height, whether the trail has one crumb or a stepper.
-    <HStack gap={3} vAlign="center" wrap="wrap" minHeight={28}>
-      <Breadcrumbs variant="supporting" label="You are here">
-        {section && <BreadcrumbItem isCurrent={false}>{section}</BreadcrumbItem>}
-        {from ? <BreadcrumbItem href={from.href}>{from.title}</BreadcrumbItem> : isDrillDown && <BreadcrumbItem href={parent.to}>{parent.label}</BreadcrumbItem>}
-        <BreadcrumbItem isCurrent>{pageFor(pathname)}</BreadcrumbItem>
-      </Breadcrumbs>
+    <HStack gap={3} vAlign="center" wrap="wrap" minHeight={24}>
+      {crumbs.length > 0 && (
+        <Breadcrumbs variant="supporting" label="You are here">
+          {crumbs}
+        </Breadcrumbs>
+      )}
       {end}
     </HStack>
   )
@@ -73,21 +80,24 @@ export function PageFrame({ title, description, label, tokens, actions, facts, t
       defaultHasDividers
       header={
         <LayoutHeader>
-          <VStack gap={3}>
-            {trail ?? <PageTrail />}
-            <HStack hAlign="between" vAlign="start" gap={4} wrap="wrap">
-              <VStack gap={1}>
+          <VStack gap={2}>
+            {trail ?? <PageTrail title={typeof title === 'string' ? title : undefined} />}
+            <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+              {/* The title, its tokens and its description on one line: the
+                  description wraps under them only when the width runs out. */}
+              <HStack gap={3} vAlign="center" wrap="wrap">
                 {label && (
                   <Text type="label" color="secondary">
                     {label}
                   </Text>
                 )}
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Heading level={1}>{title}</Heading>
-                  {tokens}
-                </HStack>
-                {description && <Text color="secondary">{description}</Text>}
-              </VStack>
+                {/* The page's h1 by its semantics, a level smaller in type. */}
+                <Heading level={2} accessibilityLevel={1}>
+                  {title}
+                </Heading>
+                {tokens}
+                {description && <Text type="supporting">{description}</Text>}
+              </HStack>
               {actions && (
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   {actions}

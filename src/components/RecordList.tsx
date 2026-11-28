@@ -140,7 +140,15 @@ export function RecordList<T extends Record<string, unknown>>({
           ),
         },
   )
-  const activation = useRowActivation<T>({ onActivate: openRow, focusable: linkKey === undefined })
+  const activation = useRowActivation<T>({
+    onActivate: openRow,
+    focusable: linkKey === undefined,
+    menu: (row) => [
+      { id: 'open', label: 'Open', onSelect: () => openRow(row, { newTab: false }) },
+      { id: 'open-new-tab', label: 'Open in new tab', onSelect: () => openRow(row, { newTab: true }) },
+      { id: 'copy-link', label: 'Copy link', onSelect: () => void navigator.clipboard.writeText(new URL(addressOf(row), window.location.origin).href) },
+    ],
+  })
 
   // Every hook runs before this: the same list goes from skeleton to rows
   // (after hydration).

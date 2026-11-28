@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
-import type { TablePlugin } from '@astryxdesign/core/Table'
+import { resolveContextActions } from '@astryxdesign/core/Table'
+import type { TableContextAction, TablePlugin } from '@astryxdesign/core/Table'
 
 type Config<T> = {
   /** `newTab` is true for ⌘/Ctrl-click and middle-click. */
@@ -7,6 +8,10 @@ type Config<T> = {
   /** False when a link in the row carries the keyboard: the row is then not
    * a second tab stop. */
   focusable?: boolean
+  /** The row's right-click menu: the same actions the row offers elsewhere
+   * (open, open in a new tab, copy the link). Astryx opens one menu per row
+   * at the cursor from the cells' actions. */
+  menu?: (item: T) => TableContextAction[]
 }
 
 /** Table plugin: clicking (or Enter/Space on) a body row activates it.
@@ -15,8 +20,13 @@ type Config<T> = {
 export function useRowActivation<T extends Record<string, unknown>>({
   onActivate,
   focusable = true,
+  menu,
 }: Config<T>): TablePlugin<T> {
   return {
+    // The first cell carries the row's menu; Astryx aggregates the cells'
+    // actions into one menu for the whole row.
+    transformBodyCell: (props, _column, item, columnIndex) =>
+      menu && columnIndex === 0 ? { ...props, contextMenuActions: [...resolveContextActions(props.contextMenuActions), ...menu(item)] } : props,
     transformBodyRow: (props, item) => {
       // Clicks on controls keep their own behavior, and so do clicks that only
       // reach the row through React's tree: a menu or dialog opened from a

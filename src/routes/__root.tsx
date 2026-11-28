@@ -6,6 +6,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { LinkProvider } from '@astryxdesign/core/Link'
 import { Theme } from '@astryxdesign/core/theme'
 import { RouterLink } from '../components/RouterLink'
+import { ContextMenuPolicy } from '../components/ContextMenuPolicy'
 import { appTheme } from '#/themes/appTheme'
 import { preferencesQuery } from '#/data/resources'
 import { ensure } from '#/lib/query'
@@ -106,6 +107,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <Theme theme={appTheme(prefs?.palette, prefs?.highContrast)} mode={prefs?.theme ?? 'system'}>
           <LinkProvider component={RouterLink}>{children}</LinkProvider>
+          <ContextMenuPolicy />
         </Theme>
         <TanStackDevtools
           // The floating trigger sat over page actions (e.g. the reports

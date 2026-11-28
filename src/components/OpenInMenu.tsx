@@ -1,6 +1,7 @@
 // "Open in": the deployment's other tools, for one event or file. Each
 // opens in a new tab: they are other applications, with their own sign-in.
 // Nothing renders when no tool applies.
+import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
@@ -10,7 +11,7 @@ const open = (href: string) => void window.open(href, '_blank', 'noopener,norefe
 
 export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; compact?: boolean }) {
   if (links.length === 0) return null
-  return (
+  const menu = (
     <DropdownMenu
       placement="below"
       alignment="end"
@@ -29,5 +30,13 @@ export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; comp
         <DropdownMenuItem key={link.tool} label={link.tool} description={link.purpose} endContent={<Icon icon={ArrowTopRightOnSquareIcon} size="sm" />} onClick={() => open(link.href)} />
       ))}
     </DropdownMenu>
+  )
+  // The same tools at the cursor on a right-click. In a table row the compact
+  // control keeps no menu of its own: a right-click there is the row's menu.
+  if (compact) return menu
+  return (
+    <ContextMenu triggerAs="span" size="sm" menuWidth="220px" label="Open in another tool" items={links.map((link) => ({ label: link.tool, onClick: () => open(link.href) }))}>
+      {menu}
+    </ContextMenu>
   )
 }

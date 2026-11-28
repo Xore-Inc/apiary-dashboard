@@ -19,19 +19,29 @@ import { CytoscapeGraph } from './CytoscapeGraph'
 
 const isKind = (kind: string): kind is EntityKind => kind in ENTITIES
 
+/** One column per group, each at least 240 px wide. An item is its value on
+ * one line (truncated, whole on hover, copyable from its menu) and its note
+ * under it, wrapping at the column's width: side by side in one row, a note
+ * was squeezed into a sliver and ran over the next column. */
 function RelatedList({ groups }: { groups: RelatedGroup[] }) {
   return (
-    <Grid columns={{ minWidth: 220, repeat: 'fit' }} gap={4}>
+    <Grid columns={{ minWidth: 240, repeat: 'fit' }} gap={5} align="start">
       {groups.map((group) => (
-        <VStack key={`${group.kind}-${group.label}`} gap={1}>
+        <VStack key={`${group.kind}-${group.label}`} gap={2}>
           <Text type="label" color="secondary">
             {group.label}
           </Text>
           {group.items.map((item) => (
-            <HStack key={item.id} gap={2} vAlign="center">
-              {isKind(group.kind) ? <EntityLink kind={group.kind} id={item.id}>{item.label}</EntityLink> : <Text>{item.label ?? item.id}</Text>}
+            <VStack key={item.id} gap={0.5}>
+              {isKind(group.kind) ? (
+                <EntityLink kind={group.kind} id={item.id}>
+                  <Text maxLines={2} wordBreak="break-all">{item.label ?? item.id}</Text>
+                </EntityLink>
+              ) : (
+                <Text maxLines={2} wordBreak="break-all">{item.label ?? item.id}</Text>
+              )}
               {item.note && <Text type="supporting">{item.note}</Text>}
-            </HStack>
+            </VStack>
           ))}
         </VStack>
       ))}
