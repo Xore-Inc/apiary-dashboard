@@ -28,6 +28,14 @@ describe('authorization matrix', () => {
       expect(isAdminOnly(name), name).toBe(true)
   })
 
+  it('keeps the credential pairs to an administrator (D4, #3976)', () => {
+    // The pairs carry captured passwords: a viewer gets the accounts alone
+    // (getOverviewViews), never the pairs.
+    expect(isAdminOnly('getCredentialPairs')).toBe(true)
+    expect([authorize('getCredentialPairs', null), authorize('getCredentialPairs', viewer), authorize('getCredentialPairs', admin)]).toEqual(['sign-in', 'admin-only', 'allowed'])
+    expect(authorize('getOverviewViews', viewer)).toBe('allowed')
+  })
+
   it('leaves a viewer no write at all (APIARY#3857)', () => {
     // What canonical left to any signed-in operator is admin-only now:
     // alert ack and reopen (one query each way), canarytoken creation,

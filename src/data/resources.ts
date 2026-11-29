@@ -50,6 +50,7 @@ import {
   getOpenAlertCount,
   getOverview,
   getOverviewViews,
+  getCredentialPairs,
   getAttackVectors,
   getFilterValues,
   getPayloadAnalysis,
@@ -112,6 +113,8 @@ export const sandboxLiveStatusQuery = resource('getSandboxLiveStatus', getSandbo
 export const openAlertCountQuery = resource('getOpenAlertCount', getOpenAlertCount, 'normal')
 export const overviewQuery = resource('getOverview', getOverview, 'normal')
 export const overviewViewsQuery = resource('getOverviewViews', getOverviewViews, 'normal')
+/** The admin-only credential pairs (D4): read only by an administrator's overview. */
+export const credentialPairsQuery = resource('getCredentialPairs', getCredentialPairs, 'normal')
 /** The overview's attack-vectors panel: one sensor per read, so opening the
  * page asks for one aggregation and a sensor switch for another. An empty
  * sensor is the newest one. */

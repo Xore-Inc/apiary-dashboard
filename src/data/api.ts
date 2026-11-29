@@ -2051,6 +2051,14 @@ const getSandboxVncBridge: Backend['getSandboxVncBridge'] = async () => {
   return wire?.bridge_ws ? { job: wire.sha256, bridge: wire.bridge_ws } : null
 }
 
+/** The admin-only credential pairs (D4). The BFF refuses the query to a viewer
+ * (authorize.ts); the backend answers the pairs with their counts. */
+type CredentialPairsWire = { pairs: Array<{ username: string; password: string; count: number }> }
+const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
+  const wire = await get<CredentialPairsWire>('getCredentialPairs', '/api/v1/overview/credential-pairs')
+  return (wire?.pairs ?? []).map((pair) => ({ username: pair.username, password: pair.password, count: pair.count }))
+}
+
 const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
   const wire = await get<GhidraRunDetailWire>('getGhidraAnalysis', `/api/v1/ghidra/${encodeURIComponent(sha)}`, undefined, { mounted: true })
   return wire ? ghidraAnalysis(wire) : null
@@ -2824,6 +2832,7 @@ const LIVE: Backend = {
   getSandboxRun,
   getSandboxLiveStatus,
   getSandboxVncBridge,
+  getCredentialPairs,
   getGhidraAnalysis,
   getCapeRuns,
   getCapeRun,

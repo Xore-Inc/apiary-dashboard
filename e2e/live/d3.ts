@@ -83,6 +83,8 @@ await vp.goto(`${base}/?view=behavior`, { waitUntil: 'domcontentloaded' })
 await requireSession(vp, browser)
 await vp.waitForFunction(SKELETON_GONE, SKELETON, { timeout: 60_000 }).catch(() => {})
 await topUsernames(vp, 'viewer')
+// The pairs are admin-only (D4): the viewer's overview has no such panel.
+check((await panelText(vp, 'Top credential pairs (admin)')) === null, 'viewer: no credential pairs panel')
 await vp.screenshot({ path: shot('d3-top-usernames-viewer'), fullPage: false })
 
 // ---- Top usernames, the administrator ----------------------------------
@@ -93,6 +95,10 @@ if (adminStatePath) {
   await ap.goto(`${base}/?view=behavior`, { waitUntil: 'domcontentloaded' })
   await ap.waitForFunction(SKELETON_GONE, SKELETON, { timeout: 60_000 }).catch(() => {})
   await topUsernames(ap, 'admin')
+  // The pairs carry captured passwords: only the row count is reported, never a value.
+  const pairs = await panelText(ap, 'Top credential pairs (admin)')
+  const pairRows = pairs ? pairs.split('\n').filter((line) => /\d/.test(line)).length : 0
+  check(pairs !== null && !pairs.includes('Nothing recorded') && pairRows > 0, 'admin: credential pairs are shown with counts', `${pairRows} rows`)
   await ap.screenshot({ path: shot('d3-top-usernames-admin'), fullPage: false })
   await admin.close()
 } else {

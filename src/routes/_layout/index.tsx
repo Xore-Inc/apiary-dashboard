@@ -30,13 +30,13 @@ import { SeverityToken } from '#/components/SeverityToken'
 import { BugAntIcon, ChartBarIcon, CpuChipIcon, FingerPrintIcon, KeyIcon, UserGroupIcon } from '@heroicons/react/24/outline'
 import { searchTabs, sectionOf } from '#/components/ViewTabs'
 import { WorldMap } from '#/components/WorldMap'
-import { attackVectorsQuery, overviewQuery, overviewViewsQuery } from '#/data/resources'
-import type { CapturedPayload, HoneypotEvent, NetworkCampaign, OverviewViews, SensorFeed, SeriesPoint, TimeBucket, Unavailable } from '#/data/types'
+import { attackVectorsQuery, credentialPairsQuery, overviewQuery, overviewViewsQuery } from '#/data/resources'
+import type { CapturedPayload, CredentialPair, HoneypotEvent, NetworkCampaign, OverviewViews, SensorFeed, SeriesPoint, TimeBucket, Unavailable } from '#/data/types'
 import { formatClock, formatDateTime, formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { FilterSelect } from '#/components/FilterSelect'
 import { useLiveRefresh } from '#/lib/live'
-import { useShellConfig } from '#/lib/session'
+import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { usePreferences } from '#/lib/prefs'
 
@@ -331,13 +331,38 @@ function Bars({ views, bars }: { views: OverviewViews; bars: Array<[string, Coun
   )
 }
 
+/** The top username and password pairs, for an administrator only (D4, #3976):
+ * a viewer gets the accounts alone (Top usernames), and this panel never asks
+ * for the pairs. The passwords are captured values: shown here, never logged. */
+function CredentialPairsPanel() {
+  const pairs = usePageQuery(credentialPairsQuery())
+  const columns: TableColumn<CredentialPair & { id: string }>[] = [
+    { key: 'username', header: 'Username', width: proportional(1), renderCell: (row) => <Text type="code" maxLines={1}>{row.username}</Text> },
+    { key: 'password', header: 'Password', width: proportional(1), renderCell: (row) => <Text type="code" maxLines={1}>{row.password}</Text> },
+    { key: 'count', header: 'Count', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.count) },
+  ]
+  return (
+    <Panel title="Top credential pairs (admin)">
+      {!pairs ? (
+        <SkeletonTable columns={columns} rows={6} density="compact" label="Top credential pairs" />
+      ) : pairs.length ? (
+        <Table data={pairs.map((pair, index) => ({ ...pair, id: String(index) }))} columns={columns} idKey="id" density="compact" textOverflow="truncate" aria-label="Top credential pairs" />
+      ) : (
+        <Text type="supporting">Nothing recorded.</Text>
+      )}
+    </Panel>
+  )
+}
+
 function BehaviorView({ views, section }: { views: OverviewViews; section?: string }) {
   const current = sectionOf(BEHAVIOR_SECTIONS, section)
+  const isAdmin = useIsAdmin()
   return (
     <VStack gap={4}>
       {current === 'input' && (
         <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
           <MiniTable title="Top usernames" header="Account" rows={views.credentials} isCode />
+          {isAdmin && <CredentialPairsPanel />}
           <MiniTable title="Top commands" header="Command" rows={views.commands} decode />
           <MiniTable title="Top HTTP paths" header="Path" rows={views.paths} isCode />
           <MiniTable title="SSH/telnet clients" header="Banner" rows={views.clients} isCode />

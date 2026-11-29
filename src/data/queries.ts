@@ -162,6 +162,11 @@ const getCommandsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCommands', data)) as Json)
 export const getCommands = announced('getCommands', getCommandsFn) as Queries['getCommands']
 
+const getCredentialPairsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCredentialPairs', data)) as Json)
+export const getCredentialPairs = announced('getCredentialPairs', getCredentialPairsFn) as Queries['getCredentialPairs']
+
 const getCredentialsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCredentials', data)) as Json)

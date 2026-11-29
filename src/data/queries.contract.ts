@@ -87,6 +87,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
+  CredentialPair,
 } from './types'
 
 export type LookupTarget =
@@ -205,6 +206,8 @@ export interface Queries {
   getSandboxRun: (job: string) => Promise<SandboxRun | null>
   getSandboxLiveStatus: () => Promise<{ running: boolean; job?: string; since?: string }>
   getSandboxVncBridge: () => Promise<{ job: string; bridge: string } | null>
+  /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */
+  getCredentialPairs: () => Promise<CredentialPair[]>
   getGhidraAnalysis: (sha: string) => Promise<GhidraAnalysis | null>
   getArtifacts: (kind: string, key: string) => Promise<ArtifactRow[] | null>
   getArtifactFile: (kind: string, key: string, filename: string) => Promise<ArtifactFile | null>

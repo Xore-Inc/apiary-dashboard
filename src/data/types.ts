@@ -1798,3 +1798,12 @@ export interface RelatedGroup {
   label: string
   items: Array<{ id: string; label?: string; note?: string }>
 }
+
+/** One top credential pair (admin-only, D4): the captured username and
+ * password with the events that carried them. The password is a captured
+ * value: it is shown to an administrator only and never logged. */
+export type CredentialPair = {
+  username: string
+  password: string
+  count: number
+}
