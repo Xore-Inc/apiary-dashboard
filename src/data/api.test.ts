@@ -156,6 +156,7 @@ describe('which queries the real backend answers', () => {
         'getSandboxLiveStatus',
         'getSandboxRun',
         'getSandboxVncBridge',
+        'getCredentialPairs',
         'queuePayloadAction',
         'setRunChild',
         'startAnalysisRun',

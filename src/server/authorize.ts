@@ -19,7 +19,7 @@ export const isRead = (query: string): boolean => /^(get|search|semanticSearch)/
 
 /** Reads only an admin may make: watching a live detonation through its VNC
  * bridge (dash#305) is at least as sensitive as starting one. */
-export const ADMIN_READS: ReadonlySet<string> = new Set(['getSandboxVncBridge'])
+export const ADMIN_READS: ReadonlySet<string> = new Set(['getSandboxVncBridge', 'getCredentialPairs'])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */
 export const isAdminOnly = (query: string): boolean => ADMIN_READS.has(query) || !isRead(query)

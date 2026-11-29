@@ -76,6 +76,7 @@ const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   rollbackConfig: () => [NONE],
   queuePayloadAction: () => [ZERO_HASH, 'pdf'],
   getSandboxVncBridge: () => [],
+  getCredentialPairs: () => [],
 }
 /** Calls that would change something if let through: sent only once every
  * inert call above was refused, with arguments as harmless as each allows. */

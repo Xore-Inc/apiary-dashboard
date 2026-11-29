@@ -6744,7 +6744,7 @@
                 "schema": {}
               }
             },
-            "description": "Success. `asn` is deprecated: it holds the AS organization name, not a number; use `as_organization` (same value) and `as_number` (the AS number, null when unknown). `correlation.sensors` is the top 10 only; `correlation.sensors_total` is the real distinct-sensor count."
+            "description": "Success. `asn` is deprecated: it holds the AS organization name, not a number; use `as_organization` (same value) and `as_number` (the AS number, null when unknown). `correlation.sensors` is the top 10 only; `correlation.sensors_total` is the real distinct-sensor count. `partial` is present (true) only when Elasticsearch failed shards of the profile's searches, so the counts and lists are undercounted."
           },
           "400": {
             "content": {
@@ -7869,6 +7869,57 @@
         ]
       }
     },
+    "/api/v1/overview/credential-pairs": {
+      "get": {
+        "operationId": "get_api_v1_overview_credential_pairs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialPairs"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Admin-only: the top username and password pairs over the overview window, with counts.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/overview/dashboard": {
       "get": {
         "operationId": "get_api_v1_overview_dashboard",
@@ -8014,7 +8065,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free text, matched case-insensitively against the hash prefix, kind, kind code, platform, MIME type, source and analysis path. Not a Lucene query on this route.",
             "in": "query",
             "name": "q",
             "required": false,

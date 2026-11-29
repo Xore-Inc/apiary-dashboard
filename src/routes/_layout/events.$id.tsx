@@ -8,8 +8,6 @@ import { EntityFrame } from '#/components/EntityFrame'
 import { entityTabs } from '#/components/ViewTabs'
 import type { ViewTab } from '#/components/ViewTabs'
 import { SeverityToken } from '#/components/SeverityToken'
-import { formatDateTime } from '#/lib/format'
-import { EntityLink } from '#/components/EntityLink'
 import { OpenInMenu } from '#/components/OpenInMenu'
 import { useShellConfig } from '#/lib/session'
 import { eventToolLinks, virusTotalLink } from '#/lib/toolLinks'
@@ -57,13 +55,6 @@ function EventLayout() {
           </>
         )
       }
-      facts={[
-        { label: 'Time', value: event && formatDateTime(event.timestamp) },
-        { label: 'Sensor', value: event && <EntityLink kind="sensor" id={event.sensor} /> },
-        { label: 'Service', value: event && (event.protocol ? `${event.protocol.toUpperCase()} ${event.dstPort}` : `port ${event.dstPort}`) },
-        { label: 'Source', value: event && <EntityLink kind="source" id={event.srcIp} /> },
-        { label: 'Session', value: event && (event.sessionId ? <EntityLink kind="session" id={event.sessionId} /> : '—') },
-      ]}
     >
       <Outlet />
     </EntityFrame>

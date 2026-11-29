@@ -3,6 +3,7 @@ import { SkeletonPanels } from '#/components/EntityBlocks'
 import { BodyView } from '#/components/BodyView'
 import { Grid } from '@astryxdesign/core/Grid'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { formatDateTime } from '#/lib/format'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
@@ -51,7 +52,17 @@ function EventOverview() {
         <Panel title="What the sensor captured">
           <Text type="code">{event.summary ?? '—'}</Text>
           {reading.what && <Text type="supporting">{`${event.sensor}: ${reading.what}.`}</Text>}
+          {/* The facts of the event sit here, in the first card, not in the page header (D4). */}
           <MetadataList label={{ position: 'start', width: 104 }}>
+            <MetadataListItem label="Time">{formatDateTime(event.timestamp)}</MetadataListItem>
+            <MetadataListItem label="Sensor">
+              <EntityLink kind="sensor" id={event.sensor} />
+            </MetadataListItem>
+            <MetadataListItem label="Service">{event.protocol ? `${event.protocol.toUpperCase()} ${event.dstPort}` : `port ${event.dstPort}`}</MetadataListItem>
+            <MetadataListItem label="Source">
+              <EntityLink kind="source" id={event.srcIp} />
+            </MetadataListItem>
+            <MetadataListItem label="Session">{event.sessionId ? <EntityLink kind="session" id={event.sessionId} /> : '—'}</MetadataListItem>
             {event.username && (
               <MetadataListItem label="Username">
                 <EntityLink kind="username" id={event.username} />
