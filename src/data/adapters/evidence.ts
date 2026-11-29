@@ -541,7 +541,10 @@ export function analyzerCatalog(wire: AnalyzerCatalogWire): AnalyzerCatalog {
   }
 }
 
-const runState = (state: string): WorkbenchRun['state'] => (['queued', 'running', 'succeeded', 'failed', 'cancelled', 'skipped'].includes(state) ? (state as WorkbenchRun['state']) : 'queued')
+const RUN_STATES: readonly WorkbenchRun['state'][] = ['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped']
+
+/** The backend's state name, unchanged. An unknown one is `unknown`: it must not read as queued. */
+export const runState = (state: string): WorkbenchRun['state'] => (RUN_STATES as readonly string[]).includes(state) ? (state as WorkbenchRun['state']) : 'unknown'
 
 /** GET /api/v1/workbench/runs/{id} and POST .../children/{id}/{action}. */
 export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {

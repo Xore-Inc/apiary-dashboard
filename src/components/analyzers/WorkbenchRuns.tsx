@@ -15,7 +15,7 @@ import { useIsAdmin } from '#/lib/session'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
 
-export const RUN_STATE_COLOR = { queued: 'default', running: 'blue', succeeded: 'green', failed: 'red', cancelled: 'default', skipped: 'default' } as const satisfies Record<RunState, string>
+export const RUN_STATE_COLOR = { queued: 'default', claimed: 'blue', running: 'blue', completed: 'green', partial: 'orange', failed: 'red', timed_out: 'red', cancelled: 'default', skipped: 'default', unknown: 'yellow' } as const satisfies Record<RunState, string>
 
 /** What a run's banner says once queued: a new run, or the identical one
  * already in flight that the backend reused. */
