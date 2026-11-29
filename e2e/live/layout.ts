@@ -164,6 +164,20 @@ for (const vp of VIEWPORTS) {
     )
     .catch(() => {})
   await settle(page)
+  // The header's title row arrives after the skeletons are gone: wait until
+  // the page's own header has its full height, then let it settle.
+  await page
+    .waitForFunction(
+      () => {
+        const crumbs = document.querySelector('nav[aria-label="You are here"]')
+        const el = [...document.querySelectorAll('.astryx-layout-header')].find((h) => crumbs !== null && h.contains(crumbs))
+        return el !== undefined && el.getBoundingClientRect().height > 60
+      },
+      undefined,
+      { timeout: 30_000 },
+    )
+    .catch(() => {})
+  await page.waitForTimeout(800)
   const header = await page.evaluate(() => {
     // The page's own header: the layout header that holds its trail (the shell has one too).
     const crumbs = document.querySelector('nav[aria-label="You are here"]')
