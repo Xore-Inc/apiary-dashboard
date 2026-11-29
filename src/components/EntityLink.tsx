@@ -6,6 +6,7 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline'
 import { useNavigate } from '@tanstack/react-router'
 import { ENTITIES } from '#/lib/entities'
+import { CommandValue } from '#/components/CommandValue'
 import type { EntityKind } from '#/lib/entities'
 
 type EntityLinkProps = {
@@ -27,7 +28,8 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   // A hash or fingerprint breaks anywhere instead of pushing the page wider
   // (a phone has no room for 64 hex digits); past three lines it truncates,
   // whole on hover, and the menu copies it.
-  const label = children ?? (def.isCode ? <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">{id}</Text> : id)
+  // A command (or any value of that kind) shows its raw and decoded forms (#382).
+  const label = children ?? (kind === 'command' ? <CommandValue raw={id} /> : def.isCode ? <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">{id}</Text> : id)
 
   const items = [
     ...(href ? [{ label: `Open ${def.noun}`, onClick: () => void navigate({ href }) }] : []),

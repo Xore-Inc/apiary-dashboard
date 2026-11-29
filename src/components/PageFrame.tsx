@@ -92,7 +92,8 @@ export function PageFrame({ title, description, label, tokens, actions, facts, t
                   </Text>
                 )}
                 {/* The page's h1 by its semantics, a level smaller in type. */}
-                <Heading level={2} accessibilityLevel={1}>
+                {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
+                <Heading level={2} accessibilityLevel={1} maxLines={1}>
                   {title}
                 </Heading>
                 {tokens}

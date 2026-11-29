@@ -97,6 +97,8 @@ export interface EventRow {
   /** ATT&CK technique ids the Suricata rule assigned. Omitted when empty. */
   techniques?: string[]
   proto: string
+  /** The one-line headline for the page title (backend headline_of). */
+  headline?: string
   detail: string
   session: string
   pivots: EventPivots

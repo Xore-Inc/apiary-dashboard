@@ -1,3 +1,4 @@
+import { CommandValue } from '#/components/CommandValue'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { SkeletonTable } from './SkeletonTable'
@@ -26,7 +27,7 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
     width: proportional(3),
     renderCell: (row) => (
       <VStack gap={0.5}>
-        <EntityLink kind="event" id={row.id}><Text type="code">{row.summary ?? '—'}</Text></EntityLink>
+        <EntityLink kind="event" id={row.id}>{row.command ? <CommandValue raw={row.command} /> : <Text type="code">{row.summary ?? '—'}</Text>}</EntityLink>
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
       </VStack>
     ),

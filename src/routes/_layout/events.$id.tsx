@@ -15,6 +15,7 @@ import { useShellConfig } from '#/lib/session'
 import { eventToolLinks, virusTotalLink } from '#/lib/toolLinks'
 import { ensure, usePageQuery } from '#/lib/query'
 import { eventDetailQuery } from '#/data/resources'
+import { eventTitle } from '#/lib/eventTitle'
 
 export const Route = createFileRoute('/_layout/events/$id')({
   ssr: pageSsr,
@@ -38,7 +39,7 @@ function EventLayout() {
   return (
     <EntityFrame
       kind="Event"
-      title={<Pending width={360}>{event && (event.summary ?? '—')}</Pending>}
+      title={<Pending width={360}>{event && eventTitle(event)}</Pending>}
       basePath={`/events/${encodeURIComponent(id)}`}
       actions={
         loaded && (

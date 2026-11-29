@@ -53,6 +53,7 @@ export function toHoneypotEvent(row: EventRow): Omit<HoneypotEvent, EventRowGap>
     password: opt(p.pass),
     command: opt(p.command),
     summary: opt(row.detail),
+    headline: opt(row.headline ?? ''),
     // The sensor's own object, passed through as written (credentials
     // already replaced with [redacted] for the two decoys the backend
     // scrubs — see EsRecord).

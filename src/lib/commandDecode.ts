@@ -1,8 +1,9 @@
-/** Readable views of captured shell commands and payloads (#382).
+/** Readable views of captured shell commands, payloads and IOC values (#382).
  *
  * The caller always shows the raw value as captured; this module only
- * computes the readable alternative. One implementation serves every page
- * that lists commands. It is pure and has no I/O.
+ * computes the readable alternative and says which parts of it were decoded,
+ * so the UI can highlight them. One implementation serves every page that
+ * shows a command or an indicator value. It is pure and has no I/O.
  *
  * Layers, applied in this order on each pass:
  *   - hex escapes (`\x41`), in any text;
@@ -16,11 +17,16 @@
 
 export type DecodeLayer = 'hex' | 'octal' | 'URL' | 'base64'
 
+/** A piece of the decoded text. `decoded` pieces came out of a decode. */
+export type DecodedSegment = { text: string; decoded: boolean }
+
 export type CommandDecoding = {
   /** The value as captured. Never changed here. */
   raw: string
   /** The decoded text, every decodable run replaced in place; `null` when nothing decoded. */
   decoded: string | null
+  /** The decoded text in pieces, so the decoded runs can be highlighted. Empty when `decoded` is null. */
+  segments: DecodedSegment[]
   /** The encodings that produced text, in the order they were first applied. */
   layers: DecodeLayer[]
   /** True when a run decoded to bytes that are not printable text. */
@@ -48,6 +54,7 @@ function hasNonPrintable(text: string): boolean {
   }
   return false
 }
+
 const ESCAPE_RUN = /(?:\\x[0-9a-fA-F]{2})+/g
 /** Three-digit octal escapes that fit a byte (`\000` to `\377`). */
 const OCTAL_RUN = /(?:\\[0-3][0-7]{2})+/g
@@ -97,23 +104,38 @@ function hexBytes(hex: string): Uint8Array {
   return Uint8Array.from({ length: hex.length / 2 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
 }
 
-/** Replaces each run with its text. A run that is not printable is replaced
- * with a placeholder only when `placeholderOk`; otherwise it is kept as captured. */
-function replaceRuns(text: string, pattern: RegExp, bytesOf: (run: string) => Uint8Array, layer: DecodeLayer, placeholderOk: boolean, pass: Pass): string {
-  return text.replace(pattern, (run) => {
-    const bytes = bytesOf(run)
-    const plain = printableText(bytes)
-    if (plain !== null) {
-      pass.layers.push(layer)
-      pass.changed = true
-      return plain
+/** What one run turns into: its text, or `null` to keep the run as captured. */
+type Convert = (run: string) => string | null
+
+/** Replaces every match of `pattern` in the undecoded and decoded pieces alike
+ * (a decoded value can decode again), splitting pieces at the matches. A
+ * replacement is always a decoded piece; the text around it keeps its own flag. */
+function mapRuns(pieces: DecodedSegment[], pattern: RegExp, convert: Convert): DecodedSegment[] {
+  const out: DecodedSegment[] = []
+  for (const piece of pieces) {
+    let last = 0
+    for (const match of piece.text.matchAll(pattern)) {
+      const start = match.index
+      const replacement = convert(match[0])
+      if (replacement === null) continue
+      if (start > last) out.push({ text: piece.text.slice(last, start), decoded: piece.decoded })
+      out.push({ text: replacement, decoded: true })
+      last = start + match[0].length
     }
-    if (!placeholderOk) return run
-    pass.layers.push(layer)
-    pass.changed = true
-    pass.nonPrintable ??= bytes
-    return placeholder(bytes.length)
-  })
+    if (last < piece.text.length) out.push({ text: piece.text.slice(last), decoded: piece.decoded })
+    else if (last === 0 && piece.text.length === 0) out.push(piece)
+  }
+  return out
+}
+
+/** One decoded run: its text, or `null` when it should stay as captured. The
+ * caller says whether a non-printable run becomes a placeholder. */
+function printableOrPlaceholder(bytes: Uint8Array, placeholderOk: boolean, pass: Pass): string | null {
+  const plain = printableText(bytes)
+  if (plain !== null) return plain
+  if (!placeholderOk) return null
+  pass.nonPrintable ??= bytes
+  return placeholder(bytes.length)
 }
 
 function decodeBase64Token(token: string, inPipeline: boolean): Uint8Array | null {
@@ -133,30 +155,45 @@ function decodeBase64Token(token: string, inPipeline: boolean): Uint8Array | nul
   }
 }
 
-function decodePass(text: string, pass: Pass): string {
+function decodePass(pieces: DecodedSegment[], pass: Pass): DecodedSegment[] {
+  const text = pieces.map((piece) => piece.text).join('')
   const octal = OCTAL_CONTEXT.test(text)
   const inPipeline = BASE64_DECODE_CONTEXT.test(text)
-  let next = replaceRuns(text, ESCAPE_RUN, (run) => hexBytes(run.replace(/\\x/g, '')), 'hex', true, pass)
-  if (octal) {
-    next = replaceRuns(next, OCTAL_RUN, (run) => Uint8Array.from(run.split('\\').slice(1), (o) => parseInt(o, 8)), 'octal', true, pass)
-  }
-  next = replaceRuns(next, URL_RUN, (run) => {
-    const bytes = Uint8Array.from(run.split('%').slice(1), (h) => parseInt(h, 16))
-    return bytes
-  }, 'URL', false, pass)
-  next = next.replace(PLAIN_HEX, (run) => {
-    const plain = printableText(hexBytes(run))
-    if (plain === null || !/[A-Za-z0-9]/.test(plain)) return run
-    pass.layers.push('hex')
+  const note = (layer: DecodeLayer) => {
+    pass.layers.push(layer)
     pass.changed = true
+  }
+
+  let next = mapRuns(pieces, ESCAPE_RUN, (run) => {
+    const out = printableOrPlaceholder(hexBytes(run.replace(/\\x/g, '')), true, pass)
+    if (out !== null) note('hex')
+    return out
+  })
+  if (octal) {
+    next = mapRuns(next, OCTAL_RUN, (run) => {
+      const out = printableOrPlaceholder(Uint8Array.from(run.split('\\').slice(1), (o) => parseInt(o, 8)), true, pass)
+      if (out !== null) note('octal')
+      return out
+    })
+  }
+  next = mapRuns(next, URL_RUN, (run) => {
+    const bytes = Uint8Array.from(run.split('%').slice(1), (h) => parseInt(h, 16))
+    const plain = printableText(bytes)
+    if (plain === null) return null
+    note('URL')
     return plain
   })
-  next = next.replace(BASE64_TOKEN, (token) => {
+  next = mapRuns(next, PLAIN_HEX, (run) => {
+    const plain = printableText(hexBytes(run))
+    if (plain === null || !/[A-Za-z0-9]/.test(plain)) return null
+    note('hex')
+    return plain
+  })
+  next = mapRuns(next, BASE64_TOKEN, (token) => {
     const bytes = decodeBase64Token(token, inPipeline)
-    if (bytes === null) return token
+    if (bytes === null) return null
     const plain = printableText(bytes)
-    pass.layers.push('base64')
-    pass.changed = true
+    note('base64')
     if (plain !== null && /[A-Za-z0-9]/.test(plain)) return plain
     pass.nonPrintable ??= bytes
     return placeholder(bytes.length)
@@ -167,24 +204,27 @@ function decodePass(text: string, pass: Pass): string {
 /** Decodes a captured value. Returns `decoded: null` when nothing decoded
  * (or the value is too long to decode). */
 export function decodeCommand(raw: string): CommandDecoding {
-  const none: CommandDecoding = { raw, decoded: null, layers: [], nonPrintable: false, hexDump: null }
+  const none: CommandDecoding = { raw, decoded: null, segments: [], layers: [], nonPrintable: false, hexDump: null }
   if (raw.length === 0 || raw.length > DECODE_LIMITS.maxInput) return none
 
-  let current = raw
+  let pieces: DecodedSegment[] = [{ text: raw, decoded: false }]
   const layers: DecodeLayer[] = []
   let dump: Uint8Array | null = null
   for (let depth = 0; depth < DECODE_LIMITS.maxDepth; depth++) {
     const pass: Pass = { layers: [], nonPrintable: null, changed: false }
-    const next = decodePass(current, pass)
-    if (!pass.changed || next === current || next.length > DECODE_LIMITS.maxOutput) break
-    current = next
+    const next = decodePass(pieces, pass)
+    const nextText = next.map((piece) => piece.text).join('')
+    if (!pass.changed || nextText === pieces.map((piece) => piece.text).join('') || nextText.length > DECODE_LIMITS.maxOutput) break
+    pieces = next
     layers.push(...pass.layers)
     dump ??= pass.nonPrintable
   }
-  if (current === raw) return none
+  const decoded = pieces.map((piece) => piece.text).join('')
+  if (decoded === raw) return none
   return {
     raw,
-    decoded: current,
+    decoded,
+    segments: pieces,
     layers: [...new Set(layers)],
     nonPrintable: dump !== null,
     hexDump: dump === null ? null : hexDump(dump),
@@ -195,4 +235,14 @@ export function decodeCommand(raw: string): CommandDecoding {
 export function decodedLabel(decoding: CommandDecoding): string {
   const how = decoding.layers.join(' + ')
   return decoding.nonPrintable ? `decoded (${how} → text, non-printable bytes as hex dump)` : `decoded (${how} → text)`
+}
+
+/** A short one-line headline for a command or indicator value: the decoded
+ * text when there is one, otherwise the raw value; the first line only, cut
+ * to `max` characters with an ellipsis. Pages title with this and show the
+ * full value (raw and decoded) in their body. */
+export function commandHeadline(raw: string, max = 80): string {
+  const text = decodeCommand(raw).decoded ?? raw
+  const firstLine = text.split('\n')[0]
+  return firstLine.length > max ? `${firstLine.slice(0, max - 1)}…` : firstLine
 }
