@@ -284,6 +284,8 @@ export interface SourceHealthWire {
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */
   workbench?: { checked: boolean; stuck_runs: number; stuck_children: number; oldest_stuck_minutes: number }
+  /** The shared GPU queue (health.rs `GpuQueueHealth`). Absent on a backend older than that change. */
+  gpu_queue?: { checked: boolean; queued: number; stalled: number; oldest_queued_minutes: number }
   /** Host isolation of the detonation bridges from the analyzer readiness
    * probe (health.rs `SandboxIsolationHealth`, APIARY#4047). Absent on a
    * backend older than that change. */
