@@ -116,6 +116,19 @@ export interface PayloadDetailWire {
   yara: YaraDocWire[]
   size_bytes: number
   hex_preview: string[]
+  /** The newest Workbench run with a deterministic child (payload_detail.rs
+   * `workbench_static`); absent or null when none has run. */
+  workbench_static?: WorkbenchStaticWire | null
+}
+
+/** A Workbench deterministic child, as the payload page shows it. */
+export interface WorkbenchStaticWire {
+  run_id: string
+  run_state: string
+  state: string
+  summary: string
+  result_url: string
+  updated_at: string
 }
 
 /** POST /api/v1/payloads/{hash}/report, 201 (reports_api

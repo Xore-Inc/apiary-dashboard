@@ -14,6 +14,8 @@ import { startQuery } from '#/lib/query'
 import { relatedQuery } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
 import { Deferred } from '#/components/Deferred'
+import { RUN_STATE_COLOR } from '#/components/analyzers/WorkbenchRuns'
+import { Token } from '@astryxdesign/core/Token'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -51,6 +53,21 @@ function PayloadOverview() {
         <StatTile label="Extracted IOCs" value={a?.iocs.length} href={`${base}/indicators`} />
         <StatTile label="YARA matches" value={a?.yara.length} href={`${base}/indicators`} />
       </Grid>
+      {a?.workbench && (
+        <Panel title="Workbench static analysis">
+          <VStack gap={2}>
+            <HStack gap={2} wrap="wrap">
+              <Token size="sm" color={RUN_STATE_COLOR[a.workbench.state]} label={a.workbench.state} />
+              <Text type="supporting">{`updated ${formatDateTime(a.workbench.updatedAt)}`}</Text>
+            </HStack>
+            <Text>{a.workbench.summary}</Text>
+            <HStack gap={4} wrap="wrap">
+              <Link href="/payload-workbench/results">Analysis results</Link>
+              <Link href={`${base}/static`}>Static view</Link>
+            </HStack>
+          </VStack>
+        </Panel>
+      )}
       <Panel title="Analyses of this sample">
         <HStack gap={4} wrap="wrap">
           {!loaded && <Skeleton width={480} height={14} />}

@@ -327,6 +327,15 @@ describe('evidence adapters', () => {
     expect(runState('some-future-state')).toBe('unknown')
   })
 
+  it('maps the payload detail\'s workbench static run onto the analysis, and leaves it out when none ran', () => {
+    const base = { hash: 'b'.repeat(64), inventory: null, analysis: null, yara: [], size_bytes: 0, hex_preview: [] }
+    const card = { run_id: 'run_x', run_state: 'completed', state: 'completed', summary: 'risk 85/100 (critical); 83 IOC(s); 2 rule match(es)', result_url: '/payload-analysis/x', updated_at: '2026-11-28T21:59:04Z' }
+    const with_ = payloadAnalysis({ ...base, workbench_static: card }, {} as never, 0)
+    expect(with_.workbench).toEqual({ runId: 'run_x', runState: 'completed', state: 'completed', summary: card.summary, resultHref: '/payload-analysis/x', updatedAt: card.updated_at })
+    expect(payloadAnalysis({ ...base, workbench_static: null }, {} as never, 0)).not.toHaveProperty('workbench')
+    expect(payloadAnalysis(base as never, {} as never, 0)).not.toHaveProperty('workbench')
+  })
+
   it('builds the POST /workbench/runs body, mapping page ids back to wire ids', () => {
     const body = createWorkbenchRunBody('5'.repeat(64), ['static', 'sandbox'], { static: { timeoutSeconds: 120, maxQueueAgeSeconds: 900, retryLimit: 1 }, sandbox: { timeoutSeconds: 600, maxQueueAgeSeconds: 3600, retryLimit: 0 } }, { id: 'rc-1', name: 'full sweep', revision: 3 })
     expect(body.payload_sha256).toBe('5'.repeat(64))

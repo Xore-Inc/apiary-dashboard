@@ -128,8 +128,10 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
   const analysis = wire.analysis?.Analysis ?? {}
   const yara = wire.yara.flatMap((row) => row.yara.matches ?? [])
   const iocValues = lines(analysis.IOCs)
+  const wb = wire.workbench_static
   return {
     payload,
+    ...(wb ? { workbench: { runId: wb.run_id, runState: runState(wb.run_state), state: runState(wb.state), summary: wb.summary, resultHref: wb.result_url, updatedAt: wb.updated_at } } : {}),
     staticRisk: risk,
     packingLikelihood: analysis.PackedLikely ? 80 : 5,
     hashes: {

@@ -1338,6 +1338,8 @@ export interface Ioc extends Record<string, unknown> {
 
 export interface PayloadAnalysis {
   payload: CapturedPayload
+  /** The Workbench's deterministic run for this payload, when one has run. */
+  workbench?: { runId: string; runState: RunState; state: RunState; summary: string; resultHref: string; updatedAt: string }
   staticRisk: number
   packingLikelihood: number
   hashes: { md5: string; sha1: string; sha256: string; ssdeep: string; tlsh: string }
