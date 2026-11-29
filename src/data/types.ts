@@ -624,6 +624,8 @@ export interface SourceHealth {
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
   workbench: { checked: boolean; stuckRuns: number; stuckChildren: number; oldestStuckMinutes: number }
+  /** The shared GPU queue: Ghidra jobs waiting for the GPU. `stalled` counts those waiting over an hour. */
+  gpuQueue: { checked: boolean; queued: number; stalled: number; oldestQueuedMinutes: number }
   /** Host isolation of each detonation bridge (APIARY#4047). An alert means
    * the host dropped sandbox packets that should never have reached it; the
    * analyzer stays unavailable until an operator resets it. `checked` is

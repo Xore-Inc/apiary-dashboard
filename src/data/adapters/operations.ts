@@ -150,6 +150,12 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
       stuckChildren: wire.workbench?.stuck_children ?? 0,
       oldestStuckMinutes: wire.workbench?.oldest_stuck_minutes ?? 0,
     },
+    gpuQueue: {
+      checked: wire.gpu_queue?.checked ?? false,
+      queued: wire.gpu_queue?.queued ?? 0,
+      stalled: wire.gpu_queue?.stalled ?? 0,
+      oldestQueuedMinutes: wire.gpu_queue?.oldest_queued_minutes ?? 0,
+    },
     sandboxIsolation: {
       checked: wire.sandbox_isolation?.checked ?? false,
       stale: wire.sandbox_isolation?.stale ?? false,

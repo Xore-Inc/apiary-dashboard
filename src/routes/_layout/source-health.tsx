@@ -165,6 +165,9 @@ function SourceHealthPage() {
               description={`The host gate fails, so no guest boots on this bridge: ${bridge.failures.join('; ') || 'no detail'}.`}
             />
           ))}
+        {health && health.gpuQueue.stalled > 0 && (
+          <Banner status="warning" title="GPU queue stalled" description={`${health.gpuQueue.stalled} Ghidra job${health.gpuQueue.stalled === 1 ? '' : 's'} waited over an hour for the GPU; the oldest has waited ${formatNumber(health.gpuQueue.oldestQueuedMinutes)} min. Queued analysis starts only when the GPU has headroom. llm-worker unloads its model while the queue holds jobs.`} />
+        )}
         {health && health.sandboxIsolation.checked && health.sandboxIsolation.stale && (
           <Banner status="warning" title="Sandbox isolation report is stale" description={`The host readiness probe last reported at ${formatDateTime(health.sandboxIsolation.probedAt)}; the isolation shown below may no longer hold, and no analyzer counts as ready until it reports again.`} />
         )}
