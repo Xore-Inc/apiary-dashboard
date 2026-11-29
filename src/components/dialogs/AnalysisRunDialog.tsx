@@ -36,6 +36,18 @@ function defaults(hash: string): AnalysisRunConfig {
 const ANALYZER_NOUN: Record<AnalyzerId, string> = { static: 'Static analysis', yara: 'YARA', sandbox: 'Linux sandbox', cape: 'CAPE (Windows)', ghidra: 'Ghidra', revdeck: 'RevDeck', github: 'GitHub scanners' }
 
 /** A recipe's options for the analyzers it runs, over the rest of the config. */
+/** An analyzer can be queued only when it applies to this sample and the host probe says it is ready (#4031). */
+function runnable(a: { applicable: boolean; availability: string } | undefined): boolean {
+  return Boolean(a?.applicable) && a?.availability !== 'unavailable'
+}
+
+/** Why a row cannot be picked: the sample is incompatible, or the route is not ready (its reason, not a generic one). */
+function blockedReason(a: { applicable: boolean; availability: string; availabilityNote?: string; reason?: string }): string | undefined {
+  if (!a.applicable) return a.reason
+  if (a.availability === 'unavailable') return a.availabilityNote ?? a.reason ?? 'Not ready on this host.'
+  return undefined
+}
+
 function fromRecipe(config: AnalysisRunConfig, recipe: WorkbenchRecipe, applicable: (id: AnalyzerId) => boolean): AnalysisRunConfig {
   const picked = recipe.analyzers.filter((a) => applicable(a.analyzerId))
   return { ...config, analyzers: picked.map((a) => a.analyzerId), options: { ...config.options, ...Object.fromEntries(picked.map((a) => [a.analyzerId, a.options])) } }
@@ -92,7 +104,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   const forSample = config.hash ? (sample.data ?? null) : null
   // Drop what the picked sample cannot take.
   useEffect(() => {
-    if (forSample) setConfig((cur) => ({ ...cur, analyzers: cur.analyzers.filter((id) => forSample.analyzers.find((a) => a.id === id)?.applicable) }))
+    if (forSample) setConfig((cur) => ({ ...cur, analyzers: cur.analyzers.filter((id) => runnable(forSample.analyzers.find((a) => a.id === id))) }))
   }, [forSample])
   const infoOf = (id: AnalyzerId) => forSample?.analyzers.find((a) => a.id === id)
   // Each opening starts from a clean config for the host's sample.
@@ -227,7 +239,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                     hasClear
                     onChange={(id) => {
                       const recipe = recipes.find((r) => r.id === id)
-                      if (recipe) setConfig((c) => fromRecipe(c, recipe, (a) => Boolean(infoOf(a)?.applicable)))
+                      if (recipe) setConfig((c) => fromRecipe(c, recipe, (a) => runnable(infoOf(a))))
                     }}
                     description="Sets its analyzers and their options; what this sample cannot take is left out."
                   />
@@ -244,10 +256,11 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                       key={a.id}
                       value={a.id}
                       label={a.label}
-                      description={a.reason ?? (a.availability === 'degraded' && a.availabilityNote ? `${a.description} ${a.availabilityNote}` : a.description)}
-                      isDisabled={!a.applicable}
+                      description={blockedReason(a) ?? (a.availability === 'degraded' && a.availabilityNote ? `${a.description} ${a.availabilityNote}` : a.description)}
+                      isDisabled={!runnable(a)}
                       endContent={
                         <HStack gap={1}>
+                          {a.applicable && a.availability === 'unavailable' && <Token size="sm" color="yellow" label="unavailable" />}
                           {a.detonates && <Token size="sm" color="red" label="detonates" />}
                           {!a.localOnly && <Token size="sm" color="orange" label="publishes" />}
                           {a.gpu && <Token size="sm" color="purple" label="GPU queue" />}

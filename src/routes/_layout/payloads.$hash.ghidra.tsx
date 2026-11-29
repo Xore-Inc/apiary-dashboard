@@ -1,4 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { VStack } from '@astryxdesign/core/Stack'
+import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute } from '@tanstack/react-router'
 import { GHIDRA_SECTIONS, GhidraResult } from '#/components/analyzers/GhidraResult'
@@ -23,5 +25,10 @@ export const Route = createFileRoute('/_layout/payloads/$hash/ghidra')({
 function TabView() {
     const g = usePageQuery(ghidraAnalysisQuery(Route.useParams().hash))
     const { fn, section } = Route.useSearch()
-    return g ? <GhidraResult g={g} fn={fn} section={sectionOf(GHIDRA_SECTIONS, section) as GhidraSection} /> : <Text type="supporting">No Ghidra decompilation. Shell scripts are not decompiled.</Text>
+    return (
+      <VStack gap={3}>
+        <RouteReadiness hash={Route.useParams().hash} analyzers={['ghidra']} />
+        {g ? <GhidraResult g={g} fn={fn} section={sectionOf(GHIDRA_SECTIONS, section) as GhidraSection} /> : <Text type="supporting">No Ghidra decompilation. Shell scripts are not decompiled.</Text>}
+      </VStack>
+    )
   }

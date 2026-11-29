@@ -1,4 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { VStack } from '@astryxdesign/core/Stack'
+import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { RevDeckResult } from '#/components/analyzers/RevDeckResult'
@@ -14,5 +16,10 @@ export const Route = createFileRoute('/_layout/payloads/$hash/revdeck')({
 
 function TabView() {
     const run = usePayloadPage(parent.useParams().hash)?.revdeck
-    return run ? <RevDeckResult run={run} /> : <Text type="supporting">RevDeck has not analyzed this sample.</Text>
+    return (
+      <VStack gap={3}>
+        <RouteReadiness hash={parent.useParams().hash} analyzers={['revdeck']} />
+        {run ? <RevDeckResult run={run} /> : <Text type="supporting">RevDeck has not analyzed this sample.</Text>}
+      </VStack>
+    )
   }
