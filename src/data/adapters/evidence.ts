@@ -160,16 +160,28 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
  * `build_document`), so the label is unwrapped here rather than by every
  * caller.
  *
- * Big gaps, all on the page side: the run's `packets`, `output`, `dns`,
- * `connections`, `route`, `processes`, `sockets`, `stdout`/`stderr`,
- * `network`, `staticIocs`, `windows`, `logs`, `exported` and `diagnostics`
- * have no field in export-result.py's payload — the worker writes raw text
- * logs under `artifacts` and free-form `network_summary` instead. The page
- * type is not widened to hold them.
+ * `packets`, `dns`, `network` and both IOC lists come from export-result.py's
+ * `network_summary` and `iocs` (APIARY#4041). Still gaps on the page side:
+ * `connections`, `processes`, `windows`, `logs` and `exported` have no field
+ * in that payload — the worker writes raw text logs under `artifacts`
+ * instead. The page type is not widened to hold them.
  */
+/** One list out of `iocs`, whichever shape the exporter wrote. */
+const iocList = (iocs: SandboxRunDetailWire['sandbox']['iocs'], keys: string[]): string[] => {
+  if (!iocs || Array.isArray(iocs)) return []
+  return keys.flatMap((key) => (Array.isArray(iocs[key]) ? (iocs[key] as unknown[]).filter((v): v is string => typeof v === 'string') : []))
+}
+const countRows = (counts: Record<string, number> | undefined): CountRow[] =>
+  Object.entries(counts ?? {}).map(([id, count]) => ({ id, label: id, count: Number(count) || 0 }))
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [])
+
 export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
   const run = wire.sandbox
   const technique = (id: string) => ({ id, name: id, tactic: id, events: 0 })
+  // The Linux exporter writes `iocs` as an object of lists; rendering it as
+  // one list crashed the run page (React #31). The flat-list shape is kept.
+  const flatIocs = Array.isArray(run.iocs) ? run.iocs : []
+  const net = run.network_summary ?? {}
   return {
     job: run.job,
     hash: run.sha256,
@@ -178,16 +190,16 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     risk: run.risk_score,
     platform: run.platform,
     durationSeconds: run.duration_seconds,
-    packets: 0,
+    packets: Number(net.packets) || 0,
     changedPaths: lines(run.changed_files),
     syscalls: (run.top_syscalls ?? []).map((s) => ({ id: s.name, label: s.name, count: s.count })),
     processesAdded: [],
     socketsAdded: lines(run.sockets_after),
     output: run.stdout ?? '',
-    dns: [],
+    dns: strings(net.dns_queries),
     connections: [],
-    iocsStatic: [],
-    iocsDynamic: lines(run.iocs),
+    iocsStatic: iocList(run.iocs, ['static_remote_ips', 'static_dns_domains', 'static_download_urls', 'static_unc_paths']),
+    iocsDynamic: [...flatIocs, ...iocList(run.iocs, ['remote_ips', 'dns_domains', 'download_urls'])],
     techniques: (run.techniques ?? []).map((t) => ({ ...technique(t.id), name: t.name })),
     diagnostics: { exit_status: run.exit_status, run_status: run.run_status ?? '' },
     route: { name: run.platform.toLowerCase().includes('windows') ? 'windows-kvm' : 'linux-qemu', vm: '', snapshot: '' },
@@ -195,8 +207,15 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     sockets: { before: lines(run.sockets_before), after: lines(run.sockets_after) },
     stdout: run.stdout ?? '',
     stderr: run.stderr ?? '',
-    network: { bytes: 0, protocols: [], remoteIps: [], hostEvents: [], attempts: [], guest: { packets: 0, pcapBytes: 0, protocols: [], events: [] } },
-    staticIocs: { remoteIps: [], uncPaths: [], downloadUrls: [], downloadCradles: 0 },
+    network: {
+      bytes: Number(net.bytes) || 0,
+      protocols: countRows(net.protocols),
+      remoteIps: strings(net.remote_ips),
+      hostEvents: strings(net.events),
+      attempts: strings(net.attempts),
+      guest: { packets: Number(net.guest_packets) || 0, pcapBytes: Number(net.guest_pcap_bytes) || 0, protocols: countRows(net.guest_protocols), events: strings(net.guest_events) },
+    },
+    staticIocs: { remoteIps: iocList(run.iocs, ['static_remote_ips']), uncPaths: iocList(run.iocs, ['static_unc_paths']), downloadUrls: iocList(run.iocs, ['static_download_urls']), downloadCradles: 0 },
     logs: { kernel: '', hostTcpdump: '', guestTcpdump: '', serialConsole: '', qemu: '', domainState: '' },
     exported: [],
   }
