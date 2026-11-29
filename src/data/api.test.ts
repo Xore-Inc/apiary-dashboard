@@ -170,6 +170,7 @@ describe('which queries the real backend answers', () => {
         'getFacets',
         'getIdentity',
         'getIdentityFusion',
+        'getIdentityIndicators',
         'getInfraClusters',
         'getIoc',
         'getIocCatalog',

@@ -475,6 +475,21 @@ export interface AttackerEntity extends Record<string, unknown> {
   scan?: 'horizontal' | 'vertical'
   destIps: number
   portsTouched: number
+  /** The full counts of the four indicator lists. An identity document carries
+   * only a preview of each list; the rest is paged through
+   * `getIdentityIndicators`. Absent on entities that carry their full lists. */
+  indicatorCounts?: Record<IndicatorKind, number>
+}
+
+/** The four indicator lists of an attacker identity. */
+export type IndicatorKind = 'fingerprints' | 'payloads' | 'credentials' | 'sensors'
+
+/** One page of an identity's indicator list, after the search filter. */
+export interface IdentityIndicatorPage {
+  total: number
+  offset: number
+  limit: number
+  rows: string[]
 }
 
 export interface KillChainData {

@@ -1,7 +1,7 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { Grid } from '@astryxdesign/core/Grid'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
-import { ValueList } from '#/components/EntityBlocks'
+import { IndicatorList } from '#/components/EntityBlocks'
 import { usePageQuery } from '#/lib/query'
 import { identityQuery } from '#/data/resources'
 
@@ -13,14 +13,18 @@ export const Route = createFileRoute('/_layout/identities/$id/indicators')({
   pendingComponent: TabView,
 })
 
+/** Each list is paged and searched on the server, so the tab never holds
+ * the identity's full indicator lists (tens of thousands of values). */
 function TabView() {
-    const a = usePageQuery(identityQuery(parent.useParams().id))?.identity
-    return (
-      <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-        <ValueList title="Fingerprints" kind="fingerprint" values={a?.fingerprints} />
-        <ValueList title="Payloads" kind="payload" values={a?.payloads} />
-        <ValueList title="Credential pairs" kind="credential" values={a?.credentials} />
-        <ValueList title="Sensors" kind="sensor" values={a?.sensors} />
-      </Grid>
-    )
-  }
+  const id = parent.useParams().id
+  // The identity document carries the full counts (its lists are previews).
+  const counts = usePageQuery(identityQuery(id))?.identity.indicatorCounts
+  return (
+    <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
+      <IndicatorList title="Fingerprints" kind="fingerprints" identity={id} count={counts?.fingerprints} />
+      <IndicatorList title="Payloads" kind="payloads" identity={id} count={counts?.payloads} />
+      <IndicatorList title="Credential pairs" kind="credentials" identity={id} count={counts?.credentials} />
+      <IndicatorList title="Sensors" kind="sensors" identity={id} count={counts?.sensors} />
+    </Grid>
+  )
+}

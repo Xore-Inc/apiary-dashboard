@@ -2,7 +2,10 @@ import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { SkeletonTable } from './SkeletonTable'
 import { ActionLink } from '#/components/ActionLink'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Pagination } from '@astryxdesign/core/Pagination'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import { Link } from '@astryxdesign/core/Link'
 import { List, ListItem } from '@astryxdesign/core/List'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -14,7 +17,8 @@ import { Token } from '@astryxdesign/core/Token'
 import { Grid } from '@astryxdesign/core/Grid'
 import { getRouteApi } from '@tanstack/react-router'
 import { inRange } from '#/data/queries'
-import type { HoneypotEvent, SessionSummary, SharedSignal, SourceGroup, SourceProfile, TimelineItem, TimelineKind } from '#/data/types'
+import { identityIndicatorsQuery } from '#/data/resources'
+import type { HoneypotEvent, IndicatorKind, SessionSummary, SharedSignal, SourceGroup, SourceProfile, TimelineItem, TimelineKind } from '#/data/types'
 import { rangeLabel } from '#/lib/range'
 import { formatClock, formatDateTime, formatDay, formatNumber, now } from '#/lib/format'
 import { isBackendGap } from '#/lib/backendGap'
@@ -133,29 +137,125 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] | undef
 }
 
 /** A titled list of values that each open their own page. */
-export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: { title: string; kind: Parameters<typeof EntityLink>[0]['kind']; values: string[] | undefined; empty?: string }) {
-  if (!values)
-    return (
-      <Panel title={title}>
-        <VStack gap={1.5}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} width="60%" height={14} />
-          ))}
-        </VStack>
-      </Panel>
-    )
+/** Values per page of an indicator list: one screenful, never the whole list. */
+const VALUE_PAGE = 25
+
+type EntityKind = Parameters<typeof EntityLink>[0]['kind']
+
+const INDICATOR_ENTITY: Record<IndicatorKind, EntityKind> = { fingerprints: 'fingerprint', payloads: 'payload', credentials: 'credential', sensors: 'sensor' }
+
+/** The value a search matches, case-insensitively, as a substring. */
+const matchesValue = (needle: string) => (value: string) => value.toLowerCase().includes(needle)
+
+/** The value of `input` after `ms` without a change: a search that waits for the typing to settle. */
+function useSettled<T>(input: T, ms: number): T {
+  const [settled, setSettled] = useState(input)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(input), ms)
+    return () => clearTimeout(timer)
+  }, [input, ms])
+  return settled
+}
+
+/** One indicator list: a search field, one page of values as entity links,
+ * and the pager. Shared by the client-paged and the server-paged lists. */
+function ValuePanel({ title, kind, count, rows, total, page, onPage, query, onQuery, empty }: {
+  title: string
+  kind: EntityKind
+  /** The total shown in the heading; undefined while it loads. */
+  count: number | undefined
+  /** The page's values; undefined while it loads. */
+  rows: string[] | undefined
+  /** How many values match, across all pages. */
+  total: number
+  page: number
+  onPage: (page: number) => void
+  query: string
+  onQuery: (query: string) => void
+  empty: string
+}) {
+  const label = title.toLowerCase()
   return (
-    <Panel title={`${title} (${values.length})`}>
-      {values.length ? (
-        <VStack gap={1}>
-          {values.map((v) => (
-            <EntityLink key={v} kind={kind} id={v}>{kind === 'command' ? <CommandValue raw={v} /> : undefined}</EntityLink>
-          ))}
-        </VStack>
-      ) : (
-        <Text type="supporting">{empty}</Text>
-      )}
+    <Panel title={count === undefined ? title : `${title} (${formatNumber(count)})`}>
+      <VStack gap={2}>
+        <TextInput label={`Search ${label}`} isLabelHidden placeholder={`Search ${label}`} size="sm" width="100%" hasClear value={query} onChange={onQuery} />
+        {rows === undefined ? (
+          <VStack gap={1.5}>
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} width="60%" height={14} />
+            ))}
+          </VStack>
+        ) : rows.length ? (
+          <VStack gap={1}>
+            {rows.map((v) => (
+              <EntityLink key={v} kind={kind} id={v}>{kind === 'command' ? <CommandValue raw={v} /> : undefined}</EntityLink>
+            ))}
+          </VStack>
+        ) : (
+          <Text type="supporting">{query.trim() ? 'Nothing matches this search.' : empty}</Text>
+        )}
+        {total > VALUE_PAGE && <Pagination page={page} onChange={onPage} totalItems={total} pageSize={VALUE_PAGE} variant="count" />}
+      </VStack>
     </Panel>
+  )
+}
+
+/** An indicator list already loaded in full on the page: searched and paged
+ * on the client, so only one page of links is ever rendered. */
+export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: { title: string; kind: EntityKind; values: string[] | undefined; empty?: string }) {
+  const [page, setPage] = useState(1)
+  const [query, setQuery] = useState('')
+  const matching = useMemo(() => {
+    if (!values) return undefined
+    const needle = query.trim().toLowerCase()
+    return needle ? values.filter(matchesValue(needle)) : values
+  }, [values, query])
+  const pageCount = Math.max(1, Math.ceil((matching?.length ?? 0) / VALUE_PAGE))
+  const current = Math.min(page, pageCount)
+  const rows = useMemo(() => matching?.slice((current - 1) * VALUE_PAGE, current * VALUE_PAGE), [matching, current])
+  return (
+    <ValuePanel
+      title={title}
+      kind={kind}
+      count={values?.length}
+      rows={rows}
+      total={matching?.length ?? 0}
+      page={current}
+      onPage={setPage}
+      query={query}
+      onQuery={(next) => {
+        setQuery(next)
+        setPage(1)
+      }}
+      empty={empty}
+    />
+  )
+}
+
+/** One indicator list of an attacker identity, paged and searched on the
+ * server (`getIdentityIndicators`): the page never holds the full list. */
+export function IndicatorList({ title, kind, identity, count, empty = 'Nothing recorded.' }: { title: string; kind: IndicatorKind; identity: string; /** The full count of the list, from the identity document. */ count: number | undefined; empty?: string }) {
+  const [page, setPage] = useState(1)
+  const [query, setQuery] = useState('')
+  const settled = useSettled(query.trim(), 250)
+  const offset = (page - 1) * VALUE_PAGE
+  const { data } = useQuery({ ...identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled), placeholderData: keepPreviousData })
+  return (
+    <ValuePanel
+      title={title}
+      kind={INDICATOR_ENTITY[kind]}
+      count={settled ? data?.total : (count ?? data?.total)}
+      rows={data?.rows}
+      total={data?.total ?? 0}
+      page={page}
+      onPage={setPage}
+      query={query}
+      onQuery={(next) => {
+        setQuery(next)
+        setPage(1)
+      }}
+      empty={empty}
+    />
   )
 }
 
