@@ -35,6 +35,7 @@ Each check also runs on its own (`bun e2e/live/authorization.ts`). Exit codes: 0
 | `perf.ts` | Cold-load JavaScript and CSS within 25 % of `docs/baselines/performance.json`; HTML size and timings recorded, not gated. `--update` records a new baseline. | `scripts/perf.ts` |
 | `layout.ts` | The event page's Related panel: no two text boxes overlap and none runs past the panel, at desktop and phone widths (a flow's note once ran over the next column). The overview's page header stays within 120 px and its trail does not repeat the page's title. | nothing: new |
 | `contextmenu.ts` | The right-click policy: an IP, a table row and (with an administrator session) the Operator actions open their menu at the cursor, and the keyboard reaches it (Shift+F10). Plain text prevents the browser menu; a text field keeps it (`defaultPrevented` false). | nothing: new |
+| `workbench.ts` | An operator's deterministic run on a captured payload (`CANARY_PAYLOAD_SHA256`) completes within a budget (`WORKBENCH_BUDGET_MS`, 60 s), shows on the results and payload pages, and no analysis run is stuck on source health. Needs `BETA_ADMIN_STORAGE_STATE`; skipped without it. One new run a UTC day (the options carry the day of year). | (none: the Workbench had no live check) |
 
 ## What they cannot prove
 
