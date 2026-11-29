@@ -128,7 +128,12 @@ export interface WorkbenchStaticWire {
   state: string
   summary: string
   result_url: string
+  created_at?: string
   updated_at: string
+  /** The deterministic result the run kept (null for runs from before). */
+  result?: WorkbenchDeterministicWire | null
+  /** The payload's deterministic runs, newest first, this one included. */
+  history?: Array<{ run_id: string; state: string; summary: string; created_at: string; has_result: boolean }>
 }
 
 /** POST /api/v1/payloads/{hash}/report, 201 (reports_api
@@ -588,6 +593,21 @@ export interface WorkbenchSelectionWire {
   options: WorkbenchOptionsWire
 }
 
+/** orchestrator's deterministic result, as the backend keeps it on the child
+ * (payload_static_analysis.rs `StaticAnalysis`). */
+export interface WorkbenchDeterministicWire {
+  size_bytes: number
+  magic: string
+  entropy: number
+  packed_likely: boolean
+  truncated: boolean
+  iocs: string[]
+  rules: Array<{ name: string; severity: string; description: string }>
+  yara_matches: string[]
+  risk_score: number
+  risk_level: string
+}
+
 /** workbench_domain.rs `WorkbenchChild`. Empty-string fields are skipped in
  * serialization (`skip_serializing_if`), so they arrive only when set. */
 export interface WorkbenchChildWire {
@@ -597,6 +617,8 @@ export interface WorkbenchChildWire {
   reason?: string
   summary?: string
   result_url?: string
+  /** The deterministic analysis's full result (workbench_domain.rs `WorkbenchChild::result`). */
+  result?: WorkbenchDeterministicWire
   target_hash?: string
   options: WorkbenchOptionsWire
   created_at: string

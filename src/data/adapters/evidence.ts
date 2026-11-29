@@ -27,6 +27,9 @@ import type {
   RevDeckRun,
   SandboxRun,
   WorkbenchRecipe,
+  DeterministicHistoryEntry,
+  DeterministicResult,
+  PayloadWorkbenchAnalysis,
   WorkbenchRun,
   WorkbenchRunChild,
 } from '../types'
@@ -56,7 +59,9 @@ import type {
   WorkbenchRunEnvelopeWire,
   WorkbenchRunListWire,
   WorkbenchRecipeWire,
+  WorkbenchDeterministicWire,
   WorkbenchRunWire,
+  WorkbenchStaticWire,
   WorkbenchSelectionWire,
   YaraRunPageWire,
 } from '../contracts/evidence'
@@ -115,6 +120,22 @@ const iocKind = (value: string): Ioc['kind'] => {
   return 'domain'
 }
 
+/** The payload's latest deterministic run, from the payload detail's Workbench
+ * card (payload_detail.rs `workbench_static`), with its history. */
+function payloadWorkbench(wb: WorkbenchStaticWire): PayloadWorkbenchAnalysis {
+  return {
+    runId: wb.run_id,
+    runState: runState(wb.run_state),
+    state: runState(wb.state),
+    summary: wb.summary,
+    resultHref: wb.result_url,
+    createdAt: wb.created_at ?? wb.updated_at,
+    updatedAt: wb.updated_at,
+    ...(wb.result ? { deterministic: deterministicResult(wb.result) } : {}),
+    history: (wb.history ?? []).map((entry): DeterministicHistoryEntry => ({ runId: entry.run_id, state: runState(entry.state), summary: entry.summary, createdAt: entry.created_at, hasResult: entry.has_result })),
+  }
+}
+
 /** GET /api/v1/payloads/{hash}. The page's verdict is not on this endpoint:
  * `verdict` stays unset (the caller's github summary fills that in).
  *
@@ -131,7 +152,7 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
   const wb = wire.workbench_static
   return {
     payload,
-    ...(wb ? { workbench: { runId: wb.run_id, runState: runState(wb.run_state), state: runState(wb.state), summary: wb.summary, resultHref: wb.result_url, updatedAt: wb.updated_at } } : {}),
+    ...(wb ? { workbench: payloadWorkbench(wb) } : {}),
     staticRisk: risk,
     packingLikelihood: analysis.PackedLikely ? 80 : 5,
     hashes: {
@@ -568,6 +589,22 @@ const RUN_STATES: readonly WorkbenchRun['state'][] = ['queued', 'claimed', 'runn
 export const runState = (state: string): WorkbenchRun['state'] => (RUN_STATES as readonly string[]).includes(state) ? (state as WorkbenchRun['state']) : 'unknown'
 
 /** GET /api/v1/workbench/runs/{id} and POST .../children/{id}/{action}. */
+/** The deterministic analysis's kept result, as the page reads it. */
+export function deterministicResult(wire: WorkbenchDeterministicWire): DeterministicResult {
+  return {
+    sizeBytes: wire.size_bytes,
+    magic: wire.magic,
+    entropy: wire.entropy,
+    packedLikely: wire.packed_likely,
+    truncated: wire.truncated,
+    iocs: wire.iocs,
+    rules: wire.rules,
+    yaraMatches: wire.yara_matches,
+    riskScore: wire.risk_score,
+    riskLevel: wire.risk_level,
+  }
+}
+
 export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
   const children: WorkbenchRunChild[] = wire.children.map((child) => ({
     analyzerId: analyzerId(child.analyzer_id),

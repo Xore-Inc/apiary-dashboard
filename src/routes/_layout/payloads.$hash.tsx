@@ -37,6 +37,9 @@ function PayloadLayout() {
   const a = loaded?.analysis
   const delivery = loaded?.delivery
   const p = a?.payload
+  // The latest deterministic analysis (the Workbench card, shared with the
+  // analysis page); the legacy static document's score only without one.
+  const latest = a?.workbench?.deterministic
 
   return (
     <EntityFrame
@@ -66,7 +69,9 @@ function PayloadLayout() {
         { label: 'Size', value: p && `${formatNumber(p.sizeBytes)} bytes` },
         { label: 'First captured', value: p && formatDateTime(p.capturedAt) },
         { label: 'Copies', value: p && formatNumber(p.copies) },
-        { label: 'Static risk', value: a && `${a.staticRisk} / 100` },
+        latest
+          ? { label: 'Risk (latest analysis)', value: `${latest.riskScore} / 100` }
+          : { label: 'Static risk', value: a && `${a.staticRisk} / 100` },
         { label: 'Delivered by', value: delivery && `${formatNumber(delivery.sources.length)} ${delivery.sources.length === 1 ? 'address' : 'addresses'}` },
       ]}
     >

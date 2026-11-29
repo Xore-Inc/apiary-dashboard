@@ -947,6 +947,45 @@ export interface WorkbenchRunChild {
   cancelable: boolean
 }
 
+/** The payload's latest Workbench deterministic analysis, and its earlier ones:
+ * the one source of the payload's latest analysis (the payload page, the
+ * analysis page and the results list all read the run document it comes from). */
+export interface PayloadWorkbenchAnalysis {
+  runId: string
+  runState: RunState
+  state: RunState
+  summary: string
+  resultHref: string
+  createdAt: string
+  updatedAt: string
+  /** The full result, when the run kept it (runs from before are summary only). */
+  deterministic?: DeterministicResult
+  /** The payload's other deterministic runs, newest first. */
+  history: DeterministicHistoryEntry[]
+}
+
+export interface DeterministicHistoryEntry {
+  runId: string
+  state: RunState
+  summary: string
+  createdAt: string
+  hasResult: boolean
+}
+
+/** A deterministic static analysis of one payload: risk, IOCs and rule matches. */
+export interface DeterministicResult {
+  sizeBytes: number
+  magic: string
+  entropy: number
+  packedLikely: boolean
+  truncated: boolean
+  iocs: string[]
+  rules: Array<{ name: string; severity: string; description: string }>
+  yaraMatches: string[]
+  riskScore: number
+  riskLevel: string
+}
+
 /** A run of several analyzers over one sample, as its owner sees it. */
 export interface WorkbenchRun extends Record<string, unknown> {
   id: string
@@ -1376,7 +1415,7 @@ export interface Ioc extends Record<string, unknown> {
 export interface PayloadAnalysis {
   payload: CapturedPayload
   /** The Workbench's deterministic run for this payload, when one has run. */
-  workbench?: { runId: string; runState: RunState; state: RunState; summary: string; resultHref: string; updatedAt: string }
+  workbench?: PayloadWorkbenchAnalysis
   staticRisk: number
   packingLikelihood: number
   hashes: { md5: string; sha1: string; sha256: string; ssdeep: string; tlsh: string }
