@@ -8,6 +8,7 @@ import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { CommandValue } from '#/components/CommandValue'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -146,7 +147,7 @@ export function StatTile({ label, value, previous, caption, trend, href }: StatT
 
 /** Two-column "value, count" table for top-N breakdowns. One line per row,
  * so tables side by side end level; a cut value is whole in its tooltip. */
-export function CountTable({ header, label = header, rows, countHeader = 'Count', isCode = false, linkTo, entity }: {
+export function CountTable({ header, label = header, rows, countHeader = 'Count', isCode = false, decode = false, linkTo, entity }: {
   header: string
   /** What screen readers call the table; defaults to the value header. */
   label?: string
@@ -159,6 +160,9 @@ export function CountTable({ header, label = header, rows, countHeader = 'Count'
   linkTo?: (label: string) => string
   /** Renders each value as an EntityLink of this kind (page + value menu). */
   entity?: EntityKind
+  /** The values are captured commands: each shows its raw value and, where
+   * one exists, the decoded value (#382). */
+  decode?: boolean
 }) {
   const prefs = usePreferences()
   const columns: TableColumn<CountRow>[] = [
@@ -167,8 +171,9 @@ export function CountTable({ header, label = header, rows, countHeader = 'Count'
       header,
       width: proportional(1),
       renderCell: (row) => {
-        const text =
-          isCode || (entity && ENTITIES[entity].isCode) ? (
+        const text = decode ? (
+            <CommandValue raw={row.label} />
+          ) : isCode || (entity && ENTITIES[entity].isCode) ? (
             <Text type="code" color="inherit" maxLines={1}>{row.label}</Text>
           ) : (
             <Text color="inherit" maxLines={1}>{row.label}</Text>
@@ -185,19 +190,20 @@ export function CountTable({ header, label = header, rows, countHeader = 'Count'
 }
 
 /** A titled top-N breakdown; renders a short note instead of an empty table. */
-export function MiniTable({ title, header = 'Value', countHeader, rows, isCode, linkTo, entity }: {
+export function MiniTable({ title, header = 'Value', countHeader, rows, isCode, decode, linkTo, entity }: {
   title: string
   header?: string
   countHeader?: string
   entity?: EntityKind
   rows: CountRow[] | null | undefined
   isCode?: boolean
+  decode?: boolean
   linkTo?: (label: string) => string
 }) {
   return (
     <Panel title={title}>
       {!rows || rows.length ? (
-        <CountTable header={header} label={title} countHeader={countHeader} rows={rows} isCode={isCode} linkTo={linkTo} entity={entity} />
+        <CountTable header={header} label={title} countHeader={countHeader} rows={rows} isCode={isCode} decode={decode} linkTo={linkTo} entity={entity} />
       ) : (
         <Text type="supporting">Nothing recorded.</Text>
       )}

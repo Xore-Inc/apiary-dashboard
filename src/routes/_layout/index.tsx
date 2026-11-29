@@ -337,8 +337,8 @@ function BehaviorView({ views, section }: { views: OverviewViews; section?: stri
     <VStack gap={4}>
       {current === 'input' && (
         <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-          <MiniTable title="Top credentials (user / pass)" header="Pair" rows={views.credentials} isCode />
-          <MiniTable title="Top commands" header="Command" rows={views.commands} isCode />
+          <MiniTable title="Top usernames" header="Account" rows={views.credentials} isCode />
+          <MiniTable title="Top commands" header="Command" rows={views.commands} decode />
           <MiniTable title="Top HTTP paths" header="Path" rows={views.paths} isCode />
           <MiniTable title="SSH/telnet clients" header="Banner" rows={views.clients} isCode />
         </Grid>

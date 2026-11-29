@@ -129,6 +129,7 @@ export function RecordList<T extends Record<string, unknown>>({
           renderCell: (row: T) => (
             <Link
               href={addressOf(row)}
+              hasUnderline
               onClick={(event) => {
                 if (event.button !== 0 || event.shiftKey || event.altKey) return
                 event.preventDefault()

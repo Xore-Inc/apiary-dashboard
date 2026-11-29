@@ -24,6 +24,7 @@ import { EventsPanel } from './DetailBlocks'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
 import { SeverityToken } from './SeverityToken'
+import { CommandValue } from './CommandValue'
 
 const KIND_LABEL: Record<TimelineKind, string> = {
   event: 'Event',
@@ -148,7 +149,7 @@ export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: 
       {values.length ? (
         <VStack gap={1}>
           {values.map((v) => (
-            <EntityLink key={v} kind={kind} id={v} />
+            <EntityLink key={v} kind={kind} id={v}>{kind === 'command' ? <CommandValue raw={v} /> : undefined}</EntityLink>
           ))}
         </VStack>
       ) : (
@@ -272,7 +273,7 @@ export function GroupBreakdown({ group }: { group: SourceGroup | undefined }) {
       <MiniTable title="Sensors" header="Sensor" rows={group?.sensors} entity="sensor" />
       <MiniTable title="Targeted ports" header="Port" rows={group?.ports} entity="port" />
       <MiniTable title="Credentials tried" header="user:password" rows={group?.credentials.slice(0, 10)} entity="credential" />
-      <MiniTable title="Commands" header="Command" rows={group?.commands.slice(0, 10)} entity="command" />
+      <MiniTable title="Commands" header="Command" rows={group?.commands.slice(0, 10)} entity="command" decode />
       <MiniTable title="Networks" header="Prefix" rows={group?.networks.slice(0, 10)} entity="network" />
       <MiniTable title="Countries" header="Country" rows={group?.countries} entity="country" />
     </Grid>

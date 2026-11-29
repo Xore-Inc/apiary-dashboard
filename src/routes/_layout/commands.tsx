@@ -16,6 +16,7 @@ import type { HoneypotEvent } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 import { formatClock, formatNumber } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
+import { CommandValue } from '#/components/CommandValue'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { indicatorTabs } from '#/lib/navFamilies'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
@@ -35,7 +36,7 @@ const columns: TableColumn<HoneypotEvent>[] = [
   { key: 'timestamp', header: <ZoneHeader label="Seen" />, width: pixel(128), renderCell: (row) => <Text type="supporting">{formatClock(row.timestamp)}</Text> },
   { key: 'sensor', header: 'Sensor', width: pixel(152), renderCell: (row) => <Token label={row.sensor} size="sm" /> },
   { key: 'srcIp', header: 'Source IP', width: pixel(136), renderCell: (row) => <EntityLink kind="source" id={row.srcIp} /> },
-  { key: 'command', header: 'Command', width: proportional(4), renderCell: (row) => <Text type="code">{row.command ?? row.summary}</Text> },
+  { key: 'command', header: 'Command', width: proportional(4), renderCell: (row) => <CommandValue raw={row.command ?? row.summary ?? ''} /> },
 ]
 
 

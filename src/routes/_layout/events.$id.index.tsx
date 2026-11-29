@@ -18,6 +18,7 @@ import { startQuery, usePageQuery } from '#/lib/query'
 import { eventDetailQuery, relatedQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { CapturedBytesPanel } from '#/components/CapturedBytes'
+import { CommandValue } from '#/components/CommandValue'
 
 const parent = getRouteApi('/_layout/events/$id')
 
@@ -65,7 +66,7 @@ function EventOverview() {
             )}
             {event.command && (
               <MetadataListItem label="Command">
-                <EntityLink kind="command" id={event.command} />
+                <EntityLink kind="command" id={event.command}><CommandValue raw={event.command} /></EntityLink>
               </MetadataListItem>
             )}
             {event.fingerprint && (

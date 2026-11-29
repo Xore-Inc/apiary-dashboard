@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
+import { Icon } from '@astryxdesign/core/Icon'
+import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline'
 import { useNavigate } from '@tanstack/react-router'
 import { ENTITIES } from '#/lib/entities'
 import type { EntityKind } from '#/lib/entities'
@@ -34,9 +36,19 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
     { label: 'Copy value', onClick: () => void navigator.clipboard.writeText(id) },
   ]
 
+  // The affordance of an actionable value (#383): Hive Copper text (the
+  // accent token, which Link uses) with an underline that is always shown,
+  // so the cue does not rest on colour alone. A value with no page of its
+  // own has no link to underline: it takes the accent text and a menu icon.
   return (
     <ContextMenu items={items} size="sm" menuWidth="200px" label={`${def.noun} ${id}`}>
-      {target ? <Link href={target}>{label}</Link> : label}
+      {target ? (
+        <Link href={target} hasUnderline>{label}</Link>
+      ) : (
+        <Text color="accent">
+          {label} <Icon icon={EllipsisHorizontalIcon} size="sm" />
+        </Text>
+      )}
     </ContextMenu>
   )
 }

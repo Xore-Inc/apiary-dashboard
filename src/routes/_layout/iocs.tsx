@@ -15,6 +15,7 @@ import type { IocHubKind, IocRow } from '#/data/types'
 import { iocHref } from '#/lib/entities'
 import { IOC_KINDS, iocKindTab } from '#/lib/navFamilies'
 import { formatNumber, formatTime } from '#/lib/format'
+import { CommandValue } from '#/components/CommandValue'
 
 const LEDES: Record<(typeof IOC_KINDS)[number]['id'], string> = {
   hash: 'Payloads captured from download events.',
@@ -49,7 +50,7 @@ export const Route = createFileRoute('/_layout/iocs')({
 })
 
 const columns: TableColumn<IocRow>[] = [
-  { key: 'value', header: 'Indicator', width: proportional(4), renderCell: (row) => <Text type="code" maxLines={1}>{row.value}</Text> },
+  { key: 'value', header: 'Indicator', width: proportional(4), renderCell: (row) => (row.kind === 'command' ? <CommandValue raw={row.value} maxLines={1} /> : <Text type="code" maxLines={1}>{row.value}</Text>) },
   { key: 'events', header: 'Events', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.events) },
   { key: 'sources', header: 'Sources', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.sources) },
   { key: 'sessions', header: 'Sessions', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.sessions) },
