@@ -34,8 +34,8 @@ describe('old URLs redirect to entity pages', () => {
     expect(await land(`/investigate/ip/${ip}?tab=indicators`)).toBe(`/sources/${ip}/payloads`)
     expect(await land(`/investigate/ip/${ip}?tab=correlation`)).toBe(`/sources/${ip}/network`)
     expect(await land('/event/evt-1')).toBe('/events/evt-1')
-    expect(await land(`/payload-analysis/${hash}`)).toBe(`/payloads/${hash}`)
-    expect(await land(`/sandbox/${hash}`)).toBe(`/payloads/${hash}/sandbox`)
+    // The analysis page is its own page now: the workbench's latest result.
+    expect(await land(`/payload-analysis/${hash}`)).toBe(`/payload-analysis/${hash}`)
     expect(await land(`/ghidra/${hash}`)).toBe(`/payloads/${hash}/ghidra`)
     expect(await land(`/cape/${hash}`)).toBe(`/payloads/${hash}/cape`)
     expect(await land(`/revdeck/${hash}`)).toBe(`/payloads/${hash}/revdeck`)

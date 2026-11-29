@@ -349,8 +349,11 @@ describe('evidence adapters', () => {
     const base = { hash: 'b'.repeat(64), inventory: null, analysis: null, yara: [], size_bytes: 0, hex_preview: [] }
     const card = { run_id: 'run_x', run_state: 'completed', state: 'completed', summary: 'risk 85/100 (critical); 83 IOC(s); 2 rule match(es)', result_url: '/payload-analysis/x', updated_at: '2026-11-28T21:59:04Z' }
     const with_ = payloadAnalysis({ ...base, workbench_static: card }, {} as never, 0)
-    expect(with_.workbench).toEqual({ runId: 'run_x', runState: 'completed', state: 'completed', summary: card.summary, resultHref: '/payload-analysis/x', updatedAt: card.updated_at })
+    expect(with_.workbench).toEqual({ runId: 'run_x', runState: 'completed', state: 'completed', summary: card.summary, resultHref: '/payload-analysis/x', createdAt: card.updated_at, updatedAt: card.updated_at, history: [] })
     expect(payloadAnalysis({ ...base, workbench_static: null }, {} as never, 0)).not.toHaveProperty('workbench')
+    const kept = payloadAnalysis({ ...base, workbench_static: { ...card, result: { size_bytes: 10, magic: 'ELF', entropy: 6.5, packed_likely: false, truncated: false, iocs: ['203.0.113.7'], rules: [], yara_matches: [], risk_score: 85, risk_level: 'critical' }, history: [{ run_id: 'run_old', state: 'completed', summary: 'risk 5/100 (low)', created_at: '2026-11-27T00:00:00Z', has_result: false }] } }, {} as never, 0)
+    expect(kept.workbench?.deterministic).toEqual({ sizeBytes: 10, magic: 'ELF', entropy: 6.5, packedLikely: false, truncated: false, iocs: ['203.0.113.7'], rules: [], yaraMatches: [], riskScore: 85, riskLevel: 'critical' })
+    expect(kept.workbench?.history).toEqual([{ runId: 'run_old', state: 'completed', summary: 'risk 5/100 (low)', createdAt: '2026-11-27T00:00:00Z', hasResult: false }])
     expect(payloadAnalysis(base as never, {} as never, 0)).not.toHaveProperty('workbench')
   })
 
