@@ -105,6 +105,7 @@ await vp.waitForFunction(SKELETON_GONE, SKELETON, { timeout: 60_000 }).catch(() 
 const commandsText = await vp.evaluate(() => document.querySelector('main')?.innerText ?? document.body.innerText)
 const hasRawHex = commandsText.includes('\\x')
 const decodedLabels = await vp.locator('text=/^decoded \\(/').count()
+if (!hasRawHex) info('commands: the newest page has no hex-escaped command; the IOC page check covers the decoded view')
 check(
   !hasRawHex || decodedLabels > 0,
   'commands: a raw hex-escaped command shows a decoded value beside it',
@@ -118,7 +119,8 @@ await vp.screenshot({ path: shot('d3-commands-decoded'), fullPage: false })
 const IOC_COMMAND = "/bin/busybox wget;/bin/busybox echo -ne '\\x4c\\x5a\\x44\\x43\\x4d\\x51'"
 const IOC_DECODED = "/bin/busybox wget;/bin/busybox echo -ne 'LZDCMQ'"
 for (const [tab, label] of [['', 'overview'], ['/events', 'events tab']] as const) {
-  await vp.goto(`${base}/ioc/command/${encodeURIComponent(IOC_COMMAND)}${tab}`, { waitUntil: 'domcontentloaded' })
+  // The sample command was captured days ago: the window is widened to the last 30 days.
+  await vp.goto(`${base}/ioc/command/${encodeURIComponent(IOC_COMMAND)}${tab}?range=30d`, { waitUntil: 'domcontentloaded' })
   await vp.waitForFunction(SKELETON_GONE, SKELETON, { timeout: 60_000 }).catch(() => {})
   const text = await vp.evaluate(() => document.querySelector('main')?.innerText ?? document.body.innerText)
   const heading = (await vp.locator('h1, h2').first().textContent())?.trim() ?? ''

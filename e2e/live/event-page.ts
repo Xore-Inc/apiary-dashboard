@@ -44,9 +44,24 @@ async function headerMetrics(page: Page) {
   })
 }
 
-/** The text of every code block on the page, as rendered (line breaks kept). */
-async function codeTexts(page: Page): Promise<string[]> {
-  return page.evaluate(() => [...document.querySelectorAll('pre, code, [class*="code" i]')].map((el) => (el as HTMLElement).innerText))
+/** The rendered text of the smallest element that holds the whole body: Astryx
+ * draws a code block as one element per line, so the block is the element whose
+ * text (line breaks kept) has the most lines and contains the root element. */
+async function bodyLines(page: Page): Promise<{ lines: number; indented: boolean }> {
+  return page.evaluate(() => {
+    // The smallest element that holds the body with several lines: the block itself,
+    // not the page around it.
+    let best: { lines: number; indented: boolean; size: number } | undefined
+    for (const el of document.querySelectorAll('div, pre, code')) {
+      const text = (el as HTMLElement).innerText
+      if (!text.includes('config-auth')) continue
+      const lines = text.split('\n').filter((l) => l.trim() !== '')
+      if (lines.length < 8) continue
+      const size = el.textContent.length
+      if (!best || size < best.size) best = { lines: lines.length, indented: lines.some((l) => /^\s+<version\b/.test(l)), size }
+    }
+    return best ? { lines: best.lines, indented: best.indented } : { lines: 0, indented: false }
+  })
 }
 
 const browser = await launch()
@@ -73,11 +88,9 @@ for (const vp of VIEWPORTS) {
   await page.screenshot({ path: shot(`event-${vp.name}-${STEP}-page`), fullPage: true })
 
   if (vp.name === 'desktop') {
-    const texts = await codeTexts(page)
-    const xml = texts.find((t) => t.includes('config-auth'))
-    const lines = xml ? xml.split('\n').filter((l) => l.trim() !== '').length : 0
-    check(lines >= 8, 'body: the XML body is shown on several lines, indented', `${lines} non-empty lines`)
-    check(xml !== undefined && /\n\s+<version/.test(xml), 'body: child elements are indented under the root element')
+    const body = await bodyLines(page)
+    check(body.lines >= 8, 'body: the XML body is shown on several lines', `${body.lines} non-empty lines`)
+    check(body.indented, 'body: child elements are indented under the root element')
   }
   await page.close()
 }
