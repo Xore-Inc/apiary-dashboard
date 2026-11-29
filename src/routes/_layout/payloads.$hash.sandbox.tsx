@@ -1,4 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { VStack } from '@astryxdesign/core/Stack'
+import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute } from '@tanstack/react-router'
 import { SANDBOX_SECTIONS, SandboxResult } from '#/components/analyzers/SandboxResult'
@@ -22,5 +24,10 @@ export const Route = createFileRoute('/_layout/payloads/$hash/sandbox')({
 function TabView() {
     const run = usePageQuery(sandboxRunQuery(Route.useParams().hash))
     const { section } = Route.useSearch()
-    return run ? <SandboxResult run={run} section={sectionOf(SANDBOX_SECTIONS, section) as SandboxSection} /> : <Text type="supporting">This sample has not been detonated. Shell scripts without a dynamic route are static-only.</Text>
+    return (
+      <VStack gap={3}>
+        <RouteReadiness hash={Route.useParams().hash} analyzers={['sandbox']} />
+        {run ? <SandboxResult run={run} section={sectionOf(SANDBOX_SECTIONS, section) as SandboxSection} /> : <Text type="supporting">This sample has not been detonated. Shell scripts without a dynamic route are static-only.</Text>}
+      </VStack>
+    )
   }
