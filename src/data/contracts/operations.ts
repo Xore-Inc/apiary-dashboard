@@ -281,6 +281,9 @@ export interface SourceHealthWire {
   webhook: DeliveryHealthWire
   unattributed_24h: number
   modbus_pdus?: number
+  /** Payload Workbench runs the reconcile sweep has not finished (health.rs
+   * `WorkbenchHealth`). Absent on a backend older than that change. */
+  workbench?: { checked: boolean; stuck_runs: number; stuck_children: number; oldest_stuck_minutes: number }
 }
 
 // ---- Fleet topology --------------------------------------------------------

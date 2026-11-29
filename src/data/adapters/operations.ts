@@ -144,6 +144,12 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
     deadLetters: wire.ingest.recent_dead_letters,
     unattributed24h: wire.unattributed_24h,
     modbusPdus: wire.modbus_pdus ?? 0,
+    workbench: {
+      checked: wire.workbench?.checked ?? false,
+      stuckRuns: wire.workbench?.stuck_runs ?? 0,
+      stuckChildren: wire.workbench?.stuck_children ?? 0,
+      oldestStuckMinutes: wire.workbench?.oldest_stuck_minutes ?? 0,
+    },
   }
 }
 
