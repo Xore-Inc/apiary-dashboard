@@ -19,6 +19,7 @@ const reading = ({ cowrie = 'fresh', ingest = 'fresh' }: { cowrie?: FeedState; i
   deadLetters: 0,
   unattributed24h: 0,
   modbusPdus: 0,
+  workbench: { checked: true, stuckRuns: 0, stuckChildren: 0, oldestStuckMinutes: 0 },
 })
 
 describe('operational conditions', () => {

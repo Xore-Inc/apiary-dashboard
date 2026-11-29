@@ -603,6 +603,10 @@ export interface SourceHealth {
   /** Zeek's per-PDU Modbus documents, left out of every other figure here
    * (#3908); 0 when none or unknown. */
   modbusPdus: number
+  /** Workbench runs whose open steps are past their limit: the reconcile
+   * sweep is not finishing them. `checked` is false when the runs index could
+   * not be read. */
+  workbench: { checked: boolean; stuckRuns: number; stuckChildren: number; oldestStuckMinutes: number }
 }
 
 export interface TopologySensor extends Record<string, unknown> {

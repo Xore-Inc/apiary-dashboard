@@ -120,6 +120,19 @@ function SourceHealthPage() {
           />
         )}
 
+        {/* Payload Workbench: an open step past its own limit means the reconcile sweep is not finishing it (health.rs workbench). */}
+        {health && health.workbench.checked && health.workbench.stuckChildren > 0 && (
+          <Banner
+            status="error"
+            title={`${formatNumber(health.workbench.stuckRuns)} analysis ${health.workbench.stuckRuns === 1 ? 'run is' : 'runs are'} not finishing`}
+            description={`${formatNumber(health.workbench.stuckChildren)} step${health.workbench.stuckChildren === 1 ? '' : 's'} still open, up to ${formatNumber(health.workbench.oldestStuckMinutes)} minutes past their limit. The sweep times those out within about a minute, so check the Ghidra and Rev·Deck workers and their results spools.`}
+            endContent={<Link href="/payload-workbench/results">Analysis results</Link>}
+          />
+        )}
+        {health && !health.workbench.checked && (
+          <Banner status="warning" title="Analysis runs could not be checked" description="The runs index did not answer, so no stuck analysis runs are counted here." />
+        )}
+
         <VStack gap={3}>
           <Heading level={2}>Ingestion pipeline</Heading>
           <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>

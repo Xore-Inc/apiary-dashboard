@@ -267,6 +267,12 @@ describe('operations adapters', () => {
       expect(sourceHealth(health).modbusPdus).toBe(0)
     })
 
+    it('carries the Workbench runs the sweep has not finished, and reads an older backend as unchecked', () => {
+      const page = sourceHealth({ ...health, workbench: { checked: true, stuck_runs: 2, stuck_children: 3, oldest_stuck_minutes: 41 } })
+      expect(page.workbench).toEqual({ checked: true, stuckRuns: 2, stuckChildren: 3, oldestStuckMinutes: 41 })
+      expect(sourceHealth(health).workbench).toEqual({ checked: false, stuckRuns: 0, stuckChildren: 0, oldestStuckMinutes: 0 })
+    })
+
     it('falls back on cluster status and reads pipeline verdicts, including unreachable ES', () => {
       expect(sourceHealth({ ...health, cluster_status: 'unreachable' }).clusterStatus).toBe('yellow')
       expect(sourceHealth({ ...health, cluster_status: 'red' }).clusterStatus).toBe('red')
