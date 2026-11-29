@@ -20,6 +20,7 @@ const reading = ({ cowrie = 'fresh', ingest = 'fresh' }: { cowrie?: FeedState; i
   unattributed24h: 0,
   modbusPdus: 0,
   workbench: { checked: true, stuckRuns: 0, stuckChildren: 0, oldestStuckMinutes: 0 },
+  sandboxIsolation: { checked: true, stale: false, probedAt: '2026-11-15T11:00:00Z', bridges: [] },
 })
 
 describe('operational conditions', () => {

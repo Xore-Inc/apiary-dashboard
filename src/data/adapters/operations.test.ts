@@ -273,6 +273,25 @@ describe('operations adapters', () => {
       expect(sourceHealth(health).workbench).toEqual({ checked: false, stuckRuns: 0, stuckChildren: 0, oldestStuckMinutes: 0 })
     })
 
+    it('carries the sandbox bridges’ isolation, and reads an older backend as unchecked', () => {
+      const page = sourceHealth({
+        ...health,
+        sandbox_isolation: {
+          checked: true,
+          stale: false,
+          probed_at: '2026-11-29T15:00:00Z',
+          bridges: [{ bridge: 'virbr-hpsbx', route: 'linux-sandbox', verified: true, alert: true, reason: 'isolation alert on virbr-hpsbx', failures: [], input_drops: 3, forward_drops: 1 }],
+        },
+      })
+      expect(page.sandboxIsolation).toEqual({
+        checked: true,
+        stale: false,
+        probedAt: '2026-11-29T15:00:00Z',
+        bridges: [{ bridge: 'virbr-hpsbx', route: 'linux-sandbox', verified: true, alert: true, reason: 'isolation alert on virbr-hpsbx', failures: [], inputDrops: 3, forwardDrops: 1 }],
+      })
+      expect(sourceHealth(health).sandboxIsolation).toEqual({ checked: false, stale: false, probedAt: '', bridges: [] })
+    })
+
     it('falls back on cluster status and reads pipeline verdicts, including unreachable ES', () => {
       expect(sourceHealth({ ...health, cluster_status: 'unreachable' }).clusterStatus).toBe('yellow')
       expect(sourceHealth({ ...health, cluster_status: 'red' }).clusterStatus).toBe('red')
