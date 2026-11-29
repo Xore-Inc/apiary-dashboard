@@ -24,6 +24,11 @@ export function conditionsFrom(health: SourceHealth | null | undefined): Conditi
   if (h.clusterStatus === 'red') conditions.push({ key: 'cluster', message: 'Elasticsearch cluster is red: shards are unavailable', severity: 'danger', to: '/source-health' })
   if (h.pipeline.state === 'stopped') conditions.push({ key: 'pipeline', message: 'Filebeat is unreachable', severity: 'danger', to: '/source-health' })
   if (h.deadLetters > 0) conditions.push({ key: 'dead-letters', message: `${h.deadLetters} documents rejected by Elasticsearch`, severity: 'warning', to: '/dead-letters' })
+  // APIARY#4047: a detonation bridge's host table dropped packets that should
+  // never reach the host. Read from the loose reading: a partial one has none.
+  for (const bridge of (reading.sandboxIsolation?.bridges ?? [])) {
+    if (bridge.alert) conditions.push({ key: `sandbox-isolation:${bridge.bridge}`, message: `Sandbox isolation alert on ${bridge.bridge}: the host dropped sandbox packets`, severity: 'danger', to: '/source-health' })
+  }
   return conditions
 }
 

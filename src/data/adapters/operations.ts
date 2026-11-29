@@ -150,6 +150,21 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
       stuckChildren: wire.workbench?.stuck_children ?? 0,
       oldestStuckMinutes: wire.workbench?.oldest_stuck_minutes ?? 0,
     },
+    sandboxIsolation: {
+      checked: wire.sandbox_isolation?.checked ?? false,
+      stale: wire.sandbox_isolation?.stale ?? false,
+      probedAt: wire.sandbox_isolation?.probed_at ?? '',
+      bridges: (wire.sandbox_isolation?.bridges ?? []).map((b) => ({
+        bridge: b.bridge,
+        route: b.route,
+        verified: b.verified,
+        alert: b.alert,
+        reason: b.reason,
+        failures: b.failures,
+        inputDrops: b.input_drops,
+        forwardDrops: b.forward_drops,
+      })),
+    },
   }
 }
 

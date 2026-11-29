@@ -609,6 +609,22 @@ export interface SourceHealth {
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
   workbench: { checked: boolean; stuckRuns: number; stuckChildren: number; oldestStuckMinutes: number }
+  /** Host isolation of each detonation bridge (APIARY#4047). An alert means
+   * the host dropped sandbox packets that should never have reached it; the
+   * analyzer stays unavailable until an operator resets it. `checked` is
+   * false when the readiness probe has never reported. */
+  sandboxIsolation: { checked: boolean; stale: boolean; probedAt: string; bridges: SandboxBridgeIsolation[] }
+}
+
+export interface SandboxBridgeIsolation {
+  bridge: string
+  route: string
+  verified: boolean
+  alert: boolean
+  reason: string
+  failures: string[]
+  inputDrops: number
+  forwardDrops: number
 }
 
 export interface TopologySensor extends Record<string, unknown> {

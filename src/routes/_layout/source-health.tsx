@@ -15,7 +15,7 @@ import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
-import type { SensorFeed, SourceHealth } from '#/data/types'
+import type { SandboxBridgeIsolation, SensorFeed, SourceHealth } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { useCallback } from 'react'
@@ -54,6 +54,17 @@ function formatBytes(bytes: number): string {
 
 const CLUSTER = { green: 'success', yellow: 'warning', red: 'error' } as const satisfies Record<SourceHealth['clusterStatus'], string>
 const PIPELINE = { running: 'success', degraded: 'warning', stopped: 'error' } as const satisfies Record<SourceHealth['pipeline']['state'], string>
+
+/** The analyzer each detonation bridge carries (analyzer-readiness-probe.py BRIDGES). */
+const SANDBOX_ROUTE: Record<string, string> = { 'linux-sandbox': 'Linux sandbox', cape: 'CAPE', 'windows-sandbox': 'Windows sandbox' }
+const sandboxName = (route: string) => SANDBOX_ROUTE[route] ?? route
+
+/** One bridge's isolation state: an alert outranks a failing gate. */
+function bridgeState(bridge: SandboxBridgeIsolation): { variant: 'success' | 'warning' | 'error'; text: string } {
+  if (bridge.alert) return { variant: 'error', text: 'alert: host dropped sandbox packets' }
+  if (!bridge.verified) return { variant: 'warning', text: 'isolation gate failing' }
+  return { variant: 'success', text: 'isolated' }
+}
 
 const feedColumns: TableColumn<SensorFeed>[] = [
   { key: 'sensor', header: 'Sensor', width: proportional(2), renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} /> },
@@ -133,6 +144,31 @@ function SourceHealthPage() {
           <Banner status="warning" title="Analysis runs could not be checked" description="The runs index did not answer, so no stuck analysis runs are counted here." />
         )}
 
+        {/* APIARY#4047: a detonation bridge's host table dropped packets that should never reach the host. */}
+        {health?.sandboxIsolation.bridges
+          .filter((bridge) => bridge.alert)
+          .map((bridge) => (
+            <Banner
+              key={`alert-${bridge.bridge}`}
+              status="error"
+              title={`${sandboxName(bridge.route)}: the host dropped sandbox packets on ${bridge.bridge}`}
+              description={`${bridge.reason} The ${sandboxName(bridge.route)} analyzer stays unavailable until the counters are reset. Input drops ${formatNumber(bridge.inputDrops)}, forward drops ${formatNumber(bridge.forwardDrops)}.`}
+            />
+          ))}
+        {health?.sandboxIsolation.bridges
+          .filter((bridge) => !bridge.alert && !bridge.verified)
+          .map((bridge) => (
+            <Banner
+              key={`gate-${bridge.bridge}`}
+              status="warning"
+              title={`${sandboxName(bridge.route)}: isolation of ${bridge.bridge} is not verified`}
+              description={`The host gate fails, so no guest boots on this bridge: ${bridge.failures.join('; ') || 'no detail'}.`}
+            />
+          ))}
+        {health && health.sandboxIsolation.checked && health.sandboxIsolation.stale && (
+          <Banner status="warning" title="Sandbox isolation report is stale" description={`The host readiness probe last reported at ${formatDateTime(health.sandboxIsolation.probedAt)}; the isolation shown below may no longer hold, and no analyzer counts as ready until it reports again.`} />
+        )}
+
         <VStack gap={3}>
           <Heading level={2}>Ingestion pipeline</Heading>
           <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
@@ -175,6 +211,23 @@ function SourceHealthPage() {
                 <MetadataListItem label="Samples scanned"><Pending>{yara && formatNumber(yara.samples)}</Pending></MetadataListItem>
                 <MetadataListItem label="Samples matched"><Pending>{yara && formatNumber(yara.matched)}</Pending></MetadataListItem>
                 <MetadataListItem label="Errors"><Pending>{yara && formatNumber(yara.errors)}</Pending></MetadataListItem>
+              </MetadataList>
+            </Panel>
+            <Panel title="Sandbox isolation">
+              <MetadataList label={{ position: 'start', width: 136 }}>
+                {health && !health.sandboxIsolation.checked && <MetadataListItem label="Probe">not reported</MetadataListItem>}
+                {health?.sandboxIsolation.bridges.map((bridge) => {
+                  const state = bridgeState(bridge)
+                  return (
+                    <MetadataListItem key={bridge.bridge} label={sandboxName(bridge.route)}>
+                      <HStack gap={1.5} vAlign="center">
+                        <StatusDot variant={state.variant} label={state.text} />
+                        <Text>{`${state.text} (${bridge.bridge})`}</Text>
+                      </HStack>
+                    </MetadataListItem>
+                  )
+                })}
+                {!health && <MetadataListItem label="Bridges"><Pending>{null}</Pending></MetadataListItem>}
               </MetadataList>
             </Panel>
             <Panel title="Backend runtime">

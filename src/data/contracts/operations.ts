@@ -284,6 +284,15 @@ export interface SourceHealthWire {
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */
   workbench?: { checked: boolean; stuck_runs: number; stuck_children: number; oldest_stuck_minutes: number }
+  /** Host isolation of the detonation bridges from the analyzer readiness
+   * probe (health.rs `SandboxIsolationHealth`, APIARY#4047). Absent on a
+   * backend older than that change. */
+  sandbox_isolation?: {
+    checked: boolean
+    stale: boolean
+    probed_at: string
+    bridges: Array<{ bridge: string; route: string; verified: boolean; alert: boolean; reason: string; failures: string[]; input_drops: number; forward_drops: number }>
+  }
 }
 
 // ---- Fleet topology --------------------------------------------------------
