@@ -15,7 +15,7 @@ function SourceBreakdown() {
   return (
     <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
       <MiniTable title="Credential pairs tried" header="user:password" rows={p?.credentials} entity="credential" />
-      <MiniTable title="Commands run" header="Command" rows={p?.commands} entity="command" />
+      <MiniTable title="Commands run" header="Command" rows={p?.commands} entity="command" decode />
       <MiniTable title="IDS alerts" header="Signature" rows={p?.alerts} entity="signature" />
       <MiniTable title="Sensors contacted" header="Sensor" rows={p?.sensors} entity="sensor" />
       <MiniTable title="Targeted ports" header="Port" rows={p?.ports} entity="port" />

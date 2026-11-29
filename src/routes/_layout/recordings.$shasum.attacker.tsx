@@ -54,6 +54,7 @@ function RecordingAttacker() {
           header="Command"
           rows={attacker.commands}
           entity="command"
+          decode
         />
         <MiniTable
           title="Credentials tried"
