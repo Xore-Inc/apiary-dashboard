@@ -78,6 +78,8 @@ export interface HoneypotEvent extends Record<string, unknown> {
   password?: string
   command?: string
   summary?: string
+  /** The short one-line headline the page title uses (D3 #4035). */
+  headline?: string
   /** The sensor's own event name: `cowrie.login.failed`, `handshake`, `NEW_CONNECTION`, … */
   eventName: string
   /** The sensor's own `honeypot.*` object, as that sensor writes it. */

@@ -2,11 +2,47 @@ import { useMemo } from 'react'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
 import { decodeCommand, decodedLabel } from '#/lib/commandDecode'
+import type { DecodedSegment } from '#/lib/commandDecode'
+import { formatBody } from '#/lib/bodyFormat'
+import { BodyView } from '#/components/BodyView'
 
 /** Lines shown for a decoded value or hex dump. Longer output is counted,
- * not dropped silently: the full decoded text is one click away on the
- * event page. */
+ * not dropped silently: the full value is one click away on the event page. */
 const SHOWN_LINES = 40
+
+/** The segments of a decoded value, split into lines. A decoded run keeps its
+ * flag across a line break, so each line says which of its parts were decoded. */
+function linesOf(segments: DecodedSegment[]): DecodedSegment[][] {
+  const lines: DecodedSegment[][] = [[]]
+  for (const segment of segments) {
+    segment.text.split('\n').forEach((part, index) => {
+      if (index > 0) lines.push([])
+      if (part !== '') lines[lines.length - 1].push({ text: part, decoded: segment.decoded })
+    })
+  }
+  return lines
+}
+
+/** One line of text: the decoded runs are set in bold, so they are told apart
+ * by weight as well as by the label above (not by colour alone). */
+function SegmentLine({ segments, maxLines }: { segments: DecodedSegment[]; maxLines: number }) {
+  if (segments.length === 0) return <Text type="code" color="inherit">{' '}</Text>
+  return (
+    <Text type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">
+      {segments.map((segment, index) =>
+        segment.decoded ? (
+          <Text key={index} as="span" type="code" color="inherit" weight="bold">
+            {segment.text}
+          </Text>
+        ) : (
+          <Text key={index} as="span" type="code" color="inherit">
+            {segment.text}
+          </Text>
+        ),
+      )}
+    </Text>
+  )
+}
 
 function Lines({ text, maxLines }: { text: string; maxLines: number }) {
   const lines = text.split('\n')
@@ -23,18 +59,28 @@ function Lines({ text, maxLines }: { text: string; maxLines: number }) {
   )
 }
 
-/** A captured command or payload: the raw value exactly as captured, and
- * beside it, when one exists, the decoded value labeled with its encoding
- * (#382). Every command list renders through this one component. */
-export function CommandValue({ raw, maxLines = 2 }: { raw: string; maxLines?: number }) {
+/** A captured command, payload or indicator value: the raw value exactly as
+ * captured, and beside it, when one exists, the decoded value labeled with its
+ * encodings, the decoded runs set in bold (#382). Every command and IOC value
+ * on the dashboard renders through this one component. */
+export function CommandValue({ raw, maxLines = 2, body = false }: { raw: string; maxLines?: number; body?: boolean }) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
+  // A structured body (XML, JSON, a form) also gets the formatted view, with
+  // the raw one a toggle away; the decoded view takes its place when there is one.
+  const structured = body && decoding.decoded === null && formatBody(raw).changed
   return (
     <VStack gap={1}>
       <Text type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">{raw}</Text>
+      {structured && <BodyView raw={raw} maxHeight={320} />}
       {decoding.decoded !== null && (
         <VStack gap={1}>
           <Text type="supporting">{decodedLabel(decoding)}</Text>
-          <Lines text={decoding.decoded} maxLines={maxLines} />
+          {linesOf(decoding.segments).slice(0, SHOWN_LINES).map((line, index) => (
+            <SegmentLine key={index} segments={line} maxLines={maxLines} />
+          ))}
+          {linesOf(decoding.segments).length > SHOWN_LINES && (
+            <Text type="supporting">{`... ${linesOf(decoding.segments).length - SHOWN_LINES} more lines`}</Text>
+          )}
           {decoding.hexDump !== null && <Lines text={decoding.hexDump} maxLines={1} />}
         </VStack>
       )}

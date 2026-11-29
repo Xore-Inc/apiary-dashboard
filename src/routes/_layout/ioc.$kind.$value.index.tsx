@@ -9,6 +9,7 @@ import { EventsPanel } from '#/components/DetailBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
 import { iocQuery, relatedQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
+import { CommandValue } from '#/components/CommandValue'
 
 const parent = getRouteApi('/_layout/ioc/$kind/$value')
 
@@ -26,6 +27,7 @@ function IocOverview() {
   const base = `/ioc/${kind}/${encodeURIComponent(value)}`
   return (
     <VStack gap={4}>
+      {kind === 'command' && <CommandValue raw={value} maxLines={0} />}
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
         <StatTile label="Events" value={ioc?.events.length} href={`${base}/events`} />
         <StatTile label="Source IPs" value={ioc?.group.members.length} href={`${base}/sources`} />

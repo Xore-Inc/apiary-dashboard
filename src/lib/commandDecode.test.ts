@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DECODE_LIMITS, decodeCommand, decodedLabel, hexDump } from './commandDecode'
+import { DECODE_LIMITS, commandHeadline, decodeCommand, decodedLabel, hexDump } from './commandDecode'
 
 // Shapes taken from live captured commands (cowrie, 7-day window). The
 // addresses are attacker infrastructure, not credentials.
@@ -71,6 +71,27 @@ describe('decodeCommand', () => {
   })
 })
 
+describe('decoded segments (the highlight)', () => {
+  // The IOC example from the command page: the escape run is the only decoded part.
+  const IOC_RAW = "/bin/busybox wget;/bin/busybox echo -ne '\\x4c\\x5a\\x44\\x43\\x4d\\x51'"
+
+  it('decodes the escape run in place and marks only that run as decoded', () => {
+    const d = decodeCommand(IOC_RAW)
+    expect(d.decoded).toBe("/bin/busybox wget;/bin/busybox echo -ne 'LZDCMQ'")
+    expect(d.segments).toEqual([
+      { text: "/bin/busybox wget;/bin/busybox echo -ne '", decoded: false },
+      { text: 'LZDCMQ', decoded: true },
+      { text: "'", decoded: false },
+    ])
+    expect(d.segments.map((s) => s.text).join('')).toBe(d.decoded)
+  })
+
+  it('leaves no segments for a value that decodes to nothing', () => {
+    const d = decodeCommand('ls -la /tmp')
+    expect(d.segments).toEqual([])
+  })
+})
+
 describe('hexDump', () => {
   it('lays out 16 bytes a line with offsets and an ASCII column', () => {
     const dump = hexDump(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0x41, 0x42]))
@@ -84,5 +105,15 @@ describe('decodedLabel', () => {
     expect(decodedLabel(decodeCommand("printf '\\x50\\x4b\\x03\\x04\\x00\\x01\\xff'"))).toBe(
       'decoded (hex → text, non-printable bytes as hex dump)'
     )
+  })
+})
+
+describe('commandHeadline', () => {
+  it('titles an IOC command with its decoded form', () => {
+    expect(commandHeadline("/bin/busybox wget;/bin/busybox echo -ne '\\x4c\\x5a\\x44\\x43\\x4d\\x51'")).toBe("/bin/busybox wget;/bin/busybox echo -ne 'LZDCMQ'")
+  })
+  it('keeps an undecodable value as captured and cuts it to the limit', () => {
+    expect(commandHeadline('ls -la /tmp')).toBe('ls -la /tmp')
+    expect(commandHeadline('a'.repeat(100), 20)).toBe(`${'a'.repeat(19)}…`)
   })
 })

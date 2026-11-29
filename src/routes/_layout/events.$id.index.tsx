@@ -1,6 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { SkeletonPanels } from '#/components/EntityBlocks'
-import { CodeBlock } from '@astryxdesign/core/CodeBlock'
+import { BodyView } from '#/components/BodyView'
 import { Grid } from '@astryxdesign/core/Grid'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -39,6 +39,9 @@ function EventOverview() {
   const session = loaded.session
   const reading = loaded.reading
   // The artefacts this sensor exists to capture, each once, in its own terms.
+  // The sensor's own Content-Type, when the captured headers carry one (noted, not trusted).
+  const headers = readField(event.fields, 'headers')
+  const declaredType = headers && typeof headers === 'object' && !Array.isArray(headers) ? String((headers as Record<string, unknown>)['Content-Type'] ?? '') || undefined : undefined
   const artefacts = reading.artefacts
     .map((a) => ({ label: a.label, text: fieldBlock(readField(event.fields, a.field)) }))
     .filter((a) => a.text !== '')
@@ -66,7 +69,7 @@ function EventOverview() {
             )}
             {event.command && (
               <MetadataListItem label="Command">
-                <EntityLink kind="command" id={event.command}><CommandValue raw={event.command} /></EntityLink>
+                <EntityLink kind="command" id={event.command}><CommandValue raw={event.command} body /></EntityLink>
               </MetadataListItem>
             )}
             {event.fingerprint && (
@@ -157,7 +160,7 @@ function EventOverview() {
           {artefacts.map((a) => (
             <VStack key={a.label} gap={1}>
               <Text type="label">{a.label}</Text>
-              <CodeBlock isWrapped code={a.text} language={a.text.startsWith('{') || a.text.startsWith('[') ? 'json' : 'text'} maxHeight={320} />
+              <BodyView raw={a.text} contentType={declaredType} />
             </VStack>
           ))}
         </Panel>

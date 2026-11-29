@@ -161,7 +161,7 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
       { header: 'event', field: 'event', mono: true },
       { header: 'user agent', field: 'user_agent' },
     ],
-    artefacts: [{ label: 'Headers', field: 'headers' }],
+    artefacts: [{ label: 'Request body', field: 'data' }, { label: 'Headers', field: 'headers' }],
     tops: [
       { label: 'paths', field: 'path' },
       { label: 'user agents', field: 'user_agent' },

@@ -8,6 +8,7 @@ import { NotFound } from '#/components/NotFound'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { iocQuery } from '#/data/resources'
+import { commandHeadline } from '#/lib/commandDecode'
 
 export const Route = createFileRoute('/_layout/ioc/$kind/$value')({
   ssr: pageSsr,
@@ -43,7 +44,8 @@ function IocLayout() {
   return (
     <EntityFrame
       kind={`Indicator · ${(NOUN as Record<string, string | undefined>)[kind] ?? kind}`}
-      title={value.length > 80 ? `${value.slice(0, 79)}…` : value}
+      // A command is titled by its decoded headline; its raw and decoded forms are in the overview (#382).
+      title={kind === 'command' ? commandHeadline(value) : value.length > 80 ? `${value.slice(0, 79)}…` : value}
       basePath={`/ioc/${kind}/${encodeURIComponent(value)}`}
       tokens={ioc && <Token size="sm" label={ioc.kind} />}
       facts={[
