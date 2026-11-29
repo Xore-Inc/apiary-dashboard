@@ -28,7 +28,7 @@ import { join } from 'node:path'
 import type { APIRequestContext, Page, Request } from 'playwright-core'
 import { routeEntries, routePolicy } from '../../scripts/authorization-matrix'
 import { PUBLIC_QUERIES, isAdminOnly } from '../../src/server/authorize'
-import { EXIT, anonymous, base, callServerFn, check, discover, done, fail, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
+import { EXIT, adminSignedIn, adminStatePath, anonymous, base, callServerFn, check, discover, done, fail, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
 
 const root = join(import.meta.dirname, '..', '..')
 /** Every query the pages can call: the generated server-function facade. */
@@ -148,8 +148,9 @@ const call = async (name: string, args: unknown[]) => {
 }
 
 // The write functions live in the chunks of the pages that use them: visit
-// those (client-side, one document) before reading the chunks.
-for (const href of ['/reports/generate', '/reports/history', '/canarytokens', '/credentials', '/dead-letters', '/payloads', '/payload-workbench/results', '/ml-anomalies', '/problem-reports', '/settings', '/alerts']) {
+// those (client-side, one document) before reading the chunks. The overview is
+// among them: it imports the admin-only credential pairs (D4).
+for (const href of ['/', '/reports/generate', '/reports/history', '/canarytokens', '/credentials', '/dead-letters', '/payloads', '/payload-workbench/results', '/ml-anomalies', '/problem-reports', '/settings', '/alerts']) {
   await navigate(page, href).catch(() => {})
   await page.waitForTimeout(1500)
 }
@@ -169,12 +170,42 @@ const idOf = (name: string) => Object.keys(ids).find((id) => ids[id] === name)
 /** Captured requests by their arguments, to send the same body to a function
  * the chunks do not export (its id is known, its client is not). */
 const byArgs = new Map<string, Captured>()
+/** A read only an administrator's page calls (the credential pairs) is not in
+ * a chunk a viewer loads. The administrator's own request for it is the one
+ * a viewer's browser would send: replay that exact URL from the viewer's
+ * session and expect a refusal. Undefined when no administrator session is
+ * configured or the page makes no such request. */
+const replayFromAdmin = async (name: string): Promise<number | undefined> => {
+  if (!adminStatePath) return undefined
+  const admin = await adminSignedIn(browser)
+  const adminPage = await admin.newPage()
+  const urls: string[] = []
+  adminPage.on('request', (r: Request) => {
+    if (r.url().includes('/_serverFn/') && r.method() === 'GET') urls.push(r.url())
+  })
+  await adminPage.goto(`${base}/?view=behavior`, { waitUntil: 'load', timeout: 90_000 })
+  await settle(adminPage)
+  await adminPage.waitForTimeout(2500)
+  const adminIds = await serverFnIds(adminPage)
+  await admin.close()
+  const id = Object.keys(adminIds).find((key) => adminIds[key] === name)
+  const url = id ? urls.find((u) => u.includes(`/_serverFn/${id}`)) : undefined
+  if (!url) return undefined
+  const r = await viewer.request.get(url, { maxRedirects: 0 })
+  return r.status()
+}
+
 const refused = async (name: string, args: unknown[]) => {
   const key = JSON.stringify(args)
   if (!found.includes(name)) {
     const id = idOf(name)
     const same = byArgs.get(key)
     if (!id || !same) {
+      const replayed = await replayFromAdmin(name)
+      if (replayed !== undefined) {
+        check(replayed === 403, `viewer ${name} refused 403`, `${replayed} (the administrator's own request, replayed from the viewer's session)`)
+        return replayed === 403
+      }
       fail(`viewer ${name}`, 'not found in the loaded chunks, so not proven refused')
       return false
     }
