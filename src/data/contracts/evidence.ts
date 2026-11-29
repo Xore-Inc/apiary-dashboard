@@ -188,12 +188,31 @@ export interface SandboxRunWire {
   sockets_before?: string[]
   sockets_after?: string[]
   top_syscalls?: Array<{ name: string; count: number }>
-  network_summary?: unknown
-  iocs?: string[]
+  network_summary?: SandboxNetworkSummaryWire
+  /** A flat list from older exporters; an object of lists from
+   * sandbox/export-result.py (`remote_ips`, `dns_domains`, `download_urls`,
+   * and the `static_*` lists from the strings pass). */
+  iocs?: string[] | Record<string, string[] | undefined>
   windows_forensics?: unknown
   artifacts?: Record<string, string | string[]>
   techniques?: Array<{ id: string; name: string; evidence: string }>
   truncated?: boolean
+}
+
+/** export-result.py's `network_summary`: tcpdump-derived counts and
+ * bounded event lines for the host bridge capture and the guest capture. */
+export interface SandboxNetworkSummaryWire {
+  packets?: number
+  bytes?: number
+  protocols?: Record<string, number>
+  events?: string[]
+  attempts?: string[]
+  remote_ips?: string[]
+  dns_queries?: string[]
+  guest_packets?: number
+  guest_pcap_bytes?: number
+  guest_protocols?: Record<string, number>
+  guest_events?: string[]
 }
 
 /** GET /api/v1/sandbox/{job} (detail.rs `sandbox_run`) and

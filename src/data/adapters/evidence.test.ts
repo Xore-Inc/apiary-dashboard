@@ -198,6 +198,24 @@ describe('evidence adapters', () => {
     expect(run.exported).toEqual([])
   })
 
+  it('maps the Linux exporter\'s iocs object and network summary (APIARY#4041)', () => {
+    const run = sandboxRun({
+      sandbox: {
+        ...sandboxWire,
+        iocs: { remote_ips: ['1.238.60.16'], dns_domains: ['bttracker.debian.org'], download_urls: [], static_remote_ips: ['114.114.114.114'], static_download_urls: ['http://%s:%d/Mozi.a'], static_unc_paths: [], confirmed_remote_ips: [] },
+        network_summary: { packets: 5000, bytes: 2361516, protocols: { TCP: 4951, ARP: 11 }, remote_ips: ['1.238.60.16'], attempts: ['connect(5, 198.18.0.1:53) = 0'], events: ['IP 198.18.0.2 > 198.18.0.1'], dns_queries: ['bttracker.debian.org'], guest_packets: 4999, guest_pcap_bytes: 2514148, guest_protocols: { TCP: 4950 }, guest_events: [] },
+      },
+    })
+    // Every list is strings: the object itself once reached React and crashed the page.
+    expect(run.iocsDynamic).toEqual(['1.238.60.16', 'bttracker.debian.org'])
+    expect(run.iocsStatic).toEqual(['114.114.114.114', 'http://%s:%d/Mozi.a'])
+    expect(run.staticIocs).toEqual({ remoteIps: ['114.114.114.114'], uncPaths: [], downloadUrls: ['http://%s:%d/Mozi.a'], downloadCradles: 0 })
+    expect(run.packets).toBe(5000)
+    expect(run.dns).toEqual(['bttracker.debian.org'])
+    expect(run.network).toMatchObject({ bytes: 2361516, remoteIps: ['1.238.60.16'], attempts: ['connect(5, 198.18.0.1:53) = 0'], guest: { packets: 4999, pcapBytes: 2514148 } })
+    expect(run.network.protocols).toEqual([{ id: 'TCP', label: 'TCP', count: 4951 }, { id: 'ARP', label: 'ARP', count: 11 }])
+  })
+
   it('reads a Windows sandbox run off the same row type', () => {
     expect(sandboxRun({ sandbox: { ...sandboxWire, platform: 'windows-kvm' } }).route.name).toBe('windows-kvm')
   })
