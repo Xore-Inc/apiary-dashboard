@@ -889,7 +889,9 @@ export interface AnalyzerCatalog {
   analyzers: Array<AnalyzerInfo & { applicable: boolean; reason?: string }>
 }
 
-export type RunState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'skipped'
+/** The backend's workbench run and child states (workbench_domain.rs). `unknown` is
+ * a state this page does not know: shown as such, never as queued. */
+export type RunState = 'queued' | 'claimed' | 'running' | 'completed' | 'partial' | 'failed' | 'timed_out' | 'cancelled' | 'skipped' | 'unknown'
 
 /** One analyzer's part of a workbench run. */
 export interface WorkbenchRunChild {

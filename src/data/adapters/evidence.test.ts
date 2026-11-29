@@ -18,6 +18,7 @@ import {
   revDeckRuns,
   sandboxRun,
   sandboxVerdict,
+  runState,
   workbenchRun,
   yaraRuns,
 } from './evidence'
@@ -313,10 +314,17 @@ describe('evidence adapters', () => {
   })
 
   it('maps GET /workbench/runs/{id}', () => {
-    const child = { analyzer_id: 'deterministic', display_name: 'Static', state: 'succeeded', summary: '12 rules', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', attempts: 1, retryable: false, cancelable: false }
-    const run = workbenchRun({ id: 'wr-77', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', recipe_name: 'full sweep', state: 'succeeded', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', children: [child, { ...child, analyzer_id: 'ghidra', display_name: 'Ghidra', state: 'running', summary: 'decompiling' }] } as never)
-    expect(run).toMatchObject({ id: 'wr-77', hash: '4'.repeat(64), payloadKind: 'PE32', owner: 'xore', label: 'full sweep', state: 'succeeded' })
-    expect(run.children.map((c) => [c.analyzerId, c.label, c.state, c.summary])).toEqual([['static', 'Static', 'succeeded', '12 rules'], ['ghidra', 'Ghidra', 'running', 'decompiling']])
+    const child = { analyzer_id: 'deterministic', display_name: 'Static', state: 'completed', summary: '12 rules', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', attempts: 1, retryable: false, cancelable: false }
+    const run = workbenchRun({ id: 'wr-77', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', recipe_name: 'full sweep', state: 'completed', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', children: [child, { ...child, analyzer_id: 'ghidra', display_name: 'Ghidra', state: 'running', summary: 'decompiling' }] } as never)
+    expect(run).toMatchObject({ id: 'wr-77', hash: '4'.repeat(64), payloadKind: 'PE32', owner: 'xore', label: 'full sweep', state: 'completed' })
+    expect(run.children.map((c) => [c.analyzerId, c.label, c.state, c.summary])).toEqual([['static', 'Static', 'completed', '12 rules'], ['ghidra', 'Ghidra', 'running', 'decompiling']])
+  })
+
+  it('shows every backend run state as itself, and an unknown one as unknown, never as queued', () => {
+    // workbench_domain.rs: the states the backend writes for a run or a child.
+    for (const state of ['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped']) expect(runState(state)).toBe(state)
+    expect(runState('succeeded')).toBe('unknown')
+    expect(runState('some-future-state')).toBe('unknown')
   })
 
   it('builds the POST /workbench/runs body, mapping page ids back to wire ids', () => {
