@@ -227,6 +227,11 @@ const getIdentityFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentity', data)) as Json)
 export const getIdentity = announced('getIdentity', getIdentityFn) as Queries['getIdentity']
 
+const getIdentityIndicatorsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentityIndicators', data)) as Json)
+export const getIdentityIndicators = announced('getIdentityIndicators', getIdentityIndicatorsFn) as Queries['getIdentityIndicators']
+
 const getIdentityFusionFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentityFusion', data)) as Json)

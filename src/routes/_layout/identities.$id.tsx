@@ -56,7 +56,8 @@ function tabsFor(loaded: unknown): ViewTab[] {
   if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'breakdown', label: 'Breakdown' }, { id: 'members', label: 'Member IPs' }, { id: 'indicators', label: 'Indicators' }, { id: 'why', label: 'Why merged' }, { id: 'timeline', label: 'Timeline' }]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { identity: a, group, shared } = data
-  const indicators = a?.fingerprints.length + a?.payloads.length + a?.credentials.length
+  const counts = a?.indicatorCounts
+  const indicators = counts ? counts.fingerprints + counts.payloads + counts.credentials : (a?.fingerprints.length ?? 0) + (a?.payloads.length ?? 0) + (a?.credentials.length ?? 0)
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'breakdown', label: 'Breakdown' },

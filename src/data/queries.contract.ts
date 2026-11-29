@@ -74,6 +74,8 @@ import type {
   CampaignEntity,
   ClusterEntity,
   IdentityEntity,
+  IdentityIndicatorPage,
+  IndicatorKind,
   IdentityFusion,
   NetworkEntity,
   MlAnomaly,
@@ -233,6 +235,7 @@ export interface Queries {
   getCampaign: (cidr: string) => Promise<CampaignEntity | null>
   getCluster: (kind: string, value: string) => Promise<ClusterEntity | null>
   getIdentity: (id: string) => Promise<IdentityEntity | null>
+  getIdentityIndicators: (id: string, kind: IndicatorKind, offset: number, limit: number, query: string) => Promise<IdentityIndicatorPage | null>
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
   getAlertDetail: (key: string) => Promise<AlertDetail | null>
   getAnomaly: (id: string) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>

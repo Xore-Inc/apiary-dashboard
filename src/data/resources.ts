@@ -36,6 +36,7 @@ import {
   getGithubAnalysis,
   getIdentity,
   getIdentityFusion,
+  getIdentityIndicators,
   getInfraClusters,
   getIoc,
   getIocCatalog,
@@ -159,6 +160,7 @@ export const campaignQuery = resource('getCampaign', getCampaign, 'slow')
 export const networkQuery = resource('getNetwork', getNetwork, 'slow')
 export const clusterQuery = resource('getCluster', getCluster, 'slow')
 export const identityQuery = resource('getIdentity', getIdentity, 'slow')
+export const identityIndicatorsQuery = resource('getIdentityIndicators', getIdentityIndicators, 'slow')
 export const identityFusionQuery = resource('getIdentityFusion', getIdentityFusion, 'slow')
 export const iocQuery = resource('getIoc', getIoc, 'slow')
 export const iocCatalogQuery = resource('getIocCatalog', getIocCatalog, 'slow')

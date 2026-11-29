@@ -244,7 +244,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { ClusterEntity, CountRow, EventType, HoneypotEvent, IocHubKind, RelatedGroup, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile } from './types'
+import type { AttackerEntity, ClusterEntity, CountRow, EventType, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -1316,11 +1316,52 @@ const getIdentity: Backend['getIdentity'] = async (id) => {
   const doc = await get<IdentityDocWire>('getIdentity', `/api/v1/investigate/identity/${encodeURIComponent(id)}`)
   if (!doc) return null
   const ips = doc.ips.slice(0, MEMBER_LIMIT)
-  const identity = attacker(doc)
+  const identity = previewIndicators(attacker(doc))
   if (!ips.length) return { identity, group: membersGroup([], [], 0), shared: [] }
   const [events, members] = await Promise.all([eventsWire('getIdentity', { ips: ips.join(','), since: '365d' }), memberProfiles('getIdentity', ips)])
   const rows = paged(events).rows
   return { identity, group: membersGroup(members, rows, events.total), shared: sharedSignals(rows) }
+}
+
+/** How many values of each indicator list the identity document carries.
+ * The page shows these at once; the full lists are paged through
+ * `getIdentityIndicators`, so a large identity no longer ships tens of
+ * thousands of values (about 6 MB) to every render. */
+const INDICATOR_PREVIEW = 25
+
+/** The most values one `getIdentityIndicators` page returns. */
+const INDICATOR_PAGE_MAX = 200
+
+const INDICATOR_KINDS: readonly IndicatorKind[] = ['fingerprints', 'payloads', 'credentials', 'sensors']
+
+/** The identity with each indicator list cut to its preview, and the full
+ * counts beside it. */
+function previewIndicators(entity: AttackerEntity): AttackerEntity {
+  const counts = Object.fromEntries(INDICATOR_KINDS.map((kind) => [kind, entity[kind].length])) as Record<IndicatorKind, number>
+  return {
+    ...entity,
+    fingerprints: entity.fingerprints.slice(0, INDICATOR_PREVIEW),
+    payloads: entity.payloads.slice(0, INDICATOR_PREVIEW),
+    credentials: entity.credentials.slice(0, INDICATOR_PREVIEW),
+    sensors: entity.sensors.slice(0, INDICATOR_PREVIEW),
+    indicatorCounts: counts,
+  }
+}
+
+/** One page of an identity's indicator list (`kind`), filtered by a
+ * case-insensitive substring. A kind this backend does not know is no page;
+ * `limit` is clamped to INDICATOR_PAGE_MAX. */
+const getIdentityIndicators: Backend['getIdentityIndicators'] = async (id, kind, offset, limit, query) => {
+  if (!INDICATOR_KINDS.includes(kind)) return null
+  const doc = await get<IdentityDocWire>('getIdentityIndicators', `/api/v1/investigate/identity/${encodeURIComponent(id)}`)
+  if (!doc) return null
+  const values = attacker(doc)[kind]
+  const needle = query.trim().slice(0, 200).toLowerCase()
+  const matching = needle ? values.filter((value) => value.toLowerCase().includes(needle)) : values
+  const size = Math.min(Math.max(1, Math.floor(limit) || 1), INDICATOR_PAGE_MAX)
+  const start = Math.max(0, Math.floor(offset) || 0)
+  const page: IdentityIndicatorPage = { total: matching.length, offset: start, limit: size, rows: matching.slice(start, start + size) }
+  return page
 }
 
 /** The most addresses one `GET /api/v1/sources?ips=` names (backend
@@ -2875,6 +2916,7 @@ const LIVE: Backend = {
   getAsn,
   getCampaign,
   getIdentity,
+  getIdentityIndicators,
   getCluster,
   getIdentityFusion,
   getEntityTimeline,
