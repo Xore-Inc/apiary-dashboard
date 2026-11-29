@@ -4,7 +4,7 @@ import { formatBody, formatForm, formatXml } from './bodyFormat'
 // The request body of cisco-asa-honeypot event suw5JaIBRoScrgjuRJgD, exactly
 // as the sensor captured it (the sensor's own redaction of the auth methods).
 const CISCO_BODY =
-  '<?xml version="1.0" encoding="UTF-8"?><config-auth client="vpn" type="init" aggregate-auth-version="2"><version who="vpn">5.1.7.80</version><device-id computer-name="DESKTOP-DDAPU3H" device-type="VMware, Inc. VMware20,1" platform-version="10.83.11224" unique-id="F113EB304E9D6A4EE7CC9398B2424AF569F78B8E2F57B7D22B60F270C4C2D8B3" unique-id-global="A4D110D457E6811E721C999E406EE3DA74AFD78DD906147774FB05FADE37A13D">win-x64</device-id><mac-address-list><mac-address public-interface="true">2E-CE-FB-41-27-EB</mac-address></mac-address-list><group-access>https://87.106.162.235:8443</group-access><capabilities><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method></capabilities></config-auth>'
+  '<?xml version="1.0" encoding="UTF-8"?><config-auth client="vpn" type="init" aggregate-auth-version="2"><version who="vpn">5-1-7-80</version><device-id computer-name="DESKTOP-DDAPU3H" device-type="VMware, Inc. VMware20,1" platform-version="10.83.11224" unique-id="F113EB304E9D6A4EE7CC9398B2424AF569F78B8E2F57B7D22B60F270C4C2D8B3" unique-id-global="A4D110D457E6811E721C999E406EE3DA74AFD78DD906147774FB05FADE37A13D">win-x64</device-id><mac-address-list><mac-address public-interface="true">2E-CE-FB-41-27-EB</mac-address></mac-address-list><group-access>https://192.0.2.10:8443</group-access><capabilities><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method><auth-method>[redacted]</auth-method></capabilities></config-auth>'
 
 describe('formatBody: the cisco-asa request body (XML)', () => {
   const body = formatBody(CISCO_BODY, 'application/x-www-form-urlencoded')
@@ -20,7 +20,7 @@ describe('formatBody: the cisco-asa request body (XML)', () => {
     expect(lines).toHaveLength(15)
     expect(lines[0]).toBe('<?xml version="1.0" encoding="UTF-8"?>')
     expect(lines[1]).toBe('<config-auth client="vpn" type="init" aggregate-auth-version="2">')
-    expect(lines[2]).toBe('  <version who="vpn">5.1.7.80</version>')
+    expect(lines[2]).toBe('  <version who="vpn">5-1-7-80</version>')
     expect(lines[4]).toBe('  <mac-address-list>')
     expect(lines[5]).toBe('    <mac-address public-interface="true">2E-CE-FB-41-27-EB</mac-address>')
     expect(lines[8]).toBe('  <capabilities>')
