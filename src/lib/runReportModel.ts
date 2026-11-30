@@ -112,10 +112,10 @@ function capeConfig(report: Record<string, unknown>): Array<{ label: string; val
 
 /** The most severe signature, else the last important process: the event the header shows. */
 function capeTicker(signatures: Array<Record<string, unknown>>, processes: ReportProcess[]): string {
-  const severe: Record<string, unknown> | undefined = [...signatures].sort((a, b) => num(b.severity) - num(a.severity))[0]
+  const severe = [...signatures].sort((a, b) => num(b.severity) - num(a.severity)).at(0)
   if (severe && num(severe.severity) >= 2) return `Latest notable event: ${text(severe.description) || text(severe.name)}`
   const important = flattenProcesses(processes).filter((p) => p.important)
-  const last: ReportProcess | undefined = important[important.length - 1]
+  const last = important.at(-1)
   return last ? `Latest notable event: ${last.name} (pid ${last.pid}) ${last.verdict}` : 'No notable event was recorded for this run.'
 }
 
