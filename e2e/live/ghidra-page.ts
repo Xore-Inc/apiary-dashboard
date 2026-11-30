@@ -19,6 +19,8 @@ const ABSENT_FUNCTIONS = '225'
 const NOT_FOUND = ['Nothing to show', 'No captured payload has this hash']
 const BANNER = 'Sample file not in the store'
 const SECTIONS = ['overview', 'code', 'data', 'deepdive', 'raw'] as const
+// A captured DLL with a completed Rev·Deck run (queued through the GPU queue, APIARY#4078): its RevDeck tab shows the answer.
+const REVDECK_RUN = 'a01dd85eb566e3389cc31404253baebabfd79a294caeafb1bdba24756a623e1e'
 
 const browser = await launch()
 const roles: Array<{ role: string; context: Awaited<ReturnType<typeof signedIn>> }> = [{ role: 'viewer', context: await signedIn(browser) }]
@@ -60,6 +62,12 @@ for (const { role, context } of roles) {
     const bad = ERROR_TITLES.find((title) => body.includes(title)) ?? NOT_FOUND.find((phrase) => body.includes(phrase))
     check(!bad, `${role}: file not in the store, tab ${tab || 'overview'} renders`, bad ?? '')
   }
+  // The payload page's RevDeck tab renders a real run: the answer, not "has not analyzed" and not the error screen.
+  await page.goto(`${base}/payloads/${REVDECK_RUN}/revdeck`, { waitUntil: 'load', timeout: 90_000 })
+  await settle(page, 25_000)
+  const rd = await page.evaluate(() => document.body.innerText)
+  const rdError = ERROR_TITLES.find((title) => rd.includes(title))
+  check(!rdError && !rd.includes('RevDeck has not analyzed this sample'), `${role}: the RevDeck tab renders a completed run`, rdError ?? '')
   await page.close()
 }
 
