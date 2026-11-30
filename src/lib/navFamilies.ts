@@ -57,9 +57,9 @@ export const ANALYSIS_TABS: ViewTab[] = [
     ],
   },
   { id: 'ghidra', label: 'Ghidra', href: `${RESULTS}?tab=ghidra` },
-  { id: 'cape', label: 'CAPE', href: '/cape' },
-  { id: 'github', label: 'GitHub analysis', href: '/github-analysis' },
-  { id: 'revdeck', label: 'RevDeck', href: '/revdeck' },
+  { id: 'cape', label: 'CAPE', href: `${RESULTS}?tab=cape` },
+  { id: 'github', label: 'GitHub analysis', href: `${RESULTS}?tab=github` },
+  { id: 'revdeck', label: 'RevDeck', href: `${RESULTS}?tab=revdeck` },
 ]
 
 /** Analysis results tabs, with the results page's own counts when loaded. */

@@ -11,7 +11,7 @@ import { TOP_NAV_END_ID, ViewTabsBar, ViewTabsMenu, useViewTabs } from './ViewTa
 import { useAppShellMobile } from '@astryxdesign/core/AppShell'
 import { useLocation } from '@tanstack/react-router'
 import { RangePicker } from './RangePicker'
-import { timeScopeOf } from '#/lib/range'
+import { defaultRangeOf, timeScopeOf } from '#/lib/range'
 import type { ShellConfig } from '#/data/types'
 import { usePreferences } from '#/lib/prefs'
 
@@ -105,16 +105,22 @@ function useTimeScope() {
   return timeScopeOf(useLocation({ select: (location) => location.pathname }))
 }
 
+/** The range a route shows when its URL names none (defaultRangeOf). */
+function useDefaultRange() {
+  return defaultRangeOf(useLocation({ select: (location) => location.pathname }))
+}
+
 /** A phone's second row: the page's views (when it has any) and the time
  * range, under the top bar where there is room for them. */
 export function PhoneViewBar() {
   const timeScope = useTimeScope()
+  const defaultRange = useDefaultRange()
   return (
     <VStack gap={0} className="apiary-phone-only">
       <HStack gap={2} vAlign="center" hAlign="between" paddingInline={4} paddingBlock={2}>
         <ViewTabsMenu />
         <StackItem size="fill" />
-        {timeScope !== 'none' && <RangePicker compact scope={timeScope} />}
+        {timeScope !== 'none' && <RangePicker compact scope={timeScope} defaultRange={defaultRange} />}
       </HStack>
       <Divider />
     </VStack>
@@ -124,5 +130,6 @@ export function PhoneViewBar() {
 /** The desktop top bar's picker, shown only on routes that read a window. */
 function DesktopRangePicker({ compact }: { compact: boolean }) {
   const timeScope = useTimeScope()
-  return timeScope === 'none' ? null : <RangePicker compact={compact} scope={timeScope} />
+  const defaultRange = useDefaultRange()
+  return timeScope === 'none' ? null : <RangePicker compact={compact} scope={timeScope} defaultRange={defaultRange} />
 }

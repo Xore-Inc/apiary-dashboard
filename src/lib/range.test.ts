@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customSpan, eventWindow, isRange, presetRange, spanOf, timeScopeOf } from './range'
+import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, spanOf, timeScopeOf } from './range'
 
 describe('the app-wide time range', () => {
   const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
@@ -49,5 +49,11 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/payloads/abc123/indicators')).toBe('none')
     expect(timeScopeOf('/')).toBe('none')
     expect(timeScopeOf('/settings')).toBe('none')
+  })
+
+  it('shows All time on the results page when the URL names no range, the day elsewhere', () => {
+    expect(defaultRangeOf('/payload-workbench/results')).toBe('all')
+    expect(defaultRangeOf('/events')).toBe('24h')
+    expect(defaultRangeOf('/payloads')).toBe('24h')
   })
 })

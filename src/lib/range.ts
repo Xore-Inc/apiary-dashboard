@@ -99,6 +99,14 @@ export function timeScopeOf(pathname: string): TimeScope {
   return TIME_SCOPES.find((entry) => matches(entry.pattern, pathname))?.scope ?? 'none'
 }
 
+/** The range a route shows when the URL names none: All time where the page's
+ * own question is the whole history (the results), the day everywhere else. */
+const DEFAULT_RANGES: Array<{ pattern: string; range: PresetId }> = [{ pattern: '/payload-workbench/results', range: 'all' }]
+
+export function defaultRangeOf(pathname: string): PresetId {
+  return DEFAULT_RANGES.find((entry) => matches(entry.pattern, pathname))?.range ?? DEFAULT_RANGE
+}
+
 /** The backend window for a range: a relative `since` for the presets, `all`
  * for every event, or absolute `from`/`to` for a custom span. */
 export type WindowParams = { since: string } | { from: string; to: string }

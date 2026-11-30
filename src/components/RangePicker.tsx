@@ -16,17 +16,17 @@ const CUSTOM_OPEN = 'custom'
 /** The app-wide time range: one picker for the routes that read by time (see
  * timeScopeOf). `presets` offers the five windows; `full` also offers All time
  * and a custom span, written in UTC. */
-export function RangePicker({ compact = false, scope }: { compact?: boolean; scope: Exclude<TimeScope, 'none'> }) {
+export function RangePicker({ compact = false, scope, defaultRange = DEFAULT_RANGE }: { compact?: boolean; scope: Exclude<TimeScope, 'none'>; defaultRange?: RangeId }) {
   const navigate = useNavigate()
   const raw = useSearch({ strict: false, select: (search: Record<string, unknown>) => (typeof search.range === 'string' ? search.range : undefined) })
   // A preset-only page shows the window its backend reads: All time and a custom span read as 30 days.
-  const range: RangeId = scope === 'presets' ? presetRange(raw) : isRange(raw) ? raw : DEFAULT_RANGE
+  const range: RangeId = scope === 'presets' ? presetRange(raw) : isRange(raw) ? raw : defaultRange
   const span = customSpan(range)
   // A preset-only page reads at most 30 days: All time and a custom span say so, not silently show 30 days.
   const capped = scope === 'presets' && (raw === 'all' || customSpan(raw) !== undefined)
   const [editing, setEditing] = useState(false)
 
-  const apply = (value: RangeId) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, range: value === DEFAULT_RANGE ? undefined : value }) })
+  const apply = (value: RangeId) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, range: value === defaultRange ? undefined : value }) })
 
   const presets = scope === 'presets' ? PRESETS.filter((r) => r.id !== 'all') : PRESETS
   const options = [
