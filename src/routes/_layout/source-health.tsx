@@ -15,7 +15,7 @@ import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
-import type { SandboxBridgeIsolation, SensorFeed, SourceHealth } from '#/data/types'
+import type { PayloadCapture, SandboxBridgeIsolation, SensorFeed, SourceHealth } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { useCallback } from 'react'
@@ -65,6 +65,14 @@ function bridgeState(bridge: SandboxBridgeIsolation): { variant: 'success' | 'wa
   if (!bridge.verified) return { variant: 'warning', text: 'isolation gate failing' }
   return { variant: 'success', text: 'isolated' }
 }
+
+const payloadColumns: TableColumn<PayloadCapture>[] = [
+  { key: 'sensor', header: 'Sensor', width: proportional(2), renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} /> },
+  { key: 'seen', header: 'Seen, 24h', width: proportional(1), renderCell: (row) => formatNumber(row.seen24h) },
+  { key: 'captured', header: 'Captured, 24h', width: proportional(1), renderCell: (row) => formatNumber(row.captured24h) },
+  { key: 'truncated', header: 'Truncated, 24h', width: proportional(1), renderCell: (row) => formatNumber(row.truncated24h) },
+  { key: 'missing', header: 'Seen, not captured', width: proportional(1), renderCell: (row) => formatNumber(row.seenNotCaptured) },
+]
 
 const feedColumns: TableColumn<SensorFeed>[] = [
   { key: 'sensor', header: 'Sensor', width: proportional(2), renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} /> },
@@ -140,6 +148,18 @@ function SourceHealthPage() {
           />
         )}
 
+        {/* #4126: a sensor reported downloads in the last day that never became payloads (failed URLs are never fetched). */}
+        {health?.payloadCapture
+          .filter((row) => row.state === 'gap')
+          .map((row) => (
+            <Banner
+              key={`payload-gap-${row.sensor}`}
+              status="warning"
+              title={`${row.sensor}: ${formatNumber(row.seenNotCaptured)} download${row.seenNotCaptured === 1 ? '' : 's'} seen but not captured in 24 hours`}
+              description="The sensor reported downloads whose payloads are not in the inventory: failed URLs (recorded, never fetched) or missing hashes."
+            />
+          ))}
+
         {/* Payload Workbench: an open step past its own limit means the reconcile sweep is not finishing it (health.rs workbench). */}
         {health && health.workbench.checked && health.workbench.stuckChildren > 0 && (
           <Banner
@@ -180,6 +200,16 @@ function SourceHealthPage() {
         {health && health.sandboxIsolation.checked && health.sandboxIsolation.stale && (
           <Banner status="warning" title="Sandbox isolation report is stale" description={`The host readiness probe last reported at ${formatDateTime(health.sandboxIsolation.probedAt)}; the isolation shown below may no longer hold, and no analyzer counts as ready until it reports again.`} />
         )}
+
+        <VStack gap={3}>
+          <Heading level={2}>Payload capture, last 24 hours</Heading>
+          {health ? (
+            <Table data={health.payloadCapture} columns={payloadColumns} idKey="sensor" density="compact" />
+          ) : (
+            <SkeletonTable columns={payloadColumns} rows={3} density="compact" />
+          )}
+          <Text type="supporting">Seen is what each sensor reported; captured is what the inventory holds from it, by file time; seen, not captured counts failed download URLs and missing hashes.</Text>
+        </VStack>
 
         <VStack gap={3}>
           <Heading level={2}>Ingestion pipeline</Heading>

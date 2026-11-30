@@ -629,6 +629,17 @@ export interface SensorFeed extends Record<string, unknown> {
   modbusPdus?: number
 }
 
+/** One sensor's last 24 hours of payload capture (#4126). */
+export type PayloadCapture = {
+  sensor: string
+  seen24h: number
+  captured24h: number
+  truncated24h: number
+  seenNotCaptured: number
+  /** gap: downloads seen but not captured; ok; idle: nothing seen. */
+  state: 'gap' | 'ok' | 'idle'
+}
+
 export interface SourceHealth {
   clusterStatus: 'green' | 'yellow' | 'red'
   indexedDocuments: number
@@ -641,6 +652,7 @@ export interface SourceHealth {
   /** Events in the last 24 h that arrived over the WireGuard tunnel with no
    * recoverable client address: in every total, attributed to no source. */
   unattributed24h: number
+  payloadCapture: PayloadCapture[]
   /** Events in the last 24 h with no source address because the fleet itself
    * produced them (our VPS and homeserver, health checks, operator UIs):
    * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
