@@ -41,9 +41,9 @@ await step('the CAPE report opens with its verdict and header', async () => {
 
 await step('the CAPE process tree lists the sample process and counts', async () => {
   await page.getByText(/^Processes \(\d+\)$/).first().click({ timeout: 15_000 })
-  await page.getByText('rundll32.exe').first().waitFor({ timeout: 15_000 })
-  const processes = await page.getByText(/processes$/).first().innerText()
-  if (!/\d+ processes/.test(processes)) throw new Error('no process count shown')
+  await page.getByText('rundll32.exe').locator('visible=true').first().waitFor({ timeout: 15_000 })
+  const processes = await page.getByText(/^\d+ processes$/).locator('visible=true').first().innerText()
+  if (!/^\d+ processes$/.test(processes)) throw new Error('no process count shown')
 })
 
 await step('the only-important view narrows the CAPE tree', async () => {
@@ -150,10 +150,10 @@ await step('the Results menu downloads the STIX bundle and the zip stays disable
 
 await step('the indicators, the process graph and the placeholders are on the page', async () => {
   await page.getByText(/^Indicators of compromise \(\d+\)$/).first().waitFor({ timeout: 15_000 })
-  await page.getByText('Process graph', { exact: true }).first().waitFor({ timeout: 15_000 })
+  await page.getByText('Process graph', { exact: true }).locator('visible=true').first().waitFor({ timeout: 15_000 })
   await page.getByText("No screenshots in this run's record").first().waitFor({ timeout: 15_000 })
   await page.getByText('Video arrives with Phase 4').first().waitFor({ timeout: 15_000 })
-  await page.getByText('Malware configuration', { exact: true }).first().waitFor({ timeout: 15_000 })
+  await page.getByRole('heading', { name: 'Malware configuration' }).first().waitFor({ timeout: 15_000 })
 })
 
 await step('the Linux connections list the connect() attempts with their destinations', async () => {
