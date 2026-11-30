@@ -1,5 +1,5 @@
 import { Button } from '@astryxdesign/core/Button'
-import { HStack } from '@astryxdesign/core/Stack'
+import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import type { PaletteItem } from '#/lib/paletteSource'
 
@@ -11,9 +11,12 @@ export function PaletteRow({ item }: { item: PaletteItem }) {
   const value = item.auxiliaryData?.value
   return (
     <HStack gap={2} vAlign="center">
-      <Text maxLines={2} wordBreak="break-all">
-        {item.label}
-      </Text>
+      {/* The text takes the row's width and the copy action keeps its own (a static item does not shrink). */}
+      <StackItem size="fill">
+        <Text maxLines={2} wordBreak="break-all">
+          {item.label}
+        </Text>
+      </StackItem>
       {value && (
         <Button
           label={`Copy ${value}`}
