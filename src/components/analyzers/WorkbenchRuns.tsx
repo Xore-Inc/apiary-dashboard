@@ -6,7 +6,9 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { setRunChildWrite } from '#/data/writes'
+import { createRunShareWrite, revokeRunShareWrite, setRunChildWrite } from '#/data/writes'
+import { NumberInput } from '@astryxdesign/core/NumberInput'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { useDataMutation } from '#/lib/mutation'
 import type { WorkbenchRun, WorkbenchRunChild } from '#/data/types'
 import { formatDateTime } from '#/lib/format'
@@ -72,6 +74,46 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
   )
 }
 
+/** Share a finished run's report as a read-only link (#4102). The link carries
+ * its own signature and expiry; the record it names can be revoked here. */
+function RunShareControl({ run }: { run: WorkbenchRun }) {
+  const create = useDataMutation(createRunShareWrite())
+  const revoke = useDataMutation(revokeRunShareWrite())
+  const { error, guard, clearError } = useGuardedAction()
+  const [days, setDays] = useState(7)
+  const [link, setLink] = useState<string | null>(null)
+  const live = (run.shares ?? []).filter((share) => !share.revokedAt && Date.parse(share.expiresAt) > Date.now())
+  const make = () =>
+    guard(async () => {
+      const made = await create.mutateAsync([run.id, days])
+      setLink(`${window.location.origin}/shared/${made.token}`)
+    })
+  return (
+    <Collapsible trigger="Share this report" defaultIsOpen={false}>
+      <VStack gap={2}>
+        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary. It shows no samples and no owner, and it stops working when it expires or you revoke it.</Text>
+        <NumberInput label="Days until the link expires" value={days} onChange={setDays} isIntegerOnly min={1} max={30} description="1 to 30 days." />
+        <HStack gap={2} vAlign="center">
+          <Button label={`Create a share link for run ${run.id}`} size="sm" variant="secondary" onClick={() => void make()}>
+            Create link
+          </Button>
+        </HStack>
+        {link && <Text type="code">{link}</Text>}
+        {link && <Text type="supporting">Copy it now. The link is not shown again.</Text>}
+        {live.map((share) => (
+          <HStack key={share.id} gap={2} vAlign="center">
+            <Text type="supporting">{`Live until ${formatDateTime(share.expiresAt)}`}</Text>
+            <Button label={`Revoke share ${share.id}`} size="sm" variant="secondary" onClick={() => void guard(() => revoke.mutateAsync([run.id, share.id]))}>
+              Revoke
+            </Button>
+          </HStack>
+        ))}
+        {error && <Banner status="error" title="Not changed" description={error} isDismissable onDismiss={clearError} />}
+      </VStack>
+    </Collapsible>
+  )
+}
+
 /** The operator's own runs, each with its analyzers' progress: results to
  * open, failures to retry, work still queued to cancel. */
 export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
@@ -108,6 +150,7 @@ export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
               <ChildRow key={child.analyzerId} run={run} child={child} />
             ))}
           </List>
+          {isAdmin && (run.state === 'completed' || run.state === 'partial') && <RunShareControl run={run} />}
         </VStack>
       ))}
     </VStack>

@@ -940,6 +940,8 @@ export interface AnalyzerInfo {
   localOnly: boolean
   /** Never picked by default or by a recipe: the operator ticks it. */
   requiresOptIn: boolean
+  /** The route's run options (#4102); absent for routes that take none. */
+  runSpec?: RouteRunSpec
   /** The options the backend uses when the operator sets none. */
   defaultOptions: AnalyzerOptions
   /** The bounds the operator's options must fall within. */
@@ -1026,8 +1028,34 @@ export interface DeterministicResult {
 }
 
 /** A run of several analyzers over one sample, as its owner sees it. */
+/** One share link's record on its run (#4102). The token itself is only ever
+ * shown once, when it is made. */
+export interface RunShareRecord {
+  id: string
+  createdAt: string
+  expiresAt: string
+  revokedAt?: string
+}
+
+/** The redacted report a share link shows (#4102): no owner, no links, no samples. */
+export interface SharedRunView {
+  run: {
+    id: string
+    payloadSha256: string
+    state: RunState
+    createdAt: string
+    updatedAt: string
+    children: Array<{ analyzerId: string; displayName: string; state: RunState; summary: string }>
+  }
+  share: { id: string; expiresAt: string }
+}
+
+export type SharedRunResult = { ok: true; view: SharedRunView } | { ok: false; reason: 'malformed' | 'signature' | 'expired' | 'unavailable' }
+
 export interface WorkbenchRun extends Record<string, unknown> {
   id: string
+  /** Share links issued for this run, on the owner's reads (#4102). */
+  shares?: RunShareRecord[]
   hash: string
   payloadKind: string
   owner: string
@@ -1054,10 +1082,79 @@ export interface WorkbenchRecipe {
 
 /** What one analysis run is told: the analyzers to run, and each one's
  * options. Every analyzer in `analyzers` has an entry in `options`. */
+/** One choice an option offers on a route: a start location, an interaction mode, a locale. */
+export interface RunChoice {
+  id: string
+  label: string
+  supported: boolean
+  reason: string
+}
+
+/** A route's run-option surface, from the backend catalogue (run_options.rs). */
+export interface RouteRunSpec {
+  route: string
+  durationDefaultSeconds: number
+  durationMaxSeconds: number
+  durationMinSeconds: number
+  /** Per option: whether the route honours it, and the reason when it does not. */
+  capabilities: Record<string, { supported: boolean; reason: string }>
+  startLocations: RunChoice[]
+  interactivity: RunChoice[]
+  locales: RunChoice[]
+  commandLinePeOnly: boolean
+}
+
+/** What one sandbox run is asked to do (run_options.rs `RunOptions`). */
+export interface SandboxRunOptions {
+  durationSeconds: number
+  startLocation: string
+  changeExtension: boolean
+  hideSource: boolean
+  commandLine: string
+  browser: string
+  autoConfirmUac: boolean
+  elevate: boolean
+  softwareSet: string
+  locale: string
+  interactivity: string
+}
+
+export type RunVisibility = 'only_me' | 'team'
+
+/** Run-level privacy and retention (run_options.rs `RunPrivacy`). */
+export interface RunPrivacy {
+  visibility: RunVisibility
+  autoDeleteDays: number
+}
+
+/** A saved configuration, one set per operator (run_presets.rs). */
+export interface RunPreset {
+  id: string
+  name: string
+  routeOptions: Record<string, SandboxRunOptions>
+  privacy: RunPrivacy
+  updatedAt: string
+}
+
+export interface RunPresetPrefs {
+  autosave: boolean
+  selectedPreset: string
+}
+
+export interface SaveRunPresetInput {
+  id?: string
+  name: string
+  routeOptions: Record<string, SandboxRunOptions>
+  privacy: RunPrivacy
+}
+
 export interface AnalysisRunConfig {
   hash: string
   analyzers: AnalyzerId[]
   options: Partial<Record<AnalyzerId, AnalyzerOptions>>
+  /** Run options per sandbox route, keyed by the backend's route id (#4102). */
+  runOptions?: Record<string, SandboxRunOptions>
+  privacy?: RunPrivacy
 }
 
 /** A source the results page reads: the GPU queue, the operator's workbench,

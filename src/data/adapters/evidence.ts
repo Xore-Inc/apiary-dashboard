@@ -65,6 +65,8 @@ import type {
   WorkbenchSelectionWire,
   YaraRunPageWire,
 } from '../contracts/evidence'
+import { runSpecOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
+import type { RunPrivacy, SandboxRunOptions } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
 /** A sandbox risk score as the run page words it. */
@@ -551,6 +553,7 @@ export function analyzerId(wire: string): AnalyzerId {
 
 function analyzerInfo(wire: WorkbenchAnalyzerWire): AnalyzerInfo {
   return {
+    ...(wire.run_options ? { runSpec: runSpecOf(wire.run_options) } : {}),
     id: analyzerId(wire.id),
     wireId: wire.id,
     label: wire.display_name,
@@ -636,6 +639,7 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,
+    ...(wire.shares?.length ? { shares: wire.shares.map((s) => ({ id: s.id, createdAt: s.created_at, expiresAt: s.expires_at, ...(s.revoked_at ? { revokedAt: s.revoked_at } : {}) })) } : {}),
   }
 }
 
@@ -674,14 +678,17 @@ const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'determini
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
  * numbers; a chosen analyzer without options is a caller bug, not a default. */
-export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }): CreateWorkbenchRunBody {
+export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy): CreateWorkbenchRunBody {
   return {
     payload_sha256: hash,
     ...(recipe ? { recipe_id: recipe.id, recipe_revision: recipe.revision, recipe_name: recipe.name } : {}),
+    ...(privacy ? { privacy: wireRunPrivacy(privacy) } : {}),
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {
       const own = options[id]
       if (!own) throw new Error(`No options set for analyzer ${id}`)
-      return { analyzer_id: wireAnalyzerId(id), options: wireOptions(own) }
+      const route = wireAnalyzerId(id)
+      const run = runOptions?.[route]
+      return { analyzer_id: route, options: wireOptions(own), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
     }),
   }
 }

@@ -557,6 +557,85 @@ export interface WorkbenchOptionsWire {
   retry_limit: number
 }
 
+/** run_options.rs `Capability` / `Choice`: whether a route honours an option. */
+export interface RunCapabilityWire {
+  option: string
+  supported: boolean
+  reason: string
+}
+
+export interface RunChoiceWire {
+  id: string
+  label: string
+  supported: boolean
+  reason: string
+}
+
+/** run_options.rs `RouteSpec`: a route's run-option surface. */
+export interface RouteRunSpecWire {
+  route: string
+  duration_default_seconds: number
+  duration_max_seconds: number
+  duration_min_seconds: number
+  capabilities: RunCapabilityWire[]
+  start_locations: RunChoiceWire[]
+  interactivity: RunChoiceWire[]
+  locales: RunChoiceWire[]
+  command_line_pe_only: boolean
+}
+
+/** run_options.rs `RunOptions`, per sandbox analyzer. */
+export interface SandboxRunOptionsWire {
+  duration_seconds: number
+  start_location: string
+  change_extension: boolean
+  hide_source: boolean
+  command_line: string
+  browser: string
+  auto_confirm_uac: boolean
+  elevate: boolean
+  software_set: string
+  locale: string
+  interactivity: string
+}
+
+/** run_options.rs `RunPrivacy`: run-level visibility and retention. */
+export interface RunPrivacyWire {
+  visibility: 'only_me' | 'team' | string
+  auto_delete_days: number
+}
+
+/** run_presets.rs `RunPreset` and `RunPresetPrefs`. */
+export interface RunPresetWire {
+  id: string
+  owner: string
+  name: string
+  route_options: Record<string, SandboxRunOptionsWire>
+  privacy: RunPrivacyWire
+  created_at: string
+  updated_at: string
+}
+
+export interface RunPresetPrefsWire {
+  owner: string
+  autosave: boolean
+  selected_preset: string
+  updated_at: string
+}
+
+export interface RunPresetListWire {
+  presets: RunPresetWire[]
+  prefs: RunPresetPrefsWire
+}
+
+export interface RunPresetEnvelopeWire {
+  preset: RunPresetWire
+}
+
+export interface RunPresetPrefsEnvelopeWire {
+  prefs: RunPresetPrefsWire
+}
+
 /** workbench_domain.rs `WorkbenchAnalyzer`. `availability` is
  * configured | unconfigured | unavailable (not the page's three words);
  * `concurrency`, `result_link_shape` and `available` have no page field. */
@@ -580,6 +659,8 @@ export interface WorkbenchAnalyzerWire {
   requires_opt_in: boolean
   default_options: WorkbenchOptionsWire
   option_schema: WorkbenchOptionSchemaWire
+  /** The route's run-option surface (#4102); null for routes that take none. */
+  run_options?: RouteRunSpecWire | null
 }
 
 /** GET /api/v1/workbench/analyzers?hash= */
@@ -593,6 +674,8 @@ export interface AnalyzerCatalogWire {
 export interface WorkbenchSelectionWire {
   analyzer_id: string
   options: WorkbenchOptionsWire
+  /** Run options for a sandbox route (#4102). */
+  run?: SandboxRunOptionsWire
 }
 
 /** orchestrator's deterministic result, as the backend keeps it on the child
@@ -637,9 +720,32 @@ export interface WorkbenchChildWire {
 }
 
 /** workbench_domain.rs `WorkbenchRun`. */
+/** GET /api/v1/workbench/runs/{id}/shares/{share_id}: the redacted report. */
+export interface SharedRunViewWire {
+  run: {
+    id: string
+    payload_sha256: string
+    state: string
+    created_at: string
+    updated_at: string
+    children: Array<{ analyzer_id: string; display_name: string; state: string; summary: string }>
+  }
+  share: { id: string; expires_at: string }
+}
+
+export interface RunShareWire {
+  id: string
+  created_by: string
+  created_at: string
+  expires_at: string
+  revoked_at: string
+}
+
 export interface WorkbenchRunWire {
   schema_version: number
   id: string
+  /** Share links issued for this run (#4102). Present on the owner's reads. */
+  shares?: RunShareWire[]
   payload_sha256: string
   payload_kind: string
   owner: string
@@ -670,6 +776,8 @@ export interface WorkbenchRunEnvelopeWire {
  * a body naming another operator is parsed and dropped. */
 export interface CreateWorkbenchRunBody {
   payload_sha256: string
+  /** Run-level privacy and retention (#4102). */
+  privacy?: RunPrivacyWire
   recipe_id?: string
   recipe_revision?: number
   recipe_name?: string

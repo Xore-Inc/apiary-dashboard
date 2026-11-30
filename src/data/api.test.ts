@@ -159,6 +159,7 @@ describe('which queries the real backend answers', () => {
         'getCredentialPairs',
         'queuePayloadAction',
         'setRunChild',
+        'setRunPresetPrefs',
         'startAnalysisRun',
         // sources & correlation (#76)
         'getAttackers',
@@ -187,7 +188,9 @@ describe('which queries the real backend answers', () => {
         'getSourceSessions',
         'getSessionSummary',
         'getSourceTimeline',
+        'getSharedRun',
         'resolveHash',
+        'revokeRunShare',
         'setIpBlocked',
         // operations (#77)
         'acknowledgeAllAlerts',
@@ -204,20 +207,24 @@ describe('which queries the real backend answers', () => {
         'setAlertsAcknowledged',
         // tools (#80)
         'createCanarytoken',
+        'createRunShare',
         'getCanarytokens',
         'getCredentials',
         'linkCredentialToken',
+        'listRunPresets',
         'provisionCredential',
         'rotateCredential',
         // reports (#79)
         'deleteGeneratedReport',
         'deleteReportDefinition',
+        'deleteRunPreset',
         'generatePayloadReport',
         'generateReport',
         'generateReportFrom',
         'getReports',
         'previewReport',
         'saveReportDefinition',
+        'saveRunPreset',
         // monitor (#74)
         'acknowledgeAllAnomalies',
         'acknowledgeAnomalies',

@@ -5,6 +5,10 @@
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
   AgentCampaign,
+  RunPreset,
+  RunPresetPrefs,
+  SaveRunPresetInput,
+  SharedRunResult,
   ServiceLogs,
   CapeRun,
   GhidraAnalysis,
@@ -188,6 +192,13 @@ export interface Queries {
   getAnalysisResults: (range?: string, limit?: number) => Promise<AnalysisResultsData>
   getAnalyzerCatalog: (hash: string) => Promise<AnalyzerCatalog | null>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean } | null>
+  listRunPresets: () => Promise<{ presets: RunPreset[]; prefs: RunPresetPrefs } | null>
+  saveRunPreset: (input: SaveRunPresetInput) => Promise<RunPreset>
+  deleteRunPreset: (id: string) => Promise<{ deleted: string }>
+  setRunPresetPrefs: (prefs: RunPresetPrefs) => Promise<RunPresetPrefs>
+  createRunShare: (runId: string, expiresInDays: number) => Promise<{ shareId: string; expiresAt: string; token: string }>
+  revokeRunShare: (runId: string, shareId: string) => Promise<{ revoked: string }>
+  getSharedRun: (token: string) => Promise<SharedRunResult>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
   abortGpuJob: (jobId: string) => Promise<boolean>
   getEventDetail: (id: string) => Promise<EventDetail | null>

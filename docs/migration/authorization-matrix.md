@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (188)
+## HTTP routes (189)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/auth/login` | allow | allow | allow | public route handler |
 | `/auth/logout` | same-origin | same-origin | same-origin | `Origin`/`Referer`; cross-origin 403 |
 | `/export/portbridge-manual-blackhole.txt` | 401 (or token) | allow | allow | `x-export-token` = `EXPORT_TOKEN` (not `SERVICE_TOKEN`), else session with `getBlockedIps` access |
+| `/shared/$token` | allow (signed link) | allow (signed link) | allow (signed link) | HMAC token checked in the BFF (server/runShare.ts) and the run share record checked by the backend; revoked, expired or tampered links show nothing |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -197,7 +198,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (113)
+## Server queries (120)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -208,8 +209,10 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `acknowledgeAllAnomalies` | 401 | 403 | allow |
 | `acknowledgeAnomalies` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
+| `createRunShare` | 401 | 403 | allow |
 | `deleteGeneratedReport` | 401 | 403 | allow |
 | `deleteReportDefinition` | 401 | 403 | allow |
+| `deleteRunPreset` | 401 | 403 | allow |
 | `generatePayloadReport` | 401 | 403 | allow |
 | `generateReport` | 401 | 403 | allow |
 | `generateReportFrom` | 401 | 403 | allow |
@@ -284,6 +287,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSessionSummary` | 401 | allow | allow |
 | `getSessionUser` | allow | allow | allow |
 | `getSettings` | 401 | allow | allow |
+| `getSharedRun` | allow | allow | allow |
 | `getShellConfig` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
 | `getSourceHealth` | 401 | allow | allow |
@@ -294,17 +298,20 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourceTimeline` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
+| `listRunPresets` | 401 | 403 | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |
 | `queuePayloadAction` | 401 | 403 | allow |
 | `resolveHash` | 401 | allow | allow |
+| `revokeRunShare` | 401 | 403 | allow |
 | `rollbackConfig` | 401 | 403 | allow |
 | `rotateCredential` | 401 | 403 | allow |
 | `runServiceAction` | 401 | 403 | allow |
 | `saveConfigSection` | 401 | 403 | allow |
 | `savePreferences` | 401 | 403 | allow |
 | `saveReportDefinition` | 401 | 403 | allow |
+| `saveRunPreset` | 401 | 403 | allow |
 | `searchAll` | 401 | allow | allow |
 | `searchHistory` | 401 | allow | allow |
 | `semanticSearch` | 401 | allow | allow |
@@ -313,6 +320,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `setIpBlocked` | 401 | 403 | allow |
 | `setProblemStatus` | 401 | 403 | allow |
 | `setRunChild` | 401 | 403 | allow |
+| `setRunPresetPrefs` | 401 | 403 | allow |
 | `startAnalysisRun` | 401 | 403 | allow |
 | `submitProblemReport` | 401 | 403 | allow |
 | `validateConfig` | 401 | 403 | allow |

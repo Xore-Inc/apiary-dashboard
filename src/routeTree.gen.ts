@@ -31,6 +31,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthLogoutRouteImport } from './routes/auth.logout'
 import { Route as ExportPortbridgeManualBlackholeDottxtRouteImport } from './routes/export.portbridge-manual-blackhole[.]txt'
+import { Route as SharedTokenRouteImport } from './routes/shared.$token'
 import { Route as LayoutAgentCampaignsIndexRouteImport } from './routes/_layout/agent-campaigns.index'
 import { Route as LayoutAgentCampaignsIdRouteImport } from './routes/_layout/agent-campaigns.$id'
 import { Route as LayoutAlertsIndexRouteImport } from './routes/_layout/alerts.index'
@@ -309,6 +310,11 @@ const ExportPortbridgeManualBlackholeDottxtRoute =
     path: '/export/portbridge-manual-blackhole.txt',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SharedTokenRoute = SharedTokenRouteImport.update({
+  id: '/shared/$token',
+  path: '/shared/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutAgentCampaignsIndexRoute =
   LayoutAgentCampaignsIndexRouteImport.update({
     id: '/agent-campaigns/',
@@ -1241,6 +1247,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
   '/asn/$asn': typeof LayoutAsnAsnRouteWithChildren
@@ -1430,6 +1437,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/': typeof LayoutIndexRoute
   '/auth-events/$id': typeof LayoutAuthEventsIdRoute
   '/canarytokens/$id': typeof LayoutCanarytokensIdRoute
@@ -1606,6 +1614,7 @@ export interface FileRoutesById {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/_layout/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
@@ -1799,6 +1808,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/agent-campaigns/$id'
     | '/alerts/$key'
     | '/asn/$asn'
@@ -1988,6 +1998,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/'
     | '/auth-events/$id'
     | '/canarytokens/$id'
@@ -2163,6 +2174,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/_layout/'
     | '/_layout/agent-campaigns/$id'
     | '/_layout/alerts/$key'
@@ -2343,6 +2355,7 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
   ExportPortbridgeManualBlackholeDottxtRoute: typeof ExportPortbridgeManualBlackholeDottxtRoute
+  SharedTokenRoute: typeof SharedTokenRoute
   ApiChartNameRoute: typeof ApiChartNameRoute
   ApiExportNameRoute: typeof ApiExportNameRoute
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
@@ -2508,6 +2521,13 @@ declare module '@tanstack/react-router' {
       path: '/export/portbridge-manual-blackhole.txt'
       fullPath: '/export/portbridge-manual-blackhole.txt'
       preLoaderRoute: typeof ExportPortbridgeManualBlackholeDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared/$token': {
+      id: '/shared/$token'
+      path: '/shared/$token'
+      fullPath: '/shared/$token'
+      preLoaderRoute: typeof SharedTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/agent-campaigns/': {
@@ -4202,6 +4222,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLogoutRoute: AuthLogoutRoute,
   ExportPortbridgeManualBlackholeDottxtRoute:
     ExportPortbridgeManualBlackholeDottxtRoute,
+  SharedTokenRoute: SharedTokenRoute,
   ApiChartNameRoute: ApiChartNameRoute,
   ApiExportNameRoute: ApiExportNameRoute,
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,

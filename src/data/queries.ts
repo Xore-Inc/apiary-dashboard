@@ -37,6 +37,11 @@ const createCanarytokenFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createCanarytoken', data)) as Json)
 export const createCanarytoken = announced('createCanarytoken', createCanarytokenFn) as Queries['createCanarytoken']
 
+const createRunShareFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createRunShare', data)) as Json)
+export const createRunShare = announced('createRunShare', createRunShareFn) as Queries['createRunShare']
+
 const deleteGeneratedReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteGeneratedReport', data)) as Json)
@@ -46,6 +51,11 @@ const deleteReportDefinitionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteReportDefinition', data)) as Json)
 export const deleteReportDefinition = announced('deleteReportDefinition', deleteReportDefinitionFn) as Queries['deleteReportDefinition']
+
+const deleteRunPresetFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteRunPreset', data)) as Json)
+export const deleteRunPreset = announced('deleteRunPreset', deleteRunPresetFn) as Queries['deleteRunPreset']
 
 const generatePayloadReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -417,6 +427,11 @@ const getSettingsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSettings', data)) as Json)
 export const getSettings = announced('getSettings', getSettingsFn) as Queries['getSettings']
 
+const getSharedRunFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSharedRun', data)) as Json)
+export const getSharedRun = announced('getSharedRun', getSharedRunFn) as Queries['getSharedRun']
+
 const getShellConfigFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getShellConfig', data)) as Json)
@@ -467,6 +482,11 @@ const linkCredentialTokenFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('linkCredentialToken', data)) as Json)
 export const linkCredentialToken = announced('linkCredentialToken', linkCredentialTokenFn) as Queries['linkCredentialToken']
 
+const listRunPresetsFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('listRunPresets', data)) as Json)
+export const listRunPresets = announced('listRunPresets', listRunPresetsFn) as Queries['listRunPresets']
+
 const previewReportFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('previewReport', data)) as Json)
@@ -491,6 +511,11 @@ const resolveHashFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('resolveHash', data)) as Json)
 export const resolveHash = announced('resolveHash', resolveHashFn) as Queries['resolveHash']
+
+const revokeRunShareFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('revokeRunShare', data)) as Json)
+export const revokeRunShare = announced('revokeRunShare', revokeRunShareFn) as Queries['revokeRunShare']
 
 const rollbackConfigFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -521,6 +546,11 @@ const saveReportDefinitionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveReportDefinition', data)) as Json)
 export const saveReportDefinition = announced('saveReportDefinition', saveReportDefinitionFn) as Queries['saveReportDefinition']
+
+const saveRunPresetFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveRunPreset', data)) as Json)
+export const saveRunPreset = announced('saveRunPreset', saveRunPresetFn) as Queries['saveRunPreset']
 
 const searchAllFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -561,6 +591,11 @@ const setRunChildFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setRunChild', data)) as Json)
 export const setRunChild = announced('setRunChild', setRunChildFn) as Queries['setRunChild']
+
+const setRunPresetPrefsFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setRunPresetPrefs', data)) as Json)
+export const setRunPresetPrefs = announced('setRunPresetPrefs', setRunPresetPrefsFn) as Queries['setRunPresetPrefs']
 
 const startAnalysisRunFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

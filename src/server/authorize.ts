@@ -8,7 +8,7 @@ import type { SessionUser } from '#/data/types'
 
 /** Needed before sign-in: the navigation guard asks who is signed in, and
  * the sign-in pages render with the (default) preferences. */
-export const PUBLIC_QUERIES: ReadonlySet<string> = new Set(['getSessionUser', 'getPreferences'])
+export const PUBLIC_QUERIES: ReadonlySet<string> = new Set(['getSessionUser', 'getPreferences', 'getSharedRun'])
 
 /** The reads: what the backend answers on GET. A viewer may make these and
  * nothing else (APIARY#3857): viewers are strictly read-only, so every other

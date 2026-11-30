@@ -1536,7 +1536,17 @@
     "/api/v1/charts/attck-coverage": {
       "get": {
         "operationId": "get_api_v1_charts_attck_coverage",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Window: `all` (capped at 168 hours), or a duration such as `24h` or `7d` (capped at 168 hours). Unset, the last 48 hours (#426).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1545,6 +1555,16 @@
               }
             },
             "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the window is not one this endpoint reads (since, from or to)."
           },
           "401": {
             "content": {
@@ -2026,7 +2046,17 @@
     "/api/v1/charts/kill-chain-sankey": {
       "get": {
         "operationId": "get_api_v1_charts_kill_chain_sankey",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Window: `all` (capped at 168 hours), or a duration such as `24h` or `7d` (capped at 168 hours). Unset, the last 48 hours (#426).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2035,6 +2065,16 @@
               }
             },
             "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the window is not one this endpoint reads (since, from or to)."
           },
           "401": {
             "content": {
@@ -4089,9 +4129,27 @@
             }
           },
           {
-            "description": "Go-style relative window (24h, 7d).",
+            "description": "Go-style relative window (24h, 7d), or `all` for every event on record.",
             "in": "query",
             "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Absolute window start, RFC 3339. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Absolute window end, RFC 3339. Replaces since.",
+            "in": "query",
+            "name": "to",
             "required": false,
             "schema": {
               "type": "string"
@@ -7992,7 +8050,35 @@
     "/api/v1/overview/kpis": {
       "get": {
         "operationId": "get_api_v1_overview_kpis",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Window: `all`, or a duration such as `24h` or `7d`. Naming any of since, from or to gives the window answer; from/to replace since.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, exclusive. Unset, the window ends now.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8001,6 +8087,16 @@
               }
             },
             "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the window is not one this endpoint reads (since, from or to)."
           },
           "401": {
             "content": {
@@ -8032,7 +8128,7 @@
             "serviceToken": []
           }
         ],
-        "summary": "KPI counters behind the overview tiles.",
+        "summary": "KPI counters behind the overview tiles: the last 24 hours, or the window named by since/from/to (#426).",
         "tags": [
           "platform"
         ]
@@ -8090,6 +8186,51 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Window of a store sorted by a date: `all`, or a duration such as `24h` or `7d`. from/to replace it. Unset, the store is unbounded.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`cursor` pages by search_after on one point-in-time snapshot, newest first, past the 10,000-row offset window; the answer carries `next`.",
+            "in": "query",
+            "name": "paging",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The `next` cursor of the page before (with paging=cursor). A cursor older than two minutes is answered 410.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8120,6 +8261,16 @@
               }
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "410": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The cursor's snapshot has expired; start the list again."
           },
           "502": {
             "content": {
@@ -10476,7 +10627,7 @@
         "operationId": "get_api_v1_sandbox__job_",
         "parameters": [
           {
-            "description": "Sandbox job id.",
+            "description": "Sandbox job id, or a payload SHA-256 for that sample's newest run.",
             "in": "path",
             "name": "job",
             "required": true,
@@ -11918,6 +12069,51 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Window of a store sorted by a date: `all`, or a duration such as `24h` or `7d`. from/to replace it. Unset, the store is unbounded.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`cursor` pages by search_after on one point-in-time snapshot, newest first, past the 10,000-row offset window; the answer carries `next`.",
+            "in": "query",
+            "name": "paging",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The `next` cursor of the page before (with paging=cursor). A cursor older than two minutes is answered 410.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11958,6 +12154,16 @@
               }
             },
             "description": "No such record, store, or route for the values given."
+          },
+          "410": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The cursor's snapshot has expired; start the list again."
           },
           "502": {
             "content": {
@@ -12317,6 +12523,272 @@
         ]
       }
     },
+    "/api/v1/workbench/preset-prefs": {
+      "put": {
+        "operationId": "put_api_v1_workbench_preset_prefs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: the selected preset is not the caller's."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "The caller's autosave flag and selected preset (#4102).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/presets": {
+      "get": {
+        "operationId": "get_api_v1_workbench_presets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "The caller's run-option presets and autosave preference (#4102).",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "post_api_v1_workbench_presets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: the options or name are not acceptable."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Save a run-option preset for the caller (#4102).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/presets/{id}": {
+      "delete": {
+        "operationId": "delete_api_v1_workbench_presets__id_",
+        "parameters": [
+          {
+            "description": "Preset id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: the preset is not the caller's or does not exist."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Delete one of the caller's presets (#4102).",
+        "tags": [
+          "reports"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_workbench_presets__id_",
+        "parameters": [
+          {
+            "description": "Preset id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: the options or name are not acceptable, or the preset is not the caller's."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Update one of the caller's presets (#4102). Autosave calls this.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/workbench/recipes": {
       "get": {
         "operationId": "get_api_v1_workbench_recipes",
@@ -12502,7 +12974,7 @@
             }
           },
           {
-            "description": "How many runs to return.",
+            "description": "How many runs to return, newest first.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -12512,7 +12984,34 @@
             }
           },
           {
-            "description": "Operator identity the BFF forwards; workbench_api.rs's require_actor rejects a missing or blank value with a JSON 401.",
+            "description": "Window of the runs' created_at: `all`, or a duration such as `24h` or `7d`. from/to replace it.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Operator identity the BFF forwards; workbench_api.rs's require_actor rejects a missing or blank value with a JSON 401. A verified administrator (the actor assertion) lists every account's runs; any other caller lists its own.",
             "in": "header",
             "name": "X-Actor-Username",
             "required": true,
@@ -12571,7 +13070,7 @@
             "serviceToken": []
           }
         ],
-        "summary": "Payload Workbench runs owned by the calling operator.",
+        "summary": "Payload Workbench runs: the calling operator's own, or every account's for a verified administrator.",
         "tags": [
           "reports"
         ]
@@ -12859,6 +13358,215 @@
           }
         ],
         "summary": "Cancel or retry one child of a run.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/runs/{id}/shares": {
+      "post": {
+        "operationId": "post_api_v1_workbench_runs__id__shares",
+        "parameters": [
+          {
+            "description": "Run id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: the expiry is out of bounds, or the run is not the caller's."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No such run."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Create a read-only share record for one of the caller's runs (#4102).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/runs/{id}/shares/{share_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_workbench_runs__id__shares__share_id_",
+        "parameters": [
+          {
+            "description": "Run id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Share id.",
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Rejected: no such share on this run."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Revoke one share link on the caller's run (#4102). The next view refuses it.",
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_workbench_runs__id__shares__share_id_",
+        "parameters": [
+          {
+            "description": "Run id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Share id.",
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No live share with that id on that run."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "The redacted report behind a live share link (#4102). The BFF calls it; it answers 404 for a revoked, expired or unknown share.",
         "tags": [
           "reports"
         ]

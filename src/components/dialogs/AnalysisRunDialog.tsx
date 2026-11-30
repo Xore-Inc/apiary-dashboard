@@ -20,18 +20,26 @@ import { Spinner } from '@astryxdesign/core/Spinner'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { analysisResultsQuery, analyzerCatalogQuery, payloadAnalysisQuery, payloadsQuery } from '#/data/resources'
-import { startAnalysisRunWrite } from '#/data/writes'
+import { analysisResultsQuery, analyzerCatalogQuery, payloadAnalysisQuery, payloadsQuery, runPresetsQuery } from '#/data/resources'
+import { saveRunPresetWrite, setRunPresetPrefsWrite, startAnalysisRunWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
-import type { AnalysisRunConfig, AnalyzerId, AnalyzerInfo, AnalyzerOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
+import type { AnalysisRunConfig, AnalyzerId, AnalyzerInfo, AnalyzerOptions, RunPrivacy, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
+import { RUN_OPTION_ROUTES, ROUTE_NOUN, RunPresetBar, RunPrivacyStep, SandboxRunOptionsStep, capability, commandLineProblem, defaultRunOptions } from './RunOptionsSteps'
+import type { RunOptionRoute } from './RunOptionsSteps'
 import { formatNumber } from '#/lib/format'
 import { FilterSelect } from '../FilterSelect'
 import { WizardDialog, statusOf } from '../WizardDialog'
 
+/** Private until the operator says otherwise: only the owner and admins. */
+const DEFAULT_PRIVACY: RunPrivacy = { visibility: 'only_me', autoDeleteDays: 0 }
+
 function defaults(hash: string): AnalysisRunConfig {
-  return { hash, analyzers: ['static', 'yara'], options: {} }
+  return { hash, analyzers: ['static', 'yara'], options: {}, runOptions: {}, privacy: DEFAULT_PRIVACY }
 }
+
+/** The dialog's analyzer id for each sandbox route the run options cover. */
+const ANALYZER_FOR_ROUTE: Record<RunOptionRoute, AnalyzerId> = { 'linux-sandbox': 'sandbox', cape: 'cape' }
 
 const ANALYZER_NOUN: Record<AnalyzerId, string> = { static: 'Static analysis', yara: 'YARA', sandbox: 'Linux sandbox', cape: 'CAPE (Windows)', ghidra: 'Ghidra', revdeck: 'RevDeck', github: 'GitHub scanners' }
 
@@ -107,6 +115,53 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
     if (forSample) setConfig((cur) => ({ ...cur, analyzers: cur.analyzers.filter((id) => runnable(forSample.analyzers.find((a) => a.id === id))) }))
   }, [forSample])
   const infoOf = (id: AnalyzerId) => forSample?.analyzers.find((a) => a.id === id)
+
+  // #4102: run options for the sandbox routes, and the presets that hold them.
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple')
+  const [presetName, setPresetName] = useState('')
+  const [edited, setEdited] = useState(false)
+  const presetsListing = useQuery({ ...runPresetsQuery(), enabled: isOpen })
+  const presets = presetsListing.data?.presets ?? []
+  const prefs = presetsListing.data?.prefs ?? { autosave: false, selectedPreset: '' }
+  const savePreset = useDataMutation(saveRunPresetWrite())
+  const setPrefs = useDataMutation(setRunPresetPrefsWrite())
+  const privacy = config.privacy ?? DEFAULT_PRIVACY
+  const specOf = (route: RunOptionRoute) => infoOf(ANALYZER_FOR_ROUTE[route])?.runSpec
+  const picked = RUN_OPTION_ROUTES.filter((route) => config.analyzers.includes(ANALYZER_FOR_ROUTE[route]) && specOf(route))
+  const specsPicked = Object.fromEntries(picked.map((route) => [route, specOf(route)])) as Partial<Record<RunOptionRoute, NonNullable<ReturnType<typeof specOf>>>>
+  const runValueOf = (route: RunOptionRoute): SandboxRunOptions => config.runOptions?.[route] ?? defaultRunOptions(specOf(route) ?? { route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false })
+  const setRunValue = (route: RunOptionRoute, patch: Partial<SandboxRunOptions>) => {
+    setEdited(true)
+    setConfig((c) => ({ ...c, runOptions: { ...c.runOptions, [route]: { ...runValueOf(route), ...patch } } }))
+  }
+  const setPrivacy = (patch: Partial<RunPrivacy>) => {
+    setEdited(true)
+    setConfig((c) => ({ ...c, privacy: { ...(c.privacy ?? DEFAULT_PRIVACY), ...patch } }))
+  }
+  /** Every sandbox route's options, the set a preset stores. */
+  const presetRouteOptions = (): Record<string, SandboxRunOptions> => Object.fromEntries(RUN_OPTION_ROUTES.filter((route) => specOf(route)).map((route) => [route, runValueOf(route)]))
+  const applyPreset = async (id: string) => {
+    const preset = presets.find((p) => p.id === id)
+    setEdited(false)
+    if (preset) setConfig((c) => ({ ...c, runOptions: { ...c.runOptions, ...preset.routeOptions }, privacy: preset.privacy }))
+    await setPrefs.mutateAsync([{ autosave: preset ? prefs.autosave : false, selectedPreset: preset ? id : '' }])
+  }
+  // Autosave writes the selected preset after the operator edits it, never on opening.
+  useEffect(() => {
+    if (!isOpen || !edited || !prefs.autosave || !prefs.selectedPreset) return
+    const selected = presets.find((p) => p.id === prefs.selectedPreset)
+    if (!selected) return
+    const handle = window.setTimeout(() => {
+      savePreset.mutateAsync([{ id: selected.id, name: selected.name, routeOptions: presetRouteOptions(), privacy: privacy }]).catch(() => undefined)
+    }, 800)
+    return () => window.clearTimeout(handle)
+  }, [JSON.stringify(config.runOptions), JSON.stringify(config.privacy), edited, prefs.autosave, prefs.selectedPreset])
+  const nameProblem = presetName.length > 80 ? 'Keep the name to 80 characters.' : undefined
+  const runErrors = picked.reduce<Record<string, string>>((all, route) => {
+    const problem = commandLineProblem(runValueOf(route).commandLine, route)
+    return problem ? { ...all, [`${route}.commandLine`]: problem } : all
+  }, {})
+  const privacyErrors: Record<string, string> = Number.isInteger(privacy.autoDeleteDays) && privacy.autoDeleteDays >= 0 && privacy.autoDeleteDays <= 365 ? {} : { autoDelete: 'Enter a whole number from 0 to 365.' }
   // Each opening starts from a clean config for the host's sample.
   useEffect(() => {
     if (isOpen) setConfig(defaults(initialHash ?? ''))
@@ -180,7 +235,8 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
           const own = optionsOf(id)
           if (own) options[id] = own
         }
-        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: config.analyzers, options }])
+        const runOptions = Object.fromEntries(picked.map((route) => [route, runValueOf(route)]))
+        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: config.analyzers, options, runOptions, privacy }])
         if (queued) onQueued?.(queued)
       }}
       steps={[
@@ -288,6 +344,43 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
             </VStack>
           ),
         },
+        ...(picked.length
+          ? [
+              {
+                label: 'Run options',
+                errors: runErrors,
+                render: () => (
+                  <VStack gap={4}>
+                    <RunPresetBar
+                      presets={presets}
+                      prefs={prefs}
+                      canSave={Boolean(picked.length)}
+                      name={presetName}
+                      onName={setPresetName}
+                      nameProblem={nameProblem}
+                      onSelect={(id) => void applyPreset(id)}
+                      onSaveNew={async () => {
+                        const created = await savePreset.mutateAsync([{ name: presetName, routeOptions: presetRouteOptions(), privacy }])
+                        await setPrefs.mutateAsync([{ autosave: prefs.autosave, selectedPreset: created.id }])
+                        setPresetName('')
+                      }}
+                      onUpdate={() => {
+                        const selected = presets.find((p) => p.id === prefs.selectedPreset)
+                        if (selected) void savePreset.mutateAsync([{ id: selected.id, name: selected.name, routeOptions: presetRouteOptions(), privacy }])
+                      }}
+                      onAutosave={(on) => void setPrefs.mutateAsync([{ autosave: on, selectedPreset: prefs.selectedPreset }])}
+                    />
+                    <SandboxRunOptionsStep routes={picked} specs={specsPicked} valueOf={runValueOf} onChange={setRunValue} mode={mode} onMode={setMode} />
+                  </VStack>
+                ),
+              },
+            ]
+          : []),
+        {
+          label: 'Privacy',
+          errors: privacyErrors,
+          render: () => <RunPrivacyStep privacy={privacy} onChange={setPrivacy} errors={privacyErrors} />,
+        },
         {
           label: 'Review',
           errors: {},
@@ -297,6 +390,18 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                 <MetadataList orientation="vertical">
                   <MetadataListItem label="Sample">{payload ? `${payload.hash.slice(0, 16)}… · ${payload.kind}` : '—'}</MetadataListItem>
                   <MetadataListItem label="Analyzers">{config.analyzers.map((a) => ANALYZER_NOUN[a]).join(', ')}</MetadataListItem>
+                  {picked.map((route) => {
+                    const own = runValueOf(route)
+                    const spec = specOf(route)
+                    const start = spec?.startLocations.find((c) => c.id === own.startLocation)?.label ?? own.startLocation
+                    return (
+                      <MetadataListItem key={route} label={ROUTE_NOUN[route]}>
+                        {`${own.durationSeconds} s, start ${start}${own.commandLine ? `, arguments “${own.commandLine}”` : ''}${own.changeExtension ? ', extension fixed' : ''}${own.hideSource ? ', source hidden' : ''}${capability(spec ?? { route, durationDefaultSeconds: 0, durationMaxSeconds: 0, durationMinSeconds: 0, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false }, 'interactivity').supported ? `, interaction ${own.interactivity}` : ''}`}
+                      </MetadataListItem>
+                    )
+                  })}
+                  <MetadataListItem label="Visible to">{privacy.visibility === 'team' ? 'Team' : 'Only me and admins'}</MetadataListItem>
+                  <MetadataListItem label="Auto-delete">{privacy.autoDeleteDays === 0 ? 'Keep' : `After ${privacy.autoDeleteDays} days`}</MetadataListItem>
                   {config.analyzers.map((id) => (
                     <MetadataListItem key={id} label={ANALYZER_NOUN[id]}>
                       {optionSummary(id)}

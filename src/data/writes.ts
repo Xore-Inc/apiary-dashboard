@@ -30,6 +30,11 @@ import {
   setIpBlocked,
   setProblemStatus,
   setRunChild,
+  createRunShare,
+  deleteRunPreset,
+  revokeRunShare,
+  saveRunPreset,
+  setRunPresetPrefs,
   startAnalysisRun,
   submitProblemReport,
 } from './queries'
@@ -37,6 +42,7 @@ import {
   alertDetailQuery,
   alertsQuery,
   analysisResultsQuery,
+  runPresetsQuery,
   anomalyQuery,
   canarytokensQuery,
   capeRunQuery,
@@ -150,6 +156,11 @@ export const queuePayloadActionWrite = () => plain(queuePayloadAction, ([hash]) 
 export const startAnalysisRunWrite = () => plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
 export const abortGpuJobWrite = () => plain(abortGpuJob, [analysisResultsQuery.key])
 export const setRunChildWrite = () => plain(setRunChild, [analysisResultsQuery.key])
+export const saveRunPresetWrite = () => plain(saveRunPreset, [runPresetsQuery.key])
+export const createRunShareWrite = () => plain(createRunShare, [analysisResultsQuery.key])
+export const revokeRunShareWrite = () => plain(revokeRunShare, [analysisResultsQuery.key])
+export const deleteRunPresetWrite = () => plain(deleteRunPreset, [runPresetsQuery.key])
+export const setRunPresetPrefsWrite = () => plain(setRunPresetPrefs, [runPresetsQuery.key])
 
 const CONFIG_READS = [settingsQuery.key, shellConfigQuery.key]
 export const saveConfigSectionWrite = () => plain(saveConfigSection, CONFIG_READS)
