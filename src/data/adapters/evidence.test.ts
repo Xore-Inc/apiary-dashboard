@@ -253,6 +253,20 @@ describe('evidence adapters', () => {
     expect(run).toMatchObject({ sha: '9'.repeat(64), status: 'completed', verdict: '2 of 3 citations valid', summary: 'It beaconed.', workflow: 'revdeck-v1', transcript: [] })
   })
 
+  // #413: the run's time is the row's own (completed, else requested); the nested payload carries none.
+  it('takes a RevDeck run time from its row, completed before requested', () => {
+    const revdeck: RevDeckRunWire = { status: 'complete', answer: 'a', workflow: 'revdeck-v1' }
+    const [done, queued] = revDeckRuns({
+      total: 2,
+      rows: [
+        { _doc_id: 'rd-1', sha256: '9'.repeat(64), requested_at: '2026-11-28T10:00:00Z', completed_at: '2026-11-28T10:05:00Z', revdeck },
+        { _doc_id: 'rd-2', sha256: '8'.repeat(64), requested_at: '2026-11-28T11:00:00Z', revdeck },
+      ],
+    })
+    expect(done.at).toBe('2026-11-28T10:05:00Z')
+    expect(queued.at).toBe('2026-11-28T11:00:00Z')
+  })
+
   it('maps GET /cape and /store/cape, dropping rows the importer gave no summary', () => {
     const doc = { sha256: '3'.repeat(64), requested_at: '2026-10-01T11:50:00Z', started_at: '2026-10-01T11:50:01Z', completed_at: '2026-10-01T12:00:00Z', exit_status: 'ok', cape_status: 'reported', score: 9.1, task_id: 8812, signatures: [{ name: 'anti_vm', severity: 3, description: 'CPUID check' }], report_summary: { malscore: 9.1, malstatus: 'Malicious', total_calls: 412, summary_keys: ['behavior', 'network'], payloads: ['dump-1'], debug_errors: [], processes: [{ process_id: 1200, process_name: 'powershell.exe', parent_id: 812, module_path: 'C:\\tmp\\p.exe', first_seen: '2026-10-01T11:55:12Z', call_count: 14 }] } } satisfies CapeRunWire
     const runs = capeRuns({ total: 2, rows: [{ _doc_id: 'a', cape: doc }, { _doc_id: 'b' }] })

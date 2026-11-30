@@ -103,3 +103,15 @@ describe('formatBytes', () => {
     expect(formatBytes(5 * 1024 * 1024)).toBe('5 MB')
   })
 })
+
+describe('a missing or unparseable timestamp', () => {
+  // #413: an empty `at` from a wire adapter threw RangeError inside a table cell and took the whole route down.
+  it.each(['', 'not-a-date'])('renders a dash for %j in every formatter, never throws', (bad) => {
+    expect(formatDateTime(bad)).toBe('—')
+    expect(formatTime(bad)).toBe('—')
+    expect(formatDay(bad)).toBe('—')
+    expect(formatClock(bad)).toBe('—')
+    expect(formatRelative(bad)).toBe('—')
+  })
+})
+

@@ -37,16 +37,39 @@ export const zoneLabel = () => formats.zone
 
 export const formatNumber = (value: number) => numberFormat.format(value)
 export const formatCompact = (value: number) => compactFormat.format(value)
-export const formatTime = (iso: string) => `${formats.time.format(new Date(iso))} ${formats.zone}`
-export const formatDay = (iso: string) => formats.day.format(new Date(iso))
+/** What a timestamp cell shows when the value is missing or does not parse
+ * (an index row with no time, an empty string from a wire adapter). */
+export const UNKNOWN_TIME = '—'
+
+/** The timestamp as a Date, or null when it is empty or does not parse. The
+ * formatters use it so one bad value renders a dash, never throws. */
+const dateOf = (iso: string | null | undefined): Date | null => {
+  if (!iso) return null
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export const formatTime = (iso: string) => {
+  const date = dateOf(iso)
+  return date ? `${formats.time.format(date)} ${formats.zone}` : UNKNOWN_TIME
+}
+export const formatDay = (iso: string) => {
+  const date = dateOf(iso)
+  return date ? formats.day.format(date) : UNKNOWN_TIME
+}
 
 /** Time of day only, for table cells whose header names the zone. */
-export const formatClock = (iso: string) => formats.time.format(new Date(iso))
+export const formatClock = (iso: string) => {
+  const date = dateOf(iso)
+  return date ? formats.time.format(date) : UNKNOWN_TIME
+}
 
 /** "5 min ago", or "in 3 h" for what is still to come (a scheduled run,
  * an expiry), from the configured clock, for the relative-timestamps preference. */
 export function formatRelative(iso: string): string {
-  const signed = Math.round((settings.now() - Date.parse(iso)) / 1000)
+  const date = dateOf(iso)
+  if (!date) return UNKNOWN_TIME
+  const signed = Math.round((settings.now() - date.getTime()) / 1000)
   const seconds = Math.abs(signed)
   if (seconds < 45) return 'just now'
   const say = (amount: string) => (signed < 0 ? `in ${amount}` : `${amount} ago`)
@@ -59,7 +82,11 @@ export function formatRelative(iso: string): string {
 }
 
 /** A full timestamp: relative or absolute, as the operator prefers. */
-export const formatDateTime = (iso: string) => (settings.relative ? formatRelative(iso) : `${formats.dateTime.format(new Date(iso))} ${formats.zone}`)
+export const formatDateTime = (iso: string) => {
+  if (settings.relative) return formatRelative(iso)
+  const date = dateOf(iso)
+  return date ? `${formats.dateTime.format(date)} ${formats.zone}` : UNKNOWN_TIME
+}
 
 /** Signed percentage change, e.g. "+12.4%". */
 export function formatChange(value: number, previous: number): string {

@@ -16,7 +16,7 @@
 import { mapTiles } from './mapTiles'
 import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara } from './analysisPaths'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { ApiError } from './errors'
+import { ApiError, asApiError } from './errors'
 import { ACTOR_ASSERTION_HEADER, actorOf as sessionIdentityOf, mintActorAssertion } from '#/server/actorAssertion'
 import {
   commandsQuery,
@@ -249,7 +249,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { AttackerEntity, ClusterEntity, CountRow, EventType, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile } from './types'
+import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2130,9 +2130,9 @@ const getGithubAnalyses: Backend['getGithubAnalyses'] = async () => githubAnalys
  * label, so the answer is doubly nested. The wrapper carries the sha and the
  * exit status the inner payload does not. */
 const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
-  const wire = await get<{ revdeck?: { revdeck?: RevDeckRunWire; sha256?: string } }>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
+  const wire = await get<{ revdeck?: { revdeck?: RevDeckRunWire; sha256?: string; requested_at?: string; completed_at?: string } }>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
   const outer = wire?.revdeck
-  return outer?.revdeck ? revDeckRun(outer.revdeck, outer.sha256 ?? sha) : null
+  return outer?.revdeck ? revDeckRun(outer.revdeck, outer.sha256 ?? sha, outer.completed_at ?? outer.requested_at ?? '') : null
 }
 
 const getRevDeckRuns: Backend['getRevDeckRuns'] = async () => revDeckRuns((await get<RevDeckRunPageWire>('getRevDeckRuns', '/api/v1/store/revdeck', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
@@ -2193,6 +2193,37 @@ const queuePayloadAction: Backend['queuePayloadAction'] = async (hash, action) =
  * by it (`/store/yara`) pages by offset, not by time, and the other four
  * are the queue and the catalogs — always shown whole. Results therefore cover the rows those endpoints
  * return, not a date window. */
+/** The sources the results page reads, and the name each one shows under. */
+const ANALYSIS_SOURCES: Array<{ id: AnalysisSource; label: string }> = [
+  { id: 'gpu-queue', label: 'GPU queue' },
+  { id: 'workbench', label: 'Workbench runs' },
+  { id: 'recipes', label: 'Saved recipes' },
+  { id: 'yara', label: 'YARA results' },
+  { id: 'sandbox', label: 'Sandbox results' },
+  { id: 'ghidra', label: 'Ghidra results' },
+  { id: 'cape', label: 'CAPE results' },
+  { id: 'revdeck', label: 'RevDeck results' },
+]
+
+/** A missing source as the page shows it, with the error kept for the
+ * all-failed case, where the page's own error boundary takes over. */
+type AnalysisGap = AnalysisSourceGap & { error: unknown }
+
+/** Runs one source's read and mapping. A failure is recorded in `gaps` and
+ * the fallback is used, so one source never fails the whole composite. (A
+ * signed-out caller never reaches here: authorize() refuses the whole call.) */
+async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: T, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    const label = ANALYSIS_SOURCES.find((source) => source.id === id)?.label ?? id
+    const api = asApiError(error)
+    const reason = api ? `${api.status} ${api.kind}${api.detail ? `: ${api.detail}` : ''}` : error instanceof Error ? error.message.slice(0, 200) : 'the response could not be read'
+    gaps.push({ source: id, label, reason, error })
+    return fallback
+  }
+}
+
 const getAnalysisResults: Backend['getAnalysisResults'] = async () => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
   // Both of these scope to ONE operator, read from `x-actor-username`:
@@ -2200,39 +2231,37 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async () => {
   // check ("it isn't deserialized at all, so no handler can make an access
   // decision out of request data"), so no owner is sent here.
   const mounted = { mounted: true, user: callerOf() }
-  const [queue, runs, recipes] = await Promise.all([
-    get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue'),
-    get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 25 }, mounted),
-    get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted),
+  // Each source is read and mapped on its own. A source that refuses, times
+  // out or holds a row the adapters cannot read drops out and is named in
+  // `missing`; the rest of the page still shows.
+  const gaps: AnalysisGap[] = []
+  const source = <T,>(id: AnalysisSource, fallback: T, read: () => Promise<T>) => readSource(id, gaps, fallback, read)
+  const [gpu, workbench, recipes, yara, sandbox, ghidra, cape, revdeck] = await Promise.all([
+    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, async () => {
+      const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
+      return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
+    }),
+    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 25 }, mounted)) ?? { runs: [] })),
+    source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
+    source<AnalysisResult[]>('yara', [], async () => yaraRuns((await get<YaraRunPageWire>('getAnalysisResults', '/api/v1/store/yara', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })),
+    // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra
+    // run has no workbench record, and its document is the only trace it left.
+    source<SandboxRun[]>('sandbox', [], async () => sandboxRunPage((await get<SandboxRunPageWire>('getAnalysisResults', '/api/v1/store/sandbox-runs', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).runs),
+    source<GhidraAnalysis[]>('ghidra', [], async () => ghidraRunPage((await get<GhidraRunPageWire>('getAnalysisResults', '/api/v1/store/ghidra-runs', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).runs),
+    source<CapeRun[]>('cape', [], async () => capeRuns((await get<CapeRunPageWire>('getAnalysisResults', '/api/v1/store/cape', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })),
+    source<RevDeckRun[]>('revdeck', [], async () => revDeckRuns((await get<RevDeckRunPageWire>('getAnalysisResults', '/api/v1/store/revdeck', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })),
   ])
-  const yara = yaraRuns((await get<YaraRunPageWire>('getAnalysisResults', '/api/v1/store/yara', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
-  // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra run
-  // has no workbench record, and its document is the only trace it left. One
-  // source failing drops only its own runs; the page still shows the rest.
-  const page = <T,>(path: string) => get<T>('getAnalysisResults', path, { offset: 0, size: 100 }).catch(() => null)
-  const [sandboxWire, ghidraWire, capeWire, revdeckWire] = await Promise.all([
-    page<SandboxRunPageWire>('/api/v1/store/sandbox-runs'),
-    page<GhidraRunPageWire>('/api/v1/store/ghidra-runs'),
-    page<CapeRunPageWire>('/api/v1/store/cape'),
-    page<RevDeckRunPageWire>('/api/v1/store/revdeck'),
-  ])
-  const workbench = workbenchRuns(runs ?? { runs: [] })
-  const gpu = gpuQueueOf(queue ?? [])
+  // Every source failing is the backend being unreachable, not a partial page:
+  // that answer goes to the error boundary as it always has.
+  if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
   return {
-    results: gpuJobs(queue ?? []).concat(yara),
-    gpuQueue: gpu,
+    results: gpu.results.concat(yara),
+    gpuQueue: gpu.queue,
     analyzers: [],
     runs: workbench,
-    recipes: savedWorkbenchRecipes(recipes ?? { recipes: [] }),
-    analysisRuns: mergeRuns(
-      runsFromWorkbench(workbench),
-      runsFromGpu(gpu),
-      runsFromSandbox(sandboxWire ? sandboxRunPage(sandboxWire).runs : []),
-      runsFromCape(capeWire ? capeRuns(capeWire) : []),
-      runsFromGhidra(ghidraWire ? ghidraRunPage(ghidraWire).runs : []),
-      runsFromRevDeck(revdeckWire ? revDeckRuns(revdeckWire) : []),
-      runsFromYara(yara),
-    ),
+    recipes,
+    analysisRuns: mergeRuns(runsFromWorkbench(workbench), runsFromGpu(gpu.queue), runsFromSandbox(sandbox), runsFromCape(cape), runsFromGhidra(ghidra), runsFromRevDeck(revdeck), runsFromYara(yara)),
+    missing: gaps.map((gap) => ({ source: gap.source, label: gap.label, reason: gap.reason })),
   }
 }
 
