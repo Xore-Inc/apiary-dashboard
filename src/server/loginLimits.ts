@@ -53,6 +53,7 @@ export async function reservePending(store: LimitStore, ip: string, state: strin
   const hits = await store.incr(rateKey)
   // Refreshed on every start: a client still hitting the limit stays limited,
   // and a quiet one's count clears RATE_WINDOW_SECONDS after its last start.
+  await store.expire(rateKey, RATE_WINDOW_SECONDS)
   if (hits > limits.perIp) return { ok: false, reason: 'rate', retryAfter: RATE_WINDOW_SECONDS }
   await store.zremrangebyscore(PENDING_INDEX, 0, now)
   if ((await store.zcard(PENDING_INDEX)) >= limits.pendingMax) return { ok: false, reason: 'pending-full', retryAfter: PENDING_RETRY_SECONDS }
