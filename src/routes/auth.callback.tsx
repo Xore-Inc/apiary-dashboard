@@ -23,32 +23,50 @@ export const Route = createFileRoute('/auth/callback')({
   server: {
     handlers: {
       GET: async ({ request, next }) => {
-        const [{ oidcConfigured }, { recordNamedEvent }] = await Promise.all([import('#/server/policy'), import('#/server/obs')])
+        const [{ oidcConfigured }, { recordNamedEvent }, { safeLogText, providerReason }] = await Promise.all([
+          import('#/server/policy'),
+          import('#/server/obs'),
+          import('#/server/logText'),
+        ])
         const params = new URL(request.url).searchParams
         // Without Keycloak nothing signs in: only the failure pages render.
         if (!oidcConfigured()) return next()
+        // The provider's own text is untrusted: escaped and capped before it
+        // reaches the log, and reduced to a bounded label for the counter.
         if (params.has('error')) {
-          console.warn(`[auth] the identity provider refused a sign-in: ${params.get('error')}`, params.get('error_description') ?? '')
-          recordNamedEvent('auth_callback_failed', { reason: `provider_${params.get('error')}` })
+          console.warn(`[auth] the identity provider refused a sign-in: ${safeLogText(params.get('error'))}`, safeLogText(params.get('error_description') ?? ''))
+          recordNamedEvent('auth_callback_failed', { reason: `provider_${providerReason(params.get('error') ?? '')}` })
         }
         // No state: one of the failure pages below, rendered by the router.
         if (!params.has('state')) return next()
-        const fail = (reason: string) => {
-          recordNamedEvent('auth_callback_failed', { reason })
-          return new Response(null, { status: 303, headers: { location: `/auth/callback?code=${reason}` } })
-        }
-        const [{ completeLogin }, { sessionCookie }, { returnAfterSignIn: serverReturnAfterSignIn }] = await Promise.all([
+        const [{ completeLogin }, { sessionCookie }, { clearBindingCookie }, { returnAfterSignIn: serverReturnAfterSignIn }] = await Promise.all([
           import('#/server/oidc.server'),
           import('#/server/session'),
+          import('#/server/loginBinding'),
           import('#/lib/returnTo'),
         ])
+        // The binding cookie is spent with the state, whatever the outcome.
+        const respond = (location: string, cookies: string[] = []) => {
+          const headers = new Headers({ location })
+          for (const cookie of [...cookies, clearBindingCookie()]) headers.append('set-cookie', cookie)
+          return new Response(null, { status: 303, headers })
+        }
+        const fail = (reason: string) => {
+          recordNamedEvent('auth_callback_failed', { reason })
+          return respond(`/auth/callback?code=${reason}`)
+        }
         try {
-          const done = await completeLogin(request)
-          if (!done) return fail('expired')
+          const outcome = await completeLogin(request)
+          if (outcome.kind === 'expired') return fail('expired')
+          if (outcome.kind === 'mismatch') {
+            // The code came back to a browser that did not start this sign-in.
+            recordNamedEvent('auth_callback_failed', { reason: 'binding_mismatch' })
+            return respond('/auth/callback?code=mismatch')
+          }
           recordNamedEvent('auth_callback_completed', {})
-          return new Response(null, { status: 303, headers: { location: serverReturnAfterSignIn(done.returnTo), 'set-cookie': sessionCookie(done.sid) } })
+          return respond(serverReturnAfterSignIn(outcome.returnTo), [sessionCookie(outcome.sid)])
         } catch (error) {
-          console.warn('[auth] sign-in could not be completed:', error instanceof Error ? error.message : error)
+          console.warn('[auth] sign-in could not be completed:', safeLogText(error))
           return fail('failed')
         }
       },
@@ -62,6 +80,9 @@ function Callback() {
   const { code, error } = Route.useSearch()
   if (error) {
     return <AuthProblem heading="Sign-in was not completed" detail={`The identity provider refused this sign-in attempt (${error}). This usually means the attempt expired or was already used.`} retryHref="/auth/login" />
+  }
+  if (code === 'mismatch') {
+    return <AuthProblem heading="Sign-in was refused" detail="This sign-in did not start in this browser, so it was not completed. Start the sign-in again from this browser." retryHref="/auth/login" />
   }
   if (code === 'failed') {
     return <AuthProblem heading="Sign-in could not be completed" detail="The identity provider did not accept the token exchange. If this keeps happening, the Keycloak tier may be degraded." retryHref="/auth/login" />

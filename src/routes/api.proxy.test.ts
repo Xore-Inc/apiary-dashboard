@@ -308,9 +308,11 @@ describe('/api/live — the gate covers the real stream', () => {
         new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } })
     backend({ '/api/v1/live': endless() })
 
+    // One session per stream: the per-session cap (#353) is its own test
+    // below, and this one is about the global slot count.
     const opened: Response[] = []
     for (let i = 0; i < 500; i++) {
-      const response = await get({ request: asUser('/api/live') })
+      const response = await get({ request: asUser('/api/live', await sessions.create(account)) })
       if (response.status !== 200) break
       opened.push(response)
     }
@@ -328,6 +330,33 @@ describe('/api/live — the gate covers the real stream', () => {
     expect(renderMetrics()).toMatch(/bff_sheds_total\{reason="queue-full"\} [1-9]\d*/)
 
     for (const response of opened) await response.body?.cancel()
+  })
+
+  it('sheds one session past its own stream cap, and admits another session (#353)', async () => {
+    const endless = () => () => new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    backend({ '/api/v1/live': endless() })
+    const opened: Response[] = []
+    for (let i = 0; i < 8; i++) opened.push(await get({ request: asUser('/api/live') }))
+    expect(opened.every((r) => r.status === 200)).toBe(true)
+    const shed = await get({ request: asUser('/api/live') })
+    expect(shed.status).toBe(503)
+    expect(renderMetrics()).toMatch(/bff_sheds_total\{reason="stream-per-session"\} [1-9]\d*/)
+    const other = await get({ request: asUser('/api/live', await sessions.create(account)) })
+    expect(other.status).toBe(200)
+    for (const response of [...opened, other]) await response.body?.cancel()
+  })
+
+  it('frees a session slot the moment the browser aborts, not when the upstream notices', async () => {
+    backend({ '/api/v1/live': () => new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } }) })
+    const controller = new AbortController()
+    const request = new Request('http://dashboard.example.test/api/live', { headers: { cookie: `${SESSION_COOKIE}=${sid}` }, signal: controller.signal })
+    const first = await get({ request })
+    expect(first.status).toBe(200)
+    for (let i = 1; i < 8; i++) await get({ request: asUser('/api/live') })
+    expect((await get({ request: asUser('/api/live') })).status).toBe(503)
+    controller.abort()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect((await get({ request: asUser('/api/live') })).status).toBe(200)
   })
 
   it('holds the gate\'s slot for the life of the stream and releases it when the client goes', async () => {

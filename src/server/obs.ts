@@ -27,7 +27,7 @@ export function recordRequest(durationMs: number): void {
   totalDurationMs += durationMs
 }
 
-export function recordShed(reason: 'queue-full' | 'download-queue-full' | 'event-loop-lag'): void {
+export function recordShed(reason: 'queue-full' | 'download-queue-full' | 'event-loop-lag' | 'stream-per-session' | 'stream-per-ip' | 'download-per-session' | 'download-per-ip'): void {
   inc(`bff_sheds_total{reason="${reason}"}`)
 }
 

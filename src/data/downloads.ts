@@ -7,7 +7,11 @@
 // A captured payload is live malware: it is served as the bytes the backend
 // holds, as an attachment, and only to administrators.
 import { asApiError } from './errors'
+import { admissionGate, envInt } from '#/server/admission'
+import type { Holder } from '#/server/admission'
 import { resolveUser } from '#/server/identity'
+import { clientIp } from '#/server/loginLimits'
+import { sidFrom } from '#/server/session'
 import type { Caller } from './backend'
 import type { RawFile } from './api'
 import { payloadOfReport } from '#/lib/reportPdf'
@@ -38,13 +42,33 @@ export async function serveDownload(request: Request, build: Builder, { session 
   // middleware: each checks the session itself, as canonical's do.
   const user = session ? await resolveUser(request) : undefined
   if (session && !user) return text(401, 'unauthorized')
+  // A per-client cap on the downloads in flight (#353): one user's tabs
+  // cannot hold the backend's download lane for everyone else. The slot is
+  // held while the file is built, which is the whole of its backend work.
+  const release = downloads.admit(downloadHolders(request))
+  if (release instanceof Response) return release
   try {
     return await build(search, { user })
   } catch (error) {
     const api = asApiError(error)
     if (api) return text(api.status, `${api.endpoint}: ${api.kind}`)
     throw error
+  } finally {
+    release()
   }
+}
+
+const downloads = admissionGate(envInt('DOWNLOAD_MAX_CONCURRENT', 64))
+const PER_SESSION = envInt('DOWNLOADS_MAX_PER_SESSION', 3)
+const PER_IP = envInt('DOWNLOADS_MAX_PER_IP', 12)
+
+function downloadHolders(request: Request): Holder[] {
+  const holders: Holder[] = []
+  const sid = sidFrom(request)
+  if (sid) holders.push({ key: `dl-session:${sid}`, limit: PER_SESSION, reason: 'download-per-session' })
+  const ip = clientIp(request)
+  if (ip !== 'unknown') holders.push({ key: `dl-ip:${ip}`, limit: PER_IP, reason: 'download-per-ip' })
+  return holders
 }
 
 /** One download's builder, given the link's search and the caller. */
