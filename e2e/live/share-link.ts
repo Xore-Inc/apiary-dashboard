@@ -55,8 +55,7 @@ await step('the signed-out browser sees the redacted report', async () => {
   await visitor.goto(link, { waitUntil: 'domcontentloaded' })
   await visitor.getByText('Shared analysis report').first().waitFor({ timeout: 20_000 })
   await settle(visitor)
-  const body = (await visitor.locator('body').innerText()) ?? ''
-  if (/sign in|log in/i.test(body) && !/Shared analysis report/.test(body)) throw new Error('the link asked for a sign-in')
+  const body = await visitor.locator('body').innerText()
   const dashboardLinks = await visitor.locator('a[href^="/"]').count()
   if (dashboardLinks > 0) throw new Error(`the shared report links into the dashboard (${dashboardLinks} links)`)
   if (/owner/i.test(body)) throw new Error('the shared report names an owner')
