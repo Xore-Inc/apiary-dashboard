@@ -6,11 +6,16 @@
 
 export const MAX_LOG_TEXT = 200
 
-const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g
+/** Control characters (C0, DEL, C1) and the Unicode line separators. */
+const unsafe = (code: number) => code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029
 
 export function safeLogText(value: unknown, max = MAX_LOG_TEXT): string {
   const raw = typeof value === 'string' ? value : value instanceof Error ? value.message : String(value ?? '')
-  const text = raw.replace(UNSAFE, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
+  let text = ''
+  for (const char of raw) {
+    const code = char.codePointAt(0) ?? 0
+    text += unsafe(code) ? `\\u${code.toString(16).padStart(4, '0')}` : char
+  }
   return text.length > max ? `${text.slice(0, max)}...(${text.length - max} more)` : text
 }
 
