@@ -8,7 +8,7 @@ import { flattenProcesses } from '#/lib/runReport'
 import { ProcessPage } from '#/components/report/ProcessPage'
 import { Text } from '@astryxdesign/core/Text'
 
-export const Route = createFileRoute('/_layout/reports/cape/$sha/process/$pid')({
+export const Route = createFileRoute('/_layout/reports/cape/$sha_/process/$pid')({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
     const raw = await ensure(context, capeRawQuery(params.sha))

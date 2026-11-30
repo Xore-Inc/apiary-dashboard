@@ -8,7 +8,7 @@ import { flattenProcesses } from '#/lib/runReport'
 import { ProcessPage } from '#/components/report/ProcessPage'
 import { Text } from '@astryxdesign/core/Text'
 
-export const Route = createFileRoute('/_layout/reports/sandbox/$job/process/$pid')({
+export const Route = createFileRoute('/_layout/reports/sandbox/$job_/process/$pid')({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
     const run = await ensure(context, sandboxRunQuery(params.job))
