@@ -20,7 +20,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright-core'
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright-core'
 
-export const EXIT = { pass: 0, fail: 1, skipped: 2, session: 3 } as const
+export const EXIT = { pass: 0, fail: 1, skipped: 2, session: 3, refused: 4 } as const
 
 function required(name: string): string {
   const value = process.env[name]?.trim()
@@ -128,7 +128,19 @@ export async function requireSession(page: Page, browser?: Browser): Promise<voi
     await browser?.close().catch(() => {})
     process.exit(EXIT.session)
   }
+  // Checks run only as the test accounts. Several write (preferences, alerts,
+  // analysis runs), so a session for any other account, Xore's included, stops
+  // the run here, before a check can change that account's data (#palette).
+  const user = (await queryData(page, 'getSessionUser')) as { email?: string } | null
+  if (!user?.email || !TEST_ACCOUNT.test(user.email)) {
+    console.log(`REFUSED the session is not a test account (${user?.email ?? 'no user'}); the live checks run only as ${TEST_ACCOUNT.source}`)
+    await browser?.close().catch(() => {})
+    process.exit(EXIT.refused)
+  }
 }
+
+/** The test accounts the live checks may sign in as (the viewer and the administrator). */
+export const TEST_ACCOUNT = /^apiary-uitest(-admin)?@example\.invalid$/
 
 /** A skeleton placeholder: Astryx's Skeleton, or a region marked busy. */
 export const SKELETON = '[class*="skeleton" i], [aria-busy="true"]'
