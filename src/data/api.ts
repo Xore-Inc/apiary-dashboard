@@ -30,6 +30,7 @@ import {
   sessionDetail,
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
+import { eventWindow, presetRange } from '#/lib/range'
 import {
   mlAckBody,
   mlDispositionBody,
@@ -2664,11 +2665,11 @@ const listOf = <T>(endpoint: string, wire: T | null): T => {
 /** The events list, as the source and session reads want it: one page of at
  * most 100 rows (the handler's own clamp), newest first. */
 const EVENT_LIST_SIZE = 100
-const RANGES = new Set(['1h', '6h', '24h', '7d', '30d'])
-/** The `since` window for a page range. `all` is `365d`, not the handler's
- * silent default: an omitted or unparseable `since` falls back to 10 days
- * (events.rs `since_to_range`), which would narrow "all" without saying so. */
-const sinceOf = (range?: string): { since: string } => ({ since: range && RANGES.has(range) ? range : range === 'all' ? '365d' : '24h' })
+/** The `since` window for a read that takes the presets only (sessions, entity
+ * timelines): All time and a custom span read as the widest preset, 30 days. An
+ * omitted or unparseable `since` would fall back to the handler's 10 days
+ * (events.rs `since_to_range`), so the preset is always sent. */
+const sinceOf = (range?: string): { since: string } => ({ since: presetRange(range) })
 
 /** GET /api/v1/events — the wire page the source and session reads derive from. */
 const eventsWire = async (endpoint: string, search: EventsQueryWire): Promise<EventsPageWire> =>
@@ -2676,25 +2677,23 @@ const eventsWire = async (endpoint: string, search: EventsQueryWire): Promise<Ev
 
 /** GET /api/v1/events?ip=&since= — the source's events. The page's list, and
  * the most recent 100 of them: the handler's ceiling. */
-const getSourceEvents: Backend['getSourceEvents'] = async (ip, range) => paged(await eventsWire('getSourceEvents', { ip, ...sinceOf(range) })).rows
+const getSourceEvents: Backend['getSourceEvents'] = async (ip, range) => paged(await eventsWire('getSourceEvents', { ip, ...eventWindow(range) })).rows
 
 /** GET /api/v1/events?ip=&since= as the source's timeline (sourceTimeline).
  * Only this source's events: see the adapter for what the backend does not
  * serve for a source yet. */
-const getSourceTimeline: Backend['getSourceTimeline'] = async (ip, range) => sourceTimeline((await eventsWire('getSourceTimeline', { ip, ...sinceOf(range) })).rows)
+const getSourceTimeline: Backend['getSourceTimeline'] = async (ip, range) => sourceTimeline((await eventsWire('getSourceTimeline', { ip, ...eventWindow(range) })).rows)
 
 /** GET /api/v1/sources/{ip}/sessions (APIARY#3557) — the server-side session
  * aggregation, so a session whose events fall past the 100-row event window
  * is neither lost nor under-counted — joined with the same events read for
  * the per-kind detail the buckets do not carry (`sessionBuckets`).
  *
- * The aggregation takes the five page ranges only (1h…30d). For `all` the
- * page falls back to the sessions of the newest 100 events, the one read
- * that spans the year, and says so by the same per-kind counts. */
+ * The aggregation takes the five page ranges only (1h…30d): All time and a
+ * custom span read as 30 days here, and the page's own scope says so. */
 const getSourceSessions: Backend['getSourceSessions'] = async (ip, range) => {
   const window = sinceOf(range)
   const events = eventsWire('getSourceSessions', { ip, ...window })
-  if (!RANGES.has(window.since)) return sessionSummaries(paged(await events).rows)
   const [buckets, rows] = await Promise.all([
     get<SourceSessionsWire>('getSourceSessions', `/api/v1/sources/${encodeURIComponent(ip)}/sessions`, { range: window.since }),
     events,

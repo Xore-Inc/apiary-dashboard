@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { customSpan, eventWindow, isRange, presetRange, spanOf, timeScopeOf } from './range'
+
+describe('the app-wide time range', () => {
+  const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
+
+  it('accepts the presets, All time and an ordered custom span', () => {
+    for (const value of ['1h', '6h', '24h', '7d', '30d', 'all', span]) expect(isRange(value)).toBe(true)
+    expect(isRange('365d')).toBe(false)
+    expect(isRange('2026-11-08T00:00Z..2026-11-01T00:00Z')).toBe(false)
+    expect(isRange('2026-11-01..2026-11-08')).toBe(false)
+  })
+
+  it('reads a custom span into its two instants', () => {
+    expect(customSpan(span)).toEqual({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    expect(customSpan('7d')).toBeUndefined()
+  })
+
+  it('writes a span in whole UTC minutes', () => {
+    expect(spanOf(new Date('2026-11-01T00:00:42Z'), new Date('2026-11-08T12:30:00Z'))).toBe('2026-11-01T00:00Z..2026-11-08T12:30Z')
+  })
+
+  it('sends a custom span as absolute bounds and All time as no bound', () => {
+    expect(eventWindow(span)).toEqual({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    expect(eventWindow('all')).toEqual({ since: 'all' })
+    expect(eventWindow('7d')).toEqual({ since: '7d' })
+    expect(eventWindow(undefined)).toEqual({ since: '24h' })
+  })
+
+  it('reads a preset-only endpoint at the widest preset for All time and a custom span', () => {
+    expect(presetRange('all')).toBe('30d')
+    expect(presetRange(span)).toBe('30d')
+    expect(presetRange('1h')).toBe('1h')
+    expect(presetRange(undefined)).toBe('24h')
+  })
+
+  it('shows the time control only on the routes that read a window', () => {
+    expect(timeScopeOf('/events')).toBe('full')
+    expect(timeScopeOf('/sources/10.0.0.1/events')).toBe('full')
+    expect(timeScopeOf('/sources/10.0.0.1/timeline')).toBe('full')
+    expect(timeScopeOf('/sources/10.0.0.1/sessions')).toBe('presets')
+    expect(timeScopeOf('/identities/abc/timeline')).toBe('presets')
+    // Single-entity detail, source health, overview and the rest read no window.
+    expect(timeScopeOf('/events/evt-1')).toBe('none')
+    expect(timeScopeOf('/sessions/s-1')).toBe('none')
+    expect(timeScopeOf('/sensors/cowrie-1/health')).toBe('none')
+    expect(timeScopeOf('/payloads/abc123/indicators')).toBe('none')
+    expect(timeScopeOf('/payload-workbench/results')).toBe('none')
+    expect(timeScopeOf('/')).toBe('none')
+    expect(timeScopeOf('/settings')).toBe('none')
+  })
+})

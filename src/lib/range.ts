@@ -1,20 +1,115 @@
-// The app-wide time range (epic #25): one window for every page, kept in the
-// URL as ?range= and carried across navigation. 24h is the default and is
-// left out of the URL.
+// The app-wide time range: one window for the pages that read by time, kept in
+// the URL as ?range= and carried across navigation. The value is a preset
+// (1h, 6h, 24h, 7d, 30d, all), or a custom span written as two UTC instants
+// joined by "..", e.g. 2026-11-01T00:00Z..2026-11-08T00:00Z. 24h is the default
+// and is left out of the URL.
+//
+// Not every page can serve every value. Each route declares its scope with
+// timeScopeOf: 'none' (no time control at all), 'presets' (the five windows up to
+// 30 days, which the page's backend reads honour), or 'full' (presets, All time
+// and a custom span, served by the events read, which takes absolute bounds).
 
-export const RANGES = [
+import { formatDateTime } from '#/lib/format'
+
+export const PRESETS = [
   { id: '1h', label: 'Last hour' },
   { id: '6h', label: 'Last 6 hours' },
   { id: '24h', label: 'Last 24 hours' },
   { id: '7d', label: 'Last 7 days' },
   { id: '30d', label: 'Last 30 days' },
+  { id: 'all', label: 'All time' },
 ] as const
 
-export type RangeId = (typeof RANGES)[number]['id']
-export const DEFAULT_RANGE: RangeId = '24h'
+export type PresetId = (typeof PRESETS)[number]['id']
+/** A custom span: two UTC instants, `from..to`. */
+export type CustomRange = `${string}..${string}`
+export type RangeId = PresetId | CustomRange
 
-export const isRange = (value: unknown): value is RangeId => RANGES.some((r) => r.id === value)
+/** The presets the picker lists, in order (All time last). */
+export const RANGES = PRESETS
+export const DEFAULT_RANGE: PresetId = '24h'
+
+/** The windows a page with `presets` scope can read. */
+const WINDOWED: ReadonlySet<string> = new Set(['1h', '6h', '24h', '7d', '30d'])
+
+export type TimeScope = 'none' | 'presets' | 'full'
+
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
+
+/** A custom span's two ends, when the value is one and is ordered. */
+export function customSpan(range: string | undefined): { from: string; to: string } | undefined {
+  if (!range || !range.includes('..')) return undefined
+  const [from, to] = range.split('..')
+  if (!INSTANT.test(from) || !INSTANT.test(to)) return undefined
+  if (Date.parse(to) <= Date.parse(from)) return undefined
+  return { from, to }
+}
+
+/** The span a picker writes: whole minutes, UTC. */
+export function spanOf(from: Date, to: Date): CustomRange {
+  const iso = (date: Date) => `${date.toISOString().slice(0, 16)}Z`
+  return `${iso(from)}..${iso(to)}`
+}
+
+export const isRange = (value: unknown): value is RangeId => typeof value === 'string' && (PRESETS.some((r) => r.id === value) || customSpan(value) !== undefined)
 
 export function rangeLabel(range: RangeId | undefined): string {
-  return RANGES.find((r) => r.id === (range ?? DEFAULT_RANGE))!.label
+  if (!range || PRESETS.some((r) => r.id === range)) return PRESETS.find((r) => r.id === (range ?? DEFAULT_RANGE))!.label
+  const span = customSpan(range)
+  return span ? `${formatDateTime(span.from)} to ${formatDateTime(span.to)}` : PRESETS.find((r) => r.id === DEFAULT_RANGE)!.label
+}
+
+/** The short name a compact control shows. */
+export function rangeShort(range: RangeId | undefined): string {
+  if (!range || PRESETS.some((r) => r.id === range)) return range ?? DEFAULT_RANGE
+  return 'Custom'
+}
+
+/** Each route that reads the range, and the scope it reads it at. A pattern
+ * matches a pathname segment by segment; `:name` matches any one segment. Every
+ * other route is 'none': it reads no window, so the picker is not shown. */
+const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }> = [
+  // The explorer and a source's events and timeline: one events read, which takes All time and a custom span.
+  { pattern: '/events', scope: 'full' },
+  { pattern: '/sources/:ip/events', scope: 'full' },
+  { pattern: '/sources/:ip/timeline', scope: 'full' },
+  // Sessions and entity timelines: their backend reads take the presets only (All time and a custom span read as 30 days).
+  { pattern: '/sources/:ip/sessions', scope: 'presets' },
+  { pattern: '/asn/:asn/timeline', scope: 'presets' },
+  { pattern: '/campaigns/:cidr/timeline', scope: 'presets' },
+  { pattern: '/clusters/:kind/:value/timeline', scope: 'presets' },
+  { pattern: '/identities/:id/timeline', scope: 'presets' },
+  { pattern: '/ioc/:kind/:value/timeline', scope: 'presets' },
+  { pattern: '/networks/:cidr/timeline', scope: 'presets' },
+  { pattern: '/payloads/:hash/timeline', scope: 'presets' },
+]
+
+const matches = (pattern: string, pathname: string): boolean => {
+  const want = pattern.split('/').filter(Boolean)
+  const have = pathname.split('/').filter(Boolean)
+  return want.length === have.length && want.every((segment, i) => segment.startsWith(':') || segment === have[i])
+}
+
+/** Where a route's time control stands. */
+export function timeScopeOf(pathname: string): TimeScope {
+  return TIME_SCOPES.find((entry) => matches(entry.pattern, pathname))?.scope ?? 'none'
+}
+
+/** The backend window for a range: a relative `since` for the presets, `all`
+ * for every event, or absolute `from`/`to` for a custom span. */
+export type WindowParams = { since: string } | { from: string; to: string }
+
+/** The window a range reads through the events endpoint, which takes all three. */
+export function eventWindow(range: string | undefined): WindowParams {
+  const span = customSpan(range)
+  if (span) return span
+  if (range === 'all') return { since: 'all' }
+  return { since: range && WINDOWED.has(range) ? range : DEFAULT_RANGE }
+}
+
+/** The window a range reads through an endpoint that only knows the relative
+ * presets: All time and a custom span fall back to the widest preset. */
+export function presetRange(range: string | undefined): PresetId {
+  if (range && WINDOWED.has(range)) return range as PresetId
+  return range === 'all' || customSpan(range) ? '30d' : DEFAULT_RANGE
 }

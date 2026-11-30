@@ -1,3 +1,4 @@
+import { customSpan } from '#/lib/range'
 // Events & sessions slice: wire → page for every read the seam exposes in
 // this slice. Pure functions over ../contracts/explorer and the shared row
 // in ../contracts/events; nothing here fetches.
@@ -80,6 +81,13 @@ const techniques = (rows: TechniqueWire[]): Technique[] => rows.map((row) => ({ 
  * `offset` and `size` are not filters and are added by `eventsQuery` from
  * the page's own window; `limit` becomes `size`, and an absent limit asks
  * for the handler's default 25 rather than an unbounded page. */
+/** A custom span goes on the wire as absolute bounds; a preset, `all` or a
+ * Go-style duration goes as `since`, as before. */
+function windowParams(value: string | undefined): Pick<EventsQueryWire, 'since' | 'from' | 'to'> {
+  const span = customSpan(value)
+  return span ? { from: span.from, to: span.to } : { since: value }
+}
+
 export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
   const first = (value: string | number | undefined): string | undefined => {
     if (value === undefined) return undefined
@@ -95,7 +103,7 @@ export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
     ...(filters.port !== undefined ? { port: first(filters.port) } : {}),
     ...(filters.proto !== undefined ? { proto: first(filters.proto) } : {}),
     ...(filters.kind !== undefined ? { kind: first(filters.kind) } : {}),
-    ...(filters.since !== undefined ? { since: first(filters.since) } : {}),
+    ...(filters.since !== undefined ? windowParams(first(filters.since)) : {}),
     ...(filters.persona !== undefined ? { persona: first(filters.persona) } : {}),
     ...(filters.site !== undefined ? { site: first(filters.site) } : {}),
     ...(filters.asset !== undefined ? { asset: first(filters.asset) } : {}),

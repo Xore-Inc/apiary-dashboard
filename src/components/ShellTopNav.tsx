@@ -9,36 +9,15 @@ import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav'
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { TOP_NAV_END_ID, ViewTabsBar, ViewTabsMenu, useViewTabs } from './ViewTabs'
 import { useAppShellMobile } from '@astryxdesign/core/AppShell'
-import { Selector } from '@astryxdesign/core/Selector'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { DEFAULT_RANGE, RANGES, isRange, rangeLabel } from '#/lib/range'
-import type { RangeId } from '#/lib/range'
+import { useLocation } from '@tanstack/react-router'
+import { RangePicker } from './RangePicker'
+import { timeScopeOf } from '#/lib/range'
 import type { ShellConfig } from '#/data/types'
 import { usePreferences } from '#/lib/prefs'
 
 // Phones get a second row for the page's views and the time range. Which
 // row shows them is decided in CSS (styles.css, 640 px), so the server's
 // render is already right before any script runs.
-
-/** The app-wide time range; every page reads it from ?range=. Compact
- * shows the short names (24h, 7d). */
-export function RangePicker({ compact = false }: { compact?: boolean }) {
-  const navigate = useNavigate()
-  const raw = useSearch({ strict: false, select: (search: Record<string, unknown>) => (typeof search.range === 'string' ? search.range : undefined) })
-  const range: RangeId = isRange(raw) ? raw : DEFAULT_RANGE
-  return (
-    <Selector
-      label={`Time range: ${compact ? range : rangeLabel(range)}`}
-      isLabelHidden
-      size={compact ? 'md' : 'sm'}
-      value={range}
-      onChange={(value) =>
-        void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, range: value === DEFAULT_RANGE || !isRange(value) ? undefined : value }) })
-      }
-      options={RANGES.map((r) => ({ value: r.id, label: compact ? r.id : r.label }))}
-    />
-  )
-}
 
 /** The APIARY emblem, from the brand's own assets (APIARY branding/assets/
  * logo): the compact mark, as the brand asks below 64 px, in its light or
@@ -103,7 +82,7 @@ export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; on
           {/* On a phone the range moves to a row of its own: the top bar has
               no room for it beside the controls. */}
           <span className="apiary-not-phone">
-            <RangePicker compact={isMobile} />
+            <DesktopRangePicker compact={isMobile} />
           </span>
           {isMobile ? (
             <Button label="Search" variant="secondary" size="md" isIconOnly tooltip="Search" icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} onClick={onOpenPalette} />
@@ -121,17 +100,29 @@ export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; on
   )
 }
 
+/** Where the route's time control stands: the picker shows only where a window is read (timeScopeOf). */
+function useTimeScope() {
+  return timeScopeOf(useLocation({ select: (location) => location.pathname }))
+}
+
 /** A phone's second row: the page's views (when it has any) and the time
  * range, under the top bar where there is room for them. */
 export function PhoneViewBar() {
+  const timeScope = useTimeScope()
   return (
     <VStack gap={0} className="apiary-phone-only">
       <HStack gap={2} vAlign="center" hAlign="between" paddingInline={4} paddingBlock={2}>
         <ViewTabsMenu />
         <StackItem size="fill" />
-        <RangePicker compact />
+        {timeScope !== 'none' && <RangePicker compact scope={timeScope} />}
       </HStack>
       <Divider />
     </VStack>
   )
+}
+
+/** The desktop top bar's picker, shown only on routes that read a window. */
+function DesktopRangePicker({ compact }: { compact: boolean }) {
+  const timeScope = useTimeScope()
+  return timeScope === 'none' ? null : <RangePicker compact={compact} scope={timeScope} />
 }
