@@ -136,8 +136,11 @@ The server refuses to boot in an environment that would open it:
 | `OIDC_DISABLED` | `1` skips sign-in: every request is the development operator, an admin. Only with `NODE_ENV=development` or `APIARY_ALLOW_UNAUTH_DEV=1` (`E-OIDC-DISABLED`). |
 | `APIARY_DEV_HTTP_COOKIE` | Exactly `1`: the session cookie works over plain HTTP (`apiary_bff_dev`, not Secure), so a dev server can be used from another machine by its LAN address. Only with `NODE_ENV=development` or `APIARY_ALLOW_UNAUTH_DEV=1` (`E-DEV-HTTP-COOKIE`). `bun run dev` sets it and listens on 0.0.0.0. |
 | `OIDC_ISSUER_URL` | The Keycloak realm, e.g. `https://sso.example.test/realms/apiary`. Required unless `OIDC_DISABLED=1` on a development instance (`E-OIDC-ISSUER`). |
-| `OIDC_CLIENT_ID` | The dashboard's Keycloak client. Default `apiary-dashboard`. |
+| `OIDC_CLIENT_ID` | The dashboard's Keycloak client, registered in the realm. No default: unset, a sign-in fails (`OIDC_CLIENT_ID is unset`) rather than using another client (#333). |
 | `OIDC_CLIENT_SECRET` / `OIDC_CLIENT_SECRET_FILE` | Its secret, or a file holding it (the file wins). |
+| `OIDC_BINDING_SECRET` / `OIDC_BINDING_SECRET_FILE` | Key (at least 32 characters, random) that signs the sign-in cookie binding each sign-in to the browser that started it (#353). Unset or too short, a sign-in is refused and the login page says so. Generate with `openssl rand -base64 48`. |
+| `OIDC_LOGIN_RATE_PER_IP`, `OIDC_PENDING_MAX` | Sign-in starts allowed per client address per 10 minutes (default 30; over it, `429`), and the cap on live pending sign-ins (default 2000; at it, `429`). Both kept in the session Redis. |
+| `LIVE_MAX_STREAMS_PER_SESSION`, `LIVE_MAX_STREAMS_PER_IP`, `DOWNLOADS_MAX_PER_SESSION`, `DOWNLOADS_MAX_PER_IP`, `DOWNLOAD_MAX_CONCURRENT` | Per-client caps on the shared stream and download slots (defaults 8, 32, 3, 12, 64). Over a cap the request is shed with `503` and `Retry-After: 1`. |
 | `OIDC_ALLOW_INSECURE` | Exactly `1`: a plain-HTTP issuer, for a local Keycloak only. |
 | `OIDC_SESSION_REDIS_URL` | Redis for sessions and pending sign-ins. Default `redis://127.0.0.1:6379/0`. |
 | `EXTERNAL_URL` | The public origin, when a proxy in front changes the Host the server sees (same-origin check, Keycloak redirect URIs). |

@@ -21,57 +21,133 @@ vi.mock('./session', async (original) => {
   return { ...actual, sessions: store.current, redis: () => null }
 })
 
-const { beginLogin, completeLogin, logoutURL } = await import('./oidc.server')
+const { beginLogin, completeLogin, clientId, LoginRefused, logoutURL } = await import('./oidc.server')
+const { BINDING_COOKIE, signBinding } = await import('./loginBinding')
 
+const SECRET = 'x'.repeat(40)
 const claims = (extra: object) => ({ sub: 'kc-1', preferred_username: 'ada', name: 'Ada', email: 'ada@example.test', ...extra })
+
+/** The Cookie header a browser sends back: the name=value of what was set. */
+const cookieOf = (setCookie: string) => setCookie.split(';')[0]
 
 describe('Keycloak sign-in', () => {
   beforeEach(() => {
     vi.stubEnv('OIDC_ISSUER_URL', 'https://kc.example.test/realms/apiary')
+    vi.stubEnv('OIDC_CLIENT_ID', 'apiary-dashboard-rewrite')
+    vi.stubEnv('OIDC_BINDING_SECRET', SECRET)
     vi.stubEnv('EXTERNAL_URL', 'https://dash.example.test')
+    vi.stubEnv('OIDC_PENDING_MAX', '')
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '')
     grant.mockReset()
   })
 
-  async function begin(returnTo: string) {
-    const redis = fakeRedis()
-    const location = new URL(await beginLogin(new Request(`http://internal:3000/auth/login?return_to=${encodeURIComponent(returnTo)}`), redis))
-    return { redis, location, state: location.searchParams.get('state') ?? '' }
+  async function begin(returnTo: string, redis = fakeRedis(), ip?: string) {
+    const headers = ip ? { 'x-forwarded-for': ip } : {}
+    const started = await beginLogin(new Request(`http://internal:3000/auth/login?return_to=${encodeURIComponent(returnTo)}`, { headers }), redis)
+    const location = new URL(started.location)
+    return { redis, started, location, state: location.searchParams.get('state') ?? '', cookie: cookieOf(started.setCookie) }
   }
 
-  it('starts with PKCE and a one-time state that keeps a safe return path', async () => {
+  const callbackWith = (state: string, cookie?: string) =>
+    new Request(`http://x/auth/callback?code=c&state=${state}`, cookie ? { headers: { cookie } } : {})
+
+  it('starts with PKCE, a nonce, and a one-time state that keeps a safe return path', async () => {
     const { redis, location, state } = await begin('/events?q=1')
     expect(location.searchParams.get('code_challenge')).toBe('challenge-of-verifier')
     expect(location.searchParams.get('code_challenge_method')).toBe('S256')
     expect(location.searchParams.get('redirect_uri')).toBe('https://dash.example.test/auth/callback')
-    expect(JSON.parse(redis.keys.get(`bff:oidc:pending:${state}`) ?? '')).toEqual({ verifier: 'verifier', returnTo: '/events?q=1' })
+    expect(location.searchParams.get('nonce')).toMatch(/^[\w-]{30,}$/)
+    const pending = JSON.parse(redis.keys.get(`bff:oidc:pending:${state}`) ?? '')
+    expect(pending).toMatchObject({ verifier: 'verifier', returnTo: '/events?q=1', nonce: location.searchParams.get('nonce') })
     expect(JSON.parse([...(await begin('//evil.example.test')).redis.keys.values()][0]).returnTo).toBe('/')
   })
 
-  it('completes once: a session with the client role, the state spent', async () => {
-    const { redis, state } = await begin('/sources')
-    grant.mockResolvedValue({ id_token: 'idt', claims: () => claims({ resource_access: { 'apiary-dashboard': { roles: ['admin'] } } }) })
-    const callback = new Request(`http://internal:3000/auth/callback?code=c&state=${state}`)
+  it('sets a signed, HttpOnly, Secure, SameSite cookie on the start response', async () => {
+    const { started } = await begin('/')
+    expect(started.setCookie.startsWith(`${BINDING_COOKIE}=`)).toBe(true)
+    for (const attribute of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=600']) expect(started.setCookie).toContain(attribute)
+  })
+
+  it('completes once from the browser that started it: a session with the client role, the state spent', async () => {
+    const { redis, state, cookie } = await begin('/sources')
+    grant.mockResolvedValue({ id_token: 'idt', claims: () => claims({ resource_access: { 'apiary-dashboard-rewrite': { roles: ['admin'] } } }) })
+    const callback = callbackWith(state, cookie)
     const done = await completeLogin(callback, redis)
-    expect(done?.returnTo).toBe('/sources')
+    expect(done).toMatchObject({ kind: 'signed-in', returnTo: '/sources' })
     expect(grant.mock.calls[0][1].href).toBe(`https://dash.example.test/auth/callback?code=c&state=${state}`)
-    expect(grant.mock.calls[0][2]).toEqual({ pkceCodeVerifier: 'verifier', expectedState: state })
-    expect(await store.current!.get(done?.sid)).toMatchObject({ sub: 'kc-1', username: 'ada', role: 'admin', idToken: 'idt' })
-    expect(await completeLogin(callback, redis)).toBeNull()
+    expect(grant.mock.calls[0][2]).toEqual({ pkceCodeVerifier: 'verifier', expectedState: state, expectedNonce: expect.any(String) })
+    expect(await store.current!.get(done.kind === 'signed-in' ? done.sid : undefined)).toMatchObject({ sub: 'kc-1', username: 'ada', role: 'admin', idToken: 'idt' })
+    expect(await completeLogin(callback, redis)).toEqual({ kind: 'expired' })
+  })
+
+  it('refuses a callback from another browser (no cookie, another start\'s cookie, or a forged one) without calling Keycloak', async () => {
+    const { redis, state } = await begin('/')
+    const other = await begin('/')
+    expect(await completeLogin(callbackWith(state), redis)).toEqual({ kind: 'mismatch' })
+    const again = await begin('/')
+    expect(await completeLogin(callbackWith(again.state, other.cookie), redis)).toEqual({ kind: 'mismatch' })
+    const forged = `${BINDING_COOKIE}=${'a'.repeat(43)}.${'b'.repeat(43)}`
+    expect(await completeLogin(callbackWith(again.state, forged), redis)).toEqual({ kind: 'mismatch' })
+    expect(grant).not.toHaveBeenCalled()
+  })
+
+  it('refuses a validly signed cookie that belongs to a different sign-in', async () => {
+    const { redis, state } = await begin('/')
+    const otherSigned = signBinding('not-this-sign-in-value-0000000000000000000000', SECRET)
+    expect(await completeLogin(callbackWith(state, `${BINDING_COOKIE}=${otherSigned}`), redis)).toEqual({ kind: 'mismatch' })
+    expect(grant).not.toHaveBeenCalled()
   })
 
   it('makes anyone without the client admin role a viewer', async () => {
-    const { redis, state } = await begin('/')
+    const { redis, state, cookie } = await begin('/')
     grant.mockResolvedValue({ claims: () => claims({ resource_access: { other: { roles: ['admin'] } } }) })
-    const done = await completeLogin(new Request(`http://x/auth/callback?code=c&state=${state}`), redis)
-    expect((await store.current!.get(done?.sid))?.role).toBe('viewer')
+    const done = await completeLogin(callbackWith(state, cookie), redis)
+    expect(done.kind === 'signed-in' ? (await store.current!.get(done.sid))?.role : undefined).toBe('viewer')
   })
 
   it('refuses an unknown state without calling Keycloak, and surfaces a refused code', async () => {
-    expect(await completeLogin(new Request('http://x/auth/callback?code=c&state=forged'), fakeRedis())).toBeNull()
+    expect(await completeLogin(new Request('http://x/auth/callback?code=c&state=forged'), fakeRedis())).toEqual({ kind: 'expired' })
     expect(grant).not.toHaveBeenCalled()
-    const { redis, state } = await begin('/')
+    const { redis, state, cookie } = await begin('/')
     grant.mockRejectedValue(new Error('invalid_grant'))
-    await expect(completeLogin(new Request(`http://x/auth/callback?code=c&state=${state}`), redis)).rejects.toThrow('invalid_grant')
+    await expect(completeLogin(callbackWith(state, cookie), redis)).rejects.toThrow('invalid_grant')
+  })
+
+  it('limits starts per address, and counts each address separately', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '3')
+    const redis = fakeRedis()
+    for (let i = 0; i < 3; i++) await begin('/', redis, '198.51.100.7')
+    await expect(begin('/', redis, '198.51.100.7')).rejects.toMatchObject({ reason: 'rate', retryAfter: 600 })
+    await expect(begin('/', redis, '198.51.100.8')).resolves.toBeDefined()
+  })
+
+  it('takes the address the proxy appended, not a client-prepended one', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    const redis = fakeRedis()
+    await begin('/', redis, '10.0.0.1, 198.51.100.9')
+    await expect(begin('/', redis, '10.0.0.2, 198.51.100.9')).rejects.toBeInstanceOf(LoginRefused)
+  })
+
+  it('refuses starts once the pending sign-ins reach the cap', async () => {
+    vi.stubEnv('OIDC_PENDING_MAX', '2')
+    const redis = fakeRedis()
+    await begin('/', redis, '192.0.2.1')
+    await begin('/', redis, '192.0.2.2')
+    await expect(begin('/', redis, '192.0.2.3')).rejects.toMatchObject({ reason: 'pending-full', retryAfter: 60 })
+  })
+
+  it('refuses to start without a binding key, and does not start a sign-in', async () => {
+    vi.stubEnv('OIDC_BINDING_SECRET', 'too-short')
+    const redis = fakeRedis()
+    await expect(begin('/', redis)).rejects.toMatchObject({ reason: 'binding-key' })
+    expect(redis.keys.size).toBe(0)
+  })
+
+  it('has no default client: an unset OIDC_CLIENT_ID is an error, not another client', () => {
+    vi.stubEnv('OIDC_CLIENT_ID', '')
+    expect(() => clientId()).toThrow('OIDC_CLIENT_ID is unset')
+    vi.stubEnv('OIDC_CLIENT_ID', 'apiary-dashboard-rewrite')
+    expect(clientId()).toBe('apiary-dashboard-rewrite')
   })
 
   it('ends the Keycloak session with the id token hint', async () => {

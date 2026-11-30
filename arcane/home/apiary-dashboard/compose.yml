@@ -92,6 +92,8 @@ services:
       - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:?set OIDC_ISSUER_URL}
       - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
       - OIDC_CLIENT_SECRET_FILE=/run/dashboard-secrets/oidc-client-secret
+      # Signs the sign-in cookie that binds each login to its browser (#353).
+      - OIDC_BINDING_SECRET_FILE=/run/dashboard-secrets/oidc-binding-secret
       - OIDC_SESSION_REDIS_URL=redis://oidc-sessions:6379/0
       - EXTERNAL_URL=${EXTERNAL_URL:?set EXTERNAL_URL}
       - HONEYPOT_DOMAIN=${HONEYPOT_DOMAIN:-}
