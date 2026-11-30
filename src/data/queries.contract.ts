@@ -26,6 +26,7 @@ import type {
   SettingsData,
   AlertGroup,
   AnalysisResultsData,
+  ResultsCursors,
   AnalysisRunConfig,
   AnalyzerCatalog,
   AnalyzerId,
@@ -91,6 +92,7 @@ import type {
   DashboardConfig,
   CredentialPair,
 } from './types'
+import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
@@ -174,8 +176,10 @@ export interface Queries {
   provisionCredential: (input: Pick<BaitCredential, 'path' | 'target' | 'username' | 'password' | 'memo' | 'template'>) => Promise<BaitCredential>
   rotateCredential: (id: string, password?: string) => Promise<void>
   linkCredentialToken: (id: string, tokenId?: string) => Promise<void>
-  getPayloads: (text?: string) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[] }>
-  getAnalysisResults: (range?: string) => Promise<AnalysisResultsData>
+  /** The payload inventory. `text` is the analysis picker's search (no window, 50 rows). `page` is the payloads list: the window it shows, and `after`, the `next` cursor of the page before (newest first, 100 rows a page). */
+  getPayloads: (text?: string, page?: { window?: WindowParams; after?: string }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; total: number; next: string | null }>
+  /** The results page. `after` asks for the next page of each cursor-paged store (see ResultsCursors) and reads nothing else. */
+  getAnalysisResults: (range?: string, after?: ResultsCursors) => Promise<AnalysisResultsData>
   getAnalyzerCatalog: (hash: string) => Promise<AnalyzerCatalog | null>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean } | null>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>

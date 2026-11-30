@@ -1074,7 +1074,14 @@ export interface AnalysisResultsData {
   recipes: WorkbenchRecipe[]
   /** Sources that did not load; empty when every source answered. */
   missing: AnalysisSourceGap[]
+  /** The cursor-paged result stores that have older runs, each at its next page (APIARY#4091). */
+  next?: ResultsCursors
 }
+
+/** The result stores that page by cursor, newest first, within the range. */
+export type ResultsPagedSource = 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck'
+/** Where each paged store's next page starts. A store with no older runs is absent. */
+export type ResultsCursors = Partial<Record<ResultsPagedSource, string>>
 
 // ---- Detail pages ----------------------------------------------------------
 

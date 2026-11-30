@@ -3,19 +3,21 @@ import { ActionLink } from '#/components/ActionLink'
 import { useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
-import { HStack } from '@astryxdesign/core/Stack'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { FilterSelect, listParam, toParam } from '#/components/FilterSelect'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import { RecordList } from '#/components/RecordList'
 import type { CapturedPayload, WorkbenchRun } from '#/data/types'
 import { queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { entityHref } from '#/lib/entities'
-import { formatTime } from '#/lib/format'
+import { formatNumber, formatTime } from '#/lib/format'
+import { eventWindow } from '#/lib/range'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
 import { payloadsQuery } from '#/data/resources'
@@ -25,7 +27,9 @@ export const Route = createFileRoute('/_layout/payloads/')({
   validateSearch: (search: Record<string, unknown>): { source?: string } => ({
     source: toParam(listParam(search.source)),
   }),
-  loader: ({ context }) => ensure(context, payloadsQuery()),
+  // The app-wide range (?range=) bounds the list: the window it reads, newest first.
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ deps, context }) => ensure(context, payloadsQuery(undefined, { window: eventWindow(deps.range) })),
   component: PayloadsPage,
   pendingComponent: PayloadsPage,
 })
@@ -65,8 +69,28 @@ const columns: TableColumn<CapturedPayload>[] = [
  * the payload's own page. */
 function PayloadsPage() {
   const isAdmin = useIsAdmin()
-  const data = usePageQuery(payloadsQuery())
-  const payloads = data?.payloads
+  const queryClient = useQueryClient()
+  const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => (typeof search.range === 'string' ? search.range : undefined) })
+  const window = eventWindow(range)
+  const windowKey = JSON.stringify(window)
+  const data = usePageQuery(payloadsQuery(undefined, { window }))
+  // Older pages, appended in the order they were asked for. They belong to one
+  // window: a change of range drops them and the list starts again at the top.
+  const [older, setOlder] = useState<{ window: string; rows: CapturedPayload[]; next: string | null }>()
+  const olderHere = older?.window === windowKey ? older : undefined
+  const next = olderHere ? olderHere.next : (data?.next ?? null)
+  const payloads = data ? [...data.payloads, ...(olderHere?.rows ?? [])] : undefined
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const loadOlder = async () => {
+    if (!next) return
+    setLoadingOlder(true)
+    try {
+      const page = await ensure(queryClient, payloadsQuery(undefined, { window, after: next }))
+      setOlder({ window: windowKey, rows: [...(olderHere?.rows ?? []), ...page.payloads], next: page.next })
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
   const sources = data?.sources ?? []
   const { source } = Route.useSearch()
   // undefined: closed; '' opens with no sample picked; a hash opens with it.
@@ -83,7 +107,17 @@ function PayloadsPage() {
         description="Every file attackers dropped or downloaded, with its verdict and where it was captured. Open one for its bytes and every analysis."
         actions={isAdmin ? <Button label="New analysis run" size="sm" onClick={() => setAnalyzing('')} /> : undefined}
         summary={
-          queued && <Banner status={queued.reused ? 'info' : 'success'} {...queuedMessage(queued)} isDismissable onDismiss={() => setQueued(null)} endContent={<ActionLink href="/payload-workbench/results">Analysis results</ActionLink>} />
+          <VStack gap={3}>
+            {queued && <Banner status={queued.reused ? 'info' : 'success'} {...queuedMessage(queued)} isDismissable onDismiss={() => setQueued(null)} endContent={<ActionLink href="/payload-workbench/results">Analysis results</ActionLink>} />}
+            {data && (
+              <HStack gap={2} vAlign="center">
+                <Text type="supporting">
+                  Showing {formatNumber(payloads?.length ?? 0)} of {formatNumber(data.total)} payloads, newest first
+                </Text>
+                {next && <Button label={loadingOlder ? 'Loading older payloads' : 'Load older payloads'} variant="secondary" size="sm" isDisabled={loadingOlder} onClick={() => void loadOlder()} />}
+              </HStack>
+            )}
+          </VStack>
         }
         toolbar={
           <FilterSelect
@@ -101,7 +135,7 @@ function PayloadsPage() {
         columns={columns}
         getId={(row) => row.hash}
         getHref={(row) => entityHref('payload', row.hash)!}
-        emptyState={{ title: 'No payloads from this sensor', description: 'Pick another source, or All.' }}
+        emptyState={{ title: 'No payloads match', description: 'Widen the time range, or pick another source.' }}
       />
       <AnalysisRunDialog isOpen={analyzing !== undefined} onOpenChange={(open) => !open && setAnalyzing(undefined)} initialHash={analyzing || undefined} onQueued={setQueued} />
     </>

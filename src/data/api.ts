@@ -250,7 +250,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
+import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2046,8 +2046,14 @@ const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
  * With `text` it is the analysis picker's search over the whole inventory
  * (`q` is free text on this route, stores.rs payload_search_filter): the
  * matching rows, no census. */
-const getPayloads: Backend['getPayloads'] = async (text) => {
+const getPayloads: Backend['getPayloads'] = async (text, page) => {
   const q = text?.trim()
+  if (page && !q) {
+    // The payloads list: one window, newest first, a cursor per page (APIARY#4091).
+    // The census is asked for once, on the first page; later pages keep the first's chips.
+    const search = { size: 100, paging: 'cursor', after: page.after, aggs: page.after ? undefined : 'sources', ...(page.window ?? {}) }
+    return capturedPayloads((await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? { total: 0, rows: [] })
+  }
   const search = q ? { offset: 0, size: 50, q } : { offset: 0, size: 100, aggs: 'sources' }
   return capturedPayloads((await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? { total: 0, rows: [] })
 }
@@ -2225,44 +2231,87 @@ async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: 
   }
 }
 
-const getAnalysisResults: Backend['getAnalysisResults'] = async () => {
+const getAnalysisResults: Backend['getAnalysisResults'] = async (range, after) => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
   // Both of these scope to ONE operator, read from `x-actor-username`:
   // workbench_api.rs #3110 removed the `owner` query field as the access
   // check ("it isn't deserialized at all, so no handler can make an access
   // decision out of request data"), so no owner is sent here.
   const mounted = { mounted: true, user: callerOf() }
+  // The app-wide range bounds every read: the workbench's runs and the paged
+  // result stores alike (APIARY#4091). A later page (`after`) reads only the
+  // paged stores, at the cursors it was given.
+  const window = eventWindow(range)
+  const later = after !== undefined
+  const fresh = <T,>(empty: T, read: () => Promise<T>): Promise<T> => (later ? Promise.resolve(empty) : read())
   // Each source is read and mapped on its own. A source that refuses, times
   // out or holds a row the adapters cannot read drops out and is named in
   // `missing`; the rest of the page still shows.
   const gaps: AnalysisGap[] = []
   const source = <T,>(id: AnalysisSource, fallback: T, read: () => Promise<T>) => readSource(id, gaps, fallback, read)
+  // One page of a cursor-paged store, newest first; `next` is the page after it.
+  const page = <TWire,>(path: string, cursor: string | undefined) =>
+    get<TWire & { next?: string | null }>('getAnalysisResults', path, { size: 100, paging: 'cursor', after: cursor, ...window }).then((wire) => wire ?? ({ total: 0, rows: [] } as unknown as TWire & { next?: string | null }))
   const [gpu, workbench, recipes, yara, sandbox, ghidra, cape, revdeck] = await Promise.all([
-    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, async () => {
-      const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
-      return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
+    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, () =>
+      fresh({ queue: [], results: [] }, async () => {
+        const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
+        return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
+      }),
+    ),
+    source<WorkbenchRun[]>('workbench', [], () =>
+      fresh([], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 100, ...window }, mounted)) ?? { runs: [] })),
+    ),
+    source<WorkbenchRecipe[]>('recipes', [], () =>
+      fresh([], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
+    ),
+    source<{ items: AnalysisResult[]; next: string | null }>('yara', { items: [], next: null }, async () => {
+      const wire = await page<YaraRunPageWire>('/api/v1/store/yara', after?.yara)
+      return { items: yaraRuns(wire), next: wire.next ?? null }
     }),
-    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 25 }, mounted)) ?? { runs: [] })),
-    source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
-    source<AnalysisResult[]>('yara', [], async () => yaraRuns((await get<YaraRunPageWire>('getAnalysisResults', '/api/v1/store/yara', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })),
     // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra
     // run has no workbench record, and its document is the only trace it left.
-    source<SandboxRun[]>('sandbox', [], async () => sandboxRunPage((await get<SandboxRunPageWire>('getAnalysisResults', '/api/v1/store/sandbox-runs', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).runs),
-    source<GhidraAnalysis[]>('ghidra', [], async () => ghidraRunPage((await get<GhidraRunPageWire>('getAnalysisResults', '/api/v1/store/ghidra-runs', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).runs),
-    source<CapeRun[]>('cape', [], async () => capeRuns((await get<CapeRunPageWire>('getAnalysisResults', '/api/v1/store/cape', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })),
-    source<RevDeckRun[]>('revdeck', [], async () => revDeckRuns((await get<RevDeckRunPageWire>('getAnalysisResults', '/api/v1/store/revdeck', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })),
+    source<{ items: SandboxRun[]; next: string | null }>('sandbox', { items: [], next: null }, async () => {
+      const wire = await page<SandboxRunPageWire>('/api/v1/store/sandbox-runs', after?.sandbox)
+      return { items: sandboxRunPage(wire).runs, next: wire.next ?? null }
+    }),
+    source<{ items: GhidraAnalysis[]; next: string | null }>('ghidra', { items: [], next: null }, async () => {
+      const wire = await page<GhidraRunPageWire>('/api/v1/store/ghidra-runs', after?.ghidra)
+      return { items: ghidraRunPage(wire).runs, next: wire.next ?? null }
+    }),
+    source<{ items: CapeRun[]; next: string | null }>('cape', { items: [], next: null }, async () => {
+      const wire = await page<CapeRunPageWire>('/api/v1/store/cape', after?.cape)
+      return { items: capeRuns(wire), next: wire.next ?? null }
+    }),
+    source<{ items: RevDeckRun[]; next: string | null }>('revdeck', { items: [], next: null }, async () => {
+      const wire = await page<RevDeckRunPageWire>('/api/v1/store/revdeck', after?.revdeck)
+      return { items: revDeckRuns(wire), next: wire.next ?? null }
+    }),
   ])
   // Every source failing is the backend being unreachable, not a partial page:
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
+  const cursors: ResultsCursors = {}
+  for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck]] as const) {
+    if (staged.next) cursors[id] = staged.next
+  }
   return {
-    results: gpu.results.concat(yara),
+    results: gpu.results.concat(yara.items),
     gpuQueue: gpu.queue,
     analyzers: [],
     runs: workbench,
     recipes,
-    analysisRuns: mergeRuns(runsFromWorkbench(workbench), runsFromGpu(gpu.queue), runsFromSandbox(sandbox), runsFromCape(cape), runsFromGhidra(ghidra), runsFromRevDeck(revdeck), runsFromYara(yara)),
+    analysisRuns: mergeRuns(
+      runsFromWorkbench(workbench),
+      runsFromGpu(gpu.queue),
+      runsFromSandbox(sandbox.items),
+      runsFromCape(cape.items),
+      runsFromGhidra(ghidra.items),
+      runsFromRevDeck(revdeck.items),
+      runsFromYara(yara.items),
+    ),
     missing: gaps.map((gap) => ({ source: gap.source, label: gap.label, reason: gap.reason })),
+    next: cursors,
   }
 }
 

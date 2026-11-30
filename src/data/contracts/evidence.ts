@@ -52,6 +52,8 @@ export interface PayloadPageWire {
   rows: Array<PayloadInventoryWire & { _doc_id: string }>
   source_buckets?: Array<{ key: string; doc_count: number }>
   source_other?: number
+  /** With paging=cursor: the cursor of the next page, null at the end. */
+  next?: string | null
 }
 
 /** The dashboard-static-analysis-v1 `_source` the payload detail serves as
