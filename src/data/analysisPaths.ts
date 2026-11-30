@@ -12,7 +12,7 @@
 //
 // Pure: no React, no wire types. The adapters' page types go in; AnalysisRun out.
 
-import type { AnalysisResult, AnalysisRun, CapeRun, GhidraAnalysis, GpuJob, RevDeckRun, SandboxRun, WorkbenchRun } from './types'
+import type { AnalysisResult, AnalysisRun, AnalyzerTab, CapeRun, GhidraAnalysis, GithubAnalysis, GpuJob, RevDeckRun, SandboxRun, WorkbenchRun } from './types'
 import type { RunState } from './runState'
 import { runState } from './runState'
 
@@ -29,6 +29,7 @@ export const ANALYSIS_PATHS = [
   { id: 'windows-sandbox', label: 'Windows sandbox', catalog: 'windows-sandbox' },
   { id: 'windows-ghosts', label: 'GHOSTS', catalog: 'windows-ghosts' },
   { id: 'llm', label: 'LLM (Ghidra triage)', catalog: undefined },
+  { id: 'github', label: 'GitHub analysis', catalog: undefined },
 ] as const
 
 export type AnalysisPath = (typeof ANALYSIS_PATHS)[number]['id']
@@ -89,6 +90,25 @@ export const runsFromGhidra = (runs: GhidraAnalysis[]): AnalysisRun[] =>
       { id: `statictools:${run.hash}`, path: 'statictools', hash: run.hash, at: run.at, status, summary: 'FLOSS and LIEF from the Ghidra run', resultHref },
     ]
   })
+
+export const runsFromGithub = (runs: GithubAnalysis[]): AnalysisRun[] =>
+  runs.map((run) => ({ id: `github:${run.sha}`, path: 'github', hash: run.sha, at: run.at, status: runState(run.status), summary: `${run.detections} of ${run.engines} engines flagged`, resultHref: `/github-analysis/${run.sha}` }))
+
+/** The analysis paths each results tab lists. The workbench tab lists the
+ * operator's own runs, so it has no paths of its own. */
+export const TAB_PATHS: Record<AnalyzerTab, readonly AnalysisPath[]> = {
+  workbench: [],
+  static: ['deterministic'],
+  yara: ['yara'],
+  sandbox: ['linux-sandbox', 'windows-sandbox'],
+  ghidra: ['ghidra'],
+  cape: ['cape'],
+  revdeck: ['revdeck'],
+  github: ['github'],
+}
+
+/** The runs a results tab lists: every run of its paths, from the merged list. */
+export const runsOfTab = (runs: AnalysisRun[], tab: AnalyzerTab): AnalysisRun[] => runs.filter((run) => TAB_PATHS[tab].includes(run.path))
 
 export const runsFromRevDeck = (runs: RevDeckRun[]): AnalysisRun[] =>
   runs.map((run) => ({ id: `revdeck:${run.sha}`, path: 'revdeck', hash: run.sha, at: run.at, status: run.status, summary: run.verdict, resultHref: `/revdeck/${run.sha}` }))

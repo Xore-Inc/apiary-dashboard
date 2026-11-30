@@ -830,7 +830,7 @@ export interface CapturedPayload extends Record<string, unknown> {
   verdict?: { label: 'malicious' | 'suspicious' | 'clean'; family?: string }
 }
 
-export type AnalyzerTab = 'workbench' | 'static' | 'yara' | 'sandbox' | 'ghidra'
+export type AnalyzerTab = 'workbench' | 'static' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
 
 /** One run of one analysis path on one payload, whatever produced it: a workbench
  * child, a GPU job, or a document in a result index (analysisPaths.ts). */
@@ -1053,7 +1053,7 @@ export interface AnalysisRunConfig {
 
 /** A source the results page reads: the GPU queue, the operator's workbench,
  * its saved recipes, the YARA store and the four result indices. */
-export type AnalysisSource = 'gpu-queue' | 'workbench' | 'recipes' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck'
+export type AnalysisSource = 'gpu-queue' | 'workbench' | 'recipes' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
 
 /** A source the page could not read this time: the rest of the page still
  * shows, and the banner names this source and why it is missing. */
@@ -1074,12 +1074,14 @@ export interface AnalysisResultsData {
   recipes: WorkbenchRecipe[]
   /** Sources that did not load; empty when every source answered. */
   missing: AnalysisSourceGap[]
-  /** The cursor-paged result stores that have older runs, each at its next page (APIARY#4091). */
+  /** The cursor-paged result stores that have runs past the rows loaded: where each one's next page starts (APIARY#4091). */
   next?: ResultsCursors
+  /** Each cursor-paged store's matching count in the range, whatever was loaded. */
+  totals?: Partial<Record<ResultsPagedSource, number>>
 }
 
 /** The result stores that page by cursor, newest first, within the range. */
-export type ResultsPagedSource = 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck'
+export type ResultsPagedSource = 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
 /** Where each paged store's next page starts. A store with no older runs is absent. */
 export type ResultsCursors = Partial<Record<ResultsPagedSource, string>>
 

@@ -14,7 +14,7 @@
 // The token is never logged, never in a URL, and never in an error message
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
-import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara } from './analysisPaths'
+import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGithub, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara } from './analysisPaths'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ApiError, asApiError } from './errors'
 import { ACTOR_ASSERTION_HEADER, actorOf as sessionIdentityOf, mintActorAssertion } from '#/server/actorAssertion'
@@ -250,7 +250,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
+import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2220,6 +2220,7 @@ const ANALYSIS_SOURCES: Array<{ id: AnalysisSource; label: string }> = [
   { id: 'ghidra', label: 'Ghidra results' },
   { id: 'cape', label: 'CAPE results' },
   { id: 'revdeck', label: 'RevDeck results' },
+  { id: 'github', label: 'GitHub analysis results' },
 ]
 
 /** A missing source as the page shows it, with the error kept for the
@@ -2241,71 +2242,89 @@ async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: 
   }
 }
 
-const getAnalysisResults: Backend['getAnalysisResults'] = async (range, after) => {
+/** A page of a cursor-paged result store is at most this many rows (the store's own cap). */
+const RESULT_PAGE = 100
+
+const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
   // Both of these scope to ONE operator, read from `x-actor-username`:
   // workbench_api.rs #3110 removed the `owner` query field as the access
   // check ("it isn't deserialized at all, so no handler can make an access
   // decision out of request data"), so no owner is sent here.
   const mounted = { mounted: true, user: callerOf() }
-  // The app-wide range bounds every read: the workbench's runs and the paged
-  // result stores alike (APIARY#4091). A later page (`after`) reads only the
-  // paged stores, at the cursors it was given.
+  // The app-wide range bounds every read (APIARY#4091). Each cursor-paged store
+  // is walked, newest first, until it has `limit` runs or runs out, so the page
+  // and the tab counts come from one answer: nothing is cut to a fixed window.
   const window = eventWindow(range)
-  const later = after !== undefined
-  const fresh = <T,>(empty: T, read: () => Promise<T>): Promise<T> => (later ? Promise.resolve(empty) : read())
+  const want = Math.max(RESULT_PAGE, Math.min(limit ?? RESULT_PAGE, 5000))
   // Each source is read and mapped on its own. A source that refuses, times
   // out or holds a row the adapters cannot read drops out and is named in
   // `missing`; the rest of the page still shows.
   const gaps: AnalysisGap[] = []
   const source = <T,>(id: AnalysisSource, fallback: T, read: () => Promise<T>) => readSource(id, gaps, fallback, read)
-  // One page of a cursor-paged store, newest first; `next` is the page after it.
-  const page = <TWire,>(path: string, cursor: string | undefined) =>
-    get<TWire & { next?: string | null }>('getAnalysisResults', path, { size: 100, paging: 'cursor', after: cursor, ...window }).then((wire) => wire ?? ({ total: 0, rows: [] } as unknown as TWire & { next?: string | null }))
-  const [gpu, workbench, recipes, yara, sandbox, ghidra, cape, revdeck] = await Promise.all([
-    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, () =>
-      fresh({ queue: [], results: [] }, async () => {
-        const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
-        return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
-      }),
-    ),
-    source<WorkbenchRun[]>('workbench', [], () =>
-      fresh([], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 100, ...window }, mounted)) ?? { runs: [] })),
-    ),
-    source<WorkbenchRecipe[]>('recipes', [], () =>
-      fresh([], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
-    ),
-    source<{ items: AnalysisResult[]; next: string | null }>('yara', { items: [], next: null }, async () => {
-      const wire = await page<YaraRunPageWire>('/api/v1/store/yara', after?.yara)
-      return { items: yaraRuns(wire), next: wire.next ?? null }
+  // Every page of a cursor-paged store, newest first, until `want` rows are in hand.
+  const walk = async <TWire extends { total?: number; rows?: unknown[] }>(path: string): Promise<{ wires: TWire[]; next: string | null; total: number }> => {
+    const wires: TWire[] = []
+    let cursor: string | undefined
+    let rows = 0
+    let total = 0
+    for (;;) {
+      const wire = await get<TWire & { next?: string | null }>('getAnalysisResults', path, { size: RESULT_PAGE, paging: 'cursor', after: cursor, ...window })
+      if (!wire) break
+      wires.push(wire)
+      total = wire.total ?? total
+      rows += wire.rows?.length ?? 0
+      cursor = (wire as { next?: string | null }).next ?? undefined
+      if (!cursor || rows >= want) break
+    }
+    return { wires, next: cursor ?? null, total }
+  }
+  const [gpu, workbench, recipes, yara, sandbox, ghidra, cape, revdeck, github] = await Promise.all([
+    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, async () => {
+      const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
+      return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
+    }),
+    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 100, ...window }, mounted)) ?? { runs: [] })),
+    source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
+    source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
+      return { items: walked.wires.flatMap((wire) => yaraRuns(wire)), next: walked.next, total: walked.total }
     }),
     // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra
     // run has no workbench record, and its document is the only trace it left.
-    source<{ items: SandboxRun[]; next: string | null }>('sandbox', { items: [], next: null }, async () => {
-      const wire = await page<SandboxRunPageWire>('/api/v1/store/sandbox-runs', after?.sandbox)
-      return { items: sandboxRunPage(wire).runs, next: wire.next ?? null }
+    source<{ items: SandboxRun[]; next: string | null; total: number }>('sandbox', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<SandboxRunPageWire>('/api/v1/store/sandbox-runs')
+      return { items: walked.wires.flatMap((wire) => sandboxRunPage(wire).runs), next: walked.next, total: walked.total }
     }),
-    source<{ items: GhidraAnalysis[]; next: string | null }>('ghidra', { items: [], next: null }, async () => {
-      const wire = await page<GhidraRunPageWire>('/api/v1/store/ghidra-runs', after?.ghidra)
-      return { items: ghidraRunPage(wire).runs, next: wire.next ?? null }
+    source<{ items: GhidraAnalysis[]; next: string | null; total: number }>('ghidra', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<GhidraRunPageWire>('/api/v1/store/ghidra-runs')
+      return { items: walked.wires.flatMap((wire) => ghidraRunPage(wire).runs), next: walked.next, total: walked.total }
     }),
-    source<{ items: CapeRun[]; next: string | null }>('cape', { items: [], next: null }, async () => {
-      const wire = await page<CapeRunPageWire>('/api/v1/store/cape', after?.cape)
-      return { items: capeRuns(wire), next: wire.next ?? null }
+    source<{ items: CapeRun[]; next: string | null; total: number }>('cape', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<CapeRunPageWire>('/api/v1/store/cape')
+      return { items: walked.wires.flatMap((wire) => capeRuns(wire)), next: walked.next, total: walked.total }
     }),
-    source<{ items: RevDeckRun[]; next: string | null }>('revdeck', { items: [], next: null }, async () => {
-      const wire = await page<RevDeckRunPageWire>('/api/v1/store/revdeck', after?.revdeck)
-      return { items: revDeckRuns(wire), next: wire.next ?? null }
+    source<{ items: RevDeckRun[]; next: string | null; total: number }>('revdeck', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<RevDeckRunPageWire>('/api/v1/store/revdeck')
+      return { items: walked.wires.flatMap((wire) => revDeckRuns(wire)), next: walked.next, total: walked.total }
+    }),
+    source<{ items: GithubAnalysis[]; next: string | null; total: number }>('github', { items: [], next: null, total: 0 }, async () => {
+      const walked = await walk<{ rows: GithubAnalysis[]; total: number }>('/api/v1/store/github-analysis')
+      return { items: walked.wires.flatMap((wire) => wire.rows), next: walked.next, total: walked.total }
     }),
   ])
   // Every source failing is the backend being unreachable, not a partial page:
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
-  const cursors: ResultsCursors = {}
-  for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck]] as const) {
-    if (staged.next) cursors[id] = staged.next
+  const next: ResultsCursors = {}
+  const totals: Partial<Record<'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github', number>> = {}
+  for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck], ['github', github]] as const) {
+    if (staged.next) next[id] = staged.next
+    totals[id] = staged.total
   }
   return {
+    // The results: every tab's rows, each from its own source. Verdicts and
+    // risk stay on the runs' own pages (their summaries say them here).
     results: gpu.results.concat(yara.items),
     gpuQueue: gpu.queue,
     analyzers: [],
@@ -2319,9 +2338,11 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, after) =
       runsFromGhidra(ghidra.items),
       runsFromRevDeck(revdeck.items),
       runsFromYara(yara.items),
+      runsFromGithub(github.items),
     ),
     missing: gaps.map((gap) => ({ source: gap.source, label: gap.label, reason: gap.reason })),
-    next: cursors,
+    next,
+    totals,
   }
 }
 

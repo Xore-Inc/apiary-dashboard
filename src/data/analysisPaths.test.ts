@@ -11,7 +11,7 @@ const JOB = 'linux-20990101T000000Z-aaaaaaaaaaaa'
 
 describe('the path list', () => {
   it('names every path the payload page must show, with the backend id where there is one', () => {
-    expect(ANALYSIS_PATHS.map((p) => p.id)).toEqual(['deterministic', 'yara', 'statictools', 'ghidra', 'revdeck', 'linux-sandbox', 'cape', 'windows-sandbox', 'windows-ghosts', 'llm'])
+    expect(ANALYSIS_PATHS.map((p) => p.id)).toEqual(['deterministic', 'yara', 'statictools', 'ghidra', 'revdeck', 'linux-sandbox', 'cape', 'windows-sandbox', 'windows-ghosts', 'llm', 'github'])
     expect(isAnalysisPath('windows-ghosts')).toBe(true)
     expect(isAnalysisPath('vault-rag')).toBe(false)
     expect(pathLabel('revdeck')).toBe('Rev·Deck')

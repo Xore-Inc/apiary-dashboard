@@ -19,7 +19,8 @@ const STATUS_OPTIONS = [{ value: 'all', label: 'All statuses' }, ...KNOWN_RUN_ST
 /** Every analysis path's runs in one table, filtered by path and by status.
  * The same table serves the results page (all payloads) and a payload's own page
  * (its hash), so a run reads the same wherever it shows. */
-export function AnalysisRunsTable({ runs, hash, label = 'All analysis runs' }: { runs: AnalysisRun[] | undefined; hash?: string; label?: string }) {
+/** `paths` limits the list (and its path filter) to those paths: an analyzer's own tab. */
+export function AnalysisRunsTable({ runs, hash, label = 'All analysis runs', paths }: { runs: AnalysisRun[] | undefined; hash?: string; label?: string; paths?: readonly AnalysisPath[] }) {
   const [path, setPath] = useState<AnalysisPath | 'all'>('all')
   const [status, setStatus] = useState('all')
   const columns: TableColumn<AnalysisRun>[] = [
@@ -37,11 +38,12 @@ export function AnalysisRunsTable({ runs, hash, label = 'All analysis runs' }: {
     },
   ]
   if (!runs) return <Text type="supporting">Loading the analysis runs…</Text>
-  const rows = filterRuns(runs, { path, status, hash })
+  const scoped = paths ? runs.filter((run) => paths.includes(run.path)) : runs
+  const rows = filterRuns(scoped, { path, status, hash })
   return (
     <VStack gap={3}>
       <HStack gap={2} wrap="wrap" vAlign="center">
-        <Selector label="Path" isLabelHidden size="sm" value={path} onChange={(value) => setPath(value as AnalysisPath | 'all')} options={PATH_OPTIONS} />
+        {!paths && <Selector label="Path" isLabelHidden size="sm" value={path} onChange={(value) => setPath(value as AnalysisPath | 'all')} options={PATH_OPTIONS} />}
         <Selector label="Status" isLabelHidden size="sm" value={status} onChange={(value) => setStatus(value)} options={STATUS_OPTIONS} />
       </HStack>
       {rows.length === 0 ? (

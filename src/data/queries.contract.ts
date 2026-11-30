@@ -26,7 +26,6 @@ import type {
   SettingsData,
   AlertGroup,
   AnalysisResultsData,
-  ResultsCursors,
   AnalysisRunConfig,
   AnalyzerCatalog,
   AnalyzerId,
@@ -178,8 +177,8 @@ export interface Queries {
   linkCredentialToken: (id: string, tokenId?: string) => Promise<void>
   /** The payload inventory. `text` is the analysis picker's search (no window, 50 rows). `page` is the payloads list: the window it shows, and `after`, the `next` cursor of the page before (newest first, 100 rows a page). */
   getPayloads: (text?: string, page?: { window?: WindowParams; after?: string }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; total: number; next: string | null }>
-  /** The results page. `after` asks for the next page of each cursor-paged store (see ResultsCursors) and reads nothing else. */
-  getAnalysisResults: (range?: string, after?: ResultsCursors) => Promise<AnalysisResultsData>
+  /** The results page: the range, and how many runs each cursor-paged store loads at most (newest first, read a page at a time on the server). */
+  getAnalysisResults: (range?: string, limit?: number) => Promise<AnalysisResultsData>
   getAnalyzerCatalog: (hash: string) => Promise<AnalyzerCatalog | null>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean } | null>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
