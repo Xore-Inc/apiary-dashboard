@@ -23,11 +23,28 @@ export const Route = createFileRoute('/auth/login')({
         const [{ oidcConfigured }, { recordNamedEvent }] = await Promise.all([import('#/server/policy'), import('#/server/obs')])
         if (!oidcConfigured() || new URL(request.url).searchParams.has('fail')) return next()
         try {
-          const { beginLogin } = await import('#/server/oidc.server')
-          return new Response(null, { status: 303, headers: { location: await beginLogin(request) } })
+          const { beginLogin, LoginRefused } = await import('#/server/oidc.server')
+          try {
+            const started = await beginLogin(request)
+            // The binding cookie rides on the same redirect: the callback
+            // accepts the code only from this browser (#353).
+            const headers = new Headers({ location: started.location })
+            headers.append('set-cookie', started.setCookie)
+            return new Response(null, { status: 303, headers })
+          } catch (error) {
+            // A missing binding key is a server fault: the unavailable page below.
+            if (error instanceof LoginRefused && error.reason !== 'binding-key') {
+              // Too many starts from this address, or the store is full: a
+              // refusal, not an outage.
+              recordNamedEvent('auth_login_refused', { reason: error.reason })
+              return new Response('Too many sign-in attempts. Try again shortly.', { status: 429, headers: { 'retry-after': String(error.retryAfter), 'content-type': 'text/plain; charset=utf-8' } })
+            }
+            throw error
+          }
         } catch (error) {
           // Keycloak or Redis did not answer: say so, never a bare 500.
-          console.warn('[auth] sign-in could not start:', error instanceof Error ? error.message : error)
+          const { safeLogText } = await import('#/server/logText')
+          console.warn('[auth] sign-in could not start:', safeLogText(error))
           recordNamedEvent('auth_callback_failed', { reason: 'login_unavailable' })
           return new Response(null, { status: 303, headers: { location: '/auth/login?fail=unavailable' } })
         }

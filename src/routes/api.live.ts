@@ -15,7 +15,10 @@
 // the upstream connection when the operator navigates away.
 import { createFileRoute } from '@tanstack/react-router'
 import { admissionGate, envInt } from '#/server/admission'
+import type { Holder } from '#/server/admission'
 import { resolveUser } from '#/server/identity'
+import { clientIp } from '#/server/loginLimits'
+import { sidFrom } from '#/server/session'
 import { asApiError } from '#/data/errors'
 import { liveRow, openLiveStream } from '#/data/api'
 import type { EventRow } from '#/data/contracts/events'
@@ -23,6 +26,22 @@ import type { EventRow } from '#/data/contracts/events'
 // Concurrent streams this server holds open; past it a new one is shed
 // (503, Retry-After: 1) and EventSource reconnects. Canonical's default.
 const streams = admissionGate(envInt('LIVE_MAX_STREAMS', 500))
+
+// Per-client caps on top of the global one (#353): one signed-in session, or
+// one address, cannot hold every shared slot. A session's tabs share its cap.
+const PER_SESSION = envInt('LIVE_MAX_STREAMS_PER_SESSION', 8)
+const PER_IP = envInt('LIVE_MAX_STREAMS_PER_IP', 32)
+
+/** Who this stream counts against. Without a session cookie (development) or
+ * an address the cap for that kind is not applied. */
+function streamHolders(request: Request): Holder[] {
+  const holders: Holder[] = []
+  const sid = sidFrom(request)
+  if (sid) holders.push({ key: `session:${sid}`, limit: PER_SESSION, reason: 'stream-per-session' })
+  const ip = clientIp(request)
+  if (ip !== 'unknown') holders.push({ key: `ip:${ip}`, limit: PER_IP, reason: 'stream-per-ip' })
+  return holders
+}
 
 const SSE = { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }
 
@@ -48,8 +67,11 @@ export const Route = createFileRoute('/api/live')({
 async function openLive(request: Request): Promise<Response> {
   // A direct handler: it checks the session itself.
   if (!(await resolveUser(request))) return new Response('unauthorized', { status: 401 })
-  const release = streams.admit()
+  const release = streams.admit(streamHolders(request))
   if (release instanceof Response) return release
+  // A browser that goes away frees its slot at once, not when the upstream
+  // notices: the abort and the stream's own end both run the same release.
+  request.signal.addEventListener('abort', release, { once: true })
   try {
     const upstream = await openLiveStream(request.signal)
     return new Response(relay(upstream.body!, release), { headers: SSE })

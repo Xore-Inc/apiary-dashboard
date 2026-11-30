@@ -6,8 +6,14 @@
 // instead of filling the field with an empty value.
 
 import type { SandboxRun } from '#/data/types'
-import { capeProcesses, linuxProcesses, countProcesses } from '#/lib/runReport'
+import { capeProcesses, linuxProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
+import { capeNetwork, linuxNetwork } from '#/lib/runNetwork'
+import type { NetworkView } from '#/lib/runNetwork'
+import { findingsMatrix } from '#/lib/runFindings'
+import { capeIocs, linuxIocs } from '#/lib/runIocs'
+import type { IocRow } from '#/lib/runIocs'
+import type { FindingRow } from '#/lib/runFindings'
 
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
@@ -38,6 +44,19 @@ export interface RunReportModel {
   commands: string[]
   /** What this sandbox does not record, shown where the data would be. */
   notes: string[]
+  network: NetworkView
+  /** The page's own path, which the process links are built from. */
+  basePath: string
+  /** Indicators of compromise: addresses, domains, URLs and hashes, with their source. */
+  iocs: IocRow[]
+  /** ATT&CK techniques the run named, with where each came from. */
+  techniques: Array<{ id: string; name: string; source: string }>
+  /** Malware configuration the extractor recovered, as label and value rows. Empty when none was extracted. */
+  config: Array<{ label: string; value: string }>
+  /** The latest notable event, for the header ticker. */
+  ticker: string
+  /** Key findings: processes, signatures, network threats and MITRE techniques, by class. */
+  matrix: FindingRow[]
 }
 
 const humanize = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -79,6 +98,27 @@ function architecture(fileType: string): string {
   return ''
 }
 
+/** CAPE's extracted configuration: each config's fields as label and value rows. */
+function capeConfig(report: Record<string, unknown>): Array<{ label: string; value: string }> {
+  const cape = record(report.CAPE)
+  return list(cape.configs).flatMap((entry, i) => {
+    const config = record(entry)
+    const family = text(config.family) || text(config.name) || `config ${i + 1}`
+    return Object.entries(config)
+      .filter(([key]) => key !== 'family' && key !== 'name')
+      .map(([key, value]) => ({ label: `${family} ${humanize(key)}`, value: Array.isArray(value) ? value.map(String).join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value) }))
+  })
+}
+
+/** The most severe signature, else the last important process: the event the header shows. */
+function capeTicker(signatures: Array<Record<string, unknown>>, processes: ReportProcess[]): string {
+  const severe = [...signatures].sort((a, b) => num(b.severity) - num(a.severity)).at(0)
+  if (severe && num(severe.severity) >= 2) return `Latest notable event: ${text(severe.description) || text(severe.name)}`
+  const important = flattenProcesses(processes).filter((p) => p.important)
+  const last = important.at(-1)
+  return last ? `Latest notable event: ${last.name} (pid ${last.pid}) ${last.verdict}` : 'No notable event was recorded for this run.'
+}
+
 /** CAPE's report for one payload (`cape-analysis-v1`, verbatim from `/api/v1/cape/{sha}/raw`). */
 export function capeReportModel(raw: Record<string, unknown>, sha: string): RunReportModel {
   const report = record(raw.report)
@@ -112,6 +152,21 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     'Browser data (the navigation chain) needs URL mode, which is Phase 6 of the run-options epic.',
   ]
   const noProcesses = processes.length === 0 ? ['CAPE recorded no process for this run.'] : []
+  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha)
+  const basePath = `/reports/cape/${sha}`
+  const matrix = findingsMatrix({
+    processes,
+    signatures: signatures.map((s) => ({ name: text(s.name), severity: num(s.severity), description: text(s.description) })),
+    threats: networkView.threats,
+    techniques: list(report.ttps).flatMap((entry) => {
+      const t = record(entry)
+      return list(t.ttps).map((id) => ({ id: text(id), name: text(t.signature), signature: text(t.signature) }))
+    }),
+    processHref: (process) => `${basePath}/process/${process.pid}`,
+    signaturesNote: signatures.length === 0 ? 'CAPE raised no signatures for this run.' : '',
+    networkNote: networkView.threats.length === 0 ? 'No network signatures were raised for this run.' : '',
+    mitreNote: list(report.ttps).length === 0 ? 'CAPE mapped no techniques for this run.' : '',
+  })
   return {
     kind: 'cape',
     title: 'CAPE run report',
@@ -137,6 +192,16 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     applied: optionRows(applied),
     commands: list(summary.executed_commands).map((c) => text(c)).filter(Boolean),
     notes: [...noProcesses, ...notes],
+    network: networkView,
+    basePath,
+    matrix,
+    iocs: capeIocs(report, sha),
+    techniques: list(report.ttps).flatMap((entry) => {
+      const t = record(entry)
+      return list(t.ttps).map((id) => ({ id: text(id), name: text(t.signature), source: `CAPE: ${text(t.signature)}` }))
+    }),
+    config: capeConfig(report),
+    ticker: capeTicker(signatures, processes),
   }
 }
 
@@ -151,6 +216,18 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const iocs = run.iocsDynamic.length + run.iocsStatic.length
   const kernelVersion = /Linux \S+ ([\d.]+[\w.-]*)/.exec(run.logs.kernel)?.[1] ?? ''
   const osArch = ['Linux', kernelVersion, architecture(run.fileType)].filter(Boolean).join(' · ')
+  const networkView = linuxNetwork(run, run.job)
+  const basePath = `/reports/sandbox/${run.job}`
+  const matrix = findingsMatrix({
+    processes,
+    signatures: [],
+    threats: [],
+    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name })),
+    processHref: (process) => `${basePath}/process/${process.pid}`,
+    signaturesNote: 'The Linux sandbox produces no signature set, so there are no signature rows.',
+    networkNote: 'No network threat alerts: captures are not run through Suricata yet.',
+    mitreNote: run.techniques.length === 0 ? 'The run recorded no ATT&CK technique.' : '',
+  })
   return {
     kind: 'linux',
     title: 'Linux sandbox run report',
@@ -184,5 +261,12 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
       'No modules or injections: not recorded on Linux.',
       'Browser data needs URL mode (Phase 6). Video and screenshots need the live view recordings (Phase 4).',
     ],
+    network: networkView,
+    basePath,
+    matrix,
+    iocs: linuxIocs({ dynamic: run.iocsDynamic, staticOnly: run.iocsStatic }, run.hash),
+    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: 'Linux sandbox' })),
+    config: [],
+    ticker: processes.length ? `Latest notable event: ${processes[processes.length - 1].name} started (pid ${processes[processes.length - 1].pid})` : 'No process was recorded for this run.',
   }
 }

@@ -1,4 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { Banner } from '@astryxdesign/core/Banner'
+import { VStack } from '@astryxdesign/core/Stack'
 import { Token } from '@astryxdesign/core/Token'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import { PayloadOperatorMenu, VERDICT_COLOR } from '#/components/analyzers/PayloadBlocks'
@@ -37,6 +39,8 @@ function PayloadLayout() {
   const a = loaded?.analysis
   const delivery = loaded?.delivery
   const p = a?.payload
+  // The file left the store but its analyses are still on record (APIARY#4078): no size, capture or download to show.
+  const absent = a?.sampleInStore === false
   // The latest deterministic analysis (the Workbench card, shared with the
   // analysis page); the legacy static document's score only without one.
   const latest = a?.workbench?.deterministic
@@ -45,12 +49,12 @@ function PayloadLayout() {
     <EntityFrame
       kind="Payload"
       title={`${hash.slice(0, 16)}…`}
-      description={a && p ? `${a.fileType} · ${p.platform}` : undefined}
+      description={a && p ? (absent ? 'Sample file not in the store' : `${a.fileType} · ${p.platform}`) : undefined}
       basePath={`/payloads/${hash}`}
       actions={
         <>
           <PayloadReportButton hash={hash} />
-          <PayloadOperatorMenu hash={hash} />
+          {!absent && <PayloadOperatorMenu hash={hash} />}
           <OpenInMenu links={[virusTotalLink(hash)]} />
         </>
       }
@@ -66,16 +70,25 @@ function PayloadLayout() {
         )
       }
       facts={[
-        { label: 'Size', value: p && `${formatNumber(p.sizeBytes)} bytes` },
-        { label: 'First captured', value: p && formatDateTime(p.capturedAt) },
-        { label: 'Copies', value: p && formatNumber(p.copies) },
+        { label: 'Size', value: p && (absent ? 'Not in the store' : `${formatNumber(p.sizeBytes)} bytes`) },
+        { label: 'First captured', value: p && (absent ? 'Not recorded' : formatDateTime(p.capturedAt)) },
+        { label: 'Copies', value: p && (absent ? 'Not recorded' : formatNumber(p.copies)) },
         latest
           ? { label: 'Risk (latest analysis)', value: `${latest.riskScore} / 100` }
           : { label: 'Static risk', value: a && `${a.staticRisk} / 100` },
         { label: 'Delivered by', value: delivery && `${formatNumber(delivery.sources.length)} ${delivery.sources.length === 1 ? 'address' : 'addresses'}` },
       ]}
     >
-      <Outlet />
+      <VStack gap={3}>
+        {absent && (
+          <Banner
+            status="info"
+            title="Sample file not in the store"
+            description="The captured file for this hash is not stored here, so there is no size, capture time, copy count or download. Every analysis recorded for it is still shown in the tabs."
+          />
+        )}
+        <Outlet />
+      </VStack>
     </EntityFrame>
   )
 }

@@ -136,6 +136,7 @@ import {
   gpuJobs,
   gpuQueue as gpuQueueOf,
   payloadAnalysis,
+  absentPayload,
   revDeckRun,
   revDeckRuns,
   sandboxRun,
@@ -2158,8 +2159,11 @@ const getPayloads: Backend['getPayloads'] = async (text, page) => {
  * doc itself carries; there is no endpoint that scores it separately. */
 const getPayloadAnalysis: Backend['getPayloadAnalysis'] = async (hash) => {
   const wire = await get<PayloadDetailWire>('getPayloadAnalysis', `/api/v1/payloads/${encodeURIComponent(hash)}`)
-  if (!wire?.inventory) return null
-  return payloadAnalysis(wire, capturedPayload({ ...wire.inventory, _doc_id: hash }), wire.analysis?.Analysis?.StaticRiskScore ?? 0)
+  if (!wire) return null
+  // No inventory row is not "no such payload": the backend answers 404 for that. It means the file left the
+  // store while its analyses stayed (APIARY#4078), so the page renders them with a note instead of not-found.
+  const payload = wire.inventory ? capturedPayload({ ...wire.inventory, _doc_id: hash }) : absentPayload(wire.hash || hash, wire.size_bytes)
+  return payloadAnalysis(wire, payload, wire.analysis?.Analysis?.StaticRiskScore ?? 0)
 }
 
 /** GET /api/v1/sandbox/{job}, and for a Windows run the golden image it

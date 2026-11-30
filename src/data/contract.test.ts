@@ -376,6 +376,9 @@ describe('evidence wire types', () => {
     const bytesOnly = accepts<PayloadDetailWire>()(wireEvidence.payloadDetailBytesOnly)
     // payload_detail.rs: any one of inventory, analysis, yara or bytes makes a payload exist; the rest are null / [].
     expect([detail.inventory.Kind, bytesOnly.inventory, bytesOnly.analysis]).toEqual(['ELF executable', null, null])
+    // payload_detail.rs: an analysed file that left the store still answers, flagged, with the analyses that remain (APIARY#4078).
+    const analysisOnly = accepts<PayloadDetailWire>()(wireEvidence.payloadDetailAnalysisOnly)
+    expect([analysisOnly.inventory, analysisOnly.sample_in_store, analysisOnly.analyses]).toEqual([null, false, ['ghidra', 'revdeck']])
     conforms<PayloadReportWire>()(wireEvidence.payloadReport)
   })
 
