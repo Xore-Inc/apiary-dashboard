@@ -61,11 +61,21 @@ describe('mapping each source', () => {
   })
 })
 
+describe('Rev·Deck GPU jobs (APIARY#4078)', () => {
+  const base = { jobType: 'revdeck', ref: SHA, model: 'qwen3:14b', attempts: 0, requestedAt: '2026-11-30T22:10:00Z' }
+  it('lists a waiting or running Rev·Deck job as a run of the Rev·Deck path, and a finished one not at all (its result document is the run)', () => {
+    const queued = { ...base, jobId: 'gj-3', status: 'queued' } as unknown as GpuJob
+    const done = { ...base, jobId: 'gj-4', status: 'completed', finishedAt: '2026-11-30T22:30:00Z' } as unknown as GpuJob
+    expect(runsFromGpu([queued, done])).toEqual([{ id: 'gpu:gj-3', path: 'revdeck', hash: SHA, at: '2026-11-30T22:10:00Z', status: 'queued', summary: 'revdeck · 0 attempts', model: 'qwen3:14b' }])
+  })
+})
+
 describe('gpuJobResultHref', () => {
   it('has a result only for a completed triage job', () => {
     expect(gpuJobResultHref({ jobType: 'ghidra-triage', ref: SHA, status: 'completed' })).toBe(`/payloads/${SHA}/ghidra`)
     for (const status of ['queued', 'running', 'failed', 'aborted'] as const) expect(gpuJobResultHref({ jobType: 'ghidra-triage', ref: SHA, status })).toBeUndefined()
     expect(gpuJobResultHref({ jobType: 'vault-rag', ref: 'vault-rag', status: 'completed' })).toBeUndefined()
+    expect(gpuJobResultHref({ jobType: 'revdeck', ref: SHA, status: 'completed' })).toBeUndefined()
   })
 })
 

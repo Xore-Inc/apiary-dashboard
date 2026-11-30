@@ -116,16 +116,19 @@ export const runsFromRevDeck = (runs: RevDeckRun[]): AnalysisRun[] =>
 export const runsFromYara = (results: AnalysisResult[]): AnalysisRun[] =>
   results.map((result) => ({ id: `yara:${result.id}`, path: 'yara', hash: result.hash, at: result.at, status: 'completed', summary: result.summary, resultHref: `/payloads/${result.hash}/indicators` }))
 
+/** GPU jobs as runs: Ghidra triage is the LLM path. A Rev·Deck job (APIARY#4078) is a run of the
+ * Rev·Deck path while it waits, runs or fails; once it completes its result document is the run
+ * (runsFromRevDeck), so the finished job adds no second row. */
 export const runsFromGpu = (jobs: GpuJob[]): AnalysisRun[] =>
   jobs
-    .filter((job) => job.jobType === 'ghidra-triage')
+    .filter((job) => job.jobType === 'ghidra-triage' || (job.jobType === 'revdeck' && job.status !== 'completed'))
     .map((job) => ({
       id: `gpu:${job.jobId}`,
-      path: 'llm',
+      path: job.jobType === 'revdeck' ? ('revdeck' as const) : ('llm' as const),
       hash: job.ref,
       at: job.finishedAt ?? job.requestedAt,
       status: job.status,
-      summary: `ghidra-triage · ${job.attempts} ${job.attempts === 1 ? 'attempt' : 'attempts'}`,
+      summary: `${job.jobType} · ${job.attempts} ${job.attempts === 1 ? 'attempt' : 'attempts'}`,
       model: job.model,
       ...(gpuJobResultHref(job) ? { resultHref: gpuJobResultHref(job) } : {}),
     }))

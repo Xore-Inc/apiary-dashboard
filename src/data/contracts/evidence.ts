@@ -125,6 +125,13 @@ export interface PayloadDetailWire {
   /** The newest Workbench run with a deterministic child (payload_detail.rs
    * `workbench_static`); absent or null when none has run. */
   workbench_static?: WorkbenchStaticWire | null
+  /** False when neither an inventory row nor mirrored bytes exist: the file
+   * left the store and only analysis records remain (APIARY#4078). Absent on
+   * a backend from before it: the inventory row decides then. */
+  sample_in_store?: boolean
+  /** The analyses that hold a record for this hash, in tab order: static,
+   * yara, workbench, ghidra, revdeck, cape, github. */
+  analyses?: string[]
 }
 
 /** A Workbench deterministic child, as the payload page shows it. */
