@@ -197,7 +197,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (113)
+## Server queries (117)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -210,6 +210,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `createCanarytoken` | 401 | 403 | allow |
 | `deleteGeneratedReport` | 401 | 403 | allow |
 | `deleteReportDefinition` | 401 | 403 | allow |
+| `deleteRunPreset` | 401 | 403 | allow |
 | `generatePayloadReport` | 401 | 403 | allow |
 | `generateReport` | 401 | 403 | allow |
 | `generateReportFrom` | 401 | 403 | allow |
@@ -294,6 +295,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourceTimeline` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
+| `listRunPresets` | 401 | 403 | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |
@@ -305,6 +307,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `saveConfigSection` | 401 | 403 | allow |
 | `savePreferences` | 401 | 403 | allow |
 | `saveReportDefinition` | 401 | 403 | allow |
+| `saveRunPreset` | 401 | 403 | allow |
 | `searchAll` | 401 | allow | allow |
 | `searchHistory` | 401 | allow | allow |
 | `semanticSearch` | 401 | allow | allow |
@@ -313,6 +316,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `setIpBlocked` | 401 | 403 | allow |
 | `setProblemStatus` | 401 | 403 | allow |
 | `setRunChild` | 401 | 403 | allow |
+| `setRunPresetPrefs` | 401 | 403 | allow |
 | `startAnalysisRun` | 401 | 403 | allow |
 | `submitProblemReport` | 401 | 403 | allow |
 | `validateConfig` | 401 | 403 | allow |

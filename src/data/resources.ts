@@ -13,6 +13,7 @@ import {
   getAlerts,
   getAnalysisResults,
   getAnalyzerCatalog,
+  listRunPresets,
   getAnomaly,
   getArtifacts,
   getAsn,
@@ -140,6 +141,7 @@ export const capeRunsQuery = resource('getCapeRuns', getCapeRuns, 'normal')
 export const revDeckRunsQuery = resource('getRevDeckRuns', getRevDeckRuns, 'normal')
 export const githubAnalysesQuery = resource('getGithubAnalyses', getGithubAnalyses, 'normal')
 export const analysisResultsQuery = resource('getAnalysisResults', getAnalysisResults, 'normal')
+export const runPresetsQuery = resource('listRunPresets', listRunPresets, 'normal')
 export const topologyQuery = resource('getTopology', getTopology, 'normal')
 export const searchHistoryQuery = resource('searchHistory', searchHistory, 'normal')
 export const searchAllQuery = resource('searchAll', searchAll, 'normal')

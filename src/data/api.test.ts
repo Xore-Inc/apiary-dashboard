@@ -159,6 +159,7 @@ describe('which queries the real backend answers', () => {
         'getCredentialPairs',
         'queuePayloadAction',
         'setRunChild',
+        'setRunPresetPrefs',
         'startAnalysisRun',
         // sources & correlation (#76)
         'getAttackers',
@@ -207,17 +208,20 @@ describe('which queries the real backend answers', () => {
         'getCanarytokens',
         'getCredentials',
         'linkCredentialToken',
+        'listRunPresets',
         'provisionCredential',
         'rotateCredential',
         // reports (#79)
         'deleteGeneratedReport',
         'deleteReportDefinition',
+        'deleteRunPreset',
         'generatePayloadReport',
         'generateReport',
         'generateReportFrom',
         'getReports',
         'previewReport',
         'saveReportDefinition',
+        'saveRunPreset',
         // monitor (#74)
         'acknowledgeAllAnomalies',
         'acknowledgeAnomalies',

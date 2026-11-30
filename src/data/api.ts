@@ -223,7 +223,11 @@ import type {
   WorkbenchRunEnvelopeWire,
   WorkbenchRunListWire,
   YaraRunPageWire,
+  RunPresetEnvelopeWire,
+  RunPresetListWire,
+  RunPresetPrefsEnvelopeWire,
 } from './contracts/evidence'
+import { runPresetBody, runPresetOf, runPresetPrefsOf } from './adapters/runOptions'
 import type {
   AttackerEntityWire,
   AttackerPageWire,
@@ -2034,8 +2038,34 @@ const callerOf = (): Caller => requestScope.getStore()?.user
  * The config's options are keyed by analyzer id, each the three numbers the
  * backend validates; the body adapter sends them as they are. */
 const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
-  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options), { mounted: true, user: callerOf() })
+  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy), { mounted: true, user: callerOf() })
   return { run: workbenchRun(wire.run), reused: wire.reused }
+}
+
+/** GET /api/v1/workbench/presets: the caller's presets and autosave flag (#4102). */
+const listRunPresets: Backend['listRunPresets'] = async () => {
+  const wire = await get<RunPresetListWire>('listRunPresets', '/api/v1/workbench/presets', {}, { mounted: true, user: callerOf() })
+  return wire ? { presets: wire.presets.map(runPresetOf), prefs: runPresetPrefsOf(wire.prefs) } : null
+}
+
+/** POST a new preset, or PUT over one the caller owns (#4102). */
+const saveRunPreset: Backend['saveRunPreset'] = async (input) => {
+  const body = runPresetBody(input)
+  const path = input.id ? `/api/v1/workbench/presets/${encodeURIComponent(input.id)}` : '/api/v1/workbench/presets'
+  const wire = await request<RunPresetEnvelopeWire>('saveRunPreset', path, { method: input.id ? 'PUT' : 'POST', body, mounted: true, user: callerOf() })
+  if (!wire) throw new Error('The preset was not saved.')
+  return runPresetOf(wire.preset)
+}
+
+const deleteRunPreset: Backend['deleteRunPreset'] = async (id) => {
+  const wire = await request<{ deleted: string }>('deleteRunPreset', `/api/v1/workbench/presets/${encodeURIComponent(id)}`, { method: 'DELETE', mounted: true, user: callerOf() })
+  return wire ?? { deleted: id }
+}
+
+const setRunPresetPrefs: Backend['setRunPresetPrefs'] = async (prefs) => {
+  const wire = await request<RunPresetPrefsEnvelopeWire>('setRunPresetPrefs', '/api/v1/workbench/preset-prefs', { method: 'PUT', body: { autosave: prefs.autosave, selected_preset: prefs.selectedPreset }, mounted: true, user: callerOf() })
+  if (!wire) throw new Error('The preference was not saved.')
+  return runPresetPrefsOf(wire.prefs)
 }
 
 const setRunChild: Backend['setRunChild'] = async (runId, analyzerId, action) => {
@@ -3002,6 +3032,10 @@ const LIVE: Backend = {
   getAnalysisResults,
   getAnalyzerCatalog,
   startAnalysisRun,
+  listRunPresets,
+  saveRunPreset,
+  deleteRunPreset,
+  setRunPresetPrefs,
   setRunChild,
   abortGpuJob,
   getSandboxRun,

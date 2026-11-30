@@ -567,6 +567,26 @@ const startAnalysisRunFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('startAnalysisRun', data)) as Json)
 export const startAnalysisRun = announced('startAnalysisRun', startAnalysisRunFn) as Queries['startAnalysisRun']
 
+const listRunPresetsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('listRunPresets', data)) as Json)
+export const listRunPresets = announced('listRunPresets', listRunPresetsFn) as Queries['listRunPresets']
+
+const saveRunPresetFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveRunPreset', data)) as Json)
+export const saveRunPreset = announced('saveRunPreset', saveRunPresetFn) as Queries['saveRunPreset']
+
+const deleteRunPresetFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteRunPreset', data)) as Json)
+export const deleteRunPreset = announced('deleteRunPreset', deleteRunPresetFn) as Queries['deleteRunPreset']
+
+const setRunPresetPrefsFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setRunPresetPrefs', data)) as Json)
+export const setRunPresetPrefs = announced('setRunPresetPrefs', setRunPresetPrefsFn) as Queries['setRunPresetPrefs']
+
 const submitProblemReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('submitProblemReport', data)) as Json)
