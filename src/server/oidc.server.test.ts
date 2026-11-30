@@ -81,10 +81,11 @@ describe('Keycloak sign-in', () => {
   })
 
   it('refuses a callback from another browser (no cookie, another start\'s cookie, or a forged one) without calling Keycloak', async () => {
-    const { redis, state } = await begin('/')
-    const other = await begin('/')
+    const redis = fakeRedis()
+    const { state } = await begin('/', redis)
+    const other = await begin('/', redis)
     expect(await completeLogin(callbackWith(state), redis)).toEqual({ kind: 'mismatch' })
-    const again = await begin('/')
+    const again = await begin('/', redis)
     expect(await completeLogin(callbackWith(again.state, other.cookie), redis)).toEqual({ kind: 'mismatch' })
     const forged = `${BINDING_COOKIE}=${'a'.repeat(43)}.${'b'.repeat(43)}`
     expect(await completeLogin(callbackWith(again.state, forged), redis)).toEqual({ kind: 'mismatch' })
