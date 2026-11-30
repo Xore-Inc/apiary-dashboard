@@ -617,6 +617,11 @@ export interface SourceHealth {
   /** Events in the last 24 h that arrived over the WireGuard tunnel with no
    * recoverable client address: in every total, attributed to no source. */
   unattributed24h: number
+  /** Events in the last 24 h with no source address because the fleet itself
+   * produced them (our VPS and homeserver, health checks, operator UIs):
+   * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
+   * 0 when none or unknown. */
+  fleetInternal24h: number
   /** Zeek's per-PDU Modbus documents, left out of every other figure here
    * (#3908); 0 when none or unknown. */
   modbusPdus: number
