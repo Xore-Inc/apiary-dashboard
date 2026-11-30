@@ -71,6 +71,10 @@ export interface EventsQueryWire {
    * malformed query matches nothing rather than failing. */
   q?: string
   since?: string
+  /** Absolute window start, RFC 3339. Replaces since. */
+  from?: string
+  /** Absolute window end, RFC 3339. Replaces since. */
+  to?: string
   persona?: string
   site?: string
   asset?: string

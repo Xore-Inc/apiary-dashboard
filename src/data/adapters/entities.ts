@@ -1,3 +1,4 @@
+import { presetRange } from '#/lib/range'
 // Wire → page mapping for the IOC and entity endpoints (APIARY#3572) and the
 // facets and report-preview endpoints (APIARY#3569). Pure; nothing fetches.
 // Wire shapes: ../contracts/entities.ts.
@@ -16,14 +17,9 @@ import type { Facets, FacetValue, IocHubKind, IocRow, PreviewFilterField, Relate
 
 export const IOC_KINDS: readonly IocHubKind[] = ['hash', 'domain', 'url', 'credential', 'command', 'fingerprint', 'cve', 'signature', 'username', 'password']
 
-/** The ranges every entity_details.rs handler accepts. */
-const ENTITY_RANGES = new Set(['1h', '6h', '24h', '7d', '30d'])
-
-/** A page range → the entity endpoints' `range`. They take 1h…30d only, so
- * the page's `all` reads the widest window the backend serves (30d), and a
- * range the page does not name is left to the handler's own default. */
-export const entityRange = (range?: string): { range?: string } =>
-  range && ENTITY_RANGES.has(range) ? { range } : range === 'all' ? { range: '30d' } : {}
+/** A page range → the entity endpoints' `range`. They take 1h…30d only: All
+ * time and a custom span read the widest window the backend serves (30d). */
+export const entityRange = (range?: string): { range: string } => ({ range: presetRange(range) })
 
 /** The AS number at the start of an AS label: `AS9541`, `9541` and
  * `AS9541 Cyber Internet Services` all read 9541. Older documents carry the

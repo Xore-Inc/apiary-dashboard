@@ -84,12 +84,15 @@ describe('the events-derived reads', () => {
     expect(events.map((e) => e.type)).toEqual(['login.success', 'login.failed', 'file.download', 'http.request', 'command.input'])
   })
 
-  it('maps the page range "all" to a year, and an absent range to the 24-hour default', async () => {
+  it('sends All time as since=all and a custom span as absolute bounds, and an absent range to the 24-hour default', async () => {
     const calls = stub({ '/api/v1/events': fixtures.eventsIp })
     await live('getSourceEvents')('203.0.113.4', 'all')
+    await live('getSourceEvents')('203.0.113.4', '2026-11-01T00:00Z..2026-11-08T00:00Z')
     await live('getSourceEvents')('203.0.113.4')
-    expect(params(calls[0]).since).toBe('365d')
-    expect(params(calls[1]).since).toBe('24h')
+    expect(params(calls[0]).since).toBe('all')
+    expect(params(calls[1])).toMatchObject({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    expect(params(calls[1]).since).toBeUndefined()
+    expect(params(calls[2]).since).toBe('24h')
   })
 
   it('builds the source timeline from the same read, one event item per row, newest first', async () => {
@@ -139,10 +142,11 @@ describe('the events-derived reads', () => {
     expect(sessions[1]).not.toHaveProperty('commands')
   })
 
-  it('derives a source\'s sessions from its events for the range "all", which the aggregation does not take', async () => {
-    const calls = stub({ '/api/v1/events': fixtures.eventsIp })
-    expect(await live('getSourceSessions')('203.0.113.4', 'all')).toEqual([])
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/events'])
+  it('reads a source\'s sessions at the 30-day preset for All time, which the aggregation does not take', async () => {
+    const calls = stub({ '/api/v1/events': fixtures.eventsIp, '/api/v1/sources/203.0.113.4/sessions': { total: 0, rows: [] } })
+    await live('getSourceSessions')('203.0.113.4', 'all')
+    const aggregation = calls.find((url) => url.includes('/sessions'))!
+    expect(params(aggregation)).toEqual({ range: '30d' })
   })
 
   it('reads a payload\'s sessions and sources from the delivery aggregation, and its events from the events list', async () => {

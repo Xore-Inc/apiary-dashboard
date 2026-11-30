@@ -4,10 +4,10 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
+import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { textParam } from '#/lib/searchParams'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
-import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
@@ -36,8 +36,7 @@ import { eventToolLinks } from '#/lib/toolLinks'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 const KINDS: EventKind[] = ['connection', 'login', 'login-success', 'command', 'download', 'http', 'protocol', 'alert']
-const SINCE = ['1h', '6h', '24h']
-const FILTER_KEYS = ['ip', 'sensor', 'persona', 'provider', 'country', 'proto', 'port', 'kind', 'since', 'site', 'asset', 'fingerprint', 'org', 'city'] as const
+const FILTER_KEYS = ['ip', 'sensor', 'persona', 'provider', 'country', 'proto', 'port', 'kind', 'site', 'asset', 'fingerprint', 'org', 'city'] as const
 
 /** Chip labels for filters that arrive by link rather than a control. */
 const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = { site: 'decoy site', asset: 'decoy asset', fingerprint: 'fingerprint', org: 'network', city: 'city' }
@@ -55,9 +54,8 @@ const FILTERS: Array<{ key: 'ip' | 'sensor' | 'persona' | 'provider' | 'country'
   { key: 'kind', label: 'Kind', width: 130, options: (f) => f.kinds },
 ]
 
-/** The search keys the events read takes (FILTER_KEYS but `since`, which
- * falls back to the app-wide range). */
-const filtersOf = (search: EventFilters): EventFilters => Object.fromEntries(FILTER_KEYS.filter((key) => key !== 'since').map((key) => [key, search[key]]))
+/** The search keys the events read takes. */
+const filtersOf = (search: EventFilters): EventFilters => Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]))
 
 export const Route = createFileRoute('/_layout/events/')({
   ssr: pageSsr,
@@ -81,14 +79,15 @@ export const Route = createFileRoute('/_layout/events/')({
       proto: list('proto'),
       port: toNumericParam(listParam(search.port)),
       kind: toParam(listParam(search.kind).filter((k) => KINDS.includes(k as EventKind))),
-      since: typeof search.since === 'string' && SINCE.includes(search.since) ? search.since : undefined,
+      // A deep link's window (?since=24h, ?since=all, a custom span); the app-wide range is the control.
+      since: isRange(search.since) ? search.since : undefined,
       page: pageParam(search.page),
     }
   },
-  // Only what the read takes: the filters and the page. An explicit ?since=
-  // wins; otherwise the app-wide range applies. (Not the whole search: the
-  // settings modal would refetch the events.)
-  loaderDeps: ({ search }) => ({ ...filtersOf(search), since: search.since ?? search.range, page: search.page }),
+  // Only what the read takes: the filters, the window and the page. An explicit
+  // ?since= wins; otherwise the app-wide range applies, and the default is the
+  // picker's own default. (Not the whole search: the settings modal would refetch the events.)
+  loaderDeps: ({ search }) => ({ ...filtersOf(search), since: search.since ?? search.range ?? DEFAULT_RANGE, page: search.page }),
   // One page at a time: the query filters and pages, as the real API does.
   // The counted facets are unavailable until the backend serves them
   // (#3524); the explorer still runs without them, on the vocabulary the
@@ -234,17 +233,6 @@ function EventsPage() {
                 onChange={(values) => setFilter({ [f.key]: f.key === 'port' ? toNumericParam(values) : toParam(values) })}
               />
             ))}
-            {/* A time window, not a value filter: a plain dropdown like the app-wide range. */}
-            <Selector
-              label="Time window"
-              isLabelHidden
-              size="sm"
-              placeholder="Any time"
-              hasClear
-              value={search.since ?? null}
-              onChange={(value) => setFilter({ since: value ?? undefined })}
-              options={SINCE.map((value) => ({ value, label: `Last ${value}` }))}
-            />
           </HStack>
           {active.length > 0 && (
             <HStack gap={1.5} wrap="wrap" vAlign="center">
