@@ -101,7 +101,7 @@ export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
             <EntityLink kind="payload" id={run.hash}>
               <Text type="code">{`${run.hash.slice(0, 16)}…`}</Text>
             </EntityLink>
-            <Text type="supporting">{`${run.payloadKind} · started ${formatDateTime(run.createdAt)}`}</Text>
+            <Text type="supporting">{`${run.payloadKind} · started by ${run.owner} · ${formatDateTime(run.createdAt)}`}</Text>
           </HStack>
           <List density="compact" hasDividers>
             {run.children.map((child) => (

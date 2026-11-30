@@ -7,28 +7,29 @@ import { VStack, HStack } from '@astryxdesign/core/Stack'
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { DEFAULT_RANGE, PRESETS, customSpan, isRange, presetRange, rangeLabel, rangeShort, spanOf } from '#/lib/range'
+import { DEFAULT_RANGE, PRESETS, customSpan, isRange, presetRange, rangeLabel, rangeShort, spanOf, weekCapped, weekRangeOf } from '#/lib/range'
 import type { RangeId, TimeScope } from '#/lib/range'
 
 /** A custom value's option, and the entry that opens the dialog to write one. */
 const CUSTOM_OPEN = 'custom'
 
 /** The app-wide time range: one picker for the routes that read by time (see
- * timeScopeOf). `presets` offers the five windows; `full` also offers All time
- * and a custom span, written in UTC. */
+ * timeScopeOf). `presets` offers the five windows, `week` the four up to seven
+ * days; `full` also offers All time and a custom span, written in UTC. */
 export function RangePicker({ compact = false, scope, defaultRange = DEFAULT_RANGE }: { compact?: boolean; scope: Exclude<TimeScope, 'none'>; defaultRange?: RangeId }) {
   const navigate = useNavigate()
   const raw = useSearch({ strict: false, select: (search: Record<string, unknown>) => (typeof search.range === 'string' ? search.range : undefined) })
   // A preset-only page shows the window its backend reads: All time and a custom span read as 30 days.
-  const range: RangeId = scope === 'presets' ? presetRange(raw) : isRange(raw) ? raw : defaultRange
+  const range: RangeId = scope === 'presets' ? presetRange(raw) : scope === 'week' ? weekRangeOf(raw) : isRange(raw) ? raw : defaultRange
   const span = customSpan(range)
-  // A preset-only page reads at most 30 days: All time and a custom span say so, not silently show 30 days.
-  const capped = scope === 'presets' && (raw === 'all' || customSpan(raw) !== undefined)
+  // A capped page reads less than the range asks for: All time and a custom span say so, not silently show the cap.
+  const capped = (scope === 'presets' && (raw === 'all' || customSpan(raw) !== undefined)) || (scope === 'week' && weekCapped(raw))
+  const capNote = scope === 'week' ? 'This page reads the last 7 days at most.' : 'This page reads the last 30 days at most.'
   const [editing, setEditing] = useState(false)
 
   const apply = (value: RangeId) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, range: value === defaultRange ? undefined : value }) })
 
-  const presets = scope === 'presets' ? PRESETS.filter((r) => r.id !== 'all') : PRESETS
+  const presets = scope === 'presets' ? PRESETS.filter((r) => r.id !== 'all') : scope === 'week' ? PRESETS.filter((r) => r.id !== 'all' && r.id !== '30d') : PRESETS
   const options = [
     ...presets.map((r) => ({ value: r.id, label: compact ? rangeShort(r.id) : r.label })),
     ...(scope === 'full' ? [{ value: CUSTOM_OPEN, label: 'Custom range…' }] : []),
@@ -48,7 +49,7 @@ export function RangePicker({ compact = false, scope, defaultRange = DEFAULT_RAN
         }}
         options={options}
       />
-      {capped && <Text type="supporting" color="secondary">This page reads the last 30 days at most.</Text>}
+      {capped && <Text type="supporting" color="secondary">{capNote}</Text>}
       {scope === 'full' && editing && <CustomRangeDialog initial={span} onClose={() => setEditing(false)} onApply={(value) => { setEditing(false); apply(value) }} />}
     </>
   )

@@ -16,6 +16,7 @@ import type {
 import type { AgentCampaign, Disposition } from '../types'
 import {
   mlAckBody,
+  rangeOverviewTiles,
   mlDispositionBody,
   toAckAllCount,
   toAckedCount,
@@ -425,3 +426,86 @@ function dashboardKeysServedEmpty(): Pick<Dashboard, 'protocols' | 'logins' | 'h
   }
   return empty
 }
+
+describe('the overview tiles over a range (APIARY#426)', () => {
+  const legacy = [
+    { id: 'events', label: 'Events', value: 10, previous: 5, trend: [1, 2] },
+    {
+      id: 'sources',
+      label: 'Unique sources',
+      value: 4,
+      previous: null,
+      trend: [],
+    },
+    { id: 'sessions', label: 'Sessions', value: 3, previous: null, trend: [] },
+    {
+      id: 'logins',
+      label: 'Successful logins',
+      value: 2,
+      previous: null,
+      trend: [],
+    },
+  ]
+  const span = {
+    from: '2026-11-01T00:00:00Z',
+    to: '2026-11-08T00:00:00Z',
+    events: 700,
+    previous_events: 500,
+    change: '+40%',
+    logins: 70,
+    previous_logins: 50,
+    unique_ips: 900,
+    unique_ips_from: '2026-11-01T00:00:00Z',
+    unique_ips_capped: false,
+    bucket: '1d',
+    buckets: [
+      { at: '2026-11-01T00:00:00.000Z', count: 100 },
+      { at: '2026-11-02T00:00:00.000Z', count: 600 },
+    ],
+  }
+
+  it('takes the events, sources and logins tiles from the window and captions them with it', () => {
+    const [events, sources, sessions, logins] = rangeOverviewTiles(
+      legacy,
+      span,
+      '7d',
+    )
+    expect(events).toMatchObject({
+      value: 700,
+      previous: 500,
+      trend: [100, 600],
+      caption: 'Last 7 days',
+    })
+    expect(sources).toMatchObject({
+      value: 900,
+      previous: null,
+      caption: 'Last 7 days',
+    })
+    expect(logins).toMatchObject({
+      value: 70,
+      previous: 50,
+      caption: 'Last 7 days',
+    })
+    // The sessions tile is the 24-hour figure, and says so.
+    expect(sessions).toMatchObject({ value: 3, caption: 'Last 24 hours' })
+  })
+
+  it('names a capped unique-source count and has no trend for All time', () => {
+    const tiles = rangeOverviewTiles(
+      legacy,
+      {
+        ...span,
+        previous_events: null,
+        previous_logins: null,
+        unique_ips_capped: true,
+      },
+      'all',
+    )
+    expect(tiles[0]).toMatchObject({
+      value: 700,
+      previous: null,
+      caption: 'All time',
+    })
+    expect(tiles[1]).toMatchObject({ caption: 'Last 30 days (capped)' })
+  })
+})

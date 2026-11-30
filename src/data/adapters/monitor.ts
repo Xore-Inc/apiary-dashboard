@@ -6,6 +6,8 @@
 // forget it — each such omission is a documented gap below.
 
 import type { Bar, PiePoint, Series } from '../contracts/charts'
+import { rangeLabel } from '#/lib/range'
+import type { RangeId } from '#/lib/range'
 import type { SourcesPageWire } from '../contracts/sources'
 import type {
   AgentCampaignRow,
@@ -25,6 +27,7 @@ import type {
   MlModelHealth,
   MlStatus,
   OverviewKpis,
+  RangeOverviewKpisWire,
   StorePage,
   AttackVectorsWire,
 } from '../contracts/monitor'
@@ -65,6 +68,50 @@ export const toCountRows = (kvs: DashboardKv[]): CountRow[] => kvs.map(toCount)
 const opt = (s: string | null | undefined): string | undefined => (s ? s : undefined)
 
 // ---- Overview --------------------------------------------------------------
+
+/** The KPI strip over a chosen range (APIARY#426): the events, unique
+ * sources and logins tiles read the window, each captioned with it; the
+ * sessions tile stays on the 24-hour answer and says so. Tiles with no
+ * counterpart in the window (payloads) are left as they are. */
+export function rangeOverviewTiles(
+  legacy: Kpi[],
+  span: RangeOverviewKpisWire,
+  range: string,
+): Kpi[] {
+  const caption = rangeLabel(range as RangeId)
+  const windowed: Record<string, Kpi> = {
+    events: {
+      id: 'events',
+      label: 'Events',
+      value: span.events,
+      previous: span.previous_events,
+      trend: span.buckets.map((bucket) => bucket.count),
+      caption,
+    },
+    sources: {
+      id: 'sources',
+      label: 'Unique sources',
+      value: span.unique_ips,
+      previous: null,
+      trend: [],
+      caption: span.unique_ips_capped ? 'Last 30 days (capped)' : caption,
+    },
+    logins: {
+      id: 'logins',
+      label: 'Successful logins',
+      value: span.logins,
+      previous: span.previous_logins,
+      trend: [],
+      caption,
+    },
+  }
+  return legacy.map((tile) => {
+    if (Object.prototype.hasOwnProperty.call(windowed, tile.id))
+      return windowed[tile.id]
+    if (tile.id === 'sessions') return { ...tile, caption: 'Last 24 hours' }
+    return tile
+  })
+}
 
 /** GET /api/v1/overview/kpis → the KPI tiles the wire can fill. Only events
  * and successful logins have a real previous-period figure, so those two

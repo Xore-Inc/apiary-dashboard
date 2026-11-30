@@ -53,7 +53,7 @@ export const runsFromWorkbench = (runs: WorkbenchRun[]): AnalysisRun[] =>
   runs.flatMap((run) =>
     run.children.flatMap((child): AnalysisRun[] => {
       if (!isAnalysisPath(child.analyzerWire)) return []
-      return [{ id: `workbench:${run.id}:${child.analyzerWire}`, path: child.analyzerWire, hash: run.hash, at: child.updatedAt, status: child.state, summary: child.summary || child.reason || '', ...(child.resultHref ? { resultHref: child.resultHref } : {}) }]
+      return [{ id: `workbench:${run.id}:${child.analyzerWire}`, path: child.analyzerWire, hash: run.hash, startedBy: run.owner, at: child.updatedAt, status: child.state, summary: child.summary || child.reason || '', ...(child.resultHref ? { resultHref: child.resultHref } : {}) }]
     }),
   )
 

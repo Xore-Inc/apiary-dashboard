@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, spanOf, timeScopeOf } from './range'
+import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, spanOf, timeScopeOf, weekCapped, weekRangeOf } from './range'
 
 describe('the app-wide time range', () => {
   const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
@@ -48,7 +48,7 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/sessions/s-1')).toBe('none')
     expect(timeScopeOf('/sensors/cowrie-1/health')).toBe('none')
     expect(timeScopeOf('/payloads/abc123/indicators')).toBe('none')
-    expect(timeScopeOf('/')).toBe('none')
+    expect(timeScopeOf('/')).toBe('full')
     expect(timeScopeOf('/settings')).toBe('none')
   })
 
@@ -56,5 +56,28 @@ describe('the app-wide time range', () => {
     expect(defaultRangeOf('/payload-workbench/results')).toBe('all')
     expect(defaultRangeOf('/events')).toBe('24h')
     expect(defaultRangeOf('/payloads')).toBe('24h')
+  })
+
+  it('gives the analytics page the week presets and the alert list All time (APIARY#426)', () => {
+    expect(timeScopeOf('/')).toBe('full')
+    expect(timeScopeOf('/alerts')).toBe('full')
+    expect(timeScopeOf('/kill-chain')).toBe('week')
+    expect(timeScopeOf('/alerts/abc')).toBe('none')
+    expect(defaultRangeOf('/alerts')).toBe('all')
+    expect(defaultRangeOf('/kill-chain')).toBe('24h')
+  })
+
+  it('reads at most seven days on a week page, and says so when it cannot give more', () => {
+    expect(weekRangeOf(undefined)).toBe('24h')
+    expect(weekRangeOf('6h')).toBe('6h')
+    expect(weekRangeOf('7d')).toBe('7d')
+    expect(weekRangeOf('30d')).toBe('7d')
+    expect(weekRangeOf('all')).toBe('7d')
+    expect(weekRangeOf(span)).toBe('7d')
+    expect(weekCapped('7d')).toBe(false)
+    expect(weekCapped('30d')).toBe(true)
+    expect(weekCapped('all')).toBe(true)
+    expect(weekCapped(span)).toBe(true)
+    expect(weekCapped(undefined)).toBe(false)
   })
 })

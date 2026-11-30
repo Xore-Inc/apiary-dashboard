@@ -6,8 +6,10 @@
 //
 // Not every page can serve every value. Each route declares its scope with
 // timeScopeOf: 'none' (no time control at all), 'presets' (the five windows up to
-// 30 days, which the page's backend reads honour), or 'full' (presets, All time
-// and a custom span, served by the events read, which takes absolute bounds).
+// 30 days, which the page's backend reads honour), 'week' (the presets up to
+// seven days, the longest window a rollup serves; All time, 30 days and a custom
+// span read seven days and say so), or 'full' (presets, All time and a custom
+// span, served by the events read, which takes absolute bounds).
 
 import { formatDateTime } from '#/lib/format'
 
@@ -32,7 +34,7 @@ export const DEFAULT_RANGE: PresetId = '24h'
 /** The windows a page with `presets` scope can read. */
 const WINDOWED: ReadonlySet<string> = new Set(['1h', '6h', '24h', '7d', '30d'])
 
-export type TimeScope = 'none' | 'presets' | 'full'
+export type TimeScope = 'none' | 'presets' | 'week' | 'full'
 
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
 
@@ -75,6 +77,12 @@ const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }>
   { pattern: '/sources/:ip/timeline', scope: 'full' },
   // The payload inventory: one window read, newest first, paged by cursor (APIARY#4091).
   { pattern: '/payloads', scope: 'full' },
+  // The overview's KPI strip follows the range (APIARY#426); its lists stay on the last 24 hours, and say so.
+  { pattern: '/', scope: 'full' },
+  // The alert list: cursor-paged, newest first, in the window (APIARY#426).
+  { pattern: '/alerts', scope: 'full' },
+  // The kill-chain analytics: rollups keep eight days of hours, so the page reads seven days at most.
+  { pattern: '/kill-chain', scope: 'week' },
   // The analysis results: the workbench's runs and each result store's runs, in the window (APIARY#4091).
   { pattern: '/payload-workbench/results', scope: 'full' },
   // Sessions and entity timelines: their backend reads take the presets only (All time and a custom span read as 30 days).
@@ -101,7 +109,11 @@ export function timeScopeOf(pathname: string): TimeScope {
 
 /** The range a route shows when the URL names none: All time where the page's
  * own question is the whole history (the results), the day everywhere else. */
-const DEFAULT_RANGES: Array<{ pattern: string; range: PresetId }> = [{ pattern: '/payload-workbench/results', range: 'all' }]
+const DEFAULT_RANGES: Array<{ pattern: string; range: PresetId }> = [
+  { pattern: '/payload-workbench/results', range: 'all' },
+  // The alert list was the newest alerts of every age: All time keeps that, the day would hide the older ones.
+  { pattern: '/alerts', range: 'all' },
+]
 
 export function defaultRangeOf(pathname: string): PresetId {
   return DEFAULT_RANGES.find((entry) => matches(entry.pattern, pathname))?.range ?? DEFAULT_RANGE
@@ -118,6 +130,21 @@ export function eventWindow(range: string | undefined): WindowParams {
   if (span) return { from: new Date(span.from).toISOString(), to: new Date(span.to).toISOString() }
   if (range === 'all') return { since: 'all' }
   return { since: range && WINDOWED.has(range) ? range : DEFAULT_RANGE }
+}
+
+/** The presets a 'week' page offers, and the window it reads for a range. */
+const WEEK_PRESETS: ReadonlySet<string> = new Set(['1h', '6h', '24h', '7d'])
+
+/** The range a 'week' page shows: its presets as they are, and seven days for
+ * All time, 30 days and a custom span (the picker says so). */
+export function weekRangeOf(range: string | undefined): PresetId {
+  if (range === undefined) return DEFAULT_RANGE
+  return WEEK_PRESETS.has(range) ? (range as PresetId) : '7d'
+}
+
+/** Whether a 'week' page reads less than the range asks for. */
+export function weekCapped(range: string | undefined): boolean {
+  return range === 'all' || range === '30d' || customSpan(range) !== undefined
 }
 
 /** The window a range reads through an endpoint that only knows the relative

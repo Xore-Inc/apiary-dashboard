@@ -60,7 +60,7 @@ import {
   sourceProfilesQuery,
 } from './resources'
 import type { AlertDetail } from './queries'
-import type { AlertGroup, Preferences } from './types'
+import type { AlertGroup, AlertPageData, Preferences } from './types'
 
 type Args<TFn extends (...args: never[]) => unknown> = Parameters<TFn>
 type Result<TFn extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<TFn>>
@@ -93,12 +93,13 @@ const acknowledgeIn = (group: AlertGroup, keys: string[] | 'all', acknowledged: 
 
 /** The alert lists, details and the bell's count as they will read. */
 const showAcknowledged = (queryClient: QueryClient, keys: string[] | 'all', acknowledged: boolean) => {
-  queryClient.setQueryData(alertsQuery().queryKey, (groups) => groups?.map((g) => acknowledgeIn(g, keys, acknowledged)))
+  // Every cached page of the list, whatever window it was read in (APIARY#426).
+  queryClient.setQueriesData<AlertPageData>({ queryKey: alertsQuery.key }, (page) => (page ? { ...page, groups: page.groups.map((g) => acknowledgeIn(g, keys, acknowledged)) } : page))
   queryClient.setQueriesData<AlertDetail | null>({ queryKey: alertDetailQuery.key }, (detail) => (detail ? { ...detail, group: acknowledgeIn(detail.group, keys, acknowledged) } : detail))
   queryClient.setQueryData(openAlertCountQuery().queryKey, (count) => {
     if (count === undefined) return count
-    const groups = queryClient.getQueryData(alertsQuery().queryKey)
-    return groups ? groups.filter((g) => !g.acknowledged).reduce((sum, g) => sum + g.members.length, 0) : count
+    const page = queryClient.getQueriesData<AlertPageData>({ queryKey: alertsQuery.key }).find(([, data]) => data)?.[1]
+    return page ? page.groups.filter((g) => !g.acknowledged).reduce((sum, g) => sum + g.members.length, 0) : count
   })
 }
 

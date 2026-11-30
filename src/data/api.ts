@@ -30,7 +30,7 @@ import {
   sessionDetail,
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
-import { eventWindow, presetRange } from '#/lib/range'
+import { DEFAULT_RANGE, eventWindow, presetRange } from '#/lib/range'
 import {
   mlAckBody,
   mlDispositionBody,
@@ -47,6 +47,7 @@ import {
   toMlAnomalies,
   toModelHealth,
   toOpenBacklog,
+  rangeOverviewTiles,
   toOverviewKpis,
   toProtocolTimeline,
   toTopProtocols,
@@ -194,6 +195,7 @@ import type {
   MlDispositionResponse,
   MlModelHealth,
   OverviewKpis,
+  RangeOverviewKpisWire,
   AttackVectorsWire,
   StorePage,
 } from './contracts/monitor'
@@ -1230,10 +1232,12 @@ const getInfraClusters: Backend['getInfraClusters'] = async () => infraClusters(
  * the kill-chain page's three charts. Three documents: the ATT&CK grid, the
  * tactic sankey and the campaign timeline are three aggregations, and the
  * page shows all three at once. */
-const getKillChain: Backend['getKillChain'] = async () => {
+const getKillChain: Backend['getKillChain'] = async (since) => {
+  // The window the picker chose (APIARY#426); unset, the endpoint's own 48 hours.
+  const window = since ? { since } : {}
   const [grid, sankey, timeline] = await Promise.all([
-    get<AttckGridWire>('getKillChain', '/api/v1/charts/attck-coverage'),
-    get<SankeyWire>('getKillChain', '/api/v1/charts/kill-chain-sankey'),
+    get<AttckGridWire>('getKillChain', '/api/v1/charts/attck-coverage', window),
+    get<SankeyWire>('getKillChain', '/api/v1/charts/kill-chain-sankey', window),
     get<CampaignTimelineWire[]>('getKillChain', '/api/v1/charts/campaign-timeline'),
   ])
   const coverage = attackCoverage(grid ?? { tactics: [], techniques: [], cells: [] })
@@ -1612,7 +1616,12 @@ const sensorOf = (id: string, events: number, firstSeen: string, lastSeen: strin
  *
  * One document per alert and one document per key, so the page's own
  * client-side grouping has nothing left to fold (see the adapter). */
-const getAlerts: Backend['getAlerts'] = async () => alertPage((await get<AlertPageWire>('getAlerts', '/api/v1/alerts', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })
+const getAlerts: Backend['getAlerts'] = async (page) => {
+  // One page of 100, newest first, in the window (APIARY#426): the cursor walks the whole list,
+  // so the page reaches the oldest alert. Each row is its own group (one document per alert).
+  const wire = (await get<AlertPageWire>('getAlerts', '/api/v1/alerts', { size: 100, paging: 'cursor', after: page?.after, ...(page?.window ?? {}) })) ?? { total: 0, rows: [] }
+  return { groups: alertPage(wire), total: wire.total, next: wire.next ?? null }
+}
 
 /** The shell bell's count (AlertBell, polled every minute). One request,
  * and the rows are the ones the alerts page would read anyway, so the count
@@ -1655,7 +1664,8 @@ const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async () => {
  * the single-member group `alertPage` builds for it. A key outside that page
  * is a 404, which is the page's own not-found. */
 const getAlertDetail: Backend['getAlertDetail'] = async (key) => {
-  const page = await get<AlertPageWire>('getAlertDetail', '/api/v1/alerts', { offset: 0, size: 100 })
+  // Found by its key, not on the newest page (APIARY#426): the list now pages to the oldest alert.
+  const page = await get<AlertPageWire>('getAlertDetail', '/api/v1/alerts', { size: 1, q: `Key:"${key.replace(/["\\]/g, '\\$&')}"` })
   const row = page?.rows.find((r) => r.Key === key)
   if (!row) return null
   const text = `${row.Message} ${row.Link}`
@@ -2368,9 +2378,13 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
 /** The overview's top attackers, the sources list's first rows. */
 const TOP_SOURCES = 10
 
-const getOverview: Backend['getOverview'] = async () => {
-  const [kpis, payloads, recent, sources, catalog, countries] = await Promise.all([
+const getOverview: Backend['getOverview'] = async (range) => {
+  // The KPI strip follows the range (APIARY#426); the default range is the endpoint's own 24-hour answer.
+  // The protocol timeline and the sessions tile stay on that 24-hour answer, and say so.
+  const windowed = range !== undefined && range !== DEFAULT_RANGE
+  const [kpis, span, payloads, recent, sources, catalog, countries] = await Promise.all([
     get<OverviewKpis>('getOverview', '/api/v1/overview/kpis'),
+    windowed ? get<RangeOverviewKpisWire>('getOverview', '/api/v1/overview/kpis', eventWindow(range)) : Promise.resolve(null),
     get<PayloadPageWire>('getOverview', '/api/v1/payloads', { offset: 0, size: 15 }),
     get<EventsPageWire>('getOverview', '/api/v1/events', { offset: 0, size: 18 }),
     get<SourcesPageWire>('getOverview', '/api/v1/sources', { offset: 0, size: TOP_SOURCES }),
@@ -2385,7 +2399,7 @@ const getOverview: Backend['getOverview'] = async () => {
     generatedAt: new Date().toISOString(),
     // A missing leg is a broken endpoint, not an empty fleet: its tiles are
     // null (not available), and the other legs still fill the overview.
-    kpis: (kpis ? toOverviewKpis(kpis) : KPI_GAPS).concat(payloads ? kpiTile('payloads', 'Payloads captured', toPayloadCount(payloads)) : kpiGap('payloads', 'Payloads captured')),
+    kpis: (span && range ? rangeOverviewTiles(kpis ? toOverviewKpis(kpis) : KPI_GAPS, span, range) : kpis ? toOverviewKpis(kpis) : KPI_GAPS).concat(payloads ? kpiTile('payloads', 'Payloads captured', toPayloadCount(payloads)) : kpiGap('payloads', 'Payloads captured')),
     // The 24 h rollup split by protocol (APIARY#3558); null on an older
     // backend, which has no such field, rather than approximated.
     timeline: kpis ? toProtocolTimeline(kpis) : null,

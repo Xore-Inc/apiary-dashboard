@@ -25,6 +25,7 @@ import type {
   SessionDetail,
   SettingsData,
   AlertGroup,
+  AlertPageData,
   AnalysisResultsData,
   AnalysisRunConfig,
   AnalyzerCatalog,
@@ -132,7 +133,8 @@ export interface ArtifactFile {
 /** Every query, by name. */
 export interface Queries {
   getSessionUser: () => Promise<SessionUser | null>
-  getOverview: () => Promise<OverviewData>
+  /** The overview: the KPI strip follows the range (APIARY#426); the default is the last 24 hours. */
+  getOverview: (range?: string) => Promise<OverviewData>
   getMlAnomalies: () => Promise<MlAnomaliesData>
   acknowledgeAnomalies: (ids: string[]) => Promise<number>
   acknowledgeAllAnomalies: () => Promise<number>
@@ -147,13 +149,18 @@ export interface Queries {
   getNetworkCampaigns: () => Promise<{ campaigns: NetworkCampaign[]; credReuse: CredEdge[] }>
   getInfraClusters: () => Promise<InfraCluster[]>
   getAttackers: () => Promise<AttackerEntity[]>
-  getKillChain: () => Promise<KillChainData>
+  /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
+  getKillChain: (since?: string) => Promise<KillChainData>
   getCommands: (page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getSensorCatalog: () => Promise<SensorSummary[]>
   getSensorDetail: (id: string) => Promise<SensorDetail | null>
   getRecordings: (ip?: string) => Promise<Recording[]>
   resolveHash: (value: string) => Promise<LookupTarget>
-  getAlerts: () => Promise<AlertGroup[]>
+  /** One page of the alert list, newest first, in the window; `after` is the cursor of the next page (APIARY#426). */
+  getAlerts: (page?: {
+    window?: WindowParams
+    after?: string
+  }) => Promise<AlertPageData>
   getOpenAlertCount: () => Promise<number>
   setAlertsAcknowledged: (keys: string[], acknowledged: boolean) => Promise<number>
   acknowledgeAllAlerts: () => Promise<number>
