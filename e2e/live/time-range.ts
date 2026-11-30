@@ -35,8 +35,8 @@ for (const range of ['1h', '24h', 'all', '2026-11-01T00:00Z..2026-11-08T00:00Z']
 }
 
 // Routes that read no window: no picker at all.
-// /payloads reads a window now (time-range-all.ts); the rest read none.
-for (const path of ['/sensors', '/']) {
+// /payloads reads a window now (time-range-all.ts); the overview reads one for its KPI strip (#426).
+for (const path of ['/sensors']) {
   text = await open(path)
   if (errorOf(text)) {
     check(false, `${path} loads`, errorOf(text) ?? '')
