@@ -385,7 +385,13 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
     },
     // The wire's `kind` is free-form; the page allows three. Anything else
     // reads as a typedef, which is the shape RevDeck actually emits.
-    types: (doc.types ?? []).map((t) => ({ ...t, kind: t.kind === 'struct' || t.kind === 'enum' ? t.kind : 'typedef' })),
+    // An enum carries `values` (name to number), not `fields`: they become the rows the page prints as
+    // `name = value`. A type with neither has no rows (the Deep dive threw on it, APIARY#4078).
+    types: (doc.types ?? []).map(({ values, ...t }) => ({
+      ...t,
+      kind: t.kind === 'struct' || t.kind === 'enum' ? t.kind : 'typedef',
+      fields: t.fields ?? Object.entries(values ?? {}).map(([name, value]) => ({ name, type: String(value), offset: 0, size: 0 })),
+    })),
     globals: doc.globals ?? [],
     annotations: { revision: doc.annotations?.revision ?? 0, entries: doc.annotations?.entries ?? [] },
     memoryMap: doc.memory_map ?? [],

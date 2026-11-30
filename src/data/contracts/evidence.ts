@@ -298,7 +298,7 @@ export interface GhidraRunWire {
   imports?: Array<{ name: string; count?: number } | string>
   findcrypt?: Array<{ name: string; address: string; algorithm?: string }>
   call_graph_svg?: string | null
-  types?: Array<{ name: string; kind: string; size: number; fields: Array<{ name: string; type: string; offset: number; size: number }> }>
+  types?: Array<{ name: string; kind: string; size: number; fields?: Array<{ name: string; type: string; offset: number; size: number }>; values?: Record<string, number> }>
   globals?: Array<{ address: string; name: string; type: string; size: number }>
   annotations?: { revision?: number; entries?: Array<{ address: string; displayName: string; comment: string; tags: string[] }> } | null
   memory_map?: Array<{ name: string; start: string; end: string; size: number; permissions: string; hex: string; ascii: string }>
