@@ -1786,6 +1786,8 @@ export interface RevDeckRun extends Record<string, unknown> {
   verdict: string
   summary: string
   steps: Array<{ tool: string; input: string; output: string }>
+  /** How many tool calls the run made, when the document says (steps is then usually empty). */
+  toolCalls?: number
   citations: { valid: string[]; invalid: string[] }
   error?: string
   /** The RevDeck workflow that drove the walk (which prompt and tool set). */

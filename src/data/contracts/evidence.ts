@@ -406,13 +406,17 @@ export interface GhidraSubmitWire {
  * the `revdeck` source label, and detail.rs `revdeck_run` serves that same
  * nested field alone — so `sha`/`at` are not on the wire for this endpoint
  * and the adapter takes the subject sha. */
+export type RevDeckCitationWire = string | { kind?: string; raw: string; valid?: boolean; value?: string }
+
 export interface RevDeckRunWire {
   workflow: string
   status: 'complete' | 'max_turns' | string
   answer: string
-  steps?: Array<{ tool: string; input: string; output: string }> | null
+  /** A list on older documents; the worker writes the number of steps. */
+  steps?: Array<{ tool: string; input: string; output: string }> | number | null
   tool_calls?: number
-  citations?: { valid: string[]; invalid: string[] } | null
+  /** Strings on older documents; the worker writes `{kind, raw, valid, value}` for each. */
+  citations?: { valid: RevDeckCitationWire[]; invalid: RevDeckCitationWire[] } | null
   warnings?: string[]
   error?: string
 }
