@@ -1,7 +1,7 @@
 // The GPU queue on Analysis results, as an administrator: a finished job shows
 // its own state (completed or failed, never queued), a completed Ghidra triage
 // job's result link opens that payload's Ghidra result, a failed job shows its
-// reason, and a running job shows its elapsed time.
+// reason, a running job shows its elapsed time, and a finished Rev·Deck job links to its RevDeck tab.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… bun e2e/live/gpu-queue.ts
 //
@@ -67,6 +67,23 @@ if (triage) {
   const text = await result.evaluate(() => document.body.innerText)
   check(text.includes('Automated triage'), 'the link opens the payload Ghidra result with its automated triage', href)
   await result.screenshot({ path: shot('gpu-queue-result'), fullPage: true })
+}
+
+// Every finished job of a type with a result page links to it, and the Rev·Deck link opens a RevDeck tab that renders (APIARY#4078).
+const revdeckDone = rows.filter((row) => statusOf(row) === 'completed' && row.cells[1] === 'revdeck')
+check(revdeckDone.length > 0, 'the queue has a completed revdeck job to check', `${revdeckDone.length} row(s)`)
+const unlinked = revdeckDone.filter((row) => !row.hrefs.some((h) => /^\/payloads\/[0-9a-f]{64}\/revdeck$/.test(h)))
+check(unlinked.length === 0, 'every completed revdeck job links to its payload RevDeck tab', unlinked.map((row) => row.cells[resultAt]).join('; ') || 'all linked')
+const noPage = rows.filter((row) => statusOf(row) === 'completed' && (row.cells[resultAt] ?? '').includes('No page for this job type'))
+check(noPage.length === 0, 'no completed job says "No page for this job type"', noPage.map((row) => row.cells[1]).join(', ') || 'none')
+const revdeckLink = revdeckDone.flatMap((row) => row.hrefs).find((h) => /^\/payloads\/[0-9a-f]{64}\/revdeck$/.test(h))
+if (revdeckLink) {
+  const result = await context.newPage()
+  await result.goto(`${base}${revdeckLink}`, { waitUntil: 'load', timeout: 90_000 })
+  await settle(result, 20_000)
+  const text = await result.evaluate(() => document.body.innerText)
+  check(!text.includes('This page failed to load') && !text.includes('RevDeck has not analyzed this sample') && /tool calls/.test(text), 'the revdeck link opens a RevDeck tab with the run', revdeckLink)
+  await result.screenshot({ path: shot('gpu-queue-revdeck-result'), fullPage: true })
 }
 
 // A failed job says why, in its own row.

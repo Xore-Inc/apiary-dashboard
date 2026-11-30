@@ -52,6 +52,7 @@ import type {
   PayloadDetailWire,
   PayloadPageWire,
   RevDeckRunPageWire,
+  RevDeckCitationWire,
   RevDeckRunWire,
   SandboxRunDetailWire,
   SandboxRunPageWire,
@@ -432,6 +433,9 @@ export function ghidraCallGraph(wire: GhidraCallGraphWire): GhidraCallGraphWire 
 /** `at` is the row's own time (the importer's `completed_at`, else
  * `requested_at`): the run has no time inside its nested payload. Empty when
  * the row carries neither, which the table shows as a dash. */
+/** A citation as the page prints it: the text the model wrote (`[function:0x401000]`), whichever shape the wire has. */
+const citationText = (citation: RevDeckCitationWire): string => (typeof citation === 'string' ? citation : citation.raw)
+
 export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckRun {
   return {
     sha,
@@ -439,8 +443,9 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckR
     status: revDeckState(wire.status),
     verdict: wire.citations ? `${wire.citations.valid.length} of ${wire.citations.valid.length + wire.citations.invalid.length} citations valid` : '',
     summary: wire.answer,
-    steps: wire.steps ?? [],
-    citations: wire.citations ?? { valid: [], invalid: [] },
+    steps: Array.isArray(wire.steps) ? wire.steps : [],
+    ...(typeof wire.tool_calls === 'number' ? { toolCalls: wire.tool_calls } : {}),
+    citations: { valid: (wire.citations?.valid ?? []).map(citationText), invalid: (wire.citations?.invalid ?? []).map(citationText) },
     ...(wire.error ? { error: wire.error } : {}),
     workflow: wire.workflow,
     transcript: [],

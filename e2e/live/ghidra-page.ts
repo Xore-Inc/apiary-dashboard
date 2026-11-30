@@ -19,6 +19,8 @@ const ABSENT_FUNCTIONS = '225'
 const NOT_FOUND = ['Nothing to show', 'No captured payload has this hash']
 const BANNER = 'Sample file not in the store'
 const SECTIONS = ['overview', 'code', 'data', 'deepdive', 'raw'] as const
+// Captured samples with a completed Rev·Deck run (queued through the GPU queue, APIARY#4078): the RevDeck tab shows the answer.
+const REVDECK_RUNS = ['a01dd85eb566e3389cc31404253baebabfd79a294caeafb1bdba24756a623e1e', CONTROL]
 
 const browser = await launch()
 const roles: Array<{ role: string; context: Awaited<ReturnType<typeof signedIn>> }> = [{ role: 'viewer', context: await signedIn(browser) }]
@@ -59,6 +61,15 @@ for (const { role, context } of roles) {
     const body = await page.evaluate(() => document.body.innerText)
     const bad = ERROR_TITLES.find((title) => body.includes(title)) ?? NOT_FOUND.find((phrase) => body.includes(phrase))
     check(!bad, `${role}: file not in the store, tab ${tab || 'overview'} renders`, bad ?? '')
+  }
+  // The payload page's RevDeck tab renders a real run: the answer, not "has not analyzed" and not the error screen.
+  for (const sample of REVDECK_RUNS) {
+    await page.goto(`${base}/payloads/${sample}/revdeck`, { waitUntil: 'load', timeout: 90_000 })
+    await settle(page, 25_000)
+    const rd = await page.evaluate(() => document.body.innerText)
+    const rdError = ERROR_TITLES.find((title) => rd.includes(title)) ?? (rd.includes('This page failed to load') ? 'This page failed to load' : undefined)
+    check(!rdError && !rd.includes('RevDeck has not analyzed this sample'), `${role}: the RevDeck tab of ${sample.slice(0, 8)}… renders its completed run`, rdError ?? '')
+    check(/tool calls/.test(rd) && /complete/i.test(rd), `${role}: ${sample.slice(0, 8)}… RevDeck tab shows the status and tool-call count`)
   }
   await page.close()
 }

@@ -4,7 +4,8 @@
 // cape-analysis-v1, ghidra-analysis-v1, dashboard-workbench-runs-v1).
 import { describe, expect, it } from 'vitest'
 import type { AnalysisResult, CapeRun, GhidraAnalysis, GpuJob, RevDeckRun, SandboxRun, WorkbenchRun } from './types'
-import { ANALYSIS_PATHS, filterRuns, gpuJobResultHref, isAnalysisPath, mergeRuns, pathLabel, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara, sandboxPath, statusMatches } from './analysisPaths'
+import { ANALYSIS_PATHS, filterRuns, gpuJobResult,
+  gpuJobResultHref, isAnalysisPath, mergeRuns, pathLabel, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara, sandboxPath, statusMatches } from './analysisPaths'
 
 const SHA = 'a'.repeat(64)
 const JOB = 'linux-20990101T000000Z-aaaaaaaaaaaa'
@@ -75,7 +76,12 @@ describe('gpuJobResultHref', () => {
     expect(gpuJobResultHref({ jobType: 'ghidra-triage', ref: SHA, status: 'completed' })).toBe(`/payloads/${SHA}/ghidra`)
     for (const status of ['queued', 'running', 'failed', 'aborted'] as const) expect(gpuJobResultHref({ jobType: 'ghidra-triage', ref: SHA, status })).toBeUndefined()
     expect(gpuJobResultHref({ jobType: 'vault-rag', ref: 'vault-rag', status: 'completed' })).toBeUndefined()
-    expect(gpuJobResultHref({ jobType: 'revdeck', ref: SHA, status: 'completed' })).toBeUndefined()
+    expect(gpuJobResultHref({ jobType: 'revdeck', ref: SHA, status: 'completed' })).toBe(`/payloads/${SHA}/revdeck`)
+    expect(gpuJobResultHref({ jobType: 'revdeck', ref: SHA, status: 'queued' })).toBeUndefined()
+    // The run report's LLM jobs (APIARY#4146): a CAPE sha opens the CAPE report, a Linux job id the sandbox report.
+    expect(gpuJobResultHref({ jobType: 'sandbox-report-summary', ref: SHA, status: 'completed' })).toBe(`/reports/cape/${SHA}`)
+    expect(gpuJobResultHref({ jobType: 'sandbox-report-sigma', ref: 'linux-20261130T193741Z-12013662c71d', status: 'completed' })).toBe('/reports/sandbox/linux-20261130T193741Z-12013662c71d')
+    expect(gpuJobResult({ jobType: 'revdeck', ref: SHA, status: 'completed' })?.label).toBe('RevDeck result')
   })
 })
 

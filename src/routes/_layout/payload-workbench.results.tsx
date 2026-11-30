@@ -18,7 +18,7 @@ import type { AnalysisResultsData, AnalysisSourceGap, AnalyzerTab, GpuJob, Workb
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { formatDurationMs, formatTime } from '#/lib/format'
-import { gpuJobResultHref, runsOfTab, TAB_PATHS } from '#/data/analysisPaths'
+import { gpuJobResult, runsOfTab, TAB_PATHS } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisRunsTable } from '#/components/analyzers/AnalysisRunsTable'
 import { ActionLink } from '#/components/ActionLink'
@@ -90,9 +90,9 @@ function ranText(job: GpuJob, clock: number | null): string {
 /** The job's outcome: a link to its result when it finished with one, its
  * failure reason when it failed. */
 function ResultCell({ job }: { job: GpuJob }) {
-  const href = gpuJobResultHref(job)
-  if (href) return <ActionLink href={href} label={`${job.jobType} result for ${job.ref.slice(0, 12)}`}>Triage result</ActionLink>
-  if (job.status === 'completed') return <Text type="supporting">No page for this job type</Text>
+  const result = gpuJobResult(job)
+  if (result) return <ActionLink href={result.href} label={`${job.jobType} result for ${job.ref.slice(0, 12)}`}>{result.label}</ActionLink>
+  if (job.status === 'completed') return <Text type="supporting">{job.jobType === 'vault-rag' ? 'The answer is on the job itself' : 'No page for this job type'}</Text>
   if (job.status === 'failed') return <Text type="supporting">{`Failed: ${job.error || 'no reason recorded'}`}</Text>
   return <Text type="supporting">—</Text>
 }
