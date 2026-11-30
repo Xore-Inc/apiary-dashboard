@@ -8,14 +8,13 @@ import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { setRunChildWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { RunState, WorkbenchRun, WorkbenchRunChild } from '#/data/types'
+import type { WorkbenchRun, WorkbenchRunChild } from '#/data/types'
 import { formatDateTime } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
+import { RunStateToken } from './RunStateToken'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
-
-export const RUN_STATE_COLOR = { queued: 'default', claimed: 'blue', running: 'blue', completed: 'green', partial: 'orange', failed: 'red', timed_out: 'red', cancelled: 'default', skipped: 'default', unknown: 'yellow' } as const satisfies Record<RunState, string>
 
 /** What a run's banner says once queued: a new run, or the identical one
  * already in flight that the backend reused. */
@@ -40,7 +39,7 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
     <ListItem
       label={
         <HStack gap={2} vAlign="center">
-          <Token size="sm" color={RUN_STATE_COLOR[child.state]} label={child.state} />
+          <RunStateToken state={child.state} />
           <Text>{child.label}</Text>
         </HStack>
       }
@@ -94,7 +93,7 @@ export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
       {runs.map((run) => (
         <VStack key={run.id} gap={1.5}>
           <HStack gap={2} wrap="wrap" vAlign="center">
-            <Token size="sm" color={RUN_STATE_COLOR[run.state]} label={run.state} />
+            <RunStateToken state={run.state} />
             <Text weight="semibold">{run.label}</Text>
             {run.recipeName && <Token size="sm" color="purple" label={run.recipeName} />}
           </HStack>

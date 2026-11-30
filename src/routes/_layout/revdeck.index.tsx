@@ -3,7 +3,7 @@ import { Link } from '@astryxdesign/core/Link'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
+import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { createFileRoute } from '@tanstack/react-router'
 import { RecordList } from '#/components/RecordList'
 import type { RevDeckRun } from '#/data/types'
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/_layout/revdeck/')({
 const columns: TableColumn<RevDeckRun>[] = [
   { key: 'at', header: 'Analyzed', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
   { key: 'sha', header: 'SHA-256', width: proportional(2), renderCell: (row) => <Link href={`/payloads/${row.sha}/revdeck`}><Text type="code">{`${row.sha.slice(0, 24)}…`}</Text></Link> },
-  { key: 'status', header: 'Status', width: pixel(112), renderCell: (row) => <Token size="sm" color={row.status === 'completed' ? 'green' : 'red'} label={row.status} /> },
+  { key: 'status', header: 'Status', width: pixel(112), renderCell: (row) => <RunStateToken state={row.status} /> },
   { key: 'verdict', header: 'Verdict', width: proportional(1) },
 ]
 

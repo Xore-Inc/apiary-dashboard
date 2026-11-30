@@ -1,5 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -22,7 +22,10 @@ import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import type { AnalysisResult, AnalysisResultsData, AnalyzerTab, GpuJob, ResultVerdict, WorkbenchRun } from '#/data/types'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
-import { formatDateTime, formatTime } from '#/lib/format'
+import { formatDateTime, formatDurationMs, formatTime } from '#/lib/format'
+import { gpuJobResultHref } from '#/lib/runLinks'
+import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import { ActionLink } from '#/components/ActionLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { analysisTabs } from '#/lib/navFamilies'
@@ -129,24 +132,51 @@ function resultHref(row: AnalysisResult): string {
   return `${entityHref('payload', row.hash) ?? '/payloads'}${RESULT_TAB[row.analyzer as ResultsTab]}`
 }
 
+/** The time now, refreshed every `ms`; null until mounted, so the server and
+ * the first client render agree and elapsed times appear after hydration. */
+function useClock(ms: number): number | null {
+  const [clock, setClock] = useState<number | null>(null)
+  useEffect(() => {
+    setClock(Date.now())
+    const timer = setInterval(() => setClock(Date.now()), ms)
+    return () => clearInterval(timer)
+  }, [ms])
+  return clock
+}
+
+/** When a job ran: how long it has been running, when it finished, or that it is waiting. */
+function ranText(job: GpuJob, clock: number | null): string {
+  if (job.status === 'running' && job.startedAt) return clock === null ? `since ${formatTime(job.startedAt)}` : `running ${formatDurationMs(clock - Date.parse(job.startedAt))}`
+  if (job.finishedAt) return `finished ${formatTime(job.finishedAt)}`
+  if (job.startedAt) return `since ${formatTime(job.startedAt)}`
+  return 'waiting'
+}
+
+/** The job's outcome: a link to its result when it finished with one, its
+ * failure reason when it failed. */
+function ResultCell({ job }: { job: GpuJob }) {
+  const href = gpuJobResultHref(job)
+  if (href) return <ActionLink href={href} label={`${job.jobType} result for ${job.ref.slice(0, 12)}`}>Triage result</ActionLink>
+  if (job.status === 'completed') return <Text type="supporting">No page for this job type</Text>
+  if (job.status === 'failed') return <Text type="supporting">{`Failed: ${job.error || 'no reason recorded'}`}</Text>
+  return <Text type="supporting">—</Text>
+}
+
 function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
   const abort = useDataMutation(abortGpuJobWrite())
   const [busy, setBusy] = useState<string | null>(null)
   const isAdmin = useIsAdmin()
   const { error, guard, clearError } = useGuardedAction()
+  const clock = useClock(30_000)
   const columns: TableColumn<GpuJob>[] = [
     { key: 'requestedAt', header: 'Requested', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.requestedAt)}</Text> },
     { key: 'jobType', header: 'Type', width: pixel(136) },
     { key: 'model', header: 'Model', width: proportional(2), renderCell: (row) => <Text type="code">{row.model}</Text> },
-    { key: 'status', header: 'Status', width: pixel(104), renderCell: (row) => <Token size="sm" label={row.status} color={row.status === 'failed' ? 'red' : row.status === 'running' ? 'blue' : 'gray'} /> },
+    { key: 'status', header: 'Status', width: pixel(152), renderCell: (row) => <RunStateToken state={row.status} /> },
     { key: 'attempts', header: 'Attempts', width: pixel(80), align: 'end' },
     { key: 'vramMib', header: 'VRAM', width: pixel(88), align: 'end', renderCell: (row) => `${(row.vramMib / 1024).toFixed(1)} GB` },
-    {
-      key: 'finishedAt',
-      header: 'Ran',
-      width: proportional(2),
-      renderCell: (row) => <Text type="supporting">{row.error ?? (row.finishedAt ? `finished ${formatTime(row.finishedAt)}` : row.startedAt ? `since ${formatTime(row.startedAt)}` : 'waiting')}</Text>,
-    },
+    { key: 'ran', header: 'Ran', width: proportional(2), renderCell: (row) => <Text type="supporting">{ranText(row, clock)}</Text> },
+    { key: 'result', header: 'Result', width: proportional(2), renderCell: (row) => <ResultCell job={row} /> },
     {
       key: 'jobId',
       header: '',
@@ -179,7 +209,7 @@ function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
         <Text type="supporting">Ghidra summaries and RevDeck wait here for the GPU. Only queued jobs can be aborted; a generation already running finishes.</Text>
       </VStack>
       {error && <Banner status="error" title="Not aborted" description={error} isDismissable onDismiss={clearError} />}
-      {jobs ? <Table data={jobs} columns={columns} idKey="jobId" density="compact" /> : <SkeletonTable columns={columns} rows={4} density="compact" />}
+      {jobs ? <Table data={jobs} columns={columns} idKey="jobId" density="compact" aria-label="GPU queue jobs" /> : <SkeletonTable columns={columns} rows={4} density="compact" />}
     </VStack>
   )
 }

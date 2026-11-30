@@ -13,7 +13,7 @@ vi.mock('../EntityLink', () => ({ EntityLink: ({ children }: { children: React.R
 const base: CapeRun = {
   sha: 'a'.repeat(64),
   at: '2026-10-01T12:00:00Z',
-  status: 'failed_analysis',
+  status: 'failed',
   malscore: 0,
   signatures: [],
   processes: [],
@@ -40,7 +40,7 @@ describe('CapeResult', () => {
   })
 
   it('names the CAPE task and status when CAPE accepted the sample', () => {
-    render(wrap(<CapeResult run={{ ...base, status: 'reported', log: '', taskId: 8812, capeStatus: 'reported', malscore: 9.1, malstatus: 'Malicious' }} />))
+    render(wrap(<CapeResult run={{ ...base, status: 'completed', log: '', taskId: 8812, capeStatus: 'reported', malscore: 9.1, malstatus: 'Malicious' }} />))
     expect(screen.getByText(/task 8812/)).toBeTruthy()
     expect(screen.getByText(/CAPE status reported/)).toBeTruthy()
   })
