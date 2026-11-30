@@ -17,7 +17,8 @@ export const Route = createFileRoute('/_layout')({
   // the app-wide time range, kept on every navigation.
   validateSearch: (search: Record<string, unknown>): { settings?: PaneId; range?: RangeId } => ({
     settings: PANE_IDS.includes(search.settings as PaneId) ? (search.settings as PaneId) : undefined,
-    range: isRange(search.range) && search.range !== '24h' ? search.range : undefined,
+    // Kept even when it is the app's default: a page whose default differs (the results, All time) must still be able to show 24 hours.
+    range: isRange(search.range) ? search.range : undefined,
   }),
   search: { middlewares: [retainSearchParams(['range'])] },
   // Before any loader below runs: the session, then the landing and

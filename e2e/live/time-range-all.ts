@@ -10,7 +10,8 @@ import { ERROR_TITLES, base, check, done, info, launch, requireSession, settle, 
 
 const oldest = process.env.OLDEST_PAYLOAD?.trim()
 const oldRun = process.env.OLD_RUN_HASH?.trim()
-const custom = process.env.CUSTOM_RANGE?.trim() || '2026-10-18T00:00Z..2026-10-19T00:00Z'
+// An hour around the oldest payload (2026-10-18 18:36Z): few rows, so it sits on the first page.
+const custom = process.env.CUSTOM_RANGE?.trim() || '2026-10-18T18:00Z..2026-10-18T19:00Z'
 if (!oldest || !oldRun) {
   console.log('OLDEST_PAYLOAD and OLD_RUN_HASH must be set (hash prefixes; see the evidence folder)')
   process.exit(2)
