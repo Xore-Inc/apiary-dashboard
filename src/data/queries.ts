@@ -152,6 +152,11 @@ const getCanarytokensFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCanarytokens', data)) as Json)
 export const getCanarytokens = announced('getCanarytokens', getCanarytokensFn) as Queries['getCanarytokens']
 
+const getCapeRawFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCapeRaw', data)) as Json)
+export const getCapeRaw = announced('getCapeRaw', getCapeRawFn) as Queries['getCapeRaw']
+
 const getCapeRunFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCapeRun', data)) as Json)
@@ -381,11 +386,6 @@ const getSandboxRunFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSandboxRun', data)) as Json)
 export const getSandboxRun = announced('getSandboxRun', getSandboxRunFn) as Queries['getSandboxRun']
-
-const getCapeRawFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCapeRaw', data)) as Json)
-export const getCapeRaw = announced('getCapeRaw', getCapeRawFn) as Queries['getCapeRaw']
 
 const getSandboxVncBridgeFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
