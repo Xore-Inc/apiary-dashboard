@@ -22,6 +22,7 @@ import { formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
 import { countProcesses, importantOnly } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
+import { NetworkTabs } from '#/components/report/NetworkTabs'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
@@ -49,6 +50,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
               </VStack>
             </Panel>
           )}
+          <NetworkTabs network={model.network} />
           <Panel title="What this sandbox does not record">
             <VStack gap={1}>
               {model.notes.map((note) => (

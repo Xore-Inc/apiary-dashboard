@@ -40,7 +40,7 @@ await step('the CAPE report opens with its verdict and header', async () => {
 })
 
 await step('the CAPE process tree lists the sample process and counts', async () => {
-  await page.getByRole('tab', { name: /^Processes/ }).first().click({ timeout: 15_000 })
+  await page.getByText(/^Processes \(\d+\)$/).first().click({ timeout: 15_000 })
   await page.getByText('rundll32.exe').first().waitFor({ timeout: 15_000 })
   const processes = await page.getByText(/processes$/).first().innerText()
   if (!/\d+ processes/.test(processes)) throw new Error('no process count shown')
@@ -57,8 +57,28 @@ await step('the only-important view narrows the CAPE tree', async () => {
 })
 
 await step('the Browser data tab says it needs URL mode', async () => {
-  await page.getByRole('tab', { name: 'Browser data' }).click({ timeout: 15_000 })
-  await page.getByText('URL mode').first().waitFor({ timeout: 15_000 })
+  await page.getByText('Browser data', { exact: true }).first().click({ timeout: 15_000 })
+  await page.getByText(/^No browser data: this run did not open a URL/).first().waitFor({ timeout: 15_000 })
+})
+
+await step('the CAPE HTTP request opens its details with every header', async () => {
+  await page.getByText(/^HTTP requests \(\d+\)$/).first().click({ timeout: 15_000 })
+  await page.getByRole('button', { name: /^Details for / }).first().click({ timeout: 15_000 })
+  await page.getByText('Request headers').first().waitFor({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Copy all headers' }).waitFor({ timeout: 5_000 })
+  await page.screenshot({ path: shot('cape-request-details') }).catch(() => undefined)
+  await page.keyboard.press('Escape')
+})
+
+await step('the network filter narrows the rows and says when none match', async () => {
+  await page.getByPlaceholder('Filter by PID, name or URL').first().fill('zz-no-such-host-zz')
+  await page.getByText('No HTTP requests match.').first().waitFor({ timeout: 15_000 })
+  await page.getByPlaceholder('Filter by PID, name or URL').first().fill('')
+})
+
+await step('SSL keys are disabled and say they need MITM mode', async () => {
+  const ssl = page.getByRole('button', { name: 'SSL keys' }).first()
+  if (!(await ssl.isDisabled())) throw new Error('SSL keys is not disabled')
 })
 
 await step('the Linux sandbox report opens with its header and the notes it has to say', async () => {
@@ -73,8 +93,17 @@ await step('the Linux sandbox report opens with its header and the notes it has 
 })
 
 await step('the Linux process list shows the sample as important', async () => {
-  await page.getByRole('tab', { name: /^Processes/ }).first().click({ timeout: 15_000 })
+  await page.getByText(/^Processes \(\d+\)$/).first().click({ timeout: 15_000 })
   await page.getByText('important').first().waitFor({ timeout: 15_000 })
+})
+
+await step('the Linux connections list the connect() attempts with their destinations', async () => {
+  await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  await page.getByText(/^Connections \(\d+\)$/).first().click({ timeout: 15_000 })
+  await page.getByText(/^\d+\.\d+\.\d+\.\d+:53$/).first().waitFor({ timeout: 15_000 })
+  await page.getByText('Host capture (PCAP)').first().waitFor({ timeout: 15_000 })
 })
 
 await step('a signed-out visitor is sent to sign in, not shown the report', async () => {

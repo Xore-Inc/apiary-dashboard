@@ -8,6 +8,8 @@
 import type { SandboxRun } from '#/data/types'
 import { capeProcesses, linuxProcesses, countProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
+import { capeNetwork, linuxNetwork } from '#/lib/runNetwork'
+import type { NetworkView } from '#/lib/runNetwork'
 
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
@@ -38,6 +40,7 @@ export interface RunReportModel {
   commands: string[]
   /** What this sandbox does not record, shown where the data would be. */
   notes: string[]
+  network: NetworkView
 }
 
 const humanize = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -137,6 +140,7 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     applied: optionRows(applied),
     commands: list(summary.executed_commands).map((c) => text(c)).filter(Boolean),
     notes: [...noProcesses, ...notes],
+    network: capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha),
   }
 }
 
@@ -184,5 +188,6 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
       'No modules or injections: not recorded on Linux.',
       'Browser data needs URL mode (Phase 6). Video and screenshots need the live view recordings (Phase 4).',
     ],
+    network: linuxNetwork(run, run.job),
   }
 }
