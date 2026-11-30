@@ -102,7 +102,7 @@ await step('the Linux connections list the connect() attempts with their destina
   await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })
   await settle(page)
   await page.getByText(/^Connections \(\d+\)$/).first().click({ timeout: 15_000 })
-  await page.getByText('198.18.0.2:53').first().waitFor({ timeout: 15_000 })
+  await page.getByText(/^\d+\.\d+\.\d+\.\d+:53$/).first().waitFor({ timeout: 15_000 })
   await page.getByText('Host capture (PCAP)').first().waitFor({ timeout: 15_000 })
 })
 

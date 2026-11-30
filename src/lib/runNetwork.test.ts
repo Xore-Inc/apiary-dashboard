@@ -71,7 +71,7 @@ describe('linuxNetwork', () => {
     job: 'linux-20261130T192721Z-12013662c71d',
     network: {
       attempts: [
-        '19:28:23.670373 connect(5<UDP:[14145]>, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("198.18.0.2")}, 16) = 0',
+        '19:28:23.670373 connect(5<UDP:[14145]>, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("192.0.2.2")}, 16) = 0',
         '19:28:24.000000 connect(6<TCP:[9]>, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("203.0.113.7")}, 16) = -1 ENETUNREACH',
         'not a connect line',
       ],
@@ -82,7 +82,7 @@ describe('linuxNetwork', () => {
   it('parses the connect() attempts into connections and names the PCAP downloads', () => {
     const view = linuxNetwork(run, run.job)
     expect(view.connections).toEqual([
-      { id: 'attempt-0', offset: '19:28:23.670373', proto: 'UDP', src: '—', sport: null, dst: '198.18.0.2', dport: 53, result: '0' },
+      { id: 'attempt-0', offset: '19:28:23.670373', proto: 'UDP', src: '—', sport: null, dst: '192.0.2.2', dport: 53, result: '0' },
       { id: 'attempt-1', offset: '19:28:24.000000', proto: 'TCP', src: '—', sport: null, dst: '203.0.113.7', dport: 443, result: '-1 ENETUNREACH' },
     ])
     expect(view.pcaps.map((p) => p.label)).toEqual(['Host capture (PCAP)', 'Guest capture (PCAP)'])
