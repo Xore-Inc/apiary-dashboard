@@ -2,7 +2,8 @@ import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useSearch } from '@tanstack/react-router'
+import { weekRangeOf } from '#/lib/range'
 import { CampaignTimeline, CoverageHeatmap, FlowSankey } from '#/components/charts'
 import { Panel } from '#/components/DashboardBlocks'
 import { SkeletonBlock } from '#/components/EntityBlocks'
@@ -12,13 +13,26 @@ import { killChainQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/kill-chain')({
   ssr: pageSsr,
-  loader: ({ context }) => ensure(context, killChainQuery()),
+  // The flow and the coverage read the range the picker chose, seven days at most (APIARY#426).
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ deps, context }) =>
+    ensure(context, killChainQuery(sinceOf(deps.range))),
   component: KillChainPage,
   pendingComponent: KillChainPage,
 })
 
+/** The window the page reads for a range: its presets, seven days for the rest. */
+function sinceOf(raw: unknown): string {
+  return weekRangeOf(typeof raw === 'string' ? raw : undefined)
+}
+
 function KillChainPage() {
-  const data = usePageQuery(killChainQuery())
+  const range = useSearch({
+    strict: false,
+    select: (search: Record<string, unknown>) =>
+      typeof search.range === 'string' ? search.range : undefined,
+  })
+  const data = usePageQuery(killChainQuery(sinceOf(range)))
   return (
     <PageFrame
       title="Kill-chain analytics"
@@ -39,7 +53,7 @@ function KillChainPage() {
           {data ? <FlowSankey flow={data.flow} /> : <SkeletonBlock height={360} />}
         </Panel>
         <Panel title="Campaign timeline" action={<ActionLink href="/campaigns">All campaigns</ActionLink>}>
-          <Text color="secondary">Current network campaigns, from first to last observed activity.</Text>
+          <Text color="secondary">Current network campaigns, from first to last observed activity. Every campaign on record; the range does not narrow this list.</Text>
           {data ? <CampaignTimeline rows={data.timeline} /> : <SkeletonBlock height={240} />}
         </Panel>
         <Panel title="ATT&CK coverage">

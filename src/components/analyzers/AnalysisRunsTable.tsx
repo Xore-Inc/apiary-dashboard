@@ -27,6 +27,8 @@ export function AnalysisRunsTable({ runs, hash, label = 'All analysis runs', pat
     { key: 'path', header: 'Path', width: pixel(168), renderCell: (row) => pathLabel(row.path) },
     { key: 'status', header: 'Status', width: pixel(136), renderCell: (row) => <RunStateToken state={row.status} /> },
     { key: 'at', header: 'Time', width: pixel(168), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
+    // Only when a row names its starter: an administrator's list of every account's workbench runs (APIARY#426).
+    ...(runs?.some((row) => row.startedBy) ? [{ key: 'startedBy', header: 'Started by', width: pixel(128), renderCell: (row: AnalysisRun) => <Text>{row.startedBy ?? '—'}</Text> }] : []),
     ...(hash ? [] : [{ key: 'hash', header: 'Payload', width: pixel(144), renderCell: (row: AnalysisRun) => <EntityLink kind="payload" id={row.hash}><Text type="code">{`${row.hash.slice(0, 16)}…`}</Text></EntityLink> }]),
     { key: 'model', header: 'Model', width: proportional(1), renderCell: (row) => (row.model ? <Text type="code">{row.model}</Text> : '—') },
     { key: 'summary', header: 'Summary', width: proportional(3), renderCell: (row) => <Text type="supporting">{row.summary || '—'}</Text> },

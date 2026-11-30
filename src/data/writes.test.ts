@@ -23,7 +23,7 @@ function mounted() {
   const open = group('campaign|198.51.100.0/24', false, ['a-1', 'a-2'])
   const other = group('campaign|203.0.113.0/24', false, ['b-1'])
   const done = group('sensor|cowrie', true, ['c-1'])
-  queryClient.setQueryData(alertsQuery().queryKey, [open, other, done])
+  queryClient.setQueryData(alertsQuery().queryKey, { groups: [open, other, done], total: 3, next: null })
   const detail = alertDetailQuery(alertKeyOf(open))
   const answer: AlertDetail = { group: open, sources: ['198.51.100.7'], hashes: [] }
   queryClient.setQueryData(detail.queryKey, answer)
@@ -39,14 +39,14 @@ describe('acknowledging an alert', () => {
     const ack = new MutationObserver(t.queryClient, mutationOptions(t.queryClient, t.reloadRoutes, held))
     const done = ack.mutate({ keys: t.open.members.map((m) => m.key), acknowledged: true })
     await settle()
-    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.find((g) => g.members.some((m) => m.key === 'a-1'))?.acknowledged).toBe(true)
+    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.groups.find((g) => g.members.some((m) => m.key === 'a-1'))?.acknowledged).toBe(true)
     expect(t.queryClient.getQueryData(t.detail.queryKey)?.group.acknowledged).toBe(true)
     expect(t.queryClient.getQueryData(openAlertCountQuery().queryKey)).toBe(3 - t.open.members.length)
     // The other open alert is untouched.
-    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.find((g) => g.members.some((m) => m.key === 'b-1'))?.acknowledged).toBe(false)
+    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.groups.find((g) => g.members.some((m) => m.key === 'b-1'))?.acknowledged).toBe(false)
     release()
     await done
-    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.find((g) => g.members.some((m) => m.key === 'a-1'))?.acknowledged).toBe(true)
+    expect(t.queryClient.getQueryData(alertsQuery().queryKey)!.groups.find((g) => g.members.some((m) => m.key === 'a-1'))?.acknowledged).toBe(true)
     expect(t.reloadRoutes).toHaveBeenCalledTimes(1)
     // What it changed is asked again.
     expect(t.queryClient.getQueryState(alertsQuery().queryKey)?.isInvalidated).toBe(true)

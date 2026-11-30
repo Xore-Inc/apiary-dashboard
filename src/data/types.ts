@@ -582,6 +582,13 @@ export interface AlertRecord {
   link?: string
 }
 
+/** One page of the alert list: its groups (one per alert), the total in the window, and the cursor of the next page. */
+export interface AlertPageData {
+  groups: AlertGroup[]
+  total: number
+  next: string | null
+}
+
 /** Same-rule alerts folded into one row (hashes/IPs blanked in the message). */
 export interface AlertGroup extends Record<string, unknown> {
   id: string
@@ -846,6 +853,8 @@ export interface AnalysisRun extends Record<string, unknown> {
   model?: string
   /** The run's own result page, when it has one. */
   resultHref?: string
+  /** The account that started a workbench run (APIARY#426: an administrator sees every account's). */
+  startedBy?: string
 }
 
 export interface AnalysisResult extends Record<string, unknown> {

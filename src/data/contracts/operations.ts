@@ -202,6 +202,8 @@ export interface AlertStateWire {
 export interface AlertPageWire {
   total: number
   rows: AlertStateWire[]
+  /** The cursor of the next page (paging=cursor); absent on the last. */
+  next?: string | null
 }
 
 /** POST /api/v1/alerts/{key}/ack body (stores.rs AckBody). Not bare: the

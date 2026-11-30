@@ -1316,8 +1316,8 @@ const operationsFixtures = (over: Record<string, unknown> = {}) => ({
 describe('alerts', () => {
   it('reads the store page the issue documents, one single-member group per document', async () => {
     const calls = stub(operationsFixtures())
-    const groups = await live('getAlerts')()
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ offset: '0', size: '100' })
+    const { groups } = await live('getAlerts')()
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ size: '100', paging: 'cursor' })
     expect(groups).toHaveLength(3)
     // One document per key, so nothing folds: the page's client-side
     // grouping has nothing left to merge.
@@ -1327,12 +1327,19 @@ describe('alerts', () => {
     expect(groups.map((g) => g.kind).sort()).toEqual(['pipeline', 'stale', 'yara'])
   })
 
+  it('asks one window and one cursor page at a time, newest first', async () => {
+    // APIARY#426: the list pages the window the picker chose; the cursor is the next page's.
+    const calls = stub(operationsFixtures())
+    await live('getAlerts')({ window: { since: '7d' }, after: 'cursor-1' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ size: '100', paging: 'cursor', after: 'cursor-1', since: '7d' })
+  })
+
   it('reads every alert as info: the document has no severity field at all', async () => {
     // Gap #2. worker.rs writes Key/Message/Link/FirstSeen/LastSeen/Count/
     // Acknowledged/LastNotified — there is no severity to read, so nothing
     // is inferred from the key. Every row, and no exception.
     stub(operationsFixtures())
-    const groups = await live('getAlerts')()
+    const { groups } = await live('getAlerts')()
     expect(groups.map((g) => g.severity)).toEqual(['info', 'info', 'info'])
     expect(groups.every((g) => g.members.every((m) => m.severity === 'info'))).toBe(true)
   })
@@ -1340,7 +1347,7 @@ describe('alerts', () => {
   it('carries no acknowledger, because the document has nowhere to put one', async () => {
     // Gap #2, second half: `acknowledgedBy` has no source at all upstream.
     stub(operationsFixtures())
-    const [group] = await live('getAlerts')()
+    const [group] = (await live('getAlerts')()).groups
     expect(group.members[0]).not.toHaveProperty('acknowledgedBy')
   })
 

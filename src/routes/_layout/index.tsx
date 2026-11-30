@@ -14,7 +14,9 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useSearch } from '@tanstack/react-router'
+import { DEFAULT_RANGE, isRange, rangeLabel } from '#/lib/range'
+import type { RangeId } from '#/lib/range'
 import { Histogram, ProtocolTimeline, RankBars, SensorHeatmap, SeriesLines } from '#/components/charts'
 import { CountTable, MiniTable, NotAvailable, Panel, SkeletonTiles, StatTile } from '#/components/DashboardBlocks'
 import { SkeletonBlock, SkeletonPanels } from '#/components/EntityBlocks'
@@ -85,10 +87,12 @@ export const Route = createFileRoute('/_layout/')({
   // first content: the loader waits for that read only. The deep-dive panels'
   // charts (about twenty reads behind one call) and the attack vectors start
   // here and fill in under their own boundaries when they answer.
-  loader: async ({ context }) => {
+  // The KPI strip follows the app-wide range (?range=, APIARY#426).
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: async ({ deps, context }) => {
     startQuery(context, overviewViewsQuery())
     startQuery(context, attackVectorsQuery(''))
-    return { overview: await ensure(context, overviewQuery()) }
+    return { overview: await ensure(context, overviewQuery(rangeOf(deps.range))) }
   },
   component: OverviewPage,
   pendingComponent: OverviewPage,
@@ -425,18 +429,26 @@ function EvidenceView({ views }: { views: OverviewViews }) {
 
 // ---- Page --------------------------------------------------------------------
 
+/** The range a route was given, when it is one the picker writes (APIARY#426). */
+function rangeOf(raw: unknown): RangeId | undefined {
+  return typeof raw === 'string' && isRange(raw) ? raw : undefined
+}
+
 function OverviewPage() {
-  const overview = usePageQuery(overviewQuery())
+  const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => rangeOf(search.range) })
+  const overview = usePageQuery(overviewQuery(range))
   const { view = 'live', section } = Route.useSearch()
   // The numbers follow the live stream, at most every refresh interval.
   useLiveRefresh((usePreferences()?.refreshSeconds ?? 10) * 1000)
+  const windowed = range !== undefined && range !== DEFAULT_RANGE
   return (
-    <PageFrame title="Overview" description={overview ? `Last 24 hours · generated ${formatDateTime(overview.generatedAt)}` : 'Last 24 hours'}>
+    <PageFrame title="Overview" description={overview ? `${rangeLabel(range)} · generated ${formatDateTime(overview.generatedAt)}` : rangeLabel(range)}>
       <VStack gap={5}>
         {/* The headline numbers belong to the at-a-glance view; the other
             views are deep dives and start with their own content. */}
         {view === 'live' && (
           // Two to a row on a phone, so the numbers do not fill its first screen.
+          <VStack gap={2}>
           <Grid columns={{ minWidth: 160, repeat: 'fit' }} gap={4}>
             {overview ? (
               KPI_ORDER.map((id) => {
@@ -447,6 +459,9 @@ function OverviewPage() {
               <SkeletonTiles count={5} />
             )}
           </Grid>
+          {/* The range moves the tiles; the timeline, the sessions tile and the lists below stay on the last 24 hours, and say so. */}
+          {windowed && <Text type="supporting" color="secondary">The tiles follow the range. The timeline, the sessions tile and the lists below read the last 24 hours.</Text>}
+          </VStack>
         )}
         {view === 'live' ? (
           overview ? <LiveView recent={overview.recentEvents} timeline={overview.timeline} start={dayBefore(overview.generatedAt)} /> : <LiveSkeleton />

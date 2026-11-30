@@ -521,3 +521,22 @@ export interface AttackVectorsWire {
   ports: Array<{ key: string; count: number; link: string }>
   protocols: Array<{ key: string; count: number; link: string }>
 }
+
+/** GET /api/v1/overview/kpis with a window (since, from or to): overview_range.rs
+ * `RangeKpis`. The events, logins and unique sources of the window, the same
+ * span before it for the trend (null for All time), and a histogram for the
+ * sparkline. `unique_ips_capped` says the count starts later than `from`. */
+export interface RangeOverviewKpisWire {
+  from: string | null
+  to: string
+  events: number
+  previous_events: number | null
+  change: string
+  logins: number
+  previous_logins: number | null
+  unique_ips: number
+  unique_ips_from: string
+  unique_ips_capped: boolean
+  bucket: string
+  buckets: Array<{ at: string; count: number }>
+}

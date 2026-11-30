@@ -8,14 +8,14 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { searchTabs } from '#/components/ViewTabs'
 import { RecordList } from '#/components/RecordList'
 import { SeverityToken } from '#/components/SeverityToken'
 import { alertKeyOf } from '#/data/queries'
 import { acknowledgeAllAlertsWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { AlertGroup } from '#/data/types'
+import type { AlertGroup, AlertPageData } from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 import { AckButton } from '#/components/details/Alert'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -23,16 +23,21 @@ import { useIsAdmin } from '#/lib/session'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertsQuery } from '#/data/resources'
+import { useQueries } from '@tanstack/react-query'
+import { eventWindow, isRange } from '#/lib/range'
+import type { RangeId } from '#/lib/range'
 
 type View = 'new' | 'acknowledged'
 
 export const Route = createFileRoute('/_layout/alerts/')({
   ssr: pageSsr,
-  staticData: { viewTabs: searchTabs({ label: 'Alert views', param: 'view', tabs: (loaded) => { const groups = loaded as Array<{ acknowledged: boolean }> | undefined; return [{ id: 'new', label: 'New', count: groups?.filter((g) => !g.acknowledged).length }, { id: 'acknowledged', label: 'Acknowledged', count: groups?.filter((g) => g.acknowledged).length }] } }) },
+  staticData: { viewTabs: searchTabs({ label: 'Alert views', param: 'view', tabs: (loaded) => { const groups = (loaded as AlertPageData | undefined)?.groups; return [{ id: 'new', label: 'New', count: groups?.filter((g) => !g.acknowledged).length }, { id: 'acknowledged', label: 'Acknowledged', count: groups?.filter((g) => g.acknowledged).length }] } }) },
   validateSearch: (search: Record<string, unknown>): { view?: View } => ({
     view: search.view === 'acknowledged' ? 'acknowledged' : undefined,
   }),
-  loader: ({ context }) => ensure(context, alertsQuery()),
+  // The first page of the window the picker chose (?range=, All time by default, APIARY#426).
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ deps, context }) => ensure(context, alertsQuery({ window: eventWindow(alertRangeOf(deps.range)) })),
   component: AlertsPage,
   // The page itself while its data loads: its own layout, skeleton rows.
   pendingComponent: AlertsPage,
@@ -61,21 +66,45 @@ const columns: TableColumn<AlertGroup>[] = [
  * column, no bulk action. */
 const viewerColumns = columns.filter((column) => column.key !== 'acknowledged')
 
+/** The range a route was given, or All time: the alert list's own default. */
+function alertRangeOf(raw: unknown): RangeId {
+  return typeof raw === 'string' && isRange(raw) ? raw : 'all'
+}
+
+/** The alert list in the chosen window, newest first, one page of 100 at a time. Each
+ * older page is its own cached query, so an acknowledgement reaches every page shown. */
 function AlertsPage() {
   // Undefined while the route is pending (this component is its own
   // pending state).
-  const groups: AlertGroup[] | undefined = usePageQuery(alertsQuery())
-  const { view = 'new' } = Route.useSearch()
+  const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => alertRangeOf(search.range) })
+  const timeWindow = eventWindow(range)
+  const windowKey = JSON.stringify(timeWindow)
+  const first = usePageQuery(alertsQuery({ window: timeWindow }))
+  // Cursors of the older pages asked for, in order; they belong to one window.
+  const [walk, setWalk] = useState<{ window: string; cursors: string[] }>()
+  const cursors = walk?.window === windowKey ? walk.cursors : []
+  const olderPages = useQueries({ queries: cursors.map((after) => alertsQuery({ window: timeWindow, after })) })
+  const tail = olderPages.length ? olderPages[olderPages.length - 1] : undefined
+  const next = tail ? (tail.data?.next ?? null) : (first?.next ?? null)
+  const loadingOlder = tail ? tail.isFetching : false
+  const groups: AlertGroup[] | undefined = first ? [...first.groups, ...olderPages.flatMap((page) => page.data?.groups ?? [])] : undefined
+  const loadOlder = () => {
+    if (!next) return
+    setWalk({ window: windowKey, cursors: [...cursors, next] })
+  }
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
   const [filter, setFilter] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const { error, guard } = useGuardedAction()
   const [acking, setAcking] = useState(false)
+  const { view = 'new' } = Route.useSearch()
 
+  // "Acknowledge all" acts on the newest page on the server, so its count is that page's.
+  const newest = first?.groups.filter((g) => !g.acknowledged)
   const open = groups?.filter((g) => !g.acknowledged)
   const acked = groups?.filter((g) => g.acknowledged)
-  const openRecords = open?.reduce((sum, g) => sum + g.members.length, 0) ?? 0
+  const openRecords = newest?.reduce((sum, g) => sum + g.members.length, 0) ?? 0
   const needle = filter.trim().toLowerCase()
   const rows = (view === 'new' ? open : acked)?.filter(
     (g) => !needle || g.message.toLowerCase().includes(needle) || g.members.some((m) => m.key.toLowerCase().includes(needle)),
@@ -105,6 +134,16 @@ function AlertsPage() {
             <TextInput label="Filter alerts" isLabelHidden size="sm" width={260} placeholder="Filter by message or key" value={filter} onChange={setFilter} />
           </HStack>
         }
+        summary={
+          first ? (
+            <HStack gap={2} vAlign="center">
+              <Text type="supporting">
+                Showing {formatNumber(groups?.length ?? 0)} of {formatNumber(first.total)} alerts in the range, newest first
+              </Text>
+              {next && <Button label={loadingOlder ? 'Loading older alerts' : 'Load older alerts'} variant="secondary" size="sm" isDisabled={loadingOlder} onClick={loadOlder} />}
+            </HStack>
+          ) : undefined
+        }
         rows={rows}
         columns={isAdmin ? columns : viewerColumns}
         getId={(row) => row.id}
@@ -119,7 +158,7 @@ function AlertsPage() {
         isOpen={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Acknowledge every open alert?"
-        description={`Moves ${formatNumber(openRecords)} open alerts to Acknowledged. Each can be reopened individually.`}
+        description={`Moves the ${formatNumber(openRecords)} open alerts of the newest page (100 at most) to Acknowledged. Older open alerts stay open. Each can be reopened individually.`}
         actionLabel="Acknowledge all"
         actionVariant="primary"
         isActionLoading={acking}
