@@ -9,6 +9,7 @@ import type { SessionUser, ShellConfig } from '#/data/types'
 import { NAV_SECTIONS } from '#/lib/nav'
 import { paletteSource } from '#/lib/paletteSource'
 import type { PaletteItem } from '#/lib/paletteSource'
+import { PaletteRow } from '#/components/PaletteRow'
 import { usePredictivePrefetch } from '#/lib/prefetch'
 import { usePreferences } from '#/lib/prefs'
 import { recordRecentFromLocation } from '#/lib/recent'
@@ -128,6 +129,7 @@ export function ShellAppShell({ user, config, narrow = false, settingsPane, onSe
         isOpen={isPaletteOpen}
         onOpenChange={setIsPaletteOpen}
         searchSource={searchSource}
+        renderItem={(item) => <PaletteRow item={item} />}
         label="Go to a page or setting, or search anything: IPs, alerts, campaigns, payloads…"
         onValueChange={(id) => {
           setIsPaletteOpen(false)

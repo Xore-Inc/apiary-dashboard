@@ -111,6 +111,12 @@ export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
     ...(filters.fingerprint !== undefined ? { fingerprint: first(filters.fingerprint) } : {}),
     ...(filters.org !== undefined ? { org: first(filters.org) } : {}),
     ...(filters.provider !== undefined ? { provider: first(filters.provider) } : {}),
+    // The backend's names: `cred` is "account" or "account / password"; a bare account matches the user alone.
+    // Exact values: whole, not split on commas (a command or a path may contain one).
+    ...(filters.username !== undefined ? { cred: filters.username } : {}),
+    ...(filters.command !== undefined ? { cmd: filters.command } : {}),
+    ...(filters.path !== undefined ? { path: filters.path } : {}),
+    ...(filters.signature !== undefined ? { sig: filters.signature } : {}),
   }
   // A key whose filter was present but held only empty comma-list entries
   // must not go on the wire as `key=` — events.rs ignores an empty value,

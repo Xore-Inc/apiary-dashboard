@@ -376,6 +376,14 @@ export interface EventFilters {
   proto?: string
   port?: string | number
   kind?: string
+  /** An account name (the login's username), exact (#palette). */
+  username?: string
+  /** An exact command text. */
+  command?: string
+  /** An HTTP request path, exact. */
+  path?: string
+  /** An IDS alert signature, exact. */
+  signature?: string
   /** Relative window such as `1h`, `6h`, `24h`. */
   since?: string
 }
