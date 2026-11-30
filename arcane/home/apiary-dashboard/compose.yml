@@ -64,6 +64,12 @@ services:
     depends_on:
       oidc-sessions:
         condition: service_healthy
+    # Host-local env file holding SHARE_LINK_SECRET (0600, root, never committed):
+    # the HMAC key for run-report share links (#4102). required: false so a clean
+    # sync still deploys; links then answer 'not configured'.
+    env_file:
+      - path: ./share-link.env
+        required: false
     environment:
       - PORT=3000
       - BACKEND_URL=${BACKEND_URL:?set BACKEND_URL}
