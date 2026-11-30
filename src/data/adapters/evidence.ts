@@ -383,10 +383,13 @@ export function ghidraCallGraph(wire: GhidraCallGraphWire): GhidraCallGraphWire 
 /** GET /api/v1/revdeck/{sha}. The endpoint serves the doc's `revdeck` field
  * alone, so the subject sha comes from the caller. `steps` and `citations`
  * are null on a RevDeck run that reported neither. */
-export function revDeckRun(wire: RevDeckRunWire, sha: string): RevDeckRun {
+/** `at` is the row's own time (the importer's `completed_at`, else
+ * `requested_at`): the run has no time inside its nested payload. Empty when
+ * the row carries neither, which the table shows as a dash. */
+export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckRun {
   return {
     sha,
-    at: '',
+    at,
     status: revDeckState(wire.status),
     verdict: wire.citations ? `${wire.citations.valid.length} of ${wire.citations.valid.length + wire.citations.invalid.length} citations valid` : '',
     summary: wire.answer,
@@ -402,7 +405,7 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string): RevDeckRun {
  * beside the label (the importer copies `sha256` up, and canonical reads it
  * the same way — revdeck.index.tsx:25), never inside the nested run. */
 export function revDeckRuns(wire: RevDeckRunPageWire): RevDeckRun[] {
-  return wire.rows.flatMap((row) => (row.revdeck ? [revDeckRun(row.revdeck, row.sha256 ?? row.file?.hash?.sha256 ?? '')] : []))
+  return wire.rows.flatMap((row) => (row.revdeck ? [revDeckRun(row.revdeck, row.sha256 ?? row.file?.hash?.sha256 ?? '', row.completed_at ?? row.requested_at ?? '')] : []))
 }
 
 // ---- CAPE ------------------------------------------------------------------

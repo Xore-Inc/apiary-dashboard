@@ -882,6 +882,41 @@ describe('getAnalysisResults, a composite with no results endpoint of its own', 
   })
 })
 
+describe('getAnalysisResults, one source failing never fails the page (#413)', () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const empty = { total: 0, rows: [] }
+  const healthy = {
+    '/api/v1/gpu-queue': [],
+    '/api/v1/workbench/runs': { runs: [] },
+    '/api/v1/workbench/recipes': { recipes: [] },
+    '/api/v1/store/yara': empty,
+    '/api/v1/store/sandbox-runs': empty,
+    '/api/v1/store/ghidra-runs': empty,
+    '/api/v1/store/cape': empty,
+    '/api/v1/store/revdeck': empty,
+  }
+
+  it('drops the failing source, names it as missing, and keeps every other source', async () => {
+    stub({ ...healthy, '/api/v1/store/sandbox-runs': fail(502, 'upstream down'), '/api/v1/store/yara': { total: 1, rows: [{ _doc_id: 'y1', yara: { sha256: 'd'.repeat(64), scanned_at: '2026-11-28T08:00:00Z', matches: ['Rule_A'] } }] } })
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(data.missing).toEqual([{ source: 'sandbox', label: 'Sandbox results', reason: expect.stringContaining('502') }])
+    expect(data.results).toHaveLength(1)
+    expect(data.results[0]).toMatchObject({ analyzer: 'yara', at: '2026-11-28T08:00:00Z' })
+  })
+
+  it('reports no missing source when every source answers', async () => {
+    stub(healthy)
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(data.missing).toEqual([])
+  })
+
+  it('throws the first error when every source fails, as an unreachable backend', async () => {
+    const down = fail(502, 'down')
+    stub({ '/api/v1/gpu-queue': down, '/api/v1/workbench/runs': down, '/api/v1/workbench/recipes': down, '/api/v1/store/yara': down, '/api/v1/store/sandbox-runs': down, '/api/v1/store/ghidra-runs': down, '/api/v1/store/cape': down, '/api/v1/store/revdeck': down })
+    await expect(liveQuery('getAnalysisResults', admin)!()).rejects.toMatchObject({ kind: 'unavailable' })
+  })
+})
+
 describe('the mutations', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
 

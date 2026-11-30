@@ -19,7 +19,7 @@ import { abortGpuJobWrite } from '#/data/writes'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDataMutation } from '#/lib/mutation'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
-import type { AnalysisResult, AnalysisResultsData, AnalyzerTab, GpuJob, ResultVerdict, WorkbenchRun } from '#/data/types'
+import type { AnalysisResult, AnalysisResultsData, AnalysisSourceGap, AnalyzerTab, GpuJob, ResultVerdict, WorkbenchRun } from '#/data/types'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { formatDateTime, formatDurationMs, formatTime } from '#/lib/format'
@@ -321,8 +321,22 @@ function ResultsView({ tab, data }: { tab: ResultsTab; data: AnalysisResultsData
   )
 }
 
+/** The sources that did not load, named, so the rows that are shown are
+ * read as partial. Nothing renders when every source answered. */
+function MissingSources({ missing }: { missing: AnalysisSourceGap[] | undefined }) {
+  if (!missing?.length) return null
+  const names = missing.map((gap) => gap.label).join(', ')
+  const reasons = missing.map((gap) => `${gap.label}: ${gap.reason}`).join(' · ')
+  return <Banner status="warning" title={`Some results are missing: ${names}`} description={`The rest of this page loaded. ${reasons}`} />
+}
+
 function AnalysisResultsPage() {
   const data = usePageQuery(analysisResultsQuery(Route.useLoaderDeps().range))
   const { tab = 'workbench' } = Route.useSearch()
-  return tab === 'workbench' ? <WorkbenchView data={data} /> : <ResultsView tab={tab} data={data} />
+  return (
+    <>
+      <MissingSources missing={data?.missing} />
+      {tab === 'workbench' ? <WorkbenchView data={data} /> : <ResultsView tab={tab} data={data} />}
+    </>
+  )
 }

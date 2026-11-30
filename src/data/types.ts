@@ -1051,6 +1051,18 @@ export interface AnalysisRunConfig {
   options: Partial<Record<AnalyzerId, AnalyzerOptions>>
 }
 
+/** A source the results page reads: the GPU queue, the operator's workbench,
+ * its saved recipes, the YARA store and the four result indices. */
+export type AnalysisSource = 'gpu-queue' | 'workbench' | 'recipes' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck'
+
+/** A source the page could not read this time: the rest of the page still
+ * shows, and the banner names this source and why it is missing. */
+export interface AnalysisSourceGap {
+  source: AnalysisSource
+  label: string
+  reason: string
+}
+
 export interface AnalysisResultsData {
   results: AnalysisResult[]
   /** Every analysis path's runs, merged from the workbench and the result indices (analysisPaths.ts). */
@@ -1060,6 +1072,8 @@ export interface AnalysisResultsData {
   /** The signed-in operator's own runs, newest first. */
   runs: WorkbenchRun[]
   recipes: WorkbenchRecipe[]
+  /** Sources that did not load; empty when every source answered. */
+  missing: AnalysisSourceGap[]
 }
 
 // ---- Detail pages ----------------------------------------------------------
