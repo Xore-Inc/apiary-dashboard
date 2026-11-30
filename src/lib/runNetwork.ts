@@ -85,6 +85,12 @@ export function parseRequest(raw: string): { requestLine: string; headers: Array
   return { requestLine, headers }
 }
 
+/** The request's full URL. CAPE records `uri` as the full URL on some requests and as the path on others. */
+export function urlOf(row: { host: string; uri: string }): string {
+  if (/^https?:\/\//i.test(row.uri)) return row.uri
+  return `${row.host}${row.uri}`
+}
+
 /** The filter: a row matches when any of its fields contains the text, case-insensitively.
  * An empty filter keeps every row. */
 export function matchesFilter(fields: Array<string | number | null | undefined>, filter: string): boolean {

@@ -23,6 +23,7 @@ import { countProcesses, importantOnly } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
 import { NetworkTabs } from '#/components/report/NetworkTabs'
+import { KeyFindings } from '#/components/report/KeyFindings'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
@@ -34,6 +35,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
       <RunReportHeader model={model} />
       <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
         <VStack gap={4}>
+          <KeyFindings matrix={model.matrix} />
           <Panel title="Summary">
             <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
               {model.stats.map((stat) => (
@@ -139,7 +141,7 @@ function RightPanel({ model }: { model: RunReportModel }) {
           <Tab value="browser" label="Browser data" />
           <Tab value="actions" label={`Actions (${formatNumber(model.commands.length + model.applied.length)})`} />
         </TabList>
-        {tab === 'processes' && <ProcessTree processes={model.processes} />}
+        {tab === 'processes' && <ProcessTree processes={model.processes} basePath={model.basePath} />}
         {tab === 'browser' && (
           <Text type="supporting">No browser data: this run did not open a URL. The navigation chain and its page screenshots appear in URL mode (Phase 6).</Text>
         )}
@@ -151,7 +153,7 @@ function RightPanel({ model }: { model: RunReportModel }) {
 
 /** The process tree, with the "only important" view. The important view keeps
  * every important process and the chain of parents that leads to it. */
-export function ProcessTree({ processes }: { processes: ReportProcess[] }) {
+export function ProcessTree({ processes, basePath }: { processes: ReportProcess[]; basePath: string }) {
   const [onlyImportant, setOnlyImportant] = useState(false)
   const shown = onlyImportant ? importantOnly(processes) : processes
   const total = countProcesses(processes)
@@ -163,7 +165,7 @@ export function ProcessTree({ processes }: { processes: ReportProcess[] }) {
         <Text type="supporting">{onlyImportant ? `${formatNumber(shownCount)} of ${formatNumber(total)} processes` : `${formatNumber(total)} processes`}</Text>
         <Switch label="Only important" value={onlyImportant} onChange={setOnlyImportant} />
       </HStack>
-      <TreeList items={shown.map(toTreeItem)} density="compact" />
+      <TreeList items={shown.map((process) => toTreeItem(process, basePath))} density="compact" />
       {processes.some((p) => p.counters === null) && (
         <Banner status="info" title="Counters are not recorded here" description="This sandbox records the process list only, so the rows show no per-process counters." />
       )}
@@ -171,7 +173,7 @@ export function ProcessTree({ processes }: { processes: ReportProcess[] }) {
   )
 }
 
-function toTreeItem(process: ReportProcess): TreeListItemData {
+function toTreeItem(process: ReportProcess, basePath: string): TreeListItemData {
   const counters = process.counters
   return {
     id: process.key,
@@ -188,8 +190,9 @@ function toTreeItem(process: ReportProcess): TreeListItemData {
     ) : (
       <Text type="supporting">no counters</Text>
     ),
+    href: `${basePath}/process/${process.pid}`,
     isExpanded: true,
-    children: process.children.length > 0 ? process.children.map(toTreeItem) : undefined,
+    children: process.children.length > 0 ? process.children.map((child) => toTreeItem(child, basePath)) : undefined,
   }
 }
 

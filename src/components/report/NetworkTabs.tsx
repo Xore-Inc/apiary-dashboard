@@ -17,7 +17,7 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { Panel } from '#/components/DashboardBlocks'
 import { formatNumber } from '#/lib/format'
-import { matchesFilter, parseRequest } from '#/lib/runNetwork'
+import { matchesFilter, parseRequest, urlOf } from '#/lib/runNetwork'
 import type { ConnectionRow, DnsRow, HttpRow, NetworkView, ThreatRow } from '#/lib/runNetwork'
 import { ActionLink } from '#/components/ActionLink'
 
@@ -69,9 +69,9 @@ function HttpTable({ rows, onOpen }: { rows: HttpRow[]; onOpen: (row: HttpRow) =
         { key: 'offset', header: 'Time', width: pixel(96), renderCell: (row) => <Text type="code">{row.offset}</Text> },
         { key: 'version', header: 'Version', width: pixel(84), renderCell: (row) => <Text type="code">{row.version}</Text> },
         { key: 'method', header: 'Method', width: pixel(72), renderCell: (row) => <Token size="sm" label={row.method || '—'} /> },
-        { key: 'url', header: 'URL', width: proportional(3), renderCell: (row) => <Text type="code">{`${row.host}${row.uri}`}</Text> },
+        { key: 'url', header: 'URL', width: proportional(3), renderCell: (row) => <Text type="code">{urlOf(row)}</Text> },
         { key: 'agent', header: 'User agent', width: proportional(2), renderCell: (row) => <Text type="supporting">{row.userAgent || '—'}</Text> },
-        { key: 'details', header: 'Details', width: pixel(112), renderCell: (row) => <Button label={`Details for ${row.method} ${row.host}${row.uri}`} size="sm" variant="secondary" onClick={() => onOpen(row)}>Details</Button> },
+        { key: 'details', header: 'Details', width: pixel(112), renderCell: (row) => <Button label={`Details for ${row.method} ${urlOf(row)}`} size="sm" variant="secondary" onClick={() => onOpen(row)}>Details</Button> },
       ]}
     />
   )
@@ -159,7 +159,7 @@ function RequestDialog({ row, onClose }: { row: HttpRow | null; onClose: () => v
   return (
     <AppDialog isOpen onClose={onClose} kind="large">
       <Layout
-        header={<AppDialogHeader title={`${row.method} ${row.host}${row.uri}`} hasDivider={false} />}
+        header={<AppDialogHeader title={`${row.method} ${urlOf(row)}`} hasDivider={false} />}
         content={
           <LayoutContent>
             <VStack gap={4}>
