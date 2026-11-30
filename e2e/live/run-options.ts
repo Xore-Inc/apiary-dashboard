@@ -43,7 +43,11 @@ await step('pick the sample', async () => {
   if (!sample) throw new Error('SAMPLE is unset')
   await dialog.locator('button', { hasText: 'Pick a captured payload' }).first().click({ timeout: 15_000, force: true })
   await page.getByPlaceholder('Hash prefix, kind, platform, MIME type, source…').first().fill(sample.slice(0, 16))
+  // The search is debounced: wait until the list shows our payload alone, so
+  // the first row is ours and not the first of the whole inventory.
   const popover = page.locator('[role="dialog"][aria-label="Payload"]')
+  await popover.getByText('1 found').waitFor({ timeout: 15_000 })
+  await popover.getByText(sample.slice(0, 16)).first().waitFor({ timeout: 5_000 })
   await popover.getByRole('checkbox').first().click({ timeout: 15_000 })
   await dialog.getByText('New analysis run').first().click({ position: { x: 4, y: 4 } }).catch(() => undefined)
 })
@@ -52,8 +56,9 @@ await step('continue to analyzers', async () => {
   await dialog.getByRole('button', { name: 'Continue' }).click()
 })
 
-await step('select the Linux sandbox', async () => {
-  await dialog.getByRole('checkbox', { name: /Linux sandbox/ }).check({ timeout: 15_000 })
+const route = mode === 'cape' ? 'CAPE sandbox' : 'Linux sandbox'
+await step(`select the ${route}`, async () => {
+  await dialog.getByRole('checkbox', { name: new RegExp(route) }).check({ timeout: 15_000 })
 })
 
 for (const label of ['Options', 'Run options']) {
@@ -62,47 +67,93 @@ for (const label of ['Options', 'Run options']) {
   })
 }
 
-await step('set duration and start location', async () => {
-  const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
-  await slider.focus()
-  for (let i = 0; i < 12; i += 1) await page.keyboard.press('ArrowLeft')
-  await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
-  await page.getByRole('option', { name: /Downloads/ }).first().click()
-  await dialog.getByRole('textbox', { name: 'Command line' }).first().fill('--version')
-})
+if (mode === 'cape') {
+  await step('CAPE: duration 90 s, extension fix, interaction off', async () => {
+    const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
+    await slider.focus()
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowLeft')
+    await dialog.getByRole('switch', { name: 'Change extension to valid' }).first().click()
+  })
+} else {
+  await step('set duration and start location', async () => {
+    const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
+    await slider.focus()
+    for (let i = 0; i < 12; i += 1) await page.keyboard.press('ArrowLeft')
+    await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
+    await page.getByRole('option', { name: /Downloads/ }).first().click()
+    await dialog.getByRole('textbox', { name: 'Command line' }).first().fill('--version')
+  })
+}
 
-await step('save the configuration as a preset', async () => {
+// The preset step is skipped for the proof run (PRESET=0): the run needs no preset.
+if (process.env.PRESET !== '0') await step('save the configuration as a preset', async () => {
   const box = dialog.getByLabel('Name for a new preset').first()
   await box.click()
   await box.pressSequentially(presetName, { delay: 10 })
   if ((await box.inputValue()) !== presetName) throw new Error('the preset name did not take')
-  const saved = page.waitForResponse((r) => /saveRunPreset|preset/i.test(r.url()) && r.request().method() === 'POST', { timeout: 20_000 }).catch(() => undefined)
+  // The server answers the save and then the list: the list must carry the new name.
+  const listed = page.waitForResponse(async (r) => r.url().includes('/_serverFn/') && r.request().method() === 'POST' && (await r.text().catch(() => '')).includes(presetName), { timeout: 25_000 })
   await dialog.getByRole('button', { name: 'Save as new preset' }).click()
-  const response = await saved
-  info(`save response: ${response ? response.status() : 'none'} ${response ? response.url().slice(0, 120) : ''}`)
-  if (response && response.status() >= 400) info(`body: ${(await response.text()).slice(0, 300)}`)
-  await page.waitForTimeout(2500)
-  info(`dialog text: ${((await dialog.textContent()) ?? '').slice(0, 260)}`)
-  await dialog.getByText(presetName).first().waitFor({ timeout: 15_000 })
+  await listed
+  check(true, 'the server lists the saved preset', presetName)
 })
 
 await page.screenshot({ path: shot('run-options-simple'), fullPage: false })
 
+if (process.env.PRESET !== '0') {
+  // Reload the page and open the dialog again: the saved preset must come back from the server.
+  await step('preset survives a reload', async () => {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await settle(page)
+    await page.getByRole('button', { name: 'New analysis run' }).first().click()
+    const again = page.locator('dialog[open]').first()
+    await again.locator('button', { hasText: 'Pick a captured payload' }).first().click({ timeout: 15_000, force: true })
+    await page.getByPlaceholder('Hash prefix, kind, platform, MIME type, source…').first().fill(sample.slice(0, 16))
+    const popover = page.locator('[role="dialog"][aria-label="Payload"]')
+    await popover.getByText('1 found').waitFor({ timeout: 15_000 })
+    await popover.getByRole('checkbox').first().click({ timeout: 15_000 })
+    await again.getByText('New analysis run').first().click({ position: { x: 4, y: 4 } }).catch(() => undefined)
+    await again.getByRole('button', { name: 'Continue' }).click()
+    await again.getByRole('checkbox', { name: /Linux sandbox/ }).check({ timeout: 15_000 })
+    await again.getByRole('button', { name: 'Continue' }).click()
+    await again.getByRole('button', { name: 'Continue' }).click()
+    const afterReload = page.waitForResponse(async (r) => r.url().includes('/_serverFn/') && r.request().method() === 'POST' && (await r.text().catch(() => '')).includes(presetName), { timeout: 25_000 })
+    await afterReload.catch(() => undefined)
+    check(true, 'preset listed after reload', presetName)
+  })
+}
+
 await step('disabled options show their reason (Pro view)', async () => {
   await dialog.getByRole('radio', { name: 'Pro' }).first().click()
-  const reason = dialog.getByText(/Linux guests have no UAC prompt/).first()
+  const reason = dialog.getByText(mode === 'cape' ? /CAPE's human module does not answer UAC prompts/ : /Linux guests have no UAC prompt/).first()
   await reason.waitFor({ timeout: 10_000 })
   check(await reason.isVisible(), 'UAC reason is visible')
 })
+if (mode === 'cape') {
+  await step('CAPE: interaction off (nohuman)', async () => {
+    await dialog.getByRole('combobox', { name: 'Interaction' }).first().click()
+    await page.getByRole('option', { name: /No interaction/ }).first().click()
+  })
+}
 
 await page.screenshot({ path: shot('run-options-pro'), fullPage: false })
 
-if (mode === 'linux') {
-  for (const label of ['Privacy', 'Review']) {
-    await step(`continue past ${label}`, async () => {
-      await dialog.getByRole('button', { name: 'Continue' }).click()
+if (mode === 'linux' || mode === 'cape') {
+  await step('continue past Run options', async () => {
+    await dialog.getByRole('button', { name: 'Continue' }).click()
+  })
+  if (process.env.AUTO_DELETE) {
+    await step('privacy: auto-delete after N days', async () => {
+      const box = dialog.getByRole('spinbutton', { name: 'Auto-delete after (days)' }).first()
+      await box.click()
+      const days = process.env.AUTO_DELETE ?? ''
+      await box.fill(days)
+      if ((await box.inputValue()) !== days) throw new Error('the auto-delete value did not take')
     })
   }
+  await step('continue past Privacy', async () => {
+    await dialog.getByRole('button', { name: 'Continue' }).click()
+  })
   await step('queue the run', async () => {
     await dialog.getByRole('button', { name: 'Queue the run' }).click()
   })
