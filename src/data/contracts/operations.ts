@@ -280,6 +280,8 @@ export interface SourceHealthWire {
   pipeline: { state: string; acked: number; failed: number; dropped: number; active: number; decode_failures: number }
   webhook: DeliveryHealthWire
   unattributed_24h: number
+  /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
+  fleet_internal_24h?: number
   modbus_pdus?: number
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */

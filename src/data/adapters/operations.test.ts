@@ -85,6 +85,7 @@ const health: SourceHealthWire = {
     updated_at: '2026-10-04T21:00:00Z',
   },
   unattributed_24h: 118,
+  fleet_internal_24h: 291_399,
 }
 
 const topologyWire: TopologyWire = {
@@ -249,6 +250,8 @@ describe('operations adapters', () => {
       // The page's dead-letter tile is the 24 h count, which is what recent_dead_letters holds.
       expect(page.deadLetters).toBe(12)
       expect(page.unattributed24h).toBe(118)
+      // The fleet's own traffic is its own figure, not part of the unattributed one (APIARY#3573).
+      expect(page.fleetInternal24h).toBe(291_399)
       // Everything the wire carries that the page type has no home for.
       expect(page).not.toHaveProperty('webhook')
       expect(page).not.toHaveProperty('dead_letters')
@@ -265,6 +268,12 @@ describe('operations adapters', () => {
       expect(page.feeds.find((feed) => feed.sensor === 'zeek')?.modbusPdus).toBe(178_222_049)
       expect(page.feeds.find((feed) => feed.sensor === 'cowrie')).not.toHaveProperty('modbusPdus')
       expect(sourceHealth(health).modbusPdus).toBe(0)
+    })
+
+    it('reads the fleet-internal count apart from the unattributed one, and zero from an older backend (APIARY#3573)', () => {
+      const { fleet_internal_24h: _omitted, ...older } = health
+      expect(sourceHealth(older).fleetInternal24h).toBe(0)
+      expect(sourceHealth(older).unattributed24h).toBe(118)
     })
 
     it('carries the Workbench runs the sweep has not finished, and reads an older backend as unchecked', () => {

@@ -115,7 +115,16 @@ function SourceHealthPage() {
           <Banner
             status="info"
             title={`${formatNumber(health.unattributed24h)} ${health.unattributed24h === 1 ? 'event' : 'events'} in the last 24 hours with no source address`}
-            description="They arrived over the WireGuard tunnel with no recoverable client address, so they count in every total above but belong to no source IP: the tunnel peer is our own VPS, not an attacker. The per-sensor counts below will not add up to the totals. Sensors reached over UDP, or on ports without a PROXY-protocol rule, have no way back to the real address."
+            description="They came through the WireGuard tunnel and no client address could be recovered from portbridge's log, so they count in every total above but belong to no source IP. The per-sensor counts below will not add up to the totals. UDP sessions that were already open before portbridge began logging refreshes (2026-11-30), and requests routed through Traefik, have no way back to the real address."
+          />
+        )}
+
+        {/* #3573: the fleet's own traffic, kept out of the unattributed count above. */}
+        {health && health.fleetInternal24h > 0 && (
+          <Banner
+            status="info"
+            title={`${formatNumber(health.fleetInternal24h)} ${health.fleetInternal24h === 1 ? 'event' : 'events'} in the last 24 hours are the fleet's own traffic`}
+            description="DNS, NTP, ICMP, health checks and operator UIs between our VPS, the homeserver and the tunnel. They carry no source address by design and are not attacker traffic, so they are counted apart from the unattributed events above and still count in every total."
           />
         )}
 
@@ -124,7 +133,7 @@ function SourceHealthPage() {
           <Banner
             status="info"
             title={`${formatNumber(health.modbusPdus)} Modbus detail records are counted separately`}
-            description={`Zeek's per-PDU Modbus log (modbus_detailed) is searchable and shown on the Zeek and ICS views, but left out of these totals and the fleet-wide counts, where it was most of all events. Almost all of these records are repeated copies of a few unanswered requests: until the 2026-11-21 sensor fix, the Zeek Modbus package logged every pending request again on each connection close. The copies age out with the 42-day Zeek retention. ${health.feeds
+            description={`Zeek's per-PDU Modbus log (modbus_detailed) is searchable and shown on the Zeek and ICS views, but left out of these totals and the fleet-wide counts, where it was most of all events. Until the 2026-11-21 sensor fix, the Zeek Modbus package logged every pending request again on each connection close, and nearly all of the 154 million records were repeated copies of a few hundred requests. On 2026-11-30 those copies were removed: one record remains per request. ${health.feeds
               .filter((feed) => feed.modbusPdus)
               .map((feed) => `${feed.sensor}: ${formatNumber(feed.modbusPdus ?? 0)}`)
               .join(', ')}.`}

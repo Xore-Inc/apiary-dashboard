@@ -18,6 +18,7 @@ const reading = ({ cowrie = 'fresh', ingest = 'fresh' }: { cowrie?: FeedState; i
   pipeline: { state: 'running', acked: 1, failed: 0, dropped: 0, active: 1, decodeFailures: 0 },
   deadLetters: 0,
   unattributed24h: 0,
+  fleetInternal24h: 0,
   modbusPdus: 0,
   workbench: { checked: true, stuckRuns: 0, stuckChildren: 0, oldestStuckMinutes: 0 },
   gpuQueue: { checked: true, queued: 0, stalled: 0, oldestQueuedMinutes: 0 },
