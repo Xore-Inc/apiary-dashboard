@@ -22,6 +22,8 @@ export function RangePicker({ compact = false, scope }: { compact?: boolean; sco
   // A preset-only page shows the window its backend reads: All time and a custom span read as 30 days.
   const range: RangeId = scope === 'presets' ? presetRange(raw) : isRange(raw) ? raw : DEFAULT_RANGE
   const span = customSpan(range)
+  // A preset-only page reads at most 30 days: All time and a custom span say so, not silently show 30 days.
+  const capped = scope === 'presets' && (raw === 'all' || customSpan(raw) !== undefined)
   const [editing, setEditing] = useState(false)
 
   const apply = (value: RangeId) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, range: value === DEFAULT_RANGE ? undefined : value }) })
@@ -46,6 +48,7 @@ export function RangePicker({ compact = false, scope }: { compact?: boolean; sco
         }}
         options={options}
       />
+      {capped && <Text type="supporting" color="secondary">This page reads the last 30 days at most.</Text>}
       {scope === 'full' && editing && <CustomRangeDialog initial={span} onClose={() => setEditing(false)} onApply={(value) => { setEditing(false); apply(value) }} />}
     </>
   )

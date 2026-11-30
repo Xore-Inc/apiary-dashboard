@@ -102,12 +102,14 @@ export function capturedPayload(wire: PayloadPageWire['rows'][number]): Captured
 
 /** GET /api/v1/payloads. The `?aggs=sources` census becomes the page's
  * source counts; without it the page counts what the loaded page carries. */
-export function capturedPayloads(wire: PayloadPageWire): { payloads: CapturedPayload[]; sources: CountRow[] } {
+export function capturedPayloads(wire: PayloadPageWire): { payloads: CapturedPayload[]; sources: CountRow[]; total: number; next: string | null } {
   const counts = new Map<string, number>()
   for (const bucket of wire.source_buckets ?? []) counts.set(bucket.key, bucket.doc_count)
   return {
     payloads: wire.rows.map(capturedPayload),
     sources: [...counts].map(([id, count]) => ({ id, label: id, count })),
+    total: wire.total,
+    next: wire.next ?? null,
   }
 }
 

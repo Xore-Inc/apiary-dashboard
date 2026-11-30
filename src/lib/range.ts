@@ -73,6 +73,10 @@ const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }>
   { pattern: '/events', scope: 'full' },
   { pattern: '/sources/:ip/events', scope: 'full' },
   { pattern: '/sources/:ip/timeline', scope: 'full' },
+  // The payload inventory: one window read, newest first, paged by cursor (APIARY#4091).
+  { pattern: '/payloads', scope: 'full' },
+  // The analysis results: the workbench's runs and each result store's runs, in the window (APIARY#4091).
+  { pattern: '/payload-workbench/results', scope: 'full' },
   // Sessions and entity timelines: their backend reads take the presets only (All time and a custom span read as 30 days).
   { pattern: '/sources/:ip/sessions', scope: 'presets' },
   { pattern: '/asn/:asn/timeline', scope: 'presets' },

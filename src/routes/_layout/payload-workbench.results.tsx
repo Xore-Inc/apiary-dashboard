@@ -19,11 +19,11 @@ import { abortGpuJobWrite } from '#/data/writes'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDataMutation } from '#/lib/mutation'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
-import type { AnalysisResult, AnalysisResultsData, AnalysisSourceGap, AnalyzerTab, GpuJob, ResultVerdict, WorkbenchRun } from '#/data/types'
+import type { AnalysisResult, AnalysisResultsData, AnalysisSourceGap, AnalyzerTab, GpuJob, ResultsCursors, ResultVerdict, WorkbenchRun } from '#/data/types'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { formatDateTime, formatDurationMs, formatTime } from '#/lib/format'
-import { gpuJobResultHref } from '#/data/analysisPaths'
+import { gpuJobResultHref, mergeRuns } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisRunsTable } from '#/components/analyzers/AnalysisRunsTable'
 import { ActionLink } from '#/components/ActionLink'
@@ -331,12 +331,52 @@ function MissingSources({ missing }: { missing: AnalysisSourceGap[] | undefined 
 }
 
 function AnalysisResultsPage() {
-  const data = usePageQuery(analysisResultsQuery(Route.useLoaderDeps().range))
+  const range = Route.useLoaderDeps().range
+  const { data, hasMore, loading, loadOlder } = useOlderRuns(range, usePageQuery(analysisResultsQuery(range)))
   const { tab = 'workbench' } = Route.useSearch()
   return (
     <>
       <MissingSources missing={data?.missing} />
+      {hasMore && <OlderRunsBar loading={loading} onLoad={loadOlder} />}
       {tab === 'workbench' ? <WorkbenchView data={data} /> : <ResultsView tab={tab} data={data} />}
     </>
+  )
+}
+
+/** The runs a result store holds past its first page, newest first, each
+ * store one page at a time. They merge into the answer the loader gave; a
+ * change of range drops them, so the list starts again at the newest run. */
+type OlderRuns = Pick<AnalysisResultsData, 'results' | 'analysisRuns'> & { next: ResultsCursors }
+
+const uniqueResults = (rows: AnalysisResult[]): AnalysisResult[] => [...new Map(rows.map((row) => [row.id, row])).values()]
+
+function useOlderRuns(range: string | undefined, base: AnalysisResultsData | undefined) {
+  const queryClient = useQueryClient()
+  const key = range ?? ''
+  const [older, setOlder] = useState<{ range: string; runs: OlderRuns }>()
+  const [loading, setLoading] = useState(false)
+  const pages = older?.range === key ? older.runs : undefined
+  const data = base && pages ? { ...base, results: uniqueResults([...base.results, ...pages.results]), analysisRuns: mergeRuns(base.analysisRuns, pages.analysisRuns), next: pages.next } : base
+  const cursors = data?.next ?? {}
+  const loadOlder = async () => {
+    setLoading(true)
+    try {
+      const page = await ensure(queryClient, analysisResultsQuery(range, cursors))
+      const soFar = pages ?? { results: [], analysisRuns: [], next: {} }
+      setOlder({ range: key, runs: { results: uniqueResults([...soFar.results, ...page.results]), analysisRuns: mergeRuns(soFar.analysisRuns, page.analysisRuns), next: page.next ?? {} } })
+    } finally {
+      setLoading(false)
+    }
+  }
+  return { data, hasMore: Object.keys(cursors).length > 0, loading, loadOlder }
+}
+
+/** Says that older runs exist past the newest page, and loads the next page of each store. */
+function OlderRunsBar({ loading, onLoad }: { loading: boolean; onLoad: () => void }) {
+  return (
+    <HStack gap={2} vAlign="center">
+      <Text type="supporting">Each result store shows its newest 100 runs in this range. Older runs are one page away.</Text>
+      <Button label={loading ? 'Loading older runs' : 'Load older runs'} variant="secondary" size="sm" isDisabled={loading} onClick={() => void onLoad()} />
+    </HStack>
   )
 }

@@ -38,6 +38,8 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/events')).toBe('full')
     expect(timeScopeOf('/sources/10.0.0.1/events')).toBe('full')
     expect(timeScopeOf('/sources/10.0.0.1/timeline')).toBe('full')
+    expect(timeScopeOf('/payloads')).toBe('full')
+    expect(timeScopeOf('/payload-workbench/results')).toBe('full')
     expect(timeScopeOf('/sources/10.0.0.1/sessions')).toBe('presets')
     expect(timeScopeOf('/identities/abc/timeline')).toBe('presets')
     // Single-entity detail, source health, overview and the rest read no window.
@@ -45,7 +47,6 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/sessions/s-1')).toBe('none')
     expect(timeScopeOf('/sensors/cowrie-1/health')).toBe('none')
     expect(timeScopeOf('/payloads/abc123/indicators')).toBe('none')
-    expect(timeScopeOf('/payload-workbench/results')).toBe('none')
     expect(timeScopeOf('/')).toBe('none')
     expect(timeScopeOf('/settings')).toBe('none')
   })
