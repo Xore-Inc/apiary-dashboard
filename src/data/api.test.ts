@@ -832,13 +832,20 @@ describe('the Evidence queries against a fixture per endpoint', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it('maps GET /sandbox/{job} and the double-nested GET /revdeck/{sha}', async () => {
+  it('maps GET /sandbox/{job} and GET /revdeck/{sha}, the wrapper the importer nests the answer in', async () => {
     stub({
       '/api/v1/sandbox/sbx-9': { sandbox: { job: 'sbx-9', sha256: 'd'.repeat(64), completed_at: '2026-10-01T09:00:00Z', exit_status: 'ok', run_status: 'ok', duration_seconds: 5, risk_score: 80, platform: 'windows-kvm', iocs: [] }, _doc_id: 'sbx:9' },
       '/api/v1/revdeck/': { revdeck: { sha256: 'e'.repeat(64), revdeck: { workflow: 'revdeck-v1', status: 'complete', answer: 'It beaconed.', steps: [], citations: { valid: ['a'], invalid: [] } } } },
     })
     expect(await live('getSandboxRun')('sbx-9')).toMatchObject({ job: 'sbx-9', verdict: 'malicious', route: { name: 'windows-kvm' } })
     expect(await live('getRevDeckRun')('e'.repeat(64))).toMatchObject({ sha: 'e'.repeat(64), status: 'completed', summary: 'It beaconed.' })
+    // What the route serves (detail.rs revdeck_run): the wrapper itself, the answer in its `revdeck` (APIARY#4078).
+    const run = { workflow: 'program_triage', status: 'complete', answer: 'Packed DLL.', steps: [], citations: { valid: [], invalid: [] } }
+    stub({ '/api/v1/revdeck/': { exit_status: 'ok', sha256: 'f'.repeat(64), completed_at: '2026-11-30T22:55:10+00:00', requested_at: '2026-11-30T22:48:12+00:00', version: 2, revdeck: run } })
+    expect(await live('getRevDeckRun')('f'.repeat(64))).toMatchObject({ sha: 'f'.repeat(64), at: '2026-11-30T22:55:10+00:00', status: 'completed', summary: 'Packed DLL.' })
+    // A failed standalone run is a wrapper whose answer is null: no run to show.
+    stub({ '/api/v1/revdeck/': { exit_status: 'error', sha256: 'f'.repeat(64), revdeck: null } })
+    expect(await live('getRevDeckRun')('f'.repeat(64))).toBeNull()
   })
 
   it('reads a VNC 404 as "not running", which is what it means', async () => {

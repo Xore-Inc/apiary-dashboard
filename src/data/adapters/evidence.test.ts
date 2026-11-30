@@ -248,6 +248,12 @@ describe('evidence adapters', () => {
     expect(analysis.capa[0]).toEqual({ capability: 'create_remote_thread', namespace: 'host/process/thread/create', matches: 1, attck: 'T1055' })
     expect(analysis.floss.totals).toEqual({ decoded: 1, stack: 0, tight: 1, static: 1 })
     expect(analysis.types).toEqual([{ name: 'conn', kind: 'typedef', size: 32, fields: [{ name: 'fd', type: 'int', offset: 0, size: 4 }] }])
+    // An enum has `values`, not `fields`; the page prints each as `name = value` and must not throw (APIARY#4078).
+    const [withEnum] = ghidraRunPage({ total: 1, rows: [{ ...ghidraDetail, ghidra: { ...ghidraWire, types: [{ name: 'Mode', kind: 'enum', size: 4, values: { READ: 1, WRITE: 2 } }, { name: 'Bare', kind: 'struct', size: 0 }] } }] }).runs
+    expect(withEnum.types).toEqual([
+      { name: 'Mode', kind: 'enum', size: 4, fields: [{ name: 'READ', type: '1', offset: 0, size: 0 }, { name: 'WRITE', type: '2', offset: 0, size: 0 }] },
+      { name: 'Bare', kind: 'struct', size: 0, fields: [] },
+    ])
     // cryptoConstants has no algorithm name on the wire.
     expect(analysis.aiTriage.confidence).toBe('high')
   })
