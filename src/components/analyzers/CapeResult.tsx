@@ -38,7 +38,7 @@ export function CapeResult({ run }: { run: CapeRun }) {
             </MetadataListItem>
           </MetadataList>
         )}
-        {run.status === 'failed_analysis' ? (
+        {run.status === 'failed' ? (
           <Banner status="error" title="This run did not complete" description={run.log} />
         ) : (
           <>

@@ -3,7 +3,7 @@ import { Link } from '@astryxdesign/core/Link'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
+import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { createFileRoute } from '@tanstack/react-router'
 import { RecordList } from '#/components/RecordList'
 import type { CapeRun } from '#/data/types'
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/_layout/cape/')({
 const columns: TableColumn<CapeRun>[] = [
   { key: 'at', header: 'Analyzed', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
   { key: 'sha', header: 'File', width: proportional(2), renderCell: (row) => <Link href={`/payloads/${row.sha}/cape`}><Text type="code">{`${row.sha.slice(0, 24)}…`}</Text></Link> },
-  { key: 'status', header: 'Status', width: pixel(144), renderCell: (row) => <Token size="sm" color={row.status === 'reported' ? 'green' : 'red'} label={row.status} /> },
+  { key: 'status', header: 'Status', width: pixel(144), renderCell: (row) => <RunStateToken state={row.status} /> },
   { key: 'malscore', header: 'Malscore', width: pixel(96), align: 'end', renderCell: (row) => row.malscore.toFixed(1) },
 ]
 

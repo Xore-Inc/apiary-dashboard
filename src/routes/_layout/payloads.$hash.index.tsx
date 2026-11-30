@@ -14,8 +14,8 @@ import { startQuery } from '#/lib/query'
 import { relatedQuery } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
 import { Deferred } from '#/components/Deferred'
-import { RUN_STATE_COLOR } from '#/components/analyzers/WorkbenchRuns'
-import { Token } from '@astryxdesign/core/Token'
+import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import { AnalysisPaths } from '#/components/analyzers/AnalysisPaths'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -53,11 +53,14 @@ function PayloadOverview() {
         <StatTile label="Extracted IOCs" value={a?.iocs.length} href={`${base}/indicators`} />
         <StatTile label="YARA matches" value={a?.yara.length} href={`${base}/indicators`} />
       </Grid>
+      <Panel title="Analysis paths">
+        <AnalysisPaths hash={hash} />
+      </Panel>
       {a?.workbench && (
         <Panel title="Workbench static analysis">
           <VStack gap={2}>
             <HStack gap={2} wrap="wrap">
-              <Token size="sm" color={RUN_STATE_COLOR[a.workbench.state]} label={a.workbench.state} />
+              <RunStateToken state={a.workbench.state} />
               <Text type="supporting">{`updated ${formatDateTime(a.workbench.updatedAt)}`}</Text>
             </HStack>
             <Text>{a.workbench.summary}</Text>

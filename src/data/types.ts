@@ -1,3 +1,5 @@
+import type { RunState } from './runState'
+import type { AnalysisPath } from './analysisPaths'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
 // adapters (./adapters) map the backend's wire shapes into them.
 
@@ -830,6 +832,22 @@ export interface CapturedPayload extends Record<string, unknown> {
 
 export type AnalyzerTab = 'workbench' | 'static' | 'yara' | 'sandbox' | 'ghidra'
 
+/** One run of one analysis path on one payload, whatever produced it: a workbench
+ * child, a GPU job, or a document in a result index (analysisPaths.ts). */
+export interface AnalysisRun extends Record<string, unknown> {
+  id: string
+  path: AnalysisPath
+  hash: string
+  /** When it ran or finished: the time the page shows. */
+  at: string
+  status: RunState
+  summary: string
+  /** The model that produced it, when a model did (the LLM path). */
+  model?: string
+  /** The run's own result page, when it has one. */
+  resultHref?: string
+}
+
 export interface AnalysisResult extends Record<string, unknown> {
   id: string
   analyzer: AnalyzerTab
@@ -862,7 +880,8 @@ export interface GpuJob extends Record<string, unknown> {
   error?: string
   jobType: string
   model: string
-  status: 'queued' | 'running' | 'done' | 'failed' | 'aborted'
+  /** The drainer's word, through the shared vocabulary (runState.ts). */
+  status: RunState
   attempts: number
   abortRequested: boolean
   ref: string
@@ -892,6 +911,8 @@ export interface AnalyzerOptionSchema {
 /** One analyzer as the workbench offers it, and what running it means. */
 export interface AnalyzerInfo {
   id: AnalyzerId
+  /** The backend's own analyzer id (`linux-sandbox`, `windows-ghosts`, …): which analysis path it is. */
+  wireId?: string
   label: string
   description: string
   /** Holds a GPU: waits on the GPU queue. */
@@ -933,13 +954,15 @@ export interface AnalyzerCatalog {
   analyzers: Array<AnalyzerInfo & { applicable: boolean; reason?: string }>
 }
 
-/** The backend's workbench run and child states (workbench_domain.rs). `unknown` is
- * a state this page does not know: shown as such, never as queued. */
-export type RunState = 'queued' | 'claimed' | 'running' | 'completed' | 'partial' | 'failed' | 'timed_out' | 'cancelled' | 'skipped' | 'unknown'
+/** The one state vocabulary for jobs and runs (GPU queue, workbench, RevDeck, CAPE).
+ * Defined in data/runState.ts; an unknown backend word is `unknown (<word>)`. */
+export type { RunState } from './runState'
 
 /** One analyzer's part of a workbench run. */
 export interface WorkbenchRunChild {
   analyzerId: AnalyzerId
+  /** The backend's own analyzer id, which tells linux from windows sandbox. */
+  analyzerWire?: string
   label: string
   state: RunState
   /** Why it failed or was skipped. */
@@ -1030,6 +1053,8 @@ export interface AnalysisRunConfig {
 
 export interface AnalysisResultsData {
   results: AnalysisResult[]
+  /** Every analysis path's runs, merged from the workbench and the result indices (analysisPaths.ts). */
+  analysisRuns: AnalysisRun[]
   gpuQueue: GpuJob[]
   analyzers: AnalyzerInfo[]
   /** The signed-in operator's own runs, newest first. */
@@ -1589,7 +1614,7 @@ export interface RevDeckMessage {
 export interface RevDeckRun extends Record<string, unknown> {
   sha: string
   at: string
-  status: 'completed' | 'failed'
+  status: RunState
   verdict: string
   summary: string
   steps: Array<{ tool: string; input: string; output: string }>
@@ -1604,7 +1629,7 @@ export interface RevDeckRun extends Record<string, unknown> {
 export interface CapeRun extends Record<string, unknown> {
   sha: string
   at: string
-  status: 'reported' | 'failed_analysis'
+  status: RunState
   malscore: number
   signatures: Array<{ name: string; severity: number; description: string }>
   processes: Array<{ pid: number; name: string; commandLine: string }>

@@ -65,6 +65,7 @@ import type {
   WorkbenchSelectionWire,
   YaraRunPageWire,
 } from '../contracts/evidence'
+import { capeState, revDeckState, runState } from '../runState'
 
 /** A sandbox risk score as the run page words it. */
 export const sandboxVerdict = (risk: number): SandboxRun['verdict'] => (risk > 70 ? 'malicious' : risk > 40 ? 'suspicious' : 'benign')
@@ -386,7 +387,7 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string): RevDeckRun {
   return {
     sha,
     at: '',
-    status: wire.status === 'complete' ? 'completed' : 'failed',
+    status: revDeckState(wire.status),
     verdict: wire.citations ? `${wire.citations.valid.length} of ${wire.citations.valid.length + wire.citations.invalid.length} citations valid` : '',
     summary: wire.answer,
     steps: wire.steps ?? [],
@@ -420,7 +421,9 @@ export function capeRun(wire: CapeRunWire): CapeRun {
   return {
     sha: doc.sha256,
     at: doc.completed_at,
-    status: doc.cape_status === 'reported' ? 'reported' : 'failed_analysis',
+    // An exit_status of error means CAPE never took the sample: there is no
+    // cape_status to read, so it is a failure whatever the word would be.
+    status: doc.exit_status === 'error' ? 'failed' : capeState(doc.cape_status),
     malscore: doc.score ?? summary?.malscore ?? 0,
     signatures: doc.signatures.map((s) => ({ name: s.name, severity: s.severity ?? 0, description: s.description })),
     processes: (summary?.processes ?? []).map((p) => ({ pid: p.process_id, name: p.process_name, commandLine: p.module_path })),
@@ -544,6 +547,7 @@ export function analyzerId(wire: string): AnalyzerId {
 function analyzerInfo(wire: WorkbenchAnalyzerWire): AnalyzerInfo {
   return {
     id: analyzerId(wire.id),
+    wireId: wire.id,
     label: wire.display_name,
     description: wire.description,
     gpu: wire.gpu_consuming,
@@ -583,11 +587,6 @@ export function analyzerCatalog(wire: AnalyzerCatalogWire): AnalyzerCatalog {
   }
 }
 
-const RUN_STATES: readonly WorkbenchRun['state'][] = ['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped']
-
-/** The backend's state name, unchanged. An unknown one is `unknown`: it must not read as queued. */
-export const runState = (state: string): WorkbenchRun['state'] => (RUN_STATES as readonly string[]).includes(state) ? (state as WorkbenchRun['state']) : 'unknown'
-
 /** GET /api/v1/workbench/runs/{id} and POST .../children/{id}/{action}. */
 /** The deterministic analysis's kept result, as the page reads it. */
 export function deterministicResult(wire: WorkbenchDeterministicWire): DeterministicResult {
@@ -608,6 +607,7 @@ export function deterministicResult(wire: WorkbenchDeterministicWire): Determini
 export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
   const children: WorkbenchRunChild[] = wire.children.map((child) => ({
     analyzerId: analyzerId(child.analyzer_id),
+    analyzerWire: child.analyzer_id,
     label: child.display_name,
     state: runState(child.state),
     ...(child.reason ? { reason: child.reason } : {}),
@@ -722,7 +722,7 @@ export function savedWorkbenchRecipes(wire: { recipes: WorkbenchRecipeWire[] }):
 // ---- GPU queue and model health --------------------------------------------
 
 /** GET /api/v1/gpu-queue. `result` (a drained job's own payload) has no
- * page field. The backend's status words are the page's own. */
+ * page field. The status is the shared vocabulary's (runState.ts). */
 export function gpuJobs(wire: GpuJobWire[]): AnalysisResult[] {
   return wire.map((job) => ({
     id: job.job_id,
@@ -731,14 +731,14 @@ export function gpuJobs(wire: GpuJobWire[]): AnalysisResult[] {
     file: job.ref,
     at: job.requested_at,
     summary: `${job.job_type} · ${job.model}`,
-    detail: { jobId: job.job_id, jobType: job.job_type, status: job.status },
+    detail: { jobId: job.job_id, jobType: job.job_type, status: runState(job.status) },
   }))
 }
 
-/** The same queue as the page's own job rows. The wire's `status` is the
- * backend's word; the page allows five, and anything else reads as queued
- * rather than inventing a state the page cannot render. `vram_mib` is
- * `estimated_vram_mib` — what the queue admits by, which is what the page
+/** The same queue as the page's own job rows. The status is the drainer's
+ * word through the shared vocabulary: `completed` is a finished job, and an
+ * unknown word stays visible as `unknown (<word>)`, never as queued. `vram_mib`
+ * is `estimated_vram_mib` — what the queue admits by, which is what the page
  * labels it. */
 export function gpuQueue(wire: GpuJobWire[]): GpuJob[] {
   return wire.map((job) => ({
@@ -749,7 +749,7 @@ export function gpuQueue(wire: GpuJobWire[]): GpuJob[] {
     ...(job.error ? { error: job.error } : {}),
     jobType: job.job_type,
     model: job.model,
-    status: (['queued', 'running', 'done', 'failed', 'aborted'].includes(job.status) ? job.status : 'queued') as GpuJob['status'],
+    status: runState(job.status),
     attempts: job.attempts,
     abortRequested: job.abort_requested,
     ref: job.ref,

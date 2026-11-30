@@ -18,10 +18,10 @@ import {
   revDeckRuns,
   sandboxRun,
   sandboxVerdict,
-  runState,
   workbenchRun,
   yaraRuns,
 } from './evidence'
+import { runState } from '../runState'
 
 const optionSchema = { timeout_min_seconds: 30, timeout_max_seconds: 3600, queue_age_min_seconds: 60, queue_age_max_seconds: 86400, retry_limit_max: 3 }
 
@@ -257,14 +257,14 @@ describe('evidence adapters', () => {
     const doc = { sha256: '3'.repeat(64), requested_at: '2026-10-01T11:50:00Z', started_at: '2026-10-01T11:50:01Z', completed_at: '2026-10-01T12:00:00Z', exit_status: 'ok', cape_status: 'reported', score: 9.1, task_id: 8812, signatures: [{ name: 'anti_vm', severity: 3, description: 'CPUID check' }], report_summary: { malscore: 9.1, malstatus: 'Malicious', total_calls: 412, summary_keys: ['behavior', 'network'], payloads: ['dump-1'], debug_errors: [], processes: [{ process_id: 1200, process_name: 'powershell.exe', parent_id: 812, module_path: 'C:\\tmp\\p.exe', first_seen: '2026-10-01T11:55:12Z', call_count: 14 }] } } satisfies CapeRunWire
     const runs = capeRuns({ total: 2, rows: [{ _doc_id: 'a', cape: doc }, { _doc_id: 'b' }] })
     expect(runs).toHaveLength(1)
-    expect(runs[0]).toMatchObject({ sha: '3'.repeat(64), status: 'reported', malscore: 9.1, malstatus: 'Malicious', taskId: 8812, capeStatus: 'reported', totalCalls: 412, sections: ['behavior', 'network'], dumps: ['dump-1'] })
+    expect(runs[0]).toMatchObject({ sha: '3'.repeat(64), status: 'completed', malscore: 9.1, malstatus: 'Malicious', taskId: 8812, capeStatus: 'reported', totalCalls: 412, sections: ['behavior', 'network'], dumps: ['dump-1'] })
     expect(runs[0].processes).toEqual([{ pid: 1200, name: 'powershell.exe', commandLine: 'C:\\tmp\\p.exe' }])
   })
 
   it('keeps a null task and status for a failed submission instead of printing task 0', () => {
     const failed = { sha256: '5'.repeat(64), requested_at: '2026-10-01T11:50:00Z', started_at: '2026-10-01T11:50:01Z', completed_at: '2026-10-01T11:50:02Z', exit_status: 'error', task_id: null, cape_status: null, error: 'cape submit refused', signatures: [] } satisfies CapeRunWire
     const [run] = capeRuns({ total: 1, rows: [{ _doc_id: 'f', cape: failed }] })
-    expect(run).toMatchObject({ sha: '5'.repeat(64), status: 'failed_analysis', taskId: null, capeStatus: null })
+    expect(run).toMatchObject({ sha: '5'.repeat(64), status: 'failed', taskId: null, capeStatus: null })
   })
 
   it('maps report_summary.package onto the run, and leaves it off when the report has none', () => {
@@ -341,8 +341,8 @@ describe('evidence adapters', () => {
   it('shows every backend run state as itself, and an unknown one as unknown, never as queued', () => {
     // workbench_domain.rs: the states the backend writes for a run or a child.
     for (const state of ['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped']) expect(runState(state)).toBe(state)
-    expect(runState('succeeded')).toBe('unknown')
-    expect(runState('some-future-state')).toBe('unknown')
+    expect(runState('succeeded')).toBe('unknown (succeeded)')
+    expect(runState('some-future-state')).toBe('unknown (some-future-state)')
   })
 
   it('maps the payload detail\'s workbench static run onto the analysis, and leaves it out when none ran', () => {

@@ -4,6 +4,7 @@ import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
+import { RunStateToken } from './RunStateToken'
 import { Panel } from '../DashboardBlocks'
 import type { RevDeckRun } from '#/data/types'
 import { AnalyzerSection } from './AnalyzerSection'
@@ -18,7 +19,7 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
     <AnalyzerSection
       title="RevDeck result"
       description="One binary's reverse-engineering walkthrough: a bounded, tool-calling model loop against the Ghidra service."
-      actions={<Token size="sm" color={run.status === 'completed' ? 'green' : 'red'} label={run.status} />}
+      actions={<RunStateToken state={run.status} />}
     >
       <VStack gap={5}>
         <HStack gap={3} wrap="wrap">
@@ -29,10 +30,13 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
         {run.status === 'failed' ? (
           <Banner status="error" title="This run did not complete" description={run.error} />
         ) : (
+          <>
+          {run.status === 'partial' && <Banner status="warning" title="The step budget ran out" description="RevDeck wrote a forced best-effort answer after its last step. Read it as partial." />}
           <Panel title="Workflow verdict" action={<AiGenerated />}>
             <Text weight="semibold">{run.verdict}</Text>
             <Text>{run.summary}</Text>
           </Panel>
+          </>
         )}
         <Panel title="Conversation" action={<Text type="supporting">{`${run.transcript.length} messages · ${run.transcript.reduce((n, m) => n + (m.toolCalls?.length ?? 0), 0)} tool calls`}</Text>}>
           <RevDeckConversation run={run} />
