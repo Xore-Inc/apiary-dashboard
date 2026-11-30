@@ -85,7 +85,8 @@ const techniques = (rows: TechniqueWire[]): Technique[] => rows.map((row) => ({ 
  * Go-style duration goes as `since`, as before. */
 function windowParams(value: string | undefined): Pick<EventsQueryWire, 'since' | 'from' | 'to'> {
   const span = customSpan(value)
-  return span ? { from: span.from, to: span.to } : { since: value }
+  // RFC 3339 with seconds: the backend refuses the minute form (2026-11-01T00:00Z).
+  return span ? { from: new Date(span.from).toISOString(), to: new Date(span.to).toISOString() } : { since: value }
 }
 
 export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
