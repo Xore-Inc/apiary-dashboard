@@ -83,10 +83,13 @@ export function jsonSummary(model: RunReportModel): string {
   return `${JSON.stringify(summary, null, 2)}\n`
 }
 
+/** A value inside a STIX string literal: the backslash first, then the quote. */
+const stixString = (v: string) => v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+
 const STIX_PATTERN: Record<IocKind, (value: string) => string> = {
-  ip: (v) => `[ipv4-addr:value = '${v.replace(/'/g, "\\'")}']`,
-  domain: (v) => `[domain-name:value = '${v.replace(/'/g, "\\'")}']`,
-  url: (v) => `[url:value = '${v.replace(/'/g, "\\'")}']`,
+  ip: (v) => `[ipv4-addr:value = '${stixString(v)}']`,
+  domain: (v) => `[domain-name:value = '${stixString(v)}']`,
+  url: (v) => `[url:value = '${stixString(v)}']`,
   sha256: (v) => `[file:hashes.'SHA-256' = '${v}']`,
   md5: (v) => `[file:hashes.MD5 = '${v}']`,
   sha1: (v) => `[file:hashes.'SHA-1' = '${v}']`,
@@ -182,7 +185,8 @@ export function layoutProcesses(roots: ReportProcess[], gapX = 150, gapY = 90): 
   return out
 }
 
-const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c)
 
 /** The process graph as a standalone SVG file: boxes with name and pid, lines from parent to child. */
 export function processSvg(model: RunReportModel): string {

@@ -122,3 +122,11 @@ describe('exports', () => {
     expect(svg.match(/<rect /g)).toHaveLength(2)
   })
 })
+
+describe('STIX string escaping', () => {
+  it('escapes the backslash before the quote so a value cannot end its own literal', () => {
+    const bundle = JSON.parse(stixBundle({ ...model, iocs: [{ id: 'x', kind: 'url', value: "http://a.example/x'y\\z", source: 's' }] }, ctx))
+    const pattern = bundle.objects.find((o: { type: string }) => o.type === 'indicator').pattern
+    expect(pattern).toBe("[url:value = 'http://a.example/x\\'y\\\\z']")
+  })
+})
