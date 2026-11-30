@@ -6,11 +6,13 @@
 // instead of filling the field with an empty value.
 
 import type { SandboxRun } from '#/data/types'
-import { capeProcesses, linuxProcesses, countProcesses } from '#/lib/runReport'
+import { capeProcesses, linuxProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import { capeNetwork, linuxNetwork } from '#/lib/runNetwork'
 import type { NetworkView } from '#/lib/runNetwork'
 import { findingsMatrix } from '#/lib/runFindings'
+import { capeIocs, linuxIocs } from '#/lib/runIocs'
+import type { IocRow } from '#/lib/runIocs'
 import type { FindingRow } from '#/lib/runFindings'
 
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
@@ -45,6 +47,14 @@ export interface RunReportModel {
   network: NetworkView
   /** The page's own path, which the process links are built from. */
   basePath: string
+  /** Indicators of compromise: addresses, domains, URLs and hashes, with their source. */
+  iocs: IocRow[]
+  /** ATT&CK techniques the run named, with where each came from. */
+  techniques: Array<{ id: string; name: string; source: string }>
+  /** Malware configuration the extractor recovered, as label and value rows. Empty when none was extracted. */
+  config: Array<{ label: string; value: string }>
+  /** The latest notable event, for the header ticker. */
+  ticker: string
   /** Key findings: processes, signatures, network threats and MITRE techniques, by class. */
   matrix: FindingRow[]
 }
@@ -86,6 +96,27 @@ function architecture(fileType: string): string {
   if (/ARM64|aarch64/i.test(fileType)) return 'ARM64'
   if (/ARM/i.test(fileType)) return 'ARM (32-bit)'
   return ''
+}
+
+/** CAPE's extracted configuration: each config's fields as label and value rows. */
+function capeConfig(report: Record<string, unknown>): Array<{ label: string; value: string }> {
+  const cape = record(report.CAPE)
+  return list(cape.configs).flatMap((entry, i) => {
+    const config = record(entry)
+    const family = text(config.family) || text(config.name) || `config ${i + 1}`
+    return Object.entries(config)
+      .filter(([key]) => key !== 'family' && key !== 'name')
+      .map(([key, value]) => ({ label: `${family} ${humanize(key)}`, value: Array.isArray(value) ? value.map(String).join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value) }))
+  })
+}
+
+/** The most severe signature, else the last important process: the event the header shows. */
+function capeTicker(signatures: Array<Record<string, unknown>>, processes: ReportProcess[]): string {
+  const severe = [...signatures].sort((a, b) => num(b.severity) - num(a.severity)).at(0)
+  if (severe && num(severe.severity) >= 2) return `Latest notable event: ${text(severe.description) || text(severe.name)}`
+  const important = flattenProcesses(processes).filter((p) => p.important)
+  const last = important.at(-1)
+  return last ? `Latest notable event: ${last.name} (pid ${last.pid}) ${last.verdict}` : 'No notable event was recorded for this run.'
 }
 
 /** CAPE's report for one payload (`cape-analysis-v1`, verbatim from `/api/v1/cape/{sha}/raw`). */
@@ -164,6 +195,13 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     network: networkView,
     basePath,
     matrix,
+    iocs: capeIocs(report, sha),
+    techniques: list(report.ttps).flatMap((entry) => {
+      const t = record(entry)
+      return list(t.ttps).map((id) => ({ id: text(id), name: text(t.signature), source: `CAPE: ${text(t.signature)}` }))
+    }),
+    config: capeConfig(report),
+    ticker: capeTicker(signatures, processes),
   }
 }
 
@@ -226,5 +264,9 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     network: networkView,
     basePath,
     matrix,
+    iocs: linuxIocs({ dynamic: run.iocsDynamic, staticOnly: run.iocsStatic }, run.hash),
+    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: 'Linux sandbox' })),
+    config: [],
+    ticker: processes.length ? `Latest notable event: ${processes[processes.length - 1].name} started (pid ${processes[processes.length - 1].pid})` : 'No process was recorded for this run.',
   }
 }

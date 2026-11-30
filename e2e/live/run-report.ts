@@ -130,6 +130,32 @@ await step('a Linux process opens from the process tree', async () => {
   await page.getByText('The Linux sandbox records the process list only, so this process has no counters.').first().waitFor({ timeout: 20_000 })
 })
 
+await step('the Results menu downloads the STIX bundle and the zip stays disabled', async () => {
+  await page.goto(`${base}/reports/cape/${CAPE_SHA}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'CAPE run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  await page.getByRole('button', { name: 'Results' }).first().click({ timeout: 15_000 })
+  const zip = page.getByText('Download all data (zip)').first()
+  await zip.waitFor({ timeout: 10_000 })
+  const download = page.waitForEvent('download', { timeout: 20_000 })
+  await page.getByText('STIX 2.1', { exact: true }).first().click({ timeout: 10_000 })
+  const file = await download
+  if (!file.suggestedFilename().endsWith('-stix.json')) throw new Error(`unexpected download ${file.suggestedFilename()}`)
+  const path = await file.path()
+  const { readFileSync } = await import('node:fs')
+  const bundle = JSON.parse(readFileSync(path, 'utf8'))
+  if (bundle.type !== 'bundle' || !bundle.objects.some((o: { type: string }) => o.type === 'indicator')) throw new Error('the STIX file has no indicators')
+  info(`STIX objects ${bundle.objects.length}`)
+})
+
+await step('the indicators, the process graph and the placeholders are on the page', async () => {
+  await page.getByText(/^Indicators of compromise \(\d+\)$/).first().waitFor({ timeout: 15_000 })
+  await page.getByText('Process graph', { exact: true }).first().waitFor({ timeout: 15_000 })
+  await page.getByText("No screenshots in this run's record").first().waitFor({ timeout: 15_000 })
+  await page.getByText('Video arrives with Phase 4').first().waitFor({ timeout: 15_000 })
+  await page.getByText('Malware configuration', { exact: true }).first().waitFor({ timeout: 15_000 })
+})
+
 await step('the Linux connections list the connect() attempts with their destinations', async () => {
   await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })

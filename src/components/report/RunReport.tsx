@@ -24,6 +24,8 @@ import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
 import { NetworkTabs } from '#/components/report/NetworkTabs'
 import { KeyFindings } from '#/components/report/KeyFindings'
+import { ReportExtras } from '#/components/report/ReportExtras'
+import { ResultsMenu } from '#/components/report/ResultsMenu'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
@@ -53,6 +55,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
             </Panel>
           )}
           <NetworkTabs network={model.network} />
+          <ReportExtras model={model} />
           <Panel title="What this sandbox does not record">
             <VStack gap={1}>
               {model.notes.map((note) => (
@@ -79,6 +82,7 @@ function RunReportHeader({ model }: { model: RunReportModel }) {
         <Token size="sm" color={VERDICT_COLOR[model.verdict]} label={model.verdictLabel} />
         <Text weight="semibold">{model.score}</Text>
       </HStack>
+      <Text type="supporting">{model.ticker}</Text>
       <MetadataList orientation="vertical">
         <MetadataListItem label="Target">
           <HStack gap={2} wrap="wrap" vAlign="center">
@@ -100,6 +104,7 @@ function RunReportHeader({ model }: { model: RunReportModel }) {
       )}
       <HStack gap={2} wrap="wrap" vAlign="center">
         <RunOptionsPopover model={model} />
+        <ResultsMenu model={model} />
         <Button label="Restart with the same options" variant="secondary" size="sm" isDisabled tooltip="Restart arrives with the run-options presets in the next slice of the run report." />
         <Button label="Share this report" variant="secondary" size="sm" isDisabled tooltip="Share links are made from the run's row on Analysis results. Here they arrive with the next slice." />
       </HStack>
