@@ -80,15 +80,17 @@ describe('Keycloak sign-in', () => {
     expect(await completeLogin(callback, redis)).toEqual({ kind: 'expired' })
   })
 
-  it('refuses a callback from another browser (no cookie, another start\'s cookie, or a forged one) without calling Keycloak', async () => {
+  it("refuses a callback from another browser (no cookie, another sign-in cookie, or a forged one) without calling Keycloak", async () => {
+    // Each case is its own sign-in: a refused callback spends its state.
     const redis = fakeRedis()
-    const { state } = await begin('/', redis)
-    const other = await begin('/', redis)
-    expect(await completeLogin(callbackWith(state), redis)).toEqual({ kind: 'mismatch' })
-    const again = await begin('/', redis)
-    expect(await completeLogin(callbackWith(again.state, other.cookie), redis)).toEqual({ kind: 'mismatch' })
+    const bare = await begin('/', redis)
+    expect(await completeLogin(callbackWith(bare.state), redis)).toEqual({ kind: 'mismatch' })
+    const elsewhere = await begin('/', redis)
+    const intended = await begin('/', redis)
+    expect(await completeLogin(callbackWith(intended.state, elsewhere.cookie), redis)).toEqual({ kind: 'mismatch' })
+    const third = await begin('/', redis)
     const forged = `${BINDING_COOKIE}=${'a'.repeat(43)}.${'b'.repeat(43)}`
-    expect(await completeLogin(callbackWith(again.state, forged), redis)).toEqual({ kind: 'mismatch' })
+    expect(await completeLogin(callbackWith(third.state, forged), redis)).toEqual({ kind: 'mismatch' })
     expect(grant).not.toHaveBeenCalled()
   })
 
