@@ -44,22 +44,25 @@ info(`first page of Fingerprints after ${readyMs} ms; main thread responsive=${r
 check(ready && readyMs <= BUDGET_MS && responsive, `identity indicators interactive within ${BUDGET_MS} ms`, `${readyMs} ms`)
 
 // A list's panel is the nearest ancestor of its heading that holds links.
-const fingerprints = page.getByRole('heading', { name: /^Fingerprints \(/ }).locator('xpath=ancestor::*[.//a][1]')
+// A list's panel is its card: the heading, the search field and the page of values.
+const fingerprints = page.getByRole('heading', { name: /^Fingerprints \(/ }).locator('xpath=ancestor::div[contains(@class,"astryx-card")][1]')
+const search = fingerprints.getByRole('textbox', { name: 'Search fingerprints', exact: true })
 const rows = fingerprints.locator('a')
 const shownRows = await rows.count()
 check(shownRows > 0 && shownRows <= 25, 'Fingerprints shows one page of values, not the whole list', `${shownRows} links on the page`)
 
-const search = fingerprints.getByRole('textbox')
-const sample = shownRows ? ((await rows.first().innerText()) || '').trim().slice(0, 6) : ''
-if (sample) {
+const sample = shownRows ? ((await rows.first().textContent()) || '').replace(/\s+/g, ' ').trim().slice(0, 6) : ''
+check(sample.length >= 4, 'the first fingerprint has a value to search for', `"${sample}"`)
+if (sample.length >= 4) {
   await search.fill(sample)
   await page.waitForTimeout(700)
   const matched = await rows.count()
-  const allMatch = matched > 0 && (await rows.allInnerTexts()).every((text) => text.toLowerCase().includes(sample.toLowerCase()))
+  const allMatch = matched > 0 && (await rows.allTextContents()).every((text) => text.toLowerCase().includes(sample.toLowerCase()))
   check(allMatch, 'search narrows the Fingerprints list to matching values', `"${sample}": ${matched} shown`)
   await search.fill('zz-no-such-indicator-zz')
   await page.waitForTimeout(700)
-  check((await page.getByText('Nothing matches this search.').count()) > 0, 'a search with no match says so')
+  await fingerprints.getByText('Nothing matches this search.').waitFor({ timeout: 8_000 }).catch(() => {})
+  check((await fingerprints.getByText('Nothing matches this search.').count()) > 0, 'a search with no match says so')
   await search.fill('')
 }
 await page.screenshot({ path: shot('identity-indicators'), fullPage: false })
