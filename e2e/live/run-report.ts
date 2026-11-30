@@ -97,6 +97,39 @@ await step('the Linux process list shows the sample as important', async () => {
   await page.getByText('important').first().waitFor({ timeout: 15_000 })
 })
 
+await step('the key findings matrix drills down to its items', async () => {
+  await page.goto(`${base}/reports/cape/${CAPE_SHA}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'CAPE run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  await page.getByText('Key findings').first().waitFor({ timeout: 15_000 })
+  const counts = page.getByRole('button', { name: /: \d+ item\(s\)$/ })
+  if ((await counts.count()) === 0) throw new Error('no non-zero finding in the matrix')
+  await counts.first().click({ timeout: 15_000 })
+  await page.getByText(/: \d+ item\(s\)$/).first().waitFor({ timeout: 15_000 })
+  await page.screenshot({ path: shot('cape-findings'), fullPage: true }).catch(() => undefined)
+})
+
+await step('the CAPE process page shows counters, event categories and the timeline', async () => {
+  await page.goto(`${base}/reports/cape/${CAPE_SHA}/process/7908`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'rundll32.exe' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  for (const label of ['Counters', 'Command line', 'Event categories', 'Timeline of API calls', 'Process tree']) {
+    await page.getByText(label, { exact: true }).first().waitFor({ timeout: 15_000 })
+  }
+  await page.screenshot({ path: shot('cape-process'), fullPage: true }).catch(() => undefined)
+})
+
+await step('a Linux process opens from the process tree', async () => {
+  await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  await page.getByText(/^Processes \(\d+\)$/).first().click({ timeout: 15_000 })
+  const link = page.locator('a[href*="/process/"]').first()
+  await link.waitFor({ timeout: 15_000 })
+  await link.click({ timeout: 15_000 })
+  await page.getByText('The Linux sandbox records the process list only, so this process has no counters.').first().waitFor({ timeout: 20_000 })
+})
+
 await step('the Linux connections list the connect() attempts with their destinations', async () => {
   await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })

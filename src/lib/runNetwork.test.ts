@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capeNetwork, linuxNetwork, matchesFilter, offsetLabel, parseRequest } from './runNetwork'
+import { capeNetwork, linuxNetwork, matchesFilter, offsetLabel, parseRequest, urlOf } from './runNetwork'
 import type { SandboxRun } from '#/data/types'
 
 describe('parseRequest', () => {
@@ -22,6 +22,13 @@ describe('matchesFilter', () => {
     expect(matchesFilter(['Example.TEST', '/x'], 'example')).toBe(true)
     expect(matchesFilter(['host', 443], '443')).toBe(true)
     expect(matchesFilter(['host', null], 'nope')).toBe(false)
+  })
+})
+
+describe('urlOf', () => {
+  it('uses the full URL as recorded, or joins host and path', () => {
+    expect(urlOf({ host: 'h.test', uri: 'http://h.test/a' })).toBe('http://h.test/a')
+    expect(urlOf({ host: 'h.test', uri: '/a' })).toBe('h.test/a')
   })
 })
 

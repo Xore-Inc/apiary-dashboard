@@ -1,6 +1,6 @@
 // The run report's model (APIARY #4102, phase 2): pure functions that turn a
-// sandbox run's stored record into the process tree, its counters and the
-// "only important" view. No I/O, so every rule here is unit-tested.
+// sandbox run's stored record into the process tree, its counters, verdicts and
+// the "only important" view. No I/O, so every rule here is unit-tested.
 //
 // A platform that does not record a thing says so: the Linux sandbox has no
 // parent chain and no per-process API log, so its processes carry `counters:
@@ -20,6 +20,9 @@ export interface ReportCounters {
   network: number
 }
 
+/** The matrix's classes. `key` is the sample's own process, which is what the run is about. */
+export type ProcessVerdict = 'malicious' | 'suspicious' | 'key' | 'benign'
+
 export interface ReportProcess {
   /** Unique within one report: the pid plus its position in the tree. */
   key: string
@@ -34,7 +37,12 @@ export interface ReportProcess {
    * registry or made a network call. The "only important" filter keeps these
    * and the chain of parents that leads to them. */
   important: boolean
+  /** Malicious: wrote to disk or the registry and used the network. Suspicious:
+   * any one of those. Key: the sample's own process. Otherwise benign. */
+  verdict: ProcessVerdict
   children: ReportProcess[]
+  /** CAPE's raw record for the process, kept whole for the process page. */
+  record?: Record<string, unknown>
 }
 
 const REGISTRY_WRITE = /(SetValue|CreateKey|DeleteKey|DeleteValue)/i
@@ -74,13 +82,14 @@ export function psChanges(before: string[], after: string[]): { added: string[];
 
 /** The Linux sandbox's processes: flat, since the sandbox records no parent
  * chain. `sample` is the file name the run started; the process running it is
- * the important one. */
+ * the important one and the key one. */
 export function linuxProcesses(added: string[], sample: string): ReportProcess[] {
   return added.flatMap((entry, index) => {
     const match = /^(\d+)\s+(.+)$/.exec(entry.trim())
     if (!match) return []
     const [, pid, commandLine] = match
     const name = commandLine.split(/\s+/)[0]?.split('/').pop() ?? commandLine
+    const isSample = sample !== '' && commandLine.includes(sample)
     return [
       {
         key: `${pid}-${index}`,
@@ -91,11 +100,44 @@ export function linuxProcesses(added: string[], sample: string): ReportProcess[]
         path: '',
         depth: 0,
         counters: null,
-        important: sample !== '' && commandLine.includes(sample),
+        important: isSample,
+        verdict: isSample ? 'key' : 'benign',
         children: [],
       },
     ]
   })
+}
+
+/** What a CAPE process record shows: whether it wrote or deleted a file, changed the registry. */
+function activityOf(detail: Record<string, unknown> | undefined): { wrote: boolean; registryWrite: boolean } {
+  if (!detail) return { wrote: false, registryWrite: false }
+  const activity = (detail.file_activities ?? {}) as Record<string, unknown>
+  const wrote = [activity.write_files, activity.delete_files].some((list) => Array.isArray(list) && list.length > 0)
+  const registryWrite = apiNames(detail).some((api) => REGISTRY_WRITE.test(api))
+  return { wrote, registryWrite }
+}
+
+function countersOf(detail: Record<string, unknown>): ReportCounters {
+  const activity = (detail.file_activities ?? {}) as Record<string, unknown>
+  const files = [activity.read_files, activity.write_files, activity.delete_files].reduce<number>((total, list) => total + (Array.isArray(list) ? list.length : 0), 0)
+  const apis = apiNames(detail)
+  return {
+    apiCalls: apis.length,
+    files,
+    registry: apis.filter((api) => REGISTRY.test(api)).length,
+    modules: apis.filter((api) => MODULE.test(api)).length,
+    network: apis.filter((api) => NETWORK.test(api)).length,
+  }
+}
+
+/** The verdict rule: see ReportProcess.verdict. */
+function verdictOf(depth: number, counters: ReportCounters | null, activity: { wrote: boolean; registryWrite: boolean }): ProcessVerdict {
+  if (depth === 0) return 'key'
+  const changed = activity.wrote || activity.registryWrite
+  const network = (counters?.network ?? 0) > 0
+  if (changed && network) return 'malicious'
+  if (changed || network) return 'suspicious'
+  return 'benign'
 }
 
 /** CAPE's processes: the tree from `behavior.processtree` with each process's
@@ -114,7 +156,8 @@ export function capeProcesses(report: Record<string, unknown>): ReportProcess[] 
     const detail = byPid.get(pid)
     const environ = (node.environ ?? detail?.environ ?? {}) as Record<string, unknown>
     const counters = detail ? countersOf(detail) : null
-    const important = depth === 0 || changesSystem(detail, counters)
+    const activity = activityOf(detail)
+    const important = depth === 0 || (detail !== undefined && (activity.wrote || activity.registryWrite || (counters?.network ?? 0) > 0))
     return {
       key: `${pid}-${index}`,
       pid,
@@ -125,17 +168,20 @@ export function capeProcesses(report: Record<string, unknown>): ReportProcess[] 
       depth,
       counters,
       important,
+      verdict: verdictOf(depth, counters, activity),
       children: records(node.children).map((child, i) => build(child, depth + 1, `${index}.${i}`, pid)),
+      record: detail,
     }
   }
 
   const tree = records(behavior.processtree).map((node, i) => build(node, 0, String(i), num(node.parent_id) || null))
   const orphans = details
     .filter((detail) => !counted.has(num(detail.process_id)))
-    .map((detail, i) => {
+    .map((detail, i): ReportProcess => {
       const pid = num(detail.process_id)
       const environ = (detail.environ ?? {}) as Record<string, unknown>
       const counters = countersOf(detail)
+      const activity = activityOf(detail)
       return {
         key: `${pid}-orphan-${i}`,
         pid,
@@ -145,37 +191,13 @@ export function capeProcesses(report: Record<string, unknown>): ReportProcess[] 
         path: text(detail.module_path),
         depth: 0,
         counters,
-        important: changesSystem(detail, counters),
+        important: activity.wrote || activity.registryWrite || counters.network > 0,
+        verdict: verdictOf(1, counters, activity),
         children: [],
-      } satisfies ReportProcess
+        record: detail,
+      }
     })
   return [...tree, ...orphans]
-}
-
-/** Wrote or deleted a file, changed the registry, or made a network call. */
-function changesSystem(detail: Record<string, unknown> | undefined, counters: ReportCounters | null): boolean {
-  if (!detail || !counters) return false
-  const activity = (detail.file_activities ?? {}) as Record<string, unknown>
-  const wrote = [activity.write_files, activity.delete_files].some((list) => Array.isArray(list) && list.length > 0)
-  return wrote || regWrites(detail) > 0 || counters.network > 0
-}
-
-function regWrites(detail: Record<string, unknown> | undefined): number {
-  if (!detail) return 0
-  return apiNames(detail).filter((api) => REGISTRY_WRITE.test(api)).length
-}
-
-function countersOf(detail: Record<string, unknown>): ReportCounters {
-  const activity = (detail.file_activities ?? {}) as Record<string, unknown>
-  const files = [activity.read_files, activity.write_files, activity.delete_files].reduce<number>((total, list) => total + (Array.isArray(list) ? list.length : 0), 0)
-  const apis = apiNames(detail)
-  return {
-    apiCalls: apis.length,
-    files,
-    registry: apis.filter((api) => REGISTRY.test(api)).length,
-    modules: apis.filter((api) => MODULE.test(api)).length,
-    network: apis.filter((api) => NETWORK.test(api)).length,
-  }
 }
 
 /** The view with "only important" on: every important process and the chain of
@@ -185,6 +207,11 @@ export function importantOnly(nodes: ReportProcess[]): ReportProcess[] {
     const children = importantOnly(node.children)
     return node.important || children.length > 0 ? [{ ...node, children }] : []
   })
+}
+
+/** Every process in the tree, depth first. */
+export function flattenProcesses(nodes: ReportProcess[]): ReportProcess[] {
+  return nodes.flatMap((node) => [node, ...flattenProcesses(node.children)])
 }
 
 /** How many processes the tree holds, counting every level. */

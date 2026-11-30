@@ -10,6 +10,8 @@ import { capeProcesses, linuxProcesses, countProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import { capeNetwork, linuxNetwork } from '#/lib/runNetwork'
 import type { NetworkView } from '#/lib/runNetwork'
+import { findingsMatrix } from '#/lib/runFindings'
+import type { FindingRow } from '#/lib/runFindings'
 
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
@@ -41,6 +43,10 @@ export interface RunReportModel {
   /** What this sandbox does not record, shown where the data would be. */
   notes: string[]
   network: NetworkView
+  /** The page's own path, which the process links are built from. */
+  basePath: string
+  /** Key findings: processes, signatures, network threats and MITRE techniques, by class. */
+  matrix: FindingRow[]
 }
 
 const humanize = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -115,6 +121,21 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     'Browser data (the navigation chain) needs URL mode, which is Phase 6 of the run-options epic.',
   ]
   const noProcesses = processes.length === 0 ? ['CAPE recorded no process for this run.'] : []
+  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha)
+  const basePath = `/reports/cape/${sha}`
+  const matrix = findingsMatrix({
+    processes,
+    signatures: signatures.map((s) => ({ name: text(s.name), severity: num(s.severity), description: text(s.description) })),
+    threats: networkView.threats,
+    techniques: list(report.ttps).flatMap((entry) => {
+      const t = record(entry)
+      return list(t.ttps).map((id) => ({ id: text(id), name: text(t.signature), signature: text(t.signature) }))
+    }),
+    processHref: (process) => `${basePath}/process/${process.pid}`,
+    signaturesNote: signatures.length === 0 ? 'CAPE raised no signatures for this run.' : '',
+    networkNote: networkView.threats.length === 0 ? 'No network signatures were raised for this run.' : '',
+    mitreNote: list(report.ttps).length === 0 ? 'CAPE mapped no techniques for this run.' : '',
+  })
   return {
     kind: 'cape',
     title: 'CAPE run report',
@@ -140,7 +161,9 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     applied: optionRows(applied),
     commands: list(summary.executed_commands).map((c) => text(c)).filter(Boolean),
     notes: [...noProcesses, ...notes],
-    network: capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha),
+    network: networkView,
+    basePath,
+    matrix,
   }
 }
 
@@ -155,6 +178,18 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const iocs = run.iocsDynamic.length + run.iocsStatic.length
   const kernelVersion = /Linux \S+ ([\d.]+[\w.-]*)/.exec(run.logs.kernel)?.[1] ?? ''
   const osArch = ['Linux', kernelVersion, architecture(run.fileType)].filter(Boolean).join(' · ')
+  const networkView = linuxNetwork(run, run.job)
+  const basePath = `/reports/sandbox/${run.job}`
+  const matrix = findingsMatrix({
+    processes,
+    signatures: [],
+    threats: [],
+    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name })),
+    processHref: (process) => `${basePath}/process/${process.pid}`,
+    signaturesNote: 'The Linux sandbox produces no signature set, so there are no signature rows.',
+    networkNote: 'No network threat alerts: captures are not run through Suricata yet.',
+    mitreNote: run.techniques.length === 0 ? 'The run recorded no ATT&CK technique.' : '',
+  })
   return {
     kind: 'linux',
     title: 'Linux sandbox run report',
@@ -188,6 +223,8 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
       'No modules or injections: not recorded on Linux.',
       'Browser data needs URL mode (Phase 6). Video and screenshots need the live view recordings (Phase 4).',
     ],
-    network: linuxNetwork(run, run.job),
+    network: networkView,
+    basePath,
+    matrix,
   }
 }
