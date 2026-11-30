@@ -46,7 +46,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
             </Grid>
           </Panel>
           {model.findings.length > 0 && (
-            <Panel title="Key findings">
+            <Panel title="Notable findings">
               <VStack gap={1}>
                 {model.findings.map((finding) => (
                   <Text key={finding}>{finding}</Text>
