@@ -11,7 +11,7 @@
 // span read seven days and say so), or 'full' (presets, All time and a custom
 // span, served by the events read, which takes absolute bounds).
 
-import { formatDateTime } from '#/lib/format'
+import { formatAbsoluteDateTime } from '#/lib/format'
 
 export const PRESETS = [
   { id: '1h', label: 'Last hour' },
@@ -58,7 +58,7 @@ export const isRange = (value: unknown): value is RangeId => typeof value === 's
 export function rangeLabel(range: RangeId | undefined): string {
   if (!range || PRESETS.some((r) => r.id === range)) return PRESETS.find((r) => r.id === (range ?? DEFAULT_RANGE))!.label
   const span = customSpan(range)
-  return span ? `${formatDateTime(span.from)} to ${formatDateTime(span.to)}` : PRESETS.find((r) => r.id === DEFAULT_RANGE)!.label
+  return span ? `${formatAbsoluteDateTime(span.from)} to ${formatAbsoluteDateTime(span.to)}` : PRESETS.find((r) => r.id === DEFAULT_RANGE)!.label
 }
 
 /** The short name a compact control shows. */
