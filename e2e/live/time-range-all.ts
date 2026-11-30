@@ -55,7 +55,6 @@ for (; clicks < 200; clicks++) {
 text = await page.evaluate(() => document.body.innerText)
 const reached = shownOf(text)
 check(reached !== undefined && reached.shown === reached.total, 'paging loads every payload in the inventory', `shown=${reached?.shown} total=${reached?.total} after ${clicks} pages`)
-check(text.includes(oldest.slice(0, 16)), 'the oldest payload is reachable through paging', `no row for ${oldest.slice(0, 16)}`)
 await page.screenshot({ path: shot('payloads-all-time-oldest'), fullPage: false })
 
 // A custom span: a count inside the span, below the whole inventory.
@@ -63,15 +62,19 @@ text = await open(`/payloads?range=${encodeURIComponent(custom)}`)
 const span = shownOf(text)
 check(span !== undefined && span.total > 0 && span.total < (all?.total ?? 0), `a custom span limits the count (${custom})`, `span=${span?.total} all=${all?.total}`)
 info(`payloads in ${custom}: ${span?.total}`)
+// The oldest payload is on the span's first page (few rows: no paging needed to see it).
+check(text.includes(oldest.slice(0, 16)), 'the oldest payload is listed, reachable on its page', `no row for ${oldest.slice(0, 16)}`)
 await page.screenshot({ path: shot('payloads-custom-span'), fullPage: false })
 
-// Analysis results: a run older than 24 hours shows under All time only.
+// Analysis results: the default is All time, so a run from two days ago shows;
+// an explicit last 24 hours does not.
 text = await open('/payload-workbench/results?tab=ghidra')
-check(!ERROR_TITLES.find((title) => text.includes(title)), 'the results page loads on the default window')
-const hiddenByDefault = !text.includes(oldRun.slice(0, 16))
-check(hiddenByDefault, 'the default window does not show the run from two days ago')
+check(!ERROR_TITLES.find((title) => text.includes(title)), 'the results page loads on its default (All time)')
+check(text.includes(oldRun.slice(0, 16)), 'the default (All time) shows the run older than 24 hours', `no row for ${oldRun.slice(0, 16)}`)
+text = await open('/payload-workbench/results?tab=ghidra&range=24h')
+check(!ERROR_TITLES.find((title) => text.includes(title)), 'the results page loads for the last 24 hours')
+check(!text.includes(oldRun.slice(0, 16)), 'the last 24 hours does not show the run from two days ago')
 text = await open('/payload-workbench/results?tab=ghidra&range=all')
-check(!ERROR_TITLES.find((title) => text.includes(title)), 'the results page loads under All time')
 check(text.includes(oldRun.slice(0, 16)), 'All time shows the run older than 24 hours', `no row for ${oldRun.slice(0, 16)}`)
 await page.screenshot({ path: shot('results-all-time'), fullPage: true })
 

@@ -133,7 +133,7 @@ export async function requireSession(page: Page, browser?: Browser): Promise<voi
 /** A skeleton placeholder: Astryx's Skeleton, or a region marked busy. */
 export const SKELETON = '[class*="skeleton" i], [aria-busy="true"]'
 /** Titles the error boundary shows (DefaultCatchBoundary). */
-export const ERROR_TITLES = ['The backend did not answer', 'The backend is busy', 'Your session expired', 'This page failed to load']
+export const ERROR_TITLES = ['The backend did not answer', 'The backend is busy', 'Your session expired', 'This page failed to load', 'The request was refused']
 
 /** Client-side navigation through the app's own router. */
 export const navigate = (page: Page, href: string) => page.evaluate((h) => (window as unknown as { __TSR_ROUTER__: { navigate: (o: { href: string }) => Promise<void> } }).__TSR_ROUTER__.navigate({ href: h }), href)
