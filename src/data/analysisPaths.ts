@@ -41,13 +41,25 @@ export const isAnalysisPath = (value: string | undefined): value is AnalysisPath
 /** The backend's sandbox platform word decides which sandbox a run was. */
 export const sandboxPath = (platform: string): AnalysisPath => (platform.toLowerCase().includes('windows') ? 'windows-sandbox' : 'linux-sandbox')
 
-/** A GPU job that has a result page: a finished ghidra-triage job's result is
- * the payload's Ghidra tab (gpu-queue-drain.py patches it there). */
-export function gpuJobResultHref(job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): string | undefined {
-  if (job.status !== 'completed') return undefined
-  if (job.jobType === 'ghidra-triage') return `/payloads/${job.ref}/ghidra`
-  return undefined
+/** Where a finished job of each type the drainer runs (gpu-queue-drain.py) leaves its result, and what the
+ * link says. A job type with no entry has no page (a vault-rag answer lives on the queue document itself). */
+const GPU_JOB_RESULTS: Record<string, { label: string; href: (ref: string) => string }> = {
+  // gpu-queue-drain.py patches the triage into the payload's Ghidra result.
+  'ghidra-triage': { label: 'Triage result', href: (ref) => `/payloads/${ref}/ghidra` },
+  // Rev·Deck's answer, embedded in the Ghidra result or standalone, is the payload's RevDeck tab (APIARY#4078).
+  revdeck: { label: 'RevDeck result', href: (ref) => `/payloads/${ref}/revdeck` },
+  // The run report's local-LLM summary and Sigma rules (APIARY#4146): the ref is a CAPE sha or a Linux run's job id.
+  'sandbox-report-summary': { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) },
+  'sandbox-report-sigma': { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) },
 }
+
+/** A finished GPU job's result page and link text, or undefined while it has none (not finished, or no page for its type). */
+export function gpuJobResult(job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): { href: string; label: string } | undefined {
+  const result = job.status === 'completed' ? GPU_JOB_RESULTS[job.jobType] : undefined
+  return result ? { href: result.href(job.ref), label: result.label } : undefined
+}
+
+export const gpuJobResultHref = (job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): string | undefined => gpuJobResult(job)?.href
 
 export const runsFromWorkbench = (runs: WorkbenchRun[]): AnalysisRun[] =>
   runs.flatMap((run) =>
