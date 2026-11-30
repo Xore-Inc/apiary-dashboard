@@ -229,6 +229,8 @@ export interface Queries {
   getPayloadAnalysis: (hash: string) => Promise<PayloadAnalysis | null>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   getSandboxRun: (job: string) => Promise<SandboxRun | null>
+  /** CAPE's full report for one payload (`cape-analysis-v1`), verbatim: the run report reads its process tree from it (#4102). */
+  getCapeRaw: (sha: string) => Promise<Record<string, unknown> | null>
   getSandboxLiveStatus: () => Promise<{ running: boolean; job?: string; since?: string }>
   getSandboxVncBridge: () => Promise<{ job: string; bridge: string } | null>
   /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */

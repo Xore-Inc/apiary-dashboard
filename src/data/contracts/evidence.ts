@@ -206,6 +206,8 @@ export interface SandboxRunWire {
   iocs?: string[] | Record<string, string[] | undefined>
   windows_forensics?: unknown
   artifacts?: Record<string, string | string[]>
+  /** run_options.rs `RunOptions` as the run stored them: what was asked and what was applied (#4102). */
+  run_options?: { requested?: Record<string, unknown>; applied?: { applied?: Record<string, unknown>; version?: number }; hide_source?: boolean; version?: number }
   techniques?: Array<{ id: string; name: string; evidence: string }>
   truncated?: boolean
 }

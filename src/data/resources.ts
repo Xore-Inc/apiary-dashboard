@@ -68,6 +68,7 @@ import {
   getRevDeckRuns,
   getSandboxLiveStatus,
   getSandboxRun,
+  getCapeRaw,
   getSensorCatalog,
   getSensorDetail,
   getSessionDetail,
@@ -181,6 +182,7 @@ export const revDeckRunQuery = resource('getRevDeckRun', getRevDeckRun, 'slow')
 export const githubAnalysisQuery = resource('getGithubAnalysis', getGithubAnalysis, 'slow')
 export const ghidraAnalysisQuery = resource('getGhidraAnalysis', getGhidraAnalysis, 'slow')
 export const sandboxRunQuery = resource('getSandboxRun', getSandboxRun, 'slow')
+export const capeRawQuery = resource('getCapeRaw', getCapeRaw, 'slow')
 export const artifactsQuery = resource('getArtifacts', getArtifacts, 'slow')
 export const analyzerCatalogQuery = resource('getAnalyzerCatalog', getAnalyzerCatalog, 'slow')
 export const sourceIdentityQuery = resource('getSourceIdentity', getSourceIdentity, 'slow')

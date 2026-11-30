@@ -2167,6 +2167,9 @@ const getPayloadAnalysis: Backend['getPayloadAnalysis'] = async (hash) => {
  * page notes a stale or unverified image beside the verdict. Both are
  * mounted reads. An unconfigured image, or one the backend cannot answer
  * for, leaves the note off. */
+/** The full CAPE report for one payload, verbatim (detail.rs `cape_raw`). Not mounted: the main backend serves it. */
+const getCapeRaw: Backend['getCapeRaw'] = (sha) => get<Record<string, unknown>>('getCapeRaw', `/api/v1/cape/${encodeURIComponent(sha)}/raw`)
+
 const getSandboxRun: Backend['getSandboxRun'] = async (job) => {
   const wire = await get<SandboxRunDetailWire>('getSandboxRun', `/api/v1/sandbox/${encodeURIComponent(job)}`, {}, { mounted: true })
   if (!wire) return null
@@ -3099,6 +3102,7 @@ const LIVE: Backend = {
   setRunChild,
   abortGpuJob,
   getSandboxRun,
+  getCapeRaw,
   getSandboxLiveStatus,
   getSandboxVncBridge,
   getCredentialPairs,

@@ -1631,7 +1631,12 @@ export interface SandboxRun {
   goldenImage?: GoldenImageStatus
   job: string
   hash: string
+  /** When the detonation finished. */
   at: string
+  /** When the guest started running the sample (#4102 run report). */
+  startedAt: string
+  /** `file(1)`'s description of the sample, for its architecture. */
+  fileType: string
   verdict: 'malicious' | 'suspicious' | 'benign'
   risk: number
   platform: string
@@ -1672,6 +1677,8 @@ export interface SandboxRun {
   logs: { kernel: string; hostTcpdump: string; guestTcpdump: string; serialConsole: string; qemu: string; domainState: string; classifierError?: string; peParserError?: string }
   /** Files the run exported, downloadable from the run page. */
   exported: Array<{ name: string; size: number; sha256: string }>
+  /** The options the run was asked for and the ones the host applied (#4102). Absent on runs from before run options. */
+  runOptions?: { requested: Record<string, unknown>; applied: Record<string, unknown> | null }
 }
 
 export interface WindowsForensics {

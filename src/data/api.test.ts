@@ -144,6 +144,7 @@ describe('which queries the real backend answers', () => {
         'getAnalyzerCatalog',
         'getArtifacts',
         'getArtifactFile',
+        'getCapeRaw',
         'getCapeRun',
         'getCapeRuns',
         'getGithubAnalyses',
