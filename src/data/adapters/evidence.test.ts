@@ -273,7 +273,7 @@ describe('evidence adapters', () => {
   })
 
   it('maps a Rev·Deck run as the worker writes it: citations as objects, steps as a count (APIARY#4078)', () => {
-    const run = revDeckRun({ workflow: 'program_triage', status: 'complete', answer: 'Packed.', steps: 4 as never, tool_calls: 5, citations: { valid: [{ kind: 'import', raw: '[import:connect]', valid: true, value: 'connect' }], invalid: [{ kind: 'function', raw: '[function:0x10001000]', valid: false, value: '0x10001000' }, '[string:0x1]'] } }, 'a'.repeat(64), '2026-11-30T22:55:10+00:00')
+    const run = revDeckRun({ workflow: 'program_triage', status: 'complete', answer: 'Packed.', steps: 4, tool_calls: 5, citations: { valid: [{ kind: 'import', raw: '[import:connect]', valid: true, value: 'connect' }], invalid: [{ kind: 'function', raw: '[function:0x10001000]', valid: false, value: '0x10001000' }, '[string:0x1]'] } }, 'a'.repeat(64), '2026-11-30T22:55:10+00:00')
     expect(run).toMatchObject({ steps: [], toolCalls: 5, citations: { valid: ['[import:connect]'], invalid: ['[function:0x10001000]', '[string:0x1]'] }, verdict: '1 of 3 citations valid' })
   })
 
