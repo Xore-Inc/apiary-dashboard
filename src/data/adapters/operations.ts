@@ -143,6 +143,14 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
     pipeline: { state: pipelineState(pipeline.state), acked: pipeline.acked, failed: pipeline.failed, dropped: pipeline.dropped, active: pipeline.active, decodeFailures: pipeline.decode_failures },
     deadLetters: wire.ingest.recent_dead_letters,
     unattributed24h: wire.unattributed_24h,
+    payloadCapture: (wire.payload_capture ?? []).map((row) => ({
+      sensor: row.sensor,
+      seen24h: row.seen_24h,
+      captured24h: row.captured_24h,
+      truncated24h: row.truncated_24h,
+      seenNotCaptured: row.seen_not_captured,
+      state: row.state === 'gap' || row.state === 'idle' ? row.state : 'ok',
+    })),
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
     modbusPdus: wire.modbus_pdus ?? 0,
     workbench: {

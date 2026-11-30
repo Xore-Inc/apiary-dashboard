@@ -282,6 +282,9 @@ export interface SourceHealthWire {
   pipeline: { state: string; acked: number; failed: number; dropped: number; active: number; decode_failures: number }
   webhook: DeliveryHealthWire
   unattributed_24h: number
+  /** #4126 follow-up: per sensor, the last 24 h of payloads seen vs captured.
+   * Absent on a backend older than that change. */
+  payload_capture?: Array<{ sensor: string; seen_24h: number; captured_24h: number; truncated_24h: number; seen_not_captured: number; state: string }>
   /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
   fleet_internal_24h?: number
   modbus_pdus?: number
