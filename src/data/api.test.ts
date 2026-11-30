@@ -913,6 +913,7 @@ describe('getAnalysisResults, one source failing never fails the page (#413)', (
     '/api/v1/store/ghidra-runs': empty,
     '/api/v1/store/cape': empty,
     '/api/v1/store/revdeck': empty,
+    '/api/v1/store/github-analysis': empty,
   }
 
   it('drops the failing source, names it as missing, and keeps every other source', async () => {
@@ -931,7 +932,7 @@ describe('getAnalysisResults, one source failing never fails the page (#413)', (
 
   it('throws the first error when every source fails, as an unreachable backend', async () => {
     const down = fail(502, 'down')
-    stub({ '/api/v1/gpu-queue': down, '/api/v1/workbench/runs': down, '/api/v1/workbench/recipes': down, '/api/v1/store/yara': down, '/api/v1/store/sandbox-runs': down, '/api/v1/store/ghidra-runs': down, '/api/v1/store/cape': down, '/api/v1/store/revdeck': down })
+    stub({ '/api/v1/gpu-queue': down, '/api/v1/workbench/runs': down, '/api/v1/workbench/recipes': down, '/api/v1/store/yara': down, '/api/v1/store/sandbox-runs': down, '/api/v1/store/ghidra-runs': down, '/api/v1/store/cape': down, '/api/v1/store/revdeck': down, '/api/v1/store/github-analysis': down })
     await expect(liveQuery('getAnalysisResults', admin)!()).rejects.toMatchObject({ kind: 'unavailable' })
   })
 })
