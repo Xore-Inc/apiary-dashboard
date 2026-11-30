@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { FilterSelect, listParam, toParam } from '#/components/FilterSelect'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import { RecordList } from '#/components/RecordList'
-import type { CapturedPayload, WorkbenchRun } from '#/data/types'
+import type { FacetOption, CapturedPayload, WorkbenchRun } from '#/data/types'
 import { queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { entityHref } from '#/lib/entities'
 import { formatNumber, formatTime } from '#/lib/format'
@@ -24,12 +24,14 @@ import { payloadsQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/payloads/')({
   ssr: pageSsr,
-  validateSearch: (search: Record<string, unknown>): { source?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { source?: string; kind?: string; platform?: string } => ({
     source: toParam(listParam(search.source)),
+    kind: toParam(listParam(search.kind)),
+    platform: toParam(listParam(search.platform)),
   }),
-  // The app-wide range (?range=) bounds the list: the window it reads, newest first.
-  loaderDeps: ({ search }) => ({ range: search.range }),
-  loader: ({ deps, context }) => ensure(context, payloadsQuery(undefined, { window: eventWindow(deps.range) })),
+  // The app-wide range (?range=) bounds the list: the window it reads, newest first. The kind and platform filters narrow it (#430).
+  loaderDeps: ({ search }) => ({ range: search.range, kind: search.kind, platform: search.platform }),
+  loader: ({ deps, context }) => ensure(context, payloadsQuery(undefined, listArgs(deps.range, deps.kind, deps.platform))),
   component: PayloadsPage,
   pendingComponent: PayloadsPage,
 })
@@ -65,15 +67,29 @@ const columns: TableColumn<CapturedPayload>[] = [
   { key: 'capturedAt', header: 'Captured', width: pixel(104), renderCell: (row) => <Text type="supporting">{formatTime(row.capturedAt)}</Text> },
 ]
 
+/** The list's arguments: its window and its kind and platform filters, as the query takes them (#430). */
+function listArgs(range: string | undefined, kind: string | undefined, platform: string | undefined) {
+  const kinds = listParam(kind)
+  const platforms = listParam(platform)
+  return { window: eventWindow(range), kinds: kinds.length ? kinds : undefined, platforms: platforms.length ? platforms : undefined }
+}
+
+/** The options a filter offers: the counts the page read, and any value already picked that the window does not hold (count 0), so the pick stays visible. */
+function withSelected(options: FacetOption[] | undefined, picked: string[]): FacetOption[] {
+  const known = new Set((options ?? []).map((option) => option.value))
+  return [...(options ?? []), ...picked.filter((value) => !known.has(value)).map((value) => ({ value, label: value, count: 0 }))]
+}
+
 /** Every captured file as one row; its bytes, verdicts and analyses live on
  * the payload's own page. */
 function PayloadsPage() {
   const isAdmin = useIsAdmin()
   const queryClient = useQueryClient()
   const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => (typeof search.range === 'string' ? search.range : undefined) })
-  const window = eventWindow(range)
-  const windowKey = JSON.stringify(window)
-  const data = usePageQuery(payloadsQuery(undefined, { window }))
+  const { kind, platform } = Route.useSearch()
+  const args = listArgs(range, kind, platform)
+  const windowKey = JSON.stringify(args)
+  const data = usePageQuery(payloadsQuery(undefined, args))
   // Older pages, appended in the order they were asked for. They belong to one
   // window: a change of range drops them and the list starts again at the top.
   const [older, setOlder] = useState<{ window: string; rows: CapturedPayload[]; next: string | null }>()
@@ -85,7 +101,7 @@ function PayloadsPage() {
     if (!next) return
     setLoadingOlder(true)
     try {
-      const page = await ensure(queryClient, payloadsQuery(undefined, { window, after: next }))
+      const page = await ensure(queryClient, payloadsQuery(undefined, { ...args, after: next }))
       setOlder({ window: windowKey, rows: [...(olderHere?.rows ?? []), ...page.payloads], next: page.next })
     } finally {
       setLoadingOlder(false)
@@ -93,6 +109,8 @@ function PayloadsPage() {
   }
   const sources = data?.sources ?? []
   const { source } = Route.useSearch()
+  const kinds = listParam(kind)
+  const platforms = listParam(platform)
   // undefined: closed; '' opens with no sample picked; a hash opens with it.
   const [analyzing, setAnalyzing] = useState<string | undefined>(undefined)
   const [queued, setQueued] = useState<{ run: WorkbenchRun; reused: boolean } | null>(null)
@@ -120,6 +138,27 @@ function PayloadsPage() {
           </VStack>
         }
         toolbar={
+          <HStack gap={2} vAlign="center" wrap="wrap">
+          <FilterSelect
+            label="Kind"
+            isLabelHidden
+            size="sm"
+            width={200}
+            placeholder="Any kind"
+            options={withSelected(data?.kinds, kinds)}
+            value={kinds}
+            onChange={(values) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, kind: toParam(values) }) })}
+          />
+          <FilterSelect
+            label="Platform"
+            isLabelHidden
+            size="sm"
+            width={180}
+            placeholder="Any platform"
+            options={withSelected(data?.platforms, platforms)}
+            value={platforms}
+            onChange={(values) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, platform: toParam(values) }) })}
+          />
           <FilterSelect
             label="Captured by"
             isLabelHidden
@@ -130,6 +169,7 @@ function PayloadsPage() {
             value={picked}
             onChange={(values) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, source: toParam(values) }) })}
           />
+          </HStack>
         }
         rows={visible}
         columns={columns}

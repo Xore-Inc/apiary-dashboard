@@ -17,6 +17,7 @@ import type {
   CapeRun,
   CapturedPayload,
   CountRow,
+  FacetOption,
   GhidraAnalysis,
   GithubAnalysis,
   GithubStatus,
@@ -104,12 +105,22 @@ export function capturedPayload(wire: PayloadPageWire['rows'][number]): Captured
 
 /** GET /api/v1/payloads. The `?aggs=sources` census becomes the page's
  * source counts; without it the page counts what the loaded page carries. */
-export function capturedPayloads(wire: PayloadPageWire): { payloads: CapturedPayload[]; sources: CountRow[]; total: number; next: string | null } {
+export function capturedPayloads(wire: PayloadPageWire): {
+  payloads: CapturedPayload[]
+  sources: CountRow[]
+  kinds: FacetOption[]
+  platforms: FacetOption[]
+  total: number
+  next: string | null
+} {
   const counts = new Map<string, number>()
   for (const bucket of wire.source_buckets ?? []) counts.set(bucket.key, bucket.doc_count)
   return {
     payloads: wire.rows.map(capturedPayload),
     sources: [...counts].map(([id, count]) => ({ id, label: id, count })),
+    // The filter options: each kind by its code, labelled by its name; each platform by its value (#430).
+    kinds: (wire.kind_buckets ?? []).map((bucket) => ({ value: bucket.key, label: bucket.label ?? bucket.key, count: bucket.count })),
+    platforms: (wire.platform_buckets ?? []).map((bucket) => ({ value: bucket.key, label: bucket.key, count: bucket.count })),
     total: wire.total,
     next: wire.next ?? null,
   }
