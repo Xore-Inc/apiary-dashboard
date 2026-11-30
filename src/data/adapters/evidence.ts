@@ -678,7 +678,7 @@ const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'determini
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
  * numbers; a chosen analyzer without options is a caller bug, not a default. */
-export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy): CreateWorkbenchRunBody {
+export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>): CreateWorkbenchRunBody {
   return {
     payload_sha256: hash,
     ...(recipe ? { recipe_id: recipe.id, recipe_revision: recipe.revision, recipe_name: recipe.name } : {}),
@@ -686,7 +686,7 @@ export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], op
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {
       const own = options[id]
       if (!own) throw new Error(`No options set for analyzer ${id}`)
-      const route = wireAnalyzerId(id)
+      const route = wireRoutes?.[id] ?? wireAnalyzerId(id)
       const run = runOptions?.[route]
       return { analyzer_id: route, options: wireOptions(own), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
     }),

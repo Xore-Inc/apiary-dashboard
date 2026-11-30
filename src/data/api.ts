@@ -2052,7 +2052,7 @@ const callerOf = (): Caller => requestScope.getStore()?.user
  * The config's options are keyed by analyzer id, each the three numbers the
  * backend validates; the body adapter sends them as they are. */
 const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
-  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy), { mounted: true, user: callerOf() })
+  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes), { mounted: true, user: callerOf() })
   return { run: workbenchRun(wire.run), reused: wire.reused }
 }
 
