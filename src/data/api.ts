@@ -255,33 +255,43 @@ import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors,
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
 
-/** The bounded queue in front of the fan-out to the Rust tier (canonical
- * `backendLimiter`, #1616): MAX_INFLIGHT calls at once, MAX_QUEUE more wait,
+/** A bounded queue in front of the fan-out to the Rust tier (canonical
+ * `backendLimiter`, #1616): `maxInflight` calls at once, `maxQueue` more wait,
  * anything past that is shed at once as `overloaded` instead of piling up
  * sockets behind a growing queue. The live stream is not counted here — it
  * holds its connection for minutes and has its own gate (api.live.ts). */
-const MAX_INFLIGHT = envInt('BACKEND_MAX_INFLIGHT', 25)
-const MAX_QUEUE = envInt('BACKEND_MAX_QUEUE', 50)
-let inflight = 0
-const waiting: Array<() => void> = []
-
-async function limited<T>(endpoint: string, call: () => Promise<T>): Promise<T> {
-  if (inflight >= MAX_INFLIGHT) {
-    if (waiting.length >= MAX_QUEUE) {
-      recordShed('queue-full')
-      throw new ApiError('overloaded', endpoint, { retryAfter: 1 })
+function laneOf(name: 'page' | 'download', maxInflight: number, maxQueue: number) {
+  let inflight = 0
+  const waiting: Array<() => void> = []
+  return async function limited<T>(endpoint: string, call: () => Promise<T>): Promise<T> {
+    if (inflight >= maxInflight) {
+      if (waiting.length >= maxQueue) {
+        recordShed(name === 'page' ? 'queue-full' : 'download-queue-full')
+        throw new ApiError('overloaded', endpoint, { retryAfter: 1 })
+      }
+      // The releasing call hands its slot over: `inflight` stays counted.
+      await new Promise<void>((resolve) => waiting.push(resolve))
+    } else inflight++
+    try {
+      return await call()
+    } finally {
+      const next = waiting.shift()
+      if (next) next()
+      else inflight--
     }
-    // The releasing call hands its slot over: `inflight` stays counted.
-    await new Promise<void>((resolve) => waiting.push(resolve))
-  } else inflight++
-  try {
-    return await call()
-  } finally {
-    const next = waiting.shift()
-    if (next) next()
-    else inflight--
   }
 }
+
+/** Page reads: the shared queue. */
+const pageLane = laneOf('page', envInt('BACKEND_MAX_INFLIGHT', 25), envInt('BACKEND_MAX_QUEUE', 50))
+/** Downloads a user asked for (a report, an artifact, an export): a lane of
+ * their own, so a burst of background page queries can never shed a file the
+ * user is waiting on. It is bounded too, so a flood of downloads cannot
+ * starve the pages either. */
+const downloadLane = laneOf('download', envInt('BACKEND_DOWNLOAD_MAX_INFLIGHT', 6), envInt('BACKEND_DOWNLOAD_MAX_QUEUE', 10))
+/** The endpoints that are downloads, by the name the call is made under. */
+const DOWNLOAD_ENDPOINTS = new Set(['serveDownload', 'getArtifactFile'])
+const limited = <T,>(endpoint: string, call: () => Promise<T>): Promise<T> => (DOWNLOAD_ENDPOINTS.has(endpoint) ? downloadLane : pageLane)(endpoint, call)
 
 /** This process has a backend to talk to. A running server always does
  * (`backendUrlPolicy`); a test or a script may not. */

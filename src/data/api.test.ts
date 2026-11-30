@@ -9,7 +9,7 @@
 // about a body the backend really sends, never about a failed call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './errors'
-import { isLiveBackend, liveQuery, liveQueryNames } from './api'
+import { getRaw, isLiveBackend, liveQuery, liveQueryNames } from './api'
 import { configSetFields, configSectionBody, dashboardConfig } from './adapters/settings'
 import { commandsQuery, eventsQuery, recordingSourceIpQuery } from './adapters/explorer'
 import type { EventPageWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
@@ -617,6 +617,25 @@ describe('the seam itself (#185)', () => {
     }
     expect(await Promise.all(calls.slice(0, 75))).toEqual(Array(75).fill('ok'))
     expect(vi.mocked(globalThis.fetch).mock.calls).toHaveLength(75)
+  })
+
+  it('serves a download from its own lane while the page lane is full', async () => {
+    // The page lane is saturated (25 in flight, 50 waiting). A file the user asked for
+    // must still be fetched: the download lane is separate, so background queries
+    // cannot shed it.
+    const pending: Array<() => void> = []
+    const fetchMock = vi.fn((url: string) => (url.includes('/artifacts/') ? Promise.resolve(new Response('file', { status: 200 })) : new Promise<Response>((resolve) => pending.push(() => resolve(new Response('null', { status: 404 }))))))
+    vi.stubGlobal('fetch', fetchMock)
+    const pages = Array.from({ length: 75 }, () => live('getEventDetail')('e').then(() => 'ok', (e: unknown) => e))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const download = await getRaw('serveDownload', '/api/v1/artifacts/ghidra/a/b.html')
+    expect(download).toMatchObject({ found: true })
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/api/v1/artifacts/'))).toBe(true)
+    while (pending.length) {
+      pending.shift()!()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    await Promise.all(pages)
   })
 })
 
