@@ -1609,6 +1609,9 @@ export interface PayloadAnalysis {
   sandbox?: { job: string; risk: number; verdict: string }
   ghidra: boolean
   github?: { status: GithubStatus; detections: number; engines: number }
+  /** False when the captured file is not in the store and only its analysis
+   * records are (APIARY#4078): the page says so and keeps every analysis tab. */
+  sampleInStore: boolean
 }
 
 /** The Windows sandbox's golden image: how old it is and whether its

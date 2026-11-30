@@ -15,6 +15,7 @@ import {
   gpuJobs,
   modelHealths,
   payloadAnalysis,
+  absentPayload,
   revDeckRuns,
   sandboxRun,
   sandboxVerdict,
@@ -175,6 +176,15 @@ describe('evidence adapters', () => {
     expect(analysis.classification).toBe('Windows PE')
     expect(analysis.packingLikelihood).toBe(80)
     expect(analysis.decoded).toEqual([{ encoding: 'ASCII[128..196]', value: 'TVqQAAMAAAAEAAAA' }])
+  })
+
+  it('maps GET /payloads/{hash} for a file not in the store (APIARY#4078)', () => {
+    const hash = 'a'.repeat(64)
+    const gone = { hash, inventory: null, analysis: null, yara: [], size_bytes: 0, hex_preview: [], sample_in_store: false, analyses: ['ghidra', 'cape'] }
+    expect(payloadAnalysis(gone, absentPayload(hash), 0)).toMatchObject({ sampleInStore: false, ghidra: true, hashes: { sha256: hash } })
+    // An older backend sends neither field: the inventory row says whether the file is stored.
+    expect(payloadAnalysis({ ...detail, inventory, hash }, {} as never, 0)).toMatchObject({ sampleInStore: true, ghidra: false })
+    expect(payloadAnalysis({ ...detail, hash }, {} as never, 0).sampleInStore).toBe(false)
   })
 
   it('maps GET /payloads/{hash} with no analysis document at all', () => {

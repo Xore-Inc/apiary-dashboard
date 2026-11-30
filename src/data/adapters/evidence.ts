@@ -153,6 +153,13 @@ function payloadWorkbench(wb: WorkbenchStaticWire): PayloadWorkbenchAnalysis {
   }
 }
 
+/** The payload record for a hash whose captured file is not in the store, but
+ * whose analyses are (APIARY#4078): no inventory row, so no kind, platform,
+ * copies or capture time. Blank, never invented; the page words it. */
+export function absentPayload(hash: string, sizeBytes = 0): CapturedPayload {
+  return { hash, sources: [], kind: '', platform: '', mime: '', sizeBytes, copies: 0, dynamic: false, preview: '', capturedAt: '' }
+}
+
 /** GET /api/v1/payloads/{hash}. The page's verdict is not on this endpoint:
  * `verdict` stays unset (the caller's github summary fills that in).
  *
@@ -187,7 +194,8 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
     decoded: (analysis.Decoded ?? []).map((item) => ({ encoding: item.source, value: item.preview })),
     sections: [],
     preview: analysis.Hexdump || wire.hex_preview.join('\n'),
-    ghidra: false,
+    ghidra: wire.analyses?.includes('ghidra') ?? false,
+    sampleInStore: wire.sample_in_store ?? Boolean(wire.inventory),
   }
 }
 

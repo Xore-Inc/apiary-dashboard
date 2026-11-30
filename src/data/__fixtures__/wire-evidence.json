@@ -85,6 +85,17 @@
     "size_bytes": 0,
     "hex_preview": []
   },
+  "payloadDetailAnalysisOnly": {
+    "hash": "93a2085abb0cfde3f51f4df0712da0336af0e8d95c9e6fda7420b2b39f0facf3",
+    "inventory": null,
+    "analysis": null,
+    "yara": [],
+    "size_bytes": 0,
+    "hex_preview": [],
+    "workbench_static": null,
+    "sample_in_store": false,
+    "analyses": ["ghidra", "revdeck"]
+  },
   "payloadReport": {
     "id": "rep-1",
     "generated": {
