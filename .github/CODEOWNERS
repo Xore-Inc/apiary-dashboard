@@ -1,0 +1,18 @@
+# Security-sensitive code (APIARY #3513). Review requests are routed to @Xore.
+# Enforcement stays as the repository rulesets define it.
+
+# CI, workflows and repository configuration.
+/.github/ @Xore
+
+# Server-side auth, OIDC, session and policy code (src/server), with tests.
+/src/server/authorize*.ts @Xore
+/src/server/policy*.ts @Xore
+/src/server/actorAssertion*.ts @Xore
+/src/server/oidc.server*.ts @Xore
+/src/server/session*.ts @Xore
+/src/server/secret*.ts @Xore
+/src/server/serviceToken.ts @Xore
+/src/server/exportToken*.ts @Xore
+/src/server/identity.ts @Xore
+/src/server/admission.ts @Xore
+/src/server/origin*.ts @Xore
