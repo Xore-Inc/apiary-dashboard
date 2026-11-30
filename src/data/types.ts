@@ -150,6 +150,13 @@ export interface TimeBucket extends Record<string, unknown> {
   byProtocol: Record<Protocol, number>
 }
 
+/** One option of a payload filter: its value, its label, and how many payloads in the range it selects (#430). */
+export interface FacetOption {
+  value: string
+  label: string
+  count: number
+}
+
 export interface CountRow extends Record<string, unknown> {
   id: string
   label: string

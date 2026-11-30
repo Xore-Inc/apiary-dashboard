@@ -62,6 +62,7 @@ import type {
   SourceProfile,
   AuthEventsData,
   CountRow,
+  FacetOption,
   Disposition,
   LlmAnalysis,
   MlAnomaliesData,
@@ -187,7 +188,8 @@ export interface Queries {
   rotateCredential: (id: string, password?: string) => Promise<void>
   linkCredentialToken: (id: string, tokenId?: string) => Promise<void>
   /** The payload inventory. `text` is the analysis picker's search (no window, 50 rows). `page` is the payloads list: the window it shows, and `after`, the `next` cursor of the page before (newest first, 100 rows a page). */
-  getPayloads: (text?: string, page?: { window?: WindowParams; after?: string }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; total: number; next: string | null }>
+  /** The payload inventory: one window, newest first, a cursor per page. `kinds` and `platforms` narrow it (#430); the first page carries the option counts of the window. */
+  getPayloads: (text?: string, page?: { window?: WindowParams; after?: string; kinds?: string[]; platforms?: string[] }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; kinds: FacetOption[]; platforms: FacetOption[]; total: number; next: string | null }>
   /** The results page: the range, and how many runs each cursor-paged store loads at most (newest first, read a page at a time on the server). */
   getAnalysisResults: (range?: string, limit?: number) => Promise<AnalysisResultsData>
   getAnalyzerCatalog: (hash: string) => Promise<AnalyzerCatalog | null>

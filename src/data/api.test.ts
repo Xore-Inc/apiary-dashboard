@@ -774,6 +774,29 @@ describe('the actor the Rust tier trusts', () => {
 })
 
 describe('the Evidence queries against a fixture per endpoint', () => {
+  it('asks the payload list its kind and platform filters, and the option counts on the first page (#430)', async () => {
+    const page = { total: 2, rows: [], kind_buckets: [{ key: 'pe-dll', count: 3304, label: 'Windows DLL' }, { key: 'elf-exe', count: 16, label: 'Linux ELF executable' }], platform_buckets: [{ key: 'Windows', count: 3304 }] }
+    const calls = stub({ '/api/v1/payloads': page })
+    const answer = await live('getPayloads')(undefined, { window: { since: '7d' }, kinds: ['pe-dll', 'elf-exe'], platforms: ['Linux'] })
+    const params = Object.fromEntries(new URL(calls[0]).searchParams)
+    expect(params).toMatchObject({ paging: 'cursor', kind: 'pe-dll,elf-exe', platform: 'Linux', since: '7d', aggs: 'sources,kinds,platforms' })
+    expect(answer).toMatchObject({
+      kinds: [
+        { value: 'pe-dll', label: 'Windows DLL', count: 3304 },
+        { value: 'elf-exe', label: 'Linux ELF executable', count: 16 },
+      ],
+      platforms: [{ value: 'Windows', label: 'Windows', count: 3304 }],
+    })
+  })
+
+  it('sends no kind or platform parameter when none is picked, and asks the counts only on the first page', async () => {
+    const calls = stub({ '/api/v1/payloads': { total: 0, rows: [], next: null } })
+    await live('getPayloads')(undefined, { window: { since: 'all' }, after: 'cursor-2' })
+    const params = Object.fromEntries(new URL(calls[0]).searchParams)
+    expect(params).not.toHaveProperty('kind')
+    expect(params).not.toHaveProperty('platform')
+    expect(params).not.toHaveProperty('aggs')
+  })
   it('maps GET /payloads, sources rollup included', async () => {
     const calls = stub({ '/api/v1/payloads': { total: 1, rows: [{ _doc_id: 'd1', sha256: 'c'.repeat(64), size_bytes: 12, kind: 'PE32', first_seen: '', last_seen: '', sources: ['cowrie'], tags: [] }], source_buckets: [{ key: 'cowrie', doc_count: 1 }] } })
     expect(await live('getPayloads')()).toMatchObject({ sources: [{ id: 'cowrie', label: 'cowrie', count: 1 }] })

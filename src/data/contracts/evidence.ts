@@ -52,6 +52,10 @@ export interface PayloadPageWire {
   rows: Array<PayloadInventoryWire & { _doc_id: string }>
   source_buckets?: Array<{ key: string; doc_count: number }>
   source_other?: number
+  /** `aggs=kinds`: the kinds on record in the window (key = KindCode), with their label and count (#430). */
+  kind_buckets?: Array<{ key: string; count: number; label?: string }>
+  /** `aggs=platforms`: the platforms on record in the window, with their count (#430). */
+  platform_buckets?: Array<{ key: string; count: number }>
   /** With paging=cursor: the cursor of the next page, null at the end. */
   next?: string | null
 }

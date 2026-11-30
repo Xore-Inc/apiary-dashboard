@@ -2135,7 +2135,16 @@ const getPayloads: Backend['getPayloads'] = async (text, page) => {
   if (page && !q) {
     // The payloads list: one window, newest first, a cursor per page (APIARY#4091).
     // The census is asked for once, on the first page; later pages keep the first's chips.
-    const search = { size: 100, paging: 'cursor', after: page.after, aggs: page.after ? undefined : 'sources', ...(page.window ?? {}) }
+    // The filters narrow the list; the counts for the options are asked once, on the first page, over the window (#430).
+    const search = {
+      size: 100,
+      paging: 'cursor',
+      after: page.after,
+      aggs: page.after ? undefined : 'sources,kinds,platforms',
+      kind: page.kinds?.length ? page.kinds.join(',') : undefined,
+      platform: page.platforms?.length ? page.platforms.join(',') : undefined,
+      ...(page.window ?? {}),
+    }
     return capturedPayloads((await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? { total: 0, rows: [] })
   }
   const search = q ? { offset: 0, size: 50, q } : { offset: 0, size: 100, aggs: 'sources' }
