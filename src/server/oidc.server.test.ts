@@ -124,6 +124,16 @@ describe('Keycloak sign-in', () => {
     await expect(begin('/', redis, '198.51.100.8')).resolves.toBeDefined()
   })
 
+  it('counts a client by the address Cloudflare reports, not by the edge that carried it', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    const redis = fakeRedis()
+    await begin('/', redis, '172.70.243.67')
+    await expect(begin('/', redis, '172.71.148.26')).resolves.toBeDefined()
+    const cf = (edge: string) => ({ headers: { 'x-forwarded-for': edge, 'cf-connecting-ip': '198.51.100.20' } })
+    await beginLogin(new Request('http://internal/auth/login', cf('172.70.243.67')), redis)
+    await expect(beginLogin(new Request('http://internal/auth/login', cf('172.71.148.26')), redis)).rejects.toMatchObject({ reason: 'rate' })
+  })
+
   it('takes the address the proxy appended, not a client-prepended one', async () => {
     vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
     const redis = fakeRedis()
