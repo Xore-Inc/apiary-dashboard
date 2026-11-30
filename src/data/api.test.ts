@@ -188,7 +188,9 @@ describe('which queries the real backend answers', () => {
         'getSourceSessions',
         'getSessionSummary',
         'getSourceTimeline',
+        'getSharedRun',
         'resolveHash',
+        'revokeRunShare',
         'setIpBlocked',
         // operations (#77)
         'acknowledgeAllAlerts',
@@ -205,6 +207,7 @@ describe('which queries the real backend answers', () => {
         'setAlertsAcknowledged',
         // tools (#80)
         'createCanarytoken',
+        'createRunShare',
         'getCanarytokens',
         'getCredentials',
         'linkCredentialToken',

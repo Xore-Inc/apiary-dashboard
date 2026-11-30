@@ -587,6 +587,22 @@ const setRunPresetPrefsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setRunPresetPrefs', data)) as Json)
 export const setRunPresetPrefs = announced('setRunPresetPrefs', setRunPresetPrefsFn) as Queries['setRunPresetPrefs']
 
+const createRunShareFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createRunShare', data)) as Json)
+export const createRunShare = announced('createRunShare', createRunShareFn) as Queries['createRunShare']
+
+const revokeRunShareFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('revokeRunShare', data)) as Json)
+export const revokeRunShare = announced('revokeRunShare', revokeRunShareFn) as Queries['revokeRunShare']
+
+/** Public (authorize.ts PUBLIC_QUERIES): the link is the credential. */
+const getSharedRunFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSharedRun', data)) as Json)
+export const getSharedRun = announced('getSharedRun', getSharedRunFn) as Queries['getSharedRun']
+
 const submitProblemReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('submitProblemReport', data)) as Json)

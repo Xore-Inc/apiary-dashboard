@@ -1019,8 +1019,34 @@ export interface DeterministicResult {
 }
 
 /** A run of several analyzers over one sample, as its owner sees it. */
+/** One share link's record on its run (#4102). The token itself is only ever
+ * shown once, when it is made. */
+export interface RunShareRecord {
+  id: string
+  createdAt: string
+  expiresAt: string
+  revokedAt?: string
+}
+
+/** The redacted report a share link shows (#4102): no owner, no links, no samples. */
+export interface SharedRunView {
+  run: {
+    id: string
+    payloadSha256: string
+    state: RunState
+    createdAt: string
+    updatedAt: string
+    children: Array<{ analyzerId: string; displayName: string; state: RunState; summary: string }>
+  }
+  share: { id: string; expiresAt: string }
+}
+
+export type SharedRunResult = { ok: true; view: SharedRunView } | { ok: false; reason: 'malformed' | 'signature' | 'expired' | 'unavailable' }
+
 export interface WorkbenchRun extends Record<string, unknown> {
   id: string
+  /** Share links issued for this run, on the owner's reads (#4102). */
+  shares?: RunShareRecord[]
   hash: string
   payloadKind: string
   owner: string

@@ -8,6 +8,7 @@ import type {
   RunPreset,
   RunPresetPrefs,
   SaveRunPresetInput,
+  SharedRunResult,
   ServiceLogs,
   CapeRun,
   GhidraAnalysis,
@@ -188,6 +189,9 @@ export interface Queries {
   saveRunPreset: (input: SaveRunPresetInput) => Promise<RunPreset>
   deleteRunPreset: (id: string) => Promise<{ deleted: string }>
   setRunPresetPrefs: (prefs: RunPresetPrefs) => Promise<RunPresetPrefs>
+  createRunShare: (runId: string, expiresInDays: number) => Promise<{ shareId: string; expiresAt: string; token: string }>
+  revokeRunShare: (runId: string, shareId: string) => Promise<{ revoked: string }>
+  getSharedRun: (token: string) => Promise<SharedRunResult>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
   abortGpuJob: (jobId: string) => Promise<boolean>
   getEventDetail: (id: string) => Promise<EventDetail | null>

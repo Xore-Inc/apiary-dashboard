@@ -226,8 +226,12 @@ import type {
   RunPresetEnvelopeWire,
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
+  RunShareWire,
+  SharedRunViewWire,
 } from './contracts/evidence'
-import { runPresetBody, runPresetOf, runPresetPrefsOf } from './adapters/runOptions'
+import { runPresetBody, runPresetOf, runPresetPrefsOf, sharedRunViewOf } from './adapters/runOptions'
+import { resolveSharedRun, signShareToken, readShareSecret } from '../server/runShare'
+import { readFileSync } from 'node:fs'
 import type {
   AttackerEntityWire,
   AttackerPageWire,
@@ -2042,6 +2046,36 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
   return { run: workbenchRun(wire.run), reused: wire.reused }
 }
 
+/** The share secret, read from the environment or its 0600 file (server/runShare.ts). */
+const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(path, 'utf8'))
+
+/** A share record on the run, then the signed token that names it (#4102). The
+ * token goes back once; the record is what the view checks. */
+const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays) => {
+  const wire = await post<{ share: RunShareWire }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays }, { user: callerOf() })
+  const expiresAt = wire.share.expires_at
+  const token = signShareToken({ run: runId, share: wire.share.id, exp: Math.floor(Date.parse(expiresAt) / 1000) }, shareSecret())
+  return { shareId: wire.share.id, expiresAt, token }
+}
+
+const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
+  const wire = await request<{ revoked: string }>('revokeRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}`, { method: 'DELETE', user: callerOf() })
+  return wire ?? { revoked: shareId }
+}
+
+/** The public share view. Verifies the token, asks the backend whether the
+ * record is still live, and logs the attempt without the token. */
+const getSharedRun: Backend['getSharedRun'] = async (token) => {
+  const outcome = await resolveSharedRun(token, {
+    secret: shareSecret(),
+    nowSeconds: Math.floor(Date.now() / 1000),
+    fetchView: (run, share) => get<SharedRunViewWire>('getSharedRun', `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}`),
+    log: (event) => console.info(JSON.stringify({ event: 'run-share.access', ...event })),
+  })
+  if (outcome.kind === 'refused') return { ok: false, reason: outcome.reason }
+  return { ok: true, view: sharedRunViewOf(outcome.view as SharedRunViewWire) }
+}
+
 /** GET /api/v1/workbench/presets: the caller's presets and autosave flag (#4102). */
 const listRunPresets: Backend['listRunPresets'] = async () => {
   const wire = await get<RunPresetListWire>('listRunPresets', '/api/v1/workbench/presets', {}, { mounted: true, user: callerOf() })
@@ -3036,6 +3070,9 @@ const LIVE: Backend = {
   saveRunPreset,
   deleteRunPreset,
   setRunPresetPrefs,
+  createRunShare,
+  revokeRunShare,
+  getSharedRun,
   setRunChild,
   abortGpuJob,
   getSandboxRun,

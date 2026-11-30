@@ -720,9 +720,32 @@ export interface WorkbenchChildWire {
 }
 
 /** workbench_domain.rs `WorkbenchRun`. */
+/** GET /api/v1/workbench/runs/{id}/shares/{share_id}: the redacted report. */
+export interface SharedRunViewWire {
+  run: {
+    id: string
+    payload_sha256: string
+    state: string
+    created_at: string
+    updated_at: string
+    children: Array<{ analyzer_id: string; display_name: string; state: string; summary: string }>
+  }
+  share: { id: string; expires_at: string }
+}
+
+export interface RunShareWire {
+  id: string
+  created_by: string
+  created_at: string
+  expires_at: string
+  revoked_at: string
+}
+
 export interface WorkbenchRunWire {
   schema_version: number
   id: string
+  /** Share links issued for this run (#4102). Present on the owner's reads. */
+  shares?: RunShareWire[]
   payload_sha256: string
   payload_kind: string
   owner: string

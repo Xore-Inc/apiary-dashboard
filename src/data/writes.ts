@@ -30,7 +30,9 @@ import {
   setIpBlocked,
   setProblemStatus,
   setRunChild,
+  createRunShare,
   deleteRunPreset,
+  revokeRunShare,
   saveRunPreset,
   setRunPresetPrefs,
   startAnalysisRun,
@@ -154,6 +156,8 @@ export const startAnalysisRunWrite = () => plain(startAnalysisRun, ([run]) => an
 export const abortGpuJobWrite = () => plain(abortGpuJob, [analysisResultsQuery.key])
 export const setRunChildWrite = () => plain(setRunChild, [analysisResultsQuery.key])
 export const saveRunPresetWrite = () => plain(saveRunPreset, [runPresetsQuery.key])
+export const createRunShareWrite = () => plain(createRunShare, [analysisResultsQuery.key])
+export const revokeRunShareWrite = () => plain(revokeRunShare, [analysisResultsQuery.key])
 export const deleteRunPresetWrite = () => plain(deleteRunPreset, [runPresetsQuery.key])
 export const setRunPresetPrefsWrite = () => plain(setRunPresetPrefs, [runPresetsQuery.key])
 

@@ -4,8 +4,10 @@
  * snake_case. Nothing here decides what a route supports: that is the
  * backend's capability list, passed through as it arrives.
  */
-import type { RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions } from '#/data/types'
+import type { RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions, SharedRunView } from '#/data/types'
+import { runState } from '#/data/runState'
 import type {
+  SharedRunViewWire,
   RouteRunSpecWire,
   RunChoiceWire,
   RunPresetPrefsWire,
@@ -77,6 +79,21 @@ export function runPresetOf(wire: RunPresetWire): RunPreset {
     routeOptions: Object.fromEntries(Object.entries(wire.route_options).map(([route, options]) => [route, sandboxRunOptionsOf(options)])),
     privacy: runPrivacyOf(wire.privacy),
     updatedAt: wire.updated_at,
+  }
+}
+
+/** The redacted report a share link shows, from the backend's view. */
+export function sharedRunViewOf(wire: SharedRunViewWire): SharedRunView {
+  return {
+    run: {
+      id: wire.run.id,
+      payloadSha256: wire.run.payload_sha256,
+      state: runState(wire.run.state),
+      createdAt: wire.run.created_at,
+      updatedAt: wire.run.updated_at,
+      children: wire.run.children.map((c) => ({ analyzerId: c.analyzer_id, displayName: c.display_name, state: runState(c.state), summary: c.summary })),
+    },
+    share: { id: wire.share.id, expiresAt: wire.share.expires_at },
   }
 }
 
