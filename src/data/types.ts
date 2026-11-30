@@ -1155,6 +1155,8 @@ export interface AnalysisRunConfig {
   /** Run options per sandbox route, keyed by the backend's route id (#4102). */
   runOptions?: Record<string, SandboxRunOptions>
   privacy?: RunPrivacy
+  /** The backend route each analyzer queues as, where one analyzer id covers several (the three sandboxes). */
+  wireRoutes?: Partial<Record<AnalyzerId, string>>
 }
 
 /** A source the results page reads: the GPU queue, the operator's workbench,

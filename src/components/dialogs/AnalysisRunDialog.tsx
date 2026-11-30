@@ -114,7 +114,13 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   useEffect(() => {
     if (forSample) setConfig((cur) => ({ ...cur, analyzers: cur.analyzers.filter((id) => runnable(forSample.analyzers.find((a) => a.id === id))) }))
   }, [forSample])
-  const infoOf = (id: AnalyzerId) => forSample?.analyzers.find((a) => a.id === id)
+  // The dashboard's analyzer ids fold the three sandbox routes into 'sandbox'. The
+  // dialog offers only the row that applies to this sample, and queues that row's
+  // backend route (#4102): a Linux pick must never queue a Windows route.
+  const sandboxRows = forSample?.analyzers.filter((a) => a.id === 'sandbox') ?? []
+  const sandboxRow = sandboxRows.find((a) => a.applicable) ?? sandboxRows.at(0)
+  const sandboxWire = sandboxRow?.wireId
+  const infoOf = (id: AnalyzerId) => (id === 'sandbox' ? sandboxRow : forSample?.analyzers.find((a) => a.id === id))
 
   // #4102: run options for the sandbox routes, and the presets that hold them.
   const [mode, setMode] = useState<'simple' | 'pro'>('simple')
@@ -126,8 +132,8 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   const savePreset = useDataMutation(saveRunPresetWrite())
   const setPrefs = useDataMutation(setRunPresetPrefsWrite())
   const privacy = config.privacy ?? DEFAULT_PRIVACY
-  const specOf = (route: RunOptionRoute) => infoOf(ANALYZER_FOR_ROUTE[route])?.runSpec
-  const picked = RUN_OPTION_ROUTES.filter((route) => config.analyzers.includes(ANALYZER_FOR_ROUTE[route]) && specOf(route))
+  const specOf = (route: RunOptionRoute) => (route === 'cape' ? infoOf('cape')?.runSpec : sandboxWire === route ? sandboxRow?.runSpec : undefined)
+  const picked = RUN_OPTION_ROUTES.filter((route) => config.analyzers.includes(ANALYZER_FOR_ROUTE[route]) && specOf(route) !== undefined)
   const specsPicked = Object.fromEntries(picked.map((route) => [route, specOf(route)])) as Partial<Record<RunOptionRoute, NonNullable<ReturnType<typeof specOf>>>>
   const runValueOf = (route: RunOptionRoute): SandboxRunOptions => config.runOptions?.[route] ?? defaultRunOptions(specOf(route) ?? { route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false })
   const setRunValue = (route: RunOptionRoute, patch: Partial<SandboxRunOptions>) => {
@@ -236,7 +242,8 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
           if (own) options[id] = own
         }
         const runOptions = Object.fromEntries(picked.map((route) => [route, runValueOf(route)]))
-        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: config.analyzers, options, runOptions, privacy }])
+        const wireRoutes = sandboxWire ? { sandbox: sandboxWire } : undefined
+        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: config.analyzers, options, runOptions, privacy, wireRoutes }])
         if (queued) onQueued?.(queued)
       }}
       steps={[
@@ -307,7 +314,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                   onChange={(analyzers) => setConfig((c) => ({ ...c, analyzers: analyzers as AnalyzerId[] }))}
                   status={statusOf(shown, 'analyzers')}
                 >
-                  {forSample.analyzers.map((a) => (
+                  {forSample.analyzers.filter((a) => a.id !== 'sandbox' || a === sandboxRow).map((a) => (
                     <CheckboxListItem
                       key={a.id}
                       value={a.id}
