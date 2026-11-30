@@ -38,11 +38,17 @@ export const loginLimits = (env: Record<string, string | undefined> = process.en
 
 export type Reservation = { ok: true } | { ok: false; reason: 'rate' | 'pending-full'; retryAfter: number }
 
-/** The address a sign-in start counts against: the last X-Forwarded-For
- * entry, which the proxy in front appends (a client can only prepend). Without
- * the header every such request shares one bucket, so a missing proxy makes
- * the limit stricter, never looser. */
+/** The address a sign-in start counts against. Behind Cloudflare the last
+ * X-Forwarded-For entry is the Cloudflare edge that carried the request, and
+ * the edge changes from one request to the next, so that is not the client.
+ * Cloudflare sets CF-Connecting-IP to the client on every proxied request, and
+ * rejects a client-supplied copy at its edge. Without it, the last
+ * X-Forwarded-For entry (the proxy in front appends; a client can only prepend).
+ * Without either header every such request shares one bucket: a missing proxy
+ * makes the limit stricter, never looser. */
 export function clientIp(request: Request): string {
+  const connecting = request.headers.get('cf-connecting-ip')?.trim()
+  if (connecting) return connecting.slice(0, 64)
   const last = request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
   return last ? last.slice(0, 64) : 'unknown'
 }
