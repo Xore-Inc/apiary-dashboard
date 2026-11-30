@@ -201,8 +201,8 @@ import { Route as LayoutIocKindValueSessionsRouteImport } from './routes/_layout
 import { Route as LayoutIocKindValueSourcesRouteImport } from './routes/_layout/ioc.$kind.$value.sources'
 import { Route as LayoutIocKindValueTimelineRouteImport } from './routes/_layout/ioc.$kind.$value.timeline'
 import { Route as ApiArtifactKindKeyFilenameRouteImport } from './routes/api.artifact.$kind.$key.$filename'
-import { Route as LayoutReportsCapeShaProcessPidRouteImport } from './routes/_layout/reports.cape.$sha.process.$pid'
-import { Route as LayoutReportsSandboxJobProcessPidRouteImport } from './routes/_layout/reports.sandbox.$job.process.$pid'
+import { Route as LayoutReportsCapeShaProcessPidRouteImport } from './routes/_layout/reports.cape.$sha_.process.$pid'
+import { Route as LayoutReportsSandboxJobProcessPidRouteImport } from './routes/_layout/reports.sandbox.$job_.process.$pid'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -1240,15 +1240,15 @@ const ApiArtifactKindKeyFilenameRoute =
   } as any)
 const LayoutReportsCapeShaProcessPidRoute =
   LayoutReportsCapeShaProcessPidRouteImport.update({
-    id: '/process/$pid',
-    path: '/process/$pid',
-    getParentRoute: () => LayoutReportsCapeShaRoute,
+    id: '/reports/cape/$sha_/process/$pid',
+    path: '/reports/cape/$sha/process/$pid',
+    getParentRoute: () => LayoutRoute,
   } as any)
 const LayoutReportsSandboxJobProcessPidRoute =
   LayoutReportsSandboxJobProcessPidRouteImport.update({
-    id: '/process/$pid',
-    path: '/process/$pid',
-    getParentRoute: () => LayoutReportsSandboxJobRoute,
+    id: '/reports/sandbox/$job_/process/$pid',
+    path: '/reports/sandbox/$job/process/$pid',
+    getParentRoute: () => LayoutRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -1384,10 +1384,10 @@ export interface FileRoutesByFullPath {
   '/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
-  '/reports/cape/$sha': typeof LayoutReportsCapeShaRouteWithChildren
+  '/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
-  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRouteWithChildren
+  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1563,10 +1563,10 @@ export interface FileRoutesByTo {
   '/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
-  '/reports/cape/$sha': typeof LayoutReportsCapeShaRouteWithChildren
+  '/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
-  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRouteWithChildren
+  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1760,10 +1760,10 @@ export interface FileRoutesById {
   '/_layout/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/_layout/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/_layout/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
-  '/_layout/reports/cape/$sha': typeof LayoutReportsCapeShaRouteWithChildren
+  '/_layout/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/_layout/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/_layout/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
-  '/_layout/reports/sandbox/$job': typeof LayoutReportsSandboxJobRouteWithChildren
+  '/_layout/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/_layout/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/_layout/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/_layout/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1819,8 +1819,8 @@ export interface FileRoutesById {
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
   '/_layout/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/_layout/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
-  '/_layout/reports/cape/$sha/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
-  '/_layout/reports/sandbox/$job/process/$pid': typeof LayoutReportsSandboxJobProcessPidRoute
+  '/_layout/reports/cape/$sha_/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
+  '/_layout/reports/sandbox/$job_/process/$pid': typeof LayoutReportsSandboxJobProcessPidRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2391,8 +2391,8 @@ export interface FileRouteTypes {
     | '/api/artifact/$kind/$key/$filename'
     | '/_layout/clusters/$kind/$value/'
     | '/_layout/ioc/$kind/$value/'
-    | '/_layout/reports/cape/$sha/process/$pid'
-    | '/_layout/reports/sandbox/$job/process/$pid'
+    | '/_layout/reports/cape/$sha_/process/$pid'
+    | '/_layout/reports/sandbox/$job_/process/$pid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -3763,19 +3763,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiArtifactKindKeyFilenameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_layout/reports/cape/$sha/process/$pid': {
-      id: '/_layout/reports/cape/$sha/process/$pid'
-      path: '/process/$pid'
+    '/_layout/reports/cape/$sha_/process/$pid': {
+      id: '/_layout/reports/cape/$sha_/process/$pid'
+      path: '/reports/cape/$sha/process/$pid'
       fullPath: '/reports/cape/$sha/process/$pid'
       preLoaderRoute: typeof LayoutReportsCapeShaProcessPidRouteImport
-      parentRoute: typeof LayoutReportsCapeShaRoute
+      parentRoute: typeof LayoutRoute
     }
-    '/_layout/reports/sandbox/$job/process/$pid': {
-      id: '/_layout/reports/sandbox/$job/process/$pid'
-      path: '/process/$pid'
+    '/_layout/reports/sandbox/$job_/process/$pid': {
+      id: '/_layout/reports/sandbox/$job_/process/$pid'
+      path: '/reports/sandbox/$job/process/$pid'
       fullPath: '/reports/sandbox/$job/process/$pid'
       preLoaderRoute: typeof LayoutReportsSandboxJobProcessPidRouteImport
-      parentRoute: typeof LayoutReportsSandboxJobRoute
+      parentRoute: typeof LayoutRoute
     }
   }
 }
@@ -4132,32 +4132,6 @@ const LayoutIocKindValueRouteChildren: LayoutIocKindValueRouteChildren = {
 const LayoutIocKindValueRouteWithChildren =
   LayoutIocKindValueRoute._addFileChildren(LayoutIocKindValueRouteChildren)
 
-interface LayoutReportsCapeShaRouteChildren {
-  LayoutReportsCapeShaProcessPidRoute: typeof LayoutReportsCapeShaProcessPidRoute
-}
-
-const LayoutReportsCapeShaRouteChildren: LayoutReportsCapeShaRouteChildren = {
-  LayoutReportsCapeShaProcessPidRoute: LayoutReportsCapeShaProcessPidRoute,
-}
-
-const LayoutReportsCapeShaRouteWithChildren =
-  LayoutReportsCapeShaRoute._addFileChildren(LayoutReportsCapeShaRouteChildren)
-
-interface LayoutReportsSandboxJobRouteChildren {
-  LayoutReportsSandboxJobProcessPidRoute: typeof LayoutReportsSandboxJobProcessPidRoute
-}
-
-const LayoutReportsSandboxJobRouteChildren: LayoutReportsSandboxJobRouteChildren =
-  {
-    LayoutReportsSandboxJobProcessPidRoute:
-      LayoutReportsSandboxJobProcessPidRoute,
-  }
-
-const LayoutReportsSandboxJobRouteWithChildren =
-  LayoutReportsSandboxJobRoute._addFileChildren(
-    LayoutReportsSandboxJobRouteChildren,
-  )
-
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAttackersRoute: typeof LayoutAttackersRoute
@@ -4231,10 +4205,12 @@ interface LayoutRouteChildren {
   LayoutInvestigateCidrCidrRoute: typeof LayoutInvestigateCidrCidrRoute
   LayoutInvestigateIpIpRoute: typeof LayoutInvestigateIpIpRoute
   LayoutIocKindValueRoute: typeof LayoutIocKindValueRouteWithChildren
-  LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRouteWithChildren
+  LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRoute
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
   LayoutReportsGeneratedIdRoute: typeof LayoutReportsGeneratedIdRoute
-  LayoutReportsSandboxJobRoute: typeof LayoutReportsSandboxJobRouteWithChildren
+  LayoutReportsSandboxJobRoute: typeof LayoutReportsSandboxJobRoute
+  LayoutReportsCapeShaProcessPidRoute: typeof LayoutReportsCapeShaProcessPidRoute
+  LayoutReportsSandboxJobProcessPidRoute: typeof LayoutReportsSandboxJobProcessPidRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -4310,10 +4286,13 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutInvestigateCidrCidrRoute: LayoutInvestigateCidrCidrRoute,
   LayoutInvestigateIpIpRoute: LayoutInvestigateIpIpRoute,
   LayoutIocKindValueRoute: LayoutIocKindValueRouteWithChildren,
-  LayoutReportsCapeShaRoute: LayoutReportsCapeShaRouteWithChildren,
+  LayoutReportsCapeShaRoute: LayoutReportsCapeShaRoute,
   LayoutReportsDefinitionsIdRoute: LayoutReportsDefinitionsIdRoute,
   LayoutReportsGeneratedIdRoute: LayoutReportsGeneratedIdRoute,
-  LayoutReportsSandboxJobRoute: LayoutReportsSandboxJobRouteWithChildren,
+  LayoutReportsSandboxJobRoute: LayoutReportsSandboxJobRoute,
+  LayoutReportsCapeShaProcessPidRoute: LayoutReportsCapeShaProcessPidRoute,
+  LayoutReportsSandboxJobProcessPidRoute:
+    LayoutReportsSandboxJobProcessPidRoute,
 }
 
 const LayoutRouteWithChildren =
