@@ -36,14 +36,14 @@ const search = async (query: string) => {
 const rows = () =>
   page.evaluate(() => {
     const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
-    const dialog = input?.closest('dialog, [role="dialog"]') as HTMLElement | null | undefined
+    const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
     if (!dialog) return []
     const out: Array<{ text: string; copy: boolean; height: number }> = []
     for (const label of dialog.querySelectorAll('div, li, span')) {
       const el = label as HTMLElement
-      const text = el.innerText?.trim() ?? ''
+      const text = el.innerText.trim()
       if (!text.includes(' · ') || el.children.length > 4 || el.innerText.split('\n').length > 3) continue
-      const copy = [...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Copy')
+      const copy = [...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Copy')
       if (!out.some((r) => r.text === text)) out.push({ text, copy, height: el.getBoundingClientRect().height })
     }
     return out
@@ -70,7 +70,7 @@ if (credential) {
 await search('/_serverFn')
 const layout = await page.evaluate(() => {
   const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
-  const dialog = input?.closest('dialog, [role="dialog"]') as HTMLElement | null | undefined
+  const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
   if (!dialog) return { overflow: -1, offenders: [] as string[] }
   const offenders: string[] = []
   let overflow = 0
