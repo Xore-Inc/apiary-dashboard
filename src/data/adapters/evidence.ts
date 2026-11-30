@@ -41,6 +41,7 @@ import type {
   CapeRunWire,
   CreateWorkbenchRunBody,
   GhidraCallGraphWire,
+  GhidraAnnotationEntriesWire,
   GhidraRunDetailWire,
   GhidraRunPageWire,
   GithubAnalysisPageWire,
@@ -313,6 +314,13 @@ export function goldenImageStatus(wire: Record<string, unknown> & { configured: 
  * and `chat`/`symbolRecovery` come from the revdeck chat/recovery fields,
  * whose own shape is not the page's thread/message form.
  */
+/** The page's annotation rows from either shape the wire has: the service's object keyed by address, or a list. */
+function annotationEntries(entries: GhidraAnnotationEntriesWire | undefined): GhidraAnalysis['annotations']['entries'] {
+  if (!entries) return []
+  if (Array.isArray(entries)) return entries
+  return Object.entries(entries).map(([address, entry]) => ({ address, displayName: entry.display_name ?? '', comment: entry.comment ?? '', tags: entry.tags ?? [] }))
+}
+
 export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
   const doc = wire.ghidra
   const floss = doc.floss?.strings ?? {}
@@ -392,9 +400,9 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
       kind: t.kind === 'struct' || t.kind === 'enum' ? t.kind : 'typedef',
       fields: t.fields ?? Object.entries(values ?? {}).map(([name, value]) => ({ name, type: String(value), offset: 0, size: 0 })),
     })),
-    globals: doc.globals ?? [],
-    annotations: { revision: doc.annotations?.revision ?? 0, entries: doc.annotations?.entries ?? [] },
-    memoryMap: doc.memory_map ?? [],
+    globals: (doc.globals ?? []).map(({ addr, address, ...g }) => ({ ...g, address: address ?? addr ?? '' })),
+    annotations: { revision: doc.annotations?.revision ?? 0, entries: annotationEntries(doc.annotations?.entries) },
+    memoryMap: (doc.memory_map ?? []).map(({ hexdump_preview: preview, ...m }) => ({ ...m, permissions: m.permissions ?? '', hex: m.hex ?? preview?.hex ?? '', ascii: m.ascii ?? preview?.ascii ?? '' })),
     chat: { threads: [], messages: [] },
     symbolRecovery: { matched: 0, total: 0, candidates: [] },
   }

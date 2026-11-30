@@ -249,6 +249,14 @@ describe('evidence adapters', () => {
     expect(analysis.floss.totals).toEqual({ decoded: 1, stack: 0, tight: 1, static: 1 })
     expect(analysis.types).toEqual([{ name: 'conn', kind: 'typedef', size: 32, fields: [{ name: 'fd', type: 'int', offset: 0, size: 4 }] }])
     // An enum has `values`, not `fields`; the page prints each as `name = value` and must not throw (APIARY#4078).
+    // The service stores annotations as an object keyed by address (empty: {}), not a list; the Deep dive threw on .map (APIARY#4078).
+    const [noted] = ghidraRunPage({ total: 1, rows: [{ ...ghidraDetail, ghidra: { ...ghidraWire, annotations: { revision: 3, entries: { '0x401000': { display_name: 'main', comment: 'entry', tags: ['crypto'] } } } } }] }).runs
+    expect(noted.annotations).toEqual({ revision: 3, entries: [{ address: '0x401000', displayName: 'main', comment: 'entry', tags: ['crypto'] }] })
+    const [mapped] = ghidraRunPage({ total: 1, rows: [{ ...ghidraDetail, ghidra: { ...ghidraWire, globals: [{ addr: '0x8000', name: 'Elf32_Ehdr_00008000', size: 52, type: 'Elf32_Ehdr' }], memory_map: [{ name: 'segment_1.1', start: '0x8000', end: '0x80d3', size: 212, hexdump_preview: { hex: '7f454c46', ascii: '.ELF' } }] } }] }).runs
+    expect(mapped.globals).toEqual([{ address: '0x8000', name: 'Elf32_Ehdr_00008000', size: 52, type: 'Elf32_Ehdr' }])
+    expect(mapped.memoryMap).toEqual([{ name: 'segment_1.1', start: '0x8000', end: '0x80d3', size: 212, permissions: '', hex: '7f454c46', ascii: '.ELF' }])
+    const [empty] = ghidraRunPage({ total: 1, rows: [{ ...ghidraDetail, ghidra: { ...ghidraWire, annotations: { revision: 0, entries: {} } } }] }).runs
+    expect(empty.annotations).toEqual({ revision: 0, entries: [] })
     const [withEnum] = ghidraRunPage({ total: 1, rows: [{ ...ghidraDetail, ghidra: { ...ghidraWire, types: [{ name: 'Mode', kind: 'enum', size: 4, values: { READ: 1, WRITE: 2 } }, { name: 'Bare', kind: 'struct', size: 0 }] } }] }).runs
     expect(withEnum.types).toEqual([
       { name: 'Mode', kind: 'enum', size: 4, fields: [{ name: 'READ', type: '1', offset: 0, size: 0 }, { name: 'WRITE', type: '2', offset: 0, size: 0 }] },

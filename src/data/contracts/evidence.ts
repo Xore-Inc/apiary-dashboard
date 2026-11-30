@@ -280,6 +280,13 @@ export interface SandboxSubmitWire {
 }
 
 /** One ghidra-analysis-v1 `_source` (ghidra-worker.py `result`). */
+/** The annotations of a Ghidra job, as the service stores them (service/server.py): an object keyed by
+ * address, each value `{display_name, comment, tags, confidence}`; an empty job has `{}`. Older documents
+ * and fixtures carry a list of `{address, displayName, comment, tags}`. */
+export type GhidraAnnotationEntriesWire =
+  | Record<string, { display_name?: string; comment?: string; tags?: string[]; confidence?: string }>
+  | Array<{ address: string; displayName: string; comment: string; tags: string[] }>
+
 export interface GhidraRunWire {
   version?: number
   sha256: string
@@ -299,9 +306,11 @@ export interface GhidraRunWire {
   findcrypt?: Array<{ name: string; address: string; algorithm?: string }>
   call_graph_svg?: string | null
   types?: Array<{ name: string; kind: string; size: number; fields?: Array<{ name: string; type: string; offset: number; size: number }>; values?: Record<string, number> }>
-  globals?: Array<{ address: string; name: string; type: string; size: number }>
-  annotations?: { revision?: number; entries?: Array<{ address: string; displayName: string; comment: string; tags: string[] }> } | null
-  memory_map?: Array<{ name: string; start: string; end: string; size: number; permissions: string; hex: string; ascii: string }>
+  /** The service writes `addr`; `address` is what older documents and fixtures carry. */
+  globals?: Array<{ addr?: string; address?: string; name: string; type: string; size: number }>
+  annotations?: { revision?: number; entries?: GhidraAnnotationEntriesWire } | null
+  /** The worker writes a bounded `hexdump_preview` and no permissions; `hex`/`ascii`/`permissions` are what older documents and fixtures carry. */
+  memory_map?: Array<{ name: string; start: string; end: string; size: number; permissions?: string; hex?: string; ascii?: string; hexdump_preview?: { hex?: string; ascii?: string } }>
   ai_triage?: { summary?: string; model?: string; confidence?: string; family_guess?: string; behaviors?: string[]; risk_level?: string; workflow?: string } | null
   fuzzy_hashes?: { ssdeep?: string; tlsh?: string; imphash?: string } | null
   lief?: {
