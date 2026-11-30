@@ -84,6 +84,11 @@ export function formatRelative(iso: string): string {
 /** A full timestamp: relative or absolute, as the operator prefers. */
 export const formatDateTime = (iso: string) => {
   if (settings.relative) return formatRelative(iso)
+  return formatAbsoluteDateTime(iso)
+}
+
+/** An instant as an absolute date and time in UTC, whatever the relative-time setting: a range's caption names its window. */
+export const formatAbsoluteDateTime = (iso: string) => {
   const date = dateOf(iso)
   return date ? `${formats.dateTime.format(date)} ${formats.zone}` : UNKNOWN_TIME
 }

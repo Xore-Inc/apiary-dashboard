@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, spanOf, timeScopeOf, weekCapped, weekRangeOf } from './range'
+import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, rangeLabel, spanOf, timeScopeOf, weekCapped, weekRangeOf } from './range'
 
 describe('the app-wide time range', () => {
   const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
@@ -79,5 +79,12 @@ describe('the app-wide time range', () => {
     expect(weekCapped('all')).toBe(true)
     expect(weekCapped(span)).toBe(true)
     expect(weekCapped(undefined)).toBe(false)
+  })
+
+  it('captions a custom span with absolute dates, whatever the relative-time setting', () => {
+    // A caption that reads "23 d ago" does not say which window it is (#426).
+    const label = rangeLabel(span)
+    expect(label).toContain(' to ')
+    expect(label).not.toMatch(/ago/)
   })
 })
