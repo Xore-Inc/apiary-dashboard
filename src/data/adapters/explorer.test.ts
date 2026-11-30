@@ -218,3 +218,13 @@ describe('explorer adapters', () => {
     expect(searchGroups({ query: '', redirect: null, groups: [], total: 0 })).toEqual([])
   })
 })
+
+describe('a palette result leads to its own records (#palette)', () => {
+  it('maps an account, a command, a path and a signature to the backend\'s exact filters, whole', () => {
+    expect(eventsQuery({ kind: 'login', username: 'luca' })).toEqual({ offset: 0, kind: 'login', cred: 'luca' })
+    expect(eventsQuery({ command: 'wget http://a,b/x' })).toMatchObject({ cmd: 'wget http://a,b/x' })
+    expect(eventsQuery({ path: '/_serverFn/d63f?payload=1,2' })).toMatchObject({ path: '/_serverFn/d63f?payload=1,2' })
+    expect(eventsQuery({ signature: 'ET SCAN Example' })).toMatchObject({ sig: 'ET SCAN Example' })
+  })
+})
+

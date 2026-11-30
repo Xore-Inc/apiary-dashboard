@@ -6,7 +6,8 @@ import type { SearchSource, SearchableItem } from '@astryxdesign/core/Typeahead'
 import { SETTINGS, isAdminPanel, panelOf } from '#/components/settings/registry'
 import { searchAll } from '#/data/queries'
 
-export type PaletteItem = SearchableItem<{ group: string; href: string }>
+/** `value` is the entity's own value, which the palette copies; pages and settings have none (#palette). */
+export type PaletteItem = SearchableItem<{ group: string; href: string; value?: string }>
 
 export type PaletteSource = SearchSource<PaletteItem> & {
   /** Where the entity the palette last offered under `id` leads. */
@@ -54,7 +55,7 @@ export function paletteSource(pages: PaletteItem[], isAdmin = false): PaletteSou
         // Several entities can lead to one page (commands to the history
         // search), so the id is the entity and the target rides along.
         const entities = groups.flatMap((group) => [
-          ...group.items.map((item) => ({ id: `${group.id}:${item.label}:${item.href}`, label: `${item.label} · ${item.detail}`, auxiliaryData: { group: group.title, href: item.href } })),
+          ...group.items.map((item) => ({ id: `${group.id}:${item.label}:${item.href}`, label: `${item.label} · ${item.detail}`, auxiliaryData: { group: group.title, href: item.href, value: item.label } })),
           ...(group.total > group.items.length ? [{ id: `${group.id}:*`, label: `All ${group.total} in ${group.title}…`, auxiliaryData: { group: group.title, href: all } }] : []),
         ])
         for (const entity of entities) offered.set(entity.id, entity.auxiliaryData.href)

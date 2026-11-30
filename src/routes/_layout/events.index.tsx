@@ -36,10 +36,10 @@ import { eventToolLinks } from '#/lib/toolLinks'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 const KINDS: EventKind[] = ['connection', 'login', 'login-success', 'command', 'download', 'http', 'protocol', 'alert']
-const FILTER_KEYS = ['ip', 'sensor', 'persona', 'provider', 'country', 'proto', 'port', 'kind', 'site', 'asset', 'fingerprint', 'org', 'city'] as const
+const FILTER_KEYS = ['ip', 'sensor', 'persona', 'provider', 'country', 'proto', 'port', 'kind', 'site', 'asset', 'fingerprint', 'org', 'city', 'username', 'command', 'path', 'signature'] as const
 
 /** Chip labels for filters that arrive by link rather than a control. */
-const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = { site: 'decoy site', asset: 'decoy asset', fingerprint: 'fingerprint', org: 'network', city: 'city' }
+const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = { site: 'decoy site', asset: 'decoy asset', fingerprint: 'fingerprint', org: 'network', city: 'city', username: 'account', command: 'command', path: 'HTTP path', signature: 'signature' }
 
 // Each value filter lists every value seen, with counts, under the field.
 const FILTERS: Array<{ key: 'ip' | 'sensor' | 'persona' | 'provider' | 'country' | 'city' | 'proto' | 'port' | 'kind'; label: string; width: number; options: (f: Facets) => FilterOption[] }> = [
@@ -75,6 +75,11 @@ export const Route = createFileRoute('/_layout/events/')({
       city: list('city'),
       // Matched whole: a User-Agent fingerprint can itself contain commas.
       fingerprint: textParam(search.fingerprint),
+      // Exact values, matched whole: a palette result names one account, command, path or signature (#palette).
+      username: textParam(search.username),
+      command: textParam(search.command),
+      path: textParam(search.path),
+      signature: textParam(search.signature),
       country: list('country'),
       proto: list('proto'),
       port: toNumericParam(listParam(search.port)),
