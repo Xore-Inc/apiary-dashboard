@@ -128,6 +128,9 @@ describe('explorer adapters', () => {
     expect(eventsQuery()).toEqual({ offset: 0 })
     expect(eventsQueryWindowed({}, { offset: 50, limit: 50 })).toEqual({ offset: 50, size: 50 })
   })
+  it('sends a custom span as RFC 3339 with seconds, the form the backend reads', () => {
+    expect(eventsQuery({ since: '2026-11-01T00:00Z..2026-11-08T00:00Z' })).toMatchObject({ from: '2026-11-01T00:00:00.000Z', to: '2026-11-08T00:00:00.000Z' })
+  })
 
   it('pins the commands list to the exact honeypot.event term', () => {
     expect(commandsQuery()).toEqual({ kind: 'command', offset: 0, size: 25 })
