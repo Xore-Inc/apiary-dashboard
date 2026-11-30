@@ -1,0 +1,188 @@
+// The run report's view model (APIARY #4102, phase 2): the header, the stats,
+// the process tree and the notes for one sandbox run, built from CAPE's full
+// report or from the Linux sandbox's stored run. Pure: the page only renders it.
+//
+// Where a sandbox does not produce a thing, the model says so in `notes`
+// instead of filling the field with an empty value.
+
+import type { SandboxRun } from '#/data/types'
+import { capeProcesses, linuxProcesses, countProcesses } from '#/lib/runReport'
+import type { ReportProcess } from '#/lib/runReport'
+
+export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
+
+export interface RunReportModel {
+  kind: 'cape' | 'linux'
+  title: string
+  /** The sample's file name where the run records one, else its short hash. */
+  target: string
+  sha: string
+  osArch: string
+  startedAt: string | null
+  durationSeconds: number | null
+  verdict: RunVerdict
+  verdictLabel: string
+  /** The score as the sandbox states it, e.g. "6.0 / 10" or "46 / 100". */
+  score: string
+  /** Key findings, one line each. */
+  findings: string[]
+  tags: string[]
+  stats: Array<{ label: string; value: number }>
+  processes: ReportProcess[]
+  processCount: number
+  /** Options the run was asked for. */
+  requested: Array<{ label: string; value: string }>
+  /** Options the host applied, where it reports them. */
+  applied: Array<{ label: string; value: string }>
+  /** Commands the run executed, for the Actions tab. */
+  commands: string[]
+  /** What this sandbox does not record, shown where the data would be. */
+  notes: string[]
+}
+
+const humanize = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const text = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' || typeof value === 'boolean' ? String(value) : '')
+const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
+const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+/** Key and value rows for a flat options record; empty values are dropped so
+ * a row never reads "undefined". */
+export function optionRows(options: Record<string, unknown>): Array<{ label: string; value: string }> {
+  return Object.entries(options)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => ({ label: humanize(key), value: Array.isArray(value) ? value.join(' ') : String(value) }))
+}
+
+function capeVerdict(malstatus: string, score: number): RunVerdict {
+  const word = malstatus.toLowerCase()
+  if (word.includes('malicious')) return 'malicious'
+  if (word.includes('suspicious')) return 'suspicious'
+  if (word.includes('clean') || word.includes('benign')) return 'benign'
+  if (score >= 7) return 'malicious'
+  if (score >= 4) return 'suspicious'
+  return score > 0 ? 'benign' : 'unknown'
+}
+
+const VERDICT_WORD: Record<RunVerdict, string> = { malicious: 'Malicious', suspicious: 'Suspicious', benign: 'No threats detected', unknown: 'Unknown' }
+
+function windowsName(machine: string): string {
+  const match = /win(\d+)/i.exec(machine)
+  return match ? `Windows ${match[1]}` : machine || 'Windows'
+}
+
+function architecture(fileType: string): string {
+  if (/x86-64|x86_64|AMD64/i.test(fileType)) return 'x64'
+  if (/Intel 80386/i.test(fileType)) return 'x86 (32-bit)'
+  if (/ARM64|aarch64/i.test(fileType)) return 'ARM64'
+  if (/ARM/i.test(fileType)) return 'ARM (32-bit)'
+  return ''
+}
+
+/** CAPE's report for one payload (`cape-analysis-v1`, verbatim from `/api/v1/cape/{sha}/raw`). */
+export function capeReportModel(raw: Record<string, unknown>, sha: string): RunReportModel {
+  const report = record(raw.report)
+  const info = record(report.info)
+  const machine = record(info.machine)
+  const target = record(report.target)
+  const file = record(target.file)
+  const behavior = record(report.behavior)
+  const summary = record(behavior.summary)
+  const signatures = list(report.signatures).map((s) => record(s))
+  const severe = signatures.filter((s) => num(s.severity) >= 3)
+  const score = num(raw.score) || num(report.malscore)
+  const malstatus = text(report.malstatus)
+  const verdict = capeVerdict(malstatus, score)
+  const network = record(report.network)
+  const processes = capeProcesses(report)
+  const arch = architecture(text(file.type))
+  const name = text(file.name) || text(file.sha256) || sha
+  const applied = record(record(raw.run_options).applied)
+  const requested = record(record(raw.run_options).requested)
+  const apiCalls = list(behavior.processes).reduce<number>((total, p) => total + list(record(p).calls).length, 0)
+  const tcp = list(network.tcp).length
+  const udp = list(network.udp).length
+  const findings = [
+    ...severe.slice(0, 5).map((s) => text(s.description) || text(s.name)),
+    ...(summary.created_services && list(summary.created_services).length ? [`${list(summary.created_services).length} service(s) created`] : []),
+    ...(list(report.ttps).length ? [`${list(report.ttps).length} ATT&CK technique signature(s)`] : []),
+  ].filter(Boolean)
+  const notes = [
+    'Parent chain and per-process counters come from CAPE\'s own process tree and API log.',
+    'Browser data (the navigation chain) needs URL mode, which is Phase 6 of the run-options epic.',
+  ]
+  const noProcesses = processes.length === 0 ? ['CAPE recorded no process for this run.'] : []
+  return {
+    kind: 'cape',
+    title: 'CAPE run report',
+    target: name,
+    sha,
+    osArch: [windowsName(text(machine.label) || text(machine.platform)), arch].filter(Boolean).join(' · '),
+    startedAt: text(raw.started_at) || text(info.started) || null,
+    durationSeconds: num(info.duration) || null,
+    verdict,
+    verdictLabel: VERDICT_WORD[verdict],
+    score: `${score.toFixed(1)} / 10`,
+    findings,
+    tags: [text(raw.package) || text(info.package), text(machine.label), text(raw.route) ? `route ${text(raw.route)}` : ''].filter(Boolean),
+    stats: [
+      { label: 'Processes', value: countProcesses(processes) },
+      { label: 'API calls', value: apiCalls },
+      { label: 'Signatures', value: signatures.length },
+      { label: 'Network flows', value: tcp + udp },
+    ],
+    processes,
+    processCount: countProcesses(processes),
+    requested: optionRows(requested),
+    applied: optionRows(applied),
+    commands: list(summary.executed_commands).map((c) => text(c)).filter(Boolean),
+    notes: [...noProcesses, ...notes],
+  }
+}
+
+/** The Linux sandbox's stored run (`sandbox-analysis-v1`, through the sandbox adapter). */
+export function sandboxReportModel(run: SandboxRun): RunReportModel {
+  const verdict: RunVerdict = run.verdict === 'malicious' ? 'malicious' : run.verdict === 'suspicious' ? 'suspicious' : 'benign'
+  const processes = linuxProcesses(run.processesAdded, run.hash)
+  const requested = run.runOptions ? optionRows(run.runOptions.requested) : []
+  const applied = run.runOptions?.applied ? optionRows(run.runOptions.applied) : []
+  const commands = run.runOptions?.applied && Array.isArray(run.runOptions.applied.command_line_argv) ? [run.runOptions.applied.command_line_argv.map(String).join(' ')] : []
+  const techniques = run.techniques.map((t) => t.name || t.id)
+  const iocs = run.iocsDynamic.length + run.iocsStatic.length
+  const kernelVersion = /Linux \S+ ([\d.]+[\w.-]*)/.exec(run.logs.kernel)?.[1] ?? ''
+  const osArch = ['Linux', kernelVersion, architecture(run.fileType)].filter(Boolean).join(' · ')
+  return {
+    kind: 'linux',
+    title: 'Linux sandbox run report',
+    target: run.hash.slice(0, 16),
+    sha: run.hash,
+    osArch,
+    startedAt: run.startedAt || null,
+    durationSeconds: run.durationSeconds || null,
+    verdict,
+    verdictLabel: VERDICT_WORD[verdict],
+    score: `${run.risk} / 100`,
+    findings: [
+      ...techniques.slice(0, 5),
+      ...(iocs > 0 ? [`${iocs} IOC(s) from the run and the static pass`] : []),
+    ],
+    tags: [run.route.name, run.job].filter(Boolean),
+    stats: [
+      { label: 'Processes added', value: processes.length },
+      { label: 'Syscalls', value: run.syscalls.reduce((total, s) => total + s.count, 0) },
+      { label: 'Packets', value: run.packets },
+      { label: 'Remote IPs', value: run.network.remoteIps.length },
+    ],
+    processes,
+    processCount: processes.length,
+    requested,
+    applied,
+    commands,
+    notes: [
+      'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
+      'No registry: the Linux sandbox does not record registry activity.',
+      'No modules or injections: not recorded on Linux.',
+      'Browser data needs URL mode (Phase 6). Video and screenshots need the live view recordings (Phase 4).',
+    ],
+  }
+}

@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (189)
+## HTTP routes (191)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -138,8 +138,10 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/payloads/$hash/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/recordings/$shasum/attacker` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/recordings/$shasum/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/reports/cape/$sha` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/reports/definitions/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/reports/generated/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/reports/sandbox/$job` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor/events` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor/exposure` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor/health` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -198,7 +200,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (120)
+## Server queries (121)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -232,6 +234,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getBlockedIps` | 401 | allow | allow |
 | `getCampaign` | 401 | allow | allow |
 | `getCanarytokens` | 401 | allow | allow |
+| `getCapeRaw` | 401 | allow | allow |
 | `getCapeRun` | 401 | allow | allow |
 | `getCapeRuns` | 401 | allow | allow |
 | `getCluster` | 401 | allow | allow |

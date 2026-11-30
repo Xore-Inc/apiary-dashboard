@@ -67,6 +67,7 @@ import type {
   YaraRunPageWire,
 } from '../contracts/evidence'
 import { runSpecOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
+import { psChanges } from '#/lib/runReport'
 import type { RunPrivacy, SandboxRunOptions } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
@@ -223,6 +224,8 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     job: run.job,
     hash: run.sha256,
     at: run.completed_at,
+    startedAt: run.started_at,
+    fileType: run.file_type ?? '',
     verdict: sandboxVerdict(run.risk_score),
     risk: run.risk_score,
     platform: run.platform,
@@ -230,7 +233,7 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     packets: Number(net.packets) || 0,
     changedPaths: lines(run.changed_files),
     syscalls: (run.top_syscalls ?? []).map((s) => ({ id: s.name, label: s.name, count: s.count })),
-    processesAdded: [],
+    processesAdded: psDiff(run.artifacts ?? {}).added,
     socketsAdded: lines(run.sockets_after),
     output: run.stdout ?? '',
     dns: strings(net.dns_queries),
@@ -240,7 +243,7 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     techniques: (run.techniques ?? []).map((t) => ({ ...technique(t.id), name: t.name })),
     diagnostics: { exit_status: run.exit_status, run_status: run.run_status ?? '' },
     route: { name: run.platform.toLowerCase().includes('windows') ? 'windows-kvm' : 'linux-qemu', vm: '', snapshot: '' },
-    processes: { added: [], removed: [] },
+    processes: psDiff(run.artifacts ?? {}),
     sockets: { before: lines(run.sockets_before), after: lines(run.sockets_after) },
     stdout: run.stdout ?? '',
     stderr: run.stderr ?? '',
@@ -253,9 +256,15 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
       guest: { packets: Number(net.guest_packets) || 0, pcapBytes: Number(net.guest_pcap_bytes) || 0, protocols: countRows(net.guest_protocols), events: strings(net.guest_events) },
     },
     staticIocs: { remoteIps: iocList(run.iocs, ['static_remote_ips']), uncPaths: iocList(run.iocs, ['static_unc_paths']), downloadUrls: iocList(run.iocs, ['static_download_urls']), downloadCradles: 0 },
-    logs: { kernel: '', hostTcpdump: '', guestTcpdump: '', serialConsole: '', qemu: '', domainState: '' },
+    logs: { kernel: typeof run.artifacts?.kernel === 'string' ? run.artifacts.kernel : '', hostTcpdump: '', guestTcpdump: '', serialConsole: '', qemu: '', domainState: '' },
     exported: [],
+    ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
   }
+}
+
+/** The processes the run added and removed: the guest's `ps` before and after the sample (#4102). */
+function psDiff(artifacts: Record<string, string | string[]>): { added: string[]; removed: string[] } {
+  return psChanges(lines(artifacts.processes_before), lines(artifacts.processes_after))
 }
 
 /** GET /api/v1/store/sandbox-runs?offset&size. */

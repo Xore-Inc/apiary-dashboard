@@ -1,0 +1,90 @@
+// The run report's first slice (APIARY #4102, phase 2): the CAPE and the Linux
+// sandbox report pages, as a viewer, against live runs. Read-only.
+//
+//   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/run-report.ts
+//
+// CAPE: ca076102… (task 5). Linux: linux-20261130T192721Z-12013662c71d (the
+// proof run). Both are checked for the header, the process tree, the
+// "only important" view and the notes that say what the sandbox does not record.
+import { anonymous, base, check, done, fail, info, launch, pass, settle, shot, signedIn } from './lib'
+import type { Page } from 'playwright-core'
+
+const CAPE_SHA = process.env.REPORT_CAPE_SHA?.trim() || 'ca076102fad87da50fd422d479fd2c8f0ed5ec8466b6d4282a36c99b236b7354'
+const LINUX_JOB = process.env.REPORT_LINUX_JOB?.trim() || 'linux-20261130T192721Z-12013662c71d'
+
+const browser = await launch()
+const context = await signedIn(browser)
+const page: Page = await context.newPage()
+const errors: string[] = []
+page.on('pageerror', (error) => errors.push(error.message))
+
+async function step(label: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run()
+    pass(label)
+  } catch (error) {
+    fail(label, error instanceof Error ? error.message.split('\n')[0] : String(error))
+    await page.screenshot({ path: shot(`fail-${label}`) }).catch(() => undefined)
+  }
+}
+
+await step('the CAPE report opens with its verdict and header', async () => {
+  await page.goto(`${base}/reports/cape/${CAPE_SHA}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'CAPE run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  const body = await page.locator('body').innerText()
+  if (!/Suspicious/.test(body)) throw new Error('no verdict word on the CAPE report')
+  if (!/6\.0 \/ 10/.test(body)) throw new Error('no CAPE score on the report')
+  if (!/Run options/.test(body)) throw new Error('no run options control')
+  await page.screenshot({ path: shot('cape-report'), fullPage: true }).catch(() => undefined)
+})
+
+await step('the CAPE process tree lists the sample process and counts', async () => {
+  await page.getByRole('tab', { name: /^Processes/ }).first().click({ timeout: 15_000 })
+  await page.getByText('rundll32.exe').first().waitFor({ timeout: 15_000 })
+  const processes = await page.getByText(/processes$/).first().innerText()
+  if (!/\d+ processes/.test(processes)) throw new Error('no process count shown')
+})
+
+await step('the only-important view narrows the CAPE tree', async () => {
+  const total = await page.getByText(/^\d+ processes$/).first().innerText()
+  await page.getByRole('switch', { name: 'Only important' }).click({ timeout: 15_000 })
+  await page.getByText(/ of \d+ processes/).first().waitFor({ timeout: 15_000 })
+  const narrowed = await page.getByText(/ of \d+ processes/).first().innerText()
+  info(`total "${total}", important "${narrowed}"`)
+  await page.screenshot({ path: shot('cape-important'), fullPage: true }).catch(() => undefined)
+  await page.getByRole('switch', { name: 'Only important' }).click({ timeout: 15_000 })
+})
+
+await step('the Browser data tab says it needs URL mode', async () => {
+  await page.getByRole('tab', { name: 'Browser data' }).click({ timeout: 15_000 })
+  await page.getByText('URL mode').first().waitFor({ timeout: 15_000 })
+})
+
+await step('the Linux sandbox report opens with its header and the notes it has to say', async () => {
+  await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Linux sandbox run report' }).waitFor({ timeout: 30_000 })
+  await settle(page)
+  await page.getByText('What this sandbox does not record').first().waitFor({ timeout: 15_000 })
+  const body = await page.locator('body').innerText()
+  if (!/No registry/.test(body)) throw new Error('the Linux report does not say it has no registry')
+  if (!/Linux/.test(body)) throw new Error('no OS on the Linux report')
+  await page.screenshot({ path: shot('linux-report'), fullPage: true }).catch(() => undefined)
+})
+
+await step('the Linux process list shows the sample as important', async () => {
+  await page.getByRole('tab', { name: /^Processes/ }).first().click({ timeout: 15_000 })
+  await page.getByText('important').first().waitFor({ timeout: 15_000 })
+})
+
+await step('a signed-out visitor is sent to sign in, not shown the report', async () => {
+  const anon = await anonymous(browser)
+  const visitor = await anon.newPage()
+  await visitor.goto(`${base}/reports/cape/${CAPE_SHA}`, { waitUntil: 'domcontentloaded' })
+  await visitor.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
+  if (await visitor.getByRole('heading', { name: 'CAPE run report' }).count()) throw new Error('the report was shown without a session')
+  await anon.close()
+})
+
+check(errors.length === 0, 'the pages raised no uncaught errors', errors.slice(0, 3).join(' | '))
+await done(browser)

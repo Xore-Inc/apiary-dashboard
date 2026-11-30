@@ -153,8 +153,10 @@ import { Route as LayoutPayloadsHashTimelineRouteImport } from './routes/_layout
 import { Route as LayoutRecordingsShasumIndexRouteImport } from './routes/_layout/recordings.$shasum.index'
 import { Route as LayoutRecordingsShasumAttackerRouteImport } from './routes/_layout/recordings.$shasum.attacker'
 import { Route as LayoutRecordingsShasumSessionsRouteImport } from './routes/_layout/recordings.$shasum.sessions'
+import { Route as LayoutReportsCapeShaRouteImport } from './routes/_layout/reports.cape.$sha'
 import { Route as LayoutReportsDefinitionsIdRouteImport } from './routes/_layout/reports.definitions.$id'
 import { Route as LayoutReportsGeneratedIdRouteImport } from './routes/_layout/reports.generated.$id'
+import { Route as LayoutReportsSandboxJobRouteImport } from './routes/_layout/reports.sandbox.$job'
 import { Route as LayoutSensorsSensorIndexRouteImport } from './routes/_layout/sensors.$sensor.index'
 import { Route as LayoutSensorsSensorEventsRouteImport } from './routes/_layout/sensors.$sensor.events'
 import { Route as LayoutSensorsSensorExposureRouteImport } from './routes/_layout/sensors.$sensor.exposure'
@@ -966,6 +968,11 @@ const LayoutRecordingsShasumSessionsRoute =
     path: '/sessions',
     getParentRoute: () => LayoutRecordingsShasumRoute,
   } as any)
+const LayoutReportsCapeShaRoute = LayoutReportsCapeShaRouteImport.update({
+  id: '/reports/cape/$sha',
+  path: '/reports/cape/$sha',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutReportsDefinitionsIdRoute =
   LayoutReportsDefinitionsIdRouteImport.update({
     id: '/reports/definitions/$id',
@@ -978,6 +985,11 @@ const LayoutReportsGeneratedIdRoute =
     path: '/reports/generated/$id',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutReportsSandboxJobRoute = LayoutReportsSandboxJobRouteImport.update({
+  id: '/reports/sandbox/$job',
+  path: '/reports/sandbox/$job',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSensorsSensorIndexRoute =
   LayoutSensorsSensorIndexRouteImport.update({
     id: '/',
@@ -1358,8 +1370,10 @@ export interface FileRoutesByFullPath {
   '/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
+  '/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
+  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1533,8 +1547,10 @@ export interface FileRoutesByTo {
   '/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
+  '/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
+  '/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1726,8 +1742,10 @@ export interface FileRoutesById {
   '/_layout/payloads/$hash/timeline': typeof LayoutPayloadsHashTimelineRoute
   '/_layout/recordings/$shasum/attacker': typeof LayoutRecordingsShasumAttackerRoute
   '/_layout/recordings/$shasum/sessions': typeof LayoutRecordingsShasumSessionsRoute
+  '/_layout/reports/cape/$sha': typeof LayoutReportsCapeShaRoute
   '/_layout/reports/definitions/$id': typeof LayoutReportsDefinitionsIdRoute
   '/_layout/reports/generated/$id': typeof LayoutReportsGeneratedIdRoute
+  '/_layout/reports/sandbox/$job': typeof LayoutReportsSandboxJobRoute
   '/_layout/sensors/$sensor/events': typeof LayoutSensorsSensorEventsRoute
   '/_layout/sensors/$sensor/exposure': typeof LayoutSensorsSensorExposureRoute
   '/_layout/sensors/$sensor/health': typeof LayoutSensorsSensorHealthRoute
@@ -1919,8 +1937,10 @@ export interface FileRouteTypes {
     | '/payloads/$hash/timeline'
     | '/recordings/$shasum/attacker'
     | '/recordings/$shasum/sessions'
+    | '/reports/cape/$sha'
     | '/reports/definitions/$id'
     | '/reports/generated/$id'
+    | '/reports/sandbox/$job'
     | '/sensors/$sensor/events'
     | '/sensors/$sensor/exposure'
     | '/sensors/$sensor/health'
@@ -2094,8 +2114,10 @@ export interface FileRouteTypes {
     | '/payloads/$hash/timeline'
     | '/recordings/$shasum/attacker'
     | '/recordings/$shasum/sessions'
+    | '/reports/cape/$sha'
     | '/reports/definitions/$id'
     | '/reports/generated/$id'
+    | '/reports/sandbox/$job'
     | '/sensors/$sensor/events'
     | '/sensors/$sensor/exposure'
     | '/sensors/$sensor/health'
@@ -2286,8 +2308,10 @@ export interface FileRouteTypes {
     | '/_layout/payloads/$hash/timeline'
     | '/_layout/recordings/$shasum/attacker'
     | '/_layout/recordings/$shasum/sessions'
+    | '/_layout/reports/cape/$sha'
     | '/_layout/reports/definitions/$id'
     | '/_layout/reports/generated/$id'
+    | '/_layout/reports/sandbox/$job'
     | '/_layout/sensors/$sensor/events'
     | '/_layout/sensors/$sensor/exposure'
     | '/_layout/sensors/$sensor/health'
@@ -3377,6 +3401,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutRecordingsShasumSessionsRouteImport
       parentRoute: typeof LayoutRecordingsShasumRoute
     }
+    '/_layout/reports/cape/$sha': {
+      id: '/_layout/reports/cape/$sha'
+      path: '/reports/cape/$sha'
+      fullPath: '/reports/cape/$sha'
+      preLoaderRoute: typeof LayoutReportsCapeShaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/reports/definitions/$id': {
       id: '/_layout/reports/definitions/$id'
       path: '/reports/definitions/$id'
@@ -3389,6 +3420,13 @@ declare module '@tanstack/react-router' {
       path: '/reports/generated/$id'
       fullPath: '/reports/generated/$id'
       preLoaderRoute: typeof LayoutReportsGeneratedIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/reports/sandbox/$job': {
+      id: '/_layout/reports/sandbox/$job'
+      path: '/reports/sandbox/$job'
+      fullPath: '/reports/sandbox/$job'
+      preLoaderRoute: typeof LayoutReportsSandboxJobRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/sensors/$sensor/': {
@@ -4127,8 +4165,10 @@ interface LayoutRouteChildren {
   LayoutInvestigateCidrCidrRoute: typeof LayoutInvestigateCidrCidrRoute
   LayoutInvestigateIpIpRoute: typeof LayoutInvestigateIpIpRoute
   LayoutIocKindValueRoute: typeof LayoutIocKindValueRouteWithChildren
+  LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRoute
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
   LayoutReportsGeneratedIdRoute: typeof LayoutReportsGeneratedIdRoute
+  LayoutReportsSandboxJobRoute: typeof LayoutReportsSandboxJobRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -4204,8 +4244,10 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutInvestigateCidrCidrRoute: LayoutInvestigateCidrCidrRoute,
   LayoutInvestigateIpIpRoute: LayoutInvestigateIpIpRoute,
   LayoutIocKindValueRoute: LayoutIocKindValueRouteWithChildren,
+  LayoutReportsCapeShaRoute: LayoutReportsCapeShaRoute,
   LayoutReportsDefinitionsIdRoute: LayoutReportsDefinitionsIdRoute,
   LayoutReportsGeneratedIdRoute: LayoutReportsGeneratedIdRoute,
+  LayoutReportsSandboxJobRoute: LayoutReportsSandboxJobRoute,
 }
 
 const LayoutRouteWithChildren =
@@ -4236,13 +4278,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

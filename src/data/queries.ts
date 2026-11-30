@@ -382,6 +382,11 @@ const getSandboxRunFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSandboxRun', data)) as Json)
 export const getSandboxRun = announced('getSandboxRun', getSandboxRunFn) as Queries['getSandboxRun']
 
+const getCapeRawFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCapeRaw', data)) as Json)
+export const getCapeRaw = announced('getCapeRaw', getCapeRawFn) as Queries['getCapeRaw']
+
 const getSandboxVncBridgeFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSandboxVncBridge', data)) as Json)
