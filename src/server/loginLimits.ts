@@ -11,7 +11,7 @@
 /** The commands the limits need; ioredis provides all of them. */
 export interface LimitStore {
   incr: (key: string) => Promise<number>
-  expire: (key: string, seconds: number, option?: 'NX') => Promise<unknown>
+  expire: (key: string, seconds: number) => Promise<unknown>
   zadd: (key: string, score: number, member: string) => Promise<unknown>
   zrem: (key: string, member: string) => Promise<unknown>
   zcard: (key: string) => Promise<number>
@@ -51,8 +51,8 @@ export function clientIp(request: Request): string {
 export async function reservePending(store: LimitStore, ip: string, state: string, ttlSeconds: number, limits: LoginLimits, now: number = Date.now()): Promise<Reservation> {
   const rateKey = RATE_PREFIX + ip
   const hits = await store.incr(rateKey)
-  // NX: the window starts at the first hit and is never extended by later ones.
-  await store.expire(rateKey, RATE_WINDOW_SECONDS, 'NX')
+  // Refreshed on every start: a client still hitting the limit stays limited,
+  // and a quiet one's count clears RATE_WINDOW_SECONDS after its last start.
   if (hits > limits.perIp) return { ok: false, reason: 'rate', retryAfter: RATE_WINDOW_SECONDS }
   await store.zremrangebyscore(PENDING_INDEX, 0, now)
   if ((await store.zcard(PENDING_INDEX)) >= limits.pendingMax) return { ok: false, reason: 'pending-full', retryAfter: PENDING_RETRY_SECONDS }

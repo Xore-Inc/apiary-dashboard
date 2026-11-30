@@ -42,7 +42,7 @@ describe('Keycloak sign-in', () => {
   })
 
   async function begin(returnTo: string, redis = fakeRedis(), ip?: string) {
-    const headers = ip ? { 'x-forwarded-for': ip } : {}
+    const headers: Record<string, string> = ip ? { 'x-forwarded-for': ip } : {}
     const started = await beginLogin(new Request(`http://internal:3000/auth/login?return_to=${encodeURIComponent(returnTo)}`, { headers }), redis)
     const location = new URL(started.location)
     return { redis, started, location, state: location.searchParams.get('state') ?? '', cookie: cookieOf(started.setCookie) }
