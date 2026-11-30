@@ -2232,14 +2232,20 @@ const getGithubAnalysis: Backend['getGithubAnalysis'] = async (sha) => {
 const getGithubAnalyses: Backend['getGithubAnalyses'] = async () => githubAnalysisPage((await get<GithubAnalysisPageWire>('getGithubAnalyses', '/api/v1/store/github-analysis', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
 
 /** GET /api/v1/revdeck/{sha} (detail.rs `revdeck_run`) serves the doc's
- * `revdeck` field — and the importer nests the producer's own output (itself
- * `{exit_status, revdeck: {...}, sha256, …}`) one level deeper under that
- * label, so the answer is doubly nested. The wrapper carries the sha and the
- * exit status the inner payload does not. */
+ * `revdeck` field, which is the producer's own output (`{exit_status,
+ * revdeck: {...answer}, sha256, requested_at, completed_at, …}`) nested under
+ * that label by the importer. So the response is that wrapper and the answer is
+ * its `revdeck`. The page read one level too deep and answered "RevDeck has not
+ * analyzed this sample" for every run (APIARY#4078); a response with the extra
+ * level (`{revdeck: wrapper}`) is still read. A failed run has `revdeck: null`
+ * and no answer. */
+type RevDeckWrapperWire = { revdeck?: RevDeckRunWire | null; sha256?: string; requested_at?: string; completed_at?: string }
+const hasRevDeckAnswer = (value: unknown): value is RevDeckWrapperWire => typeof value === 'object' && value !== null && 'revdeck' in value
 const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
-  const wire = await get<{ revdeck?: { revdeck?: RevDeckRunWire; sha256?: string; requested_at?: string; completed_at?: string } }>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
-  const outer = wire?.revdeck
-  return outer?.revdeck ? revDeckRun(outer.revdeck, outer.sha256 ?? sha, outer.completed_at ?? outer.requested_at ?? '') : null
+  const wire = await get<RevDeckWrapperWire>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
+  const wrapper = hasRevDeckAnswer(wire?.revdeck) ? wire.revdeck : wire
+  const run = wrapper?.revdeck
+  return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
 }
 
 const getRevDeckRuns: Backend['getRevDeckRuns'] = async () => revDeckRuns((await get<RevDeckRunPageWire>('getRevDeckRuns', '/api/v1/store/revdeck', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
