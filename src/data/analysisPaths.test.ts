@@ -75,6 +75,12 @@ describe('mergeRuns', () => {
     const index = { id: `cape:${SHA}:t`, path: 'cape' as const, hash: SHA, at: '2026-11-30T09:29:00Z', status: 'completed' as const, summary: 'from the index', resultHref: `/cape/${SHA}` }
     expect(mergeRuns([wb], [index])).toEqual([wb])
   })
+  it('keeps every workbench run of one payload, even when they share a result page', () => {
+    // Deterministic runs of one payload all link to the payload's static page: each run is still a row.
+    const first = { id: 'workbench:r1:deterministic', path: 'deterministic' as const, hash: SHA, at: '2026-11-29T00:24:00Z', status: 'completed' as const, summary: 'first', resultHref: `/payloads/${SHA}/static` }
+    const second = { id: 'workbench:r2:deterministic', path: 'deterministic' as const, hash: SHA, at: '2026-11-30T00:09:00Z', status: 'completed' as const, summary: 'second', resultHref: `/payloads/${SHA}/static` }
+    expect(mergeRuns([first, second]).map((r) => r.id)).toEqual(['workbench:r2:deterministic', 'workbench:r1:deterministic'])
+  })
   it('keeps a run with no result link on its own id, and sorts newest first', () => {
     const a = { id: 'a', path: 'cape' as const, hash: SHA, at: '2026-11-30T01:00:00Z', status: 'failed' as const, summary: '' }
     const b = { id: 'b', path: 'cape' as const, hash: SHA, at: '2026-11-30T02:00:00Z', status: 'failed' as const, summary: '' }

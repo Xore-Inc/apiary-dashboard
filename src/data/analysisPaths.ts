@@ -135,12 +135,18 @@ export const runsFromGpu = (jobs: GpuJob[]): AnalysisRun[] =>
  * result (same path, same result link) is dropped. A run with no result link is
  * kept on its own id. */
 export function mergeRuns(...lists: AnalysisRun[][]): AnalysisRun[] {
-  const seen = new Set<string>()
+  const seenIds = new Set<string>()
+  const seenResults = new Set<string>()
   const out: AnalysisRun[] = []
   for (const run of lists.flat()) {
-    const key = run.resultHref ? `${run.path}|${run.resultHref}` : run.id
-    if (seen.has(key)) continue
-    seen.add(key)
+    if (seenIds.has(run.id)) continue
+    const result = run.resultHref ? `${run.path}|${run.resultHref}` : undefined
+    // A workbench run is its own row even when another run of the same payload
+    // shares its result page (a deterministic run's page is the payload's): only a
+    // document from the result indices can repeat a result the list already has.
+    if (result && !run.id.startsWith('workbench:') && seenResults.has(result)) continue
+    seenIds.add(run.id)
+    if (result) seenResults.add(result)
     out.push(run)
   }
   return out.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
