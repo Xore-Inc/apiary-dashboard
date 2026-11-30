@@ -90,7 +90,7 @@ describe('the events-derived reads', () => {
     await live('getSourceEvents')('203.0.113.4', '2026-11-01T00:00Z..2026-11-08T00:00Z')
     await live('getSourceEvents')('203.0.113.4')
     expect(params(calls[0]).since).toBe('all')
-    expect(params(calls[1])).toMatchObject({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    expect(params(calls[1])).toMatchObject({ from: '2026-11-01T00:00:00.000Z', to: '2026-11-08T00:00:00.000Z' })
     expect(params(calls[1]).since).toBeUndefined()
     expect(params(calls[2]).since).toBe('24h')
   })

@@ -114,7 +114,8 @@ export type WindowParams = { since: string } | { from: string; to: string }
 /** The window a range reads through the events endpoint, which takes all three. */
 export function eventWindow(range: string | undefined): WindowParams {
   const span = customSpan(range)
-  if (span) return span
+  // The backend reads RFC 3339 (with seconds): the span's minute form is widened here.
+  if (span) return { from: new Date(span.from).toISOString(), to: new Date(span.to).toISOString() }
   if (range === 'all') return { since: 'all' }
   return { since: range && WINDOWED.has(range) ? range : DEFAULT_RANGE }
 }

@@ -21,7 +21,8 @@ describe('the app-wide time range', () => {
   })
 
   it('sends a custom span as absolute bounds and All time as no bound', () => {
-    expect(eventWindow(span)).toEqual({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    // RFC 3339 with seconds: the backend refuses the minute form.
+    expect(eventWindow(span)).toEqual({ from: '2026-11-01T00:00:00.000Z', to: '2026-11-08T00:00:00.000Z' })
     expect(eventWindow('all')).toEqual({ since: 'all' })
     expect(eventWindow('7d')).toEqual({ since: '7d' })
     expect(eventWindow(undefined)).toEqual({ since: '24h' })
