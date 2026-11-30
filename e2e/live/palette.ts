@@ -28,7 +28,7 @@ const search = async (query: string) => {
   // Results arrive after the search; a row has a Copy action or a " · count" label.
   await page.waitForFunction(() => {
     const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.querySelector('[role="combobox"]'))
-    return !!dialog && dialog.innerText.includes(' · ')
+    return !!dialog && (dialog as HTMLElement).innerText.includes(' · ')
   }, undefined, { timeout: 30_000 }).catch(() => {})
   await settle(page, 5_000)
 }
