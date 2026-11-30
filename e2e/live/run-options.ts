@@ -146,8 +146,9 @@ if (mode === 'linux' || mode === 'cape') {
     await step('privacy: auto-delete after N days', async () => {
       const box = dialog.getByRole('spinbutton', { name: 'Auto-delete after (days)' }).first()
       await box.click()
-      await box.fill(process.env.AUTO_DELETE)
-      if ((await box.inputValue()) !== process.env.AUTO_DELETE) throw new Error('the auto-delete value did not take')
+      const days = process.env.AUTO_DELETE ?? ''
+      await box.fill(days)
+      if ((await box.inputValue()) !== days) throw new Error('the auto-delete value did not take')
     })
   }
   await step('continue past Privacy', async () => {
