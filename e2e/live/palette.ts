@@ -27,8 +27,9 @@ const search = async (query: string) => {
   await page.keyboard.type(query, { delay: 30 })
   // Results arrive after the search; a row has a Copy action or a " · count" label.
   await page.waitForFunction(() => {
-    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.querySelector('[role="combobox"]'))
-    return !!dialog && (dialog as HTMLElement).innerText.includes(' · ')
+    const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
+    const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
+    return !!dialog && (dialog.innerText.includes(' · ') || dialog.innerText.includes('/'))
   }, undefined, { timeout: 30_000 }).catch(() => {})
   await settle(page, 5_000)
 }
@@ -42,7 +43,8 @@ const rows = () =>
     for (const label of dialog.querySelectorAll('div, li, span')) {
       const el = label as HTMLElement
       const text = el.innerText.trim()
-      if (!text.includes(' · ') || el.children.length > 4 || el.innerText.split('\n').length > 3) continue
+      // A result row: an entity ("value · count") or an HTTP path (starts with /).
+      if (!(text.includes(' · ') || text.startsWith('/')) || el.children.length > 4 || el.innerText.split('\n').length > 3) continue
       const copy = [...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Copy')
       if (!out.some((r) => r.text === text)) out.push({ text, copy, height: el.getBoundingClientRect().height })
     }
@@ -67,7 +69,7 @@ if (credential) {
 }
 
 // 2. A long result, and the layout the palette holds it to.
-await search('/_serverFn')
+await search('_serverFn')
 const layout = await page.evaluate(() => {
   const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
   const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
@@ -89,7 +91,14 @@ const longRows = (await rows()).filter((r) => r.text.includes('/_serverFn'))
 check(longRows.length > 0, 'a long HTTP path result is listed', `${longRows.length} rows`)
 if (longRows.length > 0) {
   check(longRows.every((r) => r.height < 120), 'a long result is held to two lines', `tallest ${Math.round(Math.max(...longRows.map((r) => r.height)))}px`)
-  check(longRows.every((r) => r.copy), 'a result carries a copy action', `${longRows.filter((r) => r.copy).length}/${longRows.length} rows`)
+  // Each entity result row has its Copy action. A truncated row is also echoed in its tooltip (a copy without an action): count each result once, and the buttons, not the text.
+  const copies = await page.evaluate(() => {
+    const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
+    const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
+    return dialog ? [...dialog.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Copy').length : 0
+  })
+  const results = new Set(longRows.map((r) => r.text.split('\n')[0])).size
+  check(copies >= results, 'a result carries a copy action', `${copies} Copy actions for ${results} path results`)
 }
 await page.screenshot({ path: shot('palette-long-result'), fullPage: false })
 
