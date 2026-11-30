@@ -14,6 +14,7 @@
 // The token is never logged, never in a URL, and never in an error message
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
+import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara } from './analysisPaths'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ApiError } from './errors'
 import { ACTOR_ASSERTION_HEADER, actorOf as sessionIdentityOf, mintActorAssertion } from '#/server/actorAssertion'
@@ -122,6 +123,8 @@ import {
   artifactRows,
   capeRun,
   capeRuns,
+  ghidraRunPage,
+  sandboxRunPage,
   capturedPayload,
   capturedPayloads,
   createWorkbenchRunBody,
@@ -197,6 +200,8 @@ import type {
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
+  GhidraRunPageWire,
+  SandboxRunPageWire,
   CapeRunWire,
   CreateWorkbenchRunWire,
   GhidraRunDetailWire,
@@ -2200,13 +2205,34 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async () => {
     get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 25 }, mounted),
     get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted),
   ])
-  const results = gpuJobs(queue ?? []).concat(yaraRuns((await get<YaraRunPageWire>('getAnalysisResults', '/api/v1/store/yara', { offset: 0, size: 25 })) ?? { total: 0, rows: [] }))
+  const yara = yaraRuns((await get<YaraRunPageWire>('getAnalysisResults', '/api/v1/store/yara', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
+  // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra run
+  // has no workbench record, and its document is the only trace it left. One
+  // source failing drops only its own runs; the page still shows the rest.
+  const page = <T,>(path: string) => get<T>('getAnalysisResults', path, { offset: 0, size: 100 }).catch(() => null)
+  const [sandboxWire, ghidraWire, capeWire, revdeckWire] = await Promise.all([
+    page<SandboxRunPageWire>('/api/v1/store/sandbox-runs'),
+    page<GhidraRunPageWire>('/api/v1/store/ghidra-runs'),
+    page<CapeRunPageWire>('/api/v1/store/cape'),
+    page<RevDeckRunPageWire>('/api/v1/store/revdeck'),
+  ])
+  const workbench = workbenchRuns(runs ?? { runs: [] })
+  const gpu = gpuQueueOf(queue ?? [])
   return {
-    results,
-    gpuQueue: gpuQueueOf(queue ?? []),
+    results: gpuJobs(queue ?? []).concat(yara),
+    gpuQueue: gpu,
     analyzers: [],
-    runs: workbenchRuns(runs ?? { runs: [] }),
+    runs: workbench,
     recipes: savedWorkbenchRecipes(recipes ?? { recipes: [] }),
+    analysisRuns: mergeRuns(
+      runsFromWorkbench(workbench),
+      runsFromGpu(gpu),
+      runsFromSandbox(sandboxWire ? sandboxRunPage(sandboxWire).runs : []),
+      runsFromCape(capeWire ? capeRuns(capeWire) : []),
+      runsFromGhidra(ghidraWire ? ghidraRunPage(ghidraWire).runs : []),
+      runsFromRevDeck(revdeckWire ? revDeckRuns(revdeckWire) : []),
+      runsFromYara(yara),
+    ),
   }
 }
 

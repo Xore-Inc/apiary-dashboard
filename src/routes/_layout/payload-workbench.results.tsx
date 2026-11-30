@@ -23,8 +23,9 @@ import type { AnalysisResult, AnalysisResultsData, AnalyzerTab, GpuJob, ResultVe
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { formatDateTime, formatDurationMs, formatTime } from '#/lib/format'
-import { gpuJobResultHref } from '#/lib/runLinks'
+import { gpuJobResultHref } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import { AnalysisRunsTable } from '#/components/analyzers/AnalysisRunsTable'
 import { ActionLink } from '#/components/ActionLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -252,6 +253,13 @@ function WorkbenchView({ data }: { data: AnalysisResultsData | undefined }) {
           </VStack>
           <GpuQueue jobs={data?.gpuQueue} />
         </Grid>
+        <VStack gap={3}>
+          <VStack gap={1}>
+            <Heading level={2}>All analysis paths</Heading>
+            <Text type="supporting">Every path's runs on every payload: the workbench's own runs, direct sandbox, CAPE and Ghidra runs read from their result indices, and the GPU queue. Filter by path or status.</Text>
+          </VStack>
+          <AnalysisRunsTable runs={data?.analysisRuns} />
+        </VStack>
       </VStack>
     </PageFrame>
   )

@@ -547,6 +547,7 @@ export function analyzerId(wire: string): AnalyzerId {
 function analyzerInfo(wire: WorkbenchAnalyzerWire): AnalyzerInfo {
   return {
     id: analyzerId(wire.id),
+    wireId: wire.id,
     label: wire.display_name,
     description: wire.description,
     gpu: wire.gpu_consuming,
@@ -606,6 +607,7 @@ export function deterministicResult(wire: WorkbenchDeterministicWire): Determini
 export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
   const children: WorkbenchRunChild[] = wire.children.map((child) => ({
     analyzerId: analyzerId(child.analyzer_id),
+    analyzerWire: child.analyzer_id,
     label: child.display_name,
     state: runState(child.state),
     ...(child.reason ? { reason: child.reason } : {}),

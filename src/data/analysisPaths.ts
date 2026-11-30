@@ -1,0 +1,138 @@
+// Every analysis path a payload can take, and the runs of each, from every
+// source the dashboard reads: the operator's workbench runs (the run record and
+// each analyzer's child), the GPU queue (Ghidra triage, the LLM path), and the
+// result indices themselves (sandbox-analysis-v1, cape-analysis-v1,
+// ghidra-analysis-v1, revdeck-analysis-v1, yara-analysis-v1).
+//
+// Why the indices too: a direct run (a sandbox or CAPE job started outside the
+// workbench) writes its result document but no workbench run document. Reading
+// the indices is what makes those runs show, and what keeps future direct runs
+// visible without anyone creating a run record for them. Where a workbench child
+// and an index document point at the same result, they are one run (mergeRuns).
+//
+// Pure: no React, no wire types. The adapters' page types go in; AnalysisRun out.
+
+import type { AnalysisResult, AnalysisRun, CapeRun, GhidraAnalysis, GpuJob, RevDeckRun, SandboxRun, WorkbenchRun } from './types'
+import type { RunState } from './runState'
+import { runState } from './runState'
+
+/** The paths in the order a payload reads them. `id` is the backend's analyzer
+ * id where the backend has one (so the readiness catalog's `wireId` matches). */
+export const ANALYSIS_PATHS = [
+  { id: 'deterministic', label: 'Deterministic and static', catalog: 'deterministic' },
+  { id: 'yara', label: 'YARA', catalog: undefined },
+  { id: 'statictools', label: 'Static tools (capa, FLOSS, LIEF)', catalog: 'ghidra' },
+  { id: 'ghidra', label: 'Ghidra', catalog: 'ghidra' },
+  { id: 'revdeck', label: 'Rev·Deck', catalog: 'revdeck' },
+  { id: 'linux-sandbox', label: 'Linux sandbox', catalog: 'linux-sandbox' },
+  { id: 'cape', label: 'CAPE', catalog: 'cape' },
+  { id: 'windows-sandbox', label: 'Windows sandbox', catalog: 'windows-sandbox' },
+  { id: 'windows-ghosts', label: 'GHOSTS', catalog: 'windows-ghosts' },
+  { id: 'llm', label: 'LLM (Ghidra triage)', catalog: undefined },
+] as const
+
+export type AnalysisPath = (typeof ANALYSIS_PATHS)[number]['id']
+
+export const pathLabel = (path: AnalysisPath): string => ANALYSIS_PATHS.find((p) => p.id === path)?.label ?? path
+
+export const isAnalysisPath = (value: string | undefined): value is AnalysisPath => ANALYSIS_PATHS.some((p) => p.id === value)
+
+/** The backend's sandbox platform word decides which sandbox a run was. */
+export const sandboxPath = (platform: string): AnalysisPath => (platform.toLowerCase().includes('windows') ? 'windows-sandbox' : 'linux-sandbox')
+
+/** A GPU job that has a result page: a finished ghidra-triage job's result is
+ * the payload's Ghidra tab (gpu-queue-drain.py patches it there). */
+export function gpuJobResultHref(job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): string | undefined {
+  if (job.status !== 'completed') return undefined
+  if (job.jobType === 'ghidra-triage') return `/payloads/${job.ref}/ghidra`
+  return undefined
+}
+
+export const runsFromWorkbench = (runs: WorkbenchRun[]): AnalysisRun[] =>
+  runs.flatMap((run) =>
+    run.children.flatMap((child): AnalysisRun[] => {
+      if (!isAnalysisPath(child.analyzerWire)) return []
+      return [{ id: `workbench:${run.id}:${child.analyzerWire}`, path: child.analyzerWire, hash: run.hash, at: child.updatedAt, status: child.state, summary: child.summary || child.reason || '', ...(child.resultHref ? { resultHref: child.resultHref } : {}) }]
+    }),
+  )
+
+export const runsFromSandbox = (runs: SandboxRun[]): AnalysisRun[] =>
+  runs.map((run) => ({
+    id: `sandbox:${run.job}`,
+    path: sandboxPath(run.platform),
+    hash: run.hash,
+    at: run.at,
+    status: runState(run.diagnostics.run_status),
+    summary: `${run.verdict} · risk ${run.risk}`,
+    resultHref: `/sandbox/${run.job}`,
+  }))
+
+export const runsFromCape = (runs: CapeRun[]): AnalysisRun[] =>
+  runs.map((run) => ({
+    id: `cape:${run.sha}:${run.at}`,
+    path: 'cape',
+    hash: run.sha,
+    at: run.at,
+    status: run.status,
+    summary: run.taskId === null ? 'not submitted to CAPE' : `malscore ${run.malscore}`,
+    resultHref: `/cape/${run.sha}`,
+  }))
+
+/** A Ghidra document is a Ghidra run, and the static tools it ran (FLOSS, LIEF,
+ * fuzzy hashes) are a second path on the same document. */
+export const runsFromGhidra = (runs: GhidraAnalysis[]): AnalysisRun[] =>
+  runs.flatMap((run) => {
+    const status: RunState = run.run.exitStatus === 'ok' ? 'completed' : 'failed'
+    const resultHref = `/ghidra/${run.hash}`
+    return [
+      { id: `ghidra:${run.hash}`, path: 'ghidra', hash: run.hash, at: run.at, status, summary: `${run.functionsTotal} functions`, resultHref },
+      { id: `statictools:${run.hash}`, path: 'statictools', hash: run.hash, at: run.at, status, summary: 'FLOSS and LIEF from the Ghidra run', resultHref },
+    ]
+  })
+
+export const runsFromRevDeck = (runs: RevDeckRun[]): AnalysisRun[] =>
+  runs.map((run) => ({ id: `revdeck:${run.sha}`, path: 'revdeck', hash: run.sha, at: run.at, status: run.status, summary: run.verdict, resultHref: `/revdeck/${run.sha}` }))
+
+export const runsFromYara = (results: AnalysisResult[]): AnalysisRun[] =>
+  results.map((result) => ({ id: `yara:${result.id}`, path: 'yara', hash: result.hash, at: result.at, status: 'completed', summary: result.summary, resultHref: `/payloads/${result.hash}/indicators` }))
+
+export const runsFromGpu = (jobs: GpuJob[]): AnalysisRun[] =>
+  jobs
+    .filter((job) => job.jobType === 'ghidra-triage')
+    .map((job) => ({
+      id: `gpu:${job.jobId}`,
+      path: 'llm',
+      hash: job.ref,
+      at: job.finishedAt ?? job.requestedAt,
+      status: job.status,
+      summary: `ghidra-triage · ${job.attempts} ${job.attempts === 1 ? 'attempt' : 'attempts'}`,
+      model: job.model,
+      ...(gpuJobResultHref(job) ? { resultHref: gpuJobResultHref(job) } : {}),
+    }))
+
+/** One list of runs, newest first. Sources are listed most-specific first: a run
+ * the workbench already records is kept, and the index document for the same
+ * result (same path, same result link) is dropped. A run with no result link is
+ * kept on its own id. */
+export function mergeRuns(...lists: AnalysisRun[][]): AnalysisRun[] {
+  const seen = new Set<string>()
+  const out: AnalysisRun[] = []
+  for (const run of lists.flat()) {
+    const key = run.resultHref ? `${run.path}|${run.resultHref}` : run.id
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(run)
+  }
+  return out.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
+}
+
+/** A status filter value: a state, or `all`, or `unknown` for every unknown word. */
+export function statusMatches(state: RunState, filter: string): boolean {
+  if (filter === 'all') return true
+  if (filter === 'unknown') return state.startsWith('unknown')
+  return state === filter
+}
+
+export function filterRuns(runs: AnalysisRun[], filter: { path?: AnalysisPath | 'all'; status?: string; hash?: string }): AnalysisRun[] {
+  return runs.filter((run) => (filter.path === undefined || filter.path === 'all' || run.path === filter.path) && statusMatches(run.status, filter.status ?? 'all') && (filter.hash === undefined || run.hash === filter.hash))
+}

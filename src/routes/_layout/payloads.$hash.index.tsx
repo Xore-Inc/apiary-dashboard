@@ -15,6 +15,7 @@ import { relatedQuery } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
 import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import { AnalysisPaths } from '#/components/analyzers/AnalysisPaths'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -52,6 +53,9 @@ function PayloadOverview() {
         <StatTile label="Extracted IOCs" value={a?.iocs.length} href={`${base}/indicators`} />
         <StatTile label="YARA matches" value={a?.yara.length} href={`${base}/indicators`} />
       </Grid>
+      <Panel title="Analysis paths">
+        <AnalysisPaths hash={hash} />
+      </Panel>
       {a?.workbench && (
         <Panel title="Workbench static analysis">
           <VStack gap={2}>
