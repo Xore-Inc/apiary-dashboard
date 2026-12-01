@@ -60,6 +60,10 @@ export const REDACTED = '[redacted]'
 /** A credential or password value whose secret half the backend removed for
  * this role (APIARY#3976): it has no page a viewer may open, so it is shown,
  * not linked. */
+/** Indicator kinds only an admin may read (APIARY#3976): credentials and
+ * passwords. The backend refuses every read of them to a viewer. */
+export const isAdminOnlyIocKind = (kind: string): boolean => kind === 'credential' || kind === 'password'
+
 export const isRedactedSecret = (kind: string, id: string): boolean => (kind === 'credential' || kind === 'password') && id.includes(REDACTED)
 const history = (query: string) => `/history?q=${q(query)}`
 
