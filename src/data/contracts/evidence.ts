@@ -694,6 +694,8 @@ export interface PayloadClassificationWire {
   category: string
   analysis_path: string
   dynamic: boolean
+  /** payload_kind.rs `truncated`; absent from a backend that predates #4043. */
+  truncated?: boolean
 }
 
 /** workbench_domain.rs `WorkbenchOptionSchema`: the bounds a recipe's
@@ -777,6 +779,8 @@ export interface RunPresetWire {
   owner: string
   name: string
   route_options: Record<string, SandboxRunOptionsWire>
+  /** The analyzers the preset picks (workbench ids plus github). Absent from a backend that predates #4102 addendum 6. */
+  analyzers?: string[]
   privacy: RunPrivacyWire
   created_at: string
   updated_at: string
@@ -884,6 +888,8 @@ export interface WorkbenchChildWire {
   gpu_consuming: boolean
   local_only: boolean
   stale: boolean
+  /** The normalized run options the child was submitted with (#4102); absent on a child that took none. */
+  run_options?: SandboxRunOptionsWire
 }
 
 /** workbench_domain.rs `WorkbenchRun`. */
@@ -933,6 +939,10 @@ export interface WorkbenchRunWire {
   recipe_name?: string
   recipe_snapshot?: WorkbenchSelectionWire[]
   idempotency_key: string
+  /** only_me or team; absent on a run created before privacy existed, which reads as only_me (#4102). */
+  visibility?: string
+  /** RFC 3339 expiry for the retention sweep; empty keeps the run. */
+  expires_at?: string
   state: string
   created_at: string
   updated_at: string

@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (193)
+## HTTP routes (194)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/shared/$token` | code prompt only; the redacted report of that one run with the link's valid access code | allow (signed link) | allow (signed link) | HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/analysis/new` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/auth-events/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/campaigns/$cidr` | 307 sign-in | allow | allow | `_layout` navigation guard |

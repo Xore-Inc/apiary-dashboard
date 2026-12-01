@@ -228,6 +228,8 @@ Refined and restrained, through `Button` / `IconButton` variants only.
 ### Dialogs
 Every modal goes through `AppDialog` / `ConfirmDialog` (Astryx `Dialog`): scrim, Escape and the close button close it; unsaved input asks first; focus returns to the opener.
 
+The analysis-run dialog (`AnalysisRunDialog`) is the one large form: a top bar (Deep analysis and Browser-only check tabs, the live-video switch, help, close), a Simple / Pro switch with the visibility summary, and a footer with the presets and the one primary Run button. Simple is a narrow column of numbered steps; Pro is two columns that stack on a phone. The options shown follow the chosen analyzers, and an option that cannot run says why beside it (the route's capability reason, or the issue that brings the capability), never a bare grey control.
+
 ### Tables (signature)
 The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge with dividers, secondary-ink headers, hover tint; detail and captured values as code. Each row opens its entity; per-row tools are icon-only ghost buttons at the right edge.
 

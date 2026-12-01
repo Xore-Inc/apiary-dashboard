@@ -1,0 +1,70 @@
+/**
+ * Run-option helpers shared by the analysis-run dialog (APIARY #4102): the
+ * defaults a route's own spec gives, the capability lookup, and the same
+ * command-line rules the backend applies. Nothing here decides what a route
+ * supports; that is the backend's capability list.
+ */
+import type { RouteRunSpec, SandboxRunOptions } from '#/data/types'
+import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY } from '#/lib/networkModes'
+import type { RunOptionRoute } from '#/lib/runPlan'
+
+/** The backend's defaults for a route, read from its own spec: the first
+ * start location and interaction mode, and the spec's default duration. */
+export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
+  return {
+    durationSeconds: spec.durationDefaultSeconds,
+    startLocation: spec.startLocations[0]?.id ?? '',
+    changeExtension: false,
+    hideSource: false,
+    commandLine: '',
+    browser: 'none',
+    autoConfirmUac: false,
+    elevate: false,
+    softwareSet: 'default',
+    locale: 'default',
+    interactivity: spec.interactivity[0]?.id ?? 'default',
+    networkMode: DEFAULT_NETWORK_MODE,
+    tlsIntercept: false,
+    torExitCountry: DEFAULT_TOR_COUNTRY,
+  }
+}
+
+/** A spec with nothing listed, for a route the backend has not answered for yet. */
+export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [] })
+
+/** Whether a route honours an option, and why not when it does not. */
+export function capability(spec: RouteRunSpec, option: string): { supported: boolean; reason: string } {
+  return spec.capabilities[option] ?? { supported: false, reason: 'The backend does not list this option for this route.' }
+}
+
+/** Command lines a run can start from. Values, not promises: the backend
+ * checks each one again (run_options.rs `split_command_line`). */
+export const COMMAND_LINE_PRESETS: Record<RunOptionRoute, Array<{ value: string; label: string }>> = {
+  'linux-sandbox': [
+    { value: '', label: 'No arguments' },
+    { value: '--version', label: '--version' },
+    { value: '--help', label: '--help' },
+  ],
+  cape: [
+    { value: '', label: 'No arguments' },
+    { value: '/S', label: 'Silent install (/S)' },
+    { value: '/quiet', label: 'Quiet (/quiet)' },
+  ],
+}
+
+/** The same rules the backend applies, for the message under the field. */
+export function commandLineProblem(value: string, route: RunOptionRoute): string | undefined {
+  if (value.trim() === '') return undefined
+  if (value.length > 512) return 'Keep the command line to 512 characters.'
+  if ([...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) return 'The command line may not contain control characters.'
+  if (value.includes('\\')) return 'Use forward slashes; backslashes are refused.'
+  if (route === 'cape' && value.includes(',')) return 'CAPE splits its options on commas; remove the comma.'
+  let quote: string | null = null
+  for (const c of value) {
+    if (quote) {
+      if (c === quote) quote = null
+    } else if (c === '"' || c === "'") quote = c
+  }
+  if (quote) return 'Close the quote.'
+  return undefined
+}

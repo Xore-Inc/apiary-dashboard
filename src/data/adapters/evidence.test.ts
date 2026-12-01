@@ -413,9 +413,14 @@ describe('evidence adapters', () => {
   })
 
   it('maps GET /workbench/runs/{id}', () => {
-    const child = { analyzer_id: 'deterministic', display_name: 'Static', state: 'completed', summary: '12 rules', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', attempts: 1, retryable: false, cancelable: false }
-    const run = workbenchRun({ id: 'wr-77', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', recipe_name: 'full sweep', state: 'completed', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', children: [child, { ...child, analyzer_id: 'ghidra', display_name: 'Ghidra', state: 'running', summary: 'decompiling' }] } as never)
-    expect(run).toMatchObject({ id: 'wr-77', hash: '4'.repeat(64), payloadKind: 'PE32', owner: 'xore', label: 'full sweep', state: 'completed' })
+    const child = { analyzer_id: 'deterministic', display_name: 'Static', state: 'completed', summary: '12 rules', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', attempts: 1, retryable: false, cancelable: false, options: { timeout_seconds: 60, max_queue_age_seconds: 60, retry_limit: 0 } }
+    const run = workbenchRun({ id: 'wr-77', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', recipe_name: 'full sweep', visibility: 'team', expires_at: '2026-10-08T13:00:00Z', state: 'completed', created_at: '2026-10-01T13:00:00Z', updated_at: '2026-10-01T13:00:04Z', children: [child, { ...child, analyzer_id: 'ghidra', display_name: 'Ghidra', state: 'running', summary: 'decompiling' }] } as never)
+    expect(run).toMatchObject({ id: 'wr-77', hash: '4'.repeat(64), payloadKind: 'PE32', owner: 'xore', label: 'full sweep', state: 'completed', visibility: 'team', expiresAt: '2026-10-08T13:00:00Z' })
+    expect(run.children[0].limits).toEqual({ timeoutSeconds: 60, maxQueueAgeSeconds: 60, retryLimit: 0 })
+    const withOptions = workbenchRun({ id: 'wr-78', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', state: 'completed', created_at: '', updated_at: '', children: [{ ...child, analyzer_id: 'cape', run_options: { duration_seconds: 90, start_location: 'appdata', change_extension: false, hide_source: false, command_line: '', browser: 'none', auto_confirm_uac: false, elevate: false, software_set: 'default', locale: 'default', interactivity: 'automated', network_mode: 'guarded', tls_intercept: true, tor_exit_country: 'any' } }] } as never)
+    expect(withOptions.children[0].runOptions).toMatchObject({ durationSeconds: 90, networkMode: 'guarded', tlsIntercept: true, interactivity: 'automated' })
+    expect(run.children[0].runOptions).toBeUndefined()
+    expect(workbenchRun({ id: 'r', payload_sha256: 'a', payload_kind: 'x', owner: 'o', state: 'queued', created_at: '', updated_at: '', children: [] } as never)).toMatchObject({ visibility: 'only_me' })
     expect(run.children.map((c) => [c.analyzerId, c.label, c.state, c.summary])).toEqual([['static', 'Static', 'completed', '12 rules'], ['ghidra', 'Ghidra', 'running', 'decompiling']])
   })
 

@@ -6,7 +6,7 @@ describe('navigation metadata', () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Monitor', 'Detections', 'Activity', 'Attackers', 'Evidence & output'])
     for (const section of NAV_SECTIONS) expect(section.items.length, section.label).toBeGreaterThanOrEqual(4)
     for (const section of NAV_SECTIONS) expect(section.items.length, section.label).toBeLessThanOrEqual(6)
-    expect(NAV_SECTIONS.flatMap((s) => s.items)).toHaveLength(24)
+    expect(NAV_SECTIONS.flatMap((s) => s.items)).toHaveLength(25)
   })
 
   it('has one entry per route, and one icon per meaning', () => {

@@ -86,6 +86,7 @@ export function runPresetOf(wire: RunPresetWire): RunPreset {
     id: wire.id,
     name: wire.name,
     routeOptions: Object.fromEntries(Object.entries(wire.route_options).map(([route, options]) => [route, sandboxRunOptionsOf(options)])),
+    analyzers: wire.analyzers ?? [],
     privacy: runPrivacyOf(wire.privacy),
     updatedAt: wire.updated_at,
   }
@@ -123,10 +124,11 @@ export function runPresetPrefsOf(wire: RunPresetPrefsWire): RunPresetPrefs {
   return { autosave: wire.autosave, selectedPreset: wire.selected_preset }
 }
 
-/** The body the save call sends: name, each route's options, and privacy. */
-export function runPresetBody(input: { name: string; routeOptions: Record<string, SandboxRunOptions>; privacy: RunPrivacy }) {
+/** The body the save call sends: name, the picked analyzers, each route's options, and privacy. */
+export function runPresetBody(input: { name: string; routeOptions: Record<string, SandboxRunOptions>; analyzers: string[]; privacy: RunPrivacy }) {
   return {
     name: input.name,
+    analyzers: input.analyzers,
     route_options: Object.fromEntries(Object.entries(input.routeOptions).map(([route, options]) => [route, wireSandboxRunOptions(options)])),
     privacy: wireRunPrivacy(input.privacy),
   }
