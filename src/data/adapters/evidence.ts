@@ -510,7 +510,7 @@ export function capeRuns(wire: CapeRunPageWire): CapeRun[] {
  * ok scanner that flagged the sample is malicious, one that flagged it as
  * suspicious is suspicious, and anything else is undetected. */
 function scannerVerdicts(wire: GithubAnalysisWire): GithubAnalysis['results'] {
-  return wire.scanners.map((s) => ({
+  return (wire.scanners ?? []).map((s) => ({
     engine: s.source,
     verdict: !s.ok || !s.positives ? 'undetected' : s.suspicious ? 'suspicious' : 'malicious',
     ...(s.suspicious ? { label: 'Suspicious' } : {}),
@@ -562,7 +562,16 @@ export function githubAnalysis(wire: GithubAnalysisWire): GithubAnalysis {
  * endpoint computes (`requested_by`, `view_url`) are absent from a store row,
  * so it reads as "unknown" rather than claiming nobody asked for it. */
 export function githubAnalysisPage(wire: GithubAnalysisPageWire): GithubAnalysis[] {
-  return wire.rows.map((row) => githubAnalysis(row.github_analysis))
+  // A row is read even when its nested result is missing or partial (the
+  // host-side on-demand analysis writes progress documents): its sha comes
+  // from the importer's `file.hash.sha256` then. A row with no sha at all has
+  // nothing to link to and is left out, never rendered as "undefined".
+  return wire.rows.flatMap((row) => {
+    const doc = row.github_analysis ?? {}
+    const sha = doc.sha256 || row.file?.hash?.sha256
+    if (!sha) return []
+    return [githubAnalysis({ requested_at: '', started_at: '', exit_status: '', commit: '', ...doc, sha256: sha, completed_at: doc.completed_at ?? '' })]
+  })
 }
 
 // ---- Artifacts -------------------------------------------------------------

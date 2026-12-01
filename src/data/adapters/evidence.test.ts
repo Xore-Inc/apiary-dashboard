@@ -12,6 +12,7 @@ import {
   ghidraCallGraph,
   ghidraRunPage,
   githubAnalysis,
+  githubAnalysisPage,
   goldenImageStatus,
   gpuJobs,
   modelHealths,
@@ -463,5 +464,19 @@ describe('evidence adapters', () => {
   it('maps a sandbox detail row carrying the importer doc id', () => {
     const detailWire: SandboxRunDetailWire = { ...sandboxDetail, _doc_id: 'sbx:8812' }
     expect(sandboxRun(detailWire).job).toBe('sbx-8812')
+  })
+})
+describe('githubAnalysisPage on partial store rows', () => {
+  it('reads a row with no nested result by the importer sha, and leaves out a row with no sha', () => {
+    const rows = githubAnalysisPage({
+      total: 3,
+      rows: [
+        { _doc_id: 'a', file: { hash: { sha256: 'a'.repeat(64) } } },
+        { _doc_id: 'b', github_analysis: { exit_status: 'running' } },
+        { _doc_id: 'c', github_analysis: { sha256: 'c'.repeat(64), exit_status: 'ok', completed_at: '2026-12-01T01:30:00Z' } },
+      ],
+    })
+    expect(rows.map((r) => r.sha)).toEqual(['a'.repeat(64), 'c'.repeat(64)])
+    expect(rows[0]).toMatchObject({ results: [], detections: 0, engines: 0 })
   })
 })
