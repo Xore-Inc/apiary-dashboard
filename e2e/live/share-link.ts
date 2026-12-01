@@ -82,11 +82,14 @@ for (const label of LABELS) {
   })
 }
 check(links.length === 2 && links[0].code !== links[1].code, 'two links on one run, each with its own code', links.length === 2 ? 'codes differ' : `${links.length} links`)
-const [a, b] = links
+/** The two links, once both were made (each step checks before it uses them). */
+const made = () => links.length === 2
+const a = () => links[0]
+const b = () => links[1]
 
 await step('no session and no code: the code prompt, no report', async () => {
-  if (!a) throw new Error('no link')
-  const { visitor, close } = await visit(a.url)
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(a().url)
   await visitor.getByLabel('Access code').waitFor({ timeout: 10_000 })
   if ((await report(visitor).count()) > 0) throw new Error('the report is shown without a code')
   const body = await visitor.locator('body').innerText()
@@ -97,8 +100,8 @@ await step('no session and no code: the code prompt, no report', async () => {
 })
 
 await step(`wrong codes are refused and lock the link after ${LOCK_AFTER}`, async () => {
-  if (!b) throw new Error('no link')
-  const { visitor, close } = await visit(b.url)
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(b().url)
   for (let i = 1; i <= LOCK_AFTER; i++) {
     await visitor.getByLabel('Access code').fill(`WRONG${i}CODE`.slice(0, 10))
     await visitor.getByRole('button', { name: 'Open the report' }).click()
@@ -109,15 +112,15 @@ await step(`wrong codes are refused and lock the link after ${LOCK_AFTER}`, asyn
   await visitor.screenshot({ path: shot('visitor-locked') }).catch(() => undefined)
   await close()
   // Locked: the right code is refused too.
-  const again = await visit(b.url, b.code)
+  const again = await visit(b().url, b().code)
   if ((await report(again.visitor).count()) > 0) throw new Error('the locked link opened with the right code')
   await again.visitor.getByText(/locked after repeated wrong access codes/).first().waitFor({ timeout: 15_000 })
   await again.close()
 })
 
 await step('the right code shows the redacted report only', async () => {
-  if (!a) throw new Error('no link')
-  const { visitor, close } = await visit(a.url, a.code)
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(a().url, a().code)
   await report(visitor).waitFor({ timeout: 20_000 })
   const text = await report(visitor).innerText()
   if (/owner/i.test(text)) throw new Error('the report names an owner')
@@ -128,35 +131,35 @@ await step('the right code shows the redacted report only', async () => {
 })
 
 await step('the signed-in viewer opens the link without a code', async () => {
-  if (!a) throw new Error('no link')
+  if (!made()) throw new Error('no link')
   const viewer = await signedIn(browser)
   const tab = await viewer.newPage()
-  await tab.goto(a.url, { waitUntil: 'domcontentloaded' })
+  await tab.goto(a().url, { waitUntil: 'domcontentloaded' })
   await report(tab).waitFor({ timeout: 20_000 })
   if ((await tab.getByLabel('Access code').count()) > 0) throw new Error('the viewer was asked for a code')
   await viewer.close()
 })
 
 await step('revoking the locked link leaves the other one working', async () => {
-  if (!a || !b) throw new Error('no links')
+  if (!made()) throw new Error('no links')
   await openPanel()
-  const row = page.locator('li', { hasText: b.label }).first()
+  const row = page.locator('li', { hasText: b().label }).first()
   await row.getByRole('button', { name: /^Revoke share / }).click({ timeout: 15_000 })
   await row.getByText(/^revoked$/).waitFor({ timeout: 20_000 })
-  const revoked = await visit(b.url, b.code)
+  const revoked = await visit(b().url, b().code)
   await revoked.visitor.getByText(/revoked or is no longer available/).first().waitFor({ timeout: 15_000 })
   await revoked.close()
-  const still = await visit(a.url, a.code)
+  const still = await visit(a().url, a().code)
   await report(still.visitor).waitFor({ timeout: 20_000 })
   await still.close()
 })
 
 await step('each link logs its own access entries', async () => {
-  if (!a || !b) throw new Error('no links')
+  if (!made()) throw new Error('no links')
   await openPanel()
   for (const [link, want] of [
-    [a, [/code holder · opened/, /· opened/]],
-    [b, [/wrong code/, /refused \(locked\)/]],
+    [a(), [/code holder · opened/, /· opened/]],
+    [b(), [/wrong code/, /refused \(locked\)/]],
   ] as const) {
     await page.getByText(`Access log for ${link.label}`).first().click({ timeout: 15_000 })
     const log = page.getByRole('list', { name: `Access log entries for ${link.label}` })

@@ -12,11 +12,12 @@ export const CODE_ATTEMPTS_PER_IP = 20
 
 /** IPv6 address as eight 16-bit groups, or null when it does not parse. */
 function groups6(address: string): number[] | null {
-  const [head, tail, ...more] = address.split('::')
-  if (more.length) return null
-  const part = (text: string | undefined) => (text ? text.split(':') : [])
-  const left = part(head)
-  const right = part(tail)
+  const halves = address.split('::')
+  if (halves.length > 2) return null
+  const gap = halves.length === 2
+  const part = (text: string) => (text ? text.split(':') : [])
+  const left = part(halves[0])
+  const right = gap ? part(halves[1]) : []
   const last = (right.length ? right : left).at(-1) ?? ''
   // An embedded IPv4 tail takes two groups.
   const v4 = isIP(last) === 4 ? last.split('.').map(Number) : null
@@ -25,8 +26,8 @@ function groups6(address: string): number[] | null {
   const rightWords = words(v4 && right.length ? right.slice(0, -1) : right)
   const tailWords = v4 ? [(v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3]] : []
   const fill = 8 - leftWords.length - rightWords.length - tailWords.length
-  if (fill < 0 || (tail === undefined && fill !== 0)) return null
-  const all = [...leftWords, ...Array<number>(tail === undefined ? 0 : fill).fill(0), ...rightWords, ...tailWords]
+  if (fill < 0 || (!gap && fill !== 0)) return null
+  const all = [...leftWords, ...Array<number>(gap ? fill : 0).fill(0), ...rightWords, ...tailWords]
   return all.length === 8 && all.every((w) => Number.isInteger(w) && w >= 0 && w <= 0xffff) ? all : null
 }
 
