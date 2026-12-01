@@ -11,6 +11,10 @@ import type { Page } from 'playwright-core'
 
 const CAPE_SHA = process.env.REPORT_CAPE_SHA?.trim() || 'ca076102fad87da50fd422d479fd2c8f0ed5ec8466b6d4282a36c99b236b7354'
 const LINUX_JOB = process.env.REPORT_LINUX_JOB?.trim() || 'linux-20261130T192721Z-12013662c71d'
+// Phase 3 (#4164): a Linux run and a CAPE run made with TLS interception on (guarded mode, Decrypt HTTPS).
+// Without them the interception checks are reported as skipped.
+const MITM_LINUX_JOB = process.env.REPORT_MITM_LINUX_JOB?.trim() || ''
+const MITM_CAPE_SHA = process.env.REPORT_MITM_CAPE_SHA?.trim() || ''
 
 const browser = await launch()
 const context = await signedIn(browser)
@@ -76,10 +80,43 @@ await step('the network filter narrows the rows and says when none match', async
   await page.getByPlaceholder('Filter by PID, name or URL').first().fill('')
 })
 
-await step('SSL keys are disabled and say they need MITM mode', async () => {
+await step('SSL keys are disabled and say why for a run that kept none', async () => {
   const ssl = page.getByRole('button', { name: 'SSL keys' }).first()
   if (!(await ssl.isDisabled())) throw new Error('SSL keys is not disabled')
+  // Before network modes: the plain wording. After: which mode did not intercept TLS.
+  await page.getByText(/^TLS keys come from MITM mode\.$|^This run did not intercept TLS \(network mode: .+\)\.$/).first().waitFor({ timeout: 10_000 })
 })
+
+for (const [kind, key, route] of [['Linux', MITM_LINUX_JOB, `/reports/sandbox/${MITM_LINUX_JOB}`], ['CAPE', MITM_CAPE_SHA, `/reports/cape/${MITM_CAPE_SHA}`]] as const) {
+  if (!key) {
+    info(`SKIPPED: ${kind} interception checks (set REPORT_MITM_${kind === 'Linux' ? 'LINUX_JOB' : 'CAPE_SHA'})`)
+    continue
+  }
+  await step(`${kind}: the gateway note, the intercepted HTTP rows and a real SSL keys download`, async () => {
+    await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('heading', { name: kind === 'Linux' ? 'Linux sandbox run report' : 'CAPE run report' }).waitFor({ timeout: 30_000 })
+    await settle(page)
+    await page.getByText(/^Network mode: /).first().waitFor({ timeout: 15_000 })
+    await page.getByText(/^HTTP requests \(\d+\)$/).first().click({ timeout: 15_000 })
+    // An intercepted row carries a status and the response size and type.
+    await page.getByRole('columnheader', { name: 'Status' }).first().waitFor({ timeout: 15_000 })
+    const keys = page.getByRole('link', { name: 'SSL keys' }).first()
+    await keys.waitFor({ timeout: 15_000 })
+    const href = (await keys.getAttribute('href')) ?? ''
+    if (!new RegExp(`/api/artifact/sandbox/${key}/[^/]+\\.sslkeys\\.log$`).test(href)) throw new Error(`unexpected SSL keys link ${href}`)
+    const reply = await context.request.get(`${base}${href}`)
+    if (!reply.ok()) throw new Error(`the SSL keys download answered ${reply.status()}`)
+    info(`${kind} SSL keys ${href} ${(await reply.body()).length} bytes`)
+  })
+  await step(`${kind}: an intercepted request shows every request and response header and the body`, async () => {
+    await page.getByRole('button', { name: /^Details for / }).first().click({ timeout: 15_000 })
+    for (const label of [/^Request headers \(\d+\)$/, /^Response headers \(\d+\)$/, 'Request body', 'Response body']) await page.getByText(label).first().waitFor({ timeout: 15_000 })
+    for (const name of ['Copy all request headers', 'Copy all response headers']) await page.getByRole('button', { name }).waitFor({ timeout: 5_000 })
+    await page.getByText('TLS version').first().waitFor({ timeout: 5_000 })
+    await page.screenshot({ path: shot(`${kind.toLowerCase()}-mitm-request`) }).catch(() => undefined)
+    await page.keyboard.press('Escape')
+  })
+}
 
 await step('the Linux sandbox report opens with its header and the notes it has to say', async () => {
   await page.goto(`${base}/reports/sandbox/${LINUX_JOB}`, { waitUntil: 'domcontentloaded' })

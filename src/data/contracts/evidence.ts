@@ -216,7 +216,55 @@ export interface SandboxRunWire {
   /** run_options.rs `RunOptions` as the run stored them: what was asked and what was applied (#4102). */
   run_options?: { requested?: Record<string, unknown>; applied?: { applied?: Record<string, unknown>; version?: number }; hide_source?: boolean; version?: number }
   techniques?: Array<{ id: string; name: string; evidence: string }>
+  /** The network gateway's record (#4102 phase 3); absent before it. */
+  netgw?: NetGwWire
   truncated?: boolean
+}
+
+/** A captured body inside `netgw.mitm.flows[]`. */
+export interface NetGwBodyWire {
+  size: number
+  decoded_size: number
+  sha256: string
+  preview_b64: string
+  truncated: boolean
+}
+
+/** One entry of `netgw.mitm.flows[]`: an HTTP exchange, or a TLS handshake one side refused. */
+export interface NetGwFlowWire {
+  kind: 'http' | 'tls_failed_client' | 'tls_failed_server' | string
+  ts_start: number
+  ts_end: number | null
+  client: string
+  server_addr: string
+  sni: string
+  tls_version: string
+  cipher: string
+  http_version: string
+  method: string
+  scheme: string
+  host: string
+  port: number
+  path: string
+  url: string
+  status: number
+  reason: string
+  content_type: string
+  request_headers: Array<[string, string]>
+  response_headers: Array<[string, string]>
+  request_body: NetGwBodyWire | null
+  response_body: NetGwBodyWire | null
+  error: string
+}
+
+/** The top-level `netgw` object on both sandbox-analysis-v1 and cape-analysis-v1 documents. */
+export interface NetGwWire {
+  mode: string
+  tls_intercept: boolean
+  tor_exit_country: string
+  egress: { verdict: string; summary: Record<string, unknown> }
+  guard: { gateway_drops: Record<string, number>; host_guard_drops: Record<string, number> }
+  mitm: { flow_count: number; flows: NetGwFlowWire[]; ssl_keys: { file: string; bytes: number } | null } | null
 }
 
 /** export-result.py's `network_summary`: tcpdump-derived counts and
@@ -609,6 +657,9 @@ export interface RouteRunSpecWire {
   interactivity: RunChoiceWire[]
   locales: RunChoiceWire[]
   command_line_pe_only: boolean
+  /** Network modes with the host's live support (#4102 phase 3); absent before it. */
+  network_modes?: RunChoiceWire[]
+  tor_countries?: RunChoiceWire[]
 }
 
 /** run_options.rs `RunOptions`, per sandbox analyzer. */
@@ -624,6 +675,12 @@ export interface SandboxRunOptionsWire {
   software_set: string
   locale: string
   interactivity: string
+  /** Phase 3: '' or 'isolated' | 'fakenet' | 'mitm' | 'tor' | 'guarded' | 'proxy'. Blank is stored as isolated. */
+  network_mode?: string
+  /** Only valid with network_mode 'guarded'. */
+  tls_intercept?: boolean
+  /** 'any' or a two-letter code; only valid with 'tor'. Blank is stored as any. */
+  tor_exit_country?: string
 }
 
 /** run_options.rs `RunPrivacy`: run-level visibility and retention. */

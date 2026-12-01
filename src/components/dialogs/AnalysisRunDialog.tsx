@@ -25,7 +25,8 @@ import { saveRunPresetWrite, setRunPresetPrefsWrite, startAnalysisRunWrite } fro
 import { useDataMutation } from '#/lib/mutation'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import type { AnalysisRunConfig, AnalyzerId, AnalyzerInfo, AnalyzerOptions, RunPrivacy, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
-import { RUN_OPTION_ROUTES, ROUTE_NOUN, RunPresetBar, RunPrivacyStep, SandboxRunOptionsStep, capability, commandLineProblem, defaultRunOptions } from './RunOptionsSteps'
+import { RUN_OPTION_ROUTES, ROUTE_NOUN, RunPresetBar, RunPrivacyStep, SandboxRunOptionsStep, capability, commandLineProblem, defaultRunOptions, emptyRunSpec } from './RunOptionsSteps'
+import { networkProblems, networkSummary } from '#/lib/networkModes'
 import type { RunOptionRoute } from './RunOptionsSteps'
 import { formatNumber } from '#/lib/format'
 import { FilterSelect } from '../FilterSelect'
@@ -141,7 +142,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   const specOf = (route: RunOptionRoute) => (route === 'cape' ? infoOf('cape')?.runSpec : sandboxWire === route ? sandboxRow?.runSpec : undefined)
   const picked = RUN_OPTION_ROUTES.filter((route) => config.analyzers.includes(ANALYZER_FOR_ROUTE[route]) && specOf(route) !== undefined)
   const specsPicked = Object.fromEntries(picked.map((route) => [route, specOf(route)])) as Partial<Record<RunOptionRoute, NonNullable<ReturnType<typeof specOf>>>>
-  const runValueOf = (route: RunOptionRoute): SandboxRunOptions => config.runOptions?.[route] ?? defaultRunOptions(specOf(route) ?? { route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false })
+  const runValueOf = (route: RunOptionRoute): SandboxRunOptions => config.runOptions?.[route] ?? defaultRunOptions(specOf(route) ?? emptyRunSpec(route))
   const setRunValue = (route: RunOptionRoute, patch: Partial<SandboxRunOptions>) => {
     setEdited(true)
     setConfig((c) => ({ ...c, runOptions: { ...c.runOptions, [route]: { ...runValueOf(route), ...patch } } }))
@@ -171,7 +172,8 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   const nameProblem = presetName.length > 80 ? 'Keep the name to 80 characters.' : undefined
   const runErrors = picked.reduce<Record<string, string>>((all, route) => {
     const problem = commandLineProblem(runValueOf(route).commandLine, route)
-    return problem ? { ...all, [`${route}.commandLine`]: problem } : all
+    const net = networkProblems(runValueOf(route), specOf(route) ?? emptyRunSpec(route))
+    return { ...all, ...(problem ? { [`${route}.commandLine`]: problem } : {}), ...Object.fromEntries(Object.entries(net).map(([field, message]) => [`${route}.${field}`, message])) }
   }, {})
   const privacyErrors: Record<string, string> = Number.isInteger(privacy.autoDeleteDays) && privacy.autoDeleteDays >= 0 && privacy.autoDeleteDays <= 365 ? {} : { autoDelete: 'Enter a whole number from 0 to 365.' }
   // Each opening starts from a clean config for the host's sample.
@@ -409,7 +411,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                     const start = spec?.startLocations.find((c) => c.id === own.startLocation)?.label ?? own.startLocation
                     return (
                       <MetadataListItem key={route} label={ROUTE_NOUN[route]}>
-                        {`${own.durationSeconds} s, start ${start}${own.commandLine ? `, arguments “${own.commandLine}”` : ''}${own.changeExtension ? ', extension fixed' : ''}${own.hideSource ? ', source hidden' : ''}${capability(spec ?? { route, durationDefaultSeconds: 0, durationMaxSeconds: 0, durationMinSeconds: 0, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false }, 'interactivity').supported ? `, interaction ${own.interactivity}` : ''}`}
+                        {`${own.durationSeconds} s, start ${start}${own.commandLine ? `, arguments “${own.commandLine}”` : ''}${own.changeExtension ? ', extension fixed' : ''}${own.hideSource ? ', source hidden' : ''}${capability(spec ?? emptyRunSpec(route), 'interactivity').supported ? `, interaction ${own.interactivity}` : ''}, network ${networkSummary(own, spec)}`}
                       </MetadataListItem>
                     )
                   })}

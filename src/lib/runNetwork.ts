@@ -3,8 +3,9 @@
 // Linux sandbox's stored run. Pure: no I/O. A field a sandbox does not record is
 // an empty value and a note, never an invented one.
 
-import type { SandboxRun } from '#/data/types'
+import type { MitmBody, MitmFlow, NetGw, SandboxRun } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
+import { networkModeLabel } from '#/lib/networkModes'
 
 export type HttpRow = {
   id: string
@@ -16,8 +17,20 @@ export type HttpRow = {
   port: number | null
   userAgent: string
   count: number
-  /** The request as the sandbox recorded it, every line. */
+  /** The request as the sandbox recorded it, every line. Empty on an intercepted row, which keeps its headers apart. */
   raw: string
+  /** Where the row comes from: the sandbox's own parsing, or the gateway's intercepting proxy (#4102 phase 3). */
+  source: 'sandbox' | 'mitm'
+  /** The response status, when the row has one. */
+  status: number | null
+  /** The response body's size in bytes (decoded), when known. */
+  responseSize: number | null
+  contentType: string
+  /** Set on a row that is not an HTTP exchange, such as a refused TLS handshake. */
+  flag: string
+  error: string
+  /** The intercepted flow behind the row: every header, both bodies, the TLS details. */
+  mitm: MitmFlow | null
 }
 
 export type ConnectionRow = {
@@ -58,6 +71,10 @@ export interface NetworkView {
   pcaps: Array<{ label: string; href: string }>
   /** Why there are no PCAP downloads, when there are none. */
   pcapNote: string
+  /** The TLS session-keys download, or why there is none (#4102 phase 3). */
+  sslKeys: { href: string; label: string } | { href: null; reason: string }
+  /** One line on the network mode and, for internet modes, the egress verdict. Empty before phase 3. */
+  gateway: string
 }
 
 const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
@@ -99,16 +116,116 @@ export function matchesFilter(fields: Array<string | number | null | undefined>,
   return fields.some((field) => String(field ?? '').toLowerCase().includes(needle))
 }
 
+
+/** The modes whose traffic leaves for the real internet, so an egress verdict applies. */
+const INTERNET_MODES = new Set(['mitm', 'tor', 'guarded', 'proxy'])
+
+/** The note line above the network tabs: the mode, the TLS state and, for internet modes, the egress verdict. */
+export function gatewayNote(netgw: NetGw | undefined): string {
+  if (!netgw) return ''
+  const parts = [`Network mode: ${networkModeLabel(netgw.mode)}`]
+  if (netgw.tlsIntercept) parts.push('HTTPS decrypted')
+  if (netgw.mode === 'tor') parts.push(`Tor exit: ${netgw.torExitCountry && netgw.torExitCountry !== 'any' ? netgw.torExitCountry.toUpperCase() : 'any country'}`)
+  if (INTERNET_MODES.has(netgw.mode) && netgw.egress.verdict) parts.push(`Egress verdict: ${netgw.egress.verdict}`)
+  return `${parts.join('. ')}.`
+}
+
+/** The SSL keys control: a link to `<name>.sslkeys.log` when the run kept keys, else the reason it has none.
+ * `key` is the job id for the Linux sandbox and the sample's SHA-256 for CAPE; both use the PCAP route. */
+export function sslKeysLink(netgw: NetGw | undefined, key: string): NetworkView['sslKeys'] {
+  const keys = netgw?.mitm?.sslKeys
+  if (keys) return { href: apiHref(`/api/artifact/sandbox/${encodeURIComponent(key)}/${encodeURIComponent(keys.file)}`), label: 'SSL keys' }
+  if (!netgw) return { href: null, reason: 'TLS keys come from MITM mode.' }
+  if (netgw.tlsIntercept) return { href: null, reason: 'TLS interception was on, but this run recorded no TLS session keys.' }
+  return { href: null, reason: `This run did not intercept TLS (network mode: ${networkModeLabel(netgw.mode)}).` }
+}
+
+/** The path of a request without its query or fragment, for matching the same request across two sources. */
+function pathOnly(uriOrPath: string): string {
+  let path = uriOrPath.replace(/^https?:\/\/[^/]*/i, '')
+  path = path.split('#')[0].split('?')[0]
+  return path === '' ? '/' : path
+}
+
+const hostOnly = (host: string): string => host.toLowerCase().replace(/:\d+$/, '')
+const requestKey = (method: string, host: string, path: string): string => `${method.toUpperCase()} ${hostOnly(host)} ${pathOnly(path)}`
+
+/** One row per intercepted flow. An HTTP exchange is a normal row; a refused TLS handshake is flagged. */
+export function mitmRows(netgw: NetGw | undefined, startedEpoch: number | null): HttpRow[] {
+  const flows = netgw?.mitm?.flows ?? []
+  return flows.map((flow, i): HttpRow => {
+    const refused = flow.kind !== 'http'
+    const host = flow.host || flow.sni || flow.serverAddr
+    const offset = flow.tsStart !== null && startedEpoch !== null ? flow.tsStart - startedEpoch : null
+    return {
+      id: `mitm-${i}`,
+      offset: offsetLabel(offset),
+      version: flow.httpVersion || '—',
+      method: refused ? '' : flow.method,
+      host,
+      uri: refused ? '' : flow.url || (flow.scheme ? `${flow.scheme}://${flow.host}${flow.path}` : `${flow.host}${flow.path}`),
+      port: flow.port,
+      userAgent: flow.requestHeaders.find((h) => h.name.toLowerCase() === 'user-agent')?.value ?? '',
+      count: 1,
+      raw: '',
+      source: 'mitm',
+      status: refused ? null : flow.status,
+      responseSize: flow.responseBody ? flow.responseBody.decodedSize : null,
+      contentType: flow.contentType,
+      flag: refused ? 'TLS handshake refused' : '',
+      error: flow.error,
+      mitm: flow,
+    }
+  })
+}
+
+/** The HTTP rows to show: the intercepted flows first, then the sandbox's own rows that do not repeat one of them
+ * (the same method, host and path). With no intercepted flow the sandbox's rows are shown as they are. */
+export function mergeHttpRows(intercepted: HttpRow[], parsed: HttpRow[]): HttpRow[] {
+  if (intercepted.length === 0) return parsed
+  const seen = new Set(intercepted.filter((r) => !r.flag).map((r) => requestKey(r.method, r.host, r.uri)))
+  return [...intercepted, ...parsed.filter((r) => !seen.has(requestKey(r.method, r.host, r.uri)))]
+}
+
+/** A body preview for the details drawer: UTF-8 text when it decodes, else a hex dump with the size. */
+export type BodyPreview = { kind: 'empty' } | { kind: 'text'; text: string; size: number; truncated: boolean } | { kind: 'hex'; hex: string; size: number; truncated: boolean }
+
+export function bodyPreview(body: MitmBody | null): BodyPreview {
+  if (!body || body.size === 0) return { kind: 'empty' }
+  let bytes: Uint8Array
+  try {
+    const binary = atob(body.previewB64)
+    bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  } catch {
+    return { kind: 'hex', hex: '', size: body.decodedSize || body.size, truncated: true }
+  }
+  const size = body.decodedSize || body.size
+  const truncated = body.truncated || bytes.length < size
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  // A preview cut in the middle of a character still reads as text: allow it to lose up to three trailing bytes.
+  for (let trim = 0; trim <= (truncated ? 3 : 0) && trim <= bytes.length; trim++) {
+    try {
+      const textValue = decoder.decode(bytes.subarray(0, bytes.length - trim))
+      if (!textValue.includes('\u0000')) return { kind: 'text', text: textValue, size, truncated }
+      break
+    } catch {
+      /* try one byte shorter */
+    }
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ')
+  return { kind: 'hex', hex, size, truncated }
+}
+
 const NETWORK_SIGNATURE = /network|c2|command|dropper|download/i
 
 /** CAPE's network section (`report.network`), with each time relative to the run's start. */
-export function capeNetwork(report: Record<string, unknown>, startedEpoch: number | null, sha: string): NetworkView {
+export function capeNetwork(report: Record<string, unknown>, startedEpoch: number | null, sha: string, netgw?: NetGw): NetworkView {
   const network = record(report.network)
   const offset = (epoch: unknown) => {
     const value = num(epoch)
     return value === null || startedEpoch === null ? null : value - startedEpoch
   }
-  const http = list(network.http).map((entry, i): HttpRow => {
+  const parsedHttp = list(network.http).map((entry, i): HttpRow => {
     const e = record(entry)
     return {
       id: `http-${i}`,
@@ -121,8 +238,17 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
       userAgent: text(e['user-agent']),
       count: num(e.count) ?? 1,
       raw: text(e.data),
+      source: 'sandbox',
+      status: null,
+      responseSize: null,
+      contentType: '',
+      flag: '',
+      error: '',
+      mitm: null,
     }
   })
+  const intercepted = mitmRows(netgw, startedEpoch)
+  const http = mergeHttpRows(intercepted, parsedHttp)
   const flows = (key: 'tcp' | 'udp') =>
     list(network[key]).map((entry, i): ConnectionRow => {
       const e = record(entry)
@@ -168,7 +294,7 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
     dns,
     threats: threatRows,
     notes: {
-      http: http.length === 0 ? ['No HTTP requests were recorded for this run.'] : [],
+      http: http.length === 0 ? ['No HTTP requests were recorded for this run.'] : intercepted.length > 0 ? [`The first ${intercepted.length} row(s) are what the gateway's intercepting proxy saw. CAPE's own rows that repeat one of them are left out.`] : [],
       connections: [
         'The flows are CAPE\'s TCP and UDP records. CAPE does not tie a flow to a process, so there is no PID or process column.',
       ],
@@ -179,11 +305,15 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
     },
     pcaps: [],
     pcapNote: `CAPE's capture for ${sha.slice(0, 12)} stays on the sample host; it is not exported to the dashboard yet.`,
+    sslKeys: sslKeysLink(netgw, sha),
+    gateway: gatewayNote(netgw),
   }
 }
 
 /** The Linux sandbox's network record: connect() attempts, DNS queries, the PCAP downloads. */
 export function linuxNetwork(run: SandboxRun, job: string): NetworkView {
+  const startedMs = Date.parse(run.startedAt)
+  const intercepted = mitmRows(run.netgw, Number.isNaN(startedMs) ? null : startedMs / 1000)
   const attempts = run.network.attempts
   const connections: ConnectionRow[] = []
   attempts.forEach((line, i) => {
@@ -201,17 +331,24 @@ export function linuxNetwork(run: SandboxRun, job: string): NetworkView {
     { label: 'Guest capture (PCAP)', href: apiHref(`/api/artifact/sandbox/${encodeURIComponent(job)}/${encodeURIComponent(`${job}.guest.pcap`)}`) },
   ]
   return {
-    http: [],
+    http: intercepted,
     connections,
     dns,
     threats: [],
     notes: {
-      http: ['The Linux sandbox does not parse HTTP, so no HTTP requests are recorded for this run.'],
+      http:
+        intercepted.length > 0
+          ? ["Every row is what the gateway's intercepting proxy saw. The Linux sandbox does not parse HTTP itself."]
+          : run.netgw?.tlsIntercept || run.netgw?.mode === 'mitm'
+            ? ['The intercepting proxy saw no HTTP request in this run. The Linux sandbox does not parse HTTP itself.']
+            : ['The Linux sandbox does not parse HTTP, so no HTTP requests are recorded for this run.'],
       connections: connections.length === 0 ? ['No connect() attempts were recorded for this run.'] : ['Each row is a connect() the sample made. The Linux sandbox records no PID for it.'],
       dns: dns.length === 0 ? ['No DNS queries were recorded for this run.'] : ['The Linux sandbox records the queried names only; answers and types are not recorded.'],
       threats: ['No network threat alerts: sandbox captures are not run through Suricata yet.'],
     },
     pcaps,
     pcapNote: '',
+    sslKeys: sslKeysLink(run.netgw, job),
+    gateway: gatewayNote(run.netgw),
   }
 }

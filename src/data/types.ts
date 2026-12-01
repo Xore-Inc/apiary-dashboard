@@ -1129,6 +1129,10 @@ export interface RouteRunSpec {
   interactivity: RunChoice[]
   locales: RunChoice[]
   commandLinePeOnly: boolean
+  /** The network modes the route offers, each with the host's live reason when it cannot be used (#4102 phase 3). Empty on a backend that predates network modes. */
+  networkModes: RunChoice[]
+  /** The Tor exit countries, with the reason for any the host cannot use. */
+  torCountries: RunChoice[]
 }
 
 /** What one sandbox run is asked to do (run_options.rs `RunOptions`). */
@@ -1144,6 +1148,12 @@ export interface SandboxRunOptions {
   softwareSet: string
   locale: string
   interactivity: string
+  /** 'isolated' | 'fakenet' | 'mitm' | 'tor' | 'guarded' | 'proxy' (#4102 phase 3). */
+  networkMode: string
+  /** Decrypt HTTPS; only valid with the guarded mode. */
+  tlsIntercept: boolean
+  /** 'any' or a two-letter country code; only valid with the Tor mode. */
+  torExitCountry: string
 }
 
 export type RunVisibility = 'only_me' | 'team'
@@ -1696,6 +1706,56 @@ export interface SandboxRun {
   exported: Array<{ name: string; size: number; sha256: string }>
   /** The options the run was asked for and the ones the host applied (#4102). Absent on runs from before run options. */
   runOptions?: { requested: Record<string, unknown>; applied: Record<string, unknown> | null }
+  /** The network gateway's record (#4102 phase 3). Absent on runs from before network modes. */
+  netgw?: NetGw
+}
+
+/** One captured body of an intercepted request or response (netgw.mitm). */
+export interface MitmBody {
+  size: number
+  decodedSize: number
+  sha256: string
+  /** The first bytes, base64, as the gateway kept them. */
+  previewB64: string
+  truncated: boolean
+}
+
+/** One flow the intercepting proxy saw (netgw.mitm.flows): an HTTP exchange or a refused TLS handshake. */
+export interface MitmFlow {
+  kind: 'http' | 'tls_failed_client' | 'tls_failed_server' | string
+  /** Epoch seconds. */
+  tsStart: number | null
+  tsEnd: number | null
+  client: string
+  serverAddr: string
+  sni: string
+  tlsVersion: string
+  cipher: string
+  httpVersion: string
+  method: string
+  scheme: string
+  host: string
+  port: number | null
+  path: string
+  url: string
+  status: number | null
+  reason: string
+  contentType: string
+  requestHeaders: Array<{ name: string; value: string }>
+  responseHeaders: Array<{ name: string; value: string }>
+  requestBody: MitmBody | null
+  responseBody: MitmBody | null
+  error: string
+}
+
+/** The network gateway's record of a run (`netgw`, #4102 phase 3). Absent on runs from before network modes. */
+export interface NetGw {
+  mode: string
+  tlsIntercept: boolean
+  torExitCountry: string
+  egress: { verdict: string; summary: Record<string, unknown> }
+  guard: { gatewayDrops: Record<string, number>; hostGuardDrops: Record<string, number> }
+  mitm: { flowCount: number; flows: MitmFlow[]; sslKeys: { file: string; bytes: number } | null } | null
 }
 
 export interface WindowsForensics {

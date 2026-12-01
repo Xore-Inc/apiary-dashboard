@@ -19,6 +19,7 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import type { RouteRunSpec, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions } from '#/data/types'
+import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, networkModeOptions, networkProblems, tlsInterceptApplies, torCountryApplies, torCountryOptions, withNetworkMode } from '#/lib/networkModes'
 
 /** The backend's route ids for the sandboxes the run options cover. */
 export const RUN_OPTION_ROUTES = ['linux-sandbox', 'cape'] as const
@@ -41,8 +42,14 @@ export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
     softwareSet: 'default',
     locale: 'default',
     interactivity: spec.interactivity[0]?.id ?? 'default',
+    networkMode: DEFAULT_NETWORK_MODE,
+    tlsIntercept: false,
+    torExitCountry: DEFAULT_TOR_COUNTRY,
   }
 }
+
+/** A spec with nothing listed, for a route the backend has not answered for yet. */
+export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [] })
 
 /** Whether a route honours an option, and why not when it does not. */
 export function capability(spec: RouteRunSpec, option: string): { supported: boolean; reason: string } {
@@ -110,6 +117,7 @@ export function SandboxRunOptionsStep(props: {
         const cap = (option: string) => capability(spec, option)
         const gate = (option: string) => ({ isDisabled: !cap(option).supported, disabledMessage: cap(option).reason || undefined })
         const problem = commandLineProblem(own.commandLine, route)
+        const net = networkProblems(own, spec)
         return (
           <Collapsible key={route} trigger={ROUTE_NOUN[route]} defaultIsOpen>
             <FormLayout defaultOptionality="optional">
@@ -163,6 +171,35 @@ export function SandboxRunOptionsStep(props: {
                 onChange={(v: string) => onChange(route, { commandLine: v })}
                 isDisabled={!cap('command_line').supported}
               />
+              {hasNetworkModes(spec) && (
+                <>
+                  <Selector
+                    label="Network"
+                    description="Where the sample's traffic goes. Modes this host cannot run now are disabled, with the reason."
+                    options={networkModeOptions(spec)}
+                    value={own.networkMode}
+                    onChange={(v) => v && onChange(route, withNetworkMode(own, v))}
+                    status={net.networkMode ? { type: 'error', message: net.networkMode } : undefined}
+                  />
+                  <Switch
+                    label="Decrypt HTTPS (MITM)"
+                    description={tlsInterceptApplies(own.networkMode) ? 'Record the decrypted requests and responses, and keep the TLS session keys for the PCAP.' : 'Available with the guarded internet mode only.'}
+                    value={own.tlsIntercept}
+                    onChange={(v) => onChange(route, { tlsIntercept: v })}
+                    isDisabled={!tlsInterceptApplies(own.networkMode)}
+                  />
+                  {torCountryApplies(own.networkMode) && (
+                    <Selector
+                      label="Tor exit country"
+                      description="Where the traffic leaves the Tor network."
+                      options={torCountryOptions(spec)}
+                      value={own.torExitCountry || DEFAULT_TOR_COUNTRY}
+                      onChange={(v) => v && onChange(route, { torExitCountry: v })}
+                      status={net.torExitCountry ? { type: 'error', message: net.torExitCountry } : undefined}
+                    />
+                  )}
+                </>
+              )}
               {mode === 'pro' && (
                 <>
                   <Selector

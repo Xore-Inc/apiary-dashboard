@@ -5,7 +5,9 @@
 //
 // PROOF=linux queues a Linux sandbox run with a non-default duration, start
 // location and command line, through the dialog, and prints the run id. The
-// preset and disabled-option checks run in every mode. Without an administrator
+// preset and disabled-option checks run in every mode, and so do the Network
+// section checks (#4164): six modes, a reason on each disabled one, the MITM
+// switch only in guarded mode and the exit country only for Tor. Without an administrator
 // session the check says SKIPPED.
 import { adminSignedIn, base, check, done, fail, info, launch, pass, settle, shot } from './lib'
 import type { Page } from 'playwright-core'
@@ -82,6 +84,74 @@ if (mode === 'cape') {
     await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
     await page.getByRole('option', { name: /Downloads/ }).first().click()
     await dialog.getByRole('textbox', { name: 'Command line' }).first().fill('--version')
+  })
+}
+
+// Phase 3 (#4164): the Network section. Which modes the host offers is the host's answer, so the
+// check asserts the shape (six modes; each disabled one says why; the MITM switch and the exit
+// country follow the mode), not which modes are on.
+await step('Network: six modes, each disabled one with its reason', async () => {
+  await dialog.getByRole('combobox', { name: 'Network' }).first().click({ timeout: 15_000 })
+  const options = page.getByRole('option')
+  await options.first().waitFor({ timeout: 10_000 })
+  const all = await options.all()
+  if (all.length < 6) throw new Error(`only ${all.length} network options`)
+  let disabled = 0
+  for (const option of all) {
+    if ((await option.getAttribute('aria-disabled')) !== 'true') continue
+    disabled += 1
+    const words = (await option.innerText()).trim().split(/\s+/).length
+    if (words < 3) throw new Error(`a disabled mode shows no reason: ${(await option.innerText()).trim()}`)
+  }
+  info(`network modes ${all.length}, disabled ${disabled}`)
+  await page.screenshot({ path: shot('run-options-network'), fullPage: false })
+  await page.keyboard.press('Escape')
+})
+
+await step('Network: Decrypt HTTPS is off and disabled in the isolated default', async () => {
+  const toggle = dialog.getByRole('switch', { name: 'Decrypt HTTPS (MITM)' }).first()
+  await toggle.waitFor({ timeout: 10_000 })
+  if (!(await toggle.isDisabled())) throw new Error('Decrypt HTTPS is enabled while the mode is isolated')
+  if (await dialog.getByRole('combobox', { name: 'Tor exit country' }).count()) throw new Error('the exit country is shown while the mode is isolated')
+})
+
+await step('Network: guarded enables Decrypt HTTPS, and Tor shows the exit country (when the host offers them)', async () => {
+  const picker = dialog.getByRole('combobox', { name: 'Network' }).first()
+  const choose = async (name: RegExp) => {
+    await picker.click({ timeout: 10_000 })
+    const option = page.getByRole('option', { name }).first()
+    if ((await option.getAttribute('aria-disabled')) === 'true') {
+      info(`SKIPPED: ${name} is not offered on this host`)
+      await page.keyboard.press('Escape')
+      return false
+    }
+    await option.click()
+    return true
+  }
+  if (await choose(/Guarded/)) {
+    const toggle = dialog.getByRole('switch', { name: 'Decrypt HTTPS (MITM)' }).first()
+    if (await toggle.isDisabled()) throw new Error('Decrypt HTTPS stays disabled in the guarded mode')
+  }
+  if (await choose(/^Tor/)) await dialog.getByRole('combobox', { name: 'Tor exit country' }).first().waitFor({ timeout: 10_000 })
+  await choose(/Isolated/)
+})
+
+// NET_MODE=<isolated|fakenet|mitm|tor|guarded> (with NET_TLS=1 for guarded and NET_TOR=<cc> for tor)
+// makes the proof run use that network mode, through the same picker.
+const wanted = process.env.NET_MODE?.trim()
+if (wanted) {
+  const labels: Record<string, RegExp> = { isolated: /Isolated/, fakenet: /Fake net/, mitm: /HTTPS MITM/, tor: /^Tor/, guarded: /Guarded/ }
+  await step(`Network: use ${wanted}`, async () => {
+    const picker = dialog.getByRole('combobox', { name: 'Network' }).first()
+    await picker.click({ timeout: 10_000 })
+    const option = page.getByRole('option', { name: labels[wanted] ?? /$^/ }).first()
+    if ((await option.getAttribute('aria-disabled')) === 'true') throw new Error(`${wanted} is not offered on this host`)
+    await option.click()
+    if (wanted === 'guarded' && process.env.NET_TLS === '1') await dialog.getByRole('switch', { name: 'Decrypt HTTPS (MITM)' }).first().click()
+    if (wanted === 'tor' && process.env.NET_TOR) {
+      await dialog.getByRole('combobox', { name: 'Tor exit country' }).first().click()
+      await page.getByRole('option', { name: new RegExp(`^${process.env.NET_TOR}$`, 'i') }).first().click()
+    }
   })
 }
 

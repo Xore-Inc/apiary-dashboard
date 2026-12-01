@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { runPresetBody, runPresetOf, runSpecOf, sandboxRunOptionsOf, wireSandboxRunOptions } from './runOptions'
+import type { RouteRunSpecWire, SandboxRunOptionsWire } from '#/data/contracts/evidence'
+
+const base: SandboxRunOptionsWire = {
+  duration_seconds: 120,
+  start_location: 'desktop',
+  change_extension: false,
+  hide_source: false,
+  command_line: '',
+  browser: 'none',
+  auto_confirm_uac: false,
+  elevate: false,
+  software_set: 'default',
+  locale: 'default',
+  interactivity: 'default',
+}
+
+const spec: RouteRunSpecWire = {
+  route: 'linux-sandbox',
+  duration_default_seconds: 120,
+  duration_max_seconds: 300,
+  duration_min_seconds: 30,
+  capabilities: [],
+  start_locations: [],
+  interactivity: [],
+  locales: [],
+  command_line_pe_only: false,
+  network_modes: [
+    { id: 'isolated', label: 'Isolated', supported: true, reason: '' },
+    { id: 'tor', label: 'Tor', supported: false, reason: 'no provider configured' },
+  ],
+  tor_countries: [{ id: 'any', label: 'Any country', supported: true, reason: '' }, { id: 'de', label: 'Germany', supported: false, reason: 'no exit in this country' }],
+}
+
+describe('run options network fields', () => {
+  it('reads the three network fields off the wire', () => {
+    expect(sandboxRunOptionsOf({ ...base, network_mode: 'guarded', tls_intercept: true, tor_exit_country: 'any' })).toMatchObject({ networkMode: 'guarded', tlsIntercept: true, torExitCountry: 'any' })
+  })
+
+  it('reads blanks and absent fields as isolated, no interception and any country', () => {
+    expect(sandboxRunOptionsOf({ ...base, network_mode: '', tor_exit_country: '' })).toMatchObject({ networkMode: 'isolated', tlsIntercept: false, torExitCountry: 'any' })
+    expect(sandboxRunOptionsOf(base)).toMatchObject({ networkMode: 'isolated', tlsIntercept: false, torExitCountry: 'any' })
+  })
+
+  it('sends the three fields back as snake_case', () => {
+    const wire = wireSandboxRunOptions({ ...sandboxRunOptionsOf(base), networkMode: 'tor', tlsIntercept: false, torExitCountry: 'de' })
+    expect(wire).toMatchObject({ network_mode: 'tor', tls_intercept: false, tor_exit_country: 'de' })
+  })
+
+  it('keeps the network fields through a preset in both directions', () => {
+    const preset = runPresetOf({ id: 'p', owner: 'o', name: 'n', route_options: { 'linux-sandbox': { ...base, network_mode: 'guarded', tls_intercept: true } }, privacy: { visibility: 'only_me', auto_delete_days: 0 }, created_at: '', updated_at: '' })
+    expect(preset.routeOptions['linux-sandbox']).toMatchObject({ networkMode: 'guarded', tlsIntercept: true })
+    const body = runPresetBody({ name: 'n', routeOptions: preset.routeOptions, privacy: preset.privacy })
+    expect(body.route_options['linux-sandbox']).toMatchObject({ network_mode: 'guarded', tls_intercept: true, tor_exit_country: 'any' })
+  })
+
+  it('passes the live mode and country lists with their reasons, and tolerates a backend without them', () => {
+    const parsed = runSpecOf(spec)
+    expect(parsed.networkModes).toEqual([
+      { id: 'isolated', label: 'Isolated', supported: true, reason: '' },
+      { id: 'tor', label: 'Tor', supported: false, reason: 'no provider configured' },
+    ])
+    expect(parsed.torCountries[1]).toEqual({ id: 'de', label: 'Germany', supported: false, reason: 'no exit in this country' })
+    const { network_modes: _m, tor_countries: _c, ...old } = spec
+    expect(runSpecOf(old)).toMatchObject({ networkModes: [], torCountries: [] })
+  })
+})
