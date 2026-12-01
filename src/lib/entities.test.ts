@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asHref, clusterHref, entityHref, isEntityValue } from './entities'
+import { asHref, clusterHref, entityHref, isEntityValue, isRedactedSecret } from './entities'
 
 describe('AS links', () => {
   it.each([
@@ -27,5 +27,14 @@ describe('isEntityValue', () => {
     expect(isEntityValue(undefined)).toBe(false)
     expect(isEntityValue(null)).toBe(false)
     expect(isEntityValue('192.0.2.1')).toBe(true)
+  })
+})
+
+describe('isRedactedSecret', () => {
+  it('marks a credential or password the backend redacted for a viewer (APIARY#3976)', () => {
+    expect(isRedactedSecret('credential', 'root / [redacted]')).toBe(true)
+    expect(isRedactedSecret('password', '[redacted]')).toBe(true)
+    expect(isRedactedSecret('credential', 'root:toor')).toBe(false)
+    expect(isRedactedSecret('username', '[redacted]')).toBe(false)
   })
 })
