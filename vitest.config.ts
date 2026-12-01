@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'e2e/live/**/*.test.ts'],
     environment: 'node',
     // Component tests opt into a DOM per file with a
     // `// @vitest-environment jsdom` pragma.

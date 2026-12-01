@@ -48,7 +48,9 @@ const FIXED: Array<[string, number | number[]]> = [
   ['/brand/apiary-compact-mark-for-dark.png', 200],
   ['/no-such-page', 404],
   ['/sources/10.0.0.1', 404],
-  ['/dead-letters/live-check-nonexistent', 404],
+  // An admin-only page is the same page to a viewer whatever the id (its query
+  // refuses, the page is allowed: the admin-only state at 200); an admin gets 404.
+  ['/dead-letters/live-check-nonexistent', [200, 404]],
   ['/api/export/nope', 404],
   ['/api/chart/nope', 404],
   ['/api/report/live-check-nonexistent/pdf', 404],

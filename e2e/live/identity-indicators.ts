@@ -13,11 +13,13 @@ import { base, check, discover, done, info, launch, requireSession, shot, signed
 const BUDGET_MS = 3_000
 
 const browser = await launch()
+// Identities are listed on /attackers (`/identities` itself is not a page:
+// only `/identities/$id` routes exist), the same list viewer-credentials.ts reads.
 const finder = await signedIn(browser)
 const probe = await finder.newPage()
-await probe.goto(`${base}/identities`, { waitUntil: 'load', timeout: 90_000 })
+await probe.goto(`${base}/attackers`, { waitUntil: 'load', timeout: 90_000 })
 await requireSession(probe, browser)
-const [identity] = process.env.IDENTITY_PATH ? [process.env.IDENTITY_PATH] : await discover(probe, '/identities', /^\/identities\/[0-9a-f]+$/, 1)
+const [identity] = process.env.IDENTITY_PATH ? [process.env.IDENTITY_PATH] : await discover(probe, '/attackers', /^\/identities\/[^/?#]+$/, 1)
 await finder.close()
 if (!identity) {
   info('no attacker identity listed live: nothing to check')

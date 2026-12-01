@@ -1,0 +1,83 @@
+// The arguments the live authorization check sends to each admin-only server
+// function as a viewer (authorization.ts). INERT calls change nothing even if a
+// regression let them through and run first; MATERIAL calls would change data
+// if one were ever accepted and run only after every INERT call was refused.
+// probes.test.ts (CI) fails when an admin-only query in src/data/queries.ts has
+// no entry in either table.
+
+export const ZERO_HASH = '0'.repeat(64)
+export const NONE = 'live-check-nonexistent'
+
+/** A report draft as the wizard starts one; never saved (refused). */
+export const PROBE_REPORT = {
+  id: '',
+  name: 'live authorization probe',
+  template: 'executive',
+  theme: 'dark',
+  elements: [],
+  scope: { window: '24h', ip: [], sensor: [], port: [], signature: [] },
+  branding: { title: 'probe', author: '', headerLeft: '', headerRight: '', footerLeft: '', classification: 'TLP:AMBER' },
+  schedule: null,
+  appendixLimit: 120,
+  created: '',
+}
+
+/** Arguments for every admin-only call that would change nothing even if a
+ * regression let it through: empty lists, ids that do not exist, the
+ * caller's own preferences unchanged. These run first. */
+export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
+  acknowledgeAnomalies: () => [[]],
+  setAnomalyDisposition: () => [[], 'open', 'live authorization probe'],
+  setAlertsAcknowledged: () => [[], true],
+  deleteReportDefinition: () => [NONE],
+  generateReport: () => [NONE],
+  deleteGeneratedReport: () => [NONE],
+  generatePayloadReport: () => [ZERO_HASH],
+  previewReport: () => [PROBE_REPORT],
+  validateConfig: () => ['behavior', { defaultTimeWindow: '24h' }],
+  rotateCredential: () => [NONE],
+  linkCredentialToken: () => [NONE],
+  setRunChild: () => [NONE, 'sandbox', 'cancel'],
+  abortGpuJob: () => [NONE],
+  setIpBlocked: () => ['192.0.2.1', false],
+  setProblemStatus: () => [NONE, 'open'],
+  savePreferences: (prefs) => [prefs],
+  runServiceAction: () => [NONE, 'restart'],
+  rollbackConfig: () => [NONE],
+  queuePayloadAction: () => [ZERO_HASH, 'pdf'],
+  getSandboxLiveStatus: () => [],
+  getSandboxVncBridge: () => [],
+  getCredentialPairs: () => [],
+  // Run options and share links (#4102): a read of the caller's presets, and
+  // writes on records that do not exist.
+  listRunPresets: () => [],
+  deleteRunPreset: () => [NONE],
+  createRunShare: () => [NONE, 1],
+  revokeRunShare: () => [NONE, NONE],
+  // Admin-only reads since APIARY#3976 (dashboard #466).
+  getCredentials: () => [],
+  getMail: () => [NONE],
+  getArtifacts: () => ['sandbox', NONE],
+  getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
+  getProblemReports: () => [],
+  getDeadLetters: () => [''],
+  // The RevDeck output of an analysed sample (dash #483): a file of a sample
+  // that does not exist, read as the admin-only artifact reads are.
+  getRevDeckOutput: () => [ZERO_HASH, "live-check.txt", NONE],
+}
+/** Calls that would change something if let through: sent only once every
+ * inert call above was refused, with arguments as harmless as each allows. */
+export const MATERIAL: Record<string, () => unknown[]> = {
+  acknowledgeAllAnomalies: () => [],
+  acknowledgeAllAlerts: () => [],
+  saveReportDefinition: () => [PROBE_REPORT],
+  generateReportFrom: () => [PROBE_REPORT, false],
+  createCanarytoken: () => [{ type: 'ms_word', memo: 'live authorization probe' }],
+  provisionCredential: () => [{ path: '/live-check', target: NONE, username: 'live-check', password: 'live-check', memo: 'live authorization probe', template: 'env' }],
+  startAnalysisRun: () => [{ hash: ZERO_HASH, analyzers: [] }],
+  purgeDeadLetters: () => [`id:${NONE}`],
+  submitProblemReport: () => [{ page: '/alerts', expected: 'live authorization probe', actual: 'probe', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], userAgent: 'live-check' }],
+  saveConfigSection: () => ['live-check', {}],
+  saveRunPreset: () => [{ name: 'live authorization probe', routeOptions: {}, privacy: { visibility: 'only_me', autoDeleteDays: 0 } }],
+  setRunPresetPrefs: () => [{ autosave: false, selectedPreset: null }],
+}

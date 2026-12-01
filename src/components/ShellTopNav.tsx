@@ -25,6 +25,10 @@ import { usePreferences } from '#/lib/prefs'
  * the browser pick before it paints. The heading beside it names the link. */
 const MARK = { light: '/brand/apiary-compact-mark-for-light.svg', dark: '/brand/apiary-compact-mark-for-dark.svg' }
 
+/** The name of an application nobody has named yet (the settings preview's
+ * default): the top bar's link still has a name for assistive technology. */
+const DEFAULT_APP_NAME = 'APIARY'
+
 function BrandMark() {
   const theme = usePreferences()?.theme
   const mark = (src: string) => <img src={src} alt="" width={32} height={32} />
@@ -50,7 +54,7 @@ export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; on
       heading={
         <TopNavHeading
           logo={<BrandMark />}
-          heading={config.presentation.appName}
+          heading={config.presentation.appName || DEFAULT_APP_NAME}
           subheading={isMobile ? undefined : config.presentation.productLabel}
           headingHref="/"
         />

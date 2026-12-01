@@ -26,7 +26,9 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { APIRequestContext, Page, Request } from 'playwright-core'
+import { toJSONAsync } from 'seroval'
 import { routeEntries, routePolicy } from '../../scripts/authorization-matrix'
+import { INERT, MATERIAL, NONE, PROBE_REPORT, ZERO_HASH } from './probes'
 import { PUBLIC_QUERIES, isAdminOnly } from '../../src/server/authorize'
 import { EXIT, adminSignedIn, adminStatePath, anonymous, base, callServerFn, check, discover, done, fail, hasServerFnId, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
 
@@ -34,79 +36,8 @@ const root = join(import.meta.dirname, '..', '..')
 /** Every query the pages can call: the generated server-function facade. */
 const QUERIES = [...readFileSync(join(root, 'src/data/queries.ts'), 'utf8').matchAll(/^export const (\w+) = announced\(/gm)].map((m) => m[1]).sort()
 const ADMIN_ONLY = QUERIES.filter(isAdminOnly)
-const ZERO_HASH = '0'.repeat(64)
-const NONE = 'live-check-nonexistent'
 const EVIL = 'https://evil.example.test'
 
-/** A report draft as the wizard starts one; never saved (refused). */
-const PROBE_REPORT = {
-  id: '',
-  name: 'live authorization probe',
-  template: 'executive',
-  theme: 'dark',
-  elements: [],
-  scope: { window: '24h', ip: [], sensor: [], port: [], signature: [] },
-  branding: { title: 'probe', author: '', headerLeft: '', headerRight: '', footerLeft: '', classification: 'TLP:AMBER' },
-  schedule: null,
-  appendixLimit: 120,
-  created: '',
-}
-
-/** Arguments for every admin-only call that would change nothing even if a
- * regression let it through: empty lists, ids that do not exist, the
- * caller's own preferences unchanged. These run first. */
-const INERT: Record<string, (prefs: unknown) => unknown[]> = {
-  acknowledgeAnomalies: () => [[]],
-  setAnomalyDisposition: () => [[], 'open', 'live authorization probe'],
-  setAlertsAcknowledged: () => [[], true],
-  deleteReportDefinition: () => [NONE],
-  generateReport: () => [NONE],
-  deleteGeneratedReport: () => [NONE],
-  generatePayloadReport: () => [ZERO_HASH],
-  previewReport: () => [PROBE_REPORT],
-  validateConfig: () => ['behavior', { defaultTimeWindow: '24h' }],
-  rotateCredential: () => [NONE],
-  linkCredentialToken: () => [NONE],
-  setRunChild: () => [NONE, 'sandbox', 'cancel'],
-  abortGpuJob: () => [NONE],
-  setIpBlocked: () => ['192.0.2.1', false],
-  setProblemStatus: () => [NONE, 'open'],
-  savePreferences: (prefs) => [prefs],
-  runServiceAction: () => [NONE, 'restart'],
-  rollbackConfig: () => [NONE],
-  queuePayloadAction: () => [ZERO_HASH, 'pdf'],
-  getSandboxVncBridge: () => [],
-  getCredentialPairs: () => [],
-  // Run options and share links (#4102): a read of the caller's presets, and
-  // writes on records that do not exist.
-  listRunPresets: () => [],
-  deleteRunPreset: () => [NONE],
-  createRunShare: () => [NONE, 1],
-  revokeRunShare: () => [NONE, NONE],
-  // Admin-only reads since APIARY#3976 (dashboard #466).
-  getCredentials: () => [],
-  getMail: () => [NONE],
-  getArtifacts: () => ['sandbox', NONE],
-  getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
-  getProblemReports: () => [],
-  getDeadLetters: () => [''],
-}
-/** Calls that would change something if let through: sent only once every
- * inert call above was refused, with arguments as harmless as each allows. */
-const MATERIAL: Record<string, () => unknown[]> = {
-  acknowledgeAllAnomalies: () => [],
-  acknowledgeAllAlerts: () => [],
-  saveReportDefinition: () => [PROBE_REPORT],
-  generateReportFrom: () => [PROBE_REPORT, false],
-  createCanarytoken: () => [{ type: 'ms_word', memo: 'live authorization probe' }],
-  provisionCredential: () => [{ path: '/live-check', target: NONE, username: 'live-check', password: 'live-check', memo: 'live authorization probe', template: 'env' }],
-  startAnalysisRun: () => [{ hash: ZERO_HASH, analyzers: [] }],
-  purgeDeadLetters: () => [`id:${NONE}`],
-  submitProblemReport: () => [{ page: '/alerts', expected: 'live authorization probe', actual: 'probe', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], userAgent: 'live-check' }],
-  saveConfigSection: () => ['live-check', {}],
-  saveRunPreset: () => [{ name: 'live authorization probe', routeOptions: {}, privacy: { visibility: 'only_me', autoDeleteDays: 0 } }],
-  setRunPresetPrefs: () => [{ autosave: false, selectedPreset: null }],
-}
 
 const browser = await launch()
 
@@ -181,6 +112,8 @@ const prefs = await queryData(page, 'getPreferences')
 check(prefs !== null, 'the preferences are in the page cache', prefs ? 'read' : 'missing')
 const ids = await serverFnIds(page)
 fnIds = ids
+/** Each id's HTTP method, read with the ids: the page navigates before the anonymous replay. */
+const idMethods = await page.evaluate(() => (window as unknown as { __methods?: Record<string, string> }).__methods ?? {})
 const idOf = (name: string) => Object.keys(ids).find((id) => ids[id] === name)
 /** Captured requests by their arguments, to send the same body to a function
  * the chunks do not export (its id is known, its client is not). */
@@ -403,6 +336,27 @@ check(anonFindings.length === 0, `anonymous: ${anonChecked} routes answer as the
     const name = nameOfRequest(ids, r.url())
     if (name && !replays.has(name)) replays.set(name, { method: 'GET', url: r.url(), headers: r.headers(), body: null, status: 0 })
   }
+  // Every facade query the chunks name, not only the ones these pages called:
+  // the same id and method, sent without a session with an empty argument list.
+  // A query no chunk names is listed, so a function the matrix cannot reach is
+  // visible in the log rather than silently skipped.
+  const unreached: string[] = []
+  for (const name of QUERIES) {
+    if (replays.has(name) || PUBLIC_QUERIES.has(name)) continue
+    const id = Object.keys(ids).find((key) => ids[key] === name)
+    if (!id) {
+      unreached.push(name)
+      continue
+    }
+    const method = idMethods[id] ?? 'POST'
+    // The payload is seroval-serialized, as the client sends it (lib.ts callServerFn).
+    const payload = JSON.stringify(await toJSONAsync({ data: [] }))
+    const url = method === 'GET' ? `${base}/_serverFn/${id}?${new URLSearchParams({ payload })}` : `${base}/_serverFn/${id}`
+    const headers: Record<string, string> = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1', accept: 'application/json' }
+    if (method === 'POST') headers['content-type'] = 'application/json'
+    replays.set(name, { method, url, headers, body: method === 'POST' ? payload : null, status: 0 })
+  }
+  if (unreached.length) info(`named by no loaded chunk, not replayed: ${unreached.join(', ')}`)
   info(`replaying without a session: ${[...replays.keys()].sort().join(', ')}`)
   let n = 0
   for (const [name, c] of replays) {

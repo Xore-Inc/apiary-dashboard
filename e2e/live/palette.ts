@@ -5,18 +5,43 @@
 //   - a long result is held to two lines, the palette never scrolls sideways,
 //     and an entity result offers a copy action.
 //
-//   BETA_URL=… BETA_STORAGE_STATE=… PALETTE_ACCOUNT=<username> bun e2e/live/palette.ts
-import { base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
+//   BETA_URL=… BETA_STORAGE_STATE=… [PALETTE_ACCOUNT=<username>] bun e2e/live/palette.ts
+//
+// The account to search for is one the data holds: PALETTE_ACCOUNT when named,
+// else the first username the overview's Top usernames panel lists. With no
+// account in the data at all the check says so and is skipped (exit 2), it is
+// not failed for a fixed name that the data does not have.
+import { EXIT, base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
 
-const account = process.env.PALETTE_ACCOUNT?.trim() || 'root'
 const browser = await launch()
 const context = await signedIn(browser)
 const page = await context.newPage()
 const palette = () => page.locator('dialog, [role="dialog"]').filter({ has: page.getByRole('combobox', { name: 'Search…' }) }).first()
 
-await page.goto(`${base}/`, { waitUntil: 'load', timeout: 90_000 })
+await page.goto(`${base}/?view=behavior`, { waitUntil: 'load', timeout: 90_000 })
 await settle(page, 20_000)
 await requireSession(page, browser)
+
+/** The first username the Top usernames table lists, or null when it lists none. */
+const listedAccount = (): Promise<string | null> =>
+  page.evaluate(() => {
+    const title = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent?.trim() === 'Top usernames')
+    let el = title instanceof HTMLElement ? title : null
+    for (let i = 0; i < 8 && el; i++) {
+      const cell = el.querySelector('tbody tr td')
+      if (cell) return cell.textContent?.trim() || null
+      el = el.parentElement
+    }
+    return null
+  })
+
+const account = process.env.PALETTE_ACCOUNT?.trim() || (await listedAccount())
+if (!account) {
+  console.log('SKIP no account to search for: the PALETTE_ACCOUNT is unset and the Top usernames panel lists none on this data')
+  await browser.close()
+  process.exit(EXIT.skipped)
+}
+info(`searching for account ${account}`)
 
 const search = async (query: string) => {
   await page.keyboard.press('Control+k')

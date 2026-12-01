@@ -1,5 +1,6 @@
 // Wire → page mapping for the sources & correlation slice. Pure functions
 // over the shapes in ../contracts/sources; nothing here fetches.
+import { networkOf } from '../../lib/network'
 import type { EventRow } from '../contracts/events'
 import type {
   AttackerEntity,
@@ -64,6 +65,12 @@ const scanOf = (scan: string | undefined): 'horizontal' | 'vertical' | undefined
  * never asks for one), so it reads as "". A request that names addresses
  * (`ips=`, APIARY#3909) gets the organization back, and it is carried.
  * `truncated` and `total_unique` have no page field. */
+/** The distinct networks of the members' addresses, counted (IPv4 /24, IPv6 /48). */
+const networksOf = (members: ReadonlyArray<{ ip: string }>) => members.flatMap((member) => {
+  const network = networkOf(member.ip)
+  return network ? [network] : []
+})
+
 export const sourceProfiles = (wire: SourcesPageWire): SourceProfile[] =>
   wire.rows.map((row) => ({
     ip: row.ip,
@@ -374,7 +381,7 @@ export const correlationGroup = (wire: CorrelationWire, events: HoneypotEvent[])
     sensors: wire.sensors.map((row) => ({ id: row.key, label: row.key, count: row.count })),
     sensorsTotal: wire.sensors_total ?? wire.sensors.length,
     countries: tally(events.flatMap((row) => (row.country ? [row.country] : []))),
-    networks: tally(members.map((member) => `${member.ip.split('.').slice(0, 3).join('.')}.0/24`)),
+    networks: tally(networksOf(members)),
     ports: tally(events.map((row) => String(row.dstPort))),
     // The page event carries each pivot already lifted off the wire row:
     // `pivots.user` is the event's `username`, `pivots.command` its
@@ -505,7 +512,7 @@ export const membersGroup = (members: SourceProfile[], events: HoneypotEvent[], 
     ...(times.length ? { last: times.at(-1)! } : {}),
     sensors: tally(events.map((row) => row.sensor)),
     countries: tally(events.flatMap((row) => (row.country ? [row.country] : []))),
-    networks: tally(members.map((member) => `${member.ip.split('.').slice(0, 3).join('.')}.0/24`)),
+    networks: tally(networksOf(members)),
     ports: tally(events.map((row) => String(row.dstPort))),
     credentials: tally(events.map((row) => row.username ?? '')),
     commands: tally(events.map((row) => row.command ?? '')),

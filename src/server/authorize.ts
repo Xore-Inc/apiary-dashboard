@@ -30,6 +30,7 @@ export const isRead = (query: string): boolean => /^(get|search|semanticSearch)/
  * ADMIN_READ_ROUTES); config history and cred-reuse, which ride inside
  * getSettings and getNetworkCampaigns, are left out of those for a viewer. */
 export const ADMIN_READS: ReadonlySet<string> = new Set([
+  'getSandboxLiveStatus',
   'getSandboxVncBridge',
   'getCredentialPairs',
   'getCredentials',

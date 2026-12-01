@@ -36,7 +36,7 @@ export function AnalysisRunsTable({ runs, hash, label = 'All analysis runs', pat
       key: 'result',
       header: 'Result',
       width: pixel(112),
-      renderCell: (row) => (row.resultHref ? <ActionLink href={row.resultHref} label={`${pathLabel(row.path)} result for ${row.hash.slice(0, 12)}`}>Open result</ActionLink> : '—'),
+      renderCell: (row) => (row.resultHref ? <ActionLink href={row.resultHref} label={`Open result for ${pathLabel(row.path)} ${row.hash.slice(0, 12)}`}>Open result</ActionLink> : '—'),
     },
   ]
   if (!runs) return <Text type="supporting">Loading the analysis runs…</Text>

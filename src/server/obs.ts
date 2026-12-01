@@ -19,8 +19,21 @@ let totalDurationMs = 0
 const lag = monitorEventLoopDelay({ resolution: 20 })
 lag.enable()
 
-/** p99 event-loop delay over the rolling window, in ms. */
-export const eventLoopLagMs = () => lag.percentile(99) / 1e6
+/** The lag window. The signal is the p99 of the last complete window, so a
+ * spike from hours ago cannot shed requests now, and a spike sheds for one
+ * window only. (The histogram is cumulative since the process started; it is
+ * reset once per window, after its p99 has been kept.) */
+const LAG_WINDOW_MS = 10_000
+let lagP99Ms = 0
+// Only rotates the window: it must not keep the process alive.
+setInterval(() => {
+  lagP99Ms = lag.percentile(99) / 1e6
+  lag.reset()
+}, LAG_WINDOW_MS).unref()
+
+/** p99 event-loop delay over the last complete window, in ms; 0 until the
+ * first window has passed. */
+export const eventLoopLagMs = () => lagP99Ms
 
 export function recordRequest(durationMs: number): void {
   inc('bff_requests_total')

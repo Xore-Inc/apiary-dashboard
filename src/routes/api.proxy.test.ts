@@ -16,6 +16,10 @@
 // live.rs:129, and `/api/v1/topology` from topology.rs:698. The fixtures
 // below are built in the wire shapes those handlers declare.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// The gate also sheds when the event loop lags (the host's CPU). A loaded test
+// run starves the loop, so these tests read no lag: they assert the slot and
+// session limits, not the host's scheduling.
+vi.mock('#/server/obs', async (importOriginal) => ({ ...(await importOriginal<typeof import('#/server/obs')>()), eventLoopLagMs: () => 0 }))
 import { Route as ChartRoute } from '#/routes/api.chart.$name'
 import { Route as LiveRoute } from '#/routes/api.live'
 import { Route as FlowRoute } from '#/routes/api.topology.flow'
