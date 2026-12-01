@@ -52,6 +52,7 @@ type PayloadPage = { payloads: Payload[]; kinds: Array<{ value: string; label: s
 type Run = { path: string; hash: string; at: string; status: string; resultHref?: string }
 type Child = { analyzerWire?: string; state: string; runOptions?: { networkMode?: string; tlsIntercept?: boolean } }
 type WorkbenchRun = { hash: string; createdAt: string; children: Child[] }
+type SandboxRun = { job: string; hash: string; at: string; startedAt?: string }
 type Results = { analysisRuns?: Run[]; runs?: WorkbenchRun[] }
 
 const HASH = /^[0-9a-f]{64}$/
@@ -101,7 +102,8 @@ export function pickInterceptionRuns(results: Results): Partial<Record<SampleNam
   const cape = intercepted('cape').at(0)
   if (cape) out.REPORT_MITM_CAPE_SHA = cape.hash
   for (const run of intercepted('linux-sandbox')) {
-    const jobs = (results.analysisRuns ?? []).filter((r) => r.path === 'linux-sandbox' && r.hash === run.hash && r.status === 'completed' && /^\/sandbox\/[^/]+$/.test(r.resultHref ?? ''))
+    // Only a job that finished after the run was queued can be its sandbox run.
+    const jobs = (results.analysisRuns ?? []).filter((r) => r.path === 'linux-sandbox' && r.hash === run.hash && r.status === 'completed' && /^\/sandbox\/[^/]+$/.test(r.resultHref ?? '') && Date.parse(r.at) >= Date.parse(run.createdAt))
     const job = jobs.sort((a, b) => Math.abs(Date.parse(a.at) - Date.parse(run.createdAt)) - Math.abs(Date.parse(b.at) - Date.parse(run.createdAt))).at(0)
     if (job) {
       out.REPORT_MITM_LINUX_JOB = job.resultHref!.slice('/sandbox/'.length)
@@ -130,6 +132,18 @@ export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (l
 
   const results = await read<Results>('getAnalysisResults', 'all')
   Object.assign(out, pickRuns(results.analysisRuns ?? []), pickInterceptionRuns(results))
+  // The merged run list keeps a workbench run and drops the sandbox document of
+  // the same result, so a recent Linux interception run has no job there: the
+  // payload's latest sandbox run is it when it started after the run was queued.
+  if (!out.REPORT_MITM_LINUX_JOB) {
+    for (const run of (results.runs ?? []).filter((r) => r.children.some((c) => c.analyzerWire === 'linux-sandbox' && c.state === 'completed' && c.runOptions?.tlsIntercept === true))) {
+      const latest = await read<SandboxRun | null>('getSandboxRun', run.hash).catch(() => null)
+      if (latest && Date.parse(latest.startedAt || latest.at) >= Date.parse(run.createdAt)) {
+        out.REPORT_MITM_LINUX_JOB = latest.job
+        break
+      }
+    }
+  }
   // A payload hash, not a secret: the inventory search for it lists it when the file is stored.
   const inInventory = async (hash: string | undefined) => !!hash && new Set((await read<PayloadPage>('getPayloads', hash)).payloads.map((p) => p.hash)).has(hash)
   // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.
