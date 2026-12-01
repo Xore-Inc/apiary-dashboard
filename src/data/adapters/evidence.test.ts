@@ -233,6 +233,34 @@ describe('evidence adapters', () => {
     expect(sandboxRun({ sandbox: { ...sandboxWire, platform: 'windows-kvm' } }).route.name).toBe('windows-kvm')
   })
 
+  it('maps the Windows runner\'s process tree, files, flows and screenshots (APIARY#4227)', () => {
+    const run = sandboxRun({
+      sandbox: {
+        ...sandboxWire,
+        platform: 'Windows',
+        guest_image: 'win11',
+        process_tree: [{ pid: 4120, ppid: 3312, image: 'C:\\Users\\s.iverson\\Downloads\\Setup.exe', command_line: 'Setup.exe /S', user: 'DESKTOP\\s.iverson', integrity: 'Medium', started_at: '2026-12-01T20:00:05Z', parent_image: 'C:\\Windows\\explorer.exe' }],
+        files_written: [{ path: 'C:\\Users\\s.iverson\\AppData\\Roaming\\x.dat', process: 'C:\\x\\Setup.exe', at: '2026-12-01T20:00:06Z', op: 'create' }],
+        registry_changes: ['SetValue HKU\\...\\Run\\upd = x.exe (Setup.exe)'],
+        network_summary: { packets: 40, connections: [{ proto: 'tcp', dst: '10.10.10.1:443', packets: 12 }], off_bridge_packets: 0 },
+        screenshots: { count: 3, file: 'windows-job.screenshots.png', frames: [{ index: 0, at: '2026-12-01T20:00:00Z' }] },
+      },
+    })
+    expect(run.guestImage).toBe('win11')
+    expect(run.processTree?.[0]).toMatchObject({ pid: 4120, ppid: 3312, integrity: 'Medium', commandLine: 'Setup.exe /S' })
+    expect(run.filesWritten?.[0].op).toBe('create')
+    expect(run.registryChanges).toHaveLength(1)
+    expect(run.flows).toEqual([{ proto: 'tcp', dst: '10.10.10.1:443', packets: 12 }])
+    expect(run.offBridgePackets).toBe(0)
+    expect(run.screenshots).toMatchObject({ count: 3, file: 'windows-job.screenshots.png' })
+  })
+
+  it('leaves the Windows-only fields out of a Linux run', () => {
+    const run = sandboxRun(sandboxDetail)
+    expect(run.processTree).toBeUndefined()
+    expect(run.screenshots).toBeUndefined()
+  })
+
   it('maps GET /sandbox/golden-image-status, absent when unconfigured', () => {
     expect(goldenImageStatus({ configured: false })).toBeUndefined()
     expect(goldenImageStatus({ configured: true, path: '/var/dockge/sandbox/golden-images/win11-analysis.qcow2', built_at: '2026-09-01T00:00:00Z', age_days: 42, checksum_written: true, checksum_verified: false, stale_monthly: true, stale_iso_eval: false, checked_at: '2026-10-12T09:00:00Z' })).toEqual({ builtAt: '2026-09-01T00:00:00Z', ageDays: 42, checksumWritten: true, checksumVerified: false, staleMonthly: true, staleIsoEval: false, checkedAt: '2026-10-12T09:00:00Z' })

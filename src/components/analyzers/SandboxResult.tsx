@@ -109,11 +109,82 @@ function Verdict({ run }: { run: SandboxRun }) {
   )
 }
 
+/** A Windows run's process tree (APIARY#4227): the sample and its descendants first, indented by depth, then what else started. */
+function ProcessTree({ run }: { run: SandboxRun }) {
+  const procs = run.processTree ?? []
+  const byPid = new Map(procs.map((p) => [p.pid, p]))
+  const depth = (pid: number, seen = new Set<number>()): number => {
+    const p = byPid.get(pid)
+    if (!p || seen.has(pid) || !byPid.has(p.ppid)) return 0
+    seen.add(pid)
+    return 1 + depth(p.ppid, seen)
+  }
+  const exe = (path: string) => path.split('\\').pop() || path
+  return (
+    <Panel title={`Process tree (${procs.length})`}>
+      {procs.length === 0 ? (
+        <Text type="supporting">Sysmon recorded no process creation during the run.</Text>
+      ) : (
+        <Table
+          data={procs.map((p, i) => ({ ...p, id: `${p.pid}-${i}` }))}
+          columns={[
+            { key: 'image', header: 'Process', width: proportional(2), renderCell: (row) => <Text type="code">{`${'\u00a0\u00a0'.repeat(depth(row.pid))}${exe(row.image)} (${row.pid})`}</Text> },
+            { key: 'commandLine', header: 'Command line', width: proportional(4), renderCell: (row) => <div style={{ overflowWrap: 'anywhere' }}><Text type="code">{row.commandLine}</Text></div> },
+            { key: 'integrity', header: 'Integrity', width: pixel(96) },
+            { key: 'parentImage', header: 'Parent', width: proportional(1), renderCell: (row) => <Text type="code">{`${exe(row.parentImage)} (${row.ppid})`}</Text> },
+            { key: 'startedAt', header: 'Started', width: pixel(170), renderCell: (row) => formatDateTime(row.startedAt) },
+          ]}
+          idKey="id"
+          density="compact"
+        />
+      )}
+    </Panel>
+  )
+}
+
+/** The host's screenshots of a Windows run, one contact sheet (APIARY#4227). */
+function Screenshots({ run }: { run: SandboxRun }) {
+  const shots = run.screenshots
+  if (!shots) return null
+  if (!shots.count || !shots.file) return <Panel title="Screenshots"><Text type="supporting">The host took no screenshot of this run.</Text></Panel>
+  const href = apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file)}`)
+  const first = shots.frames[0]?.at
+  const last = shots.frames[shots.frames.length - 1]?.at ?? first
+  return (
+    <Panel title={`Screenshots (${shots.count})`}>
+      <Text type="supporting">{`Taken by the host with virsh while the guest ran${first ? `, ${formatDateTime(first)} to ${formatDateTime(last)}` : ''}, left to right and top to bottom.`}</Text>
+      <a href={href} target="_blank" rel="noreferrer">
+        <img src={href} alt={`Screenshots of run ${run.job}`} style={{ maxWidth: '100%', height: 'auto' }} />
+      </a>
+      <Link href={apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file.replace(/\.png$/, '.zip'))}`)}>Download the frames (zip)</Link>
+    </Panel>
+  )
+}
+
+function WindowsBehavior({ run }: { run: SandboxRun }) {
+  if (!run.processTree && !run.filesWritten && !run.screenshots) return null
+  return (
+    <VStack gap={4}>
+      <ProcessTree run={run} />
+      <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
+        <Panel title={`Files written (${run.filesWritten?.length ?? 0})`}>
+          <List items={(run.filesWritten ?? []).map((f) => `${f.op} ${f.path}  (${f.process.split('\\').pop()})`)} empty="No file created or deleted." />
+        </Panel>
+        <Panel title={`Registry changes (${run.registryChanges?.length ?? 0})`}>
+          <List items={run.registryChanges ?? []} empty="No registry value set or deleted." />
+        </Panel>
+      </Grid>
+      <Screenshots run={run} />
+    </VStack>
+  )
+}
+
 function Behavior({ run }: { run: SandboxRun }) {
   const added = run.sockets.after.filter((s) => !run.sockets.before.includes(s))
   const removed = run.sockets.before.filter((s) => !run.sockets.after.includes(s))
   return (
     <VStack gap={4}>
+      <WindowsBehavior run={run} />
       <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
         <MiniTable title="Top system calls" header="Syscall" rows={run.syscalls} isCode />
         <Panel title="Created or changed paths">
@@ -154,7 +225,22 @@ function Network({ run }: { run: SandboxRun }) {
         <StatTile label="Host bytes" value={n.bytes} />
         <StatTile label="Guest packets" value={n.guest.packets} />
         <StatTile label="Download cradles" value={s.downloadCradles} />
+        {run.offBridgePackets !== undefined && <StatTile label="Packets off the bridge" value={run.offBridgePackets} />}
       </Grid>
+      {run.flows && (
+        <Panel title={`What the guest sent (${run.flows.length} destinations)`}>
+          <Table
+            data={run.flows.map((f, i) => ({ ...f, id: String(i) }))}
+            columns={[
+              { key: 'proto', header: 'Proto', width: pixel(72) },
+              { key: 'dst', header: 'Destination', width: proportional(2), renderCell: (row) => <Text type="code">{row.dst}</Text> },
+              { key: 'packets', header: 'Packets', width: pixel(96), align: 'end', renderCell: (row) => formatNumber(row.packets) },
+            ]}
+            idKey="id"
+            density="compact"
+          />
+        </Panel>
+      )}
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="Connections">
           <Table
