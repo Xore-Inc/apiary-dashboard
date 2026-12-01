@@ -74,7 +74,7 @@ import type {
   WorkbenchSelectionWire,
   YaraRunPageWire,
 } from '../contracts/evidence'
-import { runSpecOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
+import { runSpecOf, sandboxRunOptionsOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
 import { netGwOf } from './netgw'
 import { psChanges } from '#/lib/runReport'
 import type { RunPrivacy, SandboxRunOptions } from '#/data/types'
@@ -720,6 +720,7 @@ const classification = (wire: PayloadClassificationWire): PayloadClassification 
   category: (wire.category === 'library' ? 'executable' : wire.category === 'binary' ? 'executable' : wire.category) as PayloadClassification['category'],
   analysisPath: wire.analysis_path,
   dynamic: wire.dynamic,
+  truncated: wire.truncated ?? false,
 })
 
 /** GET /api/v1/workbench/analyzers?hash=. */
@@ -761,6 +762,8 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     attempts: child.attempts,
     retryable: child.retryable,
     cancelable: child.cancelable,
+    limits: analyzerOptions(child.options),
+    ...(child.run_options ? { runOptions: sandboxRunOptionsOf(child.run_options) } : {}),
   }))
   return {
     id: wire.id,
@@ -771,6 +774,8 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     ...(wire.recipe_id ? { recipeId: wire.recipe_id } : {}),
     ...(wire.recipe_name ? { recipeName: wire.recipe_name } : {}),
     state: runState(wire.state),
+    visibility: wire.visibility === 'team' ? 'team' : 'only_me',
+    ...(wire.expires_at ? { expiresAt: wire.expires_at } : {}),
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,

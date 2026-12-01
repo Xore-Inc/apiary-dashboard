@@ -14,7 +14,8 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { useQuery } from '@tanstack/react-query'
 import { runShareAccessQuery } from '#/data/resources'
 import { useDataMutation } from '#/lib/mutation'
-import type { RunShareRecord, WorkbenchRun, WorkbenchRunChild } from '#/data/types'
+import type { RunShareRecord, SandboxRunOptions, WorkbenchRun, WorkbenchRunChild } from '#/data/types'
+import { networkSummary } from '#/lib/networkModes'
 import { formatDateTime } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
@@ -27,6 +28,17 @@ import { EntityLink } from '../EntityLink'
 export function queuedMessage({ run, reused }: { run: WorkbenchRun; reused: boolean }): { title: string; description: string } {
   const what = `${run.recipeName ?? run.children.map((c) => c.label).join(', ')} on ${run.hash.slice(0, 12)}…`
   return reused ? { title: `An identical run is already in flight (${run.id})`, description: `Nothing new was queued; follow that one. ${what}` } : { title: `Run ${run.id} queued`, description: what }
+}
+
+/** The run options a sandbox child was submitted with, in one line: what the run report lists beside the analyzer. */
+export function runOptionsLine(o: SandboxRunOptions): string {
+  const parts = [`${o.durationSeconds} s run`, `starts in ${o.startLocation}`, `network ${networkSummary(o)}`]
+  if (o.commandLine) parts.push(`arguments “${o.commandLine}”`)
+  if (o.changeExtension) parts.push('extension fixed')
+  if (o.hideSource) parts.push('source hidden')
+  if (o.elevate) parts.push('elevated')
+  if (o.interactivity && o.interactivity !== 'default') parts.push(`interaction ${o.interactivity}`)
+  return parts.join(', ')
 }
 
 function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild }) {
@@ -51,7 +63,7 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
       }
       description={
         <VStack gap={0.5}>
-          <Text type="supporting">{[child.summary ?? child.reason, `${child.attempts} ${child.attempts === 1 ? 'attempt' : 'attempts'}`, `updated ${formatDateTime(child.updatedAt)}`].filter(Boolean).join(' · ')}</Text>
+          <Text type="supporting">{[child.summary ?? child.reason, child.runOptions ? runOptionsLine(child.runOptions) : '', child.limits ? `${child.limits.timeoutSeconds} s limit` : '', `${child.attempts} ${child.attempts === 1 ? 'attempt' : 'attempts'}`, `updated ${formatDateTime(child.updatedAt)}`].filter(Boolean).join(' · ')}</Text>
           {error && <Banner status="error" title="Not changed" description={error} isDismissable onDismiss={clearError} />}
         </VStack>
       }
@@ -206,6 +218,8 @@ export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
             <RunStateToken state={run.state} />
             <Text weight="semibold">{run.label}</Text>
             {run.recipeName && <Token size="sm" color="purple" label={run.recipeName} />}
+            <Token size="sm" label={run.visibility === 'team' ? 'Team' : 'Only me'} />
+            {run.expiresAt && <Token size="sm" label={`Deleted ${formatDateTime(run.expiresAt)}`} />}
           </HStack>
           <HStack gap={2} wrap="wrap" vAlign="center">
             <EntityLink kind="payload" id={run.hash}>

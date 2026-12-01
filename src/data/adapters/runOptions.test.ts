@@ -51,7 +51,7 @@ describe('run options network fields', () => {
   it('keeps the network fields through a preset in both directions', () => {
     const preset = runPresetOf({ id: 'p', owner: 'o', name: 'n', route_options: { 'linux-sandbox': { ...base, network_mode: 'guarded', tls_intercept: true } }, privacy: { visibility: 'only_me', auto_delete_days: 0 }, created_at: '', updated_at: '' })
     expect(preset.routeOptions['linux-sandbox']).toMatchObject({ networkMode: 'guarded', tlsIntercept: true })
-    const body = runPresetBody({ name: 'n', routeOptions: preset.routeOptions, privacy: preset.privacy })
+    const body = runPresetBody({ name: 'n', routeOptions: preset.routeOptions, analyzers: preset.analyzers, privacy: preset.privacy })
     expect(body.route_options['linux-sandbox']).toMatchObject({ network_mode: 'guarded', tls_intercept: true, tor_exit_country: 'any' })
   })
 
@@ -66,3 +66,18 @@ describe('run options network fields', () => {
     expect(runSpecOf(old)).toMatchObject({ networkModes: [], torCountries: [] })
   })
 })
+
+describe('run presets and analyzers (#4102 addendum 6)', () => {
+  const wire = { id: 'p', owner: 'o', name: 'n', route_options: {}, privacy: { visibility: 'only_me', auto_delete_days: 0 }, created_at: '', updated_at: '' }
+
+  it('reads the stored analyzers and sends them back', () => {
+    const preset = runPresetOf({ ...wire, analyzers: ['deterministic', 'cape', 'github'] })
+    expect(preset.analyzers).toEqual(['deterministic', 'cape', 'github'])
+    expect(runPresetBody({ name: 'n', routeOptions: {}, analyzers: preset.analyzers, privacy: preset.privacy }).analyzers).toEqual(['deterministic', 'cape', 'github'])
+  })
+
+  it('reads a preset saved before analyzers were stored as an empty list', () => {
+    expect(runPresetOf(wire).analyzers).toEqual([])
+  })
+})
+

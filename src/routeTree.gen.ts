@@ -36,6 +36,7 @@ import { Route as LayoutAgentCampaignsIndexRouteImport } from './routes/_layout/
 import { Route as LayoutAgentCampaignsIdRouteImport } from './routes/_layout/agent-campaigns.$id'
 import { Route as LayoutAlertsIndexRouteImport } from './routes/_layout/alerts.index'
 import { Route as LayoutAlertsKeyRouteImport } from './routes/_layout/alerts.$key'
+import { Route as LayoutAnalysisNewRouteImport } from './routes/_layout/analysis.new'
 import { Route as LayoutAsnAsnRouteImport } from './routes/_layout/asn.$asn'
 import { Route as LayoutAuthEventsIndexRouteImport } from './routes/_layout/auth-events.index'
 import { Route as LayoutAuthEventsIdRouteImport } from './routes/_layout/auth-events.$id'
@@ -338,6 +339,11 @@ const LayoutAlertsIndexRoute = LayoutAlertsIndexRouteImport.update({
 const LayoutAlertsKeyRoute = LayoutAlertsKeyRouteImport.update({
   id: '/alerts/$key',
   path: '/alerts/$key',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutAnalysisNewRoute = LayoutAnalysisNewRouteImport.update({
+  id: '/analysis/new',
+  path: '/analysis/new',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutAsnAsnRoute = LayoutAsnAsnRouteImport.update({
@@ -1276,6 +1282,7 @@ export interface FileRoutesByFullPath {
   '/shared/$token': typeof SharedTokenRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
+  '/analysis/new': typeof LayoutAnalysisNewRoute
   '/asn/$asn': typeof LayoutAsnAsnRouteWithChildren
   '/auth-events/$id': typeof LayoutAuthEventsIdRoute
   '/campaigns/$cidr': typeof LayoutCampaignsCidrRouteWithChildren
@@ -1469,6 +1476,7 @@ export interface FileRoutesByTo {
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
   '/shared/$token': typeof SharedTokenRoute
   '/': typeof LayoutIndexRoute
+  '/analysis/new': typeof LayoutAnalysisNewRoute
   '/auth-events/$id': typeof LayoutAuthEventsIdRoute
   '/canarytokens/$id': typeof LayoutCanarytokensIdRoute
   '/cape/$sha': typeof LayoutCapeShaRoute
@@ -1652,6 +1660,7 @@ export interface FileRoutesById {
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/_layout/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
+  '/_layout/analysis/new': typeof LayoutAnalysisNewRoute
   '/_layout/asn/$asn': typeof LayoutAsnAsnRouteWithChildren
   '/_layout/auth-events/$id': typeof LayoutAuthEventsIdRoute
   '/_layout/campaigns/$cidr': typeof LayoutCampaignsCidrRouteWithChildren
@@ -1849,6 +1858,7 @@ export interface FileRouteTypes {
     | '/shared/$token'
     | '/agent-campaigns/$id'
     | '/alerts/$key'
+    | '/analysis/new'
     | '/asn/$asn'
     | '/auth-events/$id'
     | '/campaigns/$cidr'
@@ -2042,6 +2052,7 @@ export interface FileRouteTypes {
     | '/export/portbridge-manual-blackhole.txt'
     | '/shared/$token'
     | '/'
+    | '/analysis/new'
     | '/auth-events/$id'
     | '/canarytokens/$id'
     | '/cape/$sha'
@@ -2224,6 +2235,7 @@ export interface FileRouteTypes {
     | '/_layout/'
     | '/_layout/agent-campaigns/$id'
     | '/_layout/alerts/$key'
+    | '/_layout/analysis/new'
     | '/_layout/asn/$asn'
     | '/_layout/auth-events/$id'
     | '/_layout/campaigns/$cidr'
@@ -2606,6 +2618,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts/$key'
       fullPath: '/alerts/$key'
       preLoaderRoute: typeof LayoutAlertsKeyRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/analysis/new': {
+      id: '/_layout/analysis/new'
+      path: '/analysis/new'
+      fullPath: '/analysis/new'
+      preLoaderRoute: typeof LayoutAnalysisNewRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/asn/$asn': {
@@ -4148,6 +4167,7 @@ interface LayoutRouteChildren {
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutAgentCampaignsIdRoute: typeof LayoutAgentCampaignsIdRouteWithChildren
   LayoutAlertsKeyRoute: typeof LayoutAlertsKeyRouteWithChildren
+  LayoutAnalysisNewRoute: typeof LayoutAnalysisNewRoute
   LayoutAsnAsnRoute: typeof LayoutAsnAsnRouteWithChildren
   LayoutAuthEventsIdRoute: typeof LayoutAuthEventsIdRoute
   LayoutCampaignsCidrRoute: typeof LayoutCampaignsCidrRouteWithChildren
@@ -4229,6 +4249,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutAgentCampaignsIdRoute: LayoutAgentCampaignsIdRouteWithChildren,
   LayoutAlertsKeyRoute: LayoutAlertsKeyRouteWithChildren,
+  LayoutAnalysisNewRoute: LayoutAnalysisNewRoute,
   LayoutAsnAsnRoute: LayoutAsnAsnRouteWithChildren,
   LayoutAuthEventsIdRoute: LayoutAuthEventsIdRoute,
   LayoutCampaignsCidrRoute: LayoutCampaignsCidrRouteWithChildren,

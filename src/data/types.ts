@@ -984,6 +984,8 @@ export interface PayloadClassification {
   /** The route a dynamic analysis takes, or `static only`. */
   analysisPath: string
   dynamic: boolean
+  /** An ELF cut short of its own segments: it cannot run (#4043). */
+  truncated: boolean
 }
 
 /** The analyzers for one sample: which apply, and why not. */
@@ -1013,6 +1015,10 @@ export interface WorkbenchRunChild {
   attempts: number
   retryable: boolean
   cancelable: boolean
+  /** The job limits the child was queued with. */
+  limits?: AnalyzerOptions
+  /** The sandbox run options the child was submitted with (#4102). */
+  runOptions?: SandboxRunOptions
 }
 
 /** The payload's latest Workbench deterministic analysis, and its earlier ones:
@@ -1104,6 +1110,10 @@ export interface WorkbenchRun extends Record<string, unknown> {
   recipeId?: string
   recipeName?: string
   state: RunState
+  /** Who may see the run (#4102); runs made before privacy existed read as only me. */
+  visibility: RunVisibility
+  /** When the retention sweep deletes the run; absent when it is kept. */
+  expiresAt?: string
   createdAt: string
   updatedAt: string
   children: WorkbenchRunChild[]
@@ -1183,6 +1193,8 @@ export interface RunPreset {
   id: string
   name: string
   routeOptions: Record<string, SandboxRunOptions>
+  /** The backend ids of the analyzers the preset picks; empty on a preset saved before analyzers were stored. */
+  analyzers: string[]
   privacy: RunPrivacy
   updatedAt: string
 }
@@ -1196,6 +1208,7 @@ export interface SaveRunPresetInput {
   id?: string
   name: string
   routeOptions: Record<string, SandboxRunOptions>
+  analyzers: string[]
   privacy: RunPrivacy
 }
 

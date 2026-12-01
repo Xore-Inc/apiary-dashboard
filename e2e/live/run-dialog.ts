@@ -3,10 +3,9 @@
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… \
 //     SAMPLE=<sha256 of a captured payload> bun e2e/live/run-dialog.ts
 //
-// Opens the dialog from the payload page's Operator actions menu, keeps the
-// analyzers the dialog starts with, goes through every step and queues the run.
-// Passes when the dialog closes with no validation error (the run is queued).
-// Fails when the footer reports one, for example "No options set for analyzer".
+// Opens the dialog from the payload page's Operator actions menu, in Simple mode,
+// chooses Static analysis alone and queues the run. Passes when the dialog closes
+// with no validation error (the run is queued). Fails when the footer reports one.
 //
 // Pollution: one static (deterministic) analysis of one captured sample with the
 // catalog's default options, so a repeat the same day returns the run already
@@ -42,47 +41,44 @@ async function step(label: string, run: () => Promise<void>): Promise<void> {
 await page.goto(`${base}/payloads/${sample}`, { waitUntil: 'load', timeout: 90_000 })
 await settle(page)
 
-const dialog = page.getByRole('dialog').filter({ hasText: 'New analysis run' }).first()
+const dialog = page.locator('dialog[open]').first()
 
 await step('open the dialog from the payload page', async () => {
   await page.getByRole('button', { name: 'Operator actions' }).first().click()
   await page.locator('[role="menu"]:visible').getByText('New analysis run', { exact: false }).first().click()
   await dialog.waitFor({ timeout: 30_000 })
+  // The sample the page was about is already the target, and its analyzers are read.
+  await page.waitForFunction(() => !/Reading the analyzers|Reading the sample/.test(document.querySelector('dialog[open]')?.textContent ?? ''), null, { timeout: 45_000 })
 })
 
-// The dialog starts with the catalog's own analyzers. Every one of them must be a
-// row the operator can see and untick; a selection with no row is a failure.
-await step('the default analyzers are offered as rows', async () => {
-  await dialog.getByRole('button', { name: 'Continue' }).click()
-  await dialog.getByText('Analyzers', { exact: true }).first().waitFor({ timeout: 30_000 })
-  const checked = await dialog.locator('input[type="checkbox"]:checked').count()
+// Simple mode: Auto is the default, and a hand-picked set is one choice away.
+await step('Simple mode offers Auto, and "Choose analyzers" lists every analyzer as a row', async () => {
+  await dialog.getByRole('combobox', { name: 'What to run' }).first().click()
+  await page.getByRole('option', { name: /Choose analyzers/ }).first().click()
   const rows = await dialog.locator('input[type="checkbox"]').count()
-  info(`default selection: ${checked} of ${rows} analyzer rows ticked`)
-  if (checked === 0) throw new Error('no analyzer is ticked by default')
+  info(`${rows} analyzer rows`)
+  if (rows < 7) throw new Error(`only ${rows} analyzer rows`)
 })
 
-// Walk the remaining steps with the defaults. A validation error on any step stops the check.
-await step('continue through every step with the defaults', async () => {
-  for (let i = 0; i < 8; i++) {
-    const queue = dialog.getByRole('button', { name: 'Queue the run' })
-    if (await queue.isVisible().catch(() => false)) return
-    const errors = (await dialog.textContent()) ?? ''
-    const problem = errors.match(/No options set for analyzer \w+|Pick at least one analyzer|Enter a whole number/)?.[0]
-    if (problem) throw new Error(`validation error before Queue: ${problem}`)
-    await dialog.getByRole('button', { name: 'Continue' }).click()
-    await page.waitForTimeout(400)
+await step('keep Static analysis only, so the run is one deterministic analysis', async () => {
+  for (const label of ['Ghidra', 'Rev·Deck', 'Linux sandbox', 'Windows sandbox', 'CAPE', 'GitHub analysis']) {
+    const box = dialog.getByRole('checkbox', { name: new RegExp(`^${label}`) }).first()
+    if ((await box.count()) && (await box.isChecked())) await box.uncheck()
   }
-  throw new Error('the Queue button never appeared')
+  const staticBox = dialog.getByRole('checkbox', { name: /^Static analysis/ }).first()
+  if (!(await staticBox.isChecked())) await staticBox.check()
 })
 
-await step('queue the run with the defaults: no validation error, the run is queued', async () => {
-  await dialog.getByRole('button', { name: 'Queue the run' }).click()
-  // Success closes the dialog; a refused run keeps it open with the reason in the footer.
+await step('Run analysis queues the run: no validation error, the dialog closes', async () => {
+  const run = dialog.getByRole('button', { name: 'Run analysis' })
+  if (await run.isDisabled()) throw new Error(`Run analysis is disabled: ${((await dialog.textContent()) ?? '').slice(-200)}`)
+  await run.click()
+  // Success closes the dialog; a refused run keeps it open with the reason beside the button.
   const closed = await dialog.waitFor({ state: 'detached', timeout: 60_000 }).then(() => true).catch(() => false)
   const text = (await page.locator('dialog[open], [role="dialog"]').allTextContents()).join(' ')
   const refused = text.match(/No options set for analyzer \w+|unknown or duplicate analyzer[^.]*|select between one and five[^.]*|Pick at least one analyzer/)?.[0]
   if (refused) throw new Error(`the run was refused: ${refused}`)
-  if (!closed) throw new Error('the dialog stayed open after Queue and showed no error')
+  if (!closed) throw new Error('the dialog stayed open after Run analysis and showed no error')
 })
 
 await step('the queued run is on the workbench runs list', async () => {

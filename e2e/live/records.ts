@@ -88,20 +88,18 @@ async function pickerChecks(target: Page) {
   await target.getByRole('button', { name: 'Operator actions' }).click()
   // The visible menu only: the right-click menu on the same control keeps its items in the DOM.
   await target.locator('[role="menu"]:visible').getByText('New analysis run', { exact: false }).first().click()
-  const dialog = target.getByRole('dialog')
+  const dialog = target.locator('dialog[open]').first()
   await dialog.waitFor({ timeout: 30_000 })
   await dialog.getByText(PAYLOAD_KIND).first().waitFor({ timeout: 30_000 })
   const opened = (await dialog.textContent()) ?? ''
-  check(opened.includes(PAYLOAD), 'picker: opened from the payload page, its sample is selected')
-  await dialog.getByRole('button', { name: 'Continue' }).click()
-  await dialog.getByText('Pick analyzers by hand').first().waitFor({ timeout: 30_000 }).catch(() => {})
+  check(opened.includes(PAYLOAD.slice(0, 16)), 'picker: opened from the payload page, its sample is selected')
+  await target.waitForFunction(() => !/Reading the analyzers|Reading the sample/.test(document.querySelector('dialog[open]')?.textContent ?? ''), null, { timeout: 45_000 }).catch(() => {})
   const stepped = (await dialog.textContent()) ?? ''
-  check(!stepped.includes('Pick a captured payload to analyze.'), 'picker: the deep-linked sample passes the first step')
-  check(stepped.includes('Analyzers'), 'picker: continues to the analyzers step')
+  check(!stepped.includes('Pick a captured sample to analyze.'), 'picker: the deep-linked sample is the target, no further pick needed')
+  check(stepped.includes('What to run'), 'picker: Simple mode shows what to run beside the target')
 
-  // Back to the sample step, then search the whole inventory by a hash prefix and by kind.
-  await dialog.getByRole('button', { name: 'Back' }).click()
-  await dialog.getByText(PAYLOAD_KIND).first().click()
+  // Search the whole inventory by a hash prefix and by kind.
+  await dialog.locator('button', { hasText: PAYLOAD_KIND }).first().click()
   const search = target.getByPlaceholder('Hash prefix, kind, platform, MIME type, source')
   await search.waitFor({ timeout: 15_000 })
   await search.fill('elf')

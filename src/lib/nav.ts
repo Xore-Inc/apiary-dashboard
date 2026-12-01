@@ -8,6 +8,7 @@ import {
   ArchiveBoxIcon,
   BellIcon,
   BookmarkIcon,
+  BeakerIcon,
   ChartBarSquareIcon,
   ChatBubbleLeftRightIcon,
   CommandLineIcon,
@@ -87,6 +88,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Evidence & output',
     items: [
       { label: 'Captured payloads', to: '/payloads', icon: DocumentIcon },
+      { label: 'New analysis', to: '/analysis/new', icon: BeakerIcon },
       { label: 'Analysis results', to: '/payload-workbench/results', icon: ChartBarSquareIcon },
       // Generate, History, Templates and Library are its top-bar tabs.
       { label: 'Reports studio', to: '/reports/generate', icon: DocumentPlusIcon },
