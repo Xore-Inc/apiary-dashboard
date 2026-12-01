@@ -6,13 +6,14 @@
 // behind this one (backend-service trust.rs).
 import type { SessionUser } from '#/data/types'
 
-/** Queries a caller with no session may run: none (Xore, 2026-12-01). The
- * navigation guard reads a refused `getSessionUser` as "no one is signed in",
- * and the pages before sign-in render with built-in default preferences
- * (data/resources.ts), so neither needs an answer from the server. A share
- * link (`getSharedRun`) works for signed-in users only. Kept as a set so the
- * tests and the live check can prove it stays empty. */
-export const PUBLIC_QUERIES: ReadonlySet<string> = new Set<string>()
+/** Queries a caller with no session may run (Xore, 2026-12-01): one. Opening
+ * a share link (`openSharedRun`), which answers a visitor nothing without the
+ * link's access code (server/runShare.ts) and the redacted report of that one
+ * run with it. Everything else asks to sign in: the navigation guard reads a
+ * refused `getSessionUser` as "no one is signed in", and the pages before
+ * sign-in render with built-in default preferences (data/resources.ts). The
+ * tests prove the set holds exactly this one. */
+export const PUBLIC_QUERIES: ReadonlySet<string> = new Set<string>(['openSharedRun'])
 
 /** The reads: what the backend answers on GET. A viewer may make these and
  * nothing else (APIARY#3857): viewers are strictly read-only, so every other
@@ -40,7 +41,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
 ])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */
-export const isAdminOnly = (query: string): boolean => ADMIN_READS.has(query) || !isRead(query)
+export const isAdminOnly = (query: string): boolean => !PUBLIC_QUERIES.has(query) && (ADMIN_READS.has(query) || !isRead(query))
 
 export type Decision = 'allowed' | 'sign-in' | 'admin-only'
 

@@ -10,6 +10,12 @@
  *
  * The BFF is the only signer. The secret comes from SHARE_LINK_SECRET or from the
  * file named by SHARE_LINK_SECRET_FILE (mode 0600, never committed).
+ *
+ * Who may open a link (Xore, 2026-12-01): a signed-in user, or a visitor who
+ * holds the link's access code. The code is checked, counted and logged by the
+ * backend (run_share_access.rs); here a visitor without a code is refused before
+ * anything is asked, and each code attempt is counted against the visitor's
+ * address first.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -73,14 +79,27 @@ export function readShareSecret(env: Record<string, string | undefined>, readFil
   return secret
 }
 
-export type SharedRefusal = VerifyFailure | 'unavailable'
+export type SharedRefusal = VerifyFailure | 'unavailable' | 'code' | 'locked' | 'rate'
+
+/** The backend's refusal of an open: a wrong or missing code, or a link locked
+ * after repeated wrong codes. */
+export type OpenRefusal = { refused: 'code' | 'locked' }
+const isOpenRefusal = (value: unknown): value is OpenRefusal => typeof value === 'object' && value !== null && 'refused' in value && typeof (value as OpenRefusal).refused === 'string'
 export type SharedOutcome = { kind: 'ok'; view: unknown } | { kind: 'refused'; reason: SharedRefusal }
 
 export interface SharedDeps {
   secret: string
   nowSeconds: number
-  /** The backend's redacted view, or null when the share is revoked, past its record expiry, or unknown (the backend answers 404 for all three). */
-  fetchView: (run: string, share: string) => Promise<unknown | null>
+  /** The backend's redacted view, null when the share is revoked, past its record
+   * expiry, or unknown (the backend answers 404 for all three), or its refusal of
+   * the code. */
+  fetchView: (run: string, share: string) => Promise<unknown | null | OpenRefusal>
+  /** A signed-in caller opens without a code. Default: signed in. */
+  signedIn?: boolean
+  /** The access code a visitor typed. */
+  code?: string
+  /** Counts one code attempt against the visitor's address; false when over the limit. */
+  reserveAttempt?: () => Promise<boolean>
   /** Called once per attempt. Never receives the token itself. */
   log: (event: { outcome: 'ok' | SharedRefusal; run?: string; share?: string }) => void
 }
@@ -93,10 +112,23 @@ export async function resolveSharedRun(token: string, deps: SharedDeps): Promise
     return { kind: 'refused', reason: verified.reason }
   }
   const { run, share } = verified.claims
+  if (deps.signedIn === false) {
+    // No session: nothing without a code, and nothing is asked or logged on the
+    // link for the page's first, code-less look.
+    if (!deps.code?.trim()) return { kind: 'refused', reason: 'code' }
+    if (deps.reserveAttempt && !(await deps.reserveAttempt())) {
+      deps.log({ outcome: 'rate', run, share })
+      return { kind: 'refused', reason: 'rate' }
+    }
+  }
   const view = await deps.fetchView(run, share)
   if (view === null) {
     deps.log({ outcome: 'unavailable', run, share })
     return { kind: 'refused', reason: 'unavailable' }
+  }
+  if (isOpenRefusal(view)) {
+    deps.log({ outcome: view.refused, run, share })
+    return { kind: 'refused', reason: view.refused }
   }
   deps.log({ outcome: 'ok', run, share })
   return { kind: 'ok', view }

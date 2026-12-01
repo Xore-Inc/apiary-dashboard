@@ -4,10 +4,11 @@
  * snake_case. Nothing here decides what a route supports: that is the
  * backend's capability list, passed through as it arrives.
  */
-import type { RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions, SharedRunView } from '#/data/types'
+import type { RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions, SharedRunView, RunShareAccess } from '#/data/types'
 import { runState } from '#/data/runState'
 import type {
   SharedRunViewWire,
+  RunShareAccessWire,
   RouteRunSpecWire,
   RunChoiceWire,
   RunPresetPrefsWire,
@@ -87,6 +88,19 @@ export function runPresetOf(wire: RunPresetWire): RunPreset {
     routeOptions: Object.fromEntries(Object.entries(wire.route_options).map(([route, options]) => [route, sandboxRunOptionsOf(options)])),
     privacy: runPrivacyOf(wire.privacy),
     updatedAt: wire.updated_at,
+  }
+}
+
+/** A link's counts, lock state and access log, from the backend's answer. */
+export function runShareAccessOf(wire: RunShareAccessWire): RunShareAccess {
+  return {
+    shareId: wire.share_id,
+    views: wire.views,
+    lastAccessAt: wire.last_access_at,
+    failedAttempts: wire.failed_attempts,
+    lockedAt: wire.locked_at,
+    hasCode: wire.has_code,
+    entries: wire.entries.map((e) => ({ at: e.at, via: e.via === 'user' ? 'user' : 'code', user: e.user, outcome: e.outcome === 'ok' ? 'ok' : e.outcome === 'locked' ? 'locked' : 'bad_code', client: e.client, userAgent: e.user_agent })),
   }
 }
 

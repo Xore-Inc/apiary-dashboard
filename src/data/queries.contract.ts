@@ -8,6 +8,7 @@ import type {
   RunPreset,
   RunPresetPrefs,
   SaveRunPresetInput,
+  RunShareAccess,
   SharedRunResult,
   ServiceLogs,
   CapeRun,
@@ -198,9 +199,12 @@ export interface Queries {
   saveRunPreset: (input: SaveRunPresetInput) => Promise<RunPreset>
   deleteRunPreset: (id: string) => Promise<{ deleted: string }>
   setRunPresetPrefs: (prefs: RunPresetPrefs) => Promise<RunPresetPrefs>
-  createRunShare: (runId: string, expiresInDays: number) => Promise<{ shareId: string; expiresAt: string; token: string }>
+  /** A new link: its token and, once, its access code (null when none could be issued). */
+  createRunShare: (runId: string, expiresInDays: number, label?: string) => Promise<{ shareId: string; expiresAt: string; token: string; code: string | null; label: string }>
   revokeRunShare: (runId: string, shareId: string) => Promise<{ revoked: string }>
-  getSharedRun: (token: string) => Promise<SharedRunResult>
+  /** Opens a share link: a signed-in caller without a code, a visitor with the link's access code. Logged on the link. */
+  openSharedRun: (token: string, code?: string) => Promise<SharedRunResult>
+  getRunShareAccess: (runId: string, shareId: string) => Promise<RunShareAccess | null>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
   abortGpuJob: (jobId: string) => Promise<boolean>
   getEventDetail: (id: string) => Promise<EventDetail | null>

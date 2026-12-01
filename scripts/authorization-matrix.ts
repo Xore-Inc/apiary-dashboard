@@ -19,6 +19,7 @@ export type RoutePolicy =
   | 'handler'
   | 'admin-page'
   | 'admin-handler'
+  | 'share-code'
 
 export function routeEntries(
   tree = readFileSync(join(root, 'src/routeTree.gen.ts'), 'utf8'),
@@ -42,6 +43,7 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   if (route === '/metrics') return 'service-token'
   if (route === '/export/portbridge-manual-blackhole.txt') return 'session-or-token'
   if (route === '/admin') return 'admin-page'
+  if (route === '/shared/$token') return 'share-code'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
@@ -75,6 +77,12 @@ const ROUTE_ACCESS: Record<
     viewer: 'allow',
     admin: 'allow',
     enforcement: 'network boundary; backend service token',
+  },
+  'share-code': {
+    anonymous: 'code prompt only; the redacted report of that one run with the link\'s valid access code',
+    viewer: 'allow (signed link)',
+    admin: 'allow (signed link)',
+    enforcement: 'HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
   },
   'session-or-token': {
     anonymous: '401 (or token)',
@@ -157,7 +165,7 @@ export function renderAuthorizationMatrix(
       .sort()
       .map(
         (name) =>
-          `| \`${name}\` | ${decision(name, null)} | ${decision(name, viewer)} | ${decision(name, admin)} |`,
+          `| \`${name}\` | ${name === 'openSharedRun' ? 'allow with the link\'s access code' : decision(name, null)} | ${decision(name, viewer)} | ${decision(name, admin)} |`,
       ),
     '',
   ].join('\n')

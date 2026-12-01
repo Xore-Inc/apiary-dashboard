@@ -12,16 +12,18 @@ const admin: SessionUser = { name: 'Operator', email: 'operator@example.test', r
 
 describe('authorization matrix', () => {
   it.each(queryNames().map((name) => [name]))('%s', (name) => {
-    const expected = isAdminOnly(name) ? ['sign-in', 'admin-only', 'allowed'] : ['sign-in', 'allowed', 'allowed']
+    const expected = PUBLIC_QUERIES.has(name) ? ['allowed', 'allowed', 'allowed'] : isAdminOnly(name) ? ['sign-in', 'admin-only', 'allowed'] : ['sign-in', 'allowed', 'allowed']
     expect([authorize(name, null), authorize(name, viewer), authorize(name, admin)]).toEqual(expected)
   })
 
-  it('gives a caller with no session nothing: every query asks to sign in (Xore, 2026-12-01)', () => {
-    expect([...PUBLIC_QUERIES]).toEqual([])
+  it('gives a caller with no session nothing but the code-gated share view (Xore, 2026-12-01)', () => {
+    expect([...PUBLIC_QUERIES]).toEqual(['openSharedRun'])
     const allowed = queryNames().filter((name) => authorize(name, null) !== 'sign-in')
-    expect(allowed).toEqual([])
-    // The three that used to be public, by name.
-    for (const name of ['getSessionUser', 'getPreferences', 'getSharedRun']) expect(authorize(name, null), name).toBe('sign-in')
+    expect(allowed).toEqual(['openSharedRun'])
+    // The two that used to be public, by name.
+    for (const name of ['getSessionUser', 'getPreferences']) expect(authorize(name, null), name).toBe('sign-in')
+    // Signed-in roles open a link too; it is not an admin-only write.
+    expect([authorize('openSharedRun', { name: 'v', email: 'v@example.test', roles: ['viewer'] }), isAdminOnly('openSharedRun')]).toEqual(['allowed', false])
   })
 
   it('names only queries that exist', () => {
@@ -52,7 +54,9 @@ describe('authorization matrix', () => {
       expect(authorize(name, viewer), name).toBe('admin-only')
     // Every query a viewer may run is a read.
     const viewerMay = queryNames().filter((name) => authorize(name, viewer) === 'allowed')
-    expect(viewerMay.filter((name) => !isRead(name))).toEqual([])
+    // Except opening a share link, which anyone may (it records the open on the
+    // link's own access log and changes nothing else).
+    expect(viewerMay.filter((name) => !isRead(name))).toEqual(['openSharedRun'])
   })
 })
 
@@ -76,7 +80,6 @@ describe('the live tier enforces it', () => {
     expect(await failure('setIpBlocked', null, '198.51.100.1', true)).toBe('expired')
     expect(await failure('getSessionUser', null)).toBe('expired')
     expect(await failure('getPreferences', null)).toBe('expired')
-    expect(await failure('getSharedRun', null, 'a.b')).toBe('expired')
   })
 
   it('a viewer is refused every write and every admin-only read', async () => {

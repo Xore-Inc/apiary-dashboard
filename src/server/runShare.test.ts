@@ -119,3 +119,34 @@ describe('resolving a link', () => {
     expect(JSON.stringify(seen.events)).not.toContain(token)
   })
 })
+
+describe('opening a link without a session (access codes)', () => {
+  const view = { run: { id: 'run' }, share: { id: 'share' } }
+  const token = () => signShareToken(claims, SECRET)
+  const base = (over: Partial<Parameters<typeof resolveSharedRun>[1]>) => ({ secret: SECRET, nowSeconds: NOW, fetchView: async () => view as unknown, log: () => {}, ...over })
+
+  it('asks for the code before anything is fetched or counted', async () => {
+    let asked = 0
+    let counted = 0
+    const outcome = await resolveSharedRun(token(), base({ signedIn: false, code: '  ', fetchView: async () => (asked++, view), reserveAttempt: async () => (counted++, true) }))
+    expect(outcome).toEqual({ kind: 'refused', reason: 'code' })
+    expect([asked, counted]).toEqual([0, 0])
+  })
+
+  it('counts a code attempt first and stops at the address limit', async () => {
+    let asked = 0
+    const outcome = await resolveSharedRun(token(), base({ signedIn: false, code: 'ABCD234567', fetchView: async () => (asked++, view), reserveAttempt: async () => false }))
+    expect(outcome).toEqual({ kind: 'refused', reason: 'rate' })
+    expect(asked).toBe(0)
+  })
+
+  it('passes on the backend refusals of the code and of a locked link', async () => {
+    expect(await resolveSharedRun(token(), base({ signedIn: false, code: 'x', fetchView: async () => ({ refused: 'code' }) }))).toEqual({ kind: 'refused', reason: 'code' })
+    expect(await resolveSharedRun(token(), base({ signedIn: false, code: 'x', fetchView: async () => ({ refused: 'locked' }) }))).toEqual({ kind: 'refused', reason: 'locked' })
+  })
+
+  it('opens with the right code, and for a signed-in caller without one', async () => {
+    expect(await resolveSharedRun(token(), base({ signedIn: false, code: 'right' }))).toEqual({ kind: 'ok', view })
+    expect(await resolveSharedRun(token(), base({ signedIn: true }))).toEqual({ kind: 'ok', view })
+  })
+})

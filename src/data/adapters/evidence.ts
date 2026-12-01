@@ -697,7 +697,7 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,
-    ...(wire.shares?.length ? { shares: wire.shares.map((s) => ({ id: s.id, createdAt: s.created_at, expiresAt: s.expires_at, ...(s.revoked_at ? { revokedAt: s.revoked_at } : {}) })) } : {}),
+    ...(wire.shares?.length ? { shares: wire.shares.map((s) => ({ id: s.id, createdAt: s.created_at, expiresAt: s.expires_at, ...(s.revoked_at ? { revokedAt: s.revoked_at } : {}), ...(s.label ? { label: s.label } : {}) })) } : {}),
   }
 }
 

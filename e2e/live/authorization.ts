@@ -349,6 +349,10 @@ for (const { path, type } of routes) {
         return r.code === 401 || r.code === 403 ? true : `${r.code} (want 401 or 403 without the token)`
       case 'same-origin':
         return r.code === 403 ? true : `${r.code} (want 403 without an Origin)`
+      case 'share-code':
+        // The page answers with its code prompt; the report needs the link's
+        // code or a session (share-link.ts proves both, and the refusals).
+        return r.code === 200 ? true : `${r.code} (want 200: the share page renders its code prompt)`
       case 'public':
         if (target === '/auth/login') return r.code === 303 && new URL(r.location, base).origin !== origin ? true : `${r.code} → ${r.location} (want 303 to the identity provider)`
         return r.code === 200 ? true : `${r.code} (want 200)`

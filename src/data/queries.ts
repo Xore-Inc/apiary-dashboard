@@ -377,6 +377,11 @@ const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRuns', data)) as Json)
 export const getRevDeckRuns = announced('getRevDeckRuns', getRevDeckRunsFn) as Queries['getRevDeckRuns']
 
+const getRunShareAccessFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunShareAccess', data)) as Json)
+export const getRunShareAccess = announced('getRunShareAccess', getRunShareAccessFn) as Queries['getRunShareAccess']
+
 const getSandboxLiveStatusFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSandboxLiveStatus', data)) as Json)
@@ -432,11 +437,6 @@ const getSettingsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSettings', data)) as Json)
 export const getSettings = announced('getSettings', getSettingsFn) as Queries['getSettings']
 
-const getSharedRunFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSharedRun', data)) as Json)
-export const getSharedRun = announced('getSharedRun', getSharedRunFn) as Queries['getSharedRun']
-
 const getShellConfigFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getShellConfig', data)) as Json)
@@ -491,6 +491,11 @@ const listRunPresetsFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('listRunPresets', data)) as Json)
 export const listRunPresets = announced('listRunPresets', listRunPresetsFn) as Queries['listRunPresets']
+
+const openSharedRunFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
+export const openSharedRun = announced('openSharedRun', openSharedRunFn) as Queries['openSharedRun']
 
 const previewReportFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

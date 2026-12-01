@@ -1062,6 +1062,20 @@ export interface RunShareRecord {
   createdAt: string
   expiresAt: string
   revokedAt?: string
+  /** The creator's note for whom the link is. */
+  label?: string
+}
+
+/** One link's counts, lock state and access log (owner and admins, #4102). */
+export interface RunShareAccess {
+  shareId: string
+  views: number
+  lastAccessAt: string
+  failedAttempts: number
+  lockedAt: string
+  hasCode: boolean
+  /** Newest first: who opened (a signed-in user, or a code holder), from which network, how it went. */
+  entries: Array<{ at: string; via: 'user' | 'code'; user: string; outcome: 'ok' | 'bad_code' | 'locked'; client: string; userAgent: string }>
 }
 
 /** The redacted report a share link shows (#4102): no owner, no links, no samples. */
@@ -1077,7 +1091,7 @@ export interface SharedRunView {
   share: { id: string; expiresAt: string }
 }
 
-export type SharedRunResult = { ok: true; view: SharedRunView } | { ok: false; reason: 'malformed' | 'signature' | 'expired' | 'unavailable' }
+export type SharedRunResult = { ok: true; view: SharedRunView } | { ok: false; reason: 'malformed' | 'signature' | 'expired' | 'unavailable' | 'code' | 'locked' | 'rate' }
 
 export interface WorkbenchRun extends Record<string, unknown> {
   id: string

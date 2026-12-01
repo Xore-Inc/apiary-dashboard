@@ -1,24 +1,35 @@
-// Run-report share links, end to end (APIARY #4102, #4107): an administrator
-// creates a link for one run; a visitor with no session is sent to sign in and
-// sees nothing (Xore, 2026-12-01: no access to anything without a session); the
-// viewer, who cannot see the administrator's run otherwise, opens the link and
-// sees only the redacted report; the link is revoked, and the same link then
-// refuses the viewer too.
+// Run-report share links, end to end (APIARY #4102; Xore, 2026-12-01: a link
+// opens for a signed-in user or for a visitor with its access code, nothing
+// else is open without a session).
+//
+// An administrator makes two links on one run, each with its own label and
+// access code. Then:
+//   - a visitor with no session and no code sees the code prompt and no report;
+//   - wrong codes are refused, and the link locks after five (the right code is
+//     then refused too);
+//   - the right code shows the redacted report only (no owner, no dashboard
+//     links, no navigation);
+//   - the signed-in viewer opens the link without a code;
+//   - revoking the locked link leaves the other one working;
+//   - each link's access log shows its own entries.
+// Both links are revoked at the end, even when a step fails.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/share-link.ts
 //
-// Needs an administrator session (creating and revoking a link are writes).
-// Without one the check says SKIPPED. The created link is revoked by the check
-// even when a later step fails.
-import { adminSignedIn, anonymous, base, check, done, fail, info, launch, origin, pass, settle, shot, signedIn } from './lib'
-import type { Page } from 'playwright-core'
+// Needs both sessions (creating and revoking links are writes); without the
+// administrator's the check says SKIPPED.
+import { adminSignedIn, anonymous, base, check, done, fail, info, launch, pass, settle, shot, signedIn } from './lib'
+import type { Browser, Page } from 'playwright-core'
 
-const browser = await launch()
+const CODE = /^[2-9A-HJ-NP-Z]{10}$/
+const LOCK_AFTER = 5
+const stamp = new Date().toISOString().slice(11, 19)
+const LABELS = [`live check A ${stamp}`, `live check B ${stamp}`] as const
+
+const browser: Browser = await launch()
 const admin = await adminSignedIn(browser)
 const page: Page = await admin.newPage()
-
-let link = ''
-let revokeLabel = ''
+const links: Array<{ label: string; url: string; code: string }> = []
 
 async function step(label: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -26,80 +37,148 @@ async function step(label: string, run: () => Promise<void>): Promise<void> {
     pass(label)
   } catch (error) {
     fail(label, error instanceof Error ? error.message.split('\n')[0] : String(error))
-    await page.screenshot({ path: shot(`fail-${label}`) }).catch(() => undefined)
+    await page.screenshot({ path: shot(`fail-${label.slice(0, 40)}`) }).catch(() => undefined)
   }
 }
 
-await page.goto(`${base}/payload-workbench/results`, { waitUntil: 'domcontentloaded' })
-await settle(page)
-
-await step('open the share panel of a run', async () => {
-  await page.getByText('Share this report').first().click({ timeout: 15_000 })
-})
-
-await step('create a share link for the run', async () => {
-  const create = page.getByRole('button', { name: /^Create a share link for run / }).first()
-  await create.click({ timeout: 15_000 })
-  const code = page.locator('text=/\\/shared\\//').first()
-  await code.waitFor({ timeout: 20_000 })
-  const text = (await code.textContent()) ?? ''
-  const match = text.match(/https?:\/\/\S+\/shared\/[A-Za-z0-9._~-]+/)
-  if (!match) throw new Error('no share link shown')
-  link = match[0]
-  check(new URL(link).origin === new URL(base).origin, 'the link points at the dashboard', new URL(link).origin)
-  info(`link token length ${new URL(link).pathname.split('/').pop()?.length ?? 0}`)
-  await page.screenshot({ path: shot('admin-link-created') }).catch(() => undefined)
-})
-
-await step('a visitor with no session is sent to sign in and given nothing', async () => {
-  if (!link) throw new Error('no link to open')
-  const anon = await anonymous(browser)
-  // Not followed: the redirect is the answer, and following it would start a
-  // sign-in at the identity provider.
-  const r = await anon.request.get(link, { maxRedirects: 0 })
-  const location = r.headers()['location'] ?? ''
-  const target = location ? new URL(location, base) : undefined
-  if (r.status() !== 307 || target?.origin !== origin || target.pathname !== '/auth/login') throw new Error(`${r.status()} → ${location || '-'} (want 307 to /auth/login)`)
-  const body = await r.text()
-  if (/Shared analysis report|Link expires/.test(body)) throw new Error('the redirect carries the report')
-  await anon.close()
-})
-
-await step('the signed-in viewer sees only the redacted report', async () => {
-  if (!link) throw new Error('no link to open')
-  const viewer = await signedIn(browser)
-  const visitor = await viewer.newPage()
-  await visitor.goto(link, { waitUntil: 'domcontentloaded' })
-  await visitor.getByText('Shared analysis report').first().waitFor({ timeout: 20_000 })
-  await settle(visitor)
-  const report = visitor.getByRole('region', { name: 'Shared analysis report' })
-  const body = await report.innerText()
-  const dashboardLinks = await report.locator('a[href^="/"]').count()
-  if (dashboardLinks > 0) throw new Error(`the shared report links into the dashboard (${dashboardLinks} links)`)
-  if (/owner/i.test(body)) throw new Error('the shared report names an owner')
-  await visitor.screenshot({ path: shot('viewer-shared-report') }).catch(() => undefined)
-  await viewer.close()
-})
-
-await step('revoke the link', async () => {
-  await page.reload({ waitUntil: 'domcontentloaded' })
+/** The results page with the first shareable run's panel open. */
+async function openPanel(): Promise<void> {
+  await page.goto(`${base}/payload-workbench/results`, { waitUntil: 'domcontentloaded' })
   await settle(page)
-  await page.getByText('Share this report').first().click({ timeout: 15_000 })
-  const revoke = page.getByRole('button', { name: /^Revoke share / }).first()
-  revokeLabel = (await revoke.getAttribute('aria-label')) ?? ''
-  await revoke.click({ timeout: 15_000 })
-  await page.getByRole('button', { name: /^Revoke share / }).first().waitFor({ state: 'detached', timeout: 20_000 }).catch(() => undefined)
-  info(`revoked: ${revokeLabel}`)
+  await page.getByText(/^Shared links/).first().click({ timeout: 15_000 })
+}
+
+/** A visitor with no session on `url`; `code` typed when given. */
+async function visit(url: string, code?: string): Promise<{ visitor: Page; close: () => Promise<void> }> {
+  const context = await anonymous(browser)
+  const visitor = await context.newPage()
+  await visitor.goto(url, { waitUntil: 'domcontentloaded' })
+  await visitor.getByText('Shared analysis report').first().waitFor({ timeout: 20_000 })
+  if (code !== undefined) {
+    await visitor.getByLabel('Access code').fill(code)
+    await visitor.getByRole('button', { name: 'Open the report' }).click()
+    await visitor.waitForTimeout(1500)
+    await settle(visitor)
+  }
+  return { visitor, close: () => context.close() }
+}
+
+const report = (p: Page) => p.getByRole('region', { name: 'Shared analysis report' })
+
+await openPanel()
+
+for (const label of LABELS) {
+  await step(`create the link "${label}" with its own code`, async () => {
+    await page.getByLabel('Label (optional)').first().fill(label)
+    await page.getByRole('button', { name: /^Create a share link for run / }).first().click({ timeout: 15_000 })
+    const url = page.locator('text=/\\/shared\\//').first()
+    await url.waitFor({ timeout: 20_000 })
+    await page.getByText(label, { exact: true }).first().waitFor({ timeout: 10_000 })
+    const href = ((await url.textContent()) ?? '').match(/https?:\/\/\S+\/shared\/[A-Za-z0-9._~-]+/)?.[0]
+    const code = ((await page.locator('text=/^[2-9A-HJ-NP-Z]{10}$/').first().textContent()) ?? '').trim()
+    if (!href || links.some((l) => l.url === href)) throw new Error('no new share link shown')
+    if (!CODE.test(code)) throw new Error('no access code shown beside the link')
+    links.push({ label, url: href, code })
+  })
+}
+check(links.length === 2 && links[0].code !== links[1].code, 'two links on one run, each with its own code', links.length === 2 ? 'codes differ' : `${links.length} links`)
+/** The two links, once both were made (each step checks before it uses them). */
+const made = () => links.length === 2
+const a = () => links[0]
+const b = () => links[1]
+
+await step('no session and no code: the code prompt, no report', async () => {
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(a().url)
+  await visitor.getByLabel('Access code').waitFor({ timeout: 10_000 })
+  if ((await report(visitor).count()) > 0) throw new Error('the report is shown without a code')
+  const body = await visitor.locator('body').innerText()
+  if (/Link expires|Last update/.test(body)) throw new Error('report data on the code prompt')
+  if (/Overview|Event explorer/.test(body)) throw new Error('the dashboard navigation is shown to a visitor')
+  await visitor.screenshot({ path: shot('visitor-code-prompt') }).catch(() => undefined)
+  await close()
 })
 
-await step('the revoked link now refuses the signed-in viewer', async () => {
-  if (!link) throw new Error('no link to open')
+await step(`wrong codes are refused and lock the link after ${LOCK_AFTER}`, async () => {
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(b().url)
+  for (let i = 1; i <= LOCK_AFTER; i++) {
+    await visitor.getByLabel('Access code').fill(`WRONG${i}CODE`.slice(0, 10))
+    await visitor.getByRole('button', { name: 'Open the report' }).click()
+    await visitor.waitForTimeout(1200)
+    if ((await report(visitor).count()) > 0) throw new Error(`wrong code ${i} opened the report`)
+  }
+  await visitor.getByText(/locked after repeated wrong access codes/).first().waitFor({ timeout: 15_000 })
+  await visitor.screenshot({ path: shot('visitor-locked') }).catch(() => undefined)
+  await close()
+  // Locked: the right code is refused too.
+  const again = await visit(b().url, b().code)
+  if ((await report(again.visitor).count()) > 0) throw new Error('the locked link opened with the right code')
+  await again.visitor.getByText(/locked after repeated wrong access codes/).first().waitFor({ timeout: 15_000 })
+  await again.close()
+})
+
+await step('the right code shows the redacted report only', async () => {
+  if (!made()) throw new Error('no link')
+  const { visitor, close } = await visit(a().url, a().code)
+  await report(visitor).waitFor({ timeout: 20_000 })
+  const text = await report(visitor).innerText()
+  if (/owner/i.test(text)) throw new Error('the report names an owner')
+  const dashboardLinks = await visitor.locator('a[href^="/"]').count()
+  if (dashboardLinks > 0) throw new Error(`the page links into the dashboard (${dashboardLinks} links)`)
+  await visitor.screenshot({ path: shot('visitor-report') }).catch(() => undefined)
+  await close()
+})
+
+await step('the signed-in viewer opens the link without a code', async () => {
+  if (!made()) throw new Error('no link')
   const viewer = await signedIn(browser)
-  const visitor = await viewer.newPage()
-  await visitor.goto(link, { waitUntil: 'domcontentloaded' })
-  await visitor.getByText('This link has been revoked or is no longer available.').first().waitFor({ timeout: 20_000 })
-  await visitor.screenshot({ path: shot('viewer-revoked') }).catch(() => undefined)
+  const tab = await viewer.newPage()
+  await tab.goto(a().url, { waitUntil: 'domcontentloaded' })
+  await report(tab).waitFor({ timeout: 20_000 })
+  if ((await tab.getByLabel('Access code').count()) > 0) throw new Error('the viewer was asked for a code')
   await viewer.close()
+})
+
+await step('revoking the locked link leaves the other one working', async () => {
+  if (!made()) throw new Error('no links')
+  await openPanel()
+  const row = page.locator('li', { hasText: b().label }).first()
+  await row.getByRole('button', { name: /^Revoke share / }).click({ timeout: 15_000 })
+  await row.getByText(/^revoked$/).waitFor({ timeout: 20_000 })
+  const revoked = await visit(b().url, b().code)
+  await revoked.visitor.getByText(/revoked or is no longer available/).first().waitFor({ timeout: 15_000 })
+  await revoked.close()
+  const still = await visit(a().url, a().code)
+  await report(still.visitor).waitFor({ timeout: 20_000 })
+  await still.close()
+})
+
+await step('each link logs its own access entries', async () => {
+  if (!made()) throw new Error('no links')
+  await openPanel()
+  for (const [link, want] of [
+    [a(), [/code holder · opened/, /· opened/]],
+    [b(), [/wrong code/, /refused \(locked\)/]],
+  ] as const) {
+    await page.getByText(`Access log for ${link.label}`).first().click({ timeout: 15_000 })
+    const log = page.getByRole('list', { name: `Access log entries for ${link.label}` })
+    await log.waitFor({ timeout: 20_000 })
+    const text = await log.innerText()
+    for (const pattern of want) if (!pattern.test(text)) throw new Error(`the log of "${link.label}" has no entry like ${pattern}`)
+    info(`${link.label}: ${text.split('\n').filter(Boolean).length} log lines`)
+  }
+  await page.screenshot({ path: shot('admin-access-logs') }).catch(() => undefined)
+})
+
+// Clean up: no live link is left behind.
+await step('the links made here are revoked', async () => {
+  await openPanel()
+  for (const link of links) {
+    const row = page.locator('li', { hasText: link.label }).first()
+    const revoke = row.getByRole('button', { name: /^Revoke share / })
+    if (await revoke.count()) await revoke.click({ timeout: 15_000 })
+  }
 })
 
 await done(browser)
