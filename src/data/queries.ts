@@ -367,15 +367,15 @@ const getReportsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReports', data)) as Json)
 export const getReports = announced('getReports', getReportsFn) as Queries['getReports']
 
-const getRevDeckRunFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRun', data)) as Json)
-export const getRevDeckRun = announced('getRevDeckRun', getRevDeckRunFn) as Queries['getRevDeckRun']
-
 const getRevDeckOutputFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckOutput', data)) as Json)
 export const getRevDeckOutput = announced('getRevDeckOutput', getRevDeckOutputFn) as Queries['getRevDeckOutput']
+
+const getRevDeckRunFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRun', data)) as Json)
+export const getRevDeckRun = announced('getRevDeckRun', getRevDeckRunFn) as Queries['getRevDeckRun']
 
 const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
