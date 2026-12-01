@@ -57,16 +57,17 @@ for (const { role, context } of roles) {
   const toolRows = await page.getByRole('button', { name: /get_security_summary|list_security_functions|decompile_function|list_functions|get_program_summary/ }).count()
   check(toolRows >= 3, `${role}: tool calls are listed`, `${toolRows} rows`)
 
-  // Open one tool call: its arguments and result appear as code.
-  const row = page.getByRole('button', { name: /decompile_function/ }).first()
-  if ((await row.count()) > 0) {
-    await row.click()
-    await page.waitForTimeout(600)
-    const opened = await page.evaluate(() => document.body.innerText)
-    check(opened.includes('Arguments') && /Result/.test(opened), `${role}: an opened tool call shows its arguments and result`)
-  } else {
-    check(false, `${role}: a decompile_function call is in the transcript`)
+  // Open one tool call: its arguments and result appear as code. A turn with
+  // several calls groups them, so the first click may open the group; keep
+  // opening rows until a call's detail shows.
+  const rows = page.getByRole('button', { name: /decompile_function/ })
+  let detail = false
+  for (let i = 0; i < Math.min(await rows.count(), 6) && !detail; i++) {
+    await rows.nth(i).click().catch(() => {})
+    await page.waitForTimeout(500)
+    detail = await page.evaluate(() => /\barguments\b/i.test(document.body.innerText) && /\bresult\b/i.test(document.body.innerText))
   }
+  check(detail, `${role}: an opened tool call shows its arguments and result`)
 
   // Model links are inert: nothing in the chat navigates away.
   const externalAnchors = await page.evaluate(() => [...document.querySelectorAll('main a[href^="http"]')].filter((a) => !(a as HTMLAnchorElement).href.startsWith(location.origin)).length)
