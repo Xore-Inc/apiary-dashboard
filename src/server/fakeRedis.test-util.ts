@@ -1,10 +1,13 @@
 import type { RedisLike } from './session'
 import type { LimitStore } from './loginLimits'
 
-/** A Redis for tests: the commands the sign-in code uses, TTLs ignored
- * (expiry is tested by the callers' own clocks). */
-export function fakeRedis(): RedisLike & LimitStore & { keys: Map<string, string> } {
+/** A Redis for tests: the commands the sign-in code uses. TTLs are recorded,
+ * never counted down (expiry is tested by the callers' own clocks); `expires`
+ * lists every EXPIRE call so a test can see which starts set one. */
+export function fakeRedis(): RedisLike & LimitStore & { keys: Map<string, string>; expires: Array<[string, number]> } {
   const keys = new Map<string, string>()
+  const ttls = new Map<string, number>()
+  const expires: Array<[string, number]> = []
   const counters = new Map<string, number>()
   const sets = new Map<string, Map<string, number>>()
   const zset = (key: string) => {
@@ -14,6 +17,7 @@ export function fakeRedis(): RedisLike & LimitStore & { keys: Map<string, string
   }
   return {
     keys,
+    expires,
     set: async (key: string, value: string) => (keys.set(key, value), 'OK' as const),
     get: async (key: string) => keys.get(key) ?? null,
     getdel: (async (key: string) => {
@@ -27,7 +31,8 @@ export function fakeRedis(): RedisLike & LimitStore & { keys: Map<string, string
       counters.set(key, next)
       return next
     },
-    expire: async () => 1,
+    expire: async (key: string, seconds: number) => (ttls.set(key, seconds), expires.push([key, seconds]), 1),
+    ttl: async (key: string) => ttls.get(key) ?? (keys.has(key) || counters.has(key) ? -1 : -2),
     zadd: async (key: string, score: number, member: string) => (zset(key).set(member, score), 1),
     zrem: async (key: string, member: string) => Number(zset(key).delete(member)),
     zcard: async (key: string) => zset(key).size,
