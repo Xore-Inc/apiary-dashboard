@@ -85,6 +85,16 @@ function capeVerdict(malstatus: string, score: number): RunVerdict {
 
 const VERDICT_WORD: Record<RunVerdict, string> = { malicious: 'Malicious', suspicious: 'Suspicious', benign: 'No threats detected', unknown: 'Unknown' }
 
+/** Why a Linux run has no verdict: the exporter's `run_status` says it did not
+ * complete (export-result.py writes `failed` for a timeout or a guest that
+ * never started). Null for a completed run. A run that never ran the sample
+ * must not read "No threats detected" (the backend's PDF makes the same call). */
+function incompleteRun(run: SandboxRun): string | null {
+  // Older records carry no run_status: read as completed, as before.
+  const status = run.diagnostics.run_status as string | undefined
+  return status && status !== 'completed' ? `The run did not complete (run status ${status}), so it has no verdict.` : null
+}
+
 function windowsName(machine: string): string {
   const match = /win(\d+)/i.exec(machine)
   return match ? `Windows ${match[1]}` : machine || 'Windows'
@@ -207,7 +217,8 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
 
 /** The Linux sandbox's stored run (`sandbox-analysis-v1`, through the sandbox adapter). */
 export function sandboxReportModel(run: SandboxRun): RunReportModel {
-  const verdict: RunVerdict = run.verdict === 'malicious' ? 'malicious' : run.verdict === 'suspicious' ? 'suspicious' : 'benign'
+  const incomplete = incompleteRun(run)
+  const verdict: RunVerdict = incomplete ? 'unknown' : run.verdict === 'malicious' ? 'malicious' : run.verdict === 'suspicious' ? 'suspicious' : 'benign'
   const processes = linuxProcesses(run.processesAdded, run.hash)
   const requested = run.runOptions ? optionRows(run.runOptions.requested) : []
   const applied = run.runOptions?.applied ? optionRows(run.runOptions.applied) : []
@@ -237,9 +248,10 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     startedAt: run.startedAt || null,
     durationSeconds: run.durationSeconds || null,
     verdict,
-    verdictLabel: VERDICT_WORD[verdict],
-    score: `${run.risk} / 100`,
+    verdictLabel: incomplete ? 'Run did not complete' : VERDICT_WORD[verdict],
+    score: incomplete ? 'no score' : `${run.risk} / 100`,
     findings: [
+      ...(incomplete ? [incomplete] : []),
       ...techniques.slice(0, 5),
       ...(iocs > 0 ? [`${iocs} IOC(s) from the run and the static pass`] : []),
     ],
@@ -256,6 +268,7 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     applied,
     commands,
     notes: [
+      ...(incomplete ? [incomplete] : []),
       'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
       'No registry: the Linux sandbox does not record registry activity.',
       'No modules or injections: not recorded on Linux.',
