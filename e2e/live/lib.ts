@@ -274,8 +274,12 @@ export const nameOfRequest = (ids: Record<string, string>, url: string): string 
 }
 
 /** What the page's query cache holds for a read: its key is [name, ...args]. */
-export const queryData = (page: Page, name: string): Promise<unknown> =>
-  page.evaluate((n) => {
+export const queryData = async (page: Page, name: string): Promise<unknown> => {
+  // The router is on window only once the page has hydrated; asked earlier,
+  // the read threw (layout.ts, records.ts, identity-indicators.ts).
+  await page.waitForFunction(() => (window as unknown as { __TSR_ROUTER__?: unknown }).__TSR_ROUTER__ !== undefined, undefined, { timeout: 30_000 }).catch(() => {})
+  return page.evaluate((n) => {
     const client = (window as unknown as { __TSR_ROUTER__: { options: { context: { queryClient: { getQueriesData: (f: { queryKey: unknown[] }) => Array<[unknown, unknown]> } } } } }).__TSR_ROUTER__.options.context.queryClient
     return client.getQueriesData({ queryKey: [n] }).map(([, data]) => data).find((d) => d !== undefined) ?? null
   }, name)
+}

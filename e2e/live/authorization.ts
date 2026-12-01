@@ -83,6 +83,13 @@ const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   deleteRunPreset: () => [NONE],
   createRunShare: () => [NONE, 1],
   revokeRunShare: () => [NONE, NONE],
+  // Admin-only reads since APIARY#3976 (dashboard #466).
+  getCredentials: () => [],
+  getMail: () => [NONE],
+  getArtifacts: () => ['sandbox', NONE],
+  getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
+  getProblemReports: () => [],
+  getDeadLetters: () => [''],
 }
 /** Calls that would change something if let through: sent only once every
  * inert call above was refused, with arguments as harmless as each allows. */
