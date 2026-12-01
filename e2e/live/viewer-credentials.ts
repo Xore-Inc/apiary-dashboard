@@ -27,6 +27,8 @@ async function received(context: BrowserContext, visit: (page: Page) => Promise<
   const page = await context.newPage()
   page.on('response', (response) => {
     if (!response.url().startsWith(origin)) return
+    // Static bundles are the app's code, the same for every role: a probe found there is a word, not a leak.
+    if (new URL(response.url()).pathname.startsWith('/assets/')) return
     const type = response.headers()['content-type'] ?? ''
     if (!/json|html|text|javascript|seroval|event-stream/.test(type) && !response.url().includes('/_serverFn/')) return
     bodies.push(`\n--- ${response.url()}\n`)
@@ -44,6 +46,12 @@ const open = async (page: Page, path: string) => {
   await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 45_000 }).catch(() => {})
   await settle(page)
 }
+
+/** A value counts as leaked where it stands as a whole value: a JSON string of its own, or the
+ * password half of `user / pass` or `user:pass`. Inside a longer word (a domain, an IDS signature
+ * that names a Mirai default, an account that happens to equal someone's password) it is not. */
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const standsAlone = (body: string, value: string) => new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`).test(body)
 
 const browser = await launch()
 
@@ -74,7 +82,7 @@ const adminBody = await received(admin, async (page) => {
 const pairs = [...adminBody.matchAll(/([^\s"'\\<>]{1,64}) \/ ([^\s"'\\<>]{1,64})/g)].map((m) => ({ user: m[1], pass: m[2] }))
 const fields = [...adminBody.matchAll(/\\?"(?:password|canonical_pass|pass)\\?"\s*:\s*\\?"([^"\\]{1,64})\\?"/g)].map((m) => m[1])
 const accounts = new Set(pairs.map((p) => p.user))
-const probes = [...new Set([...pairs.map((p) => p.pass), ...fields])].filter((p) => p !== REDACTED && PROBE.test(p) && !accounts.has(p) && !/^(admin|root|user|guest|password|login)$/i.test(p))
+const probes = [...new Set([...pairs.map((p) => p.pass), ...fields])].filter((p) => p !== REDACTED && PROBE.test(p) && !accounts.has(p) && !/^(admin|root|user|guest|password|login)$/i.test(p) && standsAlone(adminBody, p))
 info(`${probes.length} distinct captured password(s) seen by the administrator`)
 check(probes.length > 0, 'the administrator reads captured passwords on these pages', `${probes.length} probe value(s)`)
 await admin.close()
@@ -84,7 +92,11 @@ const viewerBody = await received(viewer, async (page) => {
   for (const path of pages) await open(page, path)
   await page.screenshot({ path: shot('viewer-last-page'), fullPage: false })
 })
-const leaked = probes.filter((p) => viewerBody.includes(p))
+const leaked = probes.filter((p) => standsAlone(viewerBody, p))
+for (const value of leaked.slice(0, 8)) {
+  const at = viewerBody.search(new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`)) + 1
+  info(`leak context on ${leakSite(viewerBody, value)}: …${viewerBody.slice(Math.max(0, at - 90), at).replace(/\s+/g, ' ')}<value>${viewerBody.slice(at + value.length, at + value.length + 40).replace(/\s+/g, ' ')}…`)
+}
 check(leaked.length === 0, 'no captured password reaches the viewer', leaked.length ? `${leaked.length} leaked, e.g. on ${leakSite(viewerBody, leaked[0])}` : `${probes.length} value(s) absent`)
 check(viewerBody.includes(`/ ${REDACTED}`) || !pairs.length, 'the viewer still reads the accounts, as user / [redacted]')
 
