@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assertBootPolicies, backendUrlPolicy, devHttpCookiePolicy, exportTokenPolicy, identityProviderPolicy, oidcDisabledPolicy, serviceTokenPolicy } from './policy'
 
-const backend = { BACKEND_URL: 'http://backend.example.test:8080' }
+const backend = { BACKEND_URL: 'http://backend-service:8080' }
 
 describe('boot policies', () => {
   it('needs a service token, or the explicit development override', () => {
@@ -24,7 +24,7 @@ describe('boot policies', () => {
   it('needs a backend: there is no built-in data', () => {
     expect(backendUrlPolicy(backend).kind).toBe('backend')
     expect(backendUrlPolicy({ BACKEND_URL: 'https://backend.example.test/' }).kind).toBe('backend')
-    for (const env of [{}, { BACKEND_URL: '' }, { BACKEND_URL: '  ' }, { BACKEND_URL: 'backend:8080' }, { BACKEND_URL: 'ftp://backend.example.test' }]) expect(backendUrlPolicy(env).kind).toBe('refuse')
+    for (const env of [{}, { BACKEND_URL: '' }, { BACKEND_URL: '  ' }, { BACKEND_URL: 'backend:8080' }, { BACKEND_URL: 'ftp://backend.example.test' }, { BACKEND_URL: 'http://backend.example.test:8080' }]) expect(backendUrlPolicy(env).kind).toBe('refuse')
     expect(() => assertBootPolicies({ SERVICE_TOKEN: 's', OIDC_ISSUER_URL: 'https://kc.example.test/realms/apiary' })).toThrow('[E-BACKEND-URL] refusing to start: BACKEND_URL is unset')
     expect(() => assertBootPolicies({ APIARY_ALLOW_UNAUTH_DEV: '1', OIDC_DISABLED: '1' })).toThrow('[E-BACKEND-URL]')
   })

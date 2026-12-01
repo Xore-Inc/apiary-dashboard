@@ -34,7 +34,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
 })
 
 afterEach(() => {

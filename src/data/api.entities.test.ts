@@ -51,7 +51,7 @@ const liveNamed = (name: string) => liveQuery(name, undefined) as (...args: unkn
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
 })
 
 afterEach(() => {

@@ -35,7 +35,7 @@ const claimsOf = (headers: Record<string, string>) => {
 beforeEach(() => {
   sent.length = 0
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.ACTOR_ASSERTION_PRIVATE_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
 })
 afterEach(() => {

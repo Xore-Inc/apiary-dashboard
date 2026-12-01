@@ -79,7 +79,7 @@ const row: EventRow = {
 
 beforeEach(async () => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.APIARY_ALLOW_UNAUTH_DEV = '1'
   sid = await sessions.create(account)
 })
@@ -99,7 +99,7 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
     const response = await get({ request: asUser('/api/chart/os-distribution'), params: { name: 'os-distribution' } })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([{ name: 'Linux', value: 12 }])
-    expect(calls).toEqual(['http://backend.test/api/v1/charts/os-distribution'])
+    expect(calls).toEqual(['http://backend-service/api/v1/charts/os-distribution'])
   })
 
   it('answers 404 for a name outside the allowlist WITHOUT calling the backend', async () => {
@@ -149,7 +149,7 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
     const response = await get({ request: asUser('/api/chart/attacker-fusion?id=attr-9f2c'), params: { name: 'attacker-fusion' } })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(fusion)
-    expect(calls[0]).toBe('http://backend.test/api/v1/charts/attacker-fusion?id=attr-9f2c')
+    expect(calls[0]).toBe('http://backend-service/api/v1/charts/attacker-fusion?id=attr-9f2c')
   })
 
   it('502s attacker-fusion with no id, as the tier does', async () => {
@@ -205,7 +205,7 @@ describe('/api/topology/flow — one slice of the tier\'s document', () => {
     const response = await get({ request: asUser('/api/topology/flow') })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(flow)
-    expect(calls).toEqual(['http://backend.test/api/v1/topology'])
+    expect(calls).toEqual(['http://backend-service/api/v1/topology'])
   })
 
   it('502s when the document comes back without the flow slice', async () => {
