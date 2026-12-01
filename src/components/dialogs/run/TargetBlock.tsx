@@ -42,17 +42,22 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
 
       {state.kind === 'sample' && (
         <VStack gap={3}>
-          <FilterSelect
-            label="Captured sample"
-            mode="single"
-            options={[...d.listed, ...(d.payload && !d.listed.some((p) => p.hash === d.payload?.hash) ? [d.payload] : [])].map((p) => ({ value: p.hash, label: `${p.hash.slice(0, 16)}… · ${p.kind} · ${p.platform}` }))}
-            value={state.hash ? [state.hash] : []}
-            onChange={([hash]) => hash && patch({ hash, confirmPublish: false })}
-            placeholder={loading ? 'Loading captured payloads…' : 'Pick a captured sample'}
-            description={compact ? undefined : 'Every captured sample. Type part of its hash, or its kind, platform, MIME type or source.'}
-            searchHint="Hash prefix, kind, platform, MIME type, source…"
-            onSearch={d.search}
-          />
+          {/* The visible label sits outside the control, and the control's own name carries its value (WCAG 2.5.3, label in name). */}
+          <VStack gap={1}>
+            <Text type="label">Captured sample</Text>
+            {!compact && <Text type="supporting">Every captured sample. Type part of its hash, or its kind, platform, MIME type or source.</Text>}
+            <FilterSelect
+              label="Captured sample"
+              isLabelHidden
+              mode="single"
+              options={[...d.listed, ...(d.payload && !d.listed.some((p) => p.hash === d.payload?.hash) ? [d.payload] : [])].map((p) => ({ value: p.hash, label: `${p.hash.slice(0, 16)}… · ${p.kind} · ${p.platform}` }))}
+              value={state.hash ? [state.hash] : []}
+              onChange={([hash]) => hash && patch({ hash, confirmPublish: false })}
+              placeholder={loading ? 'Loading captured payloads…' : 'Pick a captured sample'}
+              searchHint="Hash prefix, kind, platform, MIME type, source…"
+              onSearch={d.search}
+            />
+          </VStack>
           {d.payload && <SampleSummary d={d} compact={compact} />}
         </VStack>
       )}

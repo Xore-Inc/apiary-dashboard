@@ -15,6 +15,8 @@
 //  - desktop and phone screenshots of each state
 //  SKIP=github,presets leaves those two steps out.
 // Skipped without an administrator session.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { adminSignedIn, adminStatePath, base, check, done, fail, info, launch, pass, settle, shot } from './lib'
 import { analyzerStates, dialogOf, openFromEntry, pickSample, ticked, toPro, toSimple } from './run-dialog-lib'
 import type { Page } from 'playwright-core'
@@ -37,8 +39,10 @@ const TRUNCATED = process.env.SAMPLE_TRUNCATED?.trim() ?? ''
 // SKIP=github,presets leaves those steps out (a backend that predates them, or a run that must not write).
 const skip = new Set((process.env.SKIP ?? '').split(',').map((s) => s.trim()))
 
+const axeSource = readFileSync(join(import.meta.dirname, '../../node_modules/axe-core/axe.min.js'), 'utf8')
 const browser = await launch()
-const context = await adminSignedIn(browser)
+// axe is injected as an inline script, which the page's CSP refuses.
+const context = await adminSignedIn(browser, { bypassCSP: true })
 const page: Page = await context.newPage()
 const pageErrors: string[] = []
 page.on('pageerror', (e) => pageErrors.push(e.message.slice(0, 160)))
@@ -59,6 +63,19 @@ const expectTicked = (states: Awaited<ReturnType<typeof analyzerStates>>, want: 
   const missing = want.filter((w) => !got.includes(w))
   const extra = got.filter((g) => !want.includes(g) && g !== 'Static tools')
   if (missing.length || extra.length) throw new Error(`${label}: ticked [${got.join(', ')}], wanted [${want.join(', ')}]`)
+}
+
+async function axeDialog(): Promise<void> {
+  await page.addScriptTag({ content: axeSource })
+  const violations = await page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: (context: Element, options: object) => Promise<{ violations: Array<{ id: string; impact: string; help: string; nodes: Array<{ target: string[]; html: string }> }> }> } }).axe
+    const root = document.querySelector('dialog[open]')
+    if (!root) return [{ id: 'no-dialog', impact: 'critical', help: 'no open dialog', nodes: [] as string[] }]
+    const result = await axe.run(root, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
+    return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 100)}`) }))
+  })
+  for (const v of violations) info(`axe ${v.id} [${v.impact}] ${v.help}: ${v.nodes.slice(0, 3).join(' | ')}`)
+  if (violations.length) throw new Error(`${violations.length} axe violation(s): ${violations.map((v) => v.id).join(', ')}`)
 }
 
 let dialog = await openFromEntry(page, base).catch(async (e) => {
@@ -104,6 +121,8 @@ await step('Simple mode for a PE: Auto picks static, Ghidra and CAPE; the guest 
   await page.screenshot({ path: shot('simple-pe-desktop') })
 })
 
+await step('axe (WCAG 2.1 A/AA) finds no violation in the open dialog, Simple layout', axeDialog)
+
 await step('Pro mode for a PE: the same state, two columns, Auto ticked static + Ghidra + CAPE, Linux sandbox disabled with its reason', async () => {
   await toPro(dialog)
   const states = await analyzerStates(dialog)
@@ -115,6 +134,8 @@ await step('Pro mode for a PE: the same state, two columns, Auto ticked static +
   }
   await page.screenshot({ path: shot('pro-pe-desktop') })
 })
+
+await step('axe (WCAG 2.1 A/AA) finds no violation in the open dialog, Pro layout', axeDialog)
 
 await step('Pro options follow the analyzers: static only hides the sandbox options, CAPE brings them back', async () => {
   await dialog.getByRole('checkbox', { name: /^CAPE/ }).first().uncheck()
@@ -212,7 +233,7 @@ if (!skip.has('presets')) await step('presets store the analyzers: save, reload,
   dialog = await openFromEntry(page, base)
   await pickSample(page, dialog, ELF)
   await toPro(dialog)
-  await dialog.getByRole('combobox', { name: 'Preset' }).first().click()
+  await dialog.getByRole('combobox', { name: 'Preset', exact: true }).first().click()
   await page.getByRole('option', { name }).first().click()
   await page.waitForTimeout(800)
   expectTicked(await analyzerStates(dialog), ['Static analysis', 'Linux sandbox'], 'ELF after the preset')
