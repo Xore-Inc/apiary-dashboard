@@ -497,9 +497,9 @@ const assertionHeaders = (user: Caller, method: string, path: string): Record<st
 
 /** The actor, plus the request's one id across the hop chain (canonical
  * `x-request-id`), when the call runs inside a request's scope. */
-const hopHeaders = (user: Caller, method: string, path: string): Record<string, string> => {
+const hopHeaders = (user: Caller, method: string, path: string, noActor = false): Record<string, string> => {
   const requestId = requestScope.getStore()?.requestId
-  return { ...actorHeaders(user), ...assertionHeaders(user, method, path), ...(requestId ? { 'x-request-id': requestId } : {}) }
+  return { ...(noActor ? {} : { ...actorHeaders(user), ...assertionHeaders(user, method, path) }), ...(requestId ? { 'x-request-id': requestId } : {}) }
 }
 
 /** One call to the Rust tier, GET or POST, mounted or not.
@@ -510,7 +510,7 @@ const hopHeaders = (user: Caller, method: string, path: string): Record<string, 
  * non-2xx — throws. That is the whole point: an analysis list that renders
  * empty because the backend was down reads as "no analyses", and an
  * operator cannot tell that from a quiet fleet. */
-async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller }): Promise<T | null> {
+async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller; noActor?: boolean }): Promise<T | null> {
   const query = queryOf(opts.search)
   const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
   let response: Response
@@ -520,7 +520,7 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
       // Only a request that carries a body declares a content type: a
       // bodyless PUT/PATCH declares none, so the tier is not invited to
       // reject an empty body against a header that promised JSON.
-      headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(opts.user, opts.method, path) },
+      headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(opts.user, opts.method, path, opts.noActor) },
       ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }))
@@ -2130,7 +2130,11 @@ const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
     fetchView: async (run, share) => {
       const path = `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}/open`
       try {
-        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
+        // No actor headers and no assertion, even for a signed-in caller: the
+        // route takes the viewer from the body and passes the backend's actor
+        // gate on the service token alone (APIARY #4198); a viewer's signed
+        // assertion on a POST is refused there as a write.
+        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', noActor: true, body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
       } catch (error) {
         const api = asApiError(error)
         if (api?.kind === 'forbidden') return { refused: 'code' as const }
