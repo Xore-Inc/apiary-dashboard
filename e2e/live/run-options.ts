@@ -73,14 +73,14 @@ if (mode === 'cape') {
   await step('CAPE: duration 90 s, extension fix, interaction off', async () => {
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
-    for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowLeft')
+    for (let i = 0; i < Number(process.env.PROOF_STEPS || 6); i += 1) await page.keyboard.press('ArrowLeft')
     await dialog.getByRole('switch', { name: 'Change extension to valid' }).first().click()
   })
 } else {
   await step('set duration and start location', async () => {
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
-    for (let i = 0; i < 12; i += 1) await page.keyboard.press('ArrowLeft')
+    for (let i = 0; i < Number(process.env.PROOF_STEPS || 12); i += 1) await page.keyboard.press('ArrowLeft')
     await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
     await page.getByRole('option', { name: /Downloads/ }).first().click()
     await dialog.getByRole('textbox', { name: 'Command line' }).first().fill('--version')
