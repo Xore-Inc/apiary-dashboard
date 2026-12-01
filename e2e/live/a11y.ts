@@ -52,7 +52,10 @@ const DESKTOP: Visit[] = [
   { path: '/iocs' },
   { path: '/recordings' },
   { path: `/payloads/${PAYLOAD}` },
-  { path: `/payloads/${PAYLOAD}`, then: open('Payload report') },
+  // The payload report dialog is behind "Payload report", an admin's write
+  // (viewers are read-only, APIARY#3857): the viewer has no such control. The
+  // page's other view a viewer reaches instead.
+  { path: `/payloads/${PAYLOAD}/delivered-by` },
   { path: `/payloads/${PAYLOAD}/ghidra?section=code` },
   { path: `/payloads/${PAYLOAD}/sandbox` },
   { path: '/payload-workbench/results' },
