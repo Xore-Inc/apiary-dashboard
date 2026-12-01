@@ -10,15 +10,17 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 env:
   BUN_VERSION: "1.4.5"
 
 jobs:
   release:
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     name: GitHub Release
     runs-on: ubuntu-latest
     timeout-minutes: 20

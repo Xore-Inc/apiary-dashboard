@@ -114,7 +114,7 @@ const PAGE_SECURITY = 'navigation guard; function middleware'
 
 export function renderMatrix(rows: Row[] = ROWS): string {
   const count = (status: Status) => rows.filter((r) => r.status === status).length
-  const cell = (text: string) => text.replace(/\|/g, '\\|')
+  const cell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
   const lines = [
     '# Route matrix',
     '',

@@ -105,7 +105,7 @@ export function routeInventory(dir: string, fns: ServerFn[]): RouteInventory[] {
 }
 
 export function renderRoutes(routes: RouteInventory[], sliceOf: (route: string) => string = () => '—'): string {
-  const cell = (t: string) => t.replace(/\|/g, '\\|').replace(/</g, '&lt;')
+  const cell = (t: string) => t.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/</g, '&lt;')
   const lines = [
     '# Routes: data, mutations and states',
     '',
