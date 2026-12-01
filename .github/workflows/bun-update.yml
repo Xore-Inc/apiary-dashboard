@@ -16,8 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: bun-update
@@ -28,6 +27,9 @@ env:
 
 jobs:
   update:
+    permissions:
+      contents: write
+      pull-requests: write
     name: Update within ranges
     runs-on: ubuntu-latest
     timeout-minutes: 15

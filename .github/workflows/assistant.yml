@@ -14,14 +14,16 @@ on:
     types: [submitted]
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  id-token: write
-  actions: read
+  contents: read
 
 jobs:
   assistant:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
     if: >-
       (contains(github.event.comment.body, '@claude') || contains(github.event.review.body, '@claude')) &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association)

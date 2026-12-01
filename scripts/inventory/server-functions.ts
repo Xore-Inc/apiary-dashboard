@@ -267,7 +267,7 @@ const PERMISSION: Record<ServerFn['permission'], string> = {
 }
 
 export function renderInventory(fns: ServerFn[], sliceOf: (fn: ServerFn) => string = () => '—', ownersOf: (fn: ServerFn) => string[] = () => []): string {
-  const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/</g, '&lt;')
+  const cell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/</g, '&lt;')
   const byFile = new Map<string, ServerFn[]>()
   for (const f of fns) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f])
   const count = (p: ServerFn['permission']) => fns.filter((f) => f.permission === p).length

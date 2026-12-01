@@ -13,9 +13,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 
 concurrency:
   group: container-${{ github.event.pull_request.number || github.ref }}
@@ -27,6 +24,11 @@ env:
 
 jobs:
   image:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     name: Build, scan and publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
