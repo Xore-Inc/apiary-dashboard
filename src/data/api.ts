@@ -2323,6 +2323,22 @@ const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
   return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
 }
 
+/** One whole tool output of a Rev·Deck run (APIARY#4173). The transcript keeps
+ * a preview and the key; the whole text sits in the run's transcript artifact
+ * (`{sha}_revdeck_transcript.json` or `{sha}_ghidra_revdeck_transcript.json`,
+ * ghidra-report-artifacts-v1), served by artifacts.rs `download`. The file name
+ * and key come from the record, so both are checked against the only shapes
+ * the worker writes before they reach a URL. */
+const REVDECK_ARTIFACT = /^[0-9a-f]{64}_(?:ghidra_)?revdeck_transcript\.json$/
+const getRevDeckOutput: Backend['getRevDeckOutput'] = async (sha, filename, ref) => {
+  if (!/^[0-9a-f]{64}$/.test(sha) || !REVDECK_ARTIFACT.test(filename) || !filename.startsWith(sha) || !/^o\d{1,6}$/.test(ref)) return null
+  const response = await raw(`/api/v1/artifacts/ghidra/${sha}/${filename}`, {}, 'getRevDeckOutput')
+  if (response.status === 404) return null
+  const doc = (await response.json()) as { outputs?: Record<string, unknown> }
+  const output = doc.outputs?.[ref]
+  return typeof output === 'string' ? output : null
+}
+
 const getRevDeckRuns: Backend['getRevDeckRuns'] = async () => revDeckRuns((await get<RevDeckRunPageWire>('getRevDeckRuns', '/api/v1/store/revdeck', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
 
 const getArtifacts: Backend['getArtifacts'] = async (kind, key) => {
@@ -3209,6 +3225,7 @@ const LIVE: Backend = {
   getGithubAnalysis,
   getRevDeckRuns,
   getRevDeckRun,
+  getRevDeckOutput,
   getArtifacts,
   getArtifactFile,
   queuePayloadAction,

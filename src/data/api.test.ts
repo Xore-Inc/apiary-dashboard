@@ -163,6 +163,7 @@ describe('which queries the real backend answers', () => {
         'getGhidraAnalysis',
         'getPayloadAnalysis',
         'getPayloads',
+        'getRevDeckOutput',
         'getRevDeckRun',
         'getRevDeckRuns',
         'getSandboxLiveStatus',

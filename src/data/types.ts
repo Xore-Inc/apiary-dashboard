@@ -1852,7 +1852,49 @@ export interface RevDeckMessage {
   role: 'system' | 'user' | 'assistant'
   at: string
   text: string
-  toolCalls?: Array<{ tool: string; input: string; output: string; durationMs: number; error?: string }>
+  toolCalls?: RevDeckToolCall[]
+  /** Which turn of the run: 0 is the first answer, then one per follow-up. */
+  turn?: number
+  /** `worker`: calls APIARY's worker made itself, not the model. */
+  actor?: 'revdeck' | 'worker'
+  /** The model's closing message of its turn, with the steps it recommended. */
+  final?: boolean
+  nextSteps?: RevDeckStep[]
+  /** Set on the request that opened an automatic follow-up turn. */
+  followup?: { index: number; kind: 'step' | 'synthesis'; step?: RevDeckStep; resolvedFunction?: string }
+  /** The text was cut here; the whole of it is in the transcript artifact under this key. */
+  textRef?: string
+}
+
+/** One tool call. `output` may be a preview: then `outputRef` names the whole of it in the transcript artifact. */
+export interface RevDeckToolCall {
+  tool: string
+  input: string
+  output: string
+  durationMs: number
+  error?: string
+  status?: 'complete' | 'error' | 'pending'
+  outputChars?: number
+  outputRef?: string
+  actor?: 'revdeck' | 'worker'
+}
+
+/** A next step Rev·Deck recommended. `function` is set when it is about one function. */
+export interface RevDeckStep {
+  tool: string
+  function?: string
+  args?: Record<string, string | number | boolean>
+  why: string
+}
+
+export interface RevDeckFollowups {
+  status: 'pending' | 'queued' | 'running' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
+  budget: { turns: number; tokens: number; seconds: number }
+  used: { turns: number; tokens: number; seconds: number }
+  steps: Array<{ index: number; kind: 'step' | 'synthesis'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  pending: RevDeckStep[]
+  notRun: RevDeckStep[]
+  stopReason?: string
 }
 
 export interface RevDeckRun extends Record<string, unknown> {
@@ -1868,8 +1910,17 @@ export interface RevDeckRun extends Record<string, unknown> {
   error?: string
   /** The RevDeck workflow that drove the walk (which prompt and tool set). */
   workflow: string
-  /** The whole conversation, in order; `steps` is its tool calls alone. */
+  /** The whole conversation, in order; `steps` is its tool calls alone. Empty on runs recorded before APIARY#4173. */
   transcript: RevDeckMessage[]
+  /** Rev·Deck's system prompt for the run, when recorded. */
+  systemPrompt?: string
+  /** Where cut outputs are kept whole (`/api/v1/artifacts/{store}/{key}/{filename}`). */
+  artifact?: { store: string; key: string; filename: string }
+  /** The steps the first answer recommended, and the follow-up turns that ran them. */
+  nextSteps: RevDeckStep[]
+  followups?: RevDeckFollowups
+  /** The first answer, when follow-ups replaced `summary` with a consolidated verdict. */
+  initialAnswer?: string
 }
 
 export interface CapeRun extends Record<string, unknown> {

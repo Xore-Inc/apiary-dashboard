@@ -36,6 +36,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getMail',
   'getArtifacts',
   'getArtifactFile',
+  'getRevDeckOutput',
   'getProblemReports',
   'getDeadLetters',
 ])

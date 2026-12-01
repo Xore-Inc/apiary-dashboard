@@ -66,6 +66,7 @@ import {
   getRelated,
   getReplayDetail,
   getReports,
+  getRevDeckOutput,
   getRevDeckRun,
   getRevDeckRuns,
   getSandboxLiveStatus,
@@ -202,6 +203,7 @@ export const payloadAnalysisQuery = resource('getPayloadAnalysis', getPayloadAna
 export const payloadDeliveryQuery = resource('getPayloadDelivery', getPayloadDelivery, 'slow')
 export const capeRunQuery = resource('getCapeRun', getCapeRun, 'slow')
 export const revDeckRunQuery = resource('getRevDeckRun', getRevDeckRun, 'slow')
+export const revDeckOutputQuery = resource('getRevDeckOutput', getRevDeckOutput, 'slow')
 export const githubAnalysisQuery = resource('getGithubAnalysis', getGithubAnalysis, 'slow')
 export const ghidraAnalysisQuery = resource('getGhidraAnalysis', getGhidraAnalysis, 'slow')
 export const sandboxRunQuery = resource('getSandboxRun', getSandboxRun, 'slow')

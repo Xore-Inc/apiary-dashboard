@@ -13,6 +13,9 @@ import { formatDateTime } from '#/lib/format'
 import { EntityLink } from '../EntityLink'
 import { AiGenerated } from '../AiGenerated'
 import { RevDeckConversation } from './RevDeckConversation'
+import { RevDeckFollowupsSummary } from './RevDeckFollowups'
+import { SafeMarkdown } from './SafeMarkdown'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
 
 export function RevDeckResult({ run }: { run: RevDeckRun }) {
   return (
@@ -33,9 +36,26 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
           <>
           {run.status === 'partial' && <Banner status="warning" title="The step budget ran out" description="RevDeck wrote a forced best-effort answer after its last step. Read it as partial." />}
           <Panel title="Workflow verdict" action={<AiGenerated />}>
-            <Text weight="semibold">{run.verdict}</Text>
-            <Text>{run.summary}</Text>
+            <VStack gap={2}>
+              <HStack gap={2} wrap="wrap">
+                {run.verdict && <Text weight="semibold">{run.verdict}</Text>}
+                {run.initialAnswer && run.followups && (
+                  <Text type="supporting">{`Consolidated after ${run.followups.steps.filter((s) => s.kind === 'step').length} automatic follow-up steps`}</Text>
+                )}
+              </HStack>
+              <SafeMarkdown headingLevelStart={3}>{run.summary}</SafeMarkdown>
+              {run.initialAnswer && (
+                <Collapsible trigger={<Text type="supporting" weight="semibold">First answer, before the follow-ups</Text>} defaultIsOpen={false}>
+                  <SafeMarkdown>{run.initialAnswer}</SafeMarkdown>
+                </Collapsible>
+              )}
+            </VStack>
           </Panel>
+          {run.followups && run.followups.status !== 'none' && (
+            <Panel title="Automatic next steps">
+              <RevDeckFollowupsSummary followups={run.followups} />
+            </Panel>
+          )}
           </>
         )}
         <Panel title="Conversation" action={<Text type="supporting">{`${run.transcript.length} messages · ${run.transcript.reduce((n, m) => n + (m.toolCalls?.length ?? 0), 0)} tool calls`}</Text>}>
@@ -57,7 +77,9 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
           </Panel>
         )}
         <Panel title="Raw record">
-          <CodeBlock isWrapped code={JSON.stringify(run, null, 2)} language="json" maxHeight={360} />
+          <Collapsible trigger={<Text type="supporting">The run as the dashboard read it</Text>} defaultIsOpen={false}>
+            <CodeBlock isWrapped code={JSON.stringify(run, null, 2)} language="json" maxHeight={360} />
+          </Collapsible>
         </Panel>
       </VStack>
     </AnalyzerSection>
