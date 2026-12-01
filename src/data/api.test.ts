@@ -97,6 +97,15 @@ const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => {
   return liveQuery(name, undefined) as Backend[TQuery]
 }
 
+/** The live query run for a signed-in caller, for the reads whose shape
+ * depends on the role (APIARY#3976). */
+const ADMIN_CALLER = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+const VIEWER_CALLER = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
+const liveAs = <TQuery extends keyof Backend>(name: TQuery, user: typeof ADMIN_CALLER): Backend[TQuery] => {
+  process.env.BACKEND_URL = 'http://backend.test'
+  return liveQuery(name, user) as Backend[TQuery]
+}
+
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
   process.env.BACKEND_URL = 'http://backend.test'
@@ -1046,7 +1055,7 @@ const settingsFixtures = (over: Record<string, unknown> = {}) => ({
 describe('the settings page, fanned out over its eight documents', () => {
   it('reads the wire ones and leaves preferences at the backend default', async () => {
     const calls = stub(settingsFixtures())
-    const out = await live('getSettings')()
+    const out = await liveAs('getSettings', ADMIN_CALLER)()
     expect(out.config.revision).toBe(14)
     expect(out.config.presentation.appName).toBe('APIARY')
     expect(out.users[0]).toMatchObject({ subject: 'oidc|1', username: 'operator' })
@@ -1059,6 +1068,14 @@ describe('the settings page, fanned out over its eight documents', () => {
     // in api.preferences.test.ts.
     expect(out.preferences).toMatchObject({ theme: 'system', rowsPerPage: 50, notifyCanary: false })
     expect(calls.some((url) => url.includes('/api/v1/preferences'))).toBe(false)
+  })
+
+  it('APIARY#3976: a viewer reads the settings without the config history', async () => {
+    const calls = stub(settingsFixtures())
+    const out = await liveAs('getSettings', VIEWER_CALLER)()
+    expect(out.config.revision).toBe(14)
+    expect(out.history).toEqual([])
+    expect(calls.some((url) => new URL(url).pathname === '/api/v1/config/history')).toBe(false)
   })
 
   it('fails the whole read when one leg fails, rather than building a panel of defaults', async () => {
@@ -3120,7 +3137,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     expect(new URL(attackersCalls[0]).searchParams.get('size')).toBe('100')
 
     const campaignCalls = stub(sourcesFixtures())
-    const { campaigns, credReuse } = await live('getNetworkCampaigns')()
+    const { campaigns, credReuse } = await liveAs('getNetworkCampaigns', ADMIN_CALLER)()
     expect(campaignCalls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/campaigns', '/api/v1/cred-reuse'])
     expect(campaigns).toHaveLength(1)
     expect(credReuse[0]).toEqual({ id: 'root:admin', user: 'root', pass: 'admin', uniqueIps: 14, sensors: ['cowrie'], events: 210, last: '2026-10-04T19:12:00Z' })
@@ -3145,10 +3162,18 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('GAP 4: cred-reuse ids are the rejoined user:pass, and ips/first are dropped', async () => {
     // A bare array, not a paged read: no envelope, nothing to page.
     stub(sourcesFixtures())
-    const { credReuse } = await live('getNetworkCampaigns')()
+    const { credReuse } = await liveAs('getNetworkCampaigns', ADMIN_CALLER)()
     expect(credReuse[0].id).toBe('root:admin')
     expect(credReuse[0]).not.toHaveProperty('ips')
     expect(credReuse[0]).not.toHaveProperty('first')
+  })
+
+  it('APIARY#3976: a viewer gets the campaigns without the reused credential pairs', async () => {
+    const calls = stub(sourcesFixtures())
+    const { campaigns, credReuse } = await liveAs('getNetworkCampaigns', VIEWER_CALLER)()
+    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/campaigns'])
+    expect(campaigns).toHaveLength(1)
+    expect(credReuse).toEqual([])
   })
 
   it('GAP 5: an unknown cluster kind degrades to fingerprint, never a wider union', async () => {

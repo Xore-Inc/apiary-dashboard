@@ -227,8 +227,8 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAnalysisResults` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |
-| `getArtifactFile` | 401 | allow | allow |
-| `getArtifacts` | 401 | allow | allow |
+| `getArtifactFile` | 401 | 403 | allow |
+| `getArtifacts` | 401 | 403 | allow |
 | `getAsn` | 401 | allow | allow |
 | `getAttackVectors` | 401 | allow | allow |
 | `getAttackers` | 401 | allow | allow |
@@ -242,9 +242,9 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getCluster` | 401 | allow | allow |
 | `getCommands` | 401 | allow | allow |
 | `getCredentialPairs` | 401 | 403 | allow |
-| `getCredentials` | 401 | allow | allow |
+| `getCredentials` | 401 | 403 | allow |
 | `getDeadLetter` | 401 | allow | allow |
-| `getDeadLetters` | 401 | allow | allow |
+| `getDeadLetters` | 401 | 403 | allow |
 | `getEntityTimeline` | 401 | allow | allow |
 | `getEventDetail` | 401 | allow | allow |
 | `getEvents` | 401 | allow | allow |
@@ -263,7 +263,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getKillChain` | 401 | allow | allow |
 | `getLlmAnalyses` | 401 | allow | allow |
 | `getLlmAnalysis` | 401 | allow | allow |
-| `getMail` | 401 | allow | allow |
+| `getMail` | 401 | 403 | allow |
 | `getMlAnomalies` | 401 | allow | allow |
 | `getNetwork` | 401 | allow | allow |
 | `getNetworkCampaigns` | 401 | allow | allow |
@@ -274,7 +274,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getPayloadDelivery` | 401 | allow | allow |
 | `getPayloads` | 401 | allow | allow |
 | `getPreferences` | allow | allow | allow |
-| `getProblemReports` | 401 | allow | allow |
+| `getProblemReports` | 401 | 403 | allow |
 | `getRecordings` | 401 | allow | allow |
 | `getRelated` | 401 | allow | allow |
 | `getReplayDetail` | 401 | allow | allow |

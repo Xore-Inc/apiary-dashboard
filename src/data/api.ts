@@ -882,7 +882,8 @@ const getSettings: Backend['getSettings'] = async () => {
   const [config, users, history, audit, services, reporter, storage, templates, stored] = await Promise.all([
     get<ConfigWire>('getSettings', '/api/v1/config'),
     get<UsersWire>('getSettings', '/api/v1/users'),
-    get<ConfigHistoryWire>('getSettings', '/api/v1/config/history'),
+    // Config history is admin-only (APIARY#3976); a viewer's page has none.
+    isAdminCaller() ? get<ConfigHistoryWire>('getSettings', '/api/v1/config/history') : Promise.resolve(null),
     get<AuditWire>('getSettings', '/api/v1/audit', { limit: 100 }),
     get<ServicesWire>('getSettings', '/api/v1/services'),
     get<ReporterStatsWire>('getSettings', '/api/v1/reporter-stats'),
@@ -1229,7 +1230,11 @@ const getAttackers: Backend['getAttackers'] = async () => attackers((await get<A
  * it is not paged and carries no envelope; a 200 with no body is the only
  * way it reads empty. */
 const getNetworkCampaigns: Backend['getNetworkCampaigns'] = async () => {
-  const [page, edges] = await Promise.all([get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', { size: 100 }), get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse')])
+  // The reused credential pairs are admin-only (APIARY#3976); a viewer sees the campaigns alone.
+  const [page, edges] = await Promise.all([
+    get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', { size: 100 }),
+    isAdminCaller() ? get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse') : Promise.resolve(null),
+  ])
   return { campaigns: networkCampaigns(page ?? { total: 0, rows: [] }), credReuse: credReuse(edges ?? []) }
 }
 
@@ -2045,6 +2050,10 @@ const requestScope = new AsyncLocalStorage<{ user: Caller; requestId: string }>(
 /** The operator of the request being served — undefined for the trusted
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
+
+/** Whether the request's caller is an admin, for the admin-only reads that
+ * ride inside a viewer-visible query (APIARY#3976). */
+const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? false
 
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
