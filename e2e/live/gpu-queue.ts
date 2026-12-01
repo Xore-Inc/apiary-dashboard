@@ -33,7 +33,7 @@ const table = page.getByRole('table', { name: 'GPU queue jobs' })
 await table.waitFor({ state: 'visible', timeout: 30_000 })
 await page.screenshot({ path: shot('gpu-queue'), fullPage: true })
 
-type Row = { cells: string[]; hrefs: string[] }
+type Row = { cells: string[]; hrefs: string[]; type: string }
 const header = await table.locator('thead th').allInnerTexts()
 const column = (name: string) => header.map((h) => h.trim()).indexOf(name)
 const statusAt = column('Status')
@@ -43,6 +43,8 @@ const rows: Row[] = await table.locator('tbody tr').evaluateAll((trs) =>
   trs.map((tr) => ({
     cells: Array.from(tr.querySelectorAll('td')).map((td) => (td as HTMLElement).innerText.trim()),
     hrefs: Array.from(tr.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? ''),
+    // The Type cell shows the type's name; the raw job type is on its data-job-type.
+    type: tr.querySelector('[data-job-type]')?.getAttribute('data-job-type') ?? '',
   })),
 )
 check(statusAt >= 0 && ranAt >= 0 && resultAt >= 0, 'the queue table has Status, Ran and Result columns', `header ${header.join(' | ')}`)
@@ -52,12 +54,12 @@ const finishedRows = rows.filter((row) => row.cells[ranAt]?.startsWith('finished
 const statusOf = (row: Row) => row.cells[statusAt] ?? ''
 check(finishedRows.length > 0, 'the queue has finished jobs to check', `${finishedRows.length} finished row(s)`)
 const queuedWhileFinished = finishedRows.filter((row) => statusOf(row) === 'queued')
-check(queuedWhileFinished.length === 0, 'no finished job shows queued', queuedWhileFinished.map((row) => `${row.cells[1]}: ${row.cells[ranAt]}`).join('; ') || 'none')
+check(queuedWhileFinished.length === 0, 'no finished job shows queued', queuedWhileFinished.map((row) => `${row.type}: ${row.cells[ranAt]}`).join('; ') || 'none')
 const unknownFinished = finishedRows.filter((row) => !FINISHED.has(statusOf(row)))
 check(unknownFinished.length === 0, 'every finished job shows a state the queue knows (completed, failed or aborted)', unknownFinished.map((row) => statusOf(row)).join(', ') || 'all known')
 
 // The result link of a completed Ghidra triage job opens that payload's Ghidra result.
-const triage = rows.find((row) => statusOf(row) === 'completed' && row.cells[1] === 'ghidra-triage' && row.hrefs.some((href) => /^\/payloads\/[0-9a-f]{64}\/ghidra$/.test(href)))
+const triage = rows.find((row) => statusOf(row) === 'completed' && row.type === 'ghidra-triage' && row.hrefs.some((href) => /^\/payloads\/[0-9a-f]{64}\/ghidra$/.test(href)))
 check(Boolean(triage), 'a completed Ghidra triage job links to its result')
 if (triage) {
   const href = triage.hrefs.find((h) => /^\/payloads\/[0-9a-f]{64}\/ghidra$/.test(h)) ?? ''
@@ -70,12 +72,21 @@ if (triage) {
 }
 
 // Every finished job of a type with a result page links to it, and the Rev·Deck link opens a RevDeck tab that renders (APIARY#4078).
-const revdeckDone = rows.filter((row) => statusOf(row) === 'completed' && row.cells[1] === 'revdeck')
+const revdeckDone = rows.filter((row) => statusOf(row) === 'completed' && row.type === 'revdeck')
 check(revdeckDone.length > 0, 'the queue has a completed revdeck job to check', `${revdeckDone.length} row(s)`)
 const unlinked = revdeckDone.filter((row) => !row.hrefs.some((h) => /^\/payloads\/[0-9a-f]{64}\/revdeck$/.test(h)))
 check(unlinked.length === 0, 'every completed revdeck job links to its payload RevDeck tab', unlinked.map((row) => row.cells[resultAt]).join('; ') || 'all linked')
+// Every job type is a known one (named, with a result rule), and every completed job
+// either links to its result or says why its type has no page (a vault answer on the
+// job, a benchmark lease, APIARY#4245). "No page for this job type" is what an
+// unknown type gets: a new type needs its row in src/data/analysisPaths.ts.
+check(rows.every((row) => row.type), 'every row names its job type', rows.filter((row) => !row.type).length ? 'a row without data-job-type' : 'all named')
+const types = [...new Set(rows.map((row) => row.type))]
+info(`job types in the queue: ${types.map((type) => `${type} (${rows.filter((row) => row.type === type).length})`).join(', ')}`)
 const noPage = rows.filter((row) => statusOf(row) === 'completed' && (row.cells[resultAt] ?? '').includes('No page for this job type'))
-check(noPage.length === 0, 'no completed job says "No page for this job type"', noPage.map((row) => row.cells[1]).join(', ') || 'none')
+check(noPage.length === 0, 'no completed job is of a type the page does not know ("No page for this job type")', noPage.map((row) => row.type).join(', ') || 'none')
+const silent = rows.filter((row) => statusOf(row) === 'completed' && !row.hrefs.length && !/\w{3}/.test(row.cells[resultAt] ?? ''))
+check(silent.length === 0, 'every completed job links to its result or says why it has none', silent.map((row) => `${row.type}: ${row.cells[resultAt]}`).join('; ') || 'all')
 const revdeckLink = revdeckDone.flatMap((row) => row.hrefs).find((h) => /^\/payloads\/[0-9a-f]{64}\/revdeck$/.test(h))
 if (revdeckLink) {
   const result = await context.newPage()

@@ -41,22 +41,44 @@ export const isAnalysisPath = (value: string | undefined): value is AnalysisPath
 /** The backend's sandbox platform word decides which sandbox a run was. */
 export const sandboxPath = (platform: string): AnalysisPath => (platform.toLowerCase().includes('windows') ? 'windows-sandbox' : 'linux-sandbox')
 
-/** Where a finished job of each type the drainer runs (gpu-queue-drain.py) leaves its result, and what the
- * link says. A job type with no entry has no page (a vault-rag answer lives on the queue document itself). */
-const GPU_JOB_RESULTS: Record<string, { label: string; href: (ref: string) => string }> = {
+/** Every job type the GPU queue carries: its name, and where a finished job
+ * leaves its result (a page and what the link says) or why it has none. The
+ * drainer (gpu-queue-drain.py) runs ghidra-triage, revdeck and vault-rag; the
+ * run report's summary and Sigma jobs (APIARY#4146) and the LLM benchmark's
+ * GPU leases (APIARY#4245) queue here too. A type missing from this table is
+ * shown by its raw name with "No page for this job type", which the live
+ * gpu-queue check refuses: a new type gets its row here. */
+const GPU_JOB_TYPES: Partial<Record<string, { name: string; result: { label: string; href: (ref: string) => string } | { none: string } }>> = {
   // gpu-queue-drain.py patches the triage into the payload's Ghidra result.
-  'ghidra-triage': { label: 'Triage result', href: (ref) => `/payloads/${ref}/ghidra` },
+  'ghidra-triage': { name: 'Ghidra triage', result: { label: 'Triage result', href: (ref) => `/payloads/${ref}/ghidra` } },
   // Rev·Deck's answer, embedded in the Ghidra result or standalone, is the payload's RevDeck tab (APIARY#4078).
-  revdeck: { label: 'RevDeck result', href: (ref) => `/payloads/${ref}/revdeck` },
+  revdeck: { name: 'Rev·Deck', result: { label: 'RevDeck result', href: (ref) => `/payloads/${ref}/revdeck` } },
   // The run report's local-LLM summary and Sigma rules (APIARY#4146): the ref is a CAPE sha or a Linux run's job id.
-  'sandbox-report-summary': { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) },
-  'sandbox-report-sigma': { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) },
+  'sandbox-report-summary': { name: 'Run report summary', result: { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) } },
+  'sandbox-report-sigma': { name: 'Run report Sigma rules', result: { label: 'Run report', href: (ref) => (/^[0-9a-f]{64}$/.test(ref) ? `/reports/cape/${ref}` : `/reports/sandbox/${ref}`) } },
+  // A vault question: the drainer writes the answer and its citations onto the queue document.
+  'vault-rag': { name: 'Vault question', result: { none: 'The answer is on the job itself' } },
+  // The LLM benchmark (APIARY#4245) takes the GPU through a lease job that yields to any live job; its
+  // scores are written by the benchmark run, not to a dashboard page. The ref names the benchmark run.
+  'llm-bench': { name: 'LLM benchmark', result: { none: 'Benchmark lease: the scores are in the benchmark run, not on a page' } },
 }
+
+/** The name a job type is shown by: its own, or the raw type when it is not a known one. */
+export const gpuJobName = (jobType: string): string => GPU_JOB_TYPES[jobType]?.name ?? jobType
+
+/** Whether the queue knows this job type (it has a name and a result rule). */
+export const isKnownGpuJobType = (jobType: string): boolean => jobType in GPU_JOB_TYPES
 
 /** A finished GPU job's result page and link text, or undefined while it has none (not finished, or no page for its type). */
 export function gpuJobResult(job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): { href: string; label: string } | undefined {
-  const result = job.status === 'completed' ? GPU_JOB_RESULTS[job.jobType] : undefined
-  return result ? { href: result.href(job.ref), label: result.label } : undefined
+  const result = job.status === 'completed' ? GPU_JOB_TYPES[job.jobType]?.result : undefined
+  return result && 'href' in result ? { href: result.href(job.ref), label: result.label } : undefined
+}
+
+/** Why a completed job of this type has no page: its type's own reason, or "No page for this job type" for a type the queue does not know. */
+export const gpuJobNoPage = (jobType: string): string => {
+  const result = GPU_JOB_TYPES[jobType]?.result
+  return result && 'none' in result ? result.none : 'No page for this job type'
 }
 
 export const gpuJobResultHref = (job: Pick<GpuJob, 'jobType' | 'ref' | 'status'>): string | undefined => gpuJobResult(job)?.href

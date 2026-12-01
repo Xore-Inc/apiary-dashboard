@@ -4,7 +4,7 @@
 // server, the tab froze the browser on it.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/identity-indicators.ts
-//   IDENTITY_PATH=/identities/<id>/indicators   (optional; otherwise the first identity listed)
+//   IDENTITY_PATH=/identities/<id>/indicators   (optional; otherwise the first listed identity with fingerprints)
 import { base, check, discover, done, info, launch, requireSession, shot, signedIn } from './lib'
 
 /** Time from navigation to the first page of the Fingerprints list, on
@@ -19,20 +19,42 @@ const finder = await signedIn(browser)
 const probe = await finder.newPage()
 await probe.goto(`${base}/attackers`, { waitUntil: 'load', timeout: 90_000 })
 await requireSession(probe, browser)
-const [identity] = process.env.IDENTITY_PATH ? [process.env.IDENTITY_PATH] : await discover(probe, '/attackers', /^\/identities\/[^/?#]+$/, 1)
+// The largest identities often carry no fingerprint at all (their members are
+// spread over many clients), so the first identity listed may have an empty
+// Fingerprints list (dash#478). Take the first listed identity whose list has
+// values; the timed load below is then a cold load in a new context.
+const candidates = process.env.IDENTITY_PATH ? [process.env.IDENTITY_PATH] : await discover(probe, '/attackers', /^\/identities\/[^/?#]+$/, 25)
+let identity: string | undefined
+for (const candidate of candidates) {
+  await probe.goto(`${base}${candidate.endsWith('/indicators') ? candidate : `${candidate}/indicators`}`, { waitUntil: 'load', timeout: 90_000 })
+  const count = await probe
+    .waitForFunction(() => document.body.innerText.match(/Fingerprints \((\d[\d,]*)\)/)?.[1], undefined, { timeout: 30_000 })
+    .then(async (handle) => Number(String(await handle.jsonValue()).replace(/,/g, '')))
+    .catch(() => 0)
+  if (count > 0) {
+    identity = candidate
+    info(`${candidate}: ${count} fingerprints`)
+    break
+  }
+}
 await finder.close()
+check(candidates.length > 0, 'attacker identities are listed on /attackers', `${candidates.length} looked at`)
 if (!identity) {
-  info('no attacker identity listed live: nothing to check')
+  check(false, 'a listed identity has fingerprints to page and search', `none of the ${candidates.length} listed identities has one`)
   await done(browser)
 }
-const url = `${base}${identity.endsWith('/indicators') ? identity : `${identity}/indicators`}`
+const url = `${base}${identity!.endsWith('/indicators') ? identity : `${identity!}/indicators`}`
 
 const context = await signedIn(browser, { viewport: { width: 1440, height: 900 } })
 const page = await context.newPage()
 const started = Date.now()
 await page.goto(url, { waitUntil: 'commit', timeout: 90_000 })
 const ready = await page
-  .waitForFunction(() => /Fingerprints \(\d/.test(document.body.innerText), undefined, { timeout: BUDGET_MS * 10 })
+  // Usable: the Fingerprints card shows its count and its first page of values (links).
+  .waitForFunction(() => {
+    const heading = [...document.querySelectorAll('h1, h2, h3, h4')].find((h) => /^Fingerprints \(\d/.test(h.textContent.trim()))
+    return !!heading?.closest('.astryx-card')?.querySelector('a[href]')
+  }, undefined, { timeout: BUDGET_MS * 10 })
   .then(() => true)
   .catch(() => false)
 const readyMs = Date.now() - started
@@ -42,7 +64,7 @@ const responsive = await Promise.race([
   new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5_000)),
 ])
 const interactiveMs = Date.now() - started
-info(`first page of Fingerprints after ${readyMs} ms; main thread responsive=${responsive} at ${interactiveMs} ms`)
+info(`first page of Fingerprints (count and values) after ${readyMs} ms; main thread responsive=${responsive} at ${interactiveMs} ms`)
 check(ready && readyMs <= BUDGET_MS && responsive, `identity indicators interactive within ${BUDGET_MS} ms`, `${readyMs} ms`)
 
 // A list's panel is the nearest ancestor of its heading that holds links.
@@ -53,7 +75,8 @@ const rows = fingerprints.locator('a')
 const shownRows = await rows.count()
 check(shownRows > 0 && shownRows <= 25, 'Fingerprints shows one page of values, not the whole list', `${shownRows} links on the page`)
 
-const sample = shownRows ? ((await rows.first().textContent()) || '').replace(/\s+/g, ' ').trim().slice(0, 6) : ''
+// A fingerprint can be raw client bytes: search for the first plain run of letters and digits a value has.
+const sample = (await rows.allTextContents()).map((text) => text.match(/[A-Za-z0-9._-]{4,}/)?.[0].slice(0, 8) ?? '').find(Boolean) ?? ''
 check(sample.length >= 4, 'the first fingerprint has a value to search for', `"${sample}"`)
 if (sample.length >= 4) {
   await search.fill(sample)

@@ -15,6 +15,7 @@ import { browserTimeZone, rememberBrowserZone } from '#/lib/browserZone'
 import { configureTime } from '#/lib/format'
 import { refreshWhenSettled } from '#/lib/refreshWhenSettled'
 import { whenIdle } from '#/lib/idle'
+import { everyRouteChunk } from '#/lib/routeChunks'
 import { usePreferences } from '#/lib/prefs'
 import type { RootPreferences } from '#/lib/prefs'
 
@@ -72,7 +73,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   // own data is the browser's time zone, resolved here so the server renders
   // it too (lib/prefs.ts).
   loader: async ({ context: { queryClient } }) => {
-    await ensure(queryClient, preferencesQuery())
+    // On the server, every route's code is loaded before the first render
+    // (lib/routeChunks.ts); later requests find it done.
+    await Promise.all([ensure(queryClient, preferencesQuery()), everyRouteChunk()])
     return { browserZone: browserTimeZone() }
   },
   shellComponent: RootDocument,

@@ -5,12 +5,13 @@
 //   - a long result is held to two lines, the palette never scrolls sideways,
 //     and an entity result offers a copy action.
 //
-//   BETA_URL=… BETA_STORAGE_STATE=… [PALETTE_ACCOUNT=<username>] bun e2e/live/palette.ts
+//   BETA_URL=… BETA_STORAGE_STATE=… [PALETTE_ACCOUNT=<username>] [PALETTE_PATH=<http path>] bun e2e/live/palette.ts
 //
-// The account to search for is one the data holds: PALETTE_ACCOUNT when named,
-// else the first username the overview's Top usernames panel lists. With no
-// account in the data at all the check says so and is skipped (exit 2), it is
-// not failed for a fixed name that the data does not have.
+// What it searches for is what the data holds: PALETTE_ACCOUNT / PALETTE_PATH when
+// named, else the first username of the overview's Top usernames panel and the
+// longest path of its Top HTTP paths panel, typed with its leading slash. With
+// neither in the data the check says so and is skipped (exit 2); it is not failed
+// for a fixed value the data does not have.
 import { EXIT, base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
 
 const browser = await launch()
@@ -22,26 +23,29 @@ await page.goto(`${base}/?view=behavior`, { waitUntil: 'load', timeout: 90_000 }
 await settle(page, 20_000)
 await requireSession(page, browser)
 
-/** The first username the Top usernames table lists, or null when it lists none. */
-const listedAccount = (): Promise<string | null> =>
-  page.evaluate(() => {
-    const title = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent.trim() === 'Top usernames')
-    let el = title instanceof HTMLElement ? title : null
+/** The first-column values a titled panel of the overview lists (Top usernames, Top HTTP paths). */
+const listed = (title: string): Promise<string[]> =>
+  page.evaluate((wanted) => {
+    const heading = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent.trim() === wanted)
+    let el = heading instanceof HTMLElement ? heading : null
     for (let i = 0; i < 8 && el; i++) {
-      const cell = el.querySelector('tbody tr td')
-      if (cell) return cell.textContent.trim() || null
+      const cells = [...el.querySelectorAll('tbody tr td:first-child')].map((td) => td.textContent.trim()).filter(Boolean)
+      if (cells.length) return cells
       el = el.parentElement
     }
-    return null
-  })
+    return []
+  }, title)
 
-const account = process.env.PALETTE_ACCOUNT?.trim() || (await listedAccount())
-if (!account) {
-  console.log('SKIP no account to search for: the PALETTE_ACCOUNT is unset and the Top usernames panel lists none on this data')
+const account = process.env.PALETTE_ACCOUNT?.trim() || (await listed('Top usernames'))[0]
+// The HTTP path to search for: the longest one the data lists, typed as it is, leading slash
+// included (a path with a slash once matched nothing: the backend read it as a CIDR block).
+const longPath = process.env.PALETTE_PATH?.trim() || (await listed('Top HTTP paths')).filter((p) => p.startsWith('/')).sort((a, b) => b.length - a.length)[0]
+if (!account || !longPath) {
+  console.log(`SKIP nothing to search for: ${!account ? 'the Top usernames panel lists no account' : 'the Top HTTP paths panel lists no path'} on this data (set PALETTE_ACCOUNT / PALETTE_PATH)`)
   await browser.close()
   process.exit(EXIT.skipped)
 }
-info(`searching for account ${account}`)
+info(`searching for account ${account} and path ${longPath}`)
 
 const search = async (query: string) => {
   await page.keyboard.press('Control+k')
@@ -94,7 +98,7 @@ if (credential) {
 }
 
 // 2. A long result, and the layout the palette holds it to.
-await search('_serverFn')
+await search(longPath)
 const layout = await page.evaluate(() => {
   const input = [...document.querySelectorAll('[role="combobox"]')].find((c) => c.getAttribute('aria-label') === 'Search…')
   const dialog = input?.closest<HTMLElement>('dialog, [role="dialog"]')
@@ -112,8 +116,8 @@ const layout = await page.evaluate(() => {
   return { overflow, offenders }
 })
 check(layout.overflow <= 1, 'the palette does not scroll sideways', layout.overflow > 1 ? layout.offenders.slice(0, 3).join('; ') : `no horizontal overflow`)
-const longRows = (await rows()).filter((r) => r.text.includes('/_serverFn'))
-check(longRows.length > 0, 'a long HTTP path result is listed', `${longRows.length} rows`)
+const longRows = (await rows()).filter((r) => r.text.startsWith(longPath))
+check(longRows.length > 0, 'the HTTP path typed with its leading slash is listed', `${longRows.length} rows for ${longPath}`)
 if (longRows.length > 0) {
   check(longRows.every((r) => r.height < 120), 'a long result is held to two lines', `tallest ${Math.round(Math.max(...longRows.map((r) => r.height)))}px`)
   // Each entity result row has its Copy action. A truncated row is also echoed in its tooltip (a copy without an action): count each result once, and the buttons, not the text.
@@ -129,11 +133,11 @@ await page.screenshot({ path: shot('palette-long-result'), fullPage: false })
 
 // 3. An HTTP path result leads to the explorer filtered to that path.
 if (longRows.length > 0) {
-  await palette().getByText('/_serverFn', { exact: false }).first().click()
+  await palette().getByText(`${longPath} · `, { exact: false }).first().click()
   await settle(page, 15_000)
   const url = new URL(page.url())
   const path = url.pathname === '/events' ? url.searchParams.get('path') : null
-  check(path !== null && path.startsWith('/_serverFn'), 'an HTTP path result opens the explorer filtered to that path', `${url.pathname}${url.search.slice(0, 100)}`)
+  check(path === longPath, 'an HTTP path result opens the explorer filtered to that path', `${url.pathname}${url.search.slice(0, 120)}`)
 } else {
   info('no HTTP path result on this data; the path check was not run')
 }
