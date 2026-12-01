@@ -1,8 +1,10 @@
 // /shared/{token} — a read-only report shared from one analysis run (APIARY #4102).
-// Anonymous by design: the link is the credential. It shows the run's state and
-// its analyzers' summaries and nothing else: no owner, no samples, no links into
-// the dashboard. It sits outside the signed-in layout, so it never reaches the
-// navigation or the session guard.
+// Signed-in users only (Xore, 2026-12-01: a visitor with no session gets
+// nothing): the page sits under the signed-in layout, so the session guard
+// sends a visitor to sign in first and back here after. The signed, expiring,
+// revocable link is then an extra grant: it shows a signed-in user who could
+// not otherwise see the run (a viewer, an admin's run) its state and its
+// analyzers' summaries, and nothing else: no owner, no samples.
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -16,7 +18,7 @@ import { getSharedRun } from '#/data/queries'
 import { formatDateTime } from '#/lib/format'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 
-export const Route = createFileRoute('/shared/$token')({
+export const Route = createFileRoute('/_layout/shared/$token')({
   component: SharedRunPage,
 })
 
@@ -37,6 +39,8 @@ function SharedRunPage() {
 
   const { run, share } = shared.data.view
   return (
+    // A named region: what the link grants, apart from the signed-in shell around it.
+    <section aria-label="Shared analysis report">
     <VStack gap={4}>
       <Heading level={2} accessibilityLevel={1}>
         Shared analysis report
@@ -67,5 +71,6 @@ function SharedRunPage() {
         ))}
       </List>
     </VStack>
+    </section>
   )
 }

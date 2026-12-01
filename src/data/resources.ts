@@ -6,6 +6,8 @@
 // argument list).
 import { backendGapOf } from '#/lib/backendGap'
 import { resource } from '#/lib/query'
+import { DEFAULT_PREFERENCES_WIRE, preferences } from './adapters/settings'
+import { asApiError } from './errors'
 import {
   getAgentCampaign,
   getAgentCampaigns,
@@ -89,11 +91,29 @@ import {
 
 // ---- the shell: every page reads these -----------------------------------
 
+/** A read refused for want of a session (401): the server gives a caller
+ * with no session nothing at all (server/authorize.ts), so the shell reads
+ * the refusal as "signed out" and uses `signedOut` instead. Any other failure
+ * still throws. */
+const orSignedOut =
+  <T,>(read: () => Promise<T>, signedOut: () => T) =>
+  async (): Promise<T> => {
+    try {
+      return await read()
+    } catch (error) {
+      if (asApiError(error)?.kind === 'expired') return signedOut()
+      throw error
+    }
+  }
+
 /** Who is signed in. Every data call still checks the session on the
- * server; this is the navigation guard's read, reused for 30 s. */
-export const sessionUserQuery = resource('getSessionUser', getSessionUser, 'normal')
-/** The operator's preferences: shape the whole document. */
-export const preferencesQuery = resource('getPreferences', getPreferences, 'normal')
+ * server; this is the navigation guard's read, reused for 30 s. Signed out,
+ * the server refuses it and the guard sends the browser to sign in. */
+export const sessionUserQuery = resource('getSessionUser', orSignedOut(getSessionUser, () => null), 'normal')
+/** The operator's preferences: shape the whole document. Signed out (the
+ * sign-in pages), the built-in defaults: the server answers no one without a
+ * session. */
+export const preferencesQuery = resource('getPreferences', orSignedOut(getPreferences, () => preferences(DEFAULT_PREFERENCES_WIRE)), 'normal')
 /** Presentation, map tiles, feature switches: deployment configuration. */
 export const shellConfigQuery = resource('getShellConfig', getShellConfig, 'slow')
 /** What the event filters offer (sensors, countries, protocols, ports): a

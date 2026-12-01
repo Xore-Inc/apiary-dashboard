@@ -91,7 +91,7 @@ function RunShareControl({ run }: { run: WorkbenchRun }) {
   return (
     <Collapsible trigger="Share this report" defaultIsOpen={false}>
       <VStack gap={2}>
-        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary. It shows no samples and no owner, and it stops working when it expires or you revoke it.</Text>
+        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary. Only signed-in users can open it: it lets someone who is signed in but could not otherwise see this run read its report. It shows no samples and no owner, and it stops working when it expires or you revoke it.</Text>
         <NumberInput label="Days until the link expires" value={days} onChange={setDays} isIntegerOnly min={1} max={30} description="1 to 30 days." />
         <HStack gap={2} vAlign="center">
           <Button label={`Create a share link for run ${run.id}`} size="sm" variant="secondary" onClick={() => void make()}>

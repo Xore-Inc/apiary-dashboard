@@ -12,8 +12,16 @@ const admin: SessionUser = { name: 'Operator', email: 'operator@example.test', r
 
 describe('authorization matrix', () => {
   it.each(queryNames().map((name) => [name]))('%s', (name) => {
-    const expected = PUBLIC_QUERIES.has(name) ? ['allowed', 'allowed', 'allowed'] : isAdminOnly(name) ? ['sign-in', 'admin-only', 'allowed'] : ['sign-in', 'allowed', 'allowed']
+    const expected = isAdminOnly(name) ? ['sign-in', 'admin-only', 'allowed'] : ['sign-in', 'allowed', 'allowed']
     expect([authorize(name, null), authorize(name, viewer), authorize(name, admin)]).toEqual(expected)
+  })
+
+  it('gives a caller with no session nothing: every query asks to sign in (Xore, 2026-12-01)', () => {
+    expect([...PUBLIC_QUERIES]).toEqual([])
+    const allowed = queryNames().filter((name) => authorize(name, null) !== 'sign-in')
+    expect(allowed).toEqual([])
+    // The three that used to be public, by name.
+    for (const name of ['getSessionUser', 'getPreferences', 'getSharedRun']) expect(authorize(name, null), name).toBe('sign-in')
   })
 
   it('names only queries that exist', () => {
@@ -63,10 +71,12 @@ describe('the live tier enforces it', () => {
     return undefined
   }
 
-  it('without a session: refused with expired, and nobody is signed in', async () => {
+  it('without a session: every call is refused with expired, the shell reads included', async () => {
     expect(await failure('getEvents', null, {})).toBe('expired')
     expect(await failure('setIpBlocked', null, '198.51.100.1', true)).toBe('expired')
-    expect(await liveQuery('getSessionUser', null)!()).toBeNull()
+    expect(await failure('getSessionUser', null)).toBe('expired')
+    expect(await failure('getPreferences', null)).toBe('expired')
+    expect(await failure('getSharedRun', null, 'a.b')).toBe('expired')
   })
 
   it('a viewer is refused every write and every admin-only read', async () => {
