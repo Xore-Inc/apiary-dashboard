@@ -342,10 +342,6 @@ for (const { path, type } of routes) {
         return r.code === 401 || r.code === 403 ? true : `${r.code} (want 401 or 403 without the token)`
       case 'same-origin':
         return r.code === 403 ? true : `${r.code} (want 403 without an Origin)`
-      case 'share-token':
-        // Anonymous by design: the page answers and the link itself is refused
-        // (share-link.ts proves a real link end to end).
-        return r.code === 200 ? true : `${r.code} (want 200: the share page renders its refusal)`
       case 'public':
         if (target === '/auth/login') return r.code === 303 && new URL(r.location, base).origin !== origin ? true : `${r.code} → ${r.location} (want 303 to the identity provider)`
         return r.code === 200 ? true : `${r.code} (want 200)`
@@ -407,7 +403,7 @@ check(anonFindings.length === 0, `anonymous: ${anonChecked} routes answer as the
       if (code !== 200) findings.push(`${name} (public) ${code}`)
     } else if (code !== 401) findings.push(`${name} ${c.method} ${code} (want 401) ${(await r.text()).slice(0, 100)}`)
   }
-  check(findings.length === 0 && n > 0, `anonymous: ${n} server functions refused without a session (public ones answer)`, findings.join('; '))
+  check(findings.length === 0 && n > 0, `anonymous: ${n} server functions refused without a session (none answers)`, findings.join('; '))
 }
 
 // ---- 4. Open redirect ------------------------------------------------------

@@ -2083,7 +2083,7 @@ const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
   return wire ?? { revoked: shareId }
 }
 
-/** The public share view. Verifies the token, asks the backend whether the
+/** The share view, for signed-in callers only (authorize.ts). Verifies the token, asks the backend whether the
  * record is still live, and logs the attempt without the token. */
 const getSharedRun: Backend['getSharedRun'] = async (token) => {
   const outcome = await resolveSharedRun(token, {
