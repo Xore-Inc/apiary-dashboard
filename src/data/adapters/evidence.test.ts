@@ -1,6 +1,7 @@
 // Evidence slice adapters: one realistic wire fixture per endpoint, mapped to
 // the page types the payload/analysis pages already render.
 import { describe, expect, it } from 'vitest'
+import type { AnalyzerId } from '../types'
 import type { CapeRunWire, GhidraRunDetailWire, GhidraRunWire, GithubAnalysisWire, RevDeckRunWire, SandboxRunDetailWire, SandboxRunWire } from '../contracts/evidence'
 import {
   analyzerCatalog,
@@ -411,8 +412,40 @@ describe('evidence adapters', () => {
     ])
   })
 
-  it('refuses to build a run body for an analyzer with no options', () => {
-    expect(() => createWorkbenchRunBody('5'.repeat(64), ['static'], {})).toThrow('No options set for analyzer static')
+  // Every analyzer the page can name, with and without options. The wire id is the
+  // backend's (workbench_domain.rs ALLOWED_ANALYZERS); `yara` has none of its own
+  // (the deterministic analysis runs it), so the dialog never sends it.
+  const everyAnalyzer: Array<[AnalyzerId, string]> = [
+    ['static', 'deterministic'],
+    ['yara', 'yara'],
+    ['sandbox', 'linux-sandbox'],
+    ['cape', 'cape'],
+    ['ghidra', 'ghidra'],
+    ['revdeck', 'revdeck'],
+    ['github', 'github'],
+  ]
+  const tuned = { timeoutSeconds: 120, maxQueueAgeSeconds: 900, retryLimit: 2 }
+
+  it.each(everyAnalyzer)('%s with options: sends its wire id and the three numbers', (id, wire) => {
+    const body = createWorkbenchRunBody('5'.repeat(64), [id], { [id]: tuned })
+    expect(body.analyzers).toEqual([{ analyzer_id: wire, options: { timeout_seconds: 120, max_queue_age_seconds: 900, retry_limit: 2 } }])
+  })
+
+  it.each(everyAnalyzer)('%s without options: sends its wire id and no options object, so the backend fills its defaults', (id, wire) => {
+    const body = createWorkbenchRunBody('5'.repeat(64), [id], {})
+    expect(body.analyzers).toEqual([{ analyzer_id: wire }])
+    expect(body.analyzers[0]).not.toHaveProperty('options')
+  })
+
+  it('keeps the options of one analyzer and leaves the other without', () => {
+    const body = createWorkbenchRunBody('5'.repeat(64), ['static', 'ghidra'], { ghidra: tuned })
+    expect(body.analyzers).toEqual([{ analyzer_id: 'deterministic' }, { analyzer_id: 'ghidra', options: { timeout_seconds: 120, max_queue_age_seconds: 900, retry_limit: 2 } }])
+  })
+
+  it('sends the Windows sandbox route when the dialog names it, with options or without', () => {
+    const wireRoutes = { sandbox: 'windows-sandbox' } as const
+    expect(createWorkbenchRunBody('5'.repeat(64), ['sandbox'], { sandbox: tuned }, undefined, undefined, undefined, wireRoutes).analyzers).toEqual([{ analyzer_id: 'windows-sandbox', options: { timeout_seconds: 120, max_queue_age_seconds: 900, retry_limit: 2 } }])
+    expect(createWorkbenchRunBody('5'.repeat(64), ['sandbox'], {}, undefined, undefined, undefined, wireRoutes).analyzers).toEqual([{ analyzer_id: 'windows-sandbox' }])
   })
 
   it('maps GET /gpu-queue and /ml-health', () => {

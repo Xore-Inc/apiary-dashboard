@@ -699,7 +699,8 @@ export interface AnalyzerCatalogWire {
  * the unit both the run and the recipe bodies are built from. */
 export interface WorkbenchSelectionWire {
   analyzer_id: string
-  options: WorkbenchOptionsWire
+  /** Omitted when the caller sets none: the backend fills its catalog defaults. */
+  options?: WorkbenchOptionsWire
   /** Run options for a sandbox route (#4102). */
   run?: SandboxRunOptionsWire
 }
@@ -825,7 +826,8 @@ export interface WorkbenchRecipeWire {
   owner: string
   scope: string
   created_at: string
-  analyzers: WorkbenchSelectionWire[]
+  /** Read back from the store: a saved recipe always carries its options. */
+  analyzers: Array<WorkbenchSelectionWire & { options: WorkbenchOptionsWire }>
 }
 
 /** GET /api/v1/workbench/recipes */
