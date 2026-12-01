@@ -22,7 +22,7 @@ export async function openFromEntry(page: Page, base: string): Promise<Locator> 
 export async function pickSample(page: Page, dialog: Locator, hash: string): Promise<void> {
   await dialog.locator('button', { hasText: /Pick a captured sample|…/ }).first().click({ timeout: 15_000 })
   await page.getByPlaceholder('Hash prefix, kind, platform, MIME type, source…').first().fill(hash.slice(0, 20))
-  const popover = page.locator('[role="dialog"][aria-label="Captured sample"]')
+  const popover = page.locator('[role="dialog"][aria-label^="Captured sample"]')
   await popover.getByText('1 found').waitFor({ timeout: 20_000 })
   await popover.getByRole('checkbox').first().click({ timeout: 15_000 })
   await dialog.getByText('New analysis').first().click({ position: { x: 4, y: 4 } }).catch(() => undefined)

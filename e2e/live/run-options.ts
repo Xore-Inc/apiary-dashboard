@@ -170,7 +170,7 @@ if (process.env.PRESET !== '0') {
     dialog = await openFromEntry(page, base)
     await pickSample(page, dialog, sample)
     await toPro(dialog)
-    await dialog.getByRole('combobox', { name: 'Preset' }).first().click()
+    await dialog.getByRole('combobox', { name: 'Preset', exact: true }).first().click()
     await page.getByRole('option', { name: presetName }).first().waitFor({ timeout: 15_000 })
     check(true, 'preset listed after reload', presetName)
     await page.keyboard.press('Escape')
