@@ -3345,3 +3345,24 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   })
 })
 
+
+describe('getAnalysisResults, a full workbench list is flagged, never cut silently', () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const empty = { total: 0, rows: [] }
+  const run = (i: number) => ({ id: `wr-${i}`, payload_sha256: 'a'.repeat(64), owner: 'alice', state: 'completed', created_at: '2026-11-30T10:00:00Z', updated_at: '2026-11-30T10:00:00Z', children: [] })
+  const stores = { '/api/v1/gpu-queue': [], '/api/v1/workbench/recipes': { recipes: [] }, '/api/v1/store/yara': empty, '/api/v1/store/sandbox-runs': empty, '/api/v1/store/ghidra-runs': empty, '/api/v1/store/cape': empty, '/api/v1/store/revdeck': empty, '/api/v1/store/github-analysis': empty }
+
+  it('asks for the page size and marks a full answer', async () => {
+    const calls = stub({ ...stores, '/api/v1/workbench/runs': { runs: Array.from({ length: 100 }, (_, i) => run(i)) } })
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('100')
+    expect(data.next?.workbench).toBe('capped')
+  })
+
+  it('leaves a short answer unmarked and caps the ask at the backend maximum', async () => {
+    const calls = stub({ ...stores, '/api/v1/workbench/runs': { runs: [run(1)] } })
+    const data = (await liveQuery('getAnalysisResults', admin)!('all', 5000)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('500')
+    expect(data.next?.workbench).toBeUndefined()
+  })
+})
