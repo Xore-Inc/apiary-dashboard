@@ -372,6 +372,11 @@ const getRevDeckRunFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRun', data)) as Json)
 export const getRevDeckRun = announced('getRevDeckRun', getRevDeckRunFn) as Queries['getRevDeckRun']
 
+const getRevDeckOutputFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckOutput', data)) as Json)
+export const getRevDeckOutput = announced('getRevDeckOutput', getRevDeckOutputFn) as Queries['getRevDeckOutput']
+
 const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRuns', data)) as Json)

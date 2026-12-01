@@ -467,6 +467,88 @@ export interface RevDeckRunWire {
   citations?: { valid: RevDeckCitationWire[]; invalid: RevDeckCitationWire[] } | null
   warnings?: string[]
   error?: string
+  /** APIARY#4173: the whole conversation. Absent on runs recorded before it. */
+  transcript?: RevDeckTranscriptWire | null
+  /** The first answer's parsed next steps, and where they were read from. */
+  next_steps?: RevDeckStepWire[]
+  next_steps_source?: 'block' | 'prose' | 'none' | string
+  next_steps_rejected?: Array<{ step: unknown; reason: string }>
+  /** The automatic follow-up turns that ran those steps. */
+  followups?: RevDeckFollowupsWire | null
+  /** The first answer, kept when a follow-up synthesis replaced `answer`. */
+  initial_answer?: string
+  verdict_source?: 'synthesis' | 'followups' | string
+}
+
+/** One recommended step (ghidra-worker.py revdeck_followup.normalize_step). */
+export interface RevDeckStepWire {
+  tool: string
+  function?: string | null
+  args?: Record<string, string | number | boolean>
+  why?: string
+}
+
+export interface RevDeckToolCallWire {
+  tool: string
+  /** JSON text, pretty-printed by the worker. */
+  arguments?: string
+  result?: string
+  result_chars?: number
+  result_truncated?: boolean
+  /** Key of the whole output in the transcript artifact, when cut here. */
+  result_ref?: string | null
+  status: 'done' | 'failed' | 'not_run' | string
+  duration_ms?: number | null
+  at?: string
+  /** `worker`: a read-only call APIARY's worker made itself (resolving or decompiling a named function). */
+  actor?: 'revdeck' | 'worker' | string
+}
+
+export interface RevDeckMessageWire {
+  role: 'user' | 'assistant' | string
+  turn?: number
+  at?: string
+  actor?: string
+  text?: string
+  text_chars?: number
+  text_ref?: string | null
+  tool_calls?: RevDeckToolCallWire[]
+  final?: boolean
+  next_steps?: RevDeckStepWire[]
+  followup?: { index: number; kind: 'step' | 'synthesis' | string; step?: RevDeckStepWire; resolved_function?: string | null } | null
+}
+
+export interface RevDeckTranscriptWire {
+  version: number
+  workflow?: string
+  system_prompt?: string
+  messages: RevDeckMessageWire[]
+  /** Where the full-length outputs live: `/api/v1/artifacts/{store}/{key}/{filename}`. */
+  artifact?: { store: string; key: string; filename: string } | null
+}
+
+export interface RevDeckFollowupDoneWire {
+  index: number
+  kind: 'step' | 'synthesis' | string
+  step: RevDeckStepWire
+  resolved_function?: string | null
+  status: 'done' | 'failed' | string
+  error?: string | null
+  answer?: string
+  tool_calls?: number
+  seconds?: number
+  tokens_estimated?: number
+}
+
+export interface RevDeckFollowupsWire {
+  status: 'pending' | 'queued' | 'running' | 'done' | 'stopped' | 'none' | 'disabled' | string
+  budget?: { turns: number; tokens_estimated: number; seconds: number; step_budget?: number }
+  used?: { turns: number; tokens_estimated: number; seconds: number }
+  pending?: RevDeckStepWire[]
+  done?: RevDeckFollowupDoneWire[]
+  not_run?: RevDeckStepWire[]
+  stop_reason?: string | null
+  recommended_after_verdict?: RevDeckStepWire[]
 }
 
 /** GET /api/v1/store/revdeck?offset&size: raw `_source` rows. The importer's

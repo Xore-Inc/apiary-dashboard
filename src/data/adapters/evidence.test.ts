@@ -285,6 +285,41 @@ describe('evidence adapters', () => {
     expect(run).toMatchObject({ sha: '9'.repeat(64), status: 'completed', verdict: '2 of 3 citations valid', summary: 'It beaconed.', workflow: 'revdeck-v1', transcript: [] })
   })
 
+  // APIARY#4173: the transcript, the parsed next steps and the follow-up turns that ran them.
+  it('maps a Rev·Deck transcript with tool calls, a cut output and follow-ups', () => {
+    const wire: RevDeckRunWire = {
+      workflow: 'program_triage', status: 'complete', answer: '# Verdict\n\n- botnet', initial_answer: 'First answer.', tool_calls: 3,
+      next_steps: [{ tool: 'decompile_function', function: '0x10a4c', args: {}, why: 'iptables' }],
+      transcript: {
+        version: 1, system_prompt: 'You are…', artifact: { store: 'ghidra', key: 'a'.repeat(64), filename: `${'a'.repeat(64)}_revdeck_transcript.json` },
+        messages: [
+          { role: 'user', turn: 0, at: '2026-12-01T12:00:00Z', text: 'Run the triage.' },
+          { role: 'assistant', turn: 0, at: '2026-12-01T12:00:05Z', text: '', tool_calls: [
+            { tool: 'list_strings', arguments: '{\n  "min_length": 4\n}', result: '{"count": 689', result_chars: 9000, result_truncated: true, result_ref: 'o1', status: 'done', duration_ms: 1200 },
+            { tool: 'get_xrefs', arguments: '{}', result: '', status: 'not_run' },
+          ] },
+          { role: 'assistant', turn: 0, at: '2026-12-01T12:01:00Z', text: 'Firmware.', final: true, next_steps: [{ tool: 'decompile_function', function: '0x10a4c', why: 'iptables' }] },
+          { role: 'user', turn: 1, text: 'Automatic follow-up 1', followup: { index: 1, kind: 'step', step: { tool: 'decompile_function', function: '0x10a4c', why: 'iptables' }, resolved_function: '0x10a4c' } },
+          { role: 'assistant', turn: 1, actor: 'worker', text: '', tool_calls: [{ tool: 'list_functions', arguments: '{"query": "0x10a4c"}', result: '{}', status: 'done', actor: 'worker' }] },
+        ],
+      },
+      followups: { status: 'done', budget: { turns: 4, tokens_estimated: 40000, seconds: 1500 }, used: { turns: 2, tokens_estimated: 5100, seconds: 95 },
+        done: [{ index: 1, kind: 'step', step: { tool: 'decompile_function', function: '0x10a4c', why: 'iptables' }, resolved_function: '0x10a4c', status: 'done', answer: 'Adds DROP rules.', tool_calls: 4, seconds: 60 },
+               { index: 2, kind: 'synthesis', step: { tool: 'synthesis', why: 'verdict' }, status: 'done', answer: '' }],
+        not_run: [{ tool: 'list_strings', args: { min_length: 6 }, why: 'URLs' }], stop_reason: 'stopped at the turn budget' },
+    }
+    const run = revDeckRun(wire, 'a'.repeat(64))
+    expect(run.transcript).toHaveLength(5)
+    expect(run.transcript[1].toolCalls?.[0]).toMatchObject({ tool: 'list_strings', status: 'complete', outputChars: 9000, outputRef: 'o1', durationMs: 1200 })
+    expect(run.transcript[1].toolCalls?.[1]).toMatchObject({ status: 'pending' })
+    expect(run.transcript[2]).toMatchObject({ final: true, nextSteps: [{ tool: 'decompile_function', function: '0x10a4c', why: 'iptables' }] })
+    expect(run.transcript[3].followup).toEqual({ index: 1, kind: 'step', step: { tool: 'decompile_function', function: '0x10a4c', why: 'iptables' }, resolvedFunction: '0x10a4c' })
+    expect(run.transcript[4]).toMatchObject({ actor: 'worker' })
+    expect(run.followups).toMatchObject({ status: 'done', used: { turns: 2, tokens: 5100, seconds: 95 }, stopReason: 'stopped at the turn budget', notRun: [{ tool: 'list_strings', args: { min_length: 6 } }] })
+    expect(run.followups?.steps[0]).toMatchObject({ status: 'completed', finding: 'Adds DROP rules.', resolvedFunction: '0x10a4c' })
+    expect(run).toMatchObject({ initialAnswer: 'First answer.', systemPrompt: 'You are…', artifact: { store: 'ghidra' } })
+  })
+
   // #413: the run's time is the row's own (completed, else requested); the nested payload carries none.
   it('takes a RevDeck run time from its row, completed before requested', () => {
     const revdeck: RevDeckRunWire = { status: 'complete', answer: 'a', workflow: 'revdeck-v1' }

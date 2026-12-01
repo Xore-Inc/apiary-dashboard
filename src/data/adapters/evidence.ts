@@ -26,6 +26,9 @@ import type {
   PayloadAnalysis,
   PayloadClassification,
   RevDeckRun,
+  RevDeckFollowups,
+  RevDeckMessage,
+  RevDeckStep,
   SandboxRun,
   WorkbenchRecipe,
   DeterministicHistoryEntry,
@@ -53,7 +56,10 @@ import type {
   PayloadPageWire,
   RevDeckRunPageWire,
   RevDeckCitationWire,
+  RevDeckFollowupsWire,
+  RevDeckMessageWire,
   RevDeckRunWire,
+  RevDeckStepWire,
   SandboxRunDetailWire,
   SandboxRunPageWire,
   SaveWorkbenchRecipeBody,
@@ -438,7 +444,73 @@ export function ghidraCallGraph(wire: GhidraCallGraphWire): GhidraCallGraphWire 
 /** A citation as the page prints it: the text the model wrote (`[function:0x401000]`), whichever shape the wire has. */
 const citationText = (citation: RevDeckCitationWire): string => (typeof citation === 'string' ? citation : citation.raw)
 
+const revDeckStep = (wire: RevDeckStepWire): RevDeckStep => ({
+  tool: wire.tool,
+  ...(wire.function ? { function: wire.function } : {}),
+  ...(wire.args && Object.keys(wire.args).length > 0 ? { args: wire.args } : {}),
+  why: wire.why ?? '',
+})
+
+/** One transcript message (APIARY#4173 ghidra-worker.py `turn_messages`). A
+ * tool call's `result` may be a preview; `result_ref` then names the whole
+ * output in the transcript artifact. A call the model asked for but Rev·Deck
+ * never ran (`not_run`, the step budget ran out) reads as pending. */
+const revDeckMessage = (wire: RevDeckMessageWire): RevDeckMessage => ({
+  role: wire.role === 'user' ? 'user' : 'assistant',
+  at: wire.at ?? '',
+  text: wire.text ?? '',
+  ...(typeof wire.turn === 'number' ? { turn: wire.turn } : {}),
+  ...(wire.actor === 'worker' ? { actor: 'worker' as const } : {}),
+  ...(wire.final ? { final: true } : {}),
+  ...(wire.next_steps?.length ? { nextSteps: wire.next_steps.map(revDeckStep) } : {}),
+  ...(wire.text_ref ? { textRef: wire.text_ref } : {}),
+  ...(wire.followup
+    ? { followup: { index: wire.followup.index, kind: wire.followup.kind === 'synthesis' ? 'synthesis' as const : 'step' as const, ...(wire.followup.step ? { step: revDeckStep(wire.followup.step) } : {}), ...(wire.followup.resolved_function ? { resolvedFunction: wire.followup.resolved_function } : {}) } }
+    : {}),
+  ...(wire.tool_calls?.length
+    ? {
+        toolCalls: wire.tool_calls.map((call) => ({
+          tool: call.tool,
+          input: call.arguments || '{}',
+          output: call.result ?? '',
+          durationMs: call.duration_ms ?? 0,
+          status: call.status === 'failed' ? 'error' as const : call.status === 'not_run' ? 'pending' as const : 'complete' as const,
+          ...(call.status === 'failed' ? { error: 'The tool reported an error; see its output.' } : {}),
+          ...(call.status === 'not_run' ? { error: 'Not run: the step budget ran out first.' } : {}),
+          ...(typeof call.result_chars === 'number' ? { outputChars: call.result_chars } : {}),
+          ...(call.result_truncated && call.result_ref ? { outputRef: call.result_ref } : {}),
+          ...(call.actor === 'worker' ? { actor: 'worker' as const } : {}),
+        })),
+      }
+    : {}),
+})
+
+const followupStatus = (word: string): RevDeckFollowups['status'] =>
+  (['pending', 'queued', 'running', 'done', 'stopped', 'none', 'disabled'] as const).find((s) => s === word) ?? 'unknown'
+
+function revDeckFollowups(wire: RevDeckFollowupsWire): RevDeckFollowups {
+  return {
+    status: followupStatus(wire.status),
+    budget: { turns: wire.budget?.turns ?? 0, tokens: wire.budget?.tokens_estimated ?? 0, seconds: wire.budget?.seconds ?? 0 },
+    used: { turns: wire.used?.turns ?? 0, tokens: wire.used?.tokens_estimated ?? 0, seconds: wire.used?.seconds ?? 0 },
+    steps: (wire.done ?? []).map((d) => ({
+      index: d.index,
+      kind: d.kind === 'synthesis' ? 'synthesis' as const : 'step' as const,
+      step: revDeckStep(d.step),
+      ...(d.resolved_function ? { resolvedFunction: d.resolved_function } : {}),
+      status: d.status === 'done' ? 'completed' as const : 'failed' as const,
+      finding: d.answer || d.error || '',
+      toolCalls: d.tool_calls ?? 0,
+      seconds: d.seconds ?? 0,
+    })),
+    pending: (wire.pending ?? []).map(revDeckStep),
+    notRun: (wire.not_run ?? []).map(revDeckStep),
+    ...(wire.stop_reason ? { stopReason: wire.stop_reason } : {}),
+  }
+}
+
 export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckRun {
+  const transcript = wire.transcript
   return {
     sha,
     at,
@@ -450,7 +522,12 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckR
     citations: { valid: (wire.citations?.valid ?? []).map(citationText), invalid: (wire.citations?.invalid ?? []).map(citationText) },
     ...(wire.error ? { error: wire.error } : {}),
     workflow: wire.workflow,
-    transcript: [],
+    transcript: (transcript?.messages ?? []).map(revDeckMessage),
+    ...(transcript?.system_prompt ? { systemPrompt: transcript.system_prompt } : {}),
+    ...(transcript?.artifact ? { artifact: transcript.artifact } : {}),
+    nextSteps: (wire.next_steps ?? []).map(revDeckStep),
+    ...(wire.followups ? { followups: revDeckFollowups(wire.followups) } : {}),
+    ...(wire.initial_answer && wire.initial_answer !== wire.answer ? { initialAnswer: wire.initial_answer } : {}),
   }
 }
 

@@ -244,6 +244,8 @@ export interface Queries {
   getArtifactFile: (kind: string, key: string, filename: string) => Promise<ArtifactFile | null>
   getRevDeckRuns: () => Promise<RevDeckRun[]>
   getRevDeckRun: (sha: string) => Promise<RevDeckRun | null>
+  /** Admin-only (authorize.ts): one Rev·Deck tool output whole, from the run's transcript artifact (APIARY#4173). Null when the artifact or the key is gone. */
+  getRevDeckOutput: (sha: string, filename: string, ref: string) => Promise<string | null>
   getCapeRuns: () => Promise<CapeRun[]>
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
