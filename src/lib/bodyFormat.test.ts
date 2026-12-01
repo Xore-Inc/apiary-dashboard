@@ -95,3 +95,29 @@ describe('formatForm', () => {
     expect(formatForm('x=a%20b&y=c+d')).toBe('x = a b\ny = c d')
   })
 })
+
+describe('formatXml on hostile input', () => {
+  // Every '<' that starts nothing once rescanned the rest of the body: 64 KB
+  // of these took seconds in the browser and in the server's render.
+  const LIMIT = 64 * 1024
+  const fill = (unit: string) => unit.repeat(Math.floor(LIMIT / unit.length))
+  for (const [name, body] of [
+    ['unclosed tags', `<a${fill(' <a')}`],
+    ['unclosed comments', fill('<!--')],
+    ['unclosed CDATA', fill('<![CDATA[')],
+    ['unclosed doctypes', fill('<!DOCTYPE')],
+    ['unclosed instructions', fill('<?x')],
+    ['unclosed quotes', `<a ${fill('b="<a ')}`],
+  ] as const) {
+    it(`formats 64 KB of ${name} in linear time`, () => {
+      const started = performance.now()
+      formatBody(body)
+      expect(performance.now() - started).toBeLessThan(500)
+    })
+  }
+
+  it('keeps a stray < in the text instead of dropping it', () => {
+    expect(formatXml('<a>1 < 2</a>')).toBe('<a>1 < 2</a>')
+    expect(formatXml('<a><b>x</b> <c</a>')).toBe('<a>\n  <b>x</b>\n  <c\n</a>')
+  })
+})

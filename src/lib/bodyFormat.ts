@@ -30,21 +30,79 @@ export type FormattedBody = {
 /** Longer bodies are not reformatted; the raw view still shows them whole. */
 export const BODY_FORMAT_LIMIT = 64 * 1024
 
-/** A tag, a comment, a CDATA section, a declaration, or text between tags. */
-const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/?[A-Za-z_][^\s/>]*(?:\s+(?:[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?))*\s*\/?>|[^<]+/g
+/** One tag, matched at a given position only (sticky). Its name, attribute
+ * names and unquoted values never hold '<', so a failed match stops at the
+ * next '<' instead of rescanning the rest of the body. */
+const TAG = /<\/?[A-Za-z_][^\s/<>]*(?:\s+(?:[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?))*\s*\/?>/y
+
+/** Sections that run to a terminator: comments, CDATA, processing
+ * instructions and the doctype. */
+const SECTIONS: Array<{ open: string; close: string }> = [
+  { open: '<!--', close: '-->' },
+  { open: '<![CDATA[', close: ']]>' },
+  { open: '<?', close: '?>' },
+  { open: '<!DOCTYPE', close: '>' },
+]
 
 type Token = { kind: 'open' | 'close' | 'self' | 'other' | 'text'; value: string }
 
+/** The body as tags, sections and text, in one pass over it. A regex with
+ * lazy sections (`<!--[\s\S]*?-->`) or a '<' allowed inside a tag rescans the
+ * rest of the input at every unterminated '<', which is quadratic: 64 KB of
+ * "<a <a <a" or "<!--<!--" froze the page and the server's render for seconds.
+ * Here each terminator search remembers where it last failed, so no part of
+ * the input is searched twice for the same thing. A '<' that starts nothing
+ * stays in the text, so nothing captured is dropped from the view. */
 function tokensOf(xml: string): Token[] {
   const out: Token[] = []
-  for (const match of xml.matchAll(TOKEN)) {
-    const value = match[0]
-    if (value.startsWith('</')) out.push({ kind: 'close', value })
-    else if (value.startsWith('<') && value.endsWith('/>')) out.push({ kind: 'self', value })
-    else if (value.startsWith('<') && !value.startsWith('<!') && !value.startsWith('<?')) out.push({ kind: 'open', value })
-    else if (value.startsWith('<')) out.push({ kind: 'other', value })
-    else if (value.trim() !== '') out.push({ kind: 'text', value: value.trim() })
+  const missing = new Map<string, number>()
+  const find = (needle: string, from: number) => {
+    const miss = missing.get(needle)
+    if (miss !== undefined && from >= miss) return -1
+    const at = xml.indexOf(needle, from)
+    if (at < 0) missing.set(needle, from)
+    return at
   }
+  let text = ''
+  const flush = () => {
+    if (text.trim() !== '') out.push({ kind: 'text', value: text.trim() })
+    text = ''
+  }
+  let i = 0
+  while (i < xml.length) {
+    if (xml[i] !== '<') {
+      const next = find('<', i)
+      const end = next < 0 ? xml.length : next
+      text += xml.slice(i, end)
+      i = end
+      continue
+    }
+    const section = SECTIONS.find((s) => xml.startsWith(s.open, i))
+    if (section) {
+      const close = find(section.close, i + section.open.length)
+      if (close >= 0) {
+        flush()
+        const end = close + section.close.length
+        out.push({ kind: 'other', value: xml.slice(i, end) })
+        i = end
+        continue
+      }
+    } else {
+      TAG.lastIndex = i
+      const tag = TAG.exec(xml)
+      if (tag) {
+        flush()
+        const value = tag[0]
+        out.push({ kind: value.startsWith('</') ? 'close' : value.endsWith('/>') ? 'self' : 'open', value })
+        i += value.length
+        continue
+      }
+    }
+    // A '<' that starts nothing is text.
+    text += '<'
+    i += 1
+  }
+  flush()
   return out
 }
 

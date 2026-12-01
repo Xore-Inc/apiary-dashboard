@@ -130,3 +130,11 @@ describe('STIX string escaping', () => {
     expect(pattern).toBe("[url:value = 'http://a.example/x\\'y\\\\z']")
   })
 })
+
+describe('STIX hash patterns', () => {
+  it('escapes a hash value taken from the report like any other literal', () => {
+    const bundle = JSON.parse(stixBundle({ ...model, iocs: [{ id: 'x', kind: 'md5', value: "abc'] OR [x:y = 'z", source: 's' }] }, ctx))
+    const pattern = bundle.objects.find((o: { type: string }) => o.type === 'indicator').pattern
+    expect(pattern).toBe("[file:hashes.MD5 = 'abc\\'] OR [x:y = \\'z']")
+  })
+})
