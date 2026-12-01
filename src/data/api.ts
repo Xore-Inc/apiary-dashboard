@@ -2420,8 +2420,11 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       return { items: walked.wires.flatMap((wire) => revDeckRuns(wire)), next: walked.next, total: walked.total }
     }),
     source<{ items: GithubAnalysis[]; next: string | null; total: number }>('github', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<{ rows: GithubAnalysis[]; total: number }>('/api/v1/store/github-analysis')
-      return { items: walked.wires.flatMap((wire) => wire.rows), next: walked.next, total: walked.total }
+      // The store's raw rows go through the adapter like the list page's: read
+      // as they stood, a row with no nested result rendered as
+      // "github:undefined" and crashed the results page on its hash.
+      const walked = await walk<GithubAnalysisPageWire>('/api/v1/store/github-analysis')
+      return { items: walked.wires.flatMap((wire) => githubAnalysisPage(wire)), next: walked.next, total: walked.total }
     }),
   ])
   // Every source failing is the backend being unreachable, not a partial page:

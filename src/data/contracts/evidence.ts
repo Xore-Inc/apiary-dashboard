@@ -502,7 +502,8 @@ export interface GithubAnalysisWire {
   sample_path?: string
   family?: string
   verdict?: { malicious: number; suspicious: number; total: number; level: 'clean' | 'low' | 'medium' | 'high' }
-  scanners: Array<{ source: string; ok: boolean; positives: number; total: number; suspicious: boolean; permalink: string; error: string }>
+  /** Absent on a progress document of the on-demand analysis. */
+  scanners?: Array<{ source: string; ok: boolean; positives: number; total: number; suspicious: boolean; permalink: string; error: string }>
   yara_auto_rules?: string[]
   report_pdf?: string | null
   error?: string
@@ -517,7 +518,7 @@ export interface GithubAnalysisWire {
  * no sha to link. */
 export interface GithubAnalysisPageWire {
   total: number
-  rows: Array<{ github_analysis: GithubAnalysisWire; _doc_id: string; file?: { hash?: { sha256?: string } } }>
+  rows: Array<{ github_analysis?: Partial<GithubAnalysisWire>; _doc_id: string; file?: { hash?: { sha256?: string } } }>
 }
 
 /** POST /api/v1/github-analysis/submit body (SubmitBody). `confirm` must
