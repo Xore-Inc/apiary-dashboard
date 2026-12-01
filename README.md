@@ -198,6 +198,19 @@ Writes are mutations (`src/data/writes.ts`, `src/lib/mutation.ts`): each names t
 
 In dev, TanStack devtools open with **Ctrl+~** (the floating trigger is hidden so it never covers page actions).
 
+## Local Aikido scans (pre-commit / pre-push)
+
+Commits and pushes are scanned locally with Aikido (SAST, secrets, IaC, and changed dependency manifests); new high or
+critical findings block. No GitHub secret or CI job is involved. Install once per clone:
+
+```bash
+scripts/install-aikido-hooks.sh
+```
+
+`git worktree` checkouts share the setting. Findings are triaged, never suppressed; `git commit --no-verify` is for
+emergencies only and is logged. If a scanner is unavailable the hook warns loudly and lets the commit through (fail-open).
+Full documentation (tooling, credentials, fail-open choice, event log): [APIARY docs/aikido-local-scans.md](https://github.com/Xore-Inc/APIARY/blob/main/docs/aikido-local-scans.md).
+
 ## Stack notes
 
 - Routing: TanStack Router file routes in `src/routes/`; `src/routeTree.gen.ts` is generated.
