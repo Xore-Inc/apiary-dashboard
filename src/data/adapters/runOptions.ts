@@ -29,6 +29,8 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
     interactivity: wire.interactivity.map(choiceOf),
     locales: wire.locales.map(choiceOf),
     commandLinePeOnly: wire.command_line_pe_only,
+    networkModes: (wire.network_modes ?? []).map(choiceOf),
+    torCountries: (wire.tor_countries ?? []).map(choiceOf),
   }
 }
 
@@ -45,6 +47,9 @@ export function sandboxRunOptionsOf(wire: SandboxRunOptionsWire): SandboxRunOpti
     softwareSet: wire.software_set,
     locale: wire.locale,
     interactivity: wire.interactivity,
+    networkMode: wire.network_mode || 'isolated',
+    tlsIntercept: wire.tls_intercept ?? false,
+    torExitCountry: wire.tor_exit_country || 'any',
   }
 }
 
@@ -61,6 +66,9 @@ export function wireSandboxRunOptions(options: SandboxRunOptions): SandboxRunOpt
     software_set: options.softwareSet,
     locale: options.locale,
     interactivity: options.interactivity,
+    network_mode: options.networkMode,
+    tls_intercept: options.tlsIntercept,
+    tor_exit_country: options.torExitCountry,
   }
 }
 

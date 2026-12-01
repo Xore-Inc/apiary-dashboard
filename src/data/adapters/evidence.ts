@@ -69,6 +69,7 @@ import type {
   YaraRunPageWire,
 } from '../contracts/evidence'
 import { runSpecOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
+import { netGwOf } from './netgw'
 import { psChanges } from '#/lib/runReport'
 import type { RunPrivacy, SandboxRunOptions } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
@@ -268,6 +269,7 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     staticIocs: { remoteIps: iocList(run.iocs, ['static_remote_ips']), uncPaths: iocList(run.iocs, ['static_unc_paths']), downloadUrls: iocList(run.iocs, ['static_download_urls']), downloadCradles: 0 },
     logs: { kernel: typeof run.artifacts?.kernel === 'string' ? run.artifacts.kernel : '', hostTcpdump: '', guestTcpdump: '', serialConsole: '', qemu: '', domainState: '' },
     exported: [],
+    ...(run.netgw ? { netgw: netGwOf(run.netgw) } : {}),
     ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
   }
 }
