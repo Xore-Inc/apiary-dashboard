@@ -48,6 +48,11 @@ type EntityDef = {
 }
 
 const q = encodeURIComponent
+
+/** Whether a value can be drilled into. A blank one (an event with no source
+ * address, an empty credential) has no page: a link to `/sources/` is a 404
+ * and an empty link has no name for a screen reader. */
+export const isEntityValue = (id: string | null | undefined): id is string => typeof id === 'string' && id.trim() !== ''
 const history = (query: string) => `/history?q=${q(query)}`
 
 export const ENTITIES: Record<EntityKind, EntityDef> = {
