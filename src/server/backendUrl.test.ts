@@ -11,10 +11,10 @@ describe('where the service token may go', () => {
       'http://hp-apiary-backend:8081',
       'http://localhost:8081',
       'http://127.0.0.1:8081',
-      'http://10.8.0.2:8081',
-      'http://172.16.6.200:8081',
+      'http://10.20.30.40:8081',
+      'http://172.20.0.5:8081',
       'http://172.31.255.1',
-      'http://192.168.42.250:8081',
+      'http://192.168.1.10:8081',
       'http://[::1]:8081',
       'http://[fd00::5]:8081',
     ]) expect(backendUrlRefusal('BACKEND_URL', url)).toBeUndefined()
