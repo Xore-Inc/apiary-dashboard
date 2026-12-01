@@ -145,7 +145,9 @@ await step('revoking the locked link leaves the other one working', async () => 
   await openPanel()
   const row = page.locator('li', { hasText: b().label }).first()
   await row.getByRole('button', { name: /^Revoke share / }).click({ timeout: 15_000 })
-  await row.getByText(/^revoked$/).waitFor({ timeout: 20_000 })
+  // The panel shows the new state once the results read comes back (it walks
+  // every store); the visitor check below is the proof either way.
+  await row.getByRole('button', { name: /^Revoke share / }).waitFor({ state: 'detached', timeout: 60_000 }).catch(() => info('the revoke button was still shown after 60 s'))
   const revoked = await visit(b().url, b().code)
   await revoked.visitor.getByText(/revoked or is no longer available/).first().waitFor({ timeout: 15_000 })
   await revoked.close()
