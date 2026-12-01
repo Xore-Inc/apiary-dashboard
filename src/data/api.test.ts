@@ -3421,11 +3421,13 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     expect(bodies()[0]).toMatchObject({ viewer: '', code: 'ABCD234567' })
   })
 
-  it('opens for a signed-in user without a code and names the user', async () => {
+  it('opens for a signed-in user without a code, names the user in the body and sends no actor headers', async () => {
     stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
     expect((await open(viewer)(token())).ok).toBe(true)
     expect(bodies()[0]).toMatchObject({ code: '' })
     expect(bodies()[0].viewer).not.toBe('')
+    const headers = new Headers((vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>)[0][1]?.headers)
+    expect([headers.has('x-actor-assertion'), headers.has('x-actor-username'), headers.has('x-actor-role')]).toEqual([false, false, false])
   })
 
   it('maps a wrong code, a locked link and a gone link to their refusals', async () => {
