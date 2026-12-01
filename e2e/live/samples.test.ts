@@ -1,6 +1,6 @@
 // The sample picks the live runner makes from the results page's run list.
 import { describe, expect, it } from 'vitest'
-import { hourAround, pickRuns } from './samples'
+import { hourAround, pickInterceptionRuns, pickRuns } from './samples'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
@@ -36,5 +36,27 @@ describe('pickRuns', () => {
 describe('hourAround', () => {
   it('is the custom span of the capture hour', () => {
     expect(hourAround('2026-10-18T18:36:12.5Z')).toBe('2026-10-18T18:00Z..2026-10-18T19:00Z')
+  })
+})
+
+describe('pickInterceptionRuns', () => {
+  const child = (analyzerWire: string, tlsIntercept: boolean, state = 'completed') => ({ analyzerWire, state, runOptions: { networkMode: 'guarded', tlsIntercept } })
+  it('takes a CAPE run and a Linux run made with TLS interception, the Linux one by its sandbox job', () => {
+    const results = {
+      runs: [
+        { hash: A, createdAt: '2026-12-01T10:00:00Z', children: [child('linux-sandbox', false)] },
+        { hash: B, createdAt: '2026-12-01T11:00:00Z', children: [child('cape', true)] },
+        { hash: C, createdAt: '2026-12-01T12:00:00Z', children: [child('linux-sandbox', true)] },
+      ],
+      analysisRuns: [
+        { path: 'linux-sandbox', hash: C, at: '2026-11-01T12:00:00Z', status: 'completed', resultHref: '/sandbox/linux-old' },
+        { path: 'linux-sandbox', hash: C, at: '2026-12-01T12:03:00Z', status: 'completed', resultHref: '/sandbox/linux-20261201T120000Z-cccc' },
+      ],
+    }
+    expect(pickInterceptionRuns(results)).toEqual({ REPORT_MITM_CAPE_SHA: B, REPORT_MITM_LINUX_JOB: 'linux-20261201T120000Z-cccc' })
+  })
+
+  it('picks nothing when no run intercepted TLS', () => {
+    expect(pickInterceptionRuns({ runs: [{ hash: A, createdAt: '2026-12-01T10:00:00Z', children: [child('cape', false)] }] })).toEqual({})
   })
 })
