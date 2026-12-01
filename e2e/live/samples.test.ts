@@ -49,11 +49,19 @@ describe('pickInterceptionRuns', () => {
         { hash: C, createdAt: '2026-12-01T12:00:00Z', children: [child('linux-sandbox', true)] },
       ],
       analysisRuns: [
-        { path: 'linux-sandbox', hash: C, at: '2026-11-01T12:00:00Z', status: 'completed', resultHref: '/sandbox/linux-old' },
+        { path: 'linux-sandbox', hash: C, at: '2026-12-01T11:59:00Z', status: 'completed', resultHref: '/sandbox/linux-before-the-run' },
         { path: 'linux-sandbox', hash: C, at: '2026-12-01T12:03:00Z', status: 'completed', resultHref: '/sandbox/linux-20261201T120000Z-cccc' },
       ],
     }
     expect(pickInterceptionRuns(results)).toEqual({ REPORT_MITM_CAPE_SHA: B, REPORT_MITM_LINUX_JOB: 'linux-20261201T120000Z-cccc' })
+  })
+
+  it('never takes a sandbox job that finished before the run was queued', () => {
+    const results = {
+      runs: [{ hash: C, createdAt: '2026-12-01T12:00:00Z', children: [child('linux-sandbox', true)] }],
+      analysisRuns: [{ path: 'linux-sandbox', hash: C, at: '2026-11-29T09:16:00Z', status: 'completed', resultHref: '/sandbox/linux-20261129T091556Z-cccc' }],
+    }
+    expect(pickInterceptionRuns(results)).toEqual({})
   })
 
   it('picks nothing when no run intercepted TLS', () => {
