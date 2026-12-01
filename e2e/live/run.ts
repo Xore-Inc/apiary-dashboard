@@ -4,9 +4,12 @@
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/run.ts
 //   ONLY=authorization,crawl bun e2e/live/run.ts      a subset
+//   WEBKIT_IMAGE=mcr.microsoft.com/playwright:v<playwright-core version>-noble
+//     runs webkit-first-load.ts in that image when the host has no WebKit
+//     (Docker; the image's WebKit, the repository and the session mounted).
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** In order: the crawl writes the samples the skeleton check reads. */
 const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials'] as const
@@ -23,6 +26,26 @@ for (const name of ['BETA_URL', 'BETA_STORAGE_STATE']) {
   }
 }
 const root = process.env.SHOTS_DIR?.trim() || mkdtempSync(join(tmpdir(), 'apiary-live-'))
+const repo = join(import.meta.dirname, '..', '..')
+
+/** The command that runs one check. webkit-first-load runs in the Playwright
+ * image when WEBKIT_IMAGE names one: the host's WebKit needs system libraries
+ * a Linux host may not package. The image gets the repository, this bun and
+ * the session and output folders at their host paths, so the check reads
+ * and writes what it would on the host. */
+function checkCommand(name: string, shots: string): string[] {
+  const script = join(import.meta.dirname, `${name}.ts`)
+  const image = process.env.WEBKIT_IMAGE?.trim()
+  if (name !== 'webkit-first-load' || !image) return ['bun', script]
+  const dirs = [...new Set([repo, dirname(process.execPath), dirname(process.env.BETA_STORAGE_STATE!)])].filter((dir) => dir !== shots)
+  const mounts = dirs.flatMap((dir) => ['-v', `${dir}:${dir}:ro`])
+  mounts.push('-v', `${shots}:${shots}`)
+  return [
+    'docker', 'run', '--rm', '--network', 'host', '--ipc', 'host', ...mounts,
+    '-e', `BETA_URL=${process.env.BETA_URL}`, '-e', `BETA_STORAGE_STATE=${process.env.BETA_STORAGE_STATE}`, '-e', `SHOTS_DIR=${shots}`,
+    '-w', repo, image, process.execPath, script,
+  ]
+}
 const OUTCOME: Record<number, string> = { 0: 'PASS', 1: 'FAIL', 2: 'SKIPPED', 3: 'SESSION' }
 const results: Array<{ name: string; code: number; seconds: number }> = []
 let authorizationFailed = false
@@ -39,7 +62,7 @@ for (const name of CHECKS) {
   console.log(`\n==> ${name}`)
   const started = Date.now()
   const env = { ...process.env, SHOTS_DIR: shots, ...(name === 'skeletons' && !process.env.SAMPLES ? { SAMPLES: join(root, 'crawl', 'samples.json') } : {}) }
-  const child = Bun.spawn(['bun', join(import.meta.dirname, `${name}.ts`)], { env, stdout: 'inherit', stderr: 'inherit' })
+  const child = Bun.spawn(checkCommand(name, shots), { env, stdout: 'inherit', stderr: 'inherit' })
   const code = await child.exited
   results.push({ name, code, seconds: Math.round((Date.now() - started) / 1000) })
   // viewer-readonly sends writes that change data if the guard is broken:

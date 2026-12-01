@@ -284,7 +284,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getRevDeckRun` | 401 | allow | allow |
 | `getRevDeckRuns` | 401 | allow | allow |
 | `getRunShareAccess` | 401 | allow | allow |
-| `getSandboxLiveStatus` | 401 | allow | allow |
+| `getSandboxLiveStatus` | 401 | 403 | allow |
 | `getSandboxRun` | 401 | allow | allow |
 | `getSandboxVncBridge` | 401 | 403 | allow |
 | `getSensorCatalog` | 401 | allow | allow |

@@ -3,14 +3,16 @@ import { runForRequest } from './backend'
 import { ApiError } from './errors'
 
 const responseStatus = vi.hoisted(() => vi.fn())
+const current = vi.hoisted(() => ({ url: 'http://dashboard.test/events' }))
+const resolveUser = vi.hoisted(() => vi.fn(async (): Promise<unknown> => undefined))
 
 vi.mock('@tanstack/react-start/server', () => ({
-  getRequest: () => new Request('http://dashboard.test/events'),
+  getRequest: () => new Request(current.url),
   setResponseStatus: responseStatus,
 }))
 
 vi.mock('#/server/identity', () => ({
-  resolveUser: vi.fn(async () => undefined),
+  resolveUser,
 }))
 
 const blocked = { total: 1, rows: [{ IP: 'live-source.example', Blocked: true }] }
@@ -19,6 +21,8 @@ beforeEach(() => {
   process.env.BACKEND_URL = 'http://backend-service'
   process.env.SERVICE_TOKEN = 'test-token'
   responseStatus.mockReset()
+  current.url = 'http://dashboard.test/events'
+  resolveUser.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -60,5 +64,23 @@ describe('request routing', () => {
 
   it('refuses a name that is not a query', async () => {
     await expect(runForRequest('getReplay', [])).rejects.toThrow('unknown query getReplay')
+  })
+})
+
+describe('refusals in the response status', () => {
+  const viewer = { name: 'viewer', email: 'viewer@example.test', roles: ['viewer'] }
+
+  it('keeps the 403 when a viewer calls an admin-only query itself', async () => {
+    current.url = 'http://dashboard.test/_serverFn/abc'
+    resolveUser.mockResolvedValue(viewer)
+    await expect(runForRequest('getCredentials', [])).rejects.toMatchObject({ kind: 'forbidden', status: 403 })
+    expect(responseStatus).toHaveBeenCalledWith(403)
+  })
+
+  it('answers a viewer\'s admin-only page with the page, not a 403 (the query refuses, the page is allowed)', async () => {
+    current.url = 'http://dashboard.test/credentials'
+    resolveUser.mockResolvedValue(viewer)
+    await expect(runForRequest('getCredentials', [])).rejects.toBeInstanceOf(ApiError)
+    expect(responseStatus).not.toHaveBeenCalled()
   })
 })

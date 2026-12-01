@@ -35,12 +35,18 @@ export async function runForRequest(name: string, args: unknown[]): Promise<unkn
     return await live(...args)
   } catch (error) {
     // The refusal is the response's status too (401, 403, 502, …), as the
-    // real backend answers it, not only a message in the payload. Except a
-    // missing session during a page's server render: there the call is the
-    // shell's own read (who is signed in, which preferences), the shell reads
-    // the refusal as "signed out", and the page answers its own status (the
-    // guard's 307 to sign-in, the sign-in pages' 200), not a 401.
-    if (error instanceof ApiError && !(error.kind === 'expired' && !isServerFnCall(request))) setResponseStatus(error.status)
+    // real backend answers it, not only a message in the payload. Two
+    // exceptions, both only for a page's server render (a server-function
+    // call keeps the status):
+    // - a missing session: the call is the shell's own read (who is signed
+    //   in, which preferences), the shell reads the refusal as "signed out",
+    //   and the page answers its own status (the guard's 307 to sign-in, the
+    //   sign-in pages' 200), not a 401;
+    // - a role refusal: a viewer's admin-only read on a page. The page is
+    //   allowed to a viewer (docs/migration/authorization-matrix.md: a page is
+    //   navigation, the refusal belongs to the query), so it answers the
+    //   page with its "needs the admin role" state at 200, not a 403 link.
+    if (error instanceof ApiError && !(!isServerFnCall(request) && (error.kind === 'expired' || error.kind === 'forbidden'))) setResponseStatus(error.status)
     throw error
   }
 }

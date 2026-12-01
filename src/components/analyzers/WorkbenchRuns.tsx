@@ -70,7 +70,7 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
       endContent={
         <HStack gap={1}>
           {child.resultHref && (
-            <ActionLink href={child.resultHref} label={`${child.label} result for ${run.hash.slice(0, 12)}`}>
+            <ActionLink href={child.resultHref} label={`Result for ${child.label} ${run.hash.slice(0, 12)}`}>
               Result
             </ActionLink>
           )}

@@ -23,6 +23,12 @@ import { CHART_NAMES, isChartName } from '#/data/contracts/charts'
 import { renderMetrics } from '#/server/obs'
 import { SESSION_COOKIE, sessions } from '#/server/session'
 import type { EventRow } from '#/data/contracts/events'
+import type * as ObsModule from '#/server/obs'
+
+// The gate also sheds when the event loop lags (the host's CPU). A loaded test
+// run starves the loop, so these tests read no lag: they assert the slot and
+// session limits, not the host's scheduling.
+vi.mock('#/server/obs', async (importOriginal) => ({ ...(await importOriginal<typeof ObsModule>()), eventLoopLagMs: () => 0 }))
 
 /** A route's GET handler, reached the way the server reaches it. `params` is
  * optional because two of the three routes have none — /api/live and
