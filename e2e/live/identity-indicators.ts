@@ -50,10 +50,10 @@ const page = await context.newPage()
 const started = Date.now()
 await page.goto(url, { waitUntil: 'commit', timeout: 90_000 })
 const ready = await page
-  // Usable: the Fingerprints card shows its count and its first page of values (links).
+  // Usable: the Fingerprints card shows its count and its first page of values.
   .waitForFunction(() => {
     const heading = [...document.querySelectorAll('h1, h2, h3, h4')].find((h) => /^Fingerprints \(\d/.test(h.textContent.trim()))
-    return !!heading?.closest('.astryx-card')?.querySelector('a[href]')
+    return !!heading?.closest('.astryx-card')?.querySelector('a[href], span[data-type="body"][data-color="accent"]')
   }, undefined, { timeout: BUDGET_MS * 10 })
   .then(() => true)
   .catch(() => false)
@@ -71,9 +71,11 @@ check(ready && readyMs <= BUDGET_MS && responsive, `identity indicators interact
 // A list's panel is its card: the heading, the search field and the page of values.
 const fingerprints = page.getByRole('heading', { name: /^Fingerprints \(/ }).locator('xpath=ancestor::div[contains(@class,"astryx-card")][1]')
 const search = fingerprints.getByRole('textbox', { name: 'Search fingerprints', exact: true })
-const rows = fingerprints.locator('a')
+// A value is a link, or, when no address can carry it (a fingerprint with a NUL
+// byte, shown with its copy menu and no link), the accent text EntityLink draws.
+const rows = fingerprints.locator('a[href], span[data-type="body"][data-color="accent"]')
 const shownRows = await rows.count()
-check(shownRows > 0 && shownRows <= 25, 'Fingerprints shows one page of values, not the whole list', `${shownRows} links on the page`)
+check(shownRows > 0 && shownRows <= 25, 'Fingerprints shows one page of values, not the whole list', `${shownRows} values on the page`)
 
 // A fingerprint can be raw client bytes: search for the first plain run of letters and digits a value has.
 const sample = (await rows.allTextContents()).map((text) => text.match(/[A-Za-z0-9._-]{4,}/)?.[0].slice(0, 8) ?? '').find(Boolean) ?? ''
