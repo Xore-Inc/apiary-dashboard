@@ -10,7 +10,25 @@ import { Popover } from '@astryxdesign/core/Popover'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { BookOpenIcon, ShieldCheckIcon } from '@heroicons/react/24/outline'
+
 import type { ShellConfig } from '#/data/types'
+
+// The help link as an anchor target, or undefined when it is not a plain
+// https URL (#3978). The stored value is an admin setting and can predate
+// the backend's save check, so it is parsed here as well: `javascript:`,
+// `data:`, plain http and URLs carrying credentials get no link. The href
+// returned is the parser's normalized, percent-encoded form.
+export function safeHelpHref(raw: string): string | undefined {
+  const value = raw.trim()
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return undefined
+    return url.href
+  } catch {
+    return undefined
+  }
+}
 
 const STATUS = { info: 'info', success: 'success', warning: 'warning', danger: 'error' } as const
 const DISMISSED_KEY = 'apiary-banner-dismissed'
@@ -59,6 +77,7 @@ export function ShellBanners({ config }: { config: ShellConfig }) {
 export function ShellStandingActions({ config, problemReport }: { config: ShellConfig; problemReport?: ReactNode }) {
   const { presentation: p } = config
   const help = p.helpLinkLabel || 'Help'
+  const helpHref = safeHelpHref(p.helpLinkUrl)
   return (
     <>
       {p.privacyNotice && (
@@ -66,8 +85,8 @@ export function ShellStandingActions({ config, problemReport }: { config: ShellC
           <Button label="Evidence handling" variant="ghost" isIconOnly tooltip="Evidence handling" icon={<Icon icon={ShieldCheckIcon} size="sm" />} />
         </Popover>
       )}
-      {p.helpLinkUrl && (
-        <Button label={`${help} (opens in a new tab)`} href={p.helpLinkUrl} target="_blank" rel="noopener noreferrer" variant="ghost" isIconOnly tooltip={help} icon={<Icon icon={BookOpenIcon} size="sm" />} />
+      {helpHref && (
+        <Button label={`${help} (opens in a new tab)`} href={helpHref} target="_blank" rel="noopener noreferrer" variant="ghost" isIconOnly tooltip={help} icon={<Icon icon={BookOpenIcon} size="sm" />} />
       )}
       {problemReport}
     </>
