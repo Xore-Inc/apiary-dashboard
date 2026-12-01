@@ -49,7 +49,10 @@ async function visit(ctx: BrowserContext, path: string) {
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)))
   await page.goto(base + path, { waitUntil: 'commit', timeout: 90_000 })
   try {
-    await page.locator('h1').first().waitFor({ timeout: FIRST_PAINT_MS })
+    // The page's title: PageFrame draws it a size smaller, as an h2 with
+    // aria-level 1 (#367), so an h1 selector alone never matched (and
+    // Playwright's role lookup takes an hN's own level, not its aria-level).
+    await page.locator('h1, [aria-level="1"]').first().waitFor({ timeout: FIRST_PAINT_MS })
   } catch {
     findings.push(`${path}: no page title within ${FIRST_PAINT_MS / 1000} s`)
     await page.close()
