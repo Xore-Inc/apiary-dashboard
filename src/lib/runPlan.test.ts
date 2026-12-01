@@ -18,6 +18,7 @@ function spec(route: string, over: Partial<RouteRunSpec> = {}): RouteRunSpec {
     commandLinePeOnly: route === 'cape',
     networkModes: [],
     torCountries: [],
+    guestImages: [],
     ...over,
   }
 }
@@ -145,7 +146,16 @@ describe('options follow the analyzers', () => {
     expect(optionRoutes(['static', 'ghidra'])).toEqual([])
     expect(optionRoutes(['static', 'cape'])).toEqual(['cape'])
     expect(optionRoutes(['linux'])).toEqual(['linux-sandbox'])
-    expect(optionRoutes(['windows'])).toEqual([])
+    // APIARY#4227: the Windows sandbox takes run options too.
+    expect(optionRoutes(['windows'])).toEqual(['windows-sandbox'])
+  })
+
+  it('maps the Windows guests to the Windows sandbox images (APIARY#4227)', () => {
+    expect(osOfPicks(['windows'], 'win10')).toBe('windows10')
+    expect(osOfPicks(['windows'], 'server2025')).toBe('server2025')
+    expect(osOfPicks(['windows'], 'win11')).toBe('windows11')
+    expect(osOfPicks(['windows'])).toBe('windows11')
+    expect(osOfPicks(['cape'])).toBe('windows11')
   })
 
   it('scopes to the one route chosen', () => {

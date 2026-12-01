@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { COMMAND_LINE_PRESETS, capability } from '#/lib/runOptions'
 import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, NETWORK_MODES, torCountryApplies, torCountryOptions, tlsInterceptApplies, withNetworkMode } from '#/lib/networkModes'
 import { TRACKING } from '#/lib/runPlan'
+import type { RunOptionRoute } from '#/lib/runPlan'
 import type { RouteRunSpec, SandboxRunOptions } from '#/data/types'
 import type { RunDialog } from './useRunDialog'
 
@@ -83,7 +84,7 @@ export function ExtensionFields({ s }: { s: Scope }) {
   )
 }
 
-export function CommandLineFields({ s, routeKey }: { s: Scope; routeKey: 'linux-sandbox' | 'cape' }) {
+export function CommandLineFields({ s, routeKey }: { s: Scope; routeKey: RunOptionRoute }) {
   const cl = gate(s.spec, 'command_line')
   const presets = COMMAND_LINE_PRESETS[routeKey]
   return (

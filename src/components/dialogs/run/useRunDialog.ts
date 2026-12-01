@@ -17,7 +17,7 @@ import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { networkProblems } from '#/lib/networkModes'
 import type { AnalyzerId, AnalyzerInfo, AnalyzerOptions, CapturedPayload, RouteRunSpec, RunPreset, RunPrivacy, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
-import { autoPlan, hasDynamic, optionRoutes, osOfPicks, osOptions, pickerRows, picksOfWire, privacyNotice, rowOf, sanitizePicks, scopedSpec, selectable, toWorkbench, withOs, wireIdsOf, RUN_OPTION_ROUTES } from '#/lib/runPlan'
+import { autoPlan, GUEST_IMAGE_OF_OS, hasDynamic, optionRoutes, osOfPicks, osOptions, pickerRows, picksOfWire, privacyNotice, rowOf, sanitizePicks, scopedSpec, selectable, toWorkbench, withOs, wireIdsOf, RUN_OPTION_ROUTES } from '#/lib/runPlan'
 import type { AutoPlan, OsId, PickerId, RunOptionRoute } from '#/lib/runPlan'
 import { commandLineProblem, defaultRunOptions, emptyRunSpec } from '#/lib/runOptions'
 
@@ -151,8 +151,10 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     const out: Partial<Record<RunOptionRoute, RouteRunSpec>> = {}
     const linux = rowOf(rows, 'linux')?.info?.runSpec
     const cape = rowOf(rows, 'cape')?.info?.runSpec
+    const windows = rowOf(rows, 'windows')?.info?.runSpec
     if (linux) out['linux-sandbox'] = linux
     if (cape) out.cape = cape
+    if (windows) out['windows-sandbox'] = windows
     return out
   }, [rows])
   const scoped = scopedSpec(specs, routes)
@@ -186,7 +188,16 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
       const exclusive = on && (id === 'linux' || id === 'windows') ? next.filter((p) => p === id || (p !== 'linux' && p !== 'windows')) : next
       return { ...cur, usePreset: false, picks: sanitizePicks(exclusive, rows), confirmPublish: exclusive.includes('github') ? cur.confirmPublish : false }
     })
-  const setOs = (os: OsId) => change((cur) => ({ ...cur, usePreset: false, picks: withOs(cur.picks, os, rows) }))
+  const setOs = (os: OsId) =>
+    change((cur) => {
+      const picks = withOs(cur.picks, os, rows)
+      const image = GUEST_IMAGE_OF_OS[os]
+      // The Windows sandbox runs the chosen Windows as its guest image (APIARY#4227).
+      if (!image || !picks.includes('windows')) return { ...cur, usePreset: false, picks }
+      const route = 'windows-sandbox' as const
+      const runOptions = { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? defaultRunOptions(specs[route] ?? emptyRunSpec(route))), guestImage: image } }
+      return { ...cur, usePreset: false, picks, runOptions }
+    })
   const setRun = (patchValue: Partial<SandboxRunOptions>) =>
     change((cur) => {
       const runOptions = { ...cur.runOptions }
@@ -321,7 +332,7 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     specs,
     scoped,
     dynamic,
-    os: osOfPicks(picks),
+    os: osOfPicks(picks, picks.includes('windows') ? valueOf('windows-sandbox').guestImage : undefined),
     osOptions: osOptions(rows),
     recipes,
     togglePick,

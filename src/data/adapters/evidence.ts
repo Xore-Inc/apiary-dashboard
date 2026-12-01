@@ -277,7 +277,25 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     exported: [],
     ...(run.netgw ? { netgw: netGwOf(run.netgw) } : {}),
     ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
+    ...windowsRunOf(run),
   }
+}
+
+/** What the Windows runner adds to a result (APIARY#4227): image, Sysmon process tree, files,
+ * registry, per-destination flows and the screenshot sheet. Absent on Linux runs. */
+function windowsRunOf(run: SandboxRunDetailWire['sandbox']): Partial<SandboxRun> {
+  const net = run.network_summary ?? {}
+  const out: Partial<SandboxRun> = {}
+  if (run.guest_image) out.guestImage = run.guest_image
+  if (Array.isArray(run.process_tree))
+    out.processTree = run.process_tree.map((p) => ({ pid: Number(p.pid) || 0, ppid: Number(p.ppid) || 0, image: p.image ?? '', commandLine: p.command_line ?? '', user: p.user ?? '', integrity: p.integrity ?? '', startedAt: p.started_at ?? '', parentImage: p.parent_image ?? '' }))
+  if (Array.isArray(run.files_written)) out.filesWritten = run.files_written.map((f) => ({ path: f.path ?? '', process: f.process ?? '', at: f.at ?? '', op: f.op ?? '' }))
+  if (Array.isArray(run.registry_changes)) out.registryChanges = strings(run.registry_changes)
+  if (Array.isArray(net.connections)) out.flows = net.connections.map((c) => ({ proto: c.proto ?? '', dst: c.dst ?? '', packets: Number(c.packets) || 0 }))
+  if (typeof net.off_bridge_packets === 'number') out.offBridgePackets = net.off_bridge_packets
+  if (run.screenshots && typeof run.screenshots === 'object')
+    out.screenshots = { count: Number(run.screenshots.count) || 0, file: run.screenshots.file ?? '', frames: (run.screenshots.frames ?? []).map((f) => ({ index: Number(f.index) || 0, at: f.at ?? '' })) }
+  return out
 }
 
 /** The processes the run added and removed: the guest's `ps` before and after the sample (#4102). */

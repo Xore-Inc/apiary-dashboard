@@ -18,7 +18,7 @@ import type { AnalyzerCatalog, AnalyzerId, AnalyzerInfo, PayloadClassification, 
 export type PickerId = 'static' | 'statictools' | 'ghidra' | 'revdeck' | 'linux' | 'windows' | 'cape' | 'github' | 'llm'
 
 /** The backend routes whose run options the dialog edits. */
-export const RUN_OPTION_ROUTES = ['linux-sandbox', 'cape'] as const
+export const RUN_OPTION_ROUTES = ['linux-sandbox', 'cape', 'windows-sandbox'] as const
 export type RunOptionRoute = (typeof RUN_OPTION_ROUTES)[number]
 
 /** Where each picker row sits in the catalogue (its wire id), when it has one. */
@@ -121,12 +121,12 @@ export function sanitizePicks(picks: PickerId[], rows: PickerRow[]): PickerId[] 
   return sandbox.length > 1 ? kept.filter((id) => id !== sandbox[1]) : kept
 }
 
-/** The routes whose run options apply to these picks. The Windows sandbox is not
- * wired to run options (#4227), so it never adds a group of options. */
+/** The routes whose run options apply to these picks (the Windows sandbox since APIARY#4227). */
 export function optionRoutes(picks: PickerId[]): RunOptionRoute[] {
   const routes: RunOptionRoute[] = []
   if (picks.includes('linux')) routes.push('linux-sandbox')
   if (picks.includes('cape')) routes.push('cape')
+  if (picks.includes('windows')) routes.push('windows-sandbox')
   return routes
 }
 
@@ -169,10 +169,10 @@ export interface OsEntry {
 
 export const OS_ENTRIES: OsEntry[] = [
   { id: 'windows11', label: 'Windows 11', family: 'Windows', bits: '64-bit', routes: ['cape', 'windows'] },
-  { id: 'windows10', label: 'Windows 10', family: 'Windows', bits: '64-bit', routes: [] },
+  { id: 'windows10', label: 'Windows 10', family: 'Windows', bits: '64-bit', routes: ['windows'] },
   { id: 'windows7-64', label: 'Windows 7', family: 'Windows', bits: '64-bit', routes: [] },
   { id: 'windows7-32', label: 'Windows 7', family: 'Windows', bits: '32-bit', routes: [] },
-  { id: 'server2025', label: 'Windows Server 2025', family: 'Server', bits: '64-bit', routes: [] },
+  { id: 'server2025', label: 'Windows Server 2025', family: 'Server', bits: '64-bit', routes: ['windows'] },
   { id: 'ubuntu', label: 'Ubuntu 24.04 LTS', family: 'Linux', bits: '64-bit', routes: ['linux'] },
   { id: 'debian-arm', label: 'Debian', family: 'Linux', bits: 'ARM', routes: [] },
   { id: 'android14', label: 'Android 14', family: 'Android', bits: 'ARM', routes: [] },
@@ -187,8 +187,16 @@ export interface OsOption extends OsEntry {
  * with no image yet is disabled with the issue that builds it; a guest whose
  * analyzers do not apply says the catalogue's reason. */
 export function osOptions(rows: PickerRow[]): OsOption[] {
+  const images = rowOf(rows, 'windows')?.info?.runSpec?.guestImages ?? []
   return OS_ENTRIES.map((os) => {
     if (os.routes.length === 0) return { ...os, disabled: true, reason: `No image yet; guest images are built with ${TRACKING.images}.` }
+    const image = GUEST_IMAGE_OF_OS[os.id]
+    if (image && os.routes.length === 1 && os.routes[0] === 'windows') {
+      // A Windows sandbox image of its own (APIARY#4227): offered while the host reports it ready.
+      const choice = images.find((c) => c.id === image)
+      if (!choice) return { ...os, disabled: true, reason: `No image yet; guest images are built with ${TRACKING.images}.` }
+      if (!choice.supported) return { ...os, disabled: true, reason: choice.reason || 'Not ready on this host.' }
+    }
     const candidates = os.routes.map((id) => rowOf(rows, id))
     const open = candidates.find(selectable)
     if (open) return { ...os, disabled: false, reason: '' }
@@ -197,9 +205,17 @@ export function osOptions(rows: PickerRow[]): OsOption[] {
   })
 }
 
-/** The guest the picks run on, or none when nothing dynamic is picked. */
-export function osOfPicks(picks: PickerId[]): OsId | undefined {
+/** The Windows sandbox image each guest runs on (run option `guest_image`, APIARY#4227). */
+export const GUEST_IMAGE_OF_OS: Partial<Record<OsId, string>> = { windows11: 'win11', windows10: 'win10', server2025: 'server2025' }
+
+/** The guest the picks run on, or none when nothing dynamic is picked. On the
+ * Windows sandbox the run's guest image says which Windows. */
+export function osOfPicks(picks: PickerId[], windowsImage?: string): OsId | undefined {
   if (picks.includes('linux')) return 'ubuntu'
+  if (picks.includes('windows') && !picks.includes('cape')) {
+    const os = (Object.entries(GUEST_IMAGE_OF_OS) as Array<[OsId, string]>).find(([, image]) => image === windowsImage)?.[0]
+    return os ?? 'windows11'
+  }
   if (picks.includes('cape') || picks.includes('windows')) return 'windows11'
   return undefined
 }
@@ -260,7 +276,7 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
   } else reasons.push('It does not run on a guest here, so there is no sandbox run.')
   const options: AutoPlan['options'] = {}
   for (const route of optionRoutes(picks)) {
-    const spec = rowOf(rows, route === 'cape' ? 'cape' : 'linux')?.info?.runSpec
+    const spec = rowOf(rows, route === 'cape' ? 'cape' : route === 'windows-sandbox' ? 'windows' : 'linux')?.info?.runSpec
     if (spec?.interactivity.some((c) => c.id === 'automated' && c.supported)) options[route] = { interactivity: 'automated' }
   }
   if (Object.keys(options).length) reasons.push('Options: the route defaults, with automated interaction where the route has it.')
@@ -269,7 +285,7 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
 
 // ---- Options that follow the analyzers -------------------------------------
 
-export const RUN_ROUTE_NOUN: Record<RunOptionRoute, string> = { 'linux-sandbox': 'Linux sandbox', cape: 'CAPE' }
+export const RUN_ROUTE_NOUN: Record<RunOptionRoute, string> = { 'linux-sandbox': 'Linux sandbox', cape: 'CAPE', 'windows-sandbox': 'Windows sandbox' }
 
 /** The spec the shared option controls read: with one dynamic route, that route's own; with
  * two, what both honour (a capability is on only where every route has it, and then says
@@ -307,6 +323,7 @@ export function scopedSpec(specs: Partial<Record<RunOptionRoute, RouteRunSpec>>,
     commandLinePeOnly: list.some(({ spec }) => spec.commandLinePeOnly),
     networkModes: choices((s) => s.networkModes),
     torCountries: choices((s) => s.torCountries),
+    guestImages: choices((s) => s.guestImages),
   }
 }
 
