@@ -128,15 +128,17 @@ describe('Keycloak sign-in', () => {
 
   it('counts a client by the address Cloudflare reports when a Cloudflare edge carried it', async () => {
     vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    // Two edges of the trusted proxy range (a documentation range here), one client.
+    vi.stubEnv('TRUSTED_EDGE_CIDRS', '192.0.2.0/24')
     const redis = fakeRedis()
-    // Two Cloudflare edges (162.158.0.0/15, 172.64.0.0/13), one client.
     const cf = (edge: string) => ({ headers: { 'x-forwarded-for': `203.0.113.20, ${edge}`, 'cf-connecting-ip': '203.0.113.20' } })
-    await beginLogin(new Request('http://internal/auth/login', cf('162.158.1.1')), redis)
-    await expect(beginLogin(new Request('http://internal/auth/login', cf('172.64.0.5')), redis)).rejects.toMatchObject({ reason: 'rate' })
+    await beginLogin(new Request('http://internal/auth/login', cf('192.0.2.10')), redis)
+    await expect(beginLogin(new Request('http://internal/auth/login', cf('192.0.2.11')), redis)).rejects.toMatchObject({ reason: 'rate' })
   })
 
   it('ignores a CF-Connecting-IP that did not come through a Cloudflare edge (dash#458)', async () => {
     vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    vi.stubEnv('TRUSTED_EDGE_CIDRS', '192.0.2.0/24')
     const redis = fakeRedis()
     // The origin reached directly: the proxy appended the real peer, and the
     // header names somebody else's address. That address must not be charged.
@@ -144,8 +146,8 @@ describe('Keycloak sign-in', () => {
     await beginLogin(new Request('http://internal/auth/login', forged('198.51.100.1')), redis)
     await expect(beginLogin(new Request('http://internal/auth/login', forged('198.51.100.1')), redis)).rejects.toMatchObject({ reason: 'rate' })
     await expect(beginLogin(new Request('http://internal/auth/login', forged('198.51.100.2')), redis)).resolves.toBeDefined()
-    // The household behind 203.0.113.99 still signs in through Cloudflare.
-    const real = { headers: { 'x-forwarded-for': '203.0.113.99, 162.158.1.1', 'cf-connecting-ip': '203.0.113.99' } }
+    // The household behind 203.0.113.99 still signs in through the edge.
+    const real = { headers: { 'x-forwarded-for': '203.0.113.99, 192.0.2.10', 'cf-connecting-ip': '203.0.113.99' } }
     await expect(beginLogin(new Request('http://internal/auth/login', real), redis)).resolves.toBeDefined()
   })
 

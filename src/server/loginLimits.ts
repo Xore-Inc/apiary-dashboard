@@ -70,8 +70,11 @@ export function addressList(raw: string | readonly string[] | undefined): BlockL
   const list = new BlockList()
   let added = 0
   for (const entry of entries) {
-    const [address, prefix] = entry.trim().split('/')
-    const family = isIP(address ?? '')
+    const trimmed = entry.trim()
+    const slash = trimmed.indexOf('/')
+    const address = slash < 0 ? trimmed : trimmed.slice(0, slash)
+    const prefix = slash < 0 ? undefined : trimmed.slice(slash + 1)
+    const family = isIP(address)
     if (!family) continue
     const type = family === 6 ? 'ipv6' : 'ipv4'
     const bits = prefix === undefined ? (family === 6 ? 128 : 32) : Number(prefix)
