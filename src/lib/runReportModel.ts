@@ -90,7 +90,8 @@ const VERDICT_WORD: Record<RunVerdict, string> = { malicious: 'Malicious', suspi
  * never started). Null for a completed run. A run that never ran the sample
  * must not read "No threats detected" (the backend's PDF makes the same call). */
 function incompleteRun(run: SandboxRun): string | null {
-  const status = run.diagnostics?.run_status ?? ''
+  // Older records carry no run_status: read as completed, as before.
+  const status = run.diagnostics.run_status as string | undefined
   return status && status !== 'completed' ? `The run did not complete (run status ${status}), so it has no verdict.` : null
 }
 
