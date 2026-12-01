@@ -8,6 +8,8 @@ import { StatTile } from '#/components/DashboardBlocks'
 import { EventsPanel } from '#/components/DetailBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
 import { mayReadIoc } from '#/lib/iocReads'
+import { isAdminOnlyIocKind } from '#/lib/entities'
+import { useIsAdmin } from '#/lib/session'
 import { iocQuery, relatedQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { CommandValue } from '#/components/CommandValue'
@@ -29,6 +31,10 @@ function IocOverview() {
   const ioc = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))
   const { kind, value } = parent.useParams()
   const base = `/ioc/${kind}/${encodeURIComponent(value)}`
+  // A viewer's credential or password indicator reads nothing (lib/iocReads.ts):
+  // this panel would start its read during the server render of a browser's
+  // first load, which the backend refuses.
+  const readable = useIsAdmin() || !isAdminOnlyIocKind(kind)
   return (
     <VStack gap={4}>
       {kind === 'command' && <CommandValue raw={value} maxLines={0} />}
@@ -39,7 +45,7 @@ function IocOverview() {
         <StatTile label="Payloads after it" value={ioc?.payloads.length} href={`${base}/payloads`} />
       </Grid>
       <EventsPanel title="Newest events" events={ioc?.events.slice(0, 5)} showSource action={<ActionLink href={`${base}/events`}>All events</ActionLink>} />
-      <Deferred query={relatedQuery('ioc', `${Route.useParams().kind}:${Route.useParams().value}`)}>{(groups) => <RelatedPanel center={value} groups={groups} />}</Deferred>
+      {readable && <Deferred query={relatedQuery('ioc', `${kind}:${value}`)}>{(groups) => <RelatedPanel center={value} groups={groups} />}</Deferred>}
     </VStack>
   )
 }
