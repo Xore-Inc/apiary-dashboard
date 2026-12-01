@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { isAdminOnly } from '../../src/server/authorize'
 import { INERT, MATERIAL } from './probes'
 
-const facade = [...readFileSync(join(import.meta.dirname, '..', '..', 'src/data/queries.ts'), 'utf8').matchAll(/^export const (\w+) = announced\(/gm)].map((m) => m[1]!)
+const facade = [...readFileSync(join(import.meta.dirname, '..', '..', 'src/data/queries.ts'), 'utf8').matchAll(/^export const (\w+) = announced\(/gm)].map((m) => m[1])
 const adminOnly = facade.filter(isAdminOnly)
 const probed = new Set([...Object.keys(INERT), ...Object.keys(MATERIAL)])
 

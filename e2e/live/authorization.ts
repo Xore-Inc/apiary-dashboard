@@ -28,7 +28,7 @@ import { join } from 'node:path'
 import type { APIRequestContext, Page, Request } from 'playwright-core'
 import { toJSONAsync } from 'seroval'
 import { routeEntries, routePolicy } from '../../scripts/authorization-matrix'
-import { INERT, MATERIAL, NONE, PROBE_REPORT, ZERO_HASH } from './probes'
+import { INERT, MATERIAL, ZERO_HASH } from './probes'
 import { PUBLIC_QUERIES, isAdminOnly } from '../../src/server/authorize'
 import { EXIT, adminSignedIn, adminStatePath, anonymous, base, callServerFn, check, discover, done, fail, hasServerFnId, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
 

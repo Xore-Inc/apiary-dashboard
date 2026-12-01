@@ -25,11 +25,11 @@ await requireSession(page, browser)
 /** The first username the Top usernames table lists, or null when it lists none. */
 const listedAccount = (): Promise<string | null> =>
   page.evaluate(() => {
-    const title = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent?.trim() === 'Top usernames')
+    const title = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent.trim() === 'Top usernames')
     let el = title instanceof HTMLElement ? title : null
     for (let i = 0; i < 8 && el; i++) {
       const cell = el.querySelector('tbody tr td')
-      if (cell) return cell.textContent?.trim() || null
+      if (cell) return cell.textContent.trim() || null
       el = el.parentElement
     }
     return null
