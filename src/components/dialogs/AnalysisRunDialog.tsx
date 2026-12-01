@@ -35,8 +35,11 @@ import { WizardDialog, statusOf } from '../WizardDialog'
 /** Private until the operator says otherwise: only the owner and admins. */
 const DEFAULT_PRIVACY: RunPrivacy = { visibility: 'only_me', autoDeleteDays: 0 }
 
+/** The workbench's analyzers the dialog starts with. YARA is not one of them:
+ * the backend runs it inside the deterministic analysis (`static`), so a
+ * `yara` selection has no catalog row, no options and no wire id (#454). */
 function defaults(hash: string): AnalysisRunConfig {
-  return { hash, analyzers: ['static', 'yara'], options: {}, runOptions: {}, privacy: DEFAULT_PRIVACY }
+  return { hash, analyzers: ['static'], options: {}, runOptions: {}, privacy: DEFAULT_PRIVACY }
 }
 
 /** The dialog's analyzer id for each sandbox route the run options cover. */
@@ -122,6 +125,9 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
   const sandboxRow = sandboxRows.find((a) => a.applicable) ?? sandboxRows.at(0)
   const sandboxWire = sandboxRow?.wireId
   const infoOf = (id: AnalyzerId) => (id === 'sandbox' ? sandboxRow : forSample?.analyzers.find((a) => a.id === id))
+  // What the operator can see and the backend takes: a selection with no runnable
+  // catalog row is never sent (it would be an invisible, unknown analyzer, #454).
+  const chosen = config.analyzers.filter((id) => runnable(infoOf(id)))
 
   // #4102: run options for the sandbox routes, and the presets that hold them.
   const [mode, setMode] = useState<'simple' | 'pro'>('simple')
@@ -183,7 +189,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
     if (own) setConfig((c) => ({ ...c, options: { ...c.options, [id]: { ...own, ...patch } } }))
   }
 
-  const gpu = config.analyzers.filter((a) => a === 'ghidra' || a === 'revdeck')
+  const gpu = chosen.filter((a) => a === 'ghidra' || a === 'revdeck')
   const optionSummary = (id: AnalyzerId) => {
     const own = optionsOf(id)
     return own ? `${formatNumber(own.timeoutSeconds)} s timeout, ${formatNumber(own.maxQueueAgeSeconds)} s max queue age, ${formatNumber(own.retryLimit)} ${own.retryLimit === 1 ? 'retry' : 'retries'}` : '—'
@@ -217,7 +223,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
     )
   }
 
-  const optionErrors = config.analyzers.reduce<Record<string, string>>((all, id) => {
+  const optionErrors = chosen.reduce<Record<string, string>>((all, id) => {
     const info = infoOf(id)
     const own = optionsOf(id)
     return info && own ? { ...all, ...optionProblems(id, own, info) } : all
@@ -239,13 +245,13 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
       width={680}
       onFinish={async () => {
         const options: Partial<Record<AnalyzerId, AnalyzerOptions>> = {}
-        for (const id of config.analyzers) {
+        for (const id of chosen) {
           const own = optionsOf(id)
           if (own) options[id] = own
         }
         const runOptions = Object.fromEntries(picked.map((route) => [route, runValueOf(route)]))
         const wireRoutes = sandboxWire ? { sandbox: sandboxWire } : undefined
-        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: config.analyzers, options, runOptions, privacy, wireRoutes }])
+        const queued = await startRun.mutateAsync([{ hash: config.hash, analyzers: chosen, options, runOptions, privacy, wireRoutes }])
         if (queued) onQueued?.(queued)
       }}
       steps={[
@@ -289,7 +295,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
         },
         {
           label: 'Analyzers',
-          errors: config.analyzers.length ? {} : { analyzers: 'Pick at least one analyzer.' },
+          errors: chosen.length ? {} : { analyzers: 'Pick at least one analyzer.' },
           render: (shown) =>
             !forSample ? (
               loading
@@ -312,7 +318,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                 <CheckboxList
                   label="Analyzers"
                   description="Those that cannot take this sample say why."
-                  value={config.analyzers}
+                  value={chosen}
                   onChange={(analyzers) => setConfig((c) => ({ ...c, analyzers: analyzers as AnalyzerId[] }))}
                   status={statusOf(shown, 'analyzers')}
                 >
@@ -345,7 +351,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
           render: (shown) => (
             <VStack gap={3}>
               <Text type="supporting">Each chosen analyzer’s timeout, queue wait and retries. The backend's defaults are filled in; change them only if the sample needs it.</Text>
-              {config.analyzers.map((id, i) => (
+              {chosen.map((id, i) => (
                 <Collapsible key={id} trigger={ANALYZER_NOUN[id]} defaultIsOpen={i === 0}>
                   {optionsFor(id, shown)}
                 </Collapsible>
@@ -398,7 +404,7 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
               <Card variant="muted" padding={3}>
                 <MetadataList orientation="vertical">
                   <MetadataListItem label="Sample">{payload ? `${payload.hash.slice(0, 16)}… · ${payload.kind}` : '—'}</MetadataListItem>
-                  <MetadataListItem label="Analyzers">{config.analyzers.map((a) => ANALYZER_NOUN[a]).join(', ')}</MetadataListItem>
+                  <MetadataListItem label="Analyzers">{chosen.map((a) => ANALYZER_NOUN[a]).join(', ')}</MetadataListItem>
                   {picked.map((route) => {
                     const own = runValueOf(route)
                     const spec = specOf(route)
@@ -411,14 +417,14 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, onQueued }: 
                   })}
                   <MetadataListItem label="Visible to">{privacy.visibility === 'team' ? 'Team' : 'Only me and admins'}</MetadataListItem>
                   <MetadataListItem label="Auto-delete">{privacy.autoDeleteDays === 0 ? 'Keep' : `After ${privacy.autoDeleteDays} days`}</MetadataListItem>
-                  {config.analyzers.map((id) => (
+                  {chosen.map((id) => (
                     <MetadataListItem key={id} label={ANALYZER_NOUN[id]}>
                       {optionSummary(id)}
                     </MetadataListItem>
                   ))}
                 </MetadataList>
               </Card>
-              {config.analyzers.flatMap((id) => {
+              {chosen.flatMap((id) => {
                 const confirmation = infoOf(id)?.confirmation
                 return confirmation ? [<Banner key={id} status="warning" title={ANALYZER_NOUN[id]} description={confirmation} />] : []
               })}

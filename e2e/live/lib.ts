@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright-core'
+import { toJSONAsync } from 'seroval'
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright-core'
 
 export const EXIT = { pass: 0, fail: 1, skipped: 2, session: 3, refused: 4 } as const
@@ -178,9 +179,10 @@ export type ServerFnResult = { ok: boolean; status: number; value?: unknown; err
  * CSRF header and goes through the same fetch as the pages' own calls. */
 export async function installServerFns(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
-    const w = window as unknown as { __q?: unknown; __fns?: string[]; __ids?: Record<string, string> }
+    const w = window as unknown as { __q?: unknown; __fns?: string[]; __ids?: Record<string, string>; __methods?: Record<string, string> }
     if (w.__q) return w.__fns ?? []
     const ids: Record<string, string> = {}
+    const methods: Record<string, string> = {}
     const queue = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.endsWith('.js') && u.includes('/assets/')))]
     const seen = new Set<string>(queue)
     const found: Partial<Record<string, () => Promise<(...args: unknown[]) => Promise<unknown>>>> = {}
@@ -194,7 +196,10 @@ export async function installServerFns(page: Page): Promise<string[]> {
           queue.push(next)
         }
       }
-      for (const m of text.matchAll(/\(`(\w+)`,[\w$]+\(\{method:`(?:GET|POST)`\}\)(?:\.middleware\(\[[\w$,]*\]\))?\.handler\([\w$]+\(`([0-9a-f]{16,})`\)\)/g)) ids[m[2]] = m[1]
+      for (const m of text.matchAll(/\(`(\w+)`,[\w$]+\(\{method:`(GET|POST)`\}\)(?:\.middleware\(\[[\w$,]*\]\))?\.handler\([\w$]+\(`([0-9a-f]{16,})`\)\)/g)) {
+        ids[m[3]] = m[1]
+        methods[m[3]] = m[2]
+      }
       const exported = text.match(/export\{([^}]*)\}\s*;?\s*(\/\/.*)?$/)?.[1]
       if (!exported) continue
       const alias = new Map(exported.split(',').map((p) => p.trim().split(/\s+as\s+/) as [string, string?]).map(([local, as]) => [local, as ?? local]))
@@ -205,6 +210,7 @@ export async function installServerFns(page: Page): Promise<string[]> {
     }
     w.__fns = Object.keys(found).sort()
     w.__ids = ids
+    w.__methods = methods
     w.__q = async (name: string, ...args: unknown[]) => {
       if (!found[name]) return { ok: false, status: -1, error: 'not found in the loaded chunks' }
       const fn = await found[name]()
@@ -222,7 +228,38 @@ export async function installServerFns(page: Page): Promise<string[]> {
 /** Calls one server function the way the page would. */
 export async function callServerFn(page: Page, name: string, ...args: unknown[]): Promise<ServerFnResult> {
   await installServerFns(page)
-  return page.evaluate(([n, a]) => (window as unknown as { __q: (n: string, ...a: unknown[]) => Promise<ServerFnResult> }).__q(n, ...a), [name, args] as const)
+  const result = await page.evaluate(([n, a]) => (window as unknown as { __q: (n: string, ...a: unknown[]) => Promise<ServerFnResult> }).__q(n, ...a), [name, args] as const)
+  if (result.ok || result.status !== -1) return result
+  // Not exported by any chunk: the bundler (rolldown) keeps the server-function
+  // clients inside the entry chunk, unexported, so most cannot be imported.
+  // Their ids are still in the chunk text: send the request the client would,
+  // from the page (its cookies, its Origin), with the same CSRF header and
+  // the same serialized payload ({ data: args }, seroval JSON).
+  const known = await page.evaluate((n) => {
+    const w = window as unknown as { __ids: Record<string, string>; __methods: Record<string, string> }
+    const id = Object.keys(w.__ids).find((key) => w.__ids[key] === n)
+    return id ? { id, method: w.__methods[id] ?? 'POST' } : null
+  }, name)
+  if (!known) return result
+  const payload = JSON.stringify(await toJSONAsync({ data: args }))
+  return page.evaluate(
+    async ({ id, method, payload }) => {
+      const url = method === 'GET' ? `/_serverFn/${id}?${new URLSearchParams({ payload })}` : `/_serverFn/${id}`
+      const headers: Record<string, string> = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1', accept: 'application/json' }
+      if (method === 'POST') headers['content-type'] = 'application/json'
+      const r = await fetch(url, { method, headers, body: method === 'POST' ? payload : undefined, credentials: 'same-origin' })
+      const text = await r.text()
+      return r.ok ? { ok: true, status: r.status, value: text.slice(0, 500) } : { ok: false, status: r.status, error: `${r.status}: ${text.slice(0, 200)}` }
+    },
+    { ...known, payload },
+  )
+}
+
+/** Whether the loaded chunks name a server function's id, so callServerFn can
+ * reach it even when no chunk exports its client. */
+export async function hasServerFnId(page: Page, name: string): Promise<boolean> {
+  await installServerFns(page)
+  return page.evaluate((n) => Object.values((window as unknown as { __ids: Record<string, string> }).__ids).includes(n), name)
 }
 
 /** The server function a /_serverFn/ request calls, by the id in its URL

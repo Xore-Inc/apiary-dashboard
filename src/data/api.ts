@@ -882,7 +882,8 @@ const getSettings: Backend['getSettings'] = async () => {
   const [config, users, history, audit, services, reporter, storage, templates, stored] = await Promise.all([
     get<ConfigWire>('getSettings', '/api/v1/config'),
     get<UsersWire>('getSettings', '/api/v1/users'),
-    get<ConfigHistoryWire>('getSettings', '/api/v1/config/history'),
+    // Config history is admin-only (APIARY#3976); a viewer's page has none.
+    isAdminCaller() ? get<ConfigHistoryWire>('getSettings', '/api/v1/config/history') : Promise.resolve(null),
     get<AuditWire>('getSettings', '/api/v1/audit', { limit: 100 }),
     get<ServicesWire>('getSettings', '/api/v1/services'),
     get<ReporterStatsWire>('getSettings', '/api/v1/reporter-stats'),
@@ -1229,7 +1230,11 @@ const getAttackers: Backend['getAttackers'] = async () => attackers((await get<A
  * it is not paged and carries no envelope; a 200 with no body is the only
  * way it reads empty. */
 const getNetworkCampaigns: Backend['getNetworkCampaigns'] = async () => {
-  const [page, edges] = await Promise.all([get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', { size: 100 }), get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse')])
+  // The reused credential pairs are admin-only (APIARY#3976); a viewer sees the campaigns alone.
+  const [page, edges] = await Promise.all([
+    get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', { size: 100 }),
+    isAdminCaller() ? get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse') : Promise.resolve(null),
+  ])
   return { campaigns: networkCampaigns(page ?? { total: 0, rows: [] }), credReuse: credReuse(edges ?? []) }
 }
 
@@ -2046,6 +2051,10 @@ const requestScope = new AsyncLocalStorage<{ user: Caller; requestId: string }>(
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
 
+/** Whether the request's caller is an admin, for the admin-only reads that
+ * ride inside a viewer-visible query (APIARY#3976). */
+const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? false
+
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
  * `x-actor-username` with a JSON 401, and takes run ownership from it.
@@ -2074,7 +2083,7 @@ const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
   return wire ?? { revoked: shareId }
 }
 
-/** The public share view. Verifies the token, asks the backend whether the
+/** The share view, for signed-in callers only (authorize.ts). Verifies the token, asks the backend whether the
  * record is still live, and logs the attempt without the token. */
 const getSharedRun: Backend['getSharedRun'] = async (token) => {
   const outcome = await resolveSharedRun(token, {
@@ -2340,6 +2349,8 @@ async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: 
 
 /** A page of a cursor-paged result store is at most this many rows (the store's own cap). */
 const RESULT_PAGE = 100
+/** The most workbench runs one list answers (backend workbench_domain.rs MAX_RUNS). */
+const WORKBENCH_RUNS_MAX = 500
 
 const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
@@ -2353,6 +2364,7 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
   // and the tab counts come from one answer: nothing is cut to a fixed window.
   const window = eventWindow(range)
   const want = Math.max(RESULT_PAGE, Math.min(limit ?? RESULT_PAGE, 5000))
+  const workbenchLimit = Math.min(want, WORKBENCH_RUNS_MAX)
   // Each source is read and mapped on its own. A source that refuses, times
   // out or holds a row the adapters cannot read drops out and is named in
   // `missing`; the rest of the page still shows.
@@ -2380,7 +2392,10 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
       return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
     }),
-    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 100, ...window }, mounted)) ?? { runs: [] })),
+    // The run list has no cursor and no total: ask for as many as the page wants
+    // (the backend serves at most WORKBENCH_RUNS_MAX), and a full answer is
+    // flagged below so the page never presents a cut list as complete.
+    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: workbenchLimit, ...window }, mounted)) ?? { runs: [] })),
     source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
     source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {
       const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
@@ -2405,14 +2420,18 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       return { items: walked.wires.flatMap((wire) => revDeckRuns(wire)), next: walked.next, total: walked.total }
     }),
     source<{ items: GithubAnalysis[]; next: string | null; total: number }>('github', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<{ rows: GithubAnalysis[]; total: number }>('/api/v1/store/github-analysis')
-      return { items: walked.wires.flatMap((wire) => wire.rows), next: walked.next, total: walked.total }
+      // The store's raw rows go through the adapter like the list page's: read
+      // as they stood, a row with no nested result rendered as
+      // "github:undefined" and crashed the results page on its hash.
+      const walked = await walk<GithubAnalysisPageWire>('/api/v1/store/github-analysis')
+      return { items: walked.wires.flatMap((wire) => githubAnalysisPage(wire)), next: walked.next, total: walked.total }
     }),
   ])
   // Every source failing is the backend being unreachable, not a partial page:
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
   const next: ResultsCursors = {}
+  if (workbench.length >= workbenchLimit) next.workbench = 'capped'
   const totals: Partial<Record<'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github', number>> = {}
   for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck], ['github', github]] as const) {
     if (staged.next) next[id] = staged.next

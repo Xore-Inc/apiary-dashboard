@@ -112,6 +112,9 @@ services:
       - BACKEND_READ_CACHE_TTL_MS=${BACKEND_READ_CACHE_TTL_MS:-}
       - BFF_IDLE_TIMEOUT_S=${BFF_IDLE_TIMEOUT_S:-}
       - LIVE_MAX_STREAMS=${LIVE_MAX_STREAMS:-}
+      - OIDC_LOGIN_RATE_PER_IP=${OIDC_LOGIN_RATE_PER_IP:-}
+      - OIDC_LOGIN_RATE_EXEMPT=${OIDC_LOGIN_RATE_EXEMPT:-}
+      - TRUSTED_EDGE_CIDRS=${TRUSTED_EDGE_CIDRS:-}
       - BFF_EVENT_LOOP_SHED_MS=${BFF_EVENT_LOOP_SHED_MS:-}
       - TZ=Europe/Berlin
     # Staging port only. 19090 stays with honeypot-dashboard until the

@@ -19,7 +19,6 @@ export type RoutePolicy =
   | 'handler'
   | 'admin-page'
   | 'admin-handler'
-  | 'share-token'
 
 export function routeEntries(
   tree = readFileSync(join(root, 'src/routeTree.gen.ts'), 'utf8'),
@@ -43,7 +42,6 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   if (route === '/metrics') return 'service-token'
   if (route === '/export/portbridge-manual-blackhole.txt') return 'session-or-token'
   if (route === '/admin') return 'admin-page'
-  if (route === '/shared/$token') return 'share-token'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
@@ -55,7 +53,7 @@ const ROUTE_ACCESS: Record<
   { anonymous: string; viewer: string; admin: string; enforcement: string }
 > = {
   public: {
-    anonymous: 'allow',
+    anonymous: 'allow (sign-in flow or health probe, no data)',
     viewer: 'allow',
     admin: 'allow',
     enforcement: 'public route handler',
@@ -77,12 +75,6 @@ const ROUTE_ACCESS: Record<
     viewer: 'allow',
     admin: 'allow',
     enforcement: 'network boundary; backend service token',
-  },
-  'share-token': {
-    anonymous: 'allow (signed link)',
-    viewer: 'allow (signed link)',
-    admin: 'allow (signed link)',
-    enforcement: 'HMAC token checked in the BFF (server/runShare.ts) and the run share record checked by the backend; revoked, expired or tampered links show nothing',
   },
   'session-or-token': {
     anonymous: '401 (or token)',

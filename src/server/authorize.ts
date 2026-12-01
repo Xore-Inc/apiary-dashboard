@@ -1,14 +1,18 @@
 // Who may run which query, enforced on the server for every call: no session
-// may run only the public queries, a viewer only the reads, an admin
-// everything (APIARY#3857: viewers are strictly read-only; canonical let them
+// may run nothing at all (Xore, 2026-12-01: anonymous callers get no data), a
+// viewer only the reads, an admin everything (APIARY#3857: viewers are strictly read-only; canonical let them
 // make a few writes, see docs/migration/server-functions.md). Pages only
 // mirror it to hide what a role cannot do. The backend applies the same rule
 // behind this one (backend-service trust.rs).
 import type { SessionUser } from '#/data/types'
 
-/** Needed before sign-in: the navigation guard asks who is signed in, and
- * the sign-in pages render with the (default) preferences. */
-export const PUBLIC_QUERIES: ReadonlySet<string> = new Set(['getSessionUser', 'getPreferences', 'getSharedRun'])
+/** Queries a caller with no session may run: none (Xore, 2026-12-01). The
+ * navigation guard reads a refused `getSessionUser` as "no one is signed in",
+ * and the pages before sign-in render with built-in default preferences
+ * (data/resources.ts), so neither needs an answer from the server. A share
+ * link (`getSharedRun`) works for signed-in users only. Kept as a set so the
+ * tests and the live check can prove it stays empty. */
+export const PUBLIC_QUERIES: ReadonlySet<string> = new Set<string>()
 
 /** The reads: what the backend answers on GET. A viewer may make these and
  * nothing else (APIARY#3857): viewers are strictly read-only, so every other
@@ -18,8 +22,22 @@ export const PUBLIC_QUERIES: ReadonlySet<string> = new Set(['getSessionUser', 'g
 export const isRead = (query: string): boolean => /^(get|search|semanticSearch)/.test(query) || query === 'resolveHash'
 
 /** Reads only an admin may make: watching a live detonation through its VNC
- * bridge (dash#305) is at least as sensitive as starting one. */
-export const ADMIN_READS: ReadonlySet<string> = new Set(['getSandboxVncBridge', 'getCredentialPairs'])
+ * bridge (dash#305) is at least as sensitive as starting one. The rest follow
+ * APIARY#3976 (Xore, 2026-11-27: viewers get analytics only): credentials and
+ * bait, raw EML, run artifacts, problem reports and dead letters. The backend
+ * refuses the same reads to a viewer (backend-service trust.rs
+ * ADMIN_READ_ROUTES); config history and cred-reuse, which ride inside
+ * getSettings and getNetworkCampaigns, are left out of those for a viewer. */
+export const ADMIN_READS: ReadonlySet<string> = new Set([
+  'getSandboxVncBridge',
+  'getCredentialPairs',
+  'getCredentials',
+  'getMail',
+  'getArtifacts',
+  'getArtifactFile',
+  'getProblemReports',
+  'getDeadLetters',
+])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */
 export const isAdminOnly = (query: string): boolean => ADMIN_READS.has(query) || !isRead(query)

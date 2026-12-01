@@ -7,9 +7,9 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
 | `/` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/healthz` | allow | allow | allow | public route handler |
+| `/healthz` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/metrics` | token | token | token | `x-service-token`; roles do not grant access |
-| `/readyz` | allow | allow | allow | public route handler |
+| `/readyz` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/admin` | 307 sign-in | redirect `/` | allow | `_layout` then route `beforeLoad` |
 | `/attackers` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/commands` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -23,11 +23,10 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/topology` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/watchlist` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/live` | 401 | allow | allow | route handler session check |
-| `/auth/callback` | allow | allow | allow | public route handler |
-| `/auth/login` | allow | allow | allow | public route handler |
+| `/auth/callback` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
+| `/auth/login` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/auth/logout` | same-origin | same-origin | same-origin | `Origin`/`Referer`; cross-origin 403 |
 | `/export/portbridge-manual-blackhole.txt` | 401 (or token) | allow | allow | `x-export-token` = `EXPORT_TOKEN` (not `SERVICE_TOKEN`), else session with `getBlockedIps` access |
-| `/shared/$token` | allow (signed link) | allow (signed link) | allow (signed link) | HMAC token checked in the BFF (server/runShare.ts) and the run share record checked by the backend; revoked, expired or tampered links show nothing |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -61,6 +60,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sandbox/vnc` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/shared/$token` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/tty-replay/$shasum` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/chart/$name` | 401 | allow | allow | route handler session check |
@@ -227,8 +227,8 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAnalysisResults` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |
-| `getArtifactFile` | 401 | allow | allow |
-| `getArtifacts` | 401 | allow | allow |
+| `getArtifactFile` | 401 | 403 | allow |
+| `getArtifacts` | 401 | 403 | allow |
 | `getAsn` | 401 | allow | allow |
 | `getAttackVectors` | 401 | allow | allow |
 | `getAttackers` | 401 | allow | allow |
@@ -242,9 +242,9 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getCluster` | 401 | allow | allow |
 | `getCommands` | 401 | allow | allow |
 | `getCredentialPairs` | 401 | 403 | allow |
-| `getCredentials` | 401 | allow | allow |
+| `getCredentials` | 401 | 403 | allow |
 | `getDeadLetter` | 401 | allow | allow |
-| `getDeadLetters` | 401 | allow | allow |
+| `getDeadLetters` | 401 | 403 | allow |
 | `getEntityTimeline` | 401 | allow | allow |
 | `getEventDetail` | 401 | allow | allow |
 | `getEvents` | 401 | allow | allow |
@@ -263,7 +263,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getKillChain` | 401 | allow | allow |
 | `getLlmAnalyses` | 401 | allow | allow |
 | `getLlmAnalysis` | 401 | allow | allow |
-| `getMail` | 401 | allow | allow |
+| `getMail` | 401 | 403 | allow |
 | `getMlAnomalies` | 401 | allow | allow |
 | `getNetwork` | 401 | allow | allow |
 | `getNetworkCampaigns` | 401 | allow | allow |
@@ -273,8 +273,8 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getPayloadAnalysis` | 401 | allow | allow |
 | `getPayloadDelivery` | 401 | allow | allow |
 | `getPayloads` | 401 | allow | allow |
-| `getPreferences` | allow | allow | allow |
-| `getProblemReports` | 401 | allow | allow |
+| `getPreferences` | 401 | allow | allow |
+| `getProblemReports` | 401 | 403 | allow |
 | `getRecordings` | 401 | allow | allow |
 | `getRelated` | 401 | allow | allow |
 | `getReplayDetail` | 401 | allow | allow |
@@ -290,9 +290,9 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSessionDetail` | 401 | allow | allow |
 | `getSessionEvents` | 401 | allow | allow |
 | `getSessionSummary` | 401 | allow | allow |
-| `getSessionUser` | allow | allow | allow |
+| `getSessionUser` | 401 | allow | allow |
 | `getSettings` | 401 | allow | allow |
-| `getSharedRun` | allow | allow | allow |
+| `getSharedRun` | 401 | allow | allow |
 | `getShellConfig` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
 | `getSourceHealth` | 401 | allow | allow |

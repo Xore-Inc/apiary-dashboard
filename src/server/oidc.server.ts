@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises'
 import * as oidc from 'openid-client'
 import { safeReturnTo } from '#/lib/returnTo'
 import { bindingCookie, bindingFrom, bindingSecret, newBinding, sameValue, signBinding, verifyBinding, BINDING_TTL_SECONDS } from './loginBinding'
-import { clientIp, loginLimits, releasePending, reservePending } from './loginLimits'
+import { clientIp, clientKey, loginLimits, releasePending, reservePending } from './loginLimits'
 import type { LimitStore, Reservation } from './loginLimits'
 import { oidcDisabled } from './policy'
 import { redis, sessions } from './session'
@@ -67,6 +67,8 @@ export class LoginRefused extends Error {
   constructor(
     readonly reason: 'rate' | 'pending-full' | 'binding-key',
     readonly retryAfter: number = 60,
+    /** The refused address as a log-safe key (loginLimits.clientKey), never the address. */
+    readonly client: string = '',
   ) {
     super(reason === 'binding-key' ? 'OIDC_BINDING_SECRET is unset or shorter than 32 characters' : `sign-in start refused: ${reason}`)
   }
@@ -85,8 +87,9 @@ export async function beginLogin(request: Request, store: RedisLike & LimitStore
   const bind = newBinding()
   const returnTo = safeReturnTo(new URL(request.url).searchParams.get('return_to'))
   // Counted before any Keycloak call: a flood must not turn into discovery traffic.
-  const reserved: Reservation = await reservePending(store, clientIp(request), state, PENDING_TTL_SECONDS, loginLimits())
-  if (!reserved.ok) throw new LoginRefused(reserved.reason, reserved.retryAfter)
+  const ip = clientIp(request)
+  const reserved: Reservation = await reservePending(store, ip, state, PENDING_TTL_SECONDS, loginLimits())
+  if (!reserved.ok) throw new LoginRefused(reserved.reason, reserved.retryAfter, clientKey(ip))
   await store.set(PENDING_PREFIX + state, JSON.stringify({ verifier, returnTo, nonce, bind }), 'EX', PENDING_TTL_SECONDS)
   const config = await oidcConfig()
   const location = oidc.buildAuthorizationUrl(config, {

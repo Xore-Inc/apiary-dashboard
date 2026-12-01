@@ -90,9 +90,10 @@ const STIX_PATTERN: Record<IocKind, (value: string) => string> = {
   ip: (v) => `[ipv4-addr:value = '${stixString(v)}']`,
   domain: (v) => `[domain-name:value = '${stixString(v)}']`,
   url: (v) => `[url:value = '${stixString(v)}']`,
-  sha256: (v) => `[file:hashes.'SHA-256' = '${v}']`,
-  md5: (v) => `[file:hashes.MD5 = '${v}']`,
-  sha1: (v) => `[file:hashes.'SHA-1' = '${v}']`,
+  // Hashes come from the report too (CAPE's target.file): escaped like the rest.
+  sha256: (v) => `[file:hashes.'SHA-256' = '${stixString(v)}']`,
+  md5: (v) => `[file:hashes.MD5 = '${stixString(v)}']`,
+  sha1: (v) => `[file:hashes.'SHA-1' = '${stixString(v)}']`,
 }
 
 /** A STIX 2.1 bundle: an indicator per IOC, an attack-pattern per technique, and a report that refers to them all. */

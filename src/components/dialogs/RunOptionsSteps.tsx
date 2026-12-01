@@ -317,8 +317,8 @@ export function RunPrivacyStep(props: { privacy: RunPrivacy; onChange: (patch: P
         options={[
           { value: 'only_me', label: 'Only me (and admins)' },
           { value: 'team', label: 'Team (operators)', description: 'Recorded for the team. Admins already see every account\'s runs; viewers see their own runs only (#3976).' },
-          { value: 'link', label: 'Anyone with the link', disabled: true, description: 'Needs unauthenticated access, which the authorization matrix does not allow. Open question for the owner.' },
-          { value: 'public', label: 'Public', disabled: true, description: 'Needs unauthenticated access, which the authorization matrix does not allow. Open question for the owner.' },
+          { value: 'link', label: 'Signed-in users with the link', disabled: true, description: 'Use "Share this report" on a finished run: a signed, expiring link that only signed-in users can open.' },
+          { value: 'public', label: 'Public', disabled: true, description: 'Not offered: a visitor who is not signed in gets no access to anything.' },
         ]}
         value={privacy.visibility}
         onChange={(v) => v && onChange({ visibility: v === 'team' ? 'team' : 'only_me' })}

@@ -28,7 +28,7 @@ import { join } from 'node:path'
 import type { APIRequestContext, Page, Request } from 'playwright-core'
 import { routeEntries, routePolicy } from '../../scripts/authorization-matrix'
 import { PUBLIC_QUERIES, isAdminOnly } from '../../src/server/authorize'
-import { EXIT, adminSignedIn, adminStatePath, anonymous, base, callServerFn, check, discover, done, fail, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
+import { EXIT, adminSignedIn, adminStatePath, anonymous, base, callServerFn, check, discover, done, fail, hasServerFnId, info, installServerFns, launch, nameOfRequest, navigate, origin, pass, queryData, requireSession, serverFnIds, settle, shots, signedIn } from './lib'
 
 const root = join(import.meta.dirname, '..', '..')
 /** Every query the pages can call: the generated server-function facade. */
@@ -77,6 +77,12 @@ const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   queuePayloadAction: () => [ZERO_HASH, 'pdf'],
   getSandboxVncBridge: () => [],
   getCredentialPairs: () => [],
+  // Run options and share links (#4102): a read of the caller's presets, and
+  // writes on records that do not exist.
+  listRunPresets: () => [],
+  deleteRunPreset: () => [NONE],
+  createRunShare: () => [NONE, 1],
+  revokeRunShare: () => [NONE, NONE],
 }
 /** Calls that would change something if let through: sent only once every
  * inert call above was refused, with arguments as harmless as each allows. */
@@ -91,6 +97,8 @@ const MATERIAL: Record<string, () => unknown[]> = {
   purgeDeadLetters: () => [`id:${NONE}`],
   submitProblemReport: () => [{ page: '/alerts', expected: 'live authorization probe', actual: 'probe', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], userAgent: 'live-check' }],
   saveConfigSection: () => ['live-check', {}],
+  saveRunPreset: () => [{ name: 'live authorization probe', routeOptions: {}, privacy: { visibility: 'only_me', autoDeleteDays: 0 } }],
+  setRunPresetPrefs: () => [{ autosave: false, selectedPreset: null }],
 }
 
 const browser = await launch()
@@ -197,7 +205,9 @@ const replayFromAdmin = async (name: string): Promise<number | undefined> => {
 
 const refused = async (name: string, args: unknown[]) => {
   const key = JSON.stringify(args)
-  if (!found.includes(name)) {
+  // A function no chunk exports is still called through its id when the
+  // chunks name it (callServerFn); the replay below is for the rest.
+  if (!found.includes(name) && !(await hasServerFnId(page, name))) {
     const id = idOf(name)
     const same = byArgs.get(key)
     if (!id || !same) {
@@ -239,8 +249,9 @@ if (allInertRefused) {
 // a broken session.
 await page.goto(`${base}/alerts`, { waitUntil: 'load', timeout: 90_000 })
 await settle(page)
-const alerts = await queryData(page, 'getAlerts')
-check(Array.isArray(alerts), 'viewer getAlerts answers', Array.isArray(alerts) ? `${alerts.length} alert groups` : JSON.stringify(alerts).slice(0, 160))
+// The alert list answers a page: { groups, ... } (cursor-paged since APIARY#426).
+const alerts = (await queryData(page, 'getAlerts')) as { groups?: unknown[] } | null
+check(Array.isArray(alerts?.groups), 'viewer getAlerts answers', Array.isArray(alerts?.groups) ? `${alerts.groups.length} alert groups` : JSON.stringify(alerts).slice(0, 160))
 
 // The admin page sends a viewer home; a payload download is refused.
 const req = viewer.request
@@ -392,7 +403,7 @@ check(anonFindings.length === 0, `anonymous: ${anonChecked} routes answer as the
       if (code !== 200) findings.push(`${name} (public) ${code}`)
     } else if (code !== 401) findings.push(`${name} ${c.method} ${code} (want 401) ${(await r.text()).slice(0, 100)}`)
   }
-  check(findings.length === 0 && n > 0, `anonymous: ${n} server functions refused without a session (public ones answer)`, findings.join('; '))
+  check(findings.length === 0 && n > 0, `anonymous: ${n} server functions refused without a session (none answers)`, findings.join('; '))
 }
 
 // ---- 4. Open redirect ------------------------------------------------------

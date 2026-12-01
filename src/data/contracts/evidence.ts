@@ -550,7 +550,8 @@ export interface GithubAnalysisWire {
   sample_path?: string
   family?: string
   verdict?: { malicious: number; suspicious: number; total: number; level: 'clean' | 'low' | 'medium' | 'high' }
-  scanners: Array<{ source: string; ok: boolean; positives: number; total: number; suspicious: boolean; permalink: string; error: string }>
+  /** Absent on a progress document of the on-demand analysis. */
+  scanners?: Array<{ source: string; ok: boolean; positives: number; total: number; suspicious: boolean; permalink: string; error: string }>
   yara_auto_rules?: string[]
   report_pdf?: string | null
   error?: string
@@ -565,7 +566,7 @@ export interface GithubAnalysisWire {
  * no sha to link. */
 export interface GithubAnalysisPageWire {
   total: number
-  rows: Array<{ github_analysis: GithubAnalysisWire; _doc_id: string; file?: { hash?: { sha256?: string } } }>
+  rows: Array<{ github_analysis?: Partial<GithubAnalysisWire>; _doc_id: string; file?: { hash?: { sha256?: string } } }>
 }
 
 /** POST /api/v1/github-analysis/submit body (SubmitBody). `confirm` must
@@ -756,7 +757,8 @@ export interface AnalyzerCatalogWire {
  * the unit both the run and the recipe bodies are built from. */
 export interface WorkbenchSelectionWire {
   analyzer_id: string
-  options: WorkbenchOptionsWire
+  /** Omitted when the caller sets none: the backend fills its catalog defaults. */
+  options?: WorkbenchOptionsWire
   /** Run options for a sandbox route (#4102). */
   run?: SandboxRunOptionsWire
 }
@@ -882,7 +884,8 @@ export interface WorkbenchRecipeWire {
   owner: string
   scope: string
   created_at: string
-  analyzers: WorkbenchSelectionWire[]
+  /** Read back from the store: a saved recipe always carries its options. */
+  analyzers: Array<WorkbenchSelectionWire & { options: WorkbenchOptionsWire }>
 }
 
 /** GET /api/v1/workbench/recipes */

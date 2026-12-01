@@ -512,7 +512,7 @@ export function capeRuns(wire: CapeRunPageWire): CapeRun[] {
  * ok scanner that flagged the sample is malicious, one that flagged it as
  * suspicious is suspicious, and anything else is undetected. */
 function scannerVerdicts(wire: GithubAnalysisWire): GithubAnalysis['results'] {
-  return wire.scanners.map((s) => ({
+  return (wire.scanners ?? []).map((s) => ({
     engine: s.source,
     verdict: !s.ok || !s.positives ? 'undetected' : s.suspicious ? 'suspicious' : 'malicious',
     ...(s.suspicious ? { label: 'Suspicious' } : {}),
@@ -564,7 +564,16 @@ export function githubAnalysis(wire: GithubAnalysisWire): GithubAnalysis {
  * endpoint computes (`requested_by`, `view_url`) are absent from a store row,
  * so it reads as "unknown" rather than claiming nobody asked for it. */
 export function githubAnalysisPage(wire: GithubAnalysisPageWire): GithubAnalysis[] {
-  return wire.rows.map((row) => githubAnalysis(row.github_analysis))
+  // A row is read even when its nested result is missing or partial (the
+  // host-side on-demand analysis writes progress documents): its sha comes
+  // from the importer's `file.hash.sha256` then. A row with no sha at all has
+  // nothing to link to and is left out, never rendered as "undefined".
+  return wire.rows.flatMap((row) => {
+    const doc = row.github_analysis ?? {}
+    const sha = doc.sha256 || row.file?.hash?.sha256
+    if (!sha) return []
+    return [githubAnalysis({ requested_at: '', started_at: '', exit_status: '', commit: '', ...doc, sha256: sha, completed_at: doc.completed_at ?? '' })]
+  })
 }
 
 // ---- Artifacts -------------------------------------------------------------
@@ -726,7 +735,8 @@ const wireOptions = (options: AnalyzerOptions): WorkbenchOptionsWire => ({
 const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'deterministic' : id === 'sandbox' ? 'linux-sandbox' : id)
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
- * numbers; a chosen analyzer without options is a caller bug, not a default. */
+ * numbers when the caller set them, and without an options object otherwise
+ * (the backend's catalog defaults). */
 export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>): CreateWorkbenchRunBody {
   return {
     payload_sha256: hash,
@@ -734,10 +744,13 @@ export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], op
     ...(privacy ? { privacy: wireRunPrivacy(privacy) } : {}),
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {
       const own = options[id]
-      if (!own) throw new Error(`No options set for analyzer ${id}`)
       const route = wireRoutes?.[id] ?? wireAnalyzerId(id)
       const run = runOptions?.[route]
-      return { analyzer_id: route, options: wireOptions(own), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
+      // No options set: the selection goes out without an `options` object, and the
+      // backend fills its catalog defaults (WorkbenchSelection.options is serde-default,
+      // and validate_options replaces an all-zero set with default_options(id)). An
+      // empty object is not accepted: WorkbenchOptions has no field defaults.
+      return { analyzer_id: route, ...(own ? { options: wireOptions(own) } : {}), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
     }),
   }
 }

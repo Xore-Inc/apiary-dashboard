@@ -1,10 +1,11 @@
 // /shared/{token} — a read-only report shared from one analysis run (APIARY #4102).
-// Anonymous by design: the link is the credential. It shows the run's state and
-// its analyzers' summaries and nothing else: no owner, no samples, no links into
-// the dashboard. It sits outside the signed-in layout, so it never reaches the
-// navigation or the session guard.
+// Signed-in users only (Xore, 2026-12-01: a visitor with no session gets
+// nothing): the page sits under the signed-in layout, so the session guard
+// sends a visitor to sign in first and back here after. The signed, expiring,
+// revocable link is then an extra grant: it shows a signed-in user who could
+// not otherwise see the run (a viewer, an admin's run) its state and its
+// analyzers' summaries, and nothing else: no owner, no samples.
 import { createFileRoute } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -12,12 +13,17 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { getSharedRun } from '#/data/queries'
+import { sharedRunQuery } from '#/data/resources'
+import { pageSsr } from '#/lib/pageSsr'
+import { ensure, usePageQuery } from '#/lib/query'
 import { formatDateTime } from '#/lib/format'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 
-export const Route = createFileRoute('/shared/$token')({
+export const Route = createFileRoute('/_layout/shared/$token')({
+  ssr: pageSsr,
+  loader: ({ params, context }) => ensure(context, sharedRunQuery(params.token)),
   component: SharedRunPage,
+  pendingComponent: SharedRunPage,
 })
 
 const REFUSED: Record<string, string> = {
@@ -29,14 +35,15 @@ const REFUSED: Record<string, string> = {
 
 function SharedRunPage() {
   const { token } = Route.useParams()
-  const shared = useQuery({ queryKey: ['getSharedRun', token], queryFn: () => getSharedRun(token), retry: false })
+  const shared = usePageQuery(sharedRunQuery(token))
 
-  if (shared.isPending) return <Text type="supporting">Loading the shared report…</Text>
-  if (shared.isError) return <Banner status="error" title="Report unavailable" description="The report could not be loaded. Try again later." />
-  if (!shared.data.ok) return <Banner status="warning" title="Report unavailable" description={REFUSED[shared.data.reason] ?? 'This link is not available.'} />
+  if (!shared) return <Text type="supporting">Loading the shared report…</Text>
+  if (!shared.ok) return <Banner status="warning" title="Report unavailable" description={REFUSED[shared.reason] ?? 'This link is not available.'} />
 
-  const { run, share } = shared.data.view
+  const { run, share } = shared.view
   return (
+    // A named region: what the link grants, apart from the signed-in shell around it.
+    <section aria-label="Shared analysis report">
     <VStack gap={4}>
       <Heading level={2} accessibilityLevel={1}>
         Shared analysis report
@@ -67,5 +74,6 @@ function SharedRunPage() {
         ))}
       </List>
     </VStack>
+    </section>
   )
 }
