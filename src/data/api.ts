@@ -2340,6 +2340,8 @@ async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: 
 
 /** A page of a cursor-paged result store is at most this many rows (the store's own cap). */
 const RESULT_PAGE = 100
+/** The most workbench runs one list answers (backend workbench_domain.rs MAX_RUNS). */
+const WORKBENCH_RUNS_MAX = 500
 
 const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
@@ -2353,6 +2355,7 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
   // and the tab counts come from one answer: nothing is cut to a fixed window.
   const window = eventWindow(range)
   const want = Math.max(RESULT_PAGE, Math.min(limit ?? RESULT_PAGE, 5000))
+  const workbenchLimit = Math.min(want, WORKBENCH_RUNS_MAX)
   // Each source is read and mapped on its own. A source that refuses, times
   // out or holds a row the adapters cannot read drops out and is named in
   // `missing`; the rest of the page still shows.
@@ -2380,7 +2383,10 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
       return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
     }),
-    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: 100, ...window }, mounted)) ?? { runs: [] })),
+    // The run list has no cursor and no total: ask for as many as the page wants
+    // (the backend serves at most WORKBENCH_RUNS_MAX), and a full answer is
+    // flagged below so the page never presents a cut list as complete.
+    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: workbenchLimit, ...window }, mounted)) ?? { runs: [] })),
     source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
     source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {
       const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
@@ -2413,6 +2419,7 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
   const next: ResultsCursors = {}
+  if (workbench.length >= workbenchLimit) next.workbench = 'capped'
   const totals: Partial<Record<'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github', number>> = {}
   for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck], ['github', github]] as const) {
     if (staged.next) next[id] = staged.next

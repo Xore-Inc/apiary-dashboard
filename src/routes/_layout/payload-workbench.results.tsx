@@ -222,7 +222,7 @@ function MissingSources({ missing }: { missing: AnalysisSourceGap[] | undefined 
 
 /** Says when a store holds more runs in the range than the page loaded, and
  * loads five times as many per store (the server walks the cursor for them). */
-function MoreRunsBar({ limit }: { limit: number }) {
+function MoreRunsBar({ limit, workbenchCapped }: { limit: number; workbenchCapped: boolean }) {
   const navigate = useNavigate()
   const next = Math.min(limit * 5, 5000)
   const more = (
@@ -230,7 +230,10 @@ function MoreRunsBar({ limit }: { limit: number }) {
   )
   return (
     <HStack gap={2} vAlign="center">
-      <Text type="supporting">Each analyzer shows its newest {limit.toLocaleString('en-GB')} runs in this range. Some hold more.</Text>
+      <Text type="supporting">
+        Each analyzer shows its newest {limit.toLocaleString('en-GB')} runs in this range. Some hold more.
+        {workbenchCapped && ` The workbench list holds at most ${Math.min(limit, 500).toLocaleString('en-GB')} runs here, so older runs are not listed.`}
+      </Text>
       {more}
     </HStack>
   )
@@ -244,7 +247,7 @@ function AnalysisResultsPage() {
   return (
     <>
       <MissingSources missing={data?.missing} />
-      {more !== undefined && <MoreRunsBar limit={more} />}
+      {more !== undefined && <MoreRunsBar limit={more} workbenchCapped={data?.next?.workbench !== undefined} />}
       {tab === 'workbench' ? <WorkbenchView data={data} /> : <ResultsView tab={tab} data={data} />}
     </>
   )

@@ -1218,7 +1218,9 @@ export interface AnalysisResultsData {
 /** The result stores that page by cursor, newest first, within the range. */
 export type ResultsPagedSource = 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
 /** Where each paged store's next page starts. A store with no older runs is absent. */
-export type ResultsCursors = Partial<Record<ResultsPagedSource, string>>
+/** A store's next cursor. `workbench` has no cursor: it is set ('capped') when
+ * the run list came back full, so the page says some runs are not shown. */
+export type ResultsCursors = Partial<Record<ResultsPagedSource | 'workbench', string>>
 
 // ---- Detail pages ----------------------------------------------------------
 
