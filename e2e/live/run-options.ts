@@ -136,6 +136,25 @@ await step('Network: guarded enables Decrypt HTTPS, and Tor shows the exit count
   await choose(/Isolated/)
 })
 
+// NET_MODE=<isolated|fakenet|mitm|tor|guarded> (with NET_TLS=1 for guarded and NET_TOR=<cc> for tor)
+// makes the proof run use that network mode, through the same picker.
+const wanted = process.env.NET_MODE?.trim()
+if (wanted) {
+  const labels: Record<string, RegExp> = { isolated: /Isolated/, fakenet: /Fake net/, mitm: /HTTPS MITM/, tor: /^Tor/, guarded: /Guarded/ }
+  await step(`Network: use ${wanted}`, async () => {
+    const picker = dialog.getByRole('combobox', { name: 'Network' }).first()
+    await picker.click({ timeout: 10_000 })
+    const option = page.getByRole('option', { name: labels[wanted] ?? /$^/ }).first()
+    if ((await option.getAttribute('aria-disabled')) === 'true') throw new Error(`${wanted} is not offered on this host`)
+    await option.click()
+    if (wanted === 'guarded' && process.env.NET_TLS === '1') await dialog.getByRole('switch', { name: 'Decrypt HTTPS (MITM)' }).first().click()
+    if (wanted === 'tor' && process.env.NET_TOR) {
+      await dialog.getByRole('combobox', { name: 'Tor exit country' }).first().click()
+      await page.getByRole('option', { name: new RegExp(`^${process.env.NET_TOR}$`, 'i') }).first().click()
+    }
+  })
+}
+
 // The preset step is skipped for the proof run (PRESET=0): the run needs no preset.
 if (process.env.PRESET !== '0') await step('save the configuration as a preset', async () => {
   const box = dialog.getByLabel('Name for a new preset').first()
