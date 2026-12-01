@@ -3,6 +3,7 @@
 // server code first loads (dev), so a misconfigured process dies instead of
 // serving one open request. The canonical codes and override, unchanged.
 import { readActorKey } from './actorAssertion'
+import { backendUrlRefusal } from './backendUrl'
 import { readSecret } from './secret'
 
 /** `SERVICE_TOKEN` unset and this exactly "1" is the only way an instance
@@ -22,22 +23,28 @@ type Env = Record<string, string | undefined>
 type Policy<T extends string> = { kind: T } | { kind: 'refuse'; message: string }
 
 /** The backend this dashboard reads and writes through: there is no other
- * source of data, so a process without one refuses to start. */
+ * source of data, so a process without one refuses to start. Both URLs carry
+ * the service token, so each must be https, or plain http to a host on a
+ * private network (`backendUrlRefusal`). */
 export function backendUrlPolicy(env: Env = process.env): Policy<'backend'> {
   const value = env.BACKEND_URL?.trim()
-  let url: URL | undefined
-  try {
-    url = value ? new URL(value) : undefined
-  } catch {
-    url = undefined
+  if (!value) {
+    return {
+      kind: 'refuse',
+      message: `[${BACKEND_URL_GATE_CODE}] refusing to start: BACKEND_URL is unset, so this dashboard has no backend to read from; there is no built-in data. Set BACKEND_URL to the base URL of the APIARY backend-service (see .env.example).`,
+    }
   }
-  if (url && (url.protocol === 'http:' || url.protocol === 'https:')) return { kind: 'backend' }
-  return {
-    kind: 'refuse',
-    message: value
-      ? `[${BACKEND_URL_GATE_CODE}] refusing to start: BACKEND_URL is not an http(s) URL. Set it to the base URL of the APIARY backend-service (see .env.example).`
-      : `[${BACKEND_URL_GATE_CODE}] refusing to start: BACKEND_URL is unset, so this dashboard has no backend to read from; there is no built-in data. Set BACKEND_URL to the base URL of the APIARY backend-service (see .env.example).`,
+  const mounted = env.BACKEND_MOUNTED_URL?.trim()
+  for (const [name, url] of [['BACKEND_URL', value], ['BACKEND_MOUNTED_URL', mounted]] as const) {
+    const refusal = url ? backendUrlRefusal(name, url) : undefined
+    if (refusal) {
+      return {
+        kind: 'refuse',
+        message: `[${BACKEND_URL_GATE_CODE}] refusing to start: ${refusal}. Set it to the base URL of the APIARY backend-service (see .env.example).`,
+      }
+    }
   }
+  return { kind: 'backend' }
 }
 
 export function serviceTokenPolicy(env: Env = process.env): Policy<'token' | 'dev-override'> {

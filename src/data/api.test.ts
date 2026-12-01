@@ -95,7 +95,7 @@ const fail = (status: number, body = 'boom', headers: Record<string, string> = {
  * function it stands in for — so a signature drift in the contract fails
  * the compiler here rather than at the page. */
 const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => {
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   return liveQuery(name, undefined) as Backend[TQuery]
 }
 
@@ -104,13 +104,13 @@ const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => {
 const ADMIN_CALLER = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
 const VIEWER_CALLER = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
 const liveAs = <TQuery extends keyof Backend>(name: TQuery, user: typeof ADMIN_CALLER): Backend[TQuery] => {
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   return liveQuery(name, user) as Backend[TQuery]
 }
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
 })
 
 afterEach(() => {
@@ -664,20 +664,20 @@ describe('the seam itself (#185)', () => {
 
 describe('the mounted base', () => {
   it('routes a spool route to BACKEND_MOUNTED_URL, never the regular base', async () => {
-    process.env.BACKEND_MOUNTED_URL = 'http://mounted.test'
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
     const calls = stub({ '/api/v1/sandbox/sbx-1': { sandbox: { job: 'sbx-1', sha256: 'a'.repeat(64), completed_at: '', exit_status: 'ok', run_status: 'ok', duration_seconds: 1, risk_score: 10, platform: 'linux-x86_64' }, _doc_id: 'sbx:1' } })
     await live('getSandboxRun')('sbx-1')
-    expect(calls[0]).toMatch(/^http:\/\/mounted\.test\/api\/v1\/sandbox\//)
+    expect(calls[0]).toMatch(/^http:\/\/backend-service-mounted\/api\/v1\/sandbox\//)
     // A sandbox answer off the REGULAR instance comes back empty rather than
     // erroring, which is the whole hazard this routing exists to prevent.
-    expect(calls[0]).not.toContain('backend.test')
+    expect(calls[0]).not.toContain('backend-service/')
   })
 
   it('falls back to BACKEND_URL when the mounted base is unset', async () => {
     delete process.env.BACKEND_MOUNTED_URL
     const calls = stub({ '/api/v1/ghidra/': { ghidra: { sha256: 'b'.repeat(64), requested_at: '', started_at: '', completed_at: '', exit_status: 'ok', functions: [] } } })
     await live('getGhidraAnalysis')('b'.repeat(64))
-    expect(calls[0]).toMatch(/^http:\/\/backend\.test\/api\/v1\/ghidra\//)
+    expect(calls[0]).toMatch(/^http:\/\/backend-service\/api\/v1\/ghidra\//)
   })
 })
 
@@ -950,12 +950,12 @@ describe('getAnalysisResults, a composite with no results endpoint of its own', 
   })
 
   it('routes the workbench half to the mounted base', async () => {
-    process.env.BACKEND_MOUNTED_URL = 'http://mounted.test'
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
     const calls = stub({ '/api/v1/gpu-queue': [], '/api/v1/workbench/runs': { runs: [] }, '/api/v1/workbench/recipes': { recipes: [] }, '/api/v1/store/yara': { total: 0, rows: [] } })
     await liveQuery('getAnalysisResults', admin)!()
     const workbench = calls.filter((url) => url.includes('/api/v1/workbench/'))
     expect(workbench).toHaveLength(2)
-    expect(workbench.every((url) => new URL(url).origin === 'http://mounted.test')).toBe(true)
+    expect(workbench.every((url) => new URL(url).origin === 'http://backend-service-mounted')).toBe(true)
   })
 })
 
@@ -999,11 +999,11 @@ describe('the mutations', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
 
   it('POSTs the workbench run body to the mounted base', async () => {
-    process.env.BACKEND_MOUNTED_URL = 'http://mounted.test'
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
     const calls = stub({ '/api/v1/workbench/runs': { run: { id: 'wr-1', payload_sha256: 'a'.repeat(64), payload_kind: 'PE32', owner: 'alice', state: 'queued', created_at: '', updated_at: '', children: [] }, reused: false } })
     const run = await liveQuery('startAnalysisRun', admin)!({ hash: 'a'.repeat(64), analyzers: ['static'], options: { static: { timeoutSeconds: 300, maxQueueAgeSeconds: 3600, retryLimit: 0 } } })
     expect(run).toMatchObject({ reused: false, run: { id: 'wr-1', hash: 'a'.repeat(64) } })
-    expect(calls[0]).toMatch(/^http:\/\/mounted\.test\/api\/v1\/workbench\/runs$/)
+    expect(calls[0]).toMatch(/^http:\/\/backend-service-mounted\/api\/v1\/workbench\/runs$/)
     const body = JSON.parse((vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit).body as string)
     // The page's 'static' analyzer id goes out as the workbench's own name.
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
@@ -1429,7 +1429,7 @@ describe('alerts', () => {
     const calls = stub(operationsFixtures({ '/api/v1/alerts/yara%3Aabc123/ack': { ok: true, key: 'yara:abc123', ack: true } }))
     await live('setAlertsAcknowledged')(['yara:abc123'], true)
     const call = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
-    expect(call[0]).toBe('http://backend.test/api/v1/alerts/yara%3Aabc123/ack')
+    expect(call[0]).toBe('http://backend-service/api/v1/alerts/yara%3Aabc123/ack')
     expect(call[1]?.method).toBe('POST')
     expect(JSON.parse(String(call[1]?.body))).toEqual({ ack: true })
     // Two calls, not one: `guardReadOnly` spends a config read on every write,
@@ -1891,7 +1891,7 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
 
   it('mints a token through POST /api/v1/canarytokens, with the actor as created_by', async () => {
     stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
-    process.env.BACKEND_URL = 'http://backend.test'
+    process.env.BACKEND_URL = 'http://backend-service'
     // The OIDC username, not the display name (#256): `created_by` must match
     // the `x-actor-username` and the signed assertion's username claim.
     const analyst = rememberActor({ name: 'Ada Analyst', email: 'a@example.test', roles: ['admin' as const] }, { sub: 'oidc|7', username: 'ada.analyst' })
@@ -2198,10 +2198,10 @@ describe('the reports slice gaps, each one where it belongs', () => {
     await expect(live('deleteGeneratedReport')('gr_19c2')).resolves.toBeUndefined()
     // One config read per delete (the guard), then one request each.
     expect(calls).toEqual([
-      'http://backend.test/api/v1/config',
-      'http://backend.test/api/v1/reports/definitions/rd_7f3a',
-      'http://backend.test/api/v1/config',
-      'http://backend.test/api/v1/reports/generated/gr_19c2',
+      'http://backend-service/api/v1/config',
+      'http://backend-service/api/v1/reports/definitions/rd_7f3a',
+      'http://backend-service/api/v1/config',
+      'http://backend-service/api/v1/reports/generated/gr_19c2',
     ])
   })
 })
@@ -2214,7 +2214,7 @@ describe('the reports writes', () => {
       '/api/v1/reports/definitions': { definition: definitionWire },
     }))
     await live('saveReportDefinition')(savedDefinition)
-    expect(calls[1]).toBe('http://backend.test/api/v1/reports/definitions')
+    expect(calls[1]).toBe('http://backend-service/api/v1/reports/definitions')
     expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({ method: 'POST' })
 
     stub(reportsFixtures({ '/api/v1/reports/definitions/rd_7f3a': { definition: definitionWire } }))
@@ -2233,7 +2233,7 @@ describe('the reports writes', () => {
     // this is an empty POST rather than a repeated default.
     expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({ method: 'POST' })
     expect(await live('generatePayloadReport')('bb')).toMatchObject({ id: 'gr_bb', title: 'Payload bb', definitionId: '' })
-    expect(calls[WRITE_AT + 2]).toBe('http://backend.test/api/v1/payloads/bb/report')
+    expect(calls[WRITE_AT + 2]).toBe('http://backend-service/api/v1/payloads/bb/report')
   })
 
   it('the wizard generates through a saved definition, and drops it again for a one-off', async () => {
@@ -2252,10 +2252,10 @@ describe('the reports writes', () => {
     // Each composed write makes the read-only check itself, which re-reads
     // /api/v1/config. The requests are the contract; how many times the guard
     // asks for the config is its own business, so those reads are filtered.
-    const requests = vi.mocked(globalThis.fetch).mock.calls.map((call) => [String(call[0]), (call[1])?.method]).filter(([url]) => url !== 'http://backend.test/api/v1/config')
+    const requests = vi.mocked(globalThis.fetch).mock.calls.map((call) => [String(call[0]), (call[1])?.method]).filter(([url]) => url !== 'http://backend-service/api/v1/config')
     expect(requests).toEqual([
-      ['http://backend.test/api/v1/reports/definitions', 'POST'],
-      ['http://backend.test/api/v1/reports/definitions/rd_new/generate', 'POST'],
+      ['http://backend-service/api/v1/reports/definitions', 'POST'],
+      ['http://backend-service/api/v1/reports/definitions/rd_new/generate', 'POST'],
     ])
 
     vi.clearAllMocks()
@@ -2267,10 +2267,10 @@ describe('the reports writes', () => {
     const once = await live('generateReportFrom')(savedDefinition, false)
     expect(once.definition).toBeUndefined()
     expect(once.report).toMatchObject({ id: 'gr_new' })
-    expect(vi.mocked(globalThis.fetch).mock.calls.map((call) => String(call[0])).filter((url) => url !== 'http://backend.test/api/v1/config')).toEqual([
-      'http://backend.test/api/v1/reports/definitions',
-      'http://backend.test/api/v1/reports/definitions/rd_new/generate',
-      'http://backend.test/api/v1/reports/definitions/rd_new',
+    expect(vi.mocked(globalThis.fetch).mock.calls.map((call) => String(call[0])).filter((url) => url !== 'http://backend-service/api/v1/config')).toEqual([
+      'http://backend-service/api/v1/reports/definitions',
+      'http://backend-service/api/v1/reports/definitions/rd_new/generate',
+      'http://backend-service/api/v1/reports/definitions/rd_new',
     ])
   })
 
@@ -2285,7 +2285,7 @@ describe('the reports writes', () => {
     await expect(live('generateReportFrom')(savedDefinition, true)).rejects.toThrow(ApiError)
     // One config read per refused write, and nothing else: no write reached
     // the backend.
-    expect(new Set(calls)).toEqual(new Set(['http://backend.test/api/v1/config']))
+    expect(new Set(calls)).toEqual(new Set(['http://backend-service/api/v1/config']))
     expect(calls).toHaveLength(6)
   })
 
@@ -2858,7 +2858,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('asks the llm-search endpoint for a query, and never for an empty one', async () => {
     const calls = stub(monitorFixtures({ '/api/v1/llm-search': { available: true, hits: [{ ...llmRow, score: 0.42 }] } }))
     const out = await live('semanticSearch')('credential stuffing')
-    expect(calls).toEqual(['http://backend.test/api/v1/llm-search?q=credential+stuffing'])
+    expect(calls).toEqual(['http://backend-service/api/v1/llm-search?q=credential+stuffing'])
     // A hit has no `_doc_id` — the search returns `_source` plus `_score` — so
     // the id is `analysis_id`.
     expect(out).toMatchObject({ available: true, hits: [{ id: 'an-88', score: 0.42, sessionId: 'sess-77a1' }] })
@@ -3402,7 +3402,7 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
   const view = { run: { id: 'run_1', payload_sha256: 'a'.repeat(64), state: 'completed', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:01:00Z', children: [] }, share: { id: 'share_1', expires_at: '2026-12-08T00:00:00Z' } }
   const token = () => signShareToken({ run: 'run_1', share: 'share_1', exp: Math.floor(Date.now() / 1000) + 3600 }, secret)
   const open = (user: SessionUser | null) => {
-    process.env.BACKEND_URL = 'http://backend.test'
+    process.env.BACKEND_URL = 'http://backend-service'
     process.env.SHARE_LINK_SECRET = secret
     return liveQuery('openSharedRun', user) as Backend['openSharedRun']
   }

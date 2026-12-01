@@ -44,7 +44,7 @@ const signedIn = (headers: Record<string, string> = {}) => request({ ...headers,
 beforeEach(async () => {
   process.env.SERVICE_TOKEN = SERVICE_SECRET
   process.env.EXPORT_TOKEN = SECRET
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.APIARY_ALLOW_UNAUTH_DEV = '1'
   sid = await sessions.create(viewer)
   vi.mocked(authorize).mockClear()

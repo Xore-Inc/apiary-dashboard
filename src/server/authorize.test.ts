@@ -63,7 +63,7 @@ describe('authorization matrix', () => {
 // The live tier applies the decision before it calls the backend, so a
 // refusal never reaches the network; nothing here is fetched.
 describe('the live tier enforces it', () => {
-  beforeEach(() => vi.stubEnv('BACKEND_URL', 'http://backend.example.test:8080'))
+  beforeEach(() => vi.stubEnv('BACKEND_URL', 'http://backend-service:8080'))
   afterEach(() => vi.unstubAllEnvs())
 
   const failure = async (name: string, user: SessionUser | null, ...args: unknown[]) => {

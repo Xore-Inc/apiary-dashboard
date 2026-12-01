@@ -268,7 +268,7 @@ const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => li
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
 })
 
 afterEach(() => {

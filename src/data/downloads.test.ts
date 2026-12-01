@@ -55,7 +55,7 @@ const operator = { name: 'Operator', email: 'operator@example.test', roles: ['ad
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.APIARY_ALLOW_UNAUTH_DEV = '1'
 })
 

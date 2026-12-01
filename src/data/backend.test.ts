@@ -16,7 +16,7 @@ vi.mock('#/server/identity', () => ({
 const blocked = { total: 1, rows: [{ IP: 'live-source.example', Blocked: true }] }
 
 beforeEach(() => {
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.SERVICE_TOKEN = 'test-token'
   responseStatus.mockReset()
 })
