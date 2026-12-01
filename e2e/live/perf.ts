@@ -5,6 +5,16 @@
 // quarter (and at least 5 KB). The HTML follows the live data and the timings
 // follow the network, so both are recorded for trend but not gated.
 //
+// The gated JavaScript is the page's own: the scripts and module preloads its
+// document names (the entry, the route's chunks and their static imports).
+// A library a component imports lazily once it mounts (ECharts, Leaflet,
+// cytoscape, xterm) is its own chunk, fetched after hydration; it is listed
+// as "lazy JS" and not gated, because whether it lands before the load event
+// is a race (the overview measured 503, 713 and 755 KB on three cold loads
+// of one build: ECharts' 210 KB and Leaflet's 42 KB in or out of the window).
+// A lazy library pulled into a route's own chunks shows up in the gated
+// number.
+//
 //   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/perf.ts            check
 //   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/perf.ts --update   record a new baseline
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -38,7 +48,7 @@ const PAGES: Record<string, string | undefined> = {
   '/auth/callback?code=expired': '/auth/callback?code=expired',
 }
 
-type Measure = { htmlKb: number; jsKb: number; cssKb: number; requests: number; domContentLoadedMs: number; loadMs: number }
+type Measure = { htmlKb: number; jsKb: number; lazyJsKb?: number; cssKb: number; requests: number; domContentLoadedMs: number; loadMs: number }
 
 const measured: Record<string, Measure> = {}
 for (const [kind, path] of Object.entries(PAGES)) {
@@ -50,28 +60,36 @@ for (const [kind, path] of Object.entries(PAGES)) {
   const context = await signedIn(browser)
   const page = await context.newPage()
   await (await context.newCDPSession(page)).send('Network.setCacheDisabled', { cacheDisabled: true })
-  await page.goto(base + path, { waitUntil: 'load', timeout: 90_000 })
+  const response = await page.goto(base + path, { waitUntil: 'load', timeout: 90_000 })
+  // The page's own scripts are the ones its server-rendered document names: read
+  // from the response, since a lazy import adds its own modulepreload links at run time.
+  const html = (await response?.text().catch(() => '')) ?? ''
+  const named = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+\.m?js[^"]*)"/g)].map((m) => new URL(m[1].replace(/&amp;/g, '&'), base + path).href)
   await page.waitForTimeout(500)
-  measured[kind] = await page.evaluate(() => {
+  measured[kind] = await page.evaluate((namedScripts) => {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const size = (r: PerformanceResourceTiming) => r.encodedBodySize || r.transferSize
     const sum = (test: (r: PerformanceResourceTiming) => boolean) => resources.filter(test).reduce((total, r) => total + size(r), 0)
     const kb = (bytes: number) => Math.round(bytes / 102.4) / 10
+    // The page's own scripts: what its document names (script src, module preloads).
+    const own = new Set(namedScripts)
+    const isJs = (r: PerformanceResourceTiming) => r.initiatorType === 'script' || /\.m?js(\?|$)/.test(r.name)
     return {
       htmlKb: kb(nav.encodedBodySize || nav.transferSize),
-      jsKb: kb(sum((r) => r.initiatorType === 'script' || /\.m?js(\?|$)/.test(r.name))),
+      jsKb: kb(sum((r) => isJs(r) && own.has(r.name.split('#')[0]))),
+      lazyJsKb: kb(sum((r) => isJs(r) && !own.has(r.name.split('#')[0]))),
       cssKb: kb(sum((r) => /\.css(\?|$)/.test(r.name))),
       requests: resources.length + 1,
       domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd),
       loadMs: Math.round(nav.loadEventEnd),
     }
-  })
+  }, named)
   await context.close()
 }
 
-info(`${'page'.padEnd(40)} html KB  js KB  css KB  req  DCL ms  load ms`)
-for (const [kind, m] of Object.entries(measured)) info(`${kind.slice(0, 39).padEnd(40)} ${String(m.htmlKb).padStart(7)} ${String(m.jsKb).padStart(6)} ${String(m.cssKb).padStart(7)} ${String(m.requests).padStart(4)} ${String(m.domContentLoadedMs).padStart(7)} ${String(m.loadMs).padStart(8)}`)
+info(`${'page'.padEnd(40)} html KB  js KB  lazy JS KB  css KB  req  DCL ms  load ms`)
+for (const [kind, m] of Object.entries(measured)) info(`${kind.slice(0, 39).padEnd(40)} ${String(m.htmlKb).padStart(7)} ${String(m.jsKb).padStart(6)} ${String(m.lazyJsKb).padStart(11)} ${String(m.cssKb).padStart(7)} ${String(m.requests).padStart(4)} ${String(m.domContentLoadedMs).padStart(7)} ${String(m.loadMs).padStart(8)}`)
 
 if (update) {
   writeFileSync(file, `${JSON.stringify({ measuredOn: 'the live dashboard, cold load, 1440x900, as the viewer', gated: ['jsKb', 'cssKb'], growthAllowed: GROWTH, pages: measured }, null, 2)}\n`)

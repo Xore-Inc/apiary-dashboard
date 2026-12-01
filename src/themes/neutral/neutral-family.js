@@ -442,6 +442,15 @@ export const neutralTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -1029,6 +1038,15 @@ export const neutralAmberTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -1633,6 +1651,15 @@ export const neutralAmberHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -2233,6 +2260,15 @@ export const neutralClaudeTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -2837,6 +2873,15 @@ export const neutralClaudeHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -3437,6 +3482,15 @@ export const neutralLavenderTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -4041,6 +4095,15 @@ export const neutralLavenderHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -4641,6 +4704,15 @@ export const neutralLimeTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -5245,6 +5317,15 @@ export const neutralLimeHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -5845,6 +5926,15 @@ export const neutralNeonTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -6449,6 +6539,15 @@ export const neutralNeonHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -7049,6 +7148,15 @@ export const neutralOceanTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -7653,6 +7761,15 @@ export const neutralOceanHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -8253,6 +8370,15 @@ export const neutralRoseTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -8857,6 +8983,15 @@ export const neutralRoseHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -9457,6 +9592,15 @@ export const neutralSageTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {
@@ -10061,6 +10205,15 @@ export const neutralSageHcTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -10663,6 +10816,15 @@ export const neutralSlateTheme = {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
       }
     },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
+      }
+    },
     "segmented-control": {
       "base": {
         "padding": "var(--spacing-1)"
@@ -11263,6 +11425,15 @@ export const neutralSlateHcTheme = {
       },
       "variant:error": {
         "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)"
+      }
+    },
+    "selectable-card": {
+      "base": {
+        ":has(> input[aria-disabled=\"true\"])": {
+          "opacity": "1",
+          "backgroundColor": "var(--color-background-muted)",
+          "filter": "grayscale(1)"
+        }
       }
     },
     "segmented-control": {

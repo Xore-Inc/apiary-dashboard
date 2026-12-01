@@ -15,7 +15,7 @@
 // (reused). Runs are workbench state, not events or attacker statistics, and they
 // count toward the run retention cap (MAX_RUNS, 500).
 import { existsSync } from 'node:fs'
-import { base, callServerFn, check, done, info, launch, requireSession, settle } from './lib'
+import { base, check, done, info, launch, readServerFn, requireSession, settle } from './lib'
 
 const adminState = process.env.BETA_ADMIN_STORAGE_STATE?.trim()
 if (!adminState) {
@@ -48,17 +48,19 @@ const args = { hash: payload, analyzers: ['static'], options: { static: { timeou
 
 type RunView = { run: { id: string; state: string; children: Array<{ analyzerId: string; state: string; summary?: string; reason?: string }> }; reused: boolean }
 const started = Date.now()
-const first = await callServerFn(page, 'startAnalysisRun', args)
-check(first.ok, 'the run is accepted', first.ok ? `status ${first.status}` : String(first.error).slice(0, 200))
+// The whole decoded answer (readServerFn): callServerFn's fallback keeps only the start of the text.
+const call = () => readServerFn(page, 'startAnalysisRun', args).then((value) => ({ ok: true as const, value: value as RunView }), (error: Error) => ({ ok: false as const, error: error.message }))
+const first = await call()
+check(first.ok, 'the run is accepted', first.ok ? (first.value.reused ? 'a same-day run returned' : 'a new run') : first.error.slice(0, 200))
 if (!first.ok) await done(browser)
 
 // A repeat returns the run this check already made, so following it is a read.
-let view = first.value as RunView
+let view = (first as { value: RunView }).value
 while (!TERMINAL.has(view.run.state) && Date.now() - started < BUDGET_MS) {
   await new Promise((resolve) => setTimeout(resolve, 3_000))
-  const again = await callServerFn(page, 'startAnalysisRun', args)
+  const again = await call()
   if (!again.ok) break
-  view = again.value as RunView
+  view = again.value
 }
 const elapsed = Date.now() - started
 const step = view.run.children.find((child) => child.analyzerId === 'static')

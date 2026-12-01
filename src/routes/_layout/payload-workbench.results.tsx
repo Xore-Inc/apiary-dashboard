@@ -18,7 +18,7 @@ import type { AnalysisResultsData, AnalysisSourceGap, AnalyzerTab, GpuJob, Workb
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { formatDurationMs, formatTime } from '#/lib/format'
-import { gpuJobResult, runsOfTab, TAB_PATHS } from '#/data/analysisPaths'
+import { gpuJobName, gpuJobNoPage, gpuJobResult, runsOfTab, TAB_PATHS } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisRunsTable } from '#/components/analyzers/AnalysisRunsTable'
 import { ActionLink } from '#/components/ActionLink'
@@ -91,8 +91,8 @@ function ranText(job: GpuJob, clock: number | null): string {
  * failure reason when it failed. */
 function ResultCell({ job }: { job: GpuJob }) {
   const result = gpuJobResult(job)
-  if (result) return <ActionLink href={result.href} label={`${result.label} for ${job.jobType} ${job.ref.slice(0, 12)}`}>{result.label}</ActionLink>
-  if (job.status === 'completed') return <Text type="supporting">{job.jobType === 'vault-rag' ? 'The answer is on the job itself' : 'No page for this job type'}</Text>
+  if (result) return <ActionLink href={result.href} label={`${result.label} for ${gpuJobName(job.jobType)} ${job.ref.slice(0, 12)}`}>{result.label}</ActionLink>
+  if (job.status === 'completed') return <Text type="supporting">{gpuJobNoPage(job.jobType)}</Text>
   if (job.status === 'failed') return <Text type="supporting">{`Failed: ${job.error || 'no reason recorded'}`}</Text>
   return <Text type="supporting">—</Text>
 }
@@ -105,7 +105,8 @@ function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
   const clock = useClock(30_000)
   const columns: TableColumn<GpuJob>[] = [
     { key: 'requestedAt', header: 'Requested', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.requestedAt)}</Text> },
-    { key: 'jobType', header: 'Type', width: pixel(136) },
+    // The type's name; the raw type rides along for the live check and for a type the page does not know.
+    { key: 'jobType', header: 'Type', width: pixel(136), renderCell: (row) => <span data-job-type={row.jobType}><Text>{gpuJobName(row.jobType)}</Text></span> },
     { key: 'model', header: 'Model', width: proportional(2), renderCell: (row) => <Text type="code">{row.model}</Text> },
     { key: 'status', header: 'Status', width: pixel(152), renderCell: (row) => <RunStateToken state={row.status} /> },
     { key: 'attempts', header: 'Attempts', width: pixel(80), align: 'end' },

@@ -64,10 +64,17 @@ const identities = await discover(finder, '/attackers', /^\/identities\/[^/?#]+$
 const sessions = await discover(finder, '/events?kind=login', /^\/sessions\/[^/?#]+$/, 2)
 const events = await discover(finder, '/events?kind=login', /^\/events\/[^/?#]+$/, 2)
 await finder.close()
+// The identities' indicator pages carry the captured passwords an administrator reads;
+// without one the check would prove nothing, so finding none is a failure, not a pass.
+check(identities.length > 0, 'attacker identities to compare are listed on /attackers', identities.join(', ') || 'none found')
 const pages = [
   '/events?kind=login',
   '/iocs?kind=credential',
   '/attackers',
+  // The overview's credential pairs (admin only) and the credentials page (the
+  // admin-only state for a viewer, the captured accounts and passwords for an admin).
+  '/?view=behavior',
+  '/credentials',
   ...identities.map((p) => `${p}/indicators`),
   ...sessions.map((p) => `${p}/credentials`),
   ...events,
