@@ -1157,6 +1157,8 @@ export interface RouteRunSpec {
   networkModes: RunChoice[]
   /** The Tor exit countries, with the reason for any the host cannot use. */
   torCountries: RunChoice[]
+  /** The guest images the route runs, default first, each with the host's live reason when it cannot be used (APIARY#4227). One `default` choice on routes with a single image; empty on an older backend. */
+  guestImages: RunChoice[]
 }
 
 /** What one sandbox run is asked to do (run_options.rs `RunOptions`). */
@@ -1178,6 +1180,8 @@ export interface SandboxRunOptions {
   tlsIntercept: boolean
   /** 'any' or a two-letter country code; only valid with the Tor mode. */
   torExitCountry: string
+  /** The guest image (APIARY#4227): 'win11' | 'win10' | 'server2025' on the Windows sandbox, 'default' elsewhere. */
+  guestImage: string
 }
 
 export type RunVisibility = 'only_me' | 'team'
@@ -1735,6 +1739,32 @@ export interface SandboxRun {
   runOptions?: { requested: Record<string, unknown>; applied: Record<string, unknown> | null }
   /** The network gateway's record (#4102 phase 3). Absent on runs from before network modes. */
   netgw?: NetGw
+  /** Windows runs (APIARY#4227): the guest image the run used. */
+  guestImage?: string
+  /** Windows runs: the sample's process tree and what else started, from the guest's Sysmon log. */
+  processTree?: SandboxProcess[]
+  /** Windows runs: files created or deleted during the run. */
+  filesWritten?: Array<{ path: string; process: string; at: string; op: string }>
+  /** Windows runs: registry values set or deleted during the run. */
+  registryChanges?: string[]
+  /** Windows runs: what the guest sent, per destination, from the host capture of the bridge. */
+  flows?: Array<{ proto: string; dst: string; packets: number }>
+  /** Packets of the sandbox subnet seen anywhere but on the bridge: 0 means nothing left (-1 when unknown). */
+  offBridgePackets?: number
+  /** Windows runs: the screenshots the host took, as one contact sheet. */
+  screenshots?: { count: number; file: string; frames: Array<{ index: number; at: string }> }
+}
+
+/** One process of a Windows run's tree (Sysmon process creation). */
+export interface SandboxProcess {
+  pid: number
+  ppid: number
+  image: string
+  commandLine: string
+  user: string
+  integrity: string
+  startedAt: string
+  parentImage: string
 }
 
 /** One captured body of an intercepted request or response (netgw.mitm). */

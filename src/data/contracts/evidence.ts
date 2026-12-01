@@ -219,6 +219,12 @@ export interface SandboxRunWire {
   /** The network gateway's record (#4102 phase 3); absent before it. */
   netgw?: NetGwWire
   truncated?: boolean
+  /** APIARY#4227 (Windows runner): the guest image, the Sysmon-derived behaviour and the screenshots. */
+  guest_image?: string
+  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string }>
+  files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
+  registry_changes?: string[]
+  screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
 }
 
 /** A captured body inside `netgw.mitm.flows[]`. */
@@ -281,6 +287,9 @@ export interface SandboxNetworkSummaryWire {
   guest_pcap_bytes?: number
   guest_protocols?: Record<string, number>
   guest_events?: string[]
+  /** APIARY#4227 (Windows runner): per destination, from the host capture. */
+  connections?: Array<{ proto?: string; dst?: string; packets?: number }>
+  off_bridge_packets?: number
 }
 
 /** GET /api/v1/sandbox/{job} (detail.rs `sandbox_run`) and
@@ -744,6 +753,8 @@ export interface RouteRunSpecWire {
   /** Network modes with the host's live support (#4102 phase 3); absent before it. */
   network_modes?: RunChoiceWire[]
   tor_countries?: RunChoiceWire[]
+  /** APIARY#4227: the guest images, default first; absent before it. */
+  guest_images?: RunChoiceWire[]
 }
 
 /** run_options.rs `RunOptions`, per sandbox analyzer. */
@@ -765,6 +776,8 @@ export interface SandboxRunOptionsWire {
   tls_intercept?: boolean
   /** 'any' or a two-letter code; only valid with 'tor'. Blank is stored as any. */
   tor_exit_country?: string
+  /** APIARY#4227: the guest image; blank is the route default. */
+  guest_image?: string
 }
 
 /** run_options.rs `RunPrivacy`: run-level visibility and retention. */

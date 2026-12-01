@@ -32,6 +32,7 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
     commandLinePeOnly: wire.command_line_pe_only,
     networkModes: (wire.network_modes ?? []).map(choiceOf),
     torCountries: (wire.tor_countries ?? []).map(choiceOf),
+    guestImages: (wire.guest_images ?? []).map(choiceOf),
   }
 }
 
@@ -51,6 +52,7 @@ export function sandboxRunOptionsOf(wire: SandboxRunOptionsWire): SandboxRunOpti
     networkMode: wire.network_mode || 'isolated',
     tlsIntercept: wire.tls_intercept ?? false,
     torExitCountry: wire.tor_exit_country || 'any',
+    guestImage: wire.guest_image || 'default',
   }
 }
 
@@ -70,6 +72,8 @@ export function wireSandboxRunOptions(options: SandboxRunOptions): SandboxRunOpt
     network_mode: options.networkMode,
     tls_intercept: options.tlsIntercept,
     tor_exit_country: options.torExitCountry,
+    // Sent only when it names an image: routes with one image take it blank, and a backend from before APIARY#4227 refuses the field.
+    ...(options.guestImage && options.guestImage !== 'default' ? { guest_image: options.guestImage } : {}),
   }
 }
 

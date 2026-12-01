@@ -26,11 +26,12 @@ export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
     networkMode: DEFAULT_NETWORK_MODE,
     tlsIntercept: false,
     torExitCountry: DEFAULT_TOR_COUNTRY,
+    guestImage: spec.guestImages[0]?.id ?? 'default',
   }
 }
 
 /** A spec with nothing listed, for a route the backend has not answered for yet. */
-export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [] })
+export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [], guestImages: [] })
 
 /** Whether a route honours an option, and why not when it does not. */
 export function capability(spec: RouteRunSpec, option: string): { supported: boolean; reason: string } {
@@ -46,6 +47,11 @@ export const COMMAND_LINE_PRESETS: Record<RunOptionRoute, Array<{ value: string;
     { value: '--help', label: '--help' },
   ],
   cape: [
+    { value: '', label: 'No arguments' },
+    { value: '/S', label: 'Silent install (/S)' },
+    { value: '/quiet', label: 'Quiet (/quiet)' },
+  ],
+  'windows-sandbox': [
     { value: '', label: 'No arguments' },
     { value: '/S', label: 'Silent install (/S)' },
     { value: '/quiet', label: 'Quiet (/quiet)' },
