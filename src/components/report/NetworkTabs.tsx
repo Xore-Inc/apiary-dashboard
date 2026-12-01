@@ -17,8 +17,9 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { Panel } from '#/components/DashboardBlocks'
 import { formatNumber } from '#/lib/format'
-import { matchesFilter, parseRequest, urlOf } from '#/lib/runNetwork'
-import type { ConnectionRow, DnsRow, HttpRow, NetworkView, ThreatRow } from '#/lib/runNetwork'
+import { bodyPreview, matchesFilter, parseRequest, urlOf } from '#/lib/runNetwork'
+import type { BodyPreview, ConnectionRow, DnsRow, HttpRow, NetworkView, ThreatRow } from '#/lib/runNetwork'
+import type { MitmBody } from '#/data/types'
 import { ActionLink } from '#/components/ActionLink'
 
 type NetTab = 'http' | 'connections' | 'dns' | 'threats'
@@ -31,6 +32,7 @@ export function NetworkTabs({ network }: { network: NetworkView }) {
   return (
     <Panel title="Network">
       <VStack gap={3}>
+        {network.gateway && <Text type="supporting">{network.gateway}</Text>}
         <TabList value={tab} onChange={(value) => setTab(value as NetTab)} size="sm">
           <Tab value="http" label={`HTTP requests (${formatNumber(counts.http)})`} />
           <Tab value="connections" label={`Connections (${formatNumber(counts.connections)})`} />
@@ -47,7 +49,7 @@ export function NetworkTabs({ network }: { network: NetworkView }) {
             {note}
           </Text>
         ))}
-        {tab === 'http' && <HttpTable rows={network.http.filter((r) => matchesFilter([r.host, r.uri, r.method, r.userAgent], filter))} onOpen={setPicked} />}
+        {tab === 'http' && <HttpTable rows={network.http.filter((r) => matchesFilter([r.host, r.uri, r.method, r.userAgent, r.status, r.contentType, r.flag, r.error], filter))} onOpen={setPicked} />}
         {tab === 'connections' && <ConnectionTable rows={network.connections.filter((r) => matchesFilter([r.src, r.dst, r.dport, r.proto], filter))} />}
         {tab === 'dns' && <DnsTable rows={network.dns.filter((r) => matchesFilter([r.query, r.answers], filter))} />}
         {tab === 'threats' && <ThreatTable rows={network.threats.filter((r) => matchesFilter([r.signature, r.description], filter))} />}
@@ -69,12 +71,37 @@ function HttpTable({ rows, onOpen }: { rows: HttpRow[]; onOpen: (row: HttpRow) =
         { key: 'offset', header: 'Time', width: pixel(96), renderCell: (row) => <Text type="code">{row.offset}</Text> },
         { key: 'version', header: 'Version', width: pixel(84), renderCell: (row) => <Text type="code">{row.version}</Text> },
         { key: 'method', header: 'Method', width: pixel(72), renderCell: (row) => <Token size="sm" label={row.method || '—'} /> },
-        { key: 'url', header: 'URL', width: proportional(3), renderCell: (row) => <Text type="code">{urlOf(row)}</Text> },
+        { key: 'status', header: 'Status', width: pixel(72), renderCell: (row) => <Text type="code">{row.status ? String(row.status) : '—'}</Text> },
+        {
+          key: 'url',
+          header: 'URL',
+          width: proportional(3),
+          renderCell: (row) =>
+            row.flag ? (
+              <VStack gap={1}>
+                <HStack gap={2} wrap="wrap" vAlign="center">
+                  <Token size="sm" color="red" label={row.flag} />
+                  <Text type="code">{row.host}</Text>
+                </HStack>
+                {row.error && <Text type="supporting">{row.error}</Text>}
+              </VStack>
+            ) : (
+              <Text type="code">{urlOf(row)}</Text>
+            ),
+        },
+        { key: 'size', header: 'Response', width: proportional(1), renderCell: (row) => <Text type="supporting">{responseLabel(row)}</Text> },
         { key: 'agent', header: 'User agent', width: proportional(2), renderCell: (row) => <Text type="supporting">{row.userAgent || '—'}</Text> },
-        { key: 'details', header: 'Details', width: pixel(112), renderCell: (row) => <Button label={`Details for ${row.method} ${urlOf(row)}`} size="sm" variant="secondary" onClick={() => onOpen(row)}>Details</Button> },
+        { key: 'details', header: 'Details', width: pixel(112), renderCell: (row) => <Button label={`Details for ${row.flag || row.method} ${row.flag ? row.host : urlOf(row)}`} size="sm" variant="secondary" onClick={() => onOpen(row)}>Details</Button> },
       ]}
     />
   )
+}
+
+/** The response's size and type, for the table: `1.2 KB · text/html`. Only rows that carry a response have one. */
+function responseLabel(row: HttpRow): string {
+  if (row.responseSize === null && !row.contentType) return '—'
+  const size = row.responseSize === null ? '' : row.responseSize < 1024 ? `${formatNumber(row.responseSize)} B` : `${(row.responseSize / 1024).toFixed(1)} KB`
+  return [size, row.contentType].filter(Boolean).join(' · ')
 }
 
 function ConnectionTable({ rows }: { rows: ConnectionRow[] }) {
@@ -129,15 +156,24 @@ function ThreatTable({ rows }: { rows: ThreatRow[] }) {
   )
 }
 
-/** The PCAP downloads, and SSL keys, which need MITM mode (Phase 3) and say so. */
+/** The PCAP downloads and the TLS session keys. The keys are a real download when the run intercepted TLS;
+ * otherwise the control stays off and says why. */
 function Downloads({ network }: { network: NetworkView }) {
+  const keys = network.sslKeys
   return (
     <HStack gap={2} wrap="wrap" vAlign="center">
       {network.pcaps.map((pcap) => (
         <ActionLink key={pcap.href} href={pcap.href}>{pcap.label}</ActionLink>
       ))}
       {network.pcaps.length === 0 && <Text type="supporting">{network.pcapNote}</Text>}
-      <Button label="SSL keys" size="sm" variant="secondary" isDisabled tooltip="TLS keys come from MITM mode, which is Phase 3 of the run-options epic." />
+      {keys.href !== null ? (
+        <ActionLink href={keys.href}>{keys.label}</ActionLink>
+      ) : (
+        <>
+          <Button label="SSL keys" size="sm" variant="secondary" isDisabled tooltip={keys.reason} />
+          <Text type="supporting">{keys.reason}</Text>
+        </>
+      )}
     </HStack>
   )
 }
@@ -154,6 +190,7 @@ function RequestDialog({ row, onClose }: { row: HttpRow | null; onClose: () => v
     }
   }
   if (!row) return null
+  if (row.mitm) return <MitmRequestDialog row={row} flow={row.mitm} onClose={onClose} copied={copied} copy={copy} />
   const parsed = parseRequest(row.raw)
   const headerLines = parsed.headers.map((h) => `${h.name}: ${h.value}`).join('\n')
   return (
@@ -191,6 +228,89 @@ function RequestDialog({ row, onClose }: { row: HttpRow | null; onClose: () => v
               <Text weight="semibold">Raw request, as recorded</Text>
               <CodeBlock code={row.raw || 'Not recorded.'} language="text" hasCopyButton />
               <Text type="supporting">{"The response is not recorded in CAPE's HTTP record, so there are no response headers to show."}</Text>
+            </VStack>
+          </LayoutContent>
+        }
+      />
+    </AppDialog>
+  )
+}
+
+function HeaderTable({ headers }: { headers: Array<{ name: string; value: string }> }) {
+  if (headers.length === 0) return <Text type="supporting">No headers were recorded.</Text>
+  return (
+    <Table
+      data={headers.map((h, i) => ({ ...h, id: String(i) }))}
+      idKey="id"
+      density="compact"
+      columns={[
+        { key: 'name', header: 'Header', width: pixel(200), renderCell: (h) => <Text type="code">{h.name}</Text> },
+        { key: 'value', header: 'Value', width: proportional(3), renderCell: (h) => <Text type="code">{h.value}</Text> },
+      ]}
+    />
+  )
+}
+
+const headerText = (headers: Array<{ name: string; value: string }>) => headers.map((h) => `${h.name}: ${h.value}`).join('\n')
+
+/** One captured body: its size and hash, then UTF-8 text when the preview decodes, else a hex dump. */
+function BodyBlock({ title, body }: { title: string; body: MitmBody | null }) {
+  const preview: BodyPreview = bodyPreview(body)
+  return (
+    <VStack gap={2}>
+      <Text weight="semibold">{title}</Text>
+      {preview.kind === 'empty' && <Text type="supporting">No body.</Text>}
+      {preview.kind !== 'empty' && body && (
+        <>
+          <Text type="supporting">{`${formatNumber(preview.size)} bytes${body.size !== body.decodedSize ? ` decoded (${formatNumber(body.size)} on the wire)` : ''}${preview.truncated ? ', preview truncated' : ''}${body.sha256 ? `, SHA-256 ${body.sha256}` : ''}`}</Text>
+          {preview.kind === 'text' ? <CodeBlock code={preview.text} language="text" hasCopyButton /> : <CodeBlock code={preview.hex || 'The preview could not be decoded.'} language="text" hasCopyButton />}
+          {preview.kind === 'hex' && <Text type="supporting">Not valid UTF-8, so shown as hex.</Text>}
+        </>
+      )}
+    </VStack>
+  )
+}
+
+/** The details of one intercepted flow: every request and response header, both body previews and the TLS details. */
+function MitmRequestDialog({ row, flow, onClose, copied, copy }: { row: HttpRow; flow: NonNullable<HttpRow['mitm']>; onClose: () => void; copied: string; copy: (label: string, value: string) => Promise<void> }) {
+  const title = row.flag ? `${row.flag}: ${row.host}` : `${row.method} ${urlOf(row)}`
+  const duration = flow.tsStart !== null && flow.tsEnd !== null ? `${(flow.tsEnd - flow.tsStart).toFixed(2)} s` : 'Not recorded'
+  return (
+    <AppDialog isOpen onClose={onClose} kind="large">
+      <Layout
+        header={<AppDialogHeader title={title} hasDivider={false} />}
+        content={
+          <LayoutContent>
+            <VStack gap={4}>
+              <MetadataList orientation="vertical">
+                <MetadataListItem label="Time">{row.offset}</MetadataListItem>
+                <MetadataListItem label="Duration">{duration}</MetadataListItem>
+                {!row.flag && <MetadataListItem label="Version">{row.version}</MetadataListItem>}
+                {!row.flag && <MetadataListItem label="Status">{flow.status ? `${flow.status}${flow.reason ? ` ${flow.reason}` : ''}` : 'Not recorded'}</MetadataListItem>}
+                {!row.flag && <MetadataListItem label="Content type">{flow.contentType || 'Not recorded'}</MetadataListItem>}
+                <MetadataListItem label="Client">{flow.client || 'Not recorded'}</MetadataListItem>
+                <MetadataListItem label="Server">{flow.serverAddr || 'Not recorded'}</MetadataListItem>
+                <MetadataListItem label="SNI">{flow.sni || 'Not recorded'}</MetadataListItem>
+                <MetadataListItem label="TLS version">{flow.tlsVersion || 'Not recorded'}</MetadataListItem>
+                <MetadataListItem label="Cipher">{flow.cipher || 'Not recorded'}</MetadataListItem>
+                {row.flag && <MetadataListItem label="Error">{flow.error || 'Not recorded'}</MetadataListItem>}
+              </MetadataList>
+              {!row.flag && (
+                <>
+                  <HStack gap={2} wrap="wrap" vAlign="center">
+                    <Button label="Copy URL" size="sm" variant="secondary" onClick={() => void copy('URL', urlOf(row))} />
+                    <Button label="Copy all request headers" size="sm" variant="secondary" onClick={() => void copy('request headers', headerText(flow.requestHeaders))} />
+                    <Button label="Copy all response headers" size="sm" variant="secondary" onClick={() => void copy('response headers', headerText(flow.responseHeaders))} />
+                    {copied && <Text type="supporting">{`Copied the ${copied}.`}</Text>}
+                  </HStack>
+                  <Text weight="semibold">{`Request headers (${flow.requestHeaders.length})`}</Text>
+                  <HeaderTable headers={flow.requestHeaders} />
+                  <Text weight="semibold">{`Response headers (${flow.responseHeaders.length})`}</Text>
+                  <HeaderTable headers={flow.responseHeaders} />
+                  <BodyBlock title="Request body" body={flow.requestBody} />
+                  <BodyBlock title="Response body" body={flow.responseBody} />
+                </>
+              )}
             </VStack>
           </LayoutContent>
         }

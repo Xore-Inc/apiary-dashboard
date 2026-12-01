@@ -140,6 +140,19 @@ describe('capeReportModel', () => {
     expect(optionRows({ a: '', b: null, c: 'x' })).toEqual([{ label: 'C', value: 'x' }])
   })
 
+  it('shows the network mode by its label, TLS interception only when on, and the Tor exit country only for Tor', () => {
+    expect(optionRows({ network_mode: 'guarded', tls_intercept: true, tor_exit_country: 'any' })).toEqual([
+      { label: 'Network mode', value: 'Guarded internet' },
+      { label: 'TLS interception', value: 'On (HTTPS decrypted)' },
+    ])
+    expect(optionRows({ network_mode: 'isolated', tls_intercept: false, tor_exit_country: 'any' })).toEqual([{ label: 'Network mode', value: 'Isolated' }])
+    expect(optionRows({ network_mode: 'tor', tls_intercept: false, tor_exit_country: 'de' })).toEqual([
+      { label: 'Network mode', value: 'Tor' },
+      { label: 'Tor exit country', value: 'DE' },
+    ])
+    expect(optionRows({ network_mode: 'tor', tor_exit_country: 'any' })[1]).toEqual({ label: 'Tor exit country', value: 'Any country' })
+  })
+
   it('says what CAPE does not record instead of inventing it', () => {
     const model = capeReportModel(raw, 'abc')
     expect(model.notes.join(' ')).toContain('Browser data')

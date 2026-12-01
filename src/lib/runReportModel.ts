@@ -8,6 +8,8 @@
 import type { SandboxRun } from '#/data/types'
 import { capeProcesses, linuxProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
+import { networkModeLabel } from '#/lib/networkModes'
+import { netGwOf } from '#/data/adapters/netgw'
 import { capeNetwork, linuxNetwork } from '#/lib/runNetwork'
 import type { NetworkView } from '#/lib/runNetwork'
 import { findingsMatrix } from '#/lib/runFindings'
@@ -68,9 +70,21 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 /** Key and value rows for a flat options record; empty values are dropped so
  * a row never reads "undefined". */
 export function optionRows(options: Record<string, unknown>): Array<{ label: string; value: string }> {
+  const mode = typeof options.network_mode === 'string' ? options.network_mode : ''
   return Object.entries(options)
-    .filter(([, value]) => value !== null && value !== undefined && value !== '')
-    .map(([key, value]) => ({ label: humanize(key), value: Array.isArray(value) ? value.join(' ') : String(value) }))
+    .filter(([key, value]) => {
+      if (value === null || value === undefined || value === '') return false
+      // Network options (phase 3): TLS interception is shown when it is on, the exit country only with Tor.
+      if (key === 'tls_intercept') return value === true
+      if (key === 'tor_exit_country') return mode === 'tor'
+      return true
+    })
+    .map(([key, value]) => {
+      if (key === 'network_mode') return { label: 'Network mode', value: networkModeLabel(String(value)) }
+      if (key === 'tls_intercept') return { label: 'TLS interception', value: 'On (HTTPS decrypted)' }
+      if (key === 'tor_exit_country') return { label: 'Tor exit country', value: String(value) === 'any' ? 'Any country' : String(value).toUpperCase() }
+      return { label: humanize(key), value: Array.isArray(value) ? value.join(' ') : String(value) }
+    })
 }
 
 function capeVerdict(malstatus: string, score: number): RunVerdict {
@@ -152,7 +166,7 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     'Browser data (the navigation chain) needs URL mode, which is Phase 6 of the run-options epic.',
   ]
   const noProcesses = processes.length === 0 ? ['CAPE recorded no process for this run.'] : []
-  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha)
+  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha, netGwOf(raw.netgw))
   const basePath = `/reports/cape/${sha}`
   const matrix = findingsMatrix({
     processes,
