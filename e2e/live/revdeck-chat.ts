@@ -35,7 +35,7 @@ for (const { role, context } of roles) {
 
   // The verdict is Markdown: real headings or list items, and no raw markers.
   const verdict = await page.evaluate(() => {
-    const panel = [...document.querySelectorAll('section, div')].find((el) => el.firstElementChild?.textContent?.trim().startsWith('Workflow verdict'))
+    const panel = [...document.querySelectorAll('section, div')].find((el) => el.firstElementChild?.textContent.trim().startsWith('Workflow verdict'))
     const root = panel ?? document.body
     return {
       structure: root.querySelectorAll('h3, h4, h5, h6, li, pre, code').length,
