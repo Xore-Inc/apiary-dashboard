@@ -21,7 +21,7 @@ Owner: deployment operator. Reviewers: dashboard, backend, identity, and platfor
 | `DASHBOARD_BFF_LOG_FILE` | Optional JSONL file sink; unset emits named events to stdout for the container log collector. |
 | `PORT` | Container port; image default `3000`. |
 
-Optional limits default to `BACKEND_TIMEOUT_MS=30000`, `BACKEND_MAX_INFLIGHT=25`, `BACKEND_MAX_QUEUE=50`, `LIVE_MAX_STREAMS=500`, `LIVE_MAX_STREAMS_PER_SESSION=8`, `LIVE_MAX_STREAMS_PER_IP=32`, `BFF_EVENT_LOOP_SHED_MS=250`, and `BACKEND_READ_CACHE_TTL_MS=15000` (the shared cache for the aggregate reads: charts, overview, sources, source health; `0` turns it off). Change them only from measured load evidence.
+Optional limits default to `BACKEND_TIMEOUT_MS=30000`, `BACKEND_MAX_INFLIGHT=25`, `BACKEND_MAX_QUEUE=50`, `LIVE_MAX_STREAMS=500`, `LIVE_MAX_STREAMS_PER_SESSION=8`, `LIVE_MAX_STREAMS_PER_IP=32`, `OIDC_LOGIN_RATE_PER_IP=30` (a fixed 10-minute window per address; `OIDC_LOGIN_RATE_EXEMPT` lists addresses never counted), `BFF_EVENT_LOOP_SHED_MS=250`, and `BACKEND_READ_CACHE_TTL_MS=15000` (the shared cache for the aggregate reads: charts, overview, sources, source health; `0` turns it off). Change them only from measured load evidence.
 
 `BFF_IDLE_TIMEOUT_S` is how long the Bun server keeps a connection open while no bytes flow. It defaults to four backend timeouts (120 s with the default `BACKEND_TIMEOUT_MS`), capped at Bun's 255 s. A value shorter than one backend timeout plus 5 s refuses to boot (`E-IDLE-TIMEOUT`). Bun's own default is 10 s. Before this setting existed, every server function that waited longer than that on the backend got an empty response, and a cold page stayed on its skeleton until a reload found the shared read cache warm.
 

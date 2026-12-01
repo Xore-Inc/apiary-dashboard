@@ -37,6 +37,9 @@ export const Route = createFileRoute('/auth/login')({
               // Too many starts from this address, or the store is full: a
               // refusal, not an outage.
               recordNamedEvent('auth_login_refused', { reason: error.reason })
+              // Logged so a lock-out can be seen and traced (dash#458); the
+              // address only as a hash.
+              console.warn(JSON.stringify({ event: 'auth.login.refused', reason: error.reason, client: error.client, retry_after: error.retryAfter }))
               return new Response('Too many sign-in attempts. Try again shortly.', { status: 429, headers: { 'retry-after': String(error.retryAfter), 'content-type': 'text/plain; charset=utf-8' } })
             }
             throw error

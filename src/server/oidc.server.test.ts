@@ -38,6 +38,8 @@ describe('Keycloak sign-in', () => {
     vi.stubEnv('EXTERNAL_URL', 'https://dash.example.test')
     vi.stubEnv('OIDC_PENDING_MAX', '')
     vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '')
+    vi.stubEnv('OIDC_LOGIN_RATE_EXEMPT', '')
+    vi.stubEnv('TRUSTED_EDGE_CIDRS', '')
     grant.mockReset()
   })
 
@@ -124,14 +126,59 @@ describe('Keycloak sign-in', () => {
     await expect(begin('/', redis, '198.51.100.8')).resolves.toBeDefined()
   })
 
-  it('counts a client by the address Cloudflare reports, not by the edge that carried it', async () => {
+  it('counts a client by the address Cloudflare reports when a Cloudflare edge carried it', async () => {
     vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
     const redis = fakeRedis()
-    await begin('/', redis, '198.51.100.1')
-    await expect(begin('/', redis, '198.51.100.2')).resolves.toBeDefined()
-    const cf = (edge: string) => ({ headers: { 'x-forwarded-for': edge, 'cf-connecting-ip': '203.0.113.20' } })
-    await beginLogin(new Request('http://internal/auth/login', cf('198.51.100.1')), redis)
-    await expect(beginLogin(new Request('http://internal/auth/login', cf('198.51.100.2')), redis)).rejects.toMatchObject({ reason: 'rate' })
+    // Two Cloudflare edges (162.158.0.0/15, 172.64.0.0/13), one client.
+    const cf = (edge: string) => ({ headers: { 'x-forwarded-for': `203.0.113.20, ${edge}`, 'cf-connecting-ip': '203.0.113.20' } })
+    await beginLogin(new Request('http://internal/auth/login', cf('162.158.1.1')), redis)
+    await expect(beginLogin(new Request('http://internal/auth/login', cf('172.64.0.5')), redis)).rejects.toMatchObject({ reason: 'rate' })
+  })
+
+  it('ignores a CF-Connecting-IP that did not come through a Cloudflare edge (dash#458)', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    const redis = fakeRedis()
+    // The origin reached directly: the proxy appended the real peer, and the
+    // header names somebody else's address. That address must not be charged.
+    const forged = (peer: string) => ({ headers: { 'x-forwarded-for': peer, 'cf-connecting-ip': '203.0.113.99' } })
+    await beginLogin(new Request('http://internal/auth/login', forged('198.51.100.1')), redis)
+    await expect(beginLogin(new Request('http://internal/auth/login', forged('198.51.100.1')), redis)).rejects.toMatchObject({ reason: 'rate' })
+    await expect(beginLogin(new Request('http://internal/auth/login', forged('198.51.100.2')), redis)).resolves.toBeDefined()
+    // The household behind 203.0.113.99 still signs in through Cloudflare.
+    const real = { headers: { 'x-forwarded-for': '203.0.113.99, 162.158.1.1', 'cf-connecting-ip': '203.0.113.99' } }
+    await expect(beginLogin(new Request('http://internal/auth/login', real), redis)).resolves.toBeDefined()
+  })
+
+  it('keeps a fixed window: retries into the limit do not extend it (dash#458)', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '2')
+    const redis = fakeRedis()
+    for (let i = 0; i < 2; i++) await begin('/', redis, '198.51.100.7')
+    for (let i = 0; i < 5; i++) await expect(begin('/', redis, '198.51.100.7')).rejects.toMatchObject({ reason: 'rate', retryAfter: 600 })
+    // Only the first start set the window's expiry.
+    expect(redis.expires.filter(([key]) => key === 'bff:oidc:rate:198.51.100.7')).toEqual([['bff:oidc:rate:198.51.100.7', 600]])
+  })
+
+  it('does not count addresses on OIDC_LOGIN_RATE_EXEMPT, and still caps pending sign-ins for them', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    vi.stubEnv('OIDC_LOGIN_RATE_EXEMPT', '198.51.100.0/28, 2001:db8::1')
+    const redis = fakeRedis()
+    for (let i = 0; i < 3; i++) await begin('/', redis, '198.51.100.7')
+    for (let i = 0; i < 3; i++) await begin('/', redis, '2001:db8::1')
+    await begin('/', redis, '198.51.100.20')
+    await expect(begin('/', redis, '198.51.100.20')).rejects.toMatchObject({ reason: 'rate' })
+    vi.stubEnv('OIDC_PENDING_MAX', '7')
+    await expect(begin('/', redis, '198.51.100.7')).rejects.toMatchObject({ reason: 'pending-full' })
+    vi.stubEnv('OIDC_LOGIN_RATE_EXEMPT', '')
+  })
+
+  it('names a refused client only by a hash of its address', async () => {
+    vi.stubEnv('OIDC_LOGIN_RATE_PER_IP', '1')
+    const redis = fakeRedis()
+    await begin('/', redis, '198.51.100.7')
+    const refused = await begin('/', redis, '198.51.100.7').catch((error: unknown) => error)
+    expect(refused).toBeInstanceOf(LoginRefused)
+    expect((refused as InstanceType<typeof LoginRefused>).client).toMatch(/^[0-9a-f]{12}$/)
+    expect(JSON.stringify(refused)).not.toContain('198.51.100.7')
   })
 
   it('takes the address the proxy appended, not a client-prepended one', async () => {
