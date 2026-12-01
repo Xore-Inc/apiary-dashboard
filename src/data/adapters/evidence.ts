@@ -724,7 +724,8 @@ const wireOptions = (options: AnalyzerOptions): WorkbenchOptionsWire => ({
 const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'deterministic' : id === 'sandbox' ? 'linux-sandbox' : id)
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
- * numbers; a chosen analyzer without options is a caller bug, not a default. */
+ * numbers when the caller set them, and without an options object otherwise
+ * (the backend's catalog defaults). */
 export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>): CreateWorkbenchRunBody {
   return {
     payload_sha256: hash,
@@ -732,10 +733,13 @@ export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], op
     ...(privacy ? { privacy: wireRunPrivacy(privacy) } : {}),
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {
       const own = options[id]
-      if (!own) throw new Error(`No options set for analyzer ${id}`)
       const route = wireRoutes?.[id] ?? wireAnalyzerId(id)
       const run = runOptions?.[route]
-      return { analyzer_id: route, options: wireOptions(own), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
+      // No options set: the selection goes out without an `options` object, and the
+      // backend fills its catalog defaults (WorkbenchSelection.options is serde-default,
+      // and validate_options replaces an all-zero set with default_options(id)). An
+      // empty object is not accepted: WorkbenchOptions has no field defaults.
+      return { analyzer_id: route, ...(own ? { options: wireOptions(own) } : {}), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
     }),
   }
 }
