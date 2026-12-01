@@ -23,7 +23,7 @@ for (const [kind, id, mode] of reports) {
     const popover = page.locator('[role="dialog"], [popover]').filter({ hasText: 'Network mode' }).first()
     await popover.waitFor({ timeout: 15_000 })
     const text = await popover.innerText()
-    check(labels[mode]?.test(text) ?? false, `${label}: the options popover names the network mode`, text.replace(/\s+/g, ' ').match(/Network mode[^A-Z]*[A-Z][^.]{0,60}/)?.[0] ?? '')
+    check(labels[mode].test(text), `${label}: the options popover names the network mode`, text.replace(/\s+/g, ' ').match(/Network mode[^A-Z]*[A-Z][^.]{0,60}/)?.[0] ?? '')
     await page.screenshot({ path: shot(`popover-${kind}-${mode}`) })
     pass(label)
   } catch (error) {
