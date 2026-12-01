@@ -7,6 +7,7 @@ import { RelatedPanel } from '#/components/Related'
 import { StatTile } from '#/components/DashboardBlocks'
 import { EventsPanel } from '#/components/DetailBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
+import { mayReadIoc } from '#/lib/iocReads'
 import { iocQuery, relatedQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { CommandValue } from '#/components/CommandValue'
@@ -16,7 +17,10 @@ const parent = getRouteApi('/_layout/ioc/$kind/$value')
 export const Route = createFileRoute('/_layout/ioc/$kind/$value/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) => startQuery(context, relatedQuery('ioc', `${params.kind}:${params.value}`)),
+  // A viewer's credential or password indicator starts nothing (lib/iocReads.ts).
+  loader: async ({ params, context }) => {
+    if (await mayReadIoc(context, params.kind)) startQuery(context, relatedQuery('ioc', `${params.kind}:${params.value}`))
+  },
   component: IocOverview,
   pendingComponent: IocOverview,
 })
