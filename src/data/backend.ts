@@ -22,6 +22,9 @@ export type Caller = SessionUser | null | undefined
 
 /** One call from a server function: by name, with its arguments, for the
  * request's signed-in user. */
+/** A browser's server-function call, as opposed to a page's server render. */
+const isServerFnCall = (request: Request) => new URL(request.url).pathname.startsWith('/_serverFn/')
+
 export async function runForRequest(name: string, args: unknown[]): Promise<unknown> {
   const [{ getRequest, setResponseStatus }, { resolveUser }] = await Promise.all([import('@tanstack/react-start/server'), import('#/server/identity')])
   const request = getRequest()
@@ -32,8 +35,12 @@ export async function runForRequest(name: string, args: unknown[]): Promise<unkn
     return await live(...args)
   } catch (error) {
     // The refusal is the response's status too (401, 403, 502, …), as the
-    // real backend answers it, not only a message in the payload.
-    if (error instanceof ApiError) setResponseStatus(error.status)
+    // real backend answers it, not only a message in the payload. Except a
+    // missing session during a page's server render: there the call is the
+    // shell's own read (who is signed in, which preferences), the shell reads
+    // the refusal as "signed out", and the page answers its own status (the
+    // guard's 307 to sign-in, the sign-in pages' 200), not a 401.
+    if (error instanceof ApiError && !(error.kind === 'expired' && !isServerFnCall(request))) setResponseStatus(error.status)
     throw error
   }
 }
