@@ -19,7 +19,7 @@ const savePreferences = () => liveQuery('savePreferences', undefined) as Backend
 const wire = { revision: 3, preferences: { ...DEFAULT_PREFERENCES_WIRE, theme: 'dark', rows_per_page: 100 } }
 
 beforeEach(() => {
-  process.env.BACKEND_URL = 'http://backend.test'
+  process.env.BACKEND_URL = 'http://backend-service'
   process.env.SERVICE_TOKEN = 'test-token'
 })
 

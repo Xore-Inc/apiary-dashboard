@@ -118,6 +118,7 @@ import { readingOf } from '#/lib/sensorSpecs'
 import { authorize } from '#/server/authorize'
 import { envInt } from '#/server/admission'
 import { secretValue } from '#/server/secret'
+import { backendUrlRefusal } from '#/server/backendUrl'
 import { recordShed } from '#/server/obs'
 import { isRead, READ_ONLY_EXEMPT } from './readOnly'
 import {
@@ -328,7 +329,14 @@ const baseURL = (env: NodeJS.ProcessEnv = process.env, mounted = false, endpoint
   // A running server always has one (backendUrlPolicy); a script or a route
   // reached without it is refused the same way liveQuery refuses, not a 500.
   if (!standard) throw new ApiError('unavailable', endpoint, { detail: 'BACKEND_URL is not configured' })
-  return ((mounted && env.BACKEND_MOUNTED_URL?.trim()) || standard).replace(/\/$/, '')
+  const mountedURL = mounted ? env.BACKEND_MOUNTED_URL?.trim() : undefined
+  const [name, chosen] = mountedURL ? ['BACKEND_MOUNTED_URL', mountedURL] : ['BACKEND_URL', standard]
+  // Every call attaches SERVICE_TOKEN: checked here as well as at boot, so a
+  // script or test that skipped the boot policy still never sends the token
+  // over plain http to a public host.
+  const refusal = backendUrlRefusal(name, chosen)
+  if (refusal) throw new ApiError('unavailable', endpoint, { detail: refusal })
+  return chosen.replace(/\/$/, '')
 }
 
 /** One wire page's worth of nothing — the degraded answer a 200 with no body
