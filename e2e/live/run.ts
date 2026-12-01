@@ -7,6 +7,11 @@
 //   WEBKIT_IMAGE=mcr.microsoft.com/playwright:v<playwright-core version>-noble
 //     runs webkit-first-load.ts in that image when the host has no WebKit
 //     (Docker; the image's WebKit, the repository and the session mounted).
+//
+// Before the checks, the runner finds the samples they run on in the live data
+// (samples.ts: an ELF, a PE, a cheap canary, analysed samples, the oldest
+// payload…) and hands each check every one the environment does not set, so no
+// check skips for want of a hash. SAMPLES_RESOLVE=0 turns that off.
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -46,6 +51,25 @@ function checkCommand(name: string, shots: string): string[] {
     '-w', repo, image, process.execPath, script,
   ]
 }
+/** Checks that read a sample from the environment (samples.ts names them). */
+const NEEDS_SAMPLES = new Set(['features', 'workbench', 'time-range-all', 'analysis-paths', 'run-dialog', 'run-options', 'run-dialog-redesign'])
+const samples: Record<string, string> = {}
+if (process.env.SAMPLES_RESOLVE !== '0' && CHECKS.some((name) => NEEDS_SAMPLES.has(name) && (!only || only.includes(name)))) {
+  console.log('\n==> samples')
+  const { adminSignedIn, adminStatePath, launch, signedIn } = await import('./lib')
+  const { resolveSamples } = await import('./samples')
+  const browser = await launch()
+  try {
+    const context = adminStatePath ? await adminSignedIn(browser) : await signedIn(browser)
+    Object.assign(samples, await resolveSamples(await context.newPage(), process.env, (line) => console.log(`     ${line}`)))
+  } catch (error) {
+    // The checks still run: each one says what it lacks.
+    console.log(`     could not resolve the samples: ${String(error).slice(0, 300)}`)
+  } finally {
+    await browser.close()
+  }
+}
+
 const OUTCOME: Record<number, string> = { 0: 'PASS', 1: 'FAIL', 2: 'SKIPPED', 3: 'SESSION' }
 const results: Array<{ name: string; code: number; seconds: number }> = []
 let authorizationFailed = false
@@ -61,7 +85,7 @@ for (const name of CHECKS) {
   mkdirSync(shots, { recursive: true })
   console.log(`\n==> ${name}`)
   const started = Date.now()
-  const env = { ...process.env, SHOTS_DIR: shots, ...(name === 'skeletons' && !process.env.SAMPLES ? { SAMPLES: join(root, 'crawl', 'samples.json') } : {}) }
+  const env = { ...samples, ...process.env, SHOTS_DIR: shots, ...(name === 'skeletons' && !process.env.SAMPLES ? { SAMPLES: join(root, 'crawl', 'samples.json') } : {}) }
   const child = Bun.spawn(checkCommand(name, shots), { env, stdout: 'inherit', stderr: 'inherit' })
   const code = await child.exited
   results.push({ name, code, seconds: Math.round((Date.now() - started) / 1000) })

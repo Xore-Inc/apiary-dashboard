@@ -26,7 +26,7 @@ export type Caller = SessionUser | null | undefined
 const isServerFnCall = (request: Request) => new URL(request.url).pathname.startsWith('/_serverFn/')
 
 export async function runForRequest(name: string, args: unknown[]): Promise<unknown> {
-  const [{ getRequest, setResponseStatus }, { resolveUser }] = await Promise.all([import('@tanstack/react-start/server'), import('#/server/identity')])
+  const [{ getRequest, getResponseStatus, setResponseStatus }, { resolveUser }] = await Promise.all([import('@tanstack/react-start/server'), import('#/server/identity')])
   const request = getRequest()
   const user = await resolveUser(request)
   const live = liveQuery(name, user, request.headers.get('x-request-id') || undefined)
@@ -46,7 +46,15 @@ export async function runForRequest(name: string, args: unknown[]): Promise<unkn
     //   allowed to a viewer (docs/migration/authorization-matrix.md: a page is
     //   navigation, the refusal belongs to the query), so it answers the
     //   page with its "needs the admin role" state at 200, not a 403 link.
-    if (error instanceof ApiError && !(!isServerFnCall(request) && (error.kind === 'expired' || error.kind === 'forbidden'))) setResponseStatus(error.status)
+    //   The 200 is set, not left unset: the read's error fails the route's
+    //   match, which the router alone answers with a 500 (v0.1.76 did). A
+    //   status an earlier read of the same render already set (a 502) stands.
+    if (error instanceof ApiError) {
+      const pageRender = !isServerFnCall(request)
+      if (pageRender && error.kind === 'forbidden') {
+        if (getResponseStatus() === 200) setResponseStatus(200)
+      } else if (!(pageRender && error.kind === 'expired')) setResponseStatus(error.status)
+    }
     throw error
   }
 }

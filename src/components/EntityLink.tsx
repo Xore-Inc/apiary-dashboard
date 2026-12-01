@@ -28,8 +28,12 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   // is admin-only, so the account is shown without a link.
   if (isRedactedSecret(kind, id)) return <Text>{children ?? id}</Text>
   const def = ENTITIES[kind]
-  const href = def.href?.(id)
-  const events = def.events?.(id)
+  // A captured value with a NUL byte (a binary probe sent as a "command")
+  // cannot travel in an address: the edge proxy answers 400 to any URL
+  // carrying %00. It is shown with its copy action and no link.
+  const addressable = !id.includes('\u0000')
+  const href = addressable ? def.href?.(id) : undefined
+  const events = addressable ? def.events?.(id) : undefined
   const target = href ?? events
   // A hash or fingerprint breaks anywhere instead of pushing the page wider
   // (a phone has no room for 64 hex digits); past three lines it truncates,

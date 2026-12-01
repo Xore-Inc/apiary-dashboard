@@ -15,8 +15,9 @@ import { join } from 'node:path'
 import type { Page } from 'playwright-core'
 import { SKELETON, base, check, done, fail, info, launch, linksIn, origin, requireSession, settle, shot, shots, signedIn } from './lib'
 
-/** A captured payload with a Ghidra analysis (ghidra-page.ts's control). */
-const CALL_GRAPH_SAMPLE = '12013662c71da69de977c04cd7021f13a70cf7bed4ca6c82acbc100464d4b0ef'
+/** A payload with a completed Ghidra run, for the call graph when the results
+ * tab links none (the runner finds one: samples.ts). */
+const CALL_GRAPH_SAMPLE = process.env.CALL_GRAPH_SAMPLE?.trim() ?? ''
 const browser = await launch()
 const results: Record<string, unknown>[] = []
 
@@ -202,8 +203,11 @@ if (identity) await openGraph(g, 'identity graph', `${identity}/members`)
   // (ghidra-page.ts) that has a Ghidra analysis, so the graph is checked on data
   // that exists rather than skipped.
   const sha = runs.map((h) => h.match(/[0-9a-f]{32,64}/)?.[0]).find(Boolean) ?? CALL_GRAPH_SAMPLE
-  if (!runs.some((h) => h.includes(sha))) info(`call graph: no Ghidra run linked from the results tab; using the control sample ${sha.slice(0, 12)}`)
-  await openGraph(g, 'call graph', `/payloads/${sha}/ghidra?section=code`)
+  if (!sha) fail('call graph', 'no Ghidra run linked from the results tab and CALL_GRAPH_SAMPLE is unset')
+  else {
+    if (!runs.some((h) => h.includes(sha))) info(`call graph: no Ghidra run linked from the results tab; using CALL_GRAPH_SAMPLE ${sha.slice(0, 12)}`)
+    await openGraph(g, 'call graph', `/payloads/${sha}/ghidra?section=code`)
+  }
 }
 {
   const [rec] = await first(g, '/recordings', /^\/recordings\/[0-9a-f]{16,}$/)

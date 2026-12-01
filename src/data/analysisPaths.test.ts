@@ -4,7 +4,7 @@
 // cape-analysis-v1, ghidra-analysis-v1, dashboard-workbench-runs-v1).
 import { describe, expect, it } from 'vitest'
 import type { AnalysisResult, CapeRun, GhidraAnalysis, GpuJob, RevDeckRun, SandboxRun, WorkbenchRun } from './types'
-import { ANALYSIS_PATHS, filterRuns, gpuJobResult,
+import { ANALYSIS_PATHS, filterRuns, gpuJobName, gpuJobNoPage, gpuJobResult, isKnownGpuJobType,
   gpuJobResultHref, isAnalysisPath, mergeRuns, pathLabel, runsFromCape, runsFromGhidra, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara, sandboxPath, statusMatches } from './analysisPaths'
 
 const SHA = 'a'.repeat(64)
@@ -82,6 +82,25 @@ describe('gpuJobResultHref', () => {
     expect(gpuJobResultHref({ jobType: 'sandbox-report-summary', ref: SHA, status: 'completed' })).toBe(`/reports/cape/${SHA}`)
     expect(gpuJobResultHref({ jobType: 'sandbox-report-sigma', ref: 'linux-20261130T193741Z-12013662c71d', status: 'completed' })).toBe('/reports/sandbox/linux-20261130T193741Z-12013662c71d')
     expect(gpuJobResult({ jobType: 'revdeck', ref: SHA, status: 'completed' })?.label).toBe('RevDeck result')
+  })
+})
+
+describe('GPU job types', () => {
+  it('names every type the queue carries and says why the ones without a page have none', () => {
+    for (const type of ['ghidra-triage', 'revdeck', 'sandbox-report-summary', 'sandbox-report-sigma', 'vault-rag', 'llm-bench']) expect(isKnownGpuJobType(type)).toBe(true)
+    expect(gpuJobName('llm-bench')).toBe('LLM benchmark')
+    expect(gpuJobName('ghidra-triage')).toBe('Ghidra triage')
+    // A benchmark lease (APIARY#4245) has no page; its ref is not a payload.
+    expect(gpuJobResultHref({ jobType: 'llm-bench', ref: 'llm-bench:20261201T181355Z', status: 'completed' })).toBeUndefined()
+    expect(gpuJobNoPage('llm-bench')).toMatch(/benchmark/i)
+    expect(gpuJobNoPage('vault-rag')).toBe('The answer is on the job itself')
+  })
+
+  it('shows an unknown type by its raw name and says it has no page', () => {
+    expect(isKnownGpuJobType('something-new')).toBe(false)
+    expect(gpuJobName('something-new')).toBe('something-new')
+    expect(gpuJobNoPage('something-new')).toBe('No page for this job type')
+    expect(gpuJobResultHref({ jobType: 'something-new', ref: SHA, status: 'completed' })).toBeUndefined()
   })
 })
 

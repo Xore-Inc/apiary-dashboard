@@ -4,6 +4,7 @@ import { DefaultCatchBoundary } from './components/DefaultCatchBoundary'
 import { NotFound } from './components/NotFound'
 import { PagePending } from './components/PagePending'
 import { PENDING_TIMING } from './lib/pending'
+import { loadEveryRouteChunk } from './lib/routeChunks'
 import { createQueryClient } from './lib/query'
 import { routeTree } from './routeTree.gen'
 
@@ -48,6 +49,9 @@ export function getRouter() {
     defaultPendingComponent: PagePending,
     ...PENDING_TIMING,
   })
+  // The server loads every route's code before its first render, so no
+  // streamed render suspends on a chunk (lib/routeChunks.ts, dash#299).
+  if (typeof window === 'undefined') void loadEveryRouteChunk(router)
   setupRouterSsrQueryIntegration({
     router,
     queryClient,

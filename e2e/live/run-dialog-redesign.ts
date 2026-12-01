@@ -240,6 +240,7 @@ if (!skip.has('presets')) await step('presets store the analyzers: save, reload,
   await page.screenshot({ path: shot('pro-preset-desktop') })
 })
 
+if (!TRUNCATED) info('a truncated ELF: SAMPLE_TRUNCATED is unset (the runner found no ELF the catalog classifies as truncated), so this step did not run')
 if (TRUNCATED) {
   await step('a truncated ELF: Auto picks static analysis only', async () => {
     await page.keyboard.press('Escape')

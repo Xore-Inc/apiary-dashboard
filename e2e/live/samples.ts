@@ -1,0 +1,151 @@
+// The samples the live checks run on, found in the live data instead of named
+// by hand: the runner (run.ts) resolves every one that is not already set in
+// the environment and hands it to the checks, so no check skips for want of
+// a hash. A value set in the environment always wins.
+//
+// What each one is, and where it comes from (the dashboard's own server
+// functions, read with the administrator's session when there is one):
+//
+//   SAMPLE_ELF             a Linux ELF executable in the payload inventory; the one
+//                          with a completed Linux sandbox run and a completed Ghidra
+//                          run when there is one (ANALYSIS_LINUX_SHA256)
+//   SAMPLE_PE              a Windows PE in the inventory; the one with completed Ghidra
+//                          and CAPE runs when there is one (ANALYSIS_DLL_SHA256)
+//   SAMPLE_TRUNCATED       an ELF the analyzer catalog classifies as truncated
+//   SAMPLE                 the run dialog's target (run-dialog.ts, run-options.ts): SAMPLE_ELF
+//   CANARY_PAYLOAD_SHA256  the workbench check's cheap static run: the smallest ELF
+//                          executable in the inventory
+//   ANALYSIS_LINUX_SHA256  a payload with a completed Linux sandbox run and a completed
+//   ANALYSIS_SANDBOX_JOB   Ghidra run, and that sandbox run's job id
+//   ANALYSIS_DLL_SHA256    a payload with completed Ghidra and CAPE runs
+//   CALL_GRAPH_SAMPLE      a payload with a completed Ghidra run (features.ts call graph)
+//   OLDEST_PAYLOAD         the oldest payload in the inventory, and the hour around its
+//   CUSTOM_RANGE           capture (time-range-all.ts)
+//   OLD_RUN_HASH           a payload whose Ghidra runs are all older than 36 hours
+//
+//   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/samples.ts
+//     prints what it resolves, one NAME=value per line
+import type { Page } from 'playwright-core'
+
+export const SAMPLE_NAMES = [
+  'SAMPLE',
+  'SAMPLE_ELF',
+  'SAMPLE_PE',
+  'SAMPLE_TRUNCATED',
+  'CANARY_PAYLOAD_SHA256',
+  'ANALYSIS_LINUX_SHA256',
+  'ANALYSIS_SANDBOX_JOB',
+  'ANALYSIS_DLL_SHA256',
+  'CALL_GRAPH_SAMPLE',
+  'OLDEST_PAYLOAD',
+  'CUSTOM_RANGE',
+  'OLD_RUN_HASH',
+] as const
+export type SampleName = (typeof SAMPLE_NAMES)[number]
+
+type Payload = { hash: string; kind: string; sizeBytes: number; capturedAt: string }
+type PayloadPage = { payloads: Payload[]; kinds: Array<{ value: string; label: string; count: number }>; total: number; next: string | null }
+type Run = { path: string; hash: string; at: string; status: string; resultHref?: string }
+type Results = { analysisRuns?: Run[] }
+
+const HASH = /^[0-9a-f]{64}$/
+const DAY_MS = 86_400_000
+
+/** The hour around a capture time, as the range control writes a custom span. */
+export function hourAround(iso: string): string {
+  const start = new Date(iso)
+  start.setUTCMinutes(0, 0, 0)
+  const end = new Date(start.getTime() + 3_600_000)
+  const minute = (d: Date) => `${d.toISOString().slice(0, 16)}Z`
+  return `${minute(start)}..${minute(end)}`
+}
+
+/** The analysis-run picks, from the results page's merged run list (pure, unit-tested). */
+export function pickRuns(runs: Run[], now = Date.now()): Partial<Record<SampleName, string>> {
+  const done = (path: string) => new Set(runs.filter((r) => r.path === path && r.status === 'completed' && HASH.test(r.hash)).map((r) => r.hash))
+  const ghidra = done('ghidra')
+  const out: Partial<Record<SampleName, string>> = {}
+  // Newest first, so the pick follows what the results page shows on top.
+  const byTime = [...runs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  const sandbox = byTime.find((r) => r.path === 'linux-sandbox' && r.status === 'completed' && ghidra.has(r.hash) && /^\/sandbox\/[^/]+$/.test(r.resultHref ?? ''))
+  if (sandbox) {
+    out.ANALYSIS_LINUX_SHA256 = sandbox.hash
+    out.ANALYSIS_SANDBOX_JOB = sandbox.resultHref!.slice('/sandbox/'.length)
+  }
+  const dll = byTime.find((r) => r.path === 'cape' && r.status === 'completed' && ghidra.has(r.hash))
+  if (dll) out.ANALYSIS_DLL_SHA256 = dll.hash
+  const graph = byTime.find((r) => r.path === 'ghidra' && r.status === 'completed' && HASH.test(r.hash))
+  if (graph) out.CALL_GRAPH_SAMPLE = graph.hash
+  // A payload whose Ghidra runs (the Ghidra tab lists only those) are all older than 36 hours:
+  // shown on that tab under All time, never under the last 24 hours.
+  const newest = new Map<string, number>()
+  for (const r of runs) if (r.path === 'ghidra' && HASH.test(r.hash)) newest.set(r.hash, Math.max(newest.get(r.hash) ?? 0, Date.parse(r.at)))
+  const old = byTime.find((r) => r.path === 'ghidra' && HASH.test(r.hash) && now - (newest.get(r.hash) ?? now) > 1.5 * DAY_MS)
+  if (old) out.OLD_RUN_HASH = old.hash
+  return out
+}
+
+/** Every sample not already in `env`, read from the live data. `log` gets one line per pick. */
+export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (line: string) => void): Promise<Partial<Record<SampleName, string>>> {
+  const { base, readServerFn, settle } = await import('./lib')
+  await page.goto(`${base}/payloads?range=all`, { waitUntil: 'load', timeout: 90_000 })
+  await settle(page, 20_000)
+  const read = <T>(name: string, ...args: unknown[]) => readServerFn(page, name, ...args) as Promise<T>
+  const all = { window: { since: 'all' } }
+  const out: Partial<Record<SampleName, string>> = {}
+
+  const first = await read<PayloadPage>('getPayloads', undefined, all)
+  const kindsOf = (test: (value: string) => boolean) => first.kinds.filter((k) => test(k.value)).map((k) => k.value)
+  const elfKinds = kindsOf((v) => v.startsWith('elf'))
+  const peKinds = kindsOf((v) => v.startsWith('pe'))
+  const elfs = elfKinds.length ? (await read<PayloadPage>('getPayloads', undefined, { ...all, kinds: elfKinds })).payloads.filter((p) => HASH.test(p.hash)) : []
+  const pes = peKinds.length ? (await read<PayloadPage>('getPayloads', undefined, { ...all, kinds: peKinds })).payloads.filter((p) => HASH.test(p.hash)) : []
+  log(`inventory: ${first.total} payloads, ${elfs.length} ELF (${elfKinds.join(', ') || 'no ELF kind'}), ${pes.length}+ PE (${peKinds.join(', ') || 'no PE kind'})`)
+
+  const results = await read<Results>('getAnalysisResults', 'all')
+  Object.assign(out, pickRuns(results.analysisRuns ?? []))
+  // A payload hash, not a secret: the inventory search for it lists it when the file is stored.
+  const inInventory = async (hash: string | undefined) => !!hash && new Set((await read<PayloadPage>('getPayloads', hash)).payloads.map((p) => p.hash)).has(hash)
+  // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.
+  out.SAMPLE_ELF = (await inInventory(out.ANALYSIS_LINUX_SHA256)) ? out.ANALYSIS_LINUX_SHA256 : elfs[0]?.hash
+  out.SAMPLE_PE = (await inInventory(out.ANALYSIS_DLL_SHA256)) ? out.ANALYSIS_DLL_SHA256 : pes[0]?.hash
+  out.SAMPLE = out.SAMPLE_ELF
+  out.CANARY_PAYLOAD_SHA256 = [...elfs].sort((a, b) => a.sizeBytes - b.sizeBytes)[0]?.hash
+  // A truncated ELF: the catalog's classification says so (the dialog's Auto picks static only for one).
+  for (const elf of elfs) {
+    const catalog = await read<{ classification?: { truncated?: boolean } } | null>('getAnalyzerCatalog', elf.hash).catch(() => null)
+    if (catalog?.classification?.truncated) {
+      out.SAMPLE_TRUNCATED = elf.hash
+      break
+    }
+  }
+
+  // The oldest payload: the last row of the inventory, newest first, page by page.
+  let page_ = first
+  let last = first.payloads.at(-1)
+  for (let pages = 0; page_.next && pages < 200; pages++) {
+    page_ = await read<PayloadPage>('getPayloads', undefined, { ...all, after: page_.next })
+    last = page_.payloads.at(-1) ?? last
+  }
+  if (last) {
+    out.OLDEST_PAYLOAD = last.hash
+    out.CUSTOM_RANGE = hourAround(last.capturedAt)
+  }
+
+  for (const name of SAMPLE_NAMES) {
+    if (env[name]?.trim()) {
+      log(`${name}=${env[name]} (set in the environment)`)
+      delete out[name]
+    } else log(`${name}=${out[name] ?? '(none found in the live data)'}`)
+  }
+  return out
+}
+
+if (import.meta.main) {
+  const { adminStatePath, adminSignedIn, launch, signedIn } = await import('./lib')
+  const browser = await launch()
+  const context = adminStatePath ? await adminSignedIn(browser) : await signedIn(browser)
+  const found = await resolveSamples(await context.newPage(), {}, (line) => console.log(`# ${line}`))
+  for (const [name, value] of Object.entries(found)) console.log(`${name}=${value}`)
+  await browser.close()
+}

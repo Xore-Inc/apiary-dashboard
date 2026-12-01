@@ -377,6 +377,22 @@ export const neutralTheme = defineTheme({
       'variant:error': {backgroundColor: statusFill.error},
     },
 
+    // A disabled selectable card (a viewer's read-only theme cards in
+    // Settings, an analyzer the host cannot run) was dimmed to 50 % opacity,
+    // which took its label to about 2:1 against the card. The card still
+    // reads as inactive (no hover or press, a muted ground, its picture in
+    // greys) while its label keeps the text colours' own contrast (WCAG
+    // 1.4.3): the viewer reads which theme is set.
+    'selectable-card': {
+      base: {
+        ':has(> input[aria-disabled="true"])': {
+          opacity: '1',
+          backgroundColor: 'var(--color-background-muted)',
+          filter: 'grayscale(1)',
+        },
+      },
+    },
+
     // Give the Neutral segmented control a roomier inset without changing its
     // outside height. The selected item stays flat against the tinted track.
     'segmented-control': {

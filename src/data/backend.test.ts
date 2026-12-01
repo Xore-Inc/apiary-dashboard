@@ -3,12 +3,14 @@ import { runForRequest } from './backend'
 import { ApiError } from './errors'
 
 const responseStatus = vi.hoisted(() => vi.fn())
+const currentStatus = vi.hoisted(() => ({ value: 200 }))
 const current = vi.hoisted(() => ({ url: 'http://dashboard.test/events' }))
 const resolveUser = vi.hoisted(() => vi.fn(async (): Promise<unknown> => undefined))
 
 vi.mock('@tanstack/react-start/server', () => ({
   getRequest: () => new Request(current.url),
   setResponseStatus: responseStatus,
+  getResponseStatus: () => currentStatus.value,
 }))
 
 vi.mock('#/server/identity', () => ({
@@ -21,6 +23,7 @@ beforeEach(() => {
   process.env.BACKEND_URL = 'http://backend-service'
   process.env.SERVICE_TOKEN = 'test-token'
   responseStatus.mockReset()
+  currentStatus.value = 200
   current.url = 'http://dashboard.test/events'
   resolveUser.mockResolvedValue(undefined)
 })
@@ -77,8 +80,17 @@ describe('refusals in the response status', () => {
     expect(responseStatus).toHaveBeenCalledWith(403)
   })
 
-  it('answers a viewer\'s admin-only page with the page, not a 403 (the query refuses, the page is allowed)', async () => {
+  it('answers a viewer\'s admin-only page with the page at 200, not a 403 and not the router\'s 500 (the query refuses, the page is allowed)', async () => {
     current.url = 'http://dashboard.test/credentials'
+    resolveUser.mockResolvedValue(viewer)
+    await expect(runForRequest('getCredentials', [])).rejects.toMatchObject({ kind: 'forbidden' })
+    expect(responseStatus).toHaveBeenCalledWith(200)
+    expect(responseStatus).not.toHaveBeenCalledWith(403)
+  })
+
+  it('keeps a status an earlier read of the same page render set', async () => {
+    current.url = 'http://dashboard.test/credentials'
+    currentStatus.value = 502
     resolveUser.mockResolvedValue(viewer)
     await expect(runForRequest('getCredentials', [])).rejects.toBeInstanceOf(ApiError)
     expect(responseStatus).not.toHaveBeenCalled()

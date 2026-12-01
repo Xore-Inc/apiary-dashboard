@@ -169,6 +169,15 @@ export async function discover(page: Page, list: string, pattern: RegExp, take =
   await page.goto(base + list, { waitUntil: 'load', timeout: 90_000 })
   await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 45_000 }).catch(() => {})
   await settle(page)
+  // A list that streams in after its skeleton (a deferred panel) gets its links a
+  // moment later: wait for the first one rather than read an empty region.
+  await page
+    .waitForFunction(
+      (source) => [...(document.querySelector('[role="main"], main') ?? document.body).querySelectorAll('a[href]')].some((a) => new RegExp(source).test(a.getAttribute('href') ?? '')),
+      pattern.source,
+      { timeout: 30_000 },
+    )
+    .catch(() => {})
   return (await linksIn(page, pattern)).slice(0, take)
 }
 
@@ -253,6 +262,60 @@ export async function callServerFn(page: Page, name: string, ...args: unknown[])
     },
     { ...known, payload },
   )
+}
+
+/** A server function's whole answer, decoded: callServerFn's fallback keeps
+ * only the first 500 characters of the text. The answer is TanStack Start's
+ * seroval JSON (`{ result: … }`); plain data uses only its primitive, array,
+ * object and reference nodes, decoded here so the checks do not depend on the
+ * server's seroval version. Throws on a refusal or an unknown node. */
+export async function readServerFn(page: Page, name: string, ...args: unknown[]): Promise<unknown> {
+  await installServerFns(page)
+  const known = await page.evaluate((n) => {
+    const w = window as unknown as { __ids: Record<string, string>; __methods: Record<string, string> }
+    const id = Object.keys(w.__ids).find((key) => w.__ids[key] === n)
+    return id ? { id, method: w.__methods[id] ?? 'POST' } : null
+  }, name)
+  if (!known) throw new Error(`no loaded chunk names the server function ${name}`)
+  const payload = JSON.stringify(await toJSONAsync({ data: args }))
+  const answer = await page.evaluate(
+    async ({ id, method, payload }) => {
+      const url = method === 'GET' ? `/_serverFn/${id}?${new URLSearchParams({ payload })}` : `/_serverFn/${id}`
+      const headers: Record<string, string> = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1', accept: 'application/json' }
+      if (method === 'POST') headers['content-type'] = 'application/json'
+      const r = await fetch(url, { method, headers, body: method === 'POST' ? payload : undefined, credentials: 'same-origin' })
+      return { status: r.status, text: await r.text() }
+    },
+    { ...known, payload },
+  )
+  if (answer.status !== 200) throw new Error(`${name}: ${answer.status} ${answer.text.slice(0, 200)}`)
+  const refs = new Map<number, unknown>()
+  const CONSTANTS: Record<number, unknown> = { 0: null, 1: undefined, 2: true, 3: false, 4: -0, 5: Infinity, 6: -Infinity, 7: NaN }
+  const text = (s: string) => s.replace(/\\x([0-9a-fA-F]{2})|\\u([0-9a-fA-F]{4})/g, (_, x, u) => String.fromCharCode(parseInt(x ?? u, 16)))
+  type Node = { t: number; i?: number; s?: unknown; a?: Array<Node | null>; p?: { k: string[]; v: Node[] } }
+  const decode = (node: Node): unknown => {
+    switch (node.t) {
+      case 0: return Number(node.s)
+      case 1: return text(String(node.s))
+      case 2: return CONSTANTS[Number(node.s)]
+      case 4: return refs.get(node.i!)
+      case 5: return new Date(String(node.s))
+      case 9: {
+        const list: unknown[] = []
+        refs.set(node.i!, list)
+        for (const item of node.a ?? []) list.push(item ? decode(item) : undefined)
+        return list
+      }
+      case 10: {
+        const object: Record<string, unknown> = {}
+        refs.set(node.i!, object)
+        node.p?.k.forEach((key, at) => (object[text(key)] = decode(node.p!.v[at])))
+        return object
+      }
+      default: throw new Error(`${name}: unsupported seroval node type ${node.t}`)
+    }
+  }
+  return (decode(JSON.parse(answer.text) as Node) as { result?: unknown }).result
 }
 
 /** Whether the loaded chunks name a server function's id, so callServerFn can
