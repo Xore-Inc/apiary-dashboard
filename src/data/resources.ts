@@ -75,6 +75,7 @@ import {
   getSensorDetail,
   getSessionDetail,
   getSessionUser,
+  getSharedRun,
   getSettings,
   getShellConfig,
   getSourceEvents,
@@ -114,6 +115,8 @@ export const sessionUserQuery = resource('getSessionUser', orSignedOut(getSessio
  * sign-in pages), the built-in defaults: the server answers no one without a
  * session. */
 export const preferencesQuery = resource('getPreferences', orSignedOut(getPreferences, () => preferences(DEFAULT_PREFERENCES_WIRE)), 'normal')
+/** A run report opened through a share link (#4102): signed-in users only. */
+export const sharedRunQuery = resource('getSharedRun', getSharedRun, 'slow')
 /** Presentation, map tiles, feature switches: deployment configuration. */
 export const shellConfigQuery = resource('getShellConfig', getShellConfig, 'slow')
 /** What the event filters offer (sensors, countries, protocols, ports): a
