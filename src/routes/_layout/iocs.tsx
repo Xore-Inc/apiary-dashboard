@@ -16,6 +16,7 @@ import { iocHref } from '#/lib/entities'
 import { IOC_KINDS, iocKindTab } from '#/lib/navFamilies'
 import { formatNumber, formatTime } from '#/lib/format'
 import { CommandValue } from '#/components/CommandValue'
+import { useIsAdmin } from '#/lib/session'
 
 const LEDES: Record<(typeof IOC_KINDS)[number]['id'], string> = {
   hash: 'Payloads captured from download events.',
@@ -65,6 +66,9 @@ function IocsPage() {
   const current = KINDS.find((k) => k.id === kind)!
   const needle = filter.trim().toLowerCase()
   const rows = data?.catalog[kind].filter((row) => !needle || row.value.toLowerCase().includes(needle))
+  // Credential pairs are admin-only (APIARY#3976): the backend sends a viewer none.
+  const isAdmin = useIsAdmin()
+  const adminOnly = kind === 'credential' && !isAdmin
 
   return (
     <RecordList
@@ -81,7 +85,11 @@ function IocsPage() {
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => iocHref(row.kind, row.value)}
-      emptyState={{ title: `No ${current.label.toLowerCase()} seen`, description: 'Nothing of this kind has been captured yet.' }}
+      emptyState={
+        adminOnly
+          ? { title: 'Credential pairs are for administrators', description: 'Your role sees the accounts tried on event, session and identity pages, not the passwords.' }
+          : { title: `No ${current.label.toLowerCase()} seen`, description: 'Nothing of this kind has been captured yet.' }
+      }
     />
   )
 }

@@ -5,7 +5,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { Icon } from '@astryxdesign/core/Icon'
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline'
 import { useNavigate } from '@tanstack/react-router'
-import { ENTITIES, isEntityValue } from '#/lib/entities'
+import { ENTITIES, isEntityValue, isRedactedSecret } from '#/lib/entities'
 import { CommandValue } from '#/components/CommandValue'
 import type { EntityKind } from '#/lib/entities'
 
@@ -24,6 +24,9 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   // No value, no link: a dash that says "not recorded" instead of an empty
   // anchor to a page that does not exist.
   if (!isEntityValue(id)) return <Text color="secondary">{children ?? '—'}</Text>
+  // A pair whose password was removed for this role (APIARY#3976): its page
+  // is admin-only, so the account is shown without a link.
+  if (isRedactedSecret(kind, id)) return <Text>{children ?? id}</Text>
   const def = ENTITIES[kind]
   const href = def.href?.(id)
   const events = def.events?.(id)

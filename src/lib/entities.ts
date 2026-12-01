@@ -53,6 +53,14 @@ const q = encodeURIComponent
  * address, an empty credential) has no page: a link to `/sources/` is a 404
  * and an empty link has no name for a screen reader. */
 export const isEntityValue = (id: string | null | undefined): id is string => typeof id === 'string' && id.trim() !== ''
+
+/** The marker the backend writes where a viewer's password was (APIARY#3976). */
+export const REDACTED = '[redacted]'
+
+/** A credential or password value whose secret half the backend removed for
+ * this role (APIARY#3976): it has no page a viewer may open, so it is shown,
+ * not linked. */
+export const isRedactedSecret = (kind: string, id: string): boolean => (kind === 'credential' || kind === 'password') && id.includes(REDACTED)
 const history = (query: string) => `/history?q=${q(query)}`
 
 export const ENTITIES: Record<EntityKind, EntityDef> = {
