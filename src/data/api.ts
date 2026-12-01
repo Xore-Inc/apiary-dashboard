@@ -231,8 +231,13 @@ import type {
   RunPresetPrefsEnvelopeWire,
   RunShareWire,
   SharedRunViewWire,
+  RunShareAccessWire,
 } from './contracts/evidence'
-import { runPresetBody, runPresetOf, runPresetPrefsOf, sharedRunViewOf } from './adapters/runOptions'
+import { runPresetBody, runPresetOf, runPresetPrefsOf, runShareAccessOf, sharedRunViewOf } from './adapters/runOptions'
+import { clientNetwork, reserveCodeAttempt } from '../server/shareAccess'
+import { clientIp } from '../server/loginLimits'
+import { redis } from '../server/session'
+import { oidcConfigured } from '../server/policy'
 import { resolveSharedRun, signShareToken, readShareSecret } from '../server/runShare'
 import { readFileSync } from 'node:fs'
 import type {
@@ -2070,12 +2075,13 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
 const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(path, 'utf8'))
 
 /** A share record on the run, then the signed token that names it (#4102). The
- * token goes back once; the record is what the view checks. */
-const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays) => {
-  const wire = await post<{ share: RunShareWire }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays }, { user: callerOf() })
+ * token and the access code go back once; the backend keeps only the code's
+ * hash, and the record is what every open checks. */
+const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays, label = '') => {
+  const wire = await post<{ share: RunShareWire; code?: string | null }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays, label }, { user: callerOf() })
   const expiresAt = wire.share.expires_at
   const token = signShareToken({ run: runId, share: wire.share.id, exp: Math.floor(Date.parse(expiresAt) / 1000) }, shareSecret())
-  return { shareId: wire.share.id, expiresAt, token }
+  return { shareId: wire.share.id, expiresAt, token, code: wire.code ?? null, label: wire.share.label ?? '' }
 }
 
 const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
@@ -2083,17 +2089,65 @@ const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
   return wire ?? { revoked: shareId }
 }
 
-/** The share view, for signed-in callers only (authorize.ts). Verifies the token, asks the backend whether the
- * record is still live, and logs the attempt without the token. */
-const getSharedRun: Backend['getSharedRun'] = async (token) => {
+/** The visitor's address and browser, from the request being served. */
+async function visitor(): Promise<{ ip: string; userAgent: string }> {
+  try {
+    const { getRequest } = await import('@tanstack/react-start/server')
+    const request = getRequest()
+    return { ip: clientIp(request), userAgent: request.headers.get('user-agent') ?? '' }
+  } catch {
+    // Outside a request (tests, scripts): one shared bucket, as clientIp does.
+    return { ip: 'unknown', userAgent: '' }
+  }
+}
+
+/** Counts a code attempt against the visitor's address in the session Redis.
+ * Without that store (a development instance) the backend's per-link lockout
+ * is the only limit. */
+async function reserveAttemptFor(ip: string): Promise<boolean> {
+  if (!oidcConfigured()) return true
+  try {
+    return await reserveCodeAttempt(redis(), ip)
+  } catch {
+    return true
+  }
+}
+
+/** Opens a share link (#4102): verifies the token, then lets the backend check
+ * the record, the signed-in caller or the access code, and log the attempt
+ * (the client's network, never its address). A visitor without a session gets
+ * nothing without a code: the page's first look asks for it. */
+const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
+  const user = callerOf()
+  const viewer = user ? (sessionIdentityOf(user)?.username ?? user.name) : ''
+  const { ip, userAgent } = await visitor()
   const outcome = await resolveSharedRun(token, {
     secret: shareSecret(),
     nowSeconds: Math.floor(Date.now() / 1000),
-    fetchView: (run, share) => get<SharedRunViewWire>('getSharedRun', `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}`),
-    log: (event) => console.info(JSON.stringify({ event: 'run-share.access', ...event })),
+    signedIn: Boolean(user),
+    code,
+    reserveAttempt: () => reserveAttemptFor(ip),
+    fetchView: async (run, share) => {
+      const path = `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}/open`
+      try {
+        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
+      } catch (error) {
+        const api = asApiError(error)
+        if (api?.kind === 'forbidden') return { refused: 'code' as const }
+        if (api?.kind === 'locked') return { refused: 'locked' as const }
+        throw error
+      }
+    },
+    log: (event) => console.info(JSON.stringify({ event: 'run-share.access', via: user ? 'user' : 'code', ...event })),
   })
   if (outcome.kind === 'refused') return { ok: false, reason: outcome.reason }
   return { ok: true, view: sharedRunViewOf(outcome.view as SharedRunViewWire) }
+}
+
+/** One link's counts, lock state and access log, for the run's owner or an admin (#4102). */
+const getRunShareAccess: Backend['getRunShareAccess'] = async (runId, shareId) => {
+  const wire = await get<RunShareAccessWire>('getRunShareAccess', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}/access`, {}, { user: callerOf() })
+  return wire ? runShareAccessOf(wire) : null
 }
 
 /** GET /api/v1/workbench/presets: the caller's presets and autosave flag (#4102). */
@@ -3127,7 +3181,8 @@ const LIVE: Backend = {
   setRunPresetPrefs,
   createRunShare,
   revokeRunShare,
-  getSharedRun,
+  openSharedRun,
+  getRunShareAccess,
   setRunChild,
   abortGpuJob,
   getSandboxRun,

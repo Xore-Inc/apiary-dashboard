@@ -27,6 +27,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/auth/login` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/auth/logout` | same-origin | same-origin | same-origin | `Origin`/`Referer`; cross-origin 403 |
 | `/export/portbridge-manual-blackhole.txt` | 401 (or token) | allow | allow | `x-export-token` = `EXPORT_TOKEN` (not `SERVICE_TOKEN`), else session with `getBlockedIps` access |
+| `/shared/$token` | code prompt only; the redacted report of that one run with the link's valid access code | allow (signed link) | allow (signed link) | HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -60,7 +61,6 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sandbox/vnc` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/shared/$token` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/tty-replay/$shasum` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/chart/$name` | 401 | allow | allow | route handler session check |
@@ -202,7 +202,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (121)
+## Server queries (122)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -281,6 +281,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getReports` | 401 | allow | allow |
 | `getRevDeckRun` | 401 | allow | allow |
 | `getRevDeckRuns` | 401 | allow | allow |
+| `getRunShareAccess` | 401 | allow | allow |
 | `getSandboxLiveStatus` | 401 | allow | allow |
 | `getSandboxRun` | 401 | allow | allow |
 | `getSandboxVncBridge` | 401 | 403 | allow |
@@ -292,7 +293,6 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSessionSummary` | 401 | allow | allow |
 | `getSessionUser` | 401 | allow | allow |
 | `getSettings` | 401 | allow | allow |
-| `getSharedRun` | 401 | allow | allow |
 | `getShellConfig` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
 | `getSourceHealth` | 401 | allow | allow |
@@ -304,6 +304,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getTopology` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
 | `listRunPresets` | 401 | 403 | allow |
+| `openSharedRun` | allow with the link's access code | allow | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |

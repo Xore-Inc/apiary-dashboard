@@ -31,6 +31,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthLogoutRouteImport } from './routes/auth.logout'
 import { Route as ExportPortbridgeManualBlackholeDottxtRouteImport } from './routes/export.portbridge-manual-blackhole[.]txt'
+import { Route as SharedTokenRouteImport } from './routes/shared.$token'
 import { Route as LayoutAgentCampaignsIndexRouteImport } from './routes/_layout/agent-campaigns.index'
 import { Route as LayoutAgentCampaignsIdRouteImport } from './routes/_layout/agent-campaigns.$id'
 import { Route as LayoutAlertsIndexRouteImport } from './routes/_layout/alerts.index'
@@ -83,7 +84,6 @@ import { Route as LayoutSandboxVncRouteImport } from './routes/_layout/sandbox.v
 import { Route as LayoutSensorsIndexRouteImport } from './routes/_layout/sensors.index'
 import { Route as LayoutSensorsSensorRouteImport } from './routes/_layout/sensors.$sensor'
 import { Route as LayoutSessionsIdRouteImport } from './routes/_layout/sessions.$id'
-import { Route as LayoutSharedTokenRouteImport } from './routes/_layout/shared.$token'
 import { Route as LayoutSourcesIpRouteImport } from './routes/_layout/sources.$ip'
 import { Route as LayoutTtyReplayShasumRouteImport } from './routes/_layout/tty-replay.$shasum'
 import { Route as ApiChartNameRouteImport } from './routes/api.chart.$name'
@@ -314,6 +314,11 @@ const ExportPortbridgeManualBlackholeDottxtRoute =
     path: '/export/portbridge-manual-blackhole.txt',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SharedTokenRoute = SharedTokenRouteImport.update({
+  id: '/shared/$token',
+  path: '/shared/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutAgentCampaignsIndexRoute =
   LayoutAgentCampaignsIndexRouteImport.update({
     id: '/agent-campaigns/',
@@ -578,11 +583,6 @@ const LayoutSensorsSensorRoute = LayoutSensorsSensorRouteImport.update({
 const LayoutSessionsIdRoute = LayoutSessionsIdRouteImport.update({
   id: '/sessions/$id',
   path: '/sessions/$id',
-  getParentRoute: () => LayoutRoute,
-} as any)
-const LayoutSharedTokenRoute = LayoutSharedTokenRouteImport.update({
-  id: '/shared/$token',
-  path: '/shared/$token',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSourcesIpRoute = LayoutSourcesIpRouteImport.update({
@@ -1273,6 +1273,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
   '/asn/$asn': typeof LayoutAsnAsnRouteWithChildren
@@ -1306,7 +1307,6 @@ export interface FileRoutesByFullPath {
   '/sandbox/vnc': typeof LayoutSandboxVncRoute
   '/sensors/$sensor': typeof LayoutSensorsSensorRouteWithChildren
   '/sessions/$id': typeof LayoutSessionsIdRouteWithChildren
-  '/shared/$token': typeof LayoutSharedTokenRoute
   '/sources/$ip': typeof LayoutSourcesIpRouteWithChildren
   '/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
@@ -1467,6 +1467,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/': typeof LayoutIndexRoute
   '/auth-events/$id': typeof LayoutAuthEventsIdRoute
   '/canarytokens/$id': typeof LayoutCanarytokensIdRoute
@@ -1488,7 +1489,6 @@ export interface FileRoutesByTo {
   '/revdeck/$sha': typeof LayoutRevdeckShaRoute
   '/sandbox/$job': typeof LayoutSandboxJobRoute
   '/sandbox/vnc': typeof LayoutSandboxVncRoute
-  '/shared/$token': typeof LayoutSharedTokenRoute
   '/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
   '/api/export/$name': typeof ApiExportNameRoute
@@ -1648,6 +1648,7 @@ export interface FileRoutesById {
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
   '/export/portbridge-manual-blackhole.txt': typeof ExportPortbridgeManualBlackholeDottxtRoute
+  '/shared/$token': typeof SharedTokenRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/agent-campaigns/$id': typeof LayoutAgentCampaignsIdRouteWithChildren
   '/_layout/alerts/$key': typeof LayoutAlertsKeyRouteWithChildren
@@ -1682,7 +1683,6 @@ export interface FileRoutesById {
   '/_layout/sandbox/vnc': typeof LayoutSandboxVncRoute
   '/_layout/sensors/$sensor': typeof LayoutSensorsSensorRouteWithChildren
   '/_layout/sessions/$id': typeof LayoutSessionsIdRouteWithChildren
-  '/_layout/shared/$token': typeof LayoutSharedTokenRoute
   '/_layout/sources/$ip': typeof LayoutSourcesIpRouteWithChildren
   '/_layout/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
@@ -1846,6 +1846,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/agent-campaigns/$id'
     | '/alerts/$key'
     | '/asn/$asn'
@@ -1879,7 +1880,6 @@ export interface FileRouteTypes {
     | '/sandbox/vnc'
     | '/sensors/$sensor'
     | '/sessions/$id'
-    | '/shared/$token'
     | '/sources/$ip'
     | '/tty-replay/$shasum'
     | '/api/chart/$name'
@@ -2040,6 +2040,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/'
     | '/auth-events/$id'
     | '/canarytokens/$id'
@@ -2061,7 +2062,6 @@ export interface FileRouteTypes {
     | '/revdeck/$sha'
     | '/sandbox/$job'
     | '/sandbox/vnc'
-    | '/shared/$token'
     | '/tty-replay/$shasum'
     | '/api/chart/$name'
     | '/api/export/$name'
@@ -2220,6 +2220,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/logout'
     | '/export/portbridge-manual-blackhole.txt'
+    | '/shared/$token'
     | '/_layout/'
     | '/_layout/agent-campaigns/$id'
     | '/_layout/alerts/$key'
@@ -2254,7 +2255,6 @@ export interface FileRouteTypes {
     | '/_layout/sandbox/vnc'
     | '/_layout/sensors/$sensor'
     | '/_layout/sessions/$id'
-    | '/_layout/shared/$token'
     | '/_layout/sources/$ip'
     | '/_layout/tty-replay/$shasum'
     | '/api/chart/$name'
@@ -2405,6 +2405,7 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
   ExportPortbridgeManualBlackholeDottxtRoute: typeof ExportPortbridgeManualBlackholeDottxtRoute
+  SharedTokenRoute: typeof SharedTokenRoute
   ApiChartNameRoute: typeof ApiChartNameRoute
   ApiExportNameRoute: typeof ApiExportNameRoute
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
@@ -2570,6 +2571,13 @@ declare module '@tanstack/react-router' {
       path: '/export/portbridge-manual-blackhole.txt'
       fullPath: '/export/portbridge-manual-blackhole.txt'
       preLoaderRoute: typeof ExportPortbridgeManualBlackholeDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared/$token': {
+      id: '/shared/$token'
+      path: '/shared/$token'
+      fullPath: '/shared/$token'
+      preLoaderRoute: typeof SharedTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/agent-campaigns/': {
@@ -2934,13 +2942,6 @@ declare module '@tanstack/react-router' {
       path: '/sessions/$id'
       fullPath: '/sessions/$id'
       preLoaderRoute: typeof LayoutSessionsIdRouteImport
-      parentRoute: typeof LayoutRoute
-    }
-    '/_layout/shared/$token': {
-      id: '/_layout/shared/$token'
-      path: '/shared/$token'
-      fullPath: '/shared/$token'
-      preLoaderRoute: typeof LayoutSharedTokenRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/sources/$ip': {
@@ -4178,7 +4179,6 @@ interface LayoutRouteChildren {
   LayoutSandboxVncRoute: typeof LayoutSandboxVncRoute
   LayoutSensorsSensorRoute: typeof LayoutSensorsSensorRouteWithChildren
   LayoutSessionsIdRoute: typeof LayoutSessionsIdRouteWithChildren
-  LayoutSharedTokenRoute: typeof LayoutSharedTokenRoute
   LayoutSourcesIpRoute: typeof LayoutSourcesIpRouteWithChildren
   LayoutTtyReplayShasumRoute: typeof LayoutTtyReplayShasumRoute
   LayoutAgentCampaignsIndexRoute: typeof LayoutAgentCampaignsIndexRoute
@@ -4260,7 +4260,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutSandboxVncRoute: LayoutSandboxVncRoute,
   LayoutSensorsSensorRoute: LayoutSensorsSensorRouteWithChildren,
   LayoutSessionsIdRoute: LayoutSessionsIdRouteWithChildren,
-  LayoutSharedTokenRoute: LayoutSharedTokenRoute,
   LayoutSourcesIpRoute: LayoutSourcesIpRouteWithChildren,
   LayoutTtyReplayShasumRoute: LayoutTtyReplayShasumRoute,
   LayoutAgentCampaignsIndexRoute: LayoutAgentCampaignsIndexRoute,
@@ -4310,6 +4309,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLogoutRoute: AuthLogoutRoute,
   ExportPortbridgeManualBlackholeDottxtRoute:
     ExportPortbridgeManualBlackholeDottxtRoute,
+  SharedTokenRoute: SharedTokenRoute,
   ApiChartNameRoute: ApiChartNameRoute,
   ApiExportNameRoute: ApiExportNameRoute,
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,

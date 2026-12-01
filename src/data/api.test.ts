@@ -16,7 +16,9 @@ import type { EventPageWire, FilterValuesWire, RecordingsPageWire, ReplayWire, S
 import type { EventRow } from './contracts/events'
 import type { CorrelationWire, IpProfileWire, SourcesPageWire } from './contracts/sources'
 import type { Backend } from './backend'
+import type { SessionUser } from './types'
 import { rememberActor } from '#/server/actorAssertion'
+import { signShareToken } from '#/server/runShare'
 
 /** One wire row, as events.rs's `row_from_hit` builds it. */
 /** Reports writes run the read-only guard first, so `calls` is offset by the
@@ -198,7 +200,8 @@ describe('which queries the real backend answers', () => {
         'getSourceSessions',
         'getSessionSummary',
         'getSourceTimeline',
-        'getSharedRun',
+        'getRunShareAccess',
+        'openSharedRun',
         'resolveHash',
         'revokeRunShare',
         'setIpBlocked',
@@ -3389,5 +3392,54 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
     const data = (await liveQuery('getAnalysisResults', admin)!('all', 5000)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
     expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('500')
     expect(data.next?.workbench).toBeUndefined()
+  })
+})
+
+describe('openSharedRun: a signed-in user, or a visitor with the access code (#4102)', () => {
+  const secret = 's'.repeat(40)
+  const viewer = { name: 'Analyst', email: 'analyst@example.test', roles: ['viewer'] }
+  const view = { run: { id: 'run_1', payload_sha256: 'a'.repeat(64), state: 'completed', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:01:00Z', children: [] }, share: { id: 'share_1', expires_at: '2026-12-08T00:00:00Z' } }
+  const token = () => signShareToken({ run: 'run_1', share: 'share_1', exp: Math.floor(Date.now() / 1000) + 3600 }, secret)
+  const open = (user: SessionUser | null) => {
+    process.env.BACKEND_URL = 'http://backend.test'
+    process.env.SHARE_LINK_SECRET = secret
+    return liveQuery('openSharedRun', user) as Backend['openSharedRun']
+  }
+  const bodies = () => (vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>).map(([, init]) => (init?.body ? JSON.parse(String(init.body)) : undefined))
+
+  it('asks a visitor without a code for one, and calls nothing', async () => {
+    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    expect(await open(null)(token())).toEqual({ ok: false, reason: 'code' })
+    expect(calls).toEqual([])
+  })
+
+  it('sends the code a visitor typed, with the client network, and answers the redacted report', async () => {
+    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    const result = await open(null)(token(), 'ABCD234567')
+    expect(result.ok).toBe(true)
+    expect(calls[0]).toContain('/shares/share_1/open')
+    expect(bodies()[0]).toMatchObject({ viewer: '', code: 'ABCD234567' })
+  })
+
+  it('opens for a signed-in user without a code and names the user', async () => {
+    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    expect((await open(viewer)(token())).ok).toBe(true)
+    expect(bodies()[0]).toMatchObject({ code: '' })
+    expect(bodies()[0].viewer).not.toBe('')
+  })
+
+  it('maps a wrong code, a locked link and a gone link to their refusals', async () => {
+    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(403, '{"error":"wrong access code"}') })
+    expect(await open(null)(token(), 'WRONG')).toEqual({ ok: false, reason: 'code' })
+    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(423, '{"error":"locked"}') })
+    expect(await open(null)(token(), 'WRONG')).toEqual({ ok: false, reason: 'locked' })
+    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(404, '{"error":"gone"}') })
+    expect(await open(null)(token(), 'ANY')).toEqual({ ok: false, reason: 'unavailable' })
+  })
+
+  it('refuses a tampered token before any call', async () => {
+    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    expect(await open(null)(`${token()}x`, 'ABCD234567')).toEqual({ ok: false, reason: 'signature' })
+    expect(calls).toEqual([])
   })
 })

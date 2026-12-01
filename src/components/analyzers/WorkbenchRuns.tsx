@@ -9,8 +9,12 @@ import { Token } from '@astryxdesign/core/Token'
 import { createRunShareWrite, revokeRunShareWrite, setRunChildWrite } from '#/data/writes'
 import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
+import { Card } from '@astryxdesign/core/Card'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { useQuery } from '@tanstack/react-query'
+import { runShareAccessQuery } from '#/data/resources'
 import { useDataMutation } from '#/lib/mutation'
-import type { WorkbenchRun, WorkbenchRunChild } from '#/data/types'
+import type { RunShareRecord, WorkbenchRun, WorkbenchRunChild } from '#/data/types'
 import { formatDateTime } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
@@ -74,43 +78,107 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
   )
 }
 
-/** Share a finished run's report as a read-only link (#4102). The link carries
- * its own signature and expiry; the record it names can be revoked here. */
+/** Share a finished run's report as read-only links (#4102). A run carries
+ * several links, each with its own expiry, label and access code. A link opens
+ * for any signed-in user, or for a visitor with its access code; the code is
+ * shown once, here, beside the link, so it can be passed on separately. */
 function RunShareControl({ run }: { run: WorkbenchRun }) {
   const create = useDataMutation(createRunShareWrite())
-  const revoke = useDataMutation(revokeRunShareWrite())
   const { error, guard, clearError } = useGuardedAction()
   const [days, setDays] = useState(7)
-  const [link, setLink] = useState<string | null>(null)
-  const live = (run.shares ?? []).filter((share) => !share.revokedAt && Date.parse(share.expiresAt) > Date.now())
+  const [label, setLabel] = useState('')
+  const [made, setMade] = useState<{ link: string; code: string | null; label: string } | null>(null)
+  const shares = [...(run.shares ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const make = () =>
     guard(async () => {
-      const made = await create.mutateAsync([run.id, days])
-      setLink(`${window.location.origin}/shared/${made.token}`)
+      const share = await create.mutateAsync([run.id, days, label.trim()])
+      setMade({ link: `${window.location.origin}/shared/${share.token}`, code: share.code, label: share.label })
+      setLabel('')
     })
   return (
-    <Collapsible trigger="Share this report" defaultIsOpen={false}>
-      <VStack gap={2}>
-        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary. Only signed-in users can open it: it lets someone who is signed in but could not otherwise see this run read its report. It shows no samples and no owner, and it stops working when it expires or you revoke it.</Text>
+    <Collapsible trigger={`Shared links${shares.length ? ` (${shares.length})` : ''}`} defaultIsOpen={false}>
+      <VStack gap={3}>
+        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary, no samples and no owner. A signed-in user opens it as it is; anyone else needs its access code. It stops working when it expires or you revoke it; five wrong codes lock it for code holders.</Text>
+        <TextInput label="Label (optional)" description="For whom the link is, e.g. for vendor X. Shown here only." value={label} onChange={(v) => setLabel(v.slice(0, 80))} width="100%" />
         <NumberInput label="Days until the link expires" value={days} onChange={setDays} isIntegerOnly min={1} max={30} description="1 to 30 days." />
         <HStack gap={2} vAlign="center">
           <Button label={`Create a share link for run ${run.id}`} size="sm" variant="secondary" onClick={() => void make()}>
             Create link
           </Button>
         </HStack>
-        {link && <Text type="code">{link}</Text>}
-        {link && <Text type="supporting">Copy it now. The link is not shown again.</Text>}
-        {live.map((share) => (
-          <HStack key={share.id} gap={2} vAlign="center">
-            <Text type="supporting">{`Live until ${formatDateTime(share.expiresAt)}`}</Text>
-            <Button label={`Revoke share ${share.id}`} size="sm" variant="secondary" onClick={() => void guard(() => revoke.mutateAsync([run.id, share.id]))}>
-              Revoke
-            </Button>
-          </HStack>
-        ))}
+        {made && (
+          <Card variant="muted" padding={3}>
+            <VStack gap={1.5}>
+              {made.label && <Text weight="semibold">{made.label}</Text>}
+              <Text type="label">Link</Text>
+              <Text type="code">{made.link}</Text>
+              <Text type="label">Access code</Text>
+              {made.code ? <Text type="code">{made.code}</Text> : <Text type="supporting">No access code could be issued: the link opens for signed-in users only.</Text>}
+              <Text type="supporting">Copy both now: neither is shown again. Send the code separately from the link.</Text>
+            </VStack>
+          </Card>
+        )}
+        {shares.length > 0 && (
+          <List density="compact" hasDividers>
+            {shares.map((share) => (
+              <ListItem key={share.id} label={<ShareRow run={run} share={share} />} />
+            ))}
+          </List>
+        )}
         {error && <Banner status="error" title="Not changed" description={error} isDismissable onDismiss={clearError} />}
       </VStack>
     </Collapsible>
+  )
+}
+
+const shareState = (share: RunShareRecord): 'revoked' | 'expired' | 'live' => (share.revokedAt ? 'revoked' : Date.parse(share.expiresAt) > Date.now() ? 'live' : 'expired')
+
+/** One link: its label, state and expiry, its access counts and log on demand, and revoke. */
+function ShareRow({ run, share }: { run: WorkbenchRun; share: RunShareRecord }) {
+  const revoke = useDataMutation(revokeRunShareWrite())
+  const { error, guard, clearError } = useGuardedAction()
+  const [open, setOpen] = useState(false)
+  const state = shareState(share)
+  const access = useQuery({ ...runShareAccessQuery(run.id, share.id), enabled: open })
+  const name = share.label || `Link ${share.id.slice(-6)}`
+  return (
+    <VStack gap={1.5}>
+      <HStack gap={2} vAlign="center" wrap="wrap">
+        <Text weight="semibold">{name}</Text>
+        <Token size="sm" color={state === 'live' ? 'green' : 'gray'} label={state} />
+        <Text type="supporting">{state === 'revoked' ? `Revoked ${formatDateTime(share.revokedAt ?? '')}` : `${state === 'live' ? 'Live until' : 'Expired'} ${formatDateTime(share.expiresAt)}`}</Text>
+        {state === 'live' && (
+          <Button label={`Revoke share ${share.id}`} size="sm" variant="secondary" onClick={() => void guard(() => revoke.mutateAsync([run.id, share.id]))}>
+            Revoke
+          </Button>
+        )}
+      </HStack>
+      <Collapsible trigger={`Access log for ${name}`} isOpen={open} onOpenChange={setOpen}>
+        {access.isPending ? (
+          <Text type="supporting">Loading the access log…</Text>
+        ) : access.isError || !access.data ? (
+          <Text type="supporting">The access log could not be read.</Text>
+        ) : (
+          <VStack gap={1.5}>
+            <Text type="supporting">{`${access.data.views} opened · last ${access.data.lastAccessAt ? formatDateTime(access.data.lastAccessAt) : 'never'} · ${access.data.failedAttempts} wrong code${access.data.failedAttempts === 1 ? '' : 's'}${access.data.lockedAt ? ` · locked ${formatDateTime(access.data.lockedAt)}` : ''}`}</Text>
+            {access.data.entries.length === 0 ? (
+              <Text type="supporting">Nobody has opened this link yet.</Text>
+            ) : (
+              <List density="compact" hasDividers aria-label={`Access log entries for ${name}`}>
+                {access.data.entries.map((entry, i) => (
+                  <ListItem
+                    key={`${entry.at}-${i}`}
+                    label={`${formatDateTime(entry.at)} · ${entry.via === 'user' ? entry.user || 'signed-in user' : 'code holder'} · ${entry.outcome === 'ok' ? 'opened' : entry.outcome === 'locked' ? 'refused (locked)' : 'wrong code'}`}
+                    description={`${entry.client} · ${entry.userAgent || 'no user agent'}`}
+                  />
+                ))}
+              </List>
+            )}
+          </VStack>
+        )}
+      </Collapsible>
+      {error && <Banner status="error" title="Not changed" description={error} isDismissable onDismiss={clearError} />}
+    </VStack>
   )
 }
 

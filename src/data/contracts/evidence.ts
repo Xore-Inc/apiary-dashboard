@@ -824,6 +824,18 @@ export interface RunShareWire {
   created_at: string
   expires_at: string
   revoked_at: string
+  label?: string
+}
+
+/** GET /api/v1/workbench/runs/{id}/shares/{share_id}/access (owner or admin). */
+export interface RunShareAccessWire {
+  share_id: string
+  views: number
+  last_access_at: string
+  failed_attempts: number
+  locked_at: string
+  has_code: boolean
+  entries: Array<{ at: string; via: string; user: string; outcome: string; client: string; user_agent: string }>
 }
 
 export interface WorkbenchRunWire {
