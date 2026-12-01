@@ -11,11 +11,13 @@ import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { BookOpenIcon, ShieldCheckIcon } from '@heroicons/react/24/outline'
 
-/// The help link as an anchor target, or undefined when it is not a plain
-/// https URL (#3978). The stored value is an admin setting and can predate
-/// the backend's save check, so it is parsed here as well: `javascript:`,
-/// `data:`, plain http and URLs carrying credentials get no link. The href
-/// returned is the parser's normalized, percent-encoded form.
+import type { ShellConfig } from '#/data/types'
+
+// The help link as an anchor target, or undefined when it is not a plain
+// https URL (#3978). The stored value is an admin setting and can predate
+// the backend's save check, so it is parsed here as well: `javascript:`,
+// `data:`, plain http and URLs carrying credentials get no link. The href
+// returned is the parser's normalized, percent-encoded form.
 export function safeHelpHref(raw: string): string | undefined {
   const value = raw.trim()
   if (!value) return undefined
@@ -27,7 +29,6 @@ export function safeHelpHref(raw: string): string | undefined {
     return undefined
   }
 }
-import type { ShellConfig } from '#/data/types'
 
 const STATUS = { info: 'info', success: 'success', warning: 'warning', danger: 'error' } as const
 const DISMISSED_KEY = 'apiary-banner-dismissed'
