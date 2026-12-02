@@ -214,7 +214,8 @@ if (PROOF_LINK) {
     await dialog.getByRole('radio', { name: /^Link/ }).click()
     await dialog.getByLabel('Label for link 1').fill('dialog-options live check')
     await runButton(dialog).click()
-    await dialog.getByText('Share links made').waitFor({ timeout: 60_000 })
+    // The heading, not the Link option's "share links made now" (getByText is case-insensitive).
+    await dialog.getByRole('heading', { name: 'Share links made', exact: true }).waitFor({ timeout: 60_000 })
     const code = await dialog.locator('code, [class*="code"]').allTextContents()
     if (!code.some((c) => /\/shared\//.test(c))) throw new Error('no share link shown')
     // No screenshot here: the page shows the link's access code.
