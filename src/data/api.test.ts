@@ -174,6 +174,7 @@ describe('which queries the real backend answers', () => {
         'setRunChild',
         'setRunPresetPrefs',
         'startAnalysisRun',
+        'startLiveView',
         // sources & correlation (#76)
         'getAttackers',
         'getAsn',

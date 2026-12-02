@@ -126,10 +126,19 @@ services:
       - '${HP_BIND:-127.0.0.1}:19092:3000'
     volumes:
       - ${DASHBOARD_SECRETS_DIR:-/var/dockge/stacks/apiary-dashboard/secrets}:/run/dashboard-secrets:ro
+      # APIARY#4220: the sandbox live view bridge's socket directory (APIARY
+      # sandbox/live/install-live.sh, 0750 root:apiary-live). Read-only mount:
+      # connecting to a unix socket needs no write on the mount. Absent on a
+      # host without the live view: the live page then says the bridge is
+      # unreachable.
+      - ${APIARY_LIVE_SOCKET_DIR:-/run/apiary-live/sock}:/run/apiary-live:ro
     # The secret is readable by deploy-runner's group only. Its GID differs
     # per host build, so it comes from the host-local .env, never a default.
+    # APIARY_LIVE_GID is the host's apiary-live group (the live view socket);
+    # unset joins nogroup, which opens nothing.
     group_add:
       - '${DEPLOY_RUNNER_GID:?set DEPLOY_RUNNER_GID}'
+      - '${APIARY_LIVE_GID:-65534}'
     networks:
       - backend-access
       - oidc-session

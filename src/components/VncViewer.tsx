@@ -1,8 +1,10 @@
-// The sandbox guest's screen, view only, through noVNC (dash#305), as the
-// old dashboard's sandbox.vnc page showed it. The browser connects straight
-// to the operator-configured bridge WebSocket; nothing here can type, click
-// or paste into the VM: the client is view-only, and the bridge itself drops
-// keyboard, pointer and clipboard messages whatever a browser sends.
+// The sandbox guest's screen through noVNC (dash#305). Two callers: the old
+// sandbox.vnc page (view only, the operator-configured bridge), and the
+// per-run live view (APIARY#4220), which connects to this server's own
+// /api/live-view relay with the run's token as a subprotocol and may be
+// interactive. View only is enforced twice: the client sends no input, and
+// the bridge drops keyboard, pointer and clipboard messages whatever a
+// browser sends; control exists only when the backend granted it.
 //
 // noVNC is loaded inside an effect: its own chunk, only on this page. The
 // div it draws into is never one React renders children into.
@@ -21,7 +23,18 @@ const MESSAGES: Record<State, string> = {
   error: 'The bridge refused the connection.',
 }
 
-export function VncViewer({ bridge, label }: { bridge: string; label: string }) {
+type Props = {
+  bridge: string
+  label: string
+  /** WebSocket subprotocols (the live view's `apiary-live.v1` and its token). */
+  protocols?: string[]
+  /** False only when the backend granted control (APIARY#4220). */
+  viewOnly?: boolean
+  /** The close reason the bridge gave, for the caller's own message. */
+  onClosed?: (detail: { clean: boolean; reason: string }) => void
+}
+
+export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<State>('connecting')
   const [message, setMessage] = useState(MESSAGES.connecting)
@@ -37,24 +50,25 @@ export function VncViewer({ bridge, label }: { bridge: string; label: string }) 
       const { default: Client } = await import('@novnc/novnc')
       if (life.disposed) return
       try {
-        rfb = new Client(box, bridge, { shared: true })
+        rfb = new Client(box, bridge, { shared: true, ...(protocols?.length ? { wsProtocols: protocols } : {}) })
       } catch (e) {
         setState('error')
         setMessage(`Could not open the bridge: ${e instanceof Error ? e.message : String(e)}`)
         return
       }
-      rfb.viewOnly = true
-      rfb.focusOnClick = false
+      rfb.viewOnly = viewOnly
+      rfb.focusOnClick = !viewOnly
       rfb.scaleViewport = true
       rfb.background = domResolver(box)(TOKENS.muted)
       rfb.addEventListener('connect', () => {
         setState('connected')
-        setMessage(MESSAGES.connected)
+        setMessage(viewOnly ? MESSAGES.connected : 'Connected: you control the guest\'s mouse and keyboard. Click into the screen to type.')
       })
       rfb.addEventListener('disconnect', (event) => {
-        const clean = (event as CustomEvent<{ clean?: boolean } | null>).detail?.clean
+        const clean = Boolean((event as CustomEvent<{ clean?: boolean } | null>).detail?.clean)
         setState('disconnected')
         setMessage(clean ? MESSAGES.disconnected : 'Connection lost: the detonation may have finished, or the bridge is unreachable.')
+        onClosed?.({ clean, reason: '' })
       })
       rfb.addEventListener('credentialsrequired', () => {
         setState('error')
@@ -69,7 +83,7 @@ export function VncViewer({ bridge, label }: { bridge: string; label: string }) 
       life.disposed = true
       rfb?.disconnect()
     }
-  }, [bridge])
+  }, [bridge, viewOnly, protocols?.join(',')])
 
   return (
     <VStack gap={2}>
@@ -77,7 +91,7 @@ export function VncViewer({ bridge, label }: { bridge: string; label: string }) 
         {message}
       </Text>
       <div style={{ position: 'relative', height: 540, borderRadius: 8, overflow: 'hidden', backgroundColor: 'var(--color-background-muted)' }}>
-        <div ref={boxRef} role="img" aria-label={label} data-vnc-state={state} style={{ position: 'absolute', inset: 0 }} />
+        <div ref={boxRef} role="img" aria-label={label} data-vnc-state={state} data-vnc-mode={viewOnly ? 'view' : 'interact'} style={{ position: 'absolute', inset: 0 }} />
       </div>
     </VStack>
   )

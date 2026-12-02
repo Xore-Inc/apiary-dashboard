@@ -36,6 +36,7 @@ import type {
   AnalyzerCatalog,
   AnalyzerId,
   WorkbenchRun,
+  LiveViewGrant,
   BaitCredential,
   CanaryToken,
   CanaryTokenType,
@@ -206,6 +207,8 @@ export interface Queries {
   openSharedRun: (token: string, code?: string) => Promise<SharedRunResult>
   getRunShareAccess: (runId: string, shareId: string) => Promise<RunShareAccess | null>
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
+  /** APIARY#4220: a short-lived token to watch (and, where the run allows it, control) one running sandbox child live. Admin only. */
+  startLiveView: (runId: string, analyzerWire: string, mode: 'view' | 'interact') => Promise<LiveViewGrant>
   abortGpuJob: (jobId: string) => Promise<boolean>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>

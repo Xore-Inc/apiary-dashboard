@@ -31,6 +31,7 @@ import {
   setProblemStatus,
   setRunChild,
   createRunShare,
+  startLiveView,
   deleteRunPreset,
   revokeRunShare,
   saveRunPreset,
@@ -159,6 +160,8 @@ export const setRunChildWrite = () => plain(setRunChild, [analysisResultsQuery.k
 export const saveRunPresetWrite = () => plain(saveRunPreset, [runPresetsQuery.key])
 export const createRunShareWrite = () => plain(createRunShare, [analysisResultsQuery.key])
 export const revokeRunShareWrite = () => plain(revokeRunShare, [analysisResultsQuery.key])
+/** APIARY#4220: a live view token changes nothing a page reads. */
+export const startLiveViewWrite = () => plain(startLiveView, [])
 export const deleteRunPresetWrite = () => plain(deleteRunPreset, [runPresetsQuery.key])
 export const setRunPresetPrefsWrite = () => plain(setRunPresetPrefs, [runPresetsQuery.key])
 

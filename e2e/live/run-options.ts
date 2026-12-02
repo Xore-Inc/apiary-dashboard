@@ -8,7 +8,9 @@
 // disabled-option checks run in every mode, and so do the Network section checks
 // (#4164): six modes, a reason on each disabled one, the MITM switch only in guarded
 // mode and the exit country only for Tor. NET_MODE=<isolated|fakenet|mitm|tor|guarded>
-// (NET_TLS=1 for guarded, NET_TOR=<cc> for tor) sets the proof run's mode. Without an
+// (NET_TLS=1 for guarded, NET_TOR=<cc> for tor) sets the proof run's mode. WIN_UAC=1 and WIN_ELEVATE=1
+// turn on auto-confirm UAC and elevate (Windows); LIVE=1 adds live video, LIVE=control analyst
+// control too (APIARY#4220). Without an
 // administrator session the check says SKIPPED.
 import { adminSignedIn, base, check, done, fail, info, launch, pass, settle, shot } from './lib'
 import { analyzerStates, dialogOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
@@ -228,6 +230,17 @@ if (mode === 'linux' || mode === 'cape' || mode === 'windows') {
     if (mode === 'cape') {
       await dialog.getByRole('combobox', { name: 'Interaction' }).first().click()
       await page.getByRole('option', { name: /No interaction/ }).first().click()
+    }
+    // APIARY#4227: auto-confirm UAC and elevate in a real Windows run (WIN_UAC=1, WIN_ELEVATE=1).
+    if (mode === 'windows' && process.env.WIN_UAC === '1') await dialog.getByRole('switch', { name: 'Auto-confirm UAC' }).first().click()
+    if (mode === 'windows' && process.env.WIN_ELEVATE === '1') await dialog.getByRole('switch', { name: 'Elevate privileges' }).first().click()
+    // APIARY#4220: live video (LIVE=1), and analyst control with it (LIVE=control).
+    if (process.env.LIVE === '1' || process.env.LIVE === 'control') {
+      await dialog.getByRole('switch', { name: 'Live video' }).first().click()
+      if (process.env.LIVE === 'control') {
+        await dialog.getByRole('combobox', { name: 'Interaction' }).first().click()
+        await page.getByRole('option', { name: /Analyst control in the live view/ }).first().click()
+      }
     }
     if (process.env.AUTO_DELETE) {
       const box = dialog.getByRole('spinbutton', { name: 'Auto-delete after (days)' }).first()

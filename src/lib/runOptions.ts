@@ -27,6 +27,7 @@ export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
     tlsIntercept: false,
     torExitCountry: DEFAULT_TOR_COUNTRY,
     guestImage: spec.guestImages[0]?.id ?? 'default',
+    liveVideo: false,
   }
 }
 
@@ -73,4 +74,22 @@ export function commandLineProblem(value: string, route: RunOptionRoute): string
   }
   if (quote) return 'Close the quote.'
   return undefined
+}
+
+/** Whether the dialog's Live video switch can be turned on (APIARY#4220): a
+ * sandbox analyzer is picked and every picked route lists `live_video`. */
+export function liveVideoGate(spec: RouteRunSpec | undefined): { isDisabled: boolean; reason: string } {
+  if (!spec) return { isDisabled: true, reason: 'Pick a sandbox analyzer: live video streams and records its guest.' }
+  const cap = capability(spec, 'live_video')
+  return cap.supported ? { isDisabled: false, reason: '' } : { isDisabled: true, reason: cap.reason }
+}
+
+/** The interaction choices with analyst control (`live`) held back until
+ * live video is on: the backend refuses `live` without it. */
+export function interactivityChoices(spec: RouteRunSpec, liveVideo: boolean): Array<{ value: string; label: string; disabled: boolean; description?: string }> {
+  return spec.interactivity.map((c) => {
+    const needsVideo = c.id === 'live' && !liveVideo
+    const disabled = !c.supported || needsVideo
+    return { value: c.id, label: c.label, disabled, description: !c.supported ? c.reason : needsVideo ? 'Turn on Live video first.' : undefined }
+  })
 }

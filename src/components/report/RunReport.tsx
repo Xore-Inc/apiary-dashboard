@@ -26,6 +26,7 @@ import { NetworkTabs } from '#/components/report/NetworkTabs'
 import { KeyFindings } from '#/components/report/KeyFindings'
 import { ReportExtras } from '#/components/report/ReportExtras'
 import { ResultsMenu } from '#/components/report/ResultsMenu'
+import { RecordingPanel } from '#/components/report/RecordingPanel'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
@@ -38,6 +39,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
       <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
         <VStack gap={4}>
           <KeyFindings matrix={model.matrix} />
+          {model.recording ? <RecordingPanel view={model.recording} label={`Screen recording of ${model.title}`} /> : null}
           <Panel title="Summary">
             <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
               {model.stats.map((stat) => (

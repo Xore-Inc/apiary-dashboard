@@ -67,6 +67,9 @@ import path from 'node:path'
 import { assertBootPolicies } from './src/server/policy'
 import { serverIdleTimeoutSeconds } from './src/server/idleTimeout'
 import { FOLDED_TAB_ROUTES, foldedTabRedirect } from './src/server/foldedTabs'
+import { randomUUID } from 'node:crypto'
+import { LIVE_PATH, liveWebSocket, upgradeLive } from './src/server/liveRelay'
+import type { LiveAuth } from './src/server/liveRelay'
 
 // Configuration
 const SERVER_PORT = Number(process.env.PORT ?? 3000)
@@ -528,8 +531,26 @@ async function initializeServer() {
   // Build static routes with intelligent preloading
   const { routes } = await initializeStaticRoutes(CLIENT_DIRECTORY)
 
+  // APIARY#4220: the live view's session check runs in the app
+  // (routes/api.live-view.authorize.ts), called in-process with a value only
+  // this process knows, before a browser's socket is relayed to the sandbox
+  // host's live bridge (src/server/liveRelay.ts).
+  process.env.LIVE_RELAY_INTERNAL = randomUUID()
+  const authorizeLive: LiveAuth = async (request, token) => {
+    const headers = new Headers({ 'x-live-internal': process.env.LIVE_RELAY_INTERNAL ?? '', 'x-live-token': token })
+    for (const name of ['cookie', 'x-forwarded-for', 'cf-connecting-ip', 'user-agent']) {
+      const value = request.headers.get(name)
+      if (value) headers.set(name, value)
+    }
+    const answer = await handler.fetch(new Request(new URL('/api/live-view/authorize', request.url), { headers }))
+    const body = (await answer.json().catch(() => ({}))) as { ok?: boolean; session?: string; reason?: string }
+    return answer.ok && body.ok && body.session ? { ok: true, session: body.session } : { ok: false, status: answer.status === 200 ? 403 : answer.status, reason: body.reason ?? 'live view refused' }
+  }
+
   // Create Bun server
   const server = Bun.serve({
+    // The relay's handlers carry their own per-socket data type (LiveData).
+    websocket: liveWebSocket() as unknown as Bun.WebSocketHandler<undefined>,
     port: SERVER_PORT,
     // Bun's 10 s default cut every server function that waited longer on the
     // backend (empty response, page stuck on its skeleton). See idleTimeout.ts.
@@ -546,6 +567,9 @@ async function initializeServer() {
           (req: Request & { params: Record<string, string> }) => foldedTabRedirect(req, target(req.params)),
         ]),
       ),
+
+      // APIARY#4220: the live view WebSocket (relayed to the sandbox host).
+      [LIVE_PATH]: async (req: Request, srv: Parameters<typeof upgradeLive>[1]) => (await upgradeLive(req, srv, authorizeLive)) as Response,
 
       // Fallback to TanStack Start handler for all other routes
       '/*': (req: Request) => {

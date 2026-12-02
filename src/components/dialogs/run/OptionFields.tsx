@@ -17,7 +17,7 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { useState } from 'react'
-import { COMMAND_LINE_PRESETS, capability } from '#/lib/runOptions'
+import { COMMAND_LINE_PRESETS, capability, interactivityChoices } from '#/lib/runOptions'
 import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, NETWORK_MODES, torCountryApplies, torCountryOptions, tlsInterceptApplies, withNetworkMode } from '#/lib/networkModes'
 import { TRACKING } from '#/lib/runPlan'
 import type { RunOptionRoute } from '#/lib/runPlan'
@@ -180,8 +180,8 @@ export function InteractivityField({ s }: { s: Scope }) {
   return (
     <Selector
       label="Interaction"
-      description={note('Whether the guest drives the sample with automated interaction.', g)}
-      options={s.spec.interactivity.map((c) => ({ value: c.id, label: c.label, disabled: !c.supported, description: c.supported ? undefined : c.reason }))}
+      description={note('Whether the guest drives the sample with automated interaction, or the analyst does in the live view.', g)}
+      options={interactivityChoices(s.spec, s.own.liveVideo)}
       value={s.own.interactivity}
       onChange={(v) => v && s.set({ interactivity: v })}
       isDisabled={g.isDisabled}

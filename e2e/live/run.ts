@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 /** In order: the crawl writes the samples the skeleton check reads. */
-const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials'] as const
+const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials', 'live-view'] as const
 const only = process.env.ONLY?.split(',').map((s) => s.trim()).filter(Boolean)
 const unknown = only?.filter((name) => !(CHECKS as readonly string[]).includes(name)) ?? []
 if (unknown.length) {
@@ -52,7 +52,7 @@ function checkCommand(name: string, shots: string): string[] {
   ]
 }
 /** Checks that read a sample from the environment (samples.ts names them). */
-const NEEDS_SAMPLES = new Set(['features', 'workbench', 'time-range-all', 'analysis-paths', 'run-report', 'run-dialog', 'run-options', 'run-dialog-redesign'])
+const NEEDS_SAMPLES = new Set(['features', 'workbench', 'time-range-all', 'analysis-paths', 'run-report', 'run-dialog', 'run-options', 'run-dialog-redesign', 'live-view'])
 const samples: Record<string, string> = {}
 if (process.env.SAMPLES_RESOLVE !== '0' && CHECKS.some((name) => NEEDS_SAMPLES.has(name) && (!only || only.includes(name)))) {
   console.log('\n==> samples')

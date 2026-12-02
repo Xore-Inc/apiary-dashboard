@@ -2085,6 +2085,45 @@ const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(pa
 /** A share record on the run, then the signed token that names it (#4102). The
  * token and the access code go back once; the backend keeps only the code's
  * hash, and the record is what every open checks. */
+/** APIARY#4220: a live view token (backend live_view.rs). Mounted: the
+ * instance that holds the live view key, beside the sandbox spools. The
+ * backend decides owner/admin and whether control is granted; the BFF only
+ * forwards the session's actor. */
+type LiveSessionWire = { token: string; run_id: string; analyzer_id: string; mode: string; interaction_allowed?: boolean; expires_at: string; session_ends_at: string }
+const startLiveView: Backend['startLiveView'] = async (runId, analyzerWire, mode) => {
+  const wire = await post<LiveSessionWire>('startLiveView', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live`, { analyzer_id: analyzerWire, mode }, { mounted: true, user: callerOf() })
+  return {
+    token: wire.token,
+    runId: wire.run_id,
+    analyzerWire: wire.analyzer_id,
+    mode: wire.mode === 'interact' ? 'interact' : 'view',
+    interactionAllowed: wire.interaction_allowed === true,
+    expiresAt: wire.expires_at,
+    sessionEndsAt: wire.session_ends_at,
+  }
+}
+
+/** APIARY#4220: one sandbox child's screen recording, as the backend streams it
+ * (live_view.rs `recording`): the status (200, 206, 404, 416), the range
+ * headers and the body stream are handed through as they are, so the browser's
+ * player can seek and nothing is buffered here. No timeout on the body: a long
+ * recording may take its time; the request's own abort ends the upstream read. */
+export async function streamRunRecording(runId: string, analyzerWire: string, range: string | null, user: Caller, signal: AbortSignal): Promise<Response> {
+  const endpoint = 'getArtifactFile'
+  const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/recording/${encodeURIComponent(analyzerWire)}`
+  try {
+    return await limited(endpoint, () =>
+      fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+        headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...(range ? { range } : {}) },
+        signal,
+      }),
+    )
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('unavailable', endpoint)
+  }
+}
+
 const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays, label = '') => {
   const wire = await post<{ share: RunShareWire; code?: string | null }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays, label }, { user: callerOf() })
   const expiresAt = wire.share.expires_at
@@ -3212,6 +3251,7 @@ const LIVE: Backend = {
   openSharedRun,
   getRunShareAccess,
   setRunChild,
+  startLiveView,
   abortGpuJob,
   getSandboxRun,
   getCapeRaw,

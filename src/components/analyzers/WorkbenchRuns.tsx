@@ -20,6 +20,7 @@ import { formatDateTime } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
 import { RunStateToken } from './RunStateToken'
+import { isLiveWatchable, liveHref } from '#/lib/liveView'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
 
@@ -37,11 +38,14 @@ export function runOptionsLine(o: SandboxRunOptions): string {
   if (o.changeExtension) parts.push('extension fixed')
   if (o.hideSource) parts.push('source hidden')
   if (o.elevate) parts.push('elevated')
-  if (o.interactivity && o.interactivity !== 'default') parts.push(`interaction ${o.interactivity}`)
+  if (o.interactivity === 'live') parts.push('analyst control')
+  else if (o.interactivity && o.interactivity !== 'default') parts.push(`interaction ${o.interactivity}`)
+  if (o.liveVideo) parts.push('live video')
   return parts.join(', ')
 }
 
 function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild }) {
+  const admin = useIsAdmin()
   const setChild = useDataMutation(setRunChildWrite())
   const { error, guard, clearError } = useGuardedAction()
   const [busy, setBusy] = useState(false)
@@ -69,6 +73,11 @@ function ChildRow({ run, child }: { run: WorkbenchRun; child: WorkbenchRunChild 
       }
       endContent={
         <HStack gap={1}>
+          {admin && isLiveWatchable(child) && child.analyzerWire && (
+            <ActionLink href={liveHref(run.id, child.analyzerWire)} label={`Watch ${child.label} on ${run.hash.slice(0, 12)} live`}>
+              Watch live
+            </ActionLink>
+          )}
           {child.resultHref && (
             <ActionLink href={child.resultHref} label={`Result for ${child.label} ${run.hash.slice(0, 12)}`}>
               Result
