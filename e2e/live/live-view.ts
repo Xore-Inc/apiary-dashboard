@@ -105,12 +105,17 @@ if (!runId) {
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
     for (let i = 0; i < 40; i += 1) await page.keyboard.press('ArrowLeft')
+    // A run's id is a digest of the sample and its options, so the same options
+    // name the earlier, finished run again. A one-off argument makes this run new.
+    await dialog.getByRole('textbox', { name: 'Command line' }).first().fill(`--e2e-live-${Date.now()}`)
     await page.screenshot({ path: shot('dialog-live-video') })
     await dialog.getByRole('button', { name: 'Run analysis' }).click()
     const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight/).first()
     await banner.waitFor({ timeout: 30_000 })
-    runId = ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ?? ''
+    const said = (await banner.textContent()) ?? ''
+    runId = said.match(/run_[0-9a-f]{64}/)?.[0] ?? ''
     if (!runId) throw new Error('no run id in the banner')
+    if (!/queued/.test(said)) throw new Error(`not a new run: ${said.slice(0, 200)}`)
     info(`RUN_ID=${runId}`)
   })
 }
@@ -122,7 +127,11 @@ await step('the live page connects through the relay, interactive', async () => 
   for (;;) {
     const state = await screen.getAttribute('data-vnc-state', { timeout: 15_000 }).catch(() => null)
     if (state === 'connected') break
-    if (Date.now() > deadline) throw new Error(`never connected (last state ${state ?? 'none'}): ${(await page.locator('main').innerText()).slice(0, 300)}`)
+    if (Date.now() > deadline) {
+      // The app shell has no <main>: read the live page's own status and alerts.
+      const said = await page.locator('[role="status"], [role="alert"]').allInnerTexts().catch(() => [])
+      throw new Error(`never connected (last state ${state ?? 'none'}): ${said.join(' | ').slice(0, 300)}`)
+    }
     await page.waitForTimeout(5000)
     const again = page.getByRole('button', { name: 'Reconnect' })
     if (state !== 'connecting' && (await again.count()) && !(await disabled(again))) await again.click()
@@ -161,10 +170,17 @@ await step('the run ends and its report plays the recording', async () => {
 })
 
 await step('the report shows the recording in a player', async () => {
-  // The run's report: its Linux job is on the payload's sandbox tab.
-  await page.goto(`${base}/payloads/${elf || ''}/sandbox`, { waitUntil: 'load', timeout: 60_000 }).catch(() => undefined)
-  const video = page.locator('video[data-testid="run-recording"]').first()
-  await video.waitFor({ timeout: 60_000 })
+  // The run's report: the payload's Sandbox tab shows its newest run, and the
+  // recording is in that run's Behavior section. The result is indexed a little
+  // after the recording is served, so wait until the newest run is this one.
+  const video = page.locator(`video[data-testid="run-recording"][src*="${runId}"]`).first()
+  const deadline = Date.now() + 300_000
+  for (;;) {
+    await page.goto(`${base}/payloads/${elf || ''}/sandbox?section=behavior`, { waitUntil: 'load', timeout: 60_000 }).catch(() => undefined)
+    if (await video.waitFor({ timeout: 20_000 }).then(() => true, () => false)) break
+    if (Date.now() > deadline) throw new Error(`no player for ${runId} on the payload's Sandbox › Behavior section`)
+    await page.waitForTimeout(10_000)
+  }
   const duration = await video.evaluate(async (v: HTMLVideoElement) => {
     if (v.readyState < 1) await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }))
     return Number.isFinite(v.duration) ? v.duration : -1

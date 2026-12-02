@@ -20,6 +20,7 @@ export type RoutePolicy =
   | 'admin-page'
   | 'admin-handler'
   | 'share-code'
+  | 'internal'
 
 export function routeEntries(
   tree = readFileSync(join(root, 'src/routeTree.gen.ts'), 'utf8'),
@@ -45,8 +46,10 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   if (route === '/admin') return 'admin-page'
   if (route === '/shared/$token') return 'share-code'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
-  // APIARY#4220: recordings and the live view's session check are admin only.
-  if (route === '/api/run-recording/$runId/$analyzerId' || route === '/api/live-view/authorize') return 'admin-handler'
+  // APIARY#4220: recordings are admin only. The live view's session check is
+  // called in-process by server.ts only; from outside it does not exist.
+  if (route === '/api/run-recording/$runId/$analyzerId') return 'admin-handler'
+  if (route === '/api/live-view/authorize') return 'internal'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
   throw new Error(`No authorization policy for ${path} (${type ?? 'unknown route type'})`)
@@ -115,6 +118,12 @@ const ROUTE_ACCESS: Record<
     viewer: '403',
     admin: 'allow',
     enforcement: 'route handler session and role checks',
+  },
+  internal: {
+    anonymous: '404',
+    viewer: '404',
+    admin: '404',
+    enforcement: 'in-process only: `server.ts` calls it with the per-process `LIVE_RELAY_INTERNAL` header before a live view upgrade, and it then refuses no session 401 and a viewer 403',
   },
 }
 

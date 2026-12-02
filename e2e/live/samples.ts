@@ -24,6 +24,8 @@
 //   OLD_RUN_HASH           a payload whose Ghidra runs are all older than 36 hours
 //   REPORT_MITM_CAPE_SHA   a payload with a completed CAPE run made with TLS interception
 //   REPORT_MITM_LINUX_JOB  the job of a completed Linux sandbox run made with TLS interception
+//   PACKET_EVENT           a recent Suricata event whose stored record carries the captured
+//                          packet (suricata.eve.packet), for records.ts
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/samples.ts
 //     prints what it resolves, one NAME=value per line
@@ -44,15 +46,16 @@ export const SAMPLE_NAMES = [
   'OLD_RUN_HASH',
   'REPORT_MITM_CAPE_SHA',
   'REPORT_MITM_LINUX_JOB',
+  'PACKET_EVENT',
 ] as const
 export type SampleName = (typeof SAMPLE_NAMES)[number]
 
 type Payload = { hash: string; kind: string; sizeBytes: number; capturedAt: string }
 type PayloadPage = { payloads: Payload[]; kinds: Array<{ value: string; label: string; count: number }>; total: number; next: string | null }
 type Run = { path: string; hash: string; at: string; status: string; resultHref?: string }
-type Child = { analyzerWire?: string; state: string; runOptions?: { networkMode?: string; tlsIntercept?: boolean } }
-type WorkbenchRun = { hash: string; createdAt: string; children: Child[] }
-type SandboxRun = { job: string; hash: string; at: string; startedAt?: string }
+type Child = { analyzerWire?: string; state: string; resultHref?: string; runOptions?: { networkMode?: string; tlsIntercept?: boolean } }
+type WorkbenchRun = { id?: string; hash: string; createdAt: string; children: Child[] }
+type SandboxRun = { job: string; hash: string; at: string; startedAt?: string; runOptions?: { requested?: Record<string, unknown> } }
 type Results = { analysisRuns?: Run[]; runs?: WorkbenchRun[] }
 
 const HASH = /^[0-9a-f]{64}$/
@@ -133,12 +136,21 @@ export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (l
   const results = await read<Results>('getAnalysisResults', 'all')
   Object.assign(out, pickRuns(results.analysisRuns ?? []), pickInterceptionRuns(results))
   // The merged run list keeps a workbench run and drops the sandbox document of
-  // the same result, so a recent Linux interception run has no job there: the
-  // payload's latest sandbox run is it when it started after the run was queued.
+  // the same result, so a recent Linux interception run has no job there. Its
+  // child's own result link names the job; failing that, the payload's latest
+  // sandbox run is it only when that run says it was made for this run (a later
+  // run of the same payload, an e2e live view say, is not).
   if (!out.REPORT_MITM_LINUX_JOB) {
     for (const run of (results.runs ?? []).filter((r) => r.children.some((c) => c.analyzerWire === 'linux-sandbox' && c.state === 'completed' && c.runOptions?.tlsIntercept === true))) {
+      const child = run.children.find((c) => c.analyzerWire === 'linux-sandbox' && c.state === 'completed' && c.runOptions?.tlsIntercept === true)
+      const linked = child?.resultHref?.match(/^\/sandbox\/([^/?#]+)$/)?.[1]
+      if (linked) {
+        out.REPORT_MITM_LINUX_JOB = linked
+        break
+      }
       const latest = await read<SandboxRun | null>('getSandboxRun', run.hash).catch(() => null)
-      if (latest && Date.parse(latest.startedAt || latest.at) >= Date.parse(run.createdAt)) {
+      const requested = latest?.runOptions?.requested
+      if (latest && run.id && requested?.run_id === run.id && requested.tls_intercept === true) {
         out.REPORT_MITM_LINUX_JOB = latest.job
         break
       }
@@ -156,6 +168,16 @@ export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (l
     const catalog = await read<{ classification?: { truncated?: boolean } } | null>('getAnalyzerCatalog', elf.hash).catch(() => null)
     if (catalog?.classification?.truncated) {
       out.SAMPLE_TRUNCATED = elf.hash
+      break
+    }
+  }
+
+  // A Suricata event with its captured packet in the stored record: the newest ones first.
+  const suricata = await read<{ rows: Array<{ id: string }> }>('getEvents', { sensor: 'suricata' }).catch(() => ({ rows: [] }))
+  for (const row of suricata.rows.slice(0, 50)) {
+    const detail = await read<unknown>('getEventDetail', row.id).catch(() => null)
+    if (detail && JSON.stringify(detail).includes('"packet":"')) {
+      out.PACKET_EVENT = row.id
       break
     }
   }

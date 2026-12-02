@@ -14,10 +14,12 @@ const PASSED = ['content-type', 'content-length', 'content-range', 'accept-range
 const text = (status: number, message: string) => new Response(message, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
 
 export async function serveRunRecording(request: Request, runId: string, analyzerId: string): Promise<Response> {
-  if (!RUN.test(runId) || !ANALYZERS.has(analyzerId)) return text(404, 'no such recording')
+  // Who asks comes first: without a session or the admin role the answer is the
+  // same whatever the path names, so the path's shape tells a stranger nothing.
   const user = await resolveUser(request)
   if (!user) return text(401, 'unauthorized')
   if (!isAdmin(user)) return text(403, 'recordings are admin only')
+  if (!RUN.test(runId) || !ANALYZERS.has(analyzerId)) return text(404, 'no such recording')
   const { streamRunRecording } = await import('#/data/api')
   let upstream: Response
   try {
