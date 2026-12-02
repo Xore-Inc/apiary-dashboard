@@ -170,10 +170,17 @@ await step('the run ends and its report plays the recording', async () => {
 })
 
 await step('the report shows the recording in a player', async () => {
-  // The run's report: its Linux job is on the payload's sandbox tab.
-  await page.goto(`${base}/payloads/${elf || ''}/sandbox`, { waitUntil: 'load', timeout: 60_000 }).catch(() => undefined)
-  const video = page.locator('video[data-testid="run-recording"]').first()
-  await video.waitFor({ timeout: 60_000 })
+  // The run's report: the payload's Sandbox tab shows its newest run, and the
+  // recording is in that run's Behavior section. The result is indexed a little
+  // after the recording is served, so wait until the newest run is this one.
+  const video = page.locator(`video[data-testid="run-recording"][src*="${runId}"]`).first()
+  const deadline = Date.now() + 300_000
+  for (;;) {
+    await page.goto(`${base}/payloads/${elf || ''}/sandbox?section=behavior`, { waitUntil: 'load', timeout: 60_000 }).catch(() => undefined)
+    if (await video.waitFor({ timeout: 20_000 }).then(() => true, () => false)) break
+    if (Date.now() > deadline) throw new Error(`no player for ${runId} on the payload's Sandbox › Behavior section`)
+    await page.waitForTimeout(10_000)
+  }
   const duration = await video.evaluate(async (v: HTMLVideoElement) => {
     if (v.readyState < 1) await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }))
     return Number.isFinite(v.duration) ? v.duration : -1
