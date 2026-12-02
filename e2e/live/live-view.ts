@@ -110,7 +110,7 @@ if (!runId) {
     await dialog.getByRole('textbox', { name: 'Command line' }).first().fill(`--e2e-live-${Date.now()}`)
     await page.screenshot({ path: shot('dialog-live-video') })
     await dialog.getByRole('button', { name: 'Run analysis' }).click()
-    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight/).first()
+    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/).first()
     await banner.waitFor({ timeout: 30_000 })
     const said = (await banner.textContent()) ?? ''
     runId = said.match(/run_[0-9a-f]{64}/)?.[0] ?? ''
