@@ -280,6 +280,8 @@ for (const { path, type } of routes) {
         return r.code === 401 ? true : `${r.code} (want 401)`
       case 'service-token':
         return r.code === 401 || r.code === 403 ? true : `${r.code} (want 401 or 403 without the token)`
+      case 'internal':
+        return r.code === 404 ? true : `${r.code} (want 404: only server.ts reaches it, in-process)`
       case 'same-origin':
         return r.code === 403 ? true : `${r.code} (want 403 without an Origin)`
       case 'share-code':
