@@ -269,7 +269,7 @@ if (process.env.PROOF_CAPE === '1') {
     if (await guarded.isDisabled()) throw new Error('Guarded internet is not selectable on this host')
     await guarded.check()
     await dialog.getByRole('button', { name: 'Run analysis' }).click()
-    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight/).first()
+    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/).first()
     await banner.waitFor({ timeout: 30_000 })
     const id = ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ?? ''
     info(`RUN_ID=${id}`)

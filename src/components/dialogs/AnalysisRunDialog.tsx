@@ -123,7 +123,7 @@ function SharesMade({ shares }: { shares: QueuedShare[] }) {
   const origin = typeof window === 'undefined' ? '' : window.location.origin
   return (
     <VStack gap={4}>
-      <Heading level={3}>Run queued with share links</Heading>
+      <Heading level={3}>Share links made</Heading>
       <Banner status="warning" title="Copy each code now" description="An access code is shown only here. The server keeps its salted hash; five wrong codes lock that link. Signed-in users open a link without its code. Revoke a link on the run’s report." />
       {shares.map((share, i) => (
         <Card key={share.shareId ?? i} variant="muted" padding={3}>

@@ -20,15 +20,20 @@ import { formatDateTime } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
 import { RunStateToken } from './RunStateToken'
+import { isTerminalRunState } from '#/data/runState'
 import { isLiveWatchable, liveHref } from '#/lib/liveView'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
 
 /** What a run's banner says once queued: a new run, or the identical one
- * already in flight that the backend reused. */
+ * (same owner, sample, analyzers and options) that the backend reused, still
+ * in flight or already finished. */
 export function queuedMessage({ run, reused }: { run: WorkbenchRun; reused: boolean }): { title: string; description: string } {
   const what = `${run.recipeName ?? run.children.map((c) => c.label).join(', ')} on ${run.hash.slice(0, 12)}…`
-  return reused ? { title: `An identical run is already in flight (${run.id})`, description: `Nothing new was queued; follow that one. ${what}` } : { title: `Run ${run.id} queued`, description: what }
+  if (!reused) return { title: `Run ${run.id} queued`, description: what }
+  return isTerminalRunState(run.state)
+    ? { title: `An identical run already exists (${run.id})`, description: `Nothing new was queued; its results are on that run. ${what}` }
+    : { title: `An identical run is already in flight (${run.id})`, description: `Nothing new was queued; follow that one. ${what}` }
 }
 
 /** The run options a sandbox child was submitted with, in one line: what the run report lists beside the analyzer. */

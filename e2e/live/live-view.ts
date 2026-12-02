@@ -107,7 +107,7 @@ if (!runId) {
     for (let i = 0; i < 40; i += 1) await page.keyboard.press('ArrowLeft')
     await page.screenshot({ path: shot('dialog-live-video') })
     await dialog.getByRole('button', { name: 'Run analysis' }).click()
-    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight/).first()
+    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/).first()
     await banner.waitFor({ timeout: 30_000 })
     runId = ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ?? ''
     if (!runId) throw new Error('no run id in the banner')
