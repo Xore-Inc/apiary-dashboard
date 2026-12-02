@@ -269,6 +269,8 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     try {
       const upload = await uploadSample(file)
       setState((cur) => (cur.file === file ? { ...cur, upload, uploadState: 'done', edited: true } : cur))
+      // The catalog for this hash was read before the upload, when no stored file matched; read it again.
+      void sample.refetch()
     } catch (e) {
       setState((cur) => (cur.file === file ? { ...cur, uploadState: 'failed', uploadError: describeError(e) } : cur))
     }

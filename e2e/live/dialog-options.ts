@@ -157,7 +157,7 @@ if (UPLOAD) {
     await entry()
     await page.locator('input[type="file"]').first().setInputFiles(sampleFile)
     const dialog = await settleDialog(dialogOf(page))
-    await dialog.getByText('Not among the captured samples').waitFor({ timeout: 30_000 })
+    await dialog.getByText('Not among the captured samples', { exact: true }).waitFor({ timeout: 30_000 })
     await dialog.getByRole('button', { name: 'Upload and analyze' }).click()
     await dialog.getByText(sampleSha).waitFor({ timeout: 60_000 })
     await page.screenshot({ path: shot('upload') })
@@ -187,6 +187,9 @@ if (UPLOAD) {
     await pickSample(page, dialog, PE)
     const windows = dialog.getByRole('checkbox', { name: /^Windows sandbox/ }).first()
     if (!(await windows.isChecked())) await windows.click()
+    // CAPE places no files in its guest, so it would (rightly) disable the tools tab.
+    const cape = dialog.getByRole('checkbox', { name: /^CAPE/ }).first()
+    if ((await cape.count()) && (await cape.isChecked())) await cape.click()
     await dialog.getByRole('tab', { name: /^Tools collection/ }).click()
     const tool = join(dir, `tool-${token}.txt`)
     writeFileSync(tool, `tool ${token}\n`)
@@ -214,7 +217,7 @@ if (PROOF_LINK) {
     await dialog.getByText('Run queued with share links').waitFor({ timeout: 60_000 })
     const code = await dialog.locator('code, [class*="code"]').allTextContents()
     if (!code.some((c) => /\/shared\//.test(c))) throw new Error('no share link shown')
-    await page.screenshot({ path: shot('link-made') })
+    // No screenshot here: the page shows the link's access code.
     await dialog.getByRole('button', { name: 'Done' }).click()
   })
 }
