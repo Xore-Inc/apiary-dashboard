@@ -105,12 +105,17 @@ if (!runId) {
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
     for (let i = 0; i < 40; i += 1) await page.keyboard.press('ArrowLeft')
+    // A run's id is a digest of the sample and its options, so the same options
+    // name the earlier, finished run again. A one-off argument makes this run new.
+    await dialog.getByRole('textbox', { name: 'Command line' }).first().fill(`--e2e-live-${Date.now()}`)
     await page.screenshot({ path: shot('dialog-live-video') })
     await dialog.getByRole('button', { name: 'Run analysis' }).click()
     const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight/).first()
     await banner.waitFor({ timeout: 30_000 })
-    runId = ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ?? ''
+    const said = (await banner.textContent()) ?? ''
+    runId = said.match(/run_[0-9a-f]{64}/)?.[0] ?? ''
     if (!runId) throw new Error('no run id in the banner')
+    if (!/queued/.test(said)) throw new Error(`not a new run: ${said.slice(0, 200)}`)
     info(`RUN_ID=${runId}`)
   })
 }
