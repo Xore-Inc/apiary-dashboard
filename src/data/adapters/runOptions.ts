@@ -33,6 +33,26 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
     networkModes: (wire.network_modes ?? []).map(choiceOf),
     torCountries: (wire.tor_countries ?? []).map(choiceOf),
     guestImages: (wire.guest_images ?? []).map(choiceOf),
+    targets: wire.targets ?? ['file'],
+    browsers: (wire.browsers ?? []).map(choiceOf),
+    softwareSets: (wire.software_sets ?? []).map(choiceOf),
+    inventory: Object.fromEntries(
+      Object.entries(wire.inventory ?? {}).map(([image, inv]) => [
+        image,
+        {
+          image: inv.image,
+          generatedAt: inv.generated_at,
+          os: inv.os,
+          osVersion: inv.os_version,
+          arch: inv.arch,
+          locales: inv.locales,
+          softwareSets: inv.software_sets,
+          browsers: inv.browsers,
+          applications: inv.applications,
+          hotfixes: inv.hotfixes,
+        },
+      ]),
+    ),
   }
 }
 
@@ -81,11 +101,13 @@ export function wireSandboxRunOptions(options: SandboxRunOptions): SandboxRunOpt
 }
 
 export function runPrivacyOf(wire: RunPrivacyWire): RunPrivacy {
-  return { visibility: wire.visibility === 'team' ? 'team' : 'only_me', autoDeleteDays: wire.auto_delete_days }
+  return { visibility: wire.visibility === 'team' ? 'team' : wire.visibility === 'link' ? 'link' : 'only_me', autoDeleteDays: wire.auto_delete_days }
 }
 
 export function wireRunPrivacy(privacy: RunPrivacy): RunPrivacyWire {
-  return { visibility: privacy.visibility, auto_delete_days: privacy.autoDeleteDays }
+  // A preset stores the visibility, not links: links are made per run (APIARY#4228).
+  const links = privacy.visibility === 'link' ? (privacy.shareLinks ?? []) : []
+  return { visibility: privacy.visibility, auto_delete_days: privacy.autoDeleteDays, ...(links.length ? { share_links: links.map((l) => ({ label: l.label, expires_in_days: l.expiresInDays })) } : {}) }
 }
 
 export function runPresetOf(wire: RunPresetWire): RunPreset {

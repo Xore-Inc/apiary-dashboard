@@ -3,8 +3,10 @@
  * (addenda 3 to 5). The three kinds keep their own input, so switching
  * between them (or between Simple and Pro) loses nothing.
  *
- * A URL cannot run yet and a file is matched by its SHA-256 against the
- * captured samples; both say so where the choice is made, with the issue.
+ * A URL is checked by the backend and opened only inside a sandbox guest
+ * (APIARY#4221). A file is matched by its SHA-256 against the captured
+ * samples, and uploaded when none matches (APIARY#4222); an email's
+ * attachments and links can then be picked as the target.
  */
 import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
@@ -17,17 +19,10 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { formatBytes } from '#/lib/format'
 import { FilterSelect } from '../../FilterSelect'
-import { FILE_LIMIT_BYTES } from './useRunDialog'
+import { Button } from '@astryxdesign/core/Button'
+import { Selector } from '@astryxdesign/core/Selector'
+import { FILE_LIMIT_BYTES, validUrl } from './useRunDialog'
 import type { RunDialog, TargetKind, UrlMode } from './useRunDialog'
-
-const validUrl = (value: string) => {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
 
 export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: boolean }) {
   const { state, patch } = d
@@ -69,14 +64,13 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
             value={state.url}
             onChange={(url) => patch({ url })}
             placeholder="https://example.test/page"
-            description={compact ? undefined : 'Any link. Opened in a browser inside the VM once URL mode is available.'}
-            status={state.url && !validUrl(state.url) ? { type: 'error', message: 'Enter an address that starts with http:// or https://.' } : undefined}
+            description={compact ? undefined : 'Any public http or https link. Only the sandbox guest opens it, behind the run’s network mode; this server never fetches it.'}
+            status={state.url && !validUrl(state.url) ? { type: 'error', message: 'Enter an address that starts with http:// or https://.' } : d.urlTarget && validUrl(state.url) && d.catalogError ? { type: 'error', message: d.catalogError } : undefined}
           />
-          <SegmentedControl label="What to do with the link" value={state.urlMode} layout="fill" onChange={(v) => patch({ urlMode: v as UrlMode })} isDisabled disabledMessage="Arrives with URL mode (#4221).">
+          <SegmentedControl label="What to do with the link" value={state.urlMode} layout="fill" onChange={(v) => patch({ urlMode: v as UrlMode })}>
             <SegmentedControlItem value="browser" label="Open in browser" />
             <SegmentedControlItem value="download" label="Download file and start" />
           </SegmentedControl>
-          <Banner status="info" title="URL analysis arrives with URL mode" description="The address is kept while you set the rest up, but a run cannot start from it yet (#4221)." />
         </VStack>
       )}
 
@@ -89,7 +83,7 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
             mode="dropzone"
             maxSize={FILE_LIMIT_BYTES}
             placeholder="Drop a file or an email (.eml, .msg), or choose one"
-            description={`Up to ${formatBytes(FILE_LIMIT_BYTES)}. It is matched by SHA-256 against the captured samples.`}
+            description={`Up to ${formatBytes(FILE_LIMIT_BYTES)}. Matched by SHA-256 against the captured samples; a new file is uploaded and kept as an uploaded payload, never counted as a capture.`}
           />
           {state.fileState === 'hashing' && (
             <HStack gap={2} vAlign="center">
@@ -98,8 +92,17 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
             </HStack>
           )}
           {state.fileState === 'failed' && <Banner status="error" title="The file could not be read" description="Choose it again." />}
-          {d.fileUnknown && <Banner status="warning" title="Not among the captured samples" description="Uploading a new sample is not available yet (#4222). Drop a file the honeypots have captured, or pick one from the captured samples." />}
-          {d.payload && state.fileState === 'hashed' && <SampleSummary d={d} compact={compact} />}
+          {d.fileUnknown && (
+            <Banner
+              status="info"
+              title="Not among the captured samples"
+              description="Upload it to analyze it. It is stored under its SHA-256 as an uploaded payload; an email’s attachments become payloads and its links URL targets. Nothing runs on the server."
+              endContent={<Button label="Upload and analyze" variant="primary" size="sm" isLoading={state.uploadState === 'uploading'} onClick={() => void d.uploadDropped()} />}
+            />
+          )}
+          {state.uploadState === 'failed' && <Banner status="error" title="The upload was refused" description={state.uploadError} />}
+          {state.upload && <UploadSummary d={d} />}
+          {d.payload && state.fileState === 'hashed' && !state.upload && <SampleSummary d={d} compact={compact} />}
         </VStack>
       )}
     </VStack>
@@ -123,6 +126,38 @@ function SampleSummary({ d, compact }: { d: RunDialog; compact: boolean }) {
         {!compact && <MetadataListItem label="Captured by">{p.sources.join(', ') || '—'}</MetadataListItem>}
         <MetadataListItem label="Classified as">{d.catalog ? `${d.catalog.classification.label}${d.catalog.classification.truncated ? ' (truncated)' : ''}` : '…'}</MetadataListItem>
       </MetadataList>
+    </Card>
+  )
+}
+
+/** What the upload became, and for an email which part to analyze. */
+function UploadSummary({ d }: { d: RunDialog }) {
+  const u = d.state.upload
+  if (!u) return null
+  const parts = u.email ? [...u.email.attachments.filter((a) => a.sha256).map((a) => ({ value: `a:${a.sha256}`, label: `Attachment ${a.name} · ${a.kind} · ${formatBytes(a.size)}` })), ...u.email.urls.map((url) => ({ value: `u:${url}`, label: `Link ${url}` }))] : []
+  return (
+    <Card variant="muted" padding={3}>
+      <VStack gap={3}>
+        <MetadataList orientation="vertical">
+          <MetadataListItem label="Uploaded">{`${u.name || 'file'} · ${u.kind} · ${formatBytes(u.size)}${u.isNew ? '' : ' (already stored)'}`}</MetadataListItem>
+          <MetadataListItem label="SHA-256">
+            <Text type="code" maxLines={1}>
+              {u.sha256}
+            </Text>
+          </MetadataListItem>
+          {u.email && <MetadataListItem label="Email">{`${u.email.format.toUpperCase()} · “${u.email.subject || 'no subject'}” from ${u.email.from || 'unknown'} · ${u.email.attachments.length} attachment(s), ${u.email.urls.length} link(s)`}</MetadataListItem>}
+        </MetadataList>
+        {u.email && parts.length > 0 && (
+          <Selector
+            label="Analyze a part of the email instead"
+            placeholder="Pick an attachment or a link"
+            options={parts}
+            value={undefined}
+            onChange={(v: string) => (v.startsWith('a:') ? d.useEmailPart({ kind: 'attachment', sha256: v.slice(2) }) : d.useEmailPart({ kind: 'url', url: v.slice(2) }))}
+          />
+        )}
+        {u.email && u.email.skipped.length > 0 && <Text type="supporting">{`Not extracted: ${u.email.skipped.join('; ')}`}</Text>}
+      </VStack>
     </Card>
   )
 }

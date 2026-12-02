@@ -12,7 +12,6 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
-import { Selector } from '@astryxdesign/core/Selector'
 import { Token } from '@astryxdesign/core/Token'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { capability } from '#/lib/runOptions'
@@ -41,13 +40,39 @@ function Group({ title, step, children }: { title: string; step?: number; childr
   )
 }
 
-/** The browser-only check: kept while it is built, with its address and browser. */
+/** The Browser-only check (APIARY#4221): a disposable browser in a Windows
+ * guest opens one link, in the guarded network unless another mode is
+ * chosen. It records the redirects with every hop's headers, the page
+ * screenshots, the network, and keeps whatever the page downloads as
+ * payloads (never run outside the guest). */
 export function BrowserOnlyBody({ d }: { d: RunDialog }) {
+  const s = scopeOf(d)
+  const row = d.rows.find((r) => r.id === 'browser')
   return (
     <VStack gap={4}>
-      <Banner status="info" title="The Browser-only check arrives with URL mode" description={`It opens a link in a browser inside the VM and records where it leads, without running a file. The address you enter is kept (${TRACKING.url}).`} />
-      <TextInput label="Address" value={d.state.url} onChange={(url) => d.patch({ url, kind: 'url' })} placeholder="https://example.test/page" description="Any link." />
-      <Selector label="Browser" options={[{ value: 'edge', label: 'Microsoft Edge', disabled: true }, { value: 'chrome', label: 'Google Chrome', disabled: true }, { value: 'firefox', label: 'Firefox', disabled: true }]} value={undefined} placeholder="Chosen with URL mode" isDisabled disabledMessage={`Arrives with URL mode (${TRACKING.url}).`} />
+      <TextInput
+        label="Address"
+        value={d.state.url}
+        onChange={(url) => d.patch({ url, kind: 'url' })}
+        placeholder="https://example.test/page"
+        description="Any public http or https link. Only the guest opens it; this server never fetches it."
+        status={d.state.url && d.catalogError ? { type: 'error', message: d.catalogError } : undefined}
+      />
+      {d.catalog && row && row.state !== 'ready' && <Banner status="warning" title="The Browser-only check cannot run now" description={row.reason} />}
+      {s && (
+        <>
+          <OsPicker options={d.osOptions.filter((o) => o.family !== 'Linux')} value={d.os} onChange={d.setOs} />
+          <StartFields s={s} />
+          <DurationField s={s} />
+          <Group title="Network">
+            <NetworkPanel s={s} />
+          </Group>
+          <InteractivityField s={s} />
+        </>
+      )}
+      <Group title="Privacy and retention">
+        <PrivacyPanel d={d} shown={d.fieldProblems} />
+      </Group>
     </VStack>
   )
 }
@@ -137,7 +162,7 @@ export function ProBody({ d }: { d: RunDialog }) {
                 <>
                   <PrivilegeFields s={s} />
                   <SoftwareFields s={s} />
-                  <ImageTabs />
+                  <ImageTabs d={d} s={s} />
                   <InteractivityField s={s} />
                 </>
               )}

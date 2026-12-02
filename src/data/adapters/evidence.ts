@@ -79,7 +79,7 @@ import type {
 import { runSpecOf, sandboxRunOptionsOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
 import { netGwOf } from './netgw'
 import { psChanges } from '#/lib/runReport'
-import type { RunPrivacy, SandboxRunOptions } from '#/data/types'
+import type { RunPrivacy, SandboxRunOptions, RunTool } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
 /** A sandbox risk score as the run page words it. */
@@ -717,6 +717,9 @@ export function analyzerId(wire: string): AnalyzerId {
     case 'windows-sandbox':
     case 'windows-ghosts':
       return 'sandbox'
+    // APIARY#4221: the Browser-only check.
+    case 'browser-check':
+      return 'browser'
     default:
       return wire as AnalyzerId
   }
@@ -850,14 +853,17 @@ const wireOptions = (options: AnalyzerOptions): WorkbenchOptionsWire => ({
   retry_limit: options.retryLimit,
 })
 
-const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'deterministic' : id === 'sandbox' ? 'linux-sandbox' : id)
+const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'deterministic' : id === 'sandbox' ? 'linux-sandbox' : id === 'browser' ? 'browser-check' : id)
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
  * numbers when the caller set them, and without an options object otherwise
  * (the backend's catalog defaults). */
-export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>): CreateWorkbenchRunBody {
+export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>, target?: { url: string; mode: 'open' | 'download' }, tools?: RunTool[]): CreateWorkbenchRunBody {
   return {
-    payload_sha256: hash,
+    // APIARY#4221: a URL run names the URL instead of a sample.
+    payload_sha256: target ? '' : hash,
+    ...(target ? { target_url: target.url, url_mode: target.mode } : {}),
+    ...(tools?.length ? { tools: tools.map((t) => ({ sha256: t.sha256, name: t.name })) } : {}),
     ...(recipe ? { recipe_id: recipe.id, recipe_revision: recipe.revision, recipe_name: recipe.name } : {}),
     ...(privacy ? { privacy: wireRunPrivacy(privacy) } : {}),
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {

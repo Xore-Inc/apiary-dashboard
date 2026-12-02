@@ -19,6 +19,10 @@ function spec(route: string, over: Partial<RouteRunSpec> = {}): RouteRunSpec {
     networkModes: [],
     torCountries: [],
     guestImages: [],
+    targets: ['file'],
+    browsers: [],
+    softwareSets: [],
+    inventory: {},
     ...over,
   }
 }
@@ -58,6 +62,8 @@ function catalog(c: Partial<PayloadClassification>, over: Record<string, Partial
       row('linux-sandbox', { applicable: lin, reason: lin ? 'ready' : NO, ...over['linux-sandbox'] }, spec('linux-sandbox')),
       row('windows-sandbox', { applicable: win, reason: win ? 'ready' : NO, ...over['windows-sandbox'] }, spec('windows-sandbox')),
       row('cape', { applicable: win, reason: win ? 'ready' : NO, ...over.cape }, spec('cape')),
+      row('statictools', { applicable: code, reason: code ? 'ready' : NO, ...over.statictools }),
+      row('browser-check', { applicable: false, reason: 'the Browser-only check opens a URL; it does not take a file', ...over['browser-check'] }, spec('browser-check')),
       row('github', over.github),
     ],
   }
@@ -68,18 +74,29 @@ const rowsFor = (c: AnalyzerCatalog) => pickerRows(c)
 describe('the analyzer picker rows', () => {
   it('lists every analyzer in a fixed order, with readiness from the catalog', () => {
     const rows = rowsFor(catalog({ platform: 'Windows' }, { cape: { availability: 'unavailable', availabilityNote: 'guest is down' } }))
-    expect(rows.map((r) => r.id)).toEqual(['static', 'statictools', 'ghidra', 'revdeck', 'linux', 'windows', 'cape', 'github', 'llm'])
+    expect(rows.map((r) => r.id)).toEqual(['static', 'statictools', 'ghidra', 'revdeck', 'linux', 'windows', 'cape', 'browser', 'github', 'llm'])
     expect(rows.find((r) => r.id === 'cape')).toMatchObject({ state: 'unavailable', reason: 'guest is down' })
     expect(rows.find((r) => r.id === 'linux')).toMatchObject({ state: 'not-applicable', reason: NO })
     expect(rows.find((r) => r.id === 'github')).toMatchObject({ state: 'ready', publishes: true })
   })
 
-  it('shows static tools as included with Ghidra, and the local-LLM report as coming with its issue', () => {
+  it('offers static tools on their own from the catalog, and keeps the local-LLM report waiting for the benchmark', () => {
     const rows = rowsFor(catalog({}))
-    expect(rows.find((r) => r.id === 'statictools')?.state).toBe('included')
+    expect(rows.find((r) => r.id === 'statictools')?.state).toBe('ready')
+    expect(toWorkbench(['statictools']).analyzers).toEqual(['statictools'])
     const llm = rows.find((r) => r.id === 'llm')
     expect(llm?.state).toBe('coming')
-    expect(llm?.reason).toContain('#4225')
+    expect(llm?.reason).toContain('#4245')
+    expect(rows.find((r) => r.id === 'browser')).toMatchObject({ state: 'not-applicable' })
+  })
+
+  it('sends a link to the Windows sandbox under Auto, and the Browser-only check as its own route', () => {
+    const url = catalog({ category: 'url' as PayloadClassification['category'], platform: 'Any' }, { 'windows-sandbox': { applicable: true, reason: 'ready' }, 'browser-check': { applicable: true, reason: 'ready' } })
+    const rows = rowsFor(url)
+    expect(autoPlan(rows, url.classification).picks).toEqual(['windows'])
+    expect(optionRoutes(['browser'])).toEqual(['browser-check'])
+    expect(toWorkbench(['browser']).analyzers).toEqual(['browser'])
+    expect(sanitizePicks(['windows', 'browser'], rows)).toEqual(['windows'])
   })
 
   it('says the backend does not report an analyzer the catalog lacks, instead of calling it ready', () => {
