@@ -3,7 +3,7 @@
 //   BETA_URL=… BETA_ADMIN_STORAGE_STATE=… SHOTS_DIR=… PROOF=linux SAMPLE=<sha256> \
 //     bun e2e/live/run-options.ts
 //
-// PROOF=linux (or cape) queues a run of that route with a non-default duration, start
+// PROOF=linux (or cape, or windows: APIARY#4227) queues a run of that route with a non-default duration, start
 // location and command line (Pro mode), and prints the run id. The preset and
 // disabled-option checks run in every mode, and so do the Network section checks
 // (#4164): six modes, a reason on each disabled one, the MITM switch only in guarded
@@ -38,7 +38,7 @@ if (!sample) {
   await done(browser)
 }
 
-const route = mode === 'cape' ? 'CAPE' : 'Linux sandbox'
+const route = mode === 'cape' ? 'CAPE' : mode === 'windows' ? 'Windows sandbox' : 'Linux sandbox'
 let dialog = dialogOf(page)
 
 await step('open the dialog and pick the sample', async () => {
@@ -60,7 +60,15 @@ await step(`Pro mode with the ${route}`, async () => {
   }
 })
 
-if (mode === 'cape') {
+if (mode === 'windows') {
+  await step('Windows sandbox: duration, start location, extension fix, interaction', async () => {
+    const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
+    await slider.focus()
+    for (let i = 0; i < Number(process.env.PROOF_STEPS || 6); i += 1) await page.keyboard.press('ArrowLeft')
+    await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
+    await page.getByRole('option', { name: /Downloads/ }).first().click()
+  })
+} else if (mode === 'cape') {
   await step('CAPE: duration, extension fix', async () => {
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
@@ -152,9 +160,16 @@ if (process.env.PRESET !== '0') {
 await page.screenshot({ path: shot('run-options-pro') })
 
 await step('disabled options show their reason', async () => {
-  const reason = dialog.getByText(mode === 'cape' ? /CAPE's human module does not answer UAC prompts/ : /Linux guests have no UAC prompt/)
-  await reason.first().waitFor({ state: 'attached', timeout: 10_000 })
-  check((await dialog.innerText()).includes(mode === 'cape' ? "CAPE's human module does not answer UAC prompts" : 'Linux guests have no UAC prompt'), 'UAC reason is visible')
+  const expected = mode === 'cape' ? "CAPE's human module does not answer UAC prompts" : mode === 'windows' ? 'pick the guest OS instead' : 'Linux guests have no UAC prompt'
+  await dialog.getByText(expected).first().waitFor({ state: 'attached', timeout: 10_000 })
+  check((await dialog.innerText()).includes(expected), 'the reason of a disabled option is visible', expected)
+  if (mode === 'windows') {
+    // APIARY#4227: what the Windows sandbox honours is selectable.
+    for (const name of ['Auto-confirm UAC', 'Elevate privileges']) {
+      const sw = dialog.getByRole('switch', { name }).first()
+      check(!(await sw.isDisabled()) && (await sw.getAttribute('aria-disabled')) !== 'true', `${name} is selectable on the Windows sandbox`)
+    }
+  }
 })
 if (mode === 'cape') {
   await step('CAPE: interaction off (nohuman)', async () => {
@@ -182,7 +197,7 @@ if (process.env.PRESET !== '0') {
   })
 }
 
-if (mode === 'linux' || mode === 'cape') {
+if (mode === 'linux' || mode === 'cape' || mode === 'windows') {
   await step('configure the proof run again after the reload', async () => {
     for (const other of ['Ghidra', 'Rev·Deck', 'Linux sandbox', 'Windows sandbox', 'CAPE', 'GitHub analysis']) {
       const box = dialog.getByRole('checkbox', { name: new RegExp(`^${other}`) }).first()
@@ -192,11 +207,14 @@ if (mode === 'linux' || mode === 'cape') {
     }
     const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
     await slider.focus()
-    for (let i = 0; i < Number(process.env.PROOF_STEPS || (mode === 'cape' ? 6 : 12)); i += 1) await page.keyboard.press('ArrowLeft')
+    for (let i = 0; i < Number(process.env.PROOF_STEPS || (mode === 'linux' ? 12 : 6)); i += 1) await page.keyboard.press('ArrowLeft')
     if (mode === 'linux') {
       await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
       await page.getByRole('option', { name: /Downloads/ }).first().click()
       await dialog.getByRole('textbox', { name: 'Command line' }).first().fill('--version')
+    } else if (mode === 'windows') {
+      await dialog.getByRole('combobox', { name: 'Start location' }).first().click()
+      await page.getByRole('option', { name: /Downloads/ }).first().click()
     } else await dialog.getByRole('switch', { name: 'Change extension to valid' }).first().click()
     if (wanted) {
       const labels: Record<string, RegExp> = { isolated: /Isolated/, fakenet: /Fake net/, mitm: /HTTPS MITM/, tor: /^Tor/, guarded: /Guarded/ }
