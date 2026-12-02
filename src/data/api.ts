@@ -267,7 +267,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun } from './types'
+import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2075,8 +2075,40 @@ const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? fals
  * The config's options are keyed by analyzer id, each the three numbers the
  * backend validates; the body adapter sends them as they are. */
 const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
-  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes), { mounted: true, user: callerOf() })
-  return { run: workbenchRun(wire.run), reused: wire.reused }
+  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes, config.target, config.tools), { mounted: true, user: callerOf() })
+  // APIARY#4228: each queue-time link's token is signed here, as for a link
+  // made on the report; its code comes back once and is never stored here.
+  const shares: QueuedShare[] = (wire.shares ?? []).map((s) => {
+    if (!s.share) return { label: s.label ?? '', error: s.error ?? 'not created' }
+    const token = signShareToken({ run: wire.run.id, share: s.share.id, exp: Math.floor(Date.parse(s.share.expires_at) / 1000) }, shareSecret())
+    return { label: s.share.label ?? '', shareId: s.share.id, expiresAt: s.share.expires_at, token, code: s.code ?? null }
+  })
+  return { run: workbenchRun(wire.run), reused: wire.reused, shares }
+}
+
+/** APIARY#4222/#4223: an operator upload (a sample or email, or a tools
+ * collection file), streamed from the browser's request to the mounted
+ * backend as it arrives: nothing is buffered here. The route checks the
+ * session (admin) and the size before calling this; the backend checks the
+ * verified actor, the size and the rate again. */
+export async function streamUpload(kind: 'sample' | 'tool', filename: string, body: ReadableStream<Uint8Array>, length: number, user: Caller, signal: AbortSignal): Promise<Response> {
+  const endpoint = kind === 'sample' ? 'uploadPayload' : 'uploadRunTool'
+  const path = kind === 'sample' ? '/api/v1/payloads/upload' : '/api/v1/workbench/tools'
+  try {
+    return await limited(endpoint, () =>
+      fetch(`${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream', 'content-length': String(length), 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'POST', path) },
+        body,
+        // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
+        duplex: 'half',
+        signal,
+      }),
+    )
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('unavailable', endpoint)
+  }
 }
 
 /** The share secret, read from the environment or its 0600 file (server/runShare.ts). */
@@ -2397,8 +2429,9 @@ const getArtifactFile: Backend['getArtifactFile'] = async (kind, key, filename) 
   return { filename, kind, contentType: response.headers.get('content-type') ?? 'application/octet-stream', body: new Uint8Array(await response.arrayBuffer()) }
 }
 
-const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash) => {
-  const wire = await get<AnalyzerCatalogWire>('getAnalyzerCatalog', '/api/v1/workbench/analyzers', { hash }, { mounted: true })
+const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash, url) => {
+  // APIARY#4221: the catalog for a URL target (checked by the backend, never fetched).
+  const wire = await get<AnalyzerCatalogWire>('getAnalyzerCatalog', '/api/v1/workbench/analyzers', url ? { url } : { hash }, { mounted: true })
   return wire ? analyzerCatalog(wire) : null
 }
 

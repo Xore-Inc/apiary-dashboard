@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (197)
+## HTTP routes (198)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -68,6 +68,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/api/export/$name` | 401 | allow | allow | route handler session check |
 | `/api/live-view/authorize` | 401 | 403 | allow | route handler session and role checks |
 | `/api/topology/flow` | 401 | allow | allow | route handler session check |
+| `/api/upload/$kind` | 401 | allow | allow | route handler session check |
 | `/agent-campaigns/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/auth-events/` | 307 sign-in | allow | allow | `_layout` navigation guard |

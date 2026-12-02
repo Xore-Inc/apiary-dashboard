@@ -925,7 +925,7 @@ export interface GpuJob extends Record<string, unknown> {
   vramMib: number
 }
 
-export type AnalyzerId = 'static' | 'yara' | 'sandbox' | 'cape' | 'ghidra' | 'revdeck' | 'github'
+export type AnalyzerId = 'static' | 'yara' | 'sandbox' | 'cape' | 'ghidra' | 'revdeck' | 'github' | 'browser' | 'statictools'
 
 /** The whole option set one analyzer takes (workbench_domain.rs `WorkbenchOptions`). */
 export interface AnalyzerOptions {
@@ -1159,6 +1159,63 @@ export interface RouteRunSpec {
   torCountries: RunChoice[]
   /** The guest images the route runs, default first, each with the host's live reason when it cannot be used (APIARY#4227). One `default` choice on routes with a single image; empty on an older backend. */
   guestImages: RunChoice[]
+  /** APIARY#4221: what the route analyzes ("file", "url"). */
+  targets: string[]
+  /** APIARY#4221: the browsers a URL run may name, supported only where an image's inventory lists them. */
+  browsers: RunChoice[]
+  /** APIARY#4224: software sets; one per image today. */
+  softwareSets: RunChoice[]
+  /** APIARY#4224: each guest image's build-time inventory, by image id. */
+  inventory: Record<string, ImageInventory>
+}
+
+/** What a golden image really contains, read at build time (APIARY#4224). */
+export interface ImageInventory {
+  image: string
+  generatedAt: string
+  os: string
+  osVersion: string
+  arch: string
+  locales: string[]
+  softwareSets: string[]
+  browsers: Array<{ id: string; label: string; version: string }>
+  applications: Array<{ name: string; version: string; publisher: string }>
+  hotfixes: Array<{ id: string; description: string }>
+}
+
+/** A file of a run's tools collection (APIARY#4223). */
+export interface RunTool {
+  sha256: string
+  name: string
+  size: number
+  kind: string
+}
+
+/** What an upload became (APIARY#4222): the stored payload and, for an email, its parts. */
+export interface PayloadUpload {
+  sha256: string
+  size: number
+  name: string
+  kind: string
+  isNew: boolean
+  email: null | {
+    format: string
+    subject: string
+    from: string
+    attachments: Array<{ sha256: string; name: string; size: number; kind: string; error?: string }>
+    urls: string[]
+    skipped: string[]
+  }
+}
+
+/** A share link made when a run was queued (APIARY#4228); the code is shown once. */
+export interface QueuedShare {
+  label: string
+  shareId?: string
+  expiresAt?: string
+  token?: string
+  code?: string | null
+  error?: string
 }
 
 /** What one sandbox run is asked to do (run_options.rs `RunOptions`). */
@@ -1186,12 +1243,14 @@ export interface SandboxRunOptions {
   liveVideo: boolean
 }
 
-export type RunVisibility = 'only_me' | 'team'
+export type RunVisibility = 'only_me' | 'team' | 'link'
 
 /** Run-level privacy and retention (run_options.rs `RunPrivacy`). */
 export interface RunPrivacy {
   visibility: RunVisibility
   autoDeleteDays: number
+  /** APIARY#4228: the share links to create when the run is queued (visibility link). */
+  shareLinks?: Array<{ label: string; expiresInDays: number }>
 }
 
 /** A saved configuration, one set per operator (run_presets.rs). */
@@ -1227,6 +1286,10 @@ export interface AnalysisRunConfig {
   privacy?: RunPrivacy
   /** The backend route each analyzer queues as, where one analyzer id covers several (the three sandboxes). */
   wireRoutes?: Partial<Record<AnalyzerId, string>>
+  /** APIARY#4221: a URL target instead of a sample (`hash` is then ignored). */
+  target?: { url: string; mode: 'open' | 'download' }
+  /** APIARY#4223: the tools collection placed into the guest. */
+  tools?: RunTool[]
 }
 
 /** A source the results page reads: the GPU queue, the operator's workbench,

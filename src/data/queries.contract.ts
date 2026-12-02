@@ -97,8 +97,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair,
-} from './types'
+  CredentialPair, QueuedShare } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -194,8 +193,8 @@ export interface Queries {
   getPayloads: (text?: string, page?: { window?: WindowParams; after?: string; kinds?: string[]; platforms?: string[] }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; kinds: FacetOption[]; platforms: FacetOption[]; total: number; next: string | null }>
   /** The results page: the range, and how many runs each cursor-paged store loads at most (newest first, read a page at a time on the server). */
   getAnalysisResults: (range?: string, limit?: number) => Promise<AnalysisResultsData>
-  getAnalyzerCatalog: (hash: string) => Promise<AnalyzerCatalog | null>
-  startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean } | null>
+  getAnalyzerCatalog: (hash: string, url?: string) => Promise<AnalyzerCatalog | null>
+  startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean; shares?: QueuedShare[] } | null>
   listRunPresets: () => Promise<{ presets: RunPreset[]; prefs: RunPresetPrefs } | null>
   saveRunPreset: (input: SaveRunPresetInput) => Promise<RunPreset>
   deleteRunPreset: (id: string) => Promise<{ deleted: string }>
