@@ -1,8 +1,11 @@
 // The full-record fixes (dash#357 and #358), against the live dashboard.
 //
-// Event: the Suricata alert the page cites for its packet capture shows the
-// decoded packet bytes (hex and printable) on the Overview, and the Raw tab
-// holds the complete stored document, the packet's base64 included.
+// Event: a Suricata event whose stored record carries its captured packet
+// (PACKET_EVENT, found in the live data by run.ts) shows the decoded packet
+// bytes (hex and printable) on the Overview, and the Raw tab holds the complete
+// stored document, the packet's base64 included. What the pages must show is
+// read from the event's own record (getEventDetail), not written down here:
+// a fixed event ages out of the index.
 //
 // Payload picker: the analysis dialog opened from a payload's own page keeps
 // that sample selected and passes its first step (no "Pick a captured payload
@@ -12,11 +15,9 @@
 //   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/run.ts
 //   ONLY=records bun e2e/live/run.ts
 import type { Page } from 'playwright-core'
-import { SKELETON, adminSignedIn, adminStatePath, base, check, done, fail, info, launch, requireSession, settle, shot, signedIn } from './lib'
+import { SKELETON, adminSignedIn, adminStatePath, base, check, done, fail, info, launch, readServerFn, requireSession, settle, shot, signedIn } from './lib'
 
-const EVENT = 'v8i9IqIBRoScrgjujw8M'
-const PACKET_B64 = 'AgGa81eUggGa81eUCABFYAAs1DEAAPgG2nqTuYWwV2qi69qFJwzL2gDLAAAAAGAC//+2LwAAAgQFtA=='
-const PACKET_HEX = '02 01 9a f3 57 94 82 01  9a f3 57 94 08 00 45 60'
+const EVENT = process.env.PACKET_EVENT?.trim() || ''
 const PAYLOAD = '12013662c71da69de977c04cd7021f13a70cf7bed4ca6c82acbc100464d4b0ef'
 const PAYLOAD_KIND = 'Linux ELF executable'
 
@@ -37,21 +38,32 @@ async function settledPage(label: string) {
 }
 
 // ---- Event -----------------------------------------------------------------
-await page.goto(`${base}/events/${EVENT}`, { waitUntil: 'domcontentloaded' })
-await requireSession(page, browser)
-await settledPage('event overview')
-const overview = (await page.textContent('body')) ?? ''
-check(overview.includes('Packet capture · 58 bytes'), 'event: packet capture section names the captured packet', 'Packet capture · 58 bytes')
-check(overview.includes(PACKET_HEX), 'event: hex dump shows the decoded packet bytes', PACKET_HEX)
-check(!overview.includes('full record on the event page'), 'event: the summary no longer points at a page that does not show the bytes')
-await page.screenshot({ path: shot('event-overview-captured-bytes'), fullPage: true })
+if (!EVENT) fail('event', 'PACKET_EVENT is unset and no Suricata event with a captured packet was found')
+else {
+  await page.goto(`${base}/events/${EVENT}`, { waitUntil: 'domcontentloaded' })
+  await requireSession(page, browser)
+  await settledPage('event overview')
+  // The oracle: the event's stored record, read through the dashboard's own server function.
+  const stored = JSON.stringify(await readServerFn(page, 'getEventDetail', EVENT))
+  const b64 = stored.match(/"packet":"([A-Za-z0-9+/=]+)"/)?.[1] ?? ''
+  const at = stored.match(/"@timestamp":"([^"]+)"/)?.[1] ?? ''
+  const bytes = Buffer.from(b64, 'base64')
+  const hex = [...bytes.subarray(0, 16)].map((b) => b.toString(16).padStart(2, '0'))
+  const firstRow = `${hex.slice(0, 8).join(' ')}  ${hex.slice(8).join(' ')}`.trim()
+  info(`event ${EVENT}: ${bytes.length} packet bytes, @timestamp ${at}`)
+  const overview = (await page.textContent('body')) ?? ''
+  check(bytes.length > 0 && overview.includes(`Packet capture · ${bytes.length} bytes`), 'event: packet capture section names the captured packet', `Packet capture · ${bytes.length} bytes`)
+  check(bytes.length > 0 && overview.includes(firstRow), 'event: hex dump shows the decoded packet bytes', firstRow)
+  check(!overview.includes('full record on the event page'), 'event: the summary no longer points at a page that does not show the bytes')
+  await page.screenshot({ path: shot('event-overview-captured-bytes'), fullPage: true })
 
-await page.goto(`${base}/events/${EVENT}/raw`, { waitUntil: 'domcontentloaded' })
-await settledPage('event raw tab')
-const raw = (await page.textContent('body')) ?? ''
-check(raw.includes(`"packet": "${PACKET_B64}"`), 'event raw: the complete stored record shows the packet field', 'suricata.eve.packet')
-check(raw.includes('"@timestamp": "2026-11-28T15:19:37.774Z"'), 'event raw: the stored @timestamp is in the record')
-await page.screenshot({ path: shot('event-raw-record'), fullPage: true })
+  await page.goto(`${base}/events/${EVENT}/raw`, { waitUntil: 'domcontentloaded' })
+  await settledPage('event raw tab')
+  const raw = (await page.textContent('body')) ?? ''
+  check(b64 !== '' && raw.includes(`"packet": "${b64}"`), 'event raw: the complete stored record shows the packet field', 'suricata.eve.packet')
+  check(at !== '' && raw.includes(`"@timestamp": "${at}"`), 'event raw: the stored @timestamp is in the record', at)
+  await page.screenshot({ path: shot('event-raw-record'), fullPage: true })
+}
 
 // ---- Payload picker --------------------------------------------------------
 // The analysis dialog is administrator-only on both pages that open it
