@@ -16,7 +16,8 @@ import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { networkProblems } from '#/lib/networkModes'
-import type { AnalyzerId, AnalyzerInfo, AnalyzerOptions, CapturedPayload, RouteRunSpec, RunPreset, RunPrivacy, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
+import type { AnalyzerId, AnalyzerInfo, AnalyzerOptions, CapturedPayload, PayloadUpload, QueuedShare, RouteRunSpec, RunPreset, RunPrivacy, RunTool, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
+import { uploadSample, uploadTool } from '#/lib/upload'
 import { autoPlan, GUEST_IMAGE_OF_OS, hasDynamic, optionRoutes, osOfPicks, osOptions, pickerRows, picksOfWire, privacyNotice, rowOf, sanitizePicks, scopedSpec, selectable, toWorkbench, withOs, wireIdsOf, RUN_OPTION_ROUTES } from '#/lib/runPlan'
 import type { AutoPlan, OsId, PickerId, RunOptionRoute } from '#/lib/runPlan'
 import { commandLineProblem, defaultRunOptions, emptyRunSpec } from '#/lib/runOptions'
@@ -26,8 +27,25 @@ export type UiMode = 'simple' | 'pro'
 export type TargetKind = 'sample' | 'url' | 'file'
 export type UrlMode = 'browser' | 'download'
 
-/** The largest file the drop zone takes: it is hashed in the browser to find the captured sample it matches. */
-export const FILE_LIMIT_BYTES = 100 * 1024 ** 2
+/** The largest file the drop zone takes: it is hashed in the browser to find
+ * the captured sample it matches, and uploaded when none does (APIARY#4222;
+ * the backend's own limit is 64 MiB by default and says so if it is lower). */
+export const FILE_LIMIT_BYTES = 64 * 1024 ** 2
+/** One tools-collection file (APIARY#4223, run_tools.rs). */
+export const TOOL_LIMIT_BYTES = 32 * 1024 ** 2
+export const MAX_TOOLS = 10
+/** Share links a run can be queued with (APIARY#4228). */
+export const MAX_QUEUE_LINKS = 5
+
+/** An address the backend may accept: http or https. The backend's own check is the rule. */
+export const validUrl = (value: string) => {
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
 
 /** Private until the operator says otherwise: only the owner and admins. */
 export const DEFAULT_PRIVACY: RunPrivacy = { visibility: 'only_me', autoDeleteDays: 0 }
@@ -62,6 +80,14 @@ interface State {
   /** The name typed for a new preset. */
   presetName: string
   edited: boolean
+  /** APIARY#4222: the dropped file, uploaded because no captured sample matches it. */
+  upload: PayloadUpload | null
+  uploadState: 'idle' | 'uploading' | 'done' | 'failed'
+  uploadError: string
+  /** APIARY#4223: the tools collection. */
+  tools: RunTool[]
+  toolsBusy: boolean
+  toolsError: string
 }
 
 const initialState = (init: RunDialogInit): State => ({
@@ -83,6 +109,12 @@ const initialState = (init: RunDialogInit): State => ({
   usePreset: false,
   presetName: '',
   edited: false,
+  upload: null,
+  uploadState: 'idle',
+  uploadError: '',
+  tools: [],
+  toolsBusy: false,
+  toolsError: '',
 })
 
 async function sha256Hex(file: File): Promise<string> {
@@ -103,9 +135,9 @@ function limitProblems(id: AnalyzerId, own: AnalyzerOptions, info: AnalyzerInfo)
 }
 
 /** The dashboard's analyzer id for a picker row. */
-const analyzerIdOf = (id: PickerId): AnalyzerId | undefined => (id === 'static' ? 'static' : id === 'ghidra' ? 'ghidra' : id === 'revdeck' ? 'revdeck' : id === 'cape' ? 'cape' : id === 'linux' || id === 'windows' ? 'sandbox' : undefined)
+const analyzerIdOf = (id: PickerId): AnalyzerId | undefined => (id === 'static' ? 'static' : id === 'ghidra' ? 'ghidra' : id === 'revdeck' ? 'revdeck' : id === 'cape' ? 'cape' : id === 'linux' || id === 'windows' ? 'sandbox' : id === 'browser' ? 'browser' : id === 'statictools' ? 'statictools' : undefined)
 
-export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (queued: { run: WorkbenchRun | null; reused: boolean; github: boolean }) => void) {
+export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (queued: { run: WorkbenchRun | null; reused: boolean; github: boolean; shares: QueuedShare[] }) => void) {
   const [state, setState] = useState<State>(() => initialState(init))
   const patch = (next: Partial<State>) => setState((cur) => ({ ...cur, ...next }))
   const startRun = useDataMutation(startAnalysisRunWrite())
@@ -118,12 +150,16 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
   const text = useDebouncedValue(search, 250)
   const listing = useQuery({ ...(text ? payloadsQuery(text) : payloadsQuery()), enabled, placeholderData: keepPreviousData })
   const listed = listing.data?.payloads ?? []
-  const hash = state.kind === 'file' ? state.fileHash : state.kind === 'sample' ? state.hash : ''
+  // APIARY#4221: a URL (the Browser-only tab always takes one) has no hash.
+  const urlTarget = state.tab === 'browser' || state.kind === 'url'
+  const urlText = useDebouncedValue(state.url.trim(), 300)
+  const url = urlTarget && validUrl(urlText) ? urlText : ''
+  const hash = urlTarget ? '' : state.kind === 'file' ? (state.upload?.sha256 ?? state.fileHash) : state.kind === 'sample' ? state.hash : ''
   const listedHit = new Map(listed.map((p) => [p.hash, p])).get(hash)
   // A payload the list does not show (a deep link, or one outside the search) is read by its own call.
-  const resolved = useQuery({ ...payloadAnalysisQuery(hash), enabled: enabled && Boolean(hash) && (state.kind === 'file' ? true : listing.isSuccess && !listedHit) })
+  const resolved = useQuery({ ...payloadAnalysisQuery(hash), enabled: enabled && Boolean(hash) && (state.kind === 'file' ? !state.upload : listing.isSuccess && !listedHit) })
   const payload: CapturedPayload | undefined = (state.kind === 'file' ? resolved.data?.payload : (listedHit ?? resolved.data?.payload))
-  const fileUnknown = state.kind === 'file' && state.fileState === 'hashed' && resolved.isSuccess && !resolved.data
+  const fileUnknown = state.kind === 'file' && !state.upload && state.fileState === 'hashed' && resolved.isSuccess && !resolved.data
 
   // A dropped file is hashed here, and matched against the captured samples by that hash.
   const hashing = useRef<File | null>(null)
@@ -139,22 +175,25 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
   }, [state.file])
 
   // ---- Analyzers -----------------------------------------------------------
-  const sample = useQuery({ ...analyzerCatalogQuery(hash), enabled: enabled && Boolean(hash) })
-  const catalog = hash ? (sample.data ?? null) : null
+  const sample = useQuery({ ...analyzerCatalogQuery(hash, url || undefined), enabled: enabled && Boolean(hash || url) })
+  const catalog = hash || url ? (sample.data ?? null) : null
   /** The backend answered, and has no file for this sample: its bytes left the sensor hosts (#4141). */
   const catalogMissing = Boolean(hash) && sample.isSuccess && !sample.data
   const rows = useMemo(() => pickerRows(catalog), [catalog])
   const plan: AutoPlan = useMemo(() => autoPlan(rows, catalog ? catalog.classification : null), [rows, catalog])
-  const picks = state.auto ? plan.picks : sanitizePicks(state.picks, rows)
+  // The Browser-only tab runs the Browser-only check and nothing else.
+  const picks = state.tab === 'browser' ? (selectable(rowOf(rows, 'browser')) ? (['browser'] as PickerId[]) : []) : state.auto ? plan.picks : sanitizePicks(state.picks, rows)
   const routes = optionRoutes(picks)
   const specs = useMemo(() => {
     const out: Partial<Record<RunOptionRoute, RouteRunSpec>> = {}
     const linux = rowOf(rows, 'linux')?.info?.runSpec
     const cape = rowOf(rows, 'cape')?.info?.runSpec
     const windows = rowOf(rows, 'windows')?.info?.runSpec
+    const browser = rowOf(rows, 'browser')?.info?.runSpec
     if (linux) out['linux-sandbox'] = linux
     if (cape) out.cape = cape
     if (windows) out['windows-sandbox'] = windows
+    if (browser) out['browser-check'] = browser
     return out
   }, [rows])
   const scoped = scopedSpec(specs, routes)
@@ -166,7 +205,10 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     const set = state.runOptions[route]
     if (set) return set
     const spec = specs[route] ?? emptyRunSpec(route)
-    return { ...defaultRunOptions(spec), ...(state.auto ? plan.options[route] : {}) }
+    // A URL run names a browser: "default" is the guest image's first one (the backend resolves it from the inventory).
+    // The Browser-only check runs in the guarded network by default, as the backend does, when the host offers it.
+    const guarded = route === 'browser-check' && spec.networkModes.some((m) => m.id === 'guarded' && m.supported)
+    return { ...defaultRunOptions(spec), ...(url ? { browser: 'default' } : {}), ...(guarded ? { networkMode: 'guarded' } : {}), ...(state.auto ? plan.options[route] : {}) }
   }
   const shared: SandboxRunOptions | undefined = routes.length ? valueOf(routes[0]) : undefined
 
@@ -192,6 +234,11 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     change((cur) => {
       const picks = withOs(cur.picks, os, rows)
       const image = GUEST_IMAGE_OF_OS[os]
+      // The Browser-only check keeps its pick and runs the chosen Windows image.
+      if (cur.tab === 'browser' && image) {
+        const route = 'browser-check' as const
+        return { ...cur, runOptions: { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? valueOf(route)), guestImage: image } } }
+      }
       // The Windows sandbox runs the chosen Windows as its guest image (APIARY#4227).
       if (!image || !picks.includes('windows')) return { ...cur, usePreset: false, picks }
       const route = 'windows-sandbox' as const
@@ -201,12 +248,57 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
   const setRun = (patchValue: Partial<SandboxRunOptions>) =>
     change((cur) => {
       const runOptions = { ...cur.runOptions }
-      for (const route of optionRoutes(cur.picks)) runOptions[route] = { ...(runOptions[route] ?? defaultRunOptions(specs[route] ?? emptyRunSpec(route))), ...patchValue }
+      for (const route of optionRoutes(cur.tab === 'browser' ? ['browser'] : cur.picks)) runOptions[route] = { ...(runOptions[route] ?? valueOf(route)), ...patchValue }
       return { ...cur, runOptions }
     })
   const setLimit = (id: AnalyzerId, patchValue: Partial<AnalyzerOptions>, info: AnalyzerInfo) =>
     change((cur) => ({ ...cur, analyzerOptions: { ...cur.analyzerOptions, [id]: { ...(cur.analyzerOptions[id] ?? info.defaultOptions), ...patchValue } } }))
-  const setPrivacy = (next: Partial<RunPrivacy>) => change((cur) => ({ ...cur, privacy: { ...cur.privacy, ...next } }))
+  const setPrivacy = (next: Partial<RunPrivacy>) =>
+    change((cur) => {
+      const privacy = { ...cur.privacy, ...next }
+      // Link starts with one link to fill in (APIARY#4228).
+      if (privacy.visibility === 'link' && !(privacy.shareLinks?.length)) privacy.shareLinks = [{ label: '', expiresInDays: 7 }]
+      return { ...cur, privacy }
+    })
+
+  // ---- Uploads (APIARY#4222, #4223) ----------------------------------------
+  const uploadDropped = async () => {
+    const file = state.file
+    if (!file) return
+    patch({ uploadState: 'uploading', uploadError: '' })
+    try {
+      const upload = await uploadSample(file)
+      setState((cur) => (cur.file === file ? { ...cur, upload, uploadState: 'done', edited: true } : cur))
+      // The catalog for this hash was read before the upload, when no stored file matched; read it again.
+      void sample.refetch()
+    } catch (e) {
+      setState((cur) => (cur.file === file ? { ...cur, uploadState: 'failed', uploadError: describeError(e) } : cur))
+    }
+  }
+  /** An email's part as the target: an attachment (by hash) or a link. */
+  const useEmailPart = (part: { kind: 'attachment'; sha256: string } | { kind: 'url'; url: string }) =>
+    change((cur) => (part.kind === 'url' ? { ...cur, kind: 'url', url: part.url } : { ...cur, kind: 'sample', hash: part.sha256 }))
+  const addTools = async (files: File[]) => {
+    const room = MAX_TOOLS - state.tools.length
+    const take = files.slice(0, Math.max(0, room))
+    if (take.length === 0) return
+    patch({ toolsBusy: true, toolsError: '' })
+    const added: RunTool[] = []
+    let failed = ''
+    for (const file of take) {
+      if (file.size > TOOL_LIMIT_BYTES) {
+        failed = `${file.name} is larger than ${TOOL_LIMIT_BYTES / 1024 ** 2} MiB.`
+        continue
+      }
+      try {
+        added.push(await uploadTool(file))
+      } catch (e) {
+        failed = `${file.name}: ${describeError(e)}`
+      }
+    }
+    setState((cur) => ({ ...cur, edited: true, toolsBusy: false, toolsError: failed, tools: [...cur.tools, ...added.filter((t) => !cur.tools.some((o) => o.name.toLowerCase() === t.name.toLowerCase()))].slice(0, MAX_TOOLS) }))
+  }
+  const removeTool = (sha256: string, name: string) => setState((cur) => ({ ...cur, edited: true, tools: cur.tools.filter((t) => !(t.sha256 === sha256 && t.name === name)) }))
   const applyAuto = () => patch({ auto: true, usePreset: false, runOptions: {}, confirmPublish: false })
   const applyRecipe = (recipe: WorkbenchRecipe) =>
     change((cur) => {
@@ -275,16 +367,28 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
 
   /** Reasons the Run button is off, first one shown. Each names what to do or the issue that brings the capability. */
   const blockers: string[] = []
-  if (state.tab === 'browser') blockers.push('The Browser-only check arrives with URL mode (#4221).')
-  else if (state.kind === 'url') blockers.push('Analyzing a URL arrives with URL mode (#4221). The address is kept.')
-  else if (state.kind === 'file' && !state.file) blockers.push('Drop a file to analyze.')
+  if (urlTarget) {
+    if (!state.url.trim()) blockers.push('Type the address to analyze.')
+    else if (!validUrl(state.url)) blockers.push('Enter an address that starts with http:// or https://.')
+    else if (sample.isError) blockers.push(describeError(sample.error))
+    else if (!catalog) blockers.push('Checking the address.')
+  } else if (state.kind === 'file' && !state.file) blockers.push('Drop a file to analyze.')
   else if (state.kind === 'file' && state.fileState === 'hashing') blockers.push('Reading the file.')
-  else if (fileUnknown) blockers.push('This file is not among the captured samples, and uploading a new sample is not available yet (#4222).')
+  else if (state.uploadState === 'uploading') blockers.push('Uploading the file.')
+  else if (fileUnknown) blockers.push('This file is not among the captured samples. Upload it to analyze it.')
   else if (!hash) blockers.push('Pick a captured sample to analyze.')
-  else if (!payload) blockers.push('Reading the sample.')
+  else if (!payload && !state.upload) blockers.push('Reading the sample.')
+  if (state.tab === 'browser' && catalog && !selectable(rowOf(rows, 'browser'))) blockers.push(rowOf(rows, 'browser')?.reason || 'The Browser-only check is not available on this host.')
+  if (state.tools.length && routes.length === 0) blockers.push('A tools collection needs the Windows or the Linux sandbox; remove the tools or pick one.')
+  if (state.privacy.visibility === 'link') {
+    const links = state.privacy.shareLinks ?? []
+    if (links.length === 0) fieldProblems.shareLinks = 'Add at least one share link.'
+    else if (links.some((l) => !Number.isInteger(l.expiresInDays) || l.expiresInDays < 1 || l.expiresInDays > 30)) fieldProblems.shareLinks = 'Each link expires after 1 to 30 days.'
+    else if (links.some((l) => l.label.length > 80)) fieldProblems.shareLinks = 'Keep each label to 80 characters.'
+  }
   else if (catalogMissing) blockers.push('The analyzers cannot be offered: this sample’s file is no longer in the sensor store.')
   else if (!catalog) blockers.push(sample.isError ? 'The analyzers for this sample could not be read. Pick it again.' : 'Reading the analyzers for this sample.')
-  if (catalog && picks.length === 0) blockers.push(state.auto ? 'Auto found nothing to run for this sample.' : 'Pick at least one analyzer.')
+  if (catalog && picks.length === 0 && state.tab !== 'browser') blockers.push(state.auto ? 'Auto found nothing to run for this sample.' : 'Pick at least one analyzer.')
   if (notice.publishes && !state.confirmPublish) blockers.push('Confirm the public upload to GitHub, or untick GitHub analysis.')
   const problemCount = Object.keys(fieldProblems).length
   if (problemCount > 0) blockers.push(problemCount === 1 ? 'One option needs fixing.' : `${problemCount} options need fixing.`)
@@ -298,8 +402,10 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
       if (analyzer && own && wb.analyzers.includes(analyzer)) options[analyzer] = own
     }
     const runOptions = Object.fromEntries(routes.map((route) => [route, valueOf(route)]))
-    let queued: { run: WorkbenchRun; reused: boolean } | null = null
-    if (wb.analyzers.length) queued = (await startRun.mutateAsync([{ hash, analyzers: wb.analyzers, options, runOptions, privacy: state.privacy, wireRoutes: wb.wireRoutes }])) ?? null
+    let queued: { run: WorkbenchRun; reused: boolean; shares?: QueuedShare[] } | null = null
+    const target = url ? { url, mode: state.urlMode === 'download' ? ('download' as const) : ('open' as const) } : undefined
+    const privacy = state.privacy.visibility === 'link' ? state.privacy : { ...state.privacy, shareLinks: undefined }
+    if (wb.analyzers.length) queued = (await startRun.mutateAsync([{ hash, analyzers: wb.analyzers, options, runOptions, privacy, wireRoutes: wb.wireRoutes, ...(target ? { target } : {}), ...(state.tools.length ? { tools: state.tools } : {}) }])) ?? null
     if (wb.github) {
       try {
         await queueAction.mutateAsync([hash, 'github'])
@@ -307,7 +413,9 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
         throw new Error(`${queued ? `The run was queued (${queued.run.id}), but the` : 'The'} GitHub analysis was not queued: ${describeError(e)}`)
       }
     }
-    onQueued?.({ run: queued?.run ?? null, reused: queued?.reused ?? false, github: wb.github })
+    const shares = queued?.shares ?? []
+    onQueued?.({ run: queued?.run ?? null, reused: queued?.reused ?? false, github: wb.github, shares })
+    return shares
   }
 
   return {
@@ -321,6 +429,13 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     hash,
     payload,
     fileUnknown,
+    url,
+    urlTarget,
+    catalogError: sample.isError ? describeError(sample.error) : undefined,
+    uploadDropped,
+    useEmailPart,
+    addTools,
+    removeTool,
     // analyzers
     catalog,
     catalogMissing,

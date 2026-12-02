@@ -91,6 +91,7 @@ import { Route as ApiChartNameRouteImport } from './routes/api.chart.$name'
 import { Route as ApiExportNameRouteImport } from './routes/api.export.$name'
 import { Route as ApiLiveViewAuthorizeRouteImport } from './routes/api.live-view.authorize'
 import { Route as ApiTopologyFlowRouteImport } from './routes/api.topology.flow'
+import { Route as ApiUploadKindRouteImport } from './routes/api.upload.$kind'
 import { Route as LayoutAgentCampaignsIdIndexRouteImport } from './routes/_layout/agent-campaigns.$id.index'
 import { Route as LayoutAgentCampaignsIdEventsRouteImport } from './routes/_layout/agent-campaigns.$id.events'
 import { Route as LayoutAgentCampaignsIdEvidenceRouteImport } from './routes/_layout/agent-campaigns.$id.evidence'
@@ -622,6 +623,11 @@ const ApiLiveViewAuthorizeRoute = ApiLiveViewAuthorizeRouteImport.update({
 const ApiTopologyFlowRoute = ApiTopologyFlowRouteImport.update({
   id: '/api/topology/flow',
   path: '/api/topology/flow',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadKindRoute = ApiUploadKindRouteImport.update({
+  id: '/api/upload/$kind',
+  path: '/api/upload/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LayoutAgentCampaignsIdIndexRoute =
@@ -1340,6 +1346,7 @@ export interface FileRoutesByFullPath {
   '/api/export/$name': typeof ApiExportNameRoute
   '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
+  '/api/upload/$kind': typeof ApiUploadKindRoute
   '/agent-campaigns/': typeof LayoutAgentCampaignsIndexRoute
   '/alerts/': typeof LayoutAlertsIndexRoute
   '/auth-events/': typeof LayoutAuthEventsIndexRoute
@@ -1525,6 +1532,7 @@ export interface FileRoutesByTo {
   '/api/export/$name': typeof ApiExportNameRoute
   '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
+  '/api/upload/$kind': typeof ApiUploadKindRoute
   '/agent-campaigns': typeof LayoutAgentCampaignsIndexRoute
   '/alerts': typeof LayoutAlertsIndexRoute
   '/auth-events': typeof LayoutAuthEventsIndexRoute
@@ -1724,6 +1732,7 @@ export interface FileRoutesById {
   '/api/export/$name': typeof ApiExportNameRoute
   '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
+  '/api/upload/$kind': typeof ApiUploadKindRoute
   '/_layout/agent-campaigns/': typeof LayoutAgentCampaignsIndexRoute
   '/_layout/alerts/': typeof LayoutAlertsIndexRoute
   '/_layout/auth-events/': typeof LayoutAuthEventsIndexRoute
@@ -1925,6 +1934,7 @@ export interface FileRouteTypes {
     | '/api/export/$name'
     | '/api/live-view/authorize'
     | '/api/topology/flow'
+    | '/api/upload/$kind'
     | '/agent-campaigns/'
     | '/alerts/'
     | '/auth-events/'
@@ -2110,6 +2120,7 @@ export interface FileRouteTypes {
     | '/api/export/$name'
     | '/api/live-view/authorize'
     | '/api/topology/flow'
+    | '/api/upload/$kind'
     | '/agent-campaigns'
     | '/alerts'
     | '/auth-events'
@@ -2308,6 +2319,7 @@ export interface FileRouteTypes {
     | '/api/export/$name'
     | '/api/live-view/authorize'
     | '/api/topology/flow'
+    | '/api/upload/$kind'
     | '/_layout/agent-campaigns/'
     | '/_layout/alerts/'
     | '/_layout/auth-events/'
@@ -2460,6 +2472,7 @@ export interface RootRouteChildren {
   ApiExportNameRoute: typeof ApiExportNameRoute
   ApiLiveViewAuthorizeRoute: typeof ApiLiveViewAuthorizeRoute
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
+  ApiUploadKindRoute: typeof ApiUploadKindRoute
   ApiCanarytokenIdDownloadRoute: typeof ApiCanarytokenIdDownloadRoute
   ApiPayloadHashDownloadRoute: typeof ApiPayloadHashDownloadRoute
   ApiRawReportKindShaRoute: typeof ApiRawReportKindShaRoute
@@ -3043,6 +3056,13 @@ declare module '@tanstack/react-router' {
       path: '/api/topology/flow'
       fullPath: '/api/topology/flow'
       preLoaderRoute: typeof ApiTopologyFlowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/upload/$kind': {
+      id: '/api/upload/$kind'
+      path: '/api/upload/$kind'
+      fullPath: '/api/upload/$kind'
+      preLoaderRoute: typeof ApiUploadKindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/agent-campaigns/$id/': {
@@ -4398,6 +4418,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExportNameRoute: ApiExportNameRoute,
   ApiLiveViewAuthorizeRoute: ApiLiveViewAuthorizeRoute,
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,
+  ApiUploadKindRoute: ApiUploadKindRoute,
   ApiCanarytokenIdDownloadRoute: ApiCanarytokenIdDownloadRoute,
   ApiPayloadHashDownloadRoute: ApiPayloadHashDownloadRoute,
   ApiRawReportKindShaRoute: ApiRawReportKindShaRoute,

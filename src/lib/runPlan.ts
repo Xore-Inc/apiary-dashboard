@@ -15,10 +15,10 @@ import type { AnalyzerCatalog, AnalyzerId, AnalyzerInfo, PayloadClassification, 
 /** The picker's own ids. `linux` and `windows` are the two sandbox routes the
  * dashboard otherwise folds into `sandbox`; `statictools` and `llm` have no
  * workbench route of their own yet. */
-export type PickerId = 'static' | 'statictools' | 'ghidra' | 'revdeck' | 'linux' | 'windows' | 'cape' | 'github' | 'llm'
+export type PickerId = 'static' | 'statictools' | 'ghidra' | 'revdeck' | 'linux' | 'windows' | 'cape' | 'browser' | 'github' | 'llm'
 
 /** The backend routes whose run options the dialog edits. */
-export const RUN_OPTION_ROUTES = ['linux-sandbox', 'cape', 'windows-sandbox'] as const
+export const RUN_OPTION_ROUTES = ['linux-sandbox', 'cape', 'windows-sandbox', 'browser-check'] as const
 export type RunOptionRoute = (typeof RUN_OPTION_ROUTES)[number]
 
 /** Where each picker row sits in the catalogue (its wire id), when it has one. */
@@ -29,6 +29,9 @@ export const WIRE_OF: Partial<Record<PickerId, string>> = {
   linux: 'linux-sandbox',
   windows: 'windows-sandbox',
   cape: 'cape',
+  // APIARY#4221 and #4225: their own workbench routes.
+  browser: 'browser-check',
+  statictools: 'statictools',
   github: 'github',
 }
 
@@ -48,21 +51,14 @@ export interface PickerRow {
   info?: AnalyzerInfo & { applicable: boolean; reason?: string }
 }
 
-export const DYNAMIC: readonly PickerId[] = ['linux', 'windows', 'cape']
+export const DYNAMIC: readonly PickerId[] = ['linux', 'windows', 'cape', 'browser']
 export const isDynamic = (id: PickerId): boolean => DYNAMIC.includes(id)
 
 /** The issue that brings a capability the backend does not have yet. */
 export const TRACKING = {
-  statictools: '#4225',
-  llm: '#4225',
-  liveVideo: '#4220',
-  url: '#4221',
-  upload: '#4222',
-  tools: '#4223',
-  imageMetadata: '#4224',
-  autoDelete: '#4226',
+  /** The local-LLM report per run waits for the model choice (LLM benchmark #4245; #4146). */
+  llm: '#4245',
   windowsRoute: '#4227',
-  linkAtQueue: '#4228',
   images: '#4182',
 } as const
 
@@ -76,11 +72,12 @@ const LABELS: Record<PickerId, { label: string; description: string; group: Pick
   linux: { label: 'Linux sandbox', description: 'Runs the sample in an isolated Linux guest.', group: 'dynamic' },
   windows: { label: 'Windows sandbox', description: 'Runs the sample in an isolated Windows guest.', group: 'dynamic' },
   cape: { label: 'CAPE', description: 'Runs the sample in a CAPE-managed Windows guest.', group: 'dynamic' },
+  browser: { label: 'Browser-only check', description: 'Opens the link in a disposable browser in a Windows guest: redirects, headers, downloads, screenshots and network.', group: 'dynamic' },
   github: { label: 'GitHub analysis', description: 'Publishes the sample to a public repository for third-party scanning.', group: 'publish' },
   llm: { label: 'Local-LLM report', description: 'A written summary from the local model.', group: 'report' },
 }
 
-const ORDER: PickerId[] = ['static', 'statictools', 'ghidra', 'revdeck', 'linux', 'windows', 'cape', 'github', 'llm']
+const ORDER: PickerId[] = ['static', 'statictools', 'ghidra', 'revdeck', 'linux', 'windows', 'cape', 'browser', 'github', 'llm']
 
 function fromCatalog(id: PickerId, row: CatalogRow | undefined): Pick<PickerRow, 'state' | 'reason' | 'info' | 'detonates' | 'publishes' | 'gpu'> {
   if (!row) return { state: 'unavailable', reason: 'The backend does not report this analyzer.', detonates: false, publishes: id === 'github', gpu: false }
@@ -97,16 +94,12 @@ export function pickerRows(catalog: AnalyzerCatalog | null): PickerRow[] {
   const byWire = new Map(catalog?.analyzers.map((a) => [a.wireId ?? a.id, a]))
   return ORDER.map((id) => {
     const base = { id, ...LABELS[id], detonates: false, publishes: false, gpu: false }
-    if (id === 'llm') return { ...base, state: 'coming', reason: `Requested per run with ${TRACKING.llm}; the local model writes its reports on its own schedule today.` }
-    if (id === 'statictools') {
-      const ghidra = byWire.get('ghidra')
-      const parent = fromCatalog('ghidra', ghidra)
-      if (!catalog) return { ...base, state: 'included', reason: 'Runs inside the Ghidra analysis.' }
-      return { ...base, state: parent.state === 'ready' ? 'included' : parent.state, reason: parent.state === 'ready' ? `Runs inside the Ghidra analysis; a separate run arrives with ${TRACKING.statictools}.` : parent.reason }
-    }
+    if (id === 'llm') return { ...base, state: 'coming', reason: `Waits for the model choice from the LLM benchmark (${TRACKING.llm}, #4146); the local model writes its reports on its own schedule until then.` }
     const wire = WIRE_OF[id]
     if (!catalog) return { ...base, state: 'unavailable', reason: 'Pick a sample to see whether this applies.', detonates: isDynamic(id), publishes: id === 'github' }
-    return { ...base, ...fromCatalog(id, wire ? byWire.get(wire) : undefined) }
+    // A link opens in the guest's browser rather than running as a sample.
+    const linkWords = catalog.classification.code === 'url' && id === 'windows' ? { description: 'Opens the link in a browser in an isolated Windows guest.' } : {}
+    return { ...base, ...linkWords, ...fromCatalog(id, wire ? byWire.get(wire) : undefined) }
   })
 }
 
@@ -116,9 +109,11 @@ export const selectable = (row: PickerRow | undefined): boolean => row?.state ==
 /** The picks the catalogue allows: unknown, blocked and mutually exclusive ones dropped. */
 export function sanitizePicks(picks: PickerId[], rows: PickerRow[]): PickerId[] {
   const kept = picks.filter((id, i) => picks.indexOf(id) === i && selectable(rowOf(rows, id)))
-  // One sandbox family at a time: the run carries one `sandbox` route.
-  const sandbox = kept.filter((id) => id === 'linux' || id === 'windows')
-  return sandbox.length > 1 ? kept.filter((id) => id !== sandbox[1]) : kept
+  // One sandbox family at a time: the run carries one `sandbox` route. The
+  // Browser-only check shares the Windows guest, so it is one of them too.
+  const sandbox = kept.filter((id) => id === 'linux' || id === 'windows' || id === 'browser')
+  const dropped = new Set<PickerId>(sandbox.slice(1))
+  return sandbox.length > 1 ? kept.filter((id) => !dropped.has(id)) : kept
 }
 
 /** The routes whose run options apply to these picks (the Windows sandbox since APIARY#4227). */
@@ -127,6 +122,7 @@ export function optionRoutes(picks: PickerId[]): RunOptionRoute[] {
   if (picks.includes('linux')) routes.push('linux-sandbox')
   if (picks.includes('cape')) routes.push('cape')
   if (picks.includes('windows')) routes.push('windows-sandbox')
+  if (picks.includes('browser')) routes.push('browser-check')
   return routes
 }
 
@@ -142,6 +138,8 @@ export function toWorkbench(picks: PickerId[]): { analyzers: AnalyzerId[]; wireR
     else if (id === 'ghidra') analyzers.push('ghidra')
     else if (id === 'revdeck') analyzers.push('revdeck')
     else if (id === 'cape') analyzers.push('cape')
+    else if (id === 'browser') analyzers.push('browser')
+    else if (id === 'statictools') analyzers.push('statictools')
     else if (id === 'linux' || id === 'windows') {
       analyzers.push('sandbox')
       sandbox = id === 'linux' ? 'linux-sandbox' : 'windows-sandbox'
@@ -212,7 +210,7 @@ export const GUEST_IMAGE_OF_OS: Partial<Record<OsId, string>> = { windows11: 'wi
  * Windows sandbox the run's guest image says which Windows. */
 export function osOfPicks(picks: PickerId[], windowsImage?: string): OsId | undefined {
   if (picks.includes('linux')) return 'ubuntu'
-  if (picks.includes('windows') && !picks.includes('cape')) {
+  if ((picks.includes('windows') || picks.includes('browser')) && !picks.includes('cape')) {
     const os = (Object.entries(GUEST_IMAGE_OF_OS) as Array<[OsId, string]>).find(([, image]) => image === windowsImage)?.[0]
     return os ?? 'windows11'
   }
@@ -259,6 +257,11 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
       reasons.push(why)
     } else reasons.push(`${NOUN[id] ?? row?.label ?? id} left out: ${row?.reason || 'not ready'}`)
   }
+  // APIARY#4221: a link has no file: it opens in a browser in the Windows sandbox.
+  if ((sample.category as string) === 'url') {
+    take('windows', 'A link: it opens in a browser in a Windows guest.')
+    return { picks, reasons, options: {} }
+  }
   take('static', 'Static analysis runs on every sample.')
   if (sample.truncated) {
     reasons.push('The capture is truncated, so it cannot run: static analysis only.')
@@ -285,7 +288,7 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
 
 // ---- Options that follow the analyzers -------------------------------------
 
-export const RUN_ROUTE_NOUN: Record<RunOptionRoute, string> = { 'linux-sandbox': 'Linux sandbox', cape: 'CAPE', 'windows-sandbox': 'Windows sandbox' }
+export const RUN_ROUTE_NOUN: Record<RunOptionRoute, string> = { 'linux-sandbox': 'Linux sandbox', cape: 'CAPE', 'windows-sandbox': 'Windows sandbox', 'browser-check': 'Browser-only check' }
 
 /** The spec the shared option controls read: with one dynamic route, that route's own; with
  * two, what both honour (a capability is on only where every route has it, and then says
@@ -324,6 +327,10 @@ export function scopedSpec(specs: Partial<Record<RunOptionRoute, RouteRunSpec>>,
     networkModes: choices((s) => s.networkModes),
     torCountries: choices((s) => s.torCountries),
     guestImages: choices((s) => s.guestImages),
+    targets: list[0].spec.targets.filter((t) => list.every(({ spec }) => spec.targets.includes(t))),
+    browsers: choices((s) => s.browsers),
+    softwareSets: choices((s) => s.softwareSets),
+    inventory: list[0].spec.inventory,
   }
 }
 
@@ -340,7 +347,7 @@ export interface PrivacyNotice {
   conflict: string | undefined
 }
 
-const VISIBILITY_WORD: Record<RunPrivacy['visibility'], string> = { only_me: 'Only me', team: 'Team' }
+const VISIBILITY_WORD: Record<RunPrivacy['visibility'], string> = { only_me: 'Only me', team: 'Team', link: 'Link' }
 
 /** What the picked analyzers do to the run's privacy. GitHub analysis uploads the sample, password-protected, to a public
  * repository; its results and the rules generated from it become public there, and the
@@ -357,7 +364,8 @@ export function privacyNotice(picks: PickerId[], privacy: RunPrivacy): PrivacyNo
 
 /** The one-line visibility summary under the Simple/Pro switch. */
 export function visibilitySummary(picks: PickerId[], privacy: RunPrivacy): string {
-  const who = privacy.visibility === 'team' ? 'Visible to the team' : 'Visible to you and admins'
+  const links = privacy.shareLinks?.length ?? 0
+  const who = privacy.visibility === 'team' ? 'Visible to the team' : privacy.visibility === 'link' ? `Visible to you and admins, and through ${links} share ${links === 1 ? 'link' : 'links'} with an access code` : 'Visible to you and admins'
   const keep = privacy.autoDeleteDays === 0 ? 'kept until deleted' : `deleted after ${privacy.autoDeleteDays} ${privacy.autoDeleteDays === 1 ? 'day' : 'days'}`
   return `${who}, ${keep}${picks.includes('github') ? '. GitHub results are public.' : '.'}`
 }

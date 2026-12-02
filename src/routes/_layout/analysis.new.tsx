@@ -87,7 +87,7 @@ function NewAnalysisPage() {
         mode="dropzone"
         maxSize={FILE_LIMIT_BYTES}
         placeholder="Drag and drop here, or choose a file"
-        description={`Up to ${formatBytes(FILE_LIMIT_BYTES)}.`}
+        description={`Up to ${formatBytes(FILE_LIMIT_BYTES)}. A file the honeypots have not captured is uploaded as an uploaded payload.`}
       />
     </VStack>
   )

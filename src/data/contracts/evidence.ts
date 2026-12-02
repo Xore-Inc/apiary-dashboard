@@ -773,6 +773,29 @@ export interface RouteRunSpecWire {
   tor_countries?: RunChoiceWire[]
   /** APIARY#4227: the guest images, default first; absent before it. */
   guest_images?: RunChoiceWire[]
+  /** APIARY#4221: "file" and/or "url"; absent before it (file only). */
+  targets?: string[]
+  /** APIARY#4221: the browsers a URL run may name, live from the images' inventory. */
+  browsers?: RunChoiceWire[]
+  /** APIARY#4224: software sets (one per image today). */
+  software_sets?: RunChoiceWire[]
+  /** APIARY#4224: each guest image's build-time inventory, by image id. */
+  inventory?: Record<string, ImageInventoryWire>
+}
+
+/** analyzer_readiness.rs `ImageInventory` (APIARY#4224). */
+export interface ImageInventoryWire {
+  image: string
+  generated_at: string
+  image_sha256: string
+  os: string
+  os_version: string
+  arch: string
+  locales: string[]
+  software_sets: string[]
+  browsers: Array<{ id: string; label: string; version: string }>
+  applications: Array<{ name: string; version: string; publisher: string }>
+  hotfixes: Array<{ id: string; description: string }>
 }
 
 /** run_options.rs `RunOptions`, per sandbox analyzer. */
@@ -802,8 +825,10 @@ export interface SandboxRunOptionsWire {
 
 /** run_options.rs `RunPrivacy`: run-level visibility and retention. */
 export interface RunPrivacyWire {
-  visibility: 'only_me' | 'team' | string
+  visibility: 'only_me' | 'team' | 'link' | string
   auto_delete_days: number
+  /** APIARY#4228: share links created when the run is queued (visibility link). */
+  share_links?: Array<{ label: string; expires_in_days: number }>
 }
 
 /** run_presets.rs `RunPreset` and `RunPresetPrefs`. */
@@ -998,6 +1023,11 @@ export interface WorkbenchRunEnvelopeWire {
  * a body naming another operator is parsed and dropped. */
 export interface CreateWorkbenchRunBody {
   payload_sha256: string
+  /** APIARY#4221: a URL target instead of payload_sha256, and "open" or "download". */
+  target_url?: string
+  url_mode?: string
+  /** APIARY#4223: the tools collection placed into the guest. */
+  tools?: RunToolWire[]
   /** Run-level privacy and retention (#4102). */
   privacy?: RunPrivacyWire
   recipe_id?: string
@@ -1009,6 +1039,35 @@ export interface CreateWorkbenchRunBody {
 export interface CreateWorkbenchRunWire {
   run: WorkbenchRunWire
   reused: boolean
+  /** APIARY#4228: the queue-time share links, each with its code once (or the reason it failed). */
+  shares?: Array<{ share?: RunShareWire; code?: string | null; label?: string; error?: string }>
+}
+
+/** run_tools.rs `ToolRef` (APIARY#4223). */
+export interface RunToolWire {
+  sha256: string
+  name: string
+  size?: number
+  kind?: string
+}
+
+/** POST /api/v1/payloads/upload (APIARY#4222). */
+export interface PayloadUploadWire {
+  payload: { sha256: string; size: number; name: string; origin: string; new: boolean; classification: PayloadClassificationWire }
+  email: null | {
+    format: string
+    subject: string
+    from: string
+    attachments: Array<{ sha256?: string; name: string; size?: number; classification?: PayloadClassificationWire; error?: string }>
+    urls: string[]
+    skipped: string[]
+  }
+}
+
+/** POST /api/v1/workbench/tools (APIARY#4223). */
+export interface ToolUploadWire {
+  tool: RunToolWire
+  classification: PayloadClassificationWire
 }
 
 /** workbench_domain.rs `WorkbenchRecipe`. */

@@ -9,7 +9,6 @@ import { FileInput } from '@astryxdesign/core/FileInput'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Slider } from '@astryxdesign/core/Slider'
-import { VStack } from '@astryxdesign/core/Stack'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from "@astryxdesign/core/Text"
@@ -19,30 +18,58 @@ import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { useState } from 'react'
 import { COMMAND_LINE_PRESETS, capability, interactivityChoices } from '#/lib/runOptions'
 import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, NETWORK_MODES, torCountryApplies, torCountryOptions, tlsInterceptApplies, withNetworkMode } from '#/lib/networkModes'
-import { TRACKING } from '#/lib/runPlan'
 import type { RunOptionRoute } from '#/lib/runPlan'
-import type { RouteRunSpec, SandboxRunOptions } from '#/data/types'
+import type { ImageInventory, RouteRunSpec, SandboxRunOptions } from '#/data/types'
+import { formatBytes } from '#/lib/format'
+import { Button } from '@astryxdesign/core/Button'
+import { Banner } from '@astryxdesign/core/Banner'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { ScrollableArea } from '@astryxdesign/core/ScrollableArea'
+import { Table } from '@astryxdesign/core/Table'
+import type { TableColumn } from '@astryxdesign/core/Table'
+
+import { MAX_TOOLS, TOOL_LIMIT_BYTES } from './useRunDialog'
 import type { RunDialog } from './useRunDialog'
+
+type AppRow = { id: string; name: string; version: string; publisher: string }
+type FixRow = { key: string; id: string; description: string }
+const APP_COLUMNS: TableColumn<AppRow>[] = [{ key: 'name', header: 'Application' }, { key: 'version', header: 'Version' }, { key: 'publisher', header: 'Publisher' }]
+const FIX_COLUMNS: TableColumn<FixRow>[] = [{ key: 'id', header: 'Update' }, { key: 'description', header: 'Kind' }]
 
 const seconds = (n: number) => (n >= 120 && n % 60 === 0 ? `${n / 60} min` : `${n} s`)
 
-type Scope = { spec: RouteRunSpec; own: SandboxRunOptions; set: (patch: Partial<SandboxRunOptions>) => void; problems: Record<string, string>; routeId: string }
+type Scope = { spec: RouteRunSpec; own: SandboxRunOptions; set: (patch: Partial<SandboxRunOptions>) => void; problems: Record<string, string>; routeId: string; urlRun: boolean }
 
 /** The scope the controls share, or none when no sandbox analyzer is picked. */
 export function scopeOf(d: RunDialog): Scope | undefined {
   if (!d.scoped || !d.shared) return undefined
-  return { spec: d.scoped, own: d.shared, set: d.setRun, problems: d.fieldProblems, routeId: d.routes[0] ?? 'linux-sandbox' }
+  return { spec: d.scoped, own: d.shared, set: d.setRun, problems: d.fieldProblems, routeId: d.routes[0] ?? 'linux-sandbox', urlRun: Boolean(d.url) }
 }
 
 const gate = (spec: RouteRunSpec, option: string) => {
   const cap = capability(spec, option)
   return { isDisabled: !cap.supported, disabledMessage: cap.reason || undefined, reason: cap.supported ? '' : cap.reason }
 }
+/** An option that applies to one kind of target only, said where it sits. */
+const FILE_ONLY = { isDisabled: true, disabledMessage: 'Applies to a file; a URL run opens the link in the browser.', reason: 'Applies to a file; a URL run opens the link in the browser.' }
+const URL_ONLY = { isDisabled: true, disabledMessage: 'Applies to a URL run: pick a URL as the target.', reason: 'Applies to a URL run: pick a URL as the target.' }
+
+/** The inventory of the image the run uses (APIARY#4224), when the host reported one. */
+export const inventoryOf = (s: Scope): ImageInventory | undefined => s.spec.inventory[s.own.guestImage] ?? Object.values(s.spec.inventory).at(0)
 const note = (supported: string, g: { reason: string }) => (g.reason ? g.reason : supported)
 
 export function StartFields({ s }: { s: Scope }) {
-  const start = gate(s.spec, 'start_location')
-  const browser = gate(s.spec, 'browser')
+  const start = s.urlRun ? { isDisabled: true, disabledMessage: 'A URL run saves downloads to Downloads.', reason: 'A URL run saves downloads to Downloads.' } : gate(s.spec, 'start_location')
+  const browser = s.urlRun ? gate(s.spec, 'browser') : URL_ONLY
+  // APIARY#4221: only browsers the chosen image has (its build-time inventory).
+  const installed = new Set((inventoryOf(s)?.browsers ?? []).map((b) => b.id))
+  const browserOptions = [
+    { value: 'default', label: 'Image default', description: 'The first browser the image has.' },
+    ...s.spec.browsers.map((c) => {
+      const has = installed.has(c.id)
+      return { value: c.id, label: c.label, disabled: !c.supported || !has, description: !c.supported ? c.reason : has ? undefined : 'Not installed on this guest image.' }
+    }),
+  ]
   return (
     <Grid columns={{ minWidth: 200 }} gap={3}>
       <Selector
@@ -56,26 +83,41 @@ export function StartFields({ s }: { s: Scope }) {
       />
       <Selector
         label="Browser"
-        description={note('The browser a URL opens in.', browser)}
-        options={[
-          { value: 'none', label: 'None' },
-          { value: 'edge', label: 'Microsoft Edge', disabled: true },
-          { value: 'ie', label: 'Internet Explorer', disabled: true },
-          { value: 'chrome', label: 'Google Chrome', disabled: true },
-          { value: 'firefox', label: 'Firefox', disabled: true },
-        ]}
-        value={s.own.browser}
+        description={note('The browser the link opens in, from what the guest image has installed.', browser)}
+        options={browserOptions}
+        value={s.urlRun ? (s.own.browser === 'none' ? 'default' : s.own.browser) : undefined}
+        placeholder="None"
         onChange={(v) => v && s.set({ browser: v })}
         isDisabled={browser.isDisabled}
-        disabledMessage={browser.disabledMessage ?? `Arrives with URL mode (${TRACKING.url}).`}
+        disabledMessage={browser.disabledMessage}
       />
     </Grid>
   )
 }
 
+/** The browser alone, for the Browser-only check (no start location there). */
+export function BrowserField({ s }: { s: Scope }) {
+  const browser = gate(s.spec, 'browser')
+  const installed = new Set((inventoryOf(s)?.browsers ?? []).map((b) => b.id))
+  return (
+    <Selector
+      label="Browser"
+      description={note('The browser the link opens in, from what the guest image has installed.', browser)}
+      options={[
+        { value: 'default', label: 'Image default', description: 'The first browser the image has.' },
+        ...s.spec.browsers.map((c) => ({ value: c.id, label: c.label, disabled: !c.supported || !installed.has(c.id), description: !c.supported ? c.reason : installed.has(c.id) ? undefined : 'Not installed on this guest image.' })),
+      ]}
+      value={s.own.browser === 'none' ? 'default' : s.own.browser}
+      onChange={(v) => v && s.set({ browser: v })}
+      isDisabled={browser.isDisabled}
+      disabledMessage={browser.disabledMessage}
+    />
+  )
+}
+
 export function ExtensionFields({ s }: { s: Scope }) {
-  const ext = gate(s.spec, 'change_extension')
-  const hide = gate(s.spec, 'hide_source')
+  const ext = s.urlRun ? FILE_ONLY : gate(s.spec, 'change_extension')
+  const hide = s.urlRun ? FILE_ONLY : gate(s.spec, 'hide_source')
   return (
     <VStack gap={3}>
       <Switch label="Change extension to valid" description={note('Gives the sample the extension its type needs, so the runner picks the matching handler.', ext)} value={s.own.changeExtension} onChange={(v) => s.set({ changeExtension: v })} isDisabled={ext.isDisabled} disabledMessage={ext.disabledMessage} />
@@ -85,7 +127,7 @@ export function ExtensionFields({ s }: { s: Scope }) {
 }
 
 export function CommandLineFields({ s, routeKey }: { s: Scope; routeKey: RunOptionRoute }) {
-  const cl = gate(s.spec, 'command_line')
+  const cl = s.urlRun ? FILE_ONLY : gate(s.spec, 'command_line')
   const presets = COMMAND_LINE_PRESETS[routeKey]
   return (
     <VStack gap={3}>
@@ -139,7 +181,7 @@ export function DurationField({ s }: { s: Scope }) {
 
 export function PrivilegeFields({ s }: { s: Scope }) {
   const uac = gate(s.spec, 'auto_confirm_uac')
-  const elevate = gate(s.spec, 'elevate')
+  const elevate = s.urlRun ? { isDisabled: true, disabledMessage: 'The browser runs as the signed-in user.', reason: 'The browser runs as the signed-in user.' } : gate(s.spec, 'elevate')
   return (
     <VStack gap={3}>
       <Switch label="Auto-confirm UAC" description={note('Answers elevation prompts automatically.', uac)} value={s.own.autoConfirmUac} onChange={(v) => s.set({ autoConfirmUac: v })} isDisabled={uac.isDisabled} disabledMessage={uac.disabledMessage} />
@@ -156,7 +198,7 @@ export function SoftwareFields({ s }: { s: Scope }) {
       <Selector
         label="Software set"
         description={note('The applications installed in the guest.', software)}
-        options={[{ value: 'default', label: 'Default image' }]}
+        options={s.spec.softwareSets.length ? s.spec.softwareSets.map((c) => ({ value: c.id, label: c.label, disabled: !c.supported, description: c.supported ? undefined : c.reason })) : [{ value: 'default', label: 'Image default', disabled: false, description: undefined }]}
         value={s.own.softwareSet}
         onChange={(v) => v && s.set({ softwareSet: v })}
         isDisabled={software.isDisabled}
@@ -236,27 +278,66 @@ export function NetworkPanel({ s }: { s: Scope }) {
   )
 }
 
-/** Applications / Hot fixes / Tools collection of the selected image (addendum 4). The catalogue carries no image inventory and no route takes extra files yet, so each tab says so. */
-export function ImageTabs() {
+/** Applications / Hot fixes / Tools collection of the selected image
+ * (addendum 4). The first two come from the image's build-time inventory
+ * (APIARY#4224); the tools collection is uploaded here and placed into the
+ * guest before the run (APIARY#4223), where the chosen routes take it. */
+export function ImageTabs({ d, s }: { d: RunDialog; s: Scope }) {
   const [tab, setTab] = useState<'apps' | 'fixes' | 'tools'>('apps')
+  const inventory = inventoryOf(s)
+  const tools = s.urlRun ? URL_ONLY : gate(s.spec, 'tools_upload')
+  const full = d.state.tools.length >= MAX_TOOLS
   return (
     <VStack gap={3}>
       <TabList value={tab} onChange={(v) => setTab(v as typeof tab)} role="tablist" size="sm" hasDivider>
-        <Tab value="apps" label="Applications" panelId="run-image-panel" />
-        <Tab value="fixes" label="Hot fixes" panelId="run-image-panel" />
-        <Tab value="tools" label="Tools collection" panelId="run-image-panel" />
+        <Tab value="apps" label={`Applications${inventory ? ` (${inventory.applications.length})` : ''}`} panelId="run-image-panel" />
+        <Tab value="fixes" label={`Hot fixes${inventory ? ` (${inventory.hotfixes.length})` : ''}`} panelId="run-image-panel" />
+        <Tab value="tools" label={`Tools collection${d.state.tools.length ? ` (${d.state.tools.length})` : ''}`} panelId="run-image-panel" />
       </TabList>
       <VStack gap={3} id="run-image-panel" role="tabpanel">
-        {tab === 'apps' && <EmptyState title="Image inventory not recorded yet" description={`The applications preinstalled in the image are listed here once golden builds record them (${TRACKING.imageMetadata}).`} />}
-        {tab === 'fixes' && <EmptyState title="Hot fixes not recorded yet" description={`Installed hot fixes are listed here once golden builds record them (${TRACKING.imageMetadata}).`} />}
+        {tab !== 'tools' && inventory && <Text type="supporting">{`${inventory.os} ${inventory.osVersion} (${inventory.arch}), languages ${inventory.locales.join(', ') || 'not reported'}; read from the image when it was built (${inventory.generatedAt.slice(0, 10)}).`}</Text>}
+        {tab === 'apps' &&
+          (inventory ? (
+            <ScrollableArea label="Applications installed in the guest image" height={inventory.applications.length > 8 ? 320 : undefined}>
+              <Table data={inventory.applications.map((a, i) => ({ id: `${i}`, name: a.name, version: a.version || '—', publisher: a.publisher || '—' }))} columns={APP_COLUMNS} idKey="id" density="compact" textOverflow="wrap" />
+            </ScrollableArea>
+          ) : (
+            <EmptyState title="No inventory for this image" description="The host has not reported what this guest image contains (sandbox/image-inventory.py runs when an image is built)." />
+          ))}
+        {tab === 'fixes' &&
+          (inventory ? (
+            inventory.hotfixes.length ? (
+              <Table data={inventory.hotfixes.map((h, i) => ({ key: `${i}`, id: h.id, description: h.description }))} columns={FIX_COLUMNS} idKey="key" density="compact" />
+            ) : (
+              <EmptyState title="No hot fixes" description="This image lists no installed update packages (a Linux image has none)." />
+            )
+          ) : (
+            <EmptyState title="No inventory for this image" description="The host has not reported what this guest image contains." />
+          ))}
         {tab === 'tools' && (
           <VStack gap={2}>
-            <FileInput label="Upload files" value={null} onChange={() => undefined} isMultiple isDisabled disabledMessage={`Extra files placed into the VM before the run arrive with ${TRACKING.tools}.`} placeholder="Files placed into the VM before the run" />
-            <Text type="supporting">{`No route accepts extra files yet (${TRACKING.tools}).`}</Text>
+            <FileInput
+              label="Upload files"
+              value={null}
+              onChange={(f) => void d.addTools(Array.isArray(f) ? f : f ? [f] : [])}
+              isMultiple
+              maxSize={TOOL_LIMIT_BYTES}
+              isDisabled={tools.isDisabled || full || d.state.toolsBusy}
+              disabledMessage={full ? `At most ${MAX_TOOLS} files.` : tools.disabledMessage}
+              placeholder="Files placed into the guest before the run"
+              description={note(`Up to ${MAX_TOOLS} files, ${formatBytes(TOOL_LIMIT_BYTES)} each, 64 MiB in all. They land in C:\\Analysis\\Tools (Windows) or /opt/honeypot/tools (Linux), apart from the sample.`, tools)}
+            />
+            {d.state.toolsError && <Banner status="error" title="A file was not added" description={d.state.toolsError} />}
+            {d.state.tools.map((t) => (
+              <HStack key={`${t.sha256}-${t.name}`} gap={2} vAlign="center">
+                <Text type="body">{t.name}</Text>
+                <Text type="supporting">{`${formatBytes(t.size)} · ${t.kind} · ${t.sha256.slice(0, 12)}…`}</Text>
+                <Button label={`Remove ${t.name}`} size="sm" variant="ghost" onClick={() => d.removeTool(t.sha256, t.name)} />
+              </HStack>
+            ))}
           </VStack>
         )}
       </VStack>
     </VStack>
   )
 }
-

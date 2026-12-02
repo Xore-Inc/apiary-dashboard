@@ -26,7 +26,7 @@ function Help() {
     <Popover placement="below" alignment="end" width={340} label="Help for the run dialog" content={
       <VStack gap={2}>
         <Heading level={3}>New analysis</Heading>
-        <Text type="supporting">Deep analysis runs a captured sample through the analyzers you choose. Browser-only check opens a link in a browser alone, and arrives with URL mode.</Text>
+        <Text type="supporting">Deep analysis runs a captured sample through the analyzers you choose. Browser-only check opens a link in a disposable browser in a sandbox guest, without running a file.</Text>
         <Text type="supporting">Simple asks for the target, the guest and who may see the run, and Auto picks the analyzers and options from the sample. Pro shows every option; switching keeps what you entered.</Text>
         <Text type="supporting">An option that is greyed out says why: the chosen route cannot do it, or the capability is not built yet and names the issue that brings it.</Text>
       </VStack>

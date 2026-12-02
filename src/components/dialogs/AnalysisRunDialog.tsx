@@ -16,7 +16,11 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { useToast } from '@astryxdesign/core/Toast'
-import type { WorkbenchRun } from '#/data/types'
+import type { QueuedShare, WorkbenchRun } from '#/data/types'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Card } from '@astryxdesign/core/Card'
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { Heading, Text } from '@astryxdesign/core/Text'
 import { describeError } from '#/lib/actionError'
 import { AppDialog } from '../AppDialog'
 import { BrowserOnlyBody, ProBody, SimpleBody } from './run/Bodies'
@@ -54,13 +58,16 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, 
     if (queued.run) onQueued?.({ run: queued.run, reused: queued.reused })
   })
   const [failure, setFailure] = useState<string>()
+  // APIARY#4228: the queue-time share links, shown once (their codes are not kept here or anywhere in plain).
+  const [shares, setShares] = useState<QueuedShare[] | null>(null)
   const pro = d.mode === 'pro'
 
   const run = async () => {
     setFailure(undefined)
     try {
-      await d.queue()
-      onOpenChange(false)
+      const made = await d.queue()
+      if (made.length) setShares(made)
+      else onOpenChange(false)
     } catch (e) {
       // The setup stays, so the operator can retry without entering it again.
       setFailure(e instanceof Error && e.message.startsWith('The ') ? e.message : describeError(e))
@@ -77,13 +84,13 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, 
         content={
           <LayoutContent>
             <VStack id={RUN_PANEL_ID} role="tabpanel">
-              {d.state.tab === 'browser' ? <BrowserOnlyBody d={d} /> : pro ? <ProBody d={d} /> : <SimpleBody d={d} />}
+              {shares ? <SharesMade shares={shares} /> : d.state.tab === 'browser' ? <BrowserOnlyBody d={d} /> : pro ? <ProBody d={d} /> : <SimpleBody d={d} />}
             </VStack>
           </LayoutContent>
         }
         footer={
           <LayoutFooter>
-            <Footer d={d} pro={pro} failure={failure} onRun={() => void run()} />
+            {shares ? <Button label="Done" variant="primary" size="lg" onClick={() => onOpenChange(false)} /> : <Footer d={d} pro={pro} failure={failure} onRun={() => void run()} />}
           </LayoutFooter>
         }
       />
@@ -107,6 +114,39 @@ function Footer({ d, pro, failure, onRun }: { d: RunDialog; pro: boolean; failur
         {pro && <Button label="Auto" variant="secondary" size="lg" icon={<Icon icon={SparklesIcon} />} isDisabled={!d.catalog} onClick={d.applyAuto} />}
         {run}
       </HStack>
+    </VStack>
+  )
+}
+
+/** The links made when the run was queued, each with its code once. */
+function SharesMade({ shares }: { shares: QueuedShare[] }) {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  return (
+    <VStack gap={4}>
+      <Heading level={3}>Run queued with share links</Heading>
+      <Banner status="warning" title="Copy each code now" description="An access code is shown only here. The server keeps its salted hash; five wrong codes lock that link. Signed-in users open a link without its code. Revoke a link on the run’s report." />
+      {shares.map((share, i) => (
+        <Card key={share.shareId ?? i} variant="muted" padding={3}>
+          {share.error || !share.token ? (
+            <Text type="supporting">{`${share.label || `Link ${i + 1}`}: not created (${share.error ?? 'no token'}).`}</Text>
+          ) : (
+            <MetadataList orientation="vertical">
+              <MetadataListItem label="Label">{share.label || '—'}</MetadataListItem>
+              <MetadataListItem label="Link">
+                <Text type="code">{`${origin}/shared/${share.token}`}</Text>
+              </MetadataListItem>
+              <MetadataListItem label="Access code">
+                {share.code ? (
+                  <Text type="code">{share.code}</Text>
+                ) : (
+                  'No code was issued: the link opens for signed-in users only.'
+                )}
+              </MetadataListItem>
+              <MetadataListItem label="Expires">{share.expiresAt ? new Date(share.expiresAt).toUTCString() : '—'}</MetadataListItem>
+            </MetadataList>
+          )}
+        </Card>
+      ))}
     </VStack>
   )
 }
