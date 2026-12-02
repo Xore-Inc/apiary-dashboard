@@ -66,6 +66,18 @@ export async function serveUpload(request: Request, kind: string): Promise<Respo
   return json(upstream.status, body)
 }
 
+/** Any other method: the same session and role answers as an upload (401
+ * signed out, 403 for a viewer), then 405 for an administrator. Without it a
+ * GET fell through to the app shell (APIARY#4323). */
+export async function refuseMethod(request: Request): Promise<Response> {
+  const user = await resolveUser(request)
+  if (!user) return json(401, { error: 'sign in first' })
+  if (!isAdmin(user)) return json(403, { error: 'uploads are for administrators only' })
+  const response = json(405, { error: 'uploads are POST only' })
+  response.headers.set('allow', 'POST')
+  return response
+}
+
 export const Route = createFileRoute('/api/upload/$kind')({
-  server: { handlers: { POST: ({ request, params }) => serveUpload(request, params.kind) } },
+  server: { handlers: { POST: ({ request, params }) => serveUpload(request, params.kind), GET: ({ request }) => refuseMethod(request) } },
 })
