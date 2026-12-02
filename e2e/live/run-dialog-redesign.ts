@@ -101,8 +101,8 @@ await step('a URL entered on the entry screen opens the dialog with it prefilled
   await dialog.waitFor({ timeout: 15_000 })
   const value = await dialog.getByLabel('Address').first().inputValue()
   if (value !== 'https://example.test/landing') throw new Error(`the address field holds "${value}"`)
-  const live = dialog.getByRole('switch', { name: 'Live video' })
-  if (!(await live.isDisabled()) && (await live.getAttribute('aria-disabled')) !== 'true') throw new Error('the live video switch is enabled')
+  // Live video follows the picked sandbox routes' capability (APIARY#4220), so a
+  // URL target that picks the Windows sandbox may offer it: no expectation here.
   // A URL cannot run yet: Run is off, and says why.
   if (!(await dialog.getByRole('button', { name: 'Run analysis' }).isDisabled())) throw new Error('Run is enabled for a URL')
   await dialog.getByText(/URL analysis arrives with URL mode/).first().waitFor({ timeout: 5000 })

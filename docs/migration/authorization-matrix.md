@@ -66,7 +66,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/tty-replay/$shasum` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/chart/$name` | 401 | allow | allow | route handler session check |
 | `/api/export/$name` | 401 | allow | allow | route handler session check |
-| `/api/live-view/authorize` | 401 | 403 | allow | route handler session and role checks |
+| `/api/live-view/authorize` | 404 | 404 | 404 | in-process only: `server.ts` calls it with the per-process `LIVE_RELAY_INTERNAL` header before a live view upgrade, and it then refuses no session 401 and a viewer 403 |
 | `/api/topology/flow` | 401 | allow | allow | route handler session check |
 | `/api/upload/$kind` | 401 | allow | allow | route handler session check |
 | `/agent-campaigns/` | 307 sign-in | allow | allow | `_layout` navigation guard |

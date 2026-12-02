@@ -52,7 +52,7 @@ function checkCommand(name: string, shots: string): string[] {
   ]
 }
 /** Checks that read a sample from the environment (samples.ts names them). */
-const NEEDS_SAMPLES = new Set(['features', 'workbench', 'time-range-all', 'analysis-paths', 'run-report', 'run-dialog', 'run-options', 'run-dialog-redesign', 'live-view', 'dialog-options'])
+const NEEDS_SAMPLES = new Set(['features', 'workbench', 'time-range-all', 'analysis-paths', 'run-report', 'run-dialog', 'run-options', 'run-dialog-redesign', 'live-view', 'dialog-options', 'records'])
 const samples: Record<string, string> = {}
 if (process.env.SAMPLES_RESOLVE !== '0' && CHECKS.some((name) => NEEDS_SAMPLES.has(name) && (!only || only.includes(name)))) {
   console.log('\n==> samples')
