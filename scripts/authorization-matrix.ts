@@ -45,6 +45,8 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   if (route === '/admin') return 'admin-page'
   if (route === '/shared/$token') return 'share-code'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
+  // APIARY#4220: recordings and the live view's session check are admin only.
+  if (route === '/api/run-recording/$runId/$analyzerId' || route === '/api/live-view/authorize') return 'admin-handler'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
   throw new Error(`No authorization policy for ${path} (${type ?? 'unknown route type'})`)

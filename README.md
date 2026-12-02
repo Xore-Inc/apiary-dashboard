@@ -178,6 +178,17 @@ The dashboard keeps its session URL and never joins the overlay. The cross-host 
 write, SSE, download, and rollback smoke in [APIARY #3579](https://github.com/Xore-Inc/APIARY/issues/3579)
 is still the deployment acceptance gate.
 
+**Sandbox live view** ([APIARY #4220](https://github.com/Xore-Inc/APIARY/issues/4220)):
+`server.ts` serves `/api/live-view` as a WebSocket and relays it to the sandbox
+host's live bridge over a unix socket. The dashboard must run on the sandbox
+host: set `APIARY_LIVE_GID` (the host's `apiary-live` group) and, if it moved,
+`APIARY_LIVE_SOCKET_DIR`; the compose file mounts that directory read-only at
+`/run/apiary-live`. The relay checks the origin, the signed-in admin and that
+the run's token (minted by the backend, carried as a WebSocket subprotocol,
+never in a URL) was issued to that user; the host checks the token itself,
+the run, the kill switch, and filters input. Recordings play through
+`/api/run-recording/{run}/{analyzer}`, streamed with the browser's Range header.
+
 ### Data cache
 
 Pages read through TanStack Query (`src/lib/query.ts`), one `QueryClient` per router: per server request on the server, one in the browser. What the server read for a page (session, preferences, shell configuration, and the whole page for non-browser clients) reaches the browser's cache with the HTML through `@tanstack/react-router-ssr-query` and is not fetched again.

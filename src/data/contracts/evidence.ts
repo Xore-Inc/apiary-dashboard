@@ -225,6 +225,24 @@ export interface SandboxRunWire {
   files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
   registry_changes?: string[]
   screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
+  /** APIARY#4220: the screen recording's facts (recorder.py); the video is a file beside the result. */
+  recording?: RecordingWire | null
+}
+
+/** sandbox/live/recorder.py's facts about one run's screen recording. */
+export interface RecordingWire {
+  file?: string
+  bytes?: number
+  frames?: number
+  fps?: number
+  seconds?: number
+  max_bytes?: number
+  truncated?: boolean
+  stopped_by?: string
+  content_type?: string
+  expires_at?: string
+  started_at?: string
+  run_id?: string
 }
 
 /** A captured body inside `netgw.mitm.flows[]`. */
@@ -778,6 +796,8 @@ export interface SandboxRunOptionsWire {
   tor_exit_country?: string
   /** APIARY#4227: the guest image; blank is the route default. */
   guest_image?: string
+  /** APIARY#4220: live view and screen recording; absent before it. */
+  live_video?: boolean
 }
 
 /** run_options.rs `RunPrivacy`: run-level visibility and retention. */

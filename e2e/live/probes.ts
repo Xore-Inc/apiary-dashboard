@@ -38,6 +38,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   rotateCredential: () => [NONE],
   linkCredentialToken: () => [NONE],
   setRunChild: () => [NONE, 'sandbox', 'cancel'],
+  // APIARY#4220: a token for a run that does not exist; nothing is opened.
+  startLiveView: () => [NONE, 'windows-sandbox', 'view'],
   abortGpuJob: () => [NONE],
   setIpBlocked: () => ['192.0.2.1', false],
   setProblemStatus: () => [NONE, 'open'],

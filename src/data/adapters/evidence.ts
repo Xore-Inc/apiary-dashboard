@@ -29,6 +29,7 @@ import type {
   RevDeckFollowups,
   RevDeckMessage,
   RevDeckStep,
+  SandboxRecording,
   SandboxRun,
   WorkbenchRecipe,
   DeterministicHistoryEntry,
@@ -60,6 +61,7 @@ import type {
   RevDeckMessageWire,
   RevDeckRunWire,
   RevDeckStepWire,
+  RecordingWire,
   SandboxRunDetailWire,
   SandboxRunPageWire,
   SaveWorkbenchRecipeBody,
@@ -278,6 +280,22 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     ...(run.netgw ? { netgw: netGwOf(run.netgw) } : {}),
     ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
     ...windowsRunOf(run),
+    ...(run.recording?.file ? { recording: recordingOf(run.recording) } : {}),
+  }
+}
+
+/** The recording's facts, or nothing when the run produced no video (APIARY#4220). */
+export function recordingOf(wire: RecordingWire): SandboxRecording {
+  return {
+    file: wire.file ?? '',
+    bytes: Number(wire.bytes) || 0,
+    seconds: Number(wire.seconds) || 0,
+    fps: Number(wire.fps) || 0,
+    truncated: wire.truncated === true,
+    maxBytes: Number(wire.max_bytes) || 0,
+    expiresAt: wire.expires_at ?? '',
+    startedAt: wire.started_at ?? '',
+    runId: /^run_[0-9a-f]{8,64}$/.test(wire.run_id ?? '') ? (wire.run_id as string) : '',
   }
 }
 

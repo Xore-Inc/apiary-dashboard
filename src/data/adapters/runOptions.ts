@@ -53,6 +53,7 @@ export function sandboxRunOptionsOf(wire: SandboxRunOptionsWire): SandboxRunOpti
     tlsIntercept: wire.tls_intercept ?? false,
     torExitCountry: wire.tor_exit_country || 'any',
     guestImage: wire.guest_image || 'default',
+    liveVideo: wire.live_video ?? false,
   }
 }
 
@@ -74,6 +75,8 @@ export function wireSandboxRunOptions(options: SandboxRunOptions): SandboxRunOpt
     tor_exit_country: options.torExitCountry,
     // Sent only when it names an image: routes with one image take it blank, and a backend from before APIARY#4227 refuses the field.
     ...(options.guestImage && options.guestImage !== 'default' ? { guest_image: options.guestImage } : {}),
+    // Sent only when on: a backend from before APIARY#4220 refuses the field.
+    ...(options.liveVideo ? { live_video: true } : {}),
   }
 }
 

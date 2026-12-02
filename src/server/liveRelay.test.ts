@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { livePayloadOf, parseHello, sameOrigin, tokenFromProtocols } from './liveRelay'
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
+const token = (o: Record<string, unknown>) => `${b64(o)}.${'s'.repeat(43)}`
+const payload = { v: 1, kind: 'apiary-live', run: `run_${'a'.repeat(64)}`, route: 'windows-sandbox', actor: 'xore', mode: 'interact', iat: 1, exp: 61, sess: 600, nonce: 'ab'.repeat(16) }
+
+describe('live view relay (APIARY#4220)', () => {
+  it('takes the token from the subprotocol list, and only in its place', () => {
+    const t = token(payload)
+    expect(tokenFromProtocols(`apiary-live.v1, ${t}`)).toBe(t)
+    expect(tokenFromProtocols(t)).toBeNull()
+    expect(tokenFromProtocols(`binary, ${t}`)).toBeNull()
+    expect(tokenFromProtocols(`apiary-live.v1, ${t}, extra`)).toBeNull()
+    expect(tokenFromProtocols('apiary-live.v1, not a token')).toBeNull()
+    expect(tokenFromProtocols(null)).toBeNull()
+  })
+  it('reads the payload without trusting it', () => {
+    expect(livePayloadOf(token(payload))).toMatchObject({ actor: 'xore', mode: 'interact', exp: 61 })
+    expect(livePayloadOf(token({ ...payload, actor: 7 }))).toBeNull()
+    expect(livePayloadOf('x.y')).toBeNull()
+  })
+  it('accepts only the page origin', () => {
+    const req = (origin?: string) => new Request('http://192.0.2.10:19092/api/live-view', { headers: origin ? { origin } : {} })
+    expect(sameOrigin(req('https://honeypot.example.test'), 'https://honeypot.example.test')).toBe(true)
+    expect(sameOrigin(req('https://evil.example.test'), 'https://honeypot.example.test')).toBe(false)
+    expect(sameOrigin(req(), 'https://honeypot.example.test')).toBe(false)
+    expect(sameOrigin(req('http://192.0.2.10:19092'), undefined)).toBe(true)
+  })
+  it('reads the bridge answer', () => {
+    expect(parseHello('OK view 590')).toEqual({ ok: true, mode: 'view' })
+    expect(parseHello('ERR not-running this run is not live on its route right now')).toEqual({ ok: false, reason: 'not-running: this run is not live on its route right now' })
+  })
+})

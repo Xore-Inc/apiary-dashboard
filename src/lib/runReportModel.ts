@@ -5,7 +5,9 @@
 // Where a sandbox does not produce a thing, the model says so in `notes`
 // instead of filling the field with an empty value.
 
-import type { SandboxRun } from '#/data/types'
+import type { SandboxRecording, SandboxRun } from '#/data/types'
+import { recordingOf } from '#/data/adapters/evidence'
+import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
 import { capeProcesses, linuxProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import { networkModeLabel } from '#/lib/networkModes'
@@ -59,6 +61,8 @@ export interface RunReportModel {
   ticker: string
   /** Key findings: processes, signatures, network threats and MITRE techniques, by class. */
   matrix: FindingRow[]
+  /** APIARY#4220: the run's screen recording, when it was started with live video. */
+  recording?: RecordingView | null
 }
 
 const humanize = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -77,12 +81,16 @@ export function optionRows(options: Record<string, unknown>): Array<{ label: str
       // Network options (phase 3): TLS interception is shown when it is on, the exit country only with Tor.
       if (key === 'tls_intercept') return value === true
       if (key === 'tor_exit_country') return mode === 'tor'
+      // APIARY#4220: the run id and the recording's expiry ride along for the host; the recording panel shows the expiry.
+      if (key === 'run_id' || key === 'recording_expires_at') return false
       return true
     })
     .map(([key, value]) => {
       if (key === 'network_mode') return { label: 'Network mode', value: networkModeLabel(String(value)) }
       if (key === 'tls_intercept') return { label: 'TLS interception', value: 'On (HTTPS decrypted)' }
       if (key === 'tor_exit_country') return { label: 'Tor exit country', value: String(value) === 'any' ? 'Any country' : String(value).toUpperCase() }
+      if (key === 'live_video') return { label: 'Live video', value: value === true ? 'On (streamed and recorded)' : 'Off' }
+      if (key === 'interactivity' && value === 'live') return { label: 'Interactivity', value: 'Analyst control in the live view' }
       return { label: humanize(key), value: Array.isArray(value) ? value.join(' ') : String(value) }
     })
 }
@@ -226,6 +234,7 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     }),
     config: capeConfig(report),
     ticker: capeTicker(signatures, processes),
+    recording: raw.recording && typeof raw.recording === 'object' ? recordingView(recordingOf(raw.recording), 'cape') : null,
   }
 }
 
@@ -286,7 +295,7 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
       'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
       'No registry: the Linux sandbox does not record registry activity.',
       'No modules or injections: not recorded on Linux.',
-      'Browser data needs URL mode (Phase 6). Video and screenshots need the live view recordings (Phase 4).',
+      run.recording ? 'Browser data needs URL mode (Phase 6).' : 'Browser data needs URL mode (Phase 6). This run was started without live video, so it has no screen recording.',
     ],
     network: networkView,
     basePath,
@@ -295,5 +304,27 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: 'Linux sandbox' })),
     config: [],
     ticker: processes.length ? `Latest notable event: ${processes[processes.length - 1].name} started (pid ${processes[processes.length - 1].pid})` : 'No process was recorded for this run.',
+    recording: run.recording ? recordingView(run.recording, run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox') : null,
+  }
+}
+
+/** What the report's player shows for one recording (APIARY#4220). */
+export interface RecordingView {
+  /** The run-scoped stream, or '' when the recording names no Workbench run. */
+  src: string
+  summary: string
+}
+
+export function recordingView(rec: SandboxRecording, analyzer: 'windows-sandbox' | 'linux-sandbox' | 'cape'): RecordingView | null {
+  if (!rec.file) return null
+  const facts = [
+    `${formatNumber(Math.round(rec.seconds))} s at ${rec.fps} frame${rec.fps === 1 ? '' : 's'} per second`,
+    formatBytes(rec.bytes),
+    rec.truncated ? `cut at the ${formatBytes(rec.maxBytes)} cap` : '',
+    rec.expiresAt ? `deleted ${formatDateTime(rec.expiresAt)} (the run's auto-delete, else 30 days)` : '',
+  ].filter(Boolean)
+  return {
+    src: rec.runId ? `/api/run-recording/${encodeURIComponent(rec.runId)}/${analyzer}` : '',
+    summary: `Recorded by the host from the guest's display. ${facts.join(', ')}.`,
   }
 }

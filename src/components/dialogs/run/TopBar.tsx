@@ -13,9 +13,9 @@ import { Popover } from '@astryxdesign/core/Popover'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
-import { Token } from '@astryxdesign/core/Token'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
-import { TRACKING, visibilitySummary } from '#/lib/runPlan'
+import { visibilitySummary } from '#/lib/runPlan'
+import { liveVideoGate } from '#/lib/runOptions'
 import type { RunDialog, RunTab, UiMode } from './useRunDialog'
 
 /** The id of the dialog's body, which the two top tabs control. */
@@ -36,6 +36,26 @@ function Help() {
   )
 }
 
+/** Live video (APIARY#4220): streams the guest's screen to the run's owner or
+ * an admin while it runs and records it for the report. It follows the chosen
+ * sandbox routes' `live_video` capability; with no sandbox analyzer picked
+ * there is nothing to stream. Turning it off also drops analyst control. */
+function LiveVideoSwitch({ d, phone }: { d: RunDialog; phone: boolean }) {
+  const gate = liveVideoGate(d.dynamic ? d.scoped : undefined)
+  const on = Boolean(d.shared?.liveVideo) && !gate.isDisabled
+  return (
+    <Switch
+      label="Live video"
+      isLabelHidden={phone}
+      size="sm"
+      value={on}
+      onChange={(v) => d.setRun(v ? { liveVideo: true } : { liveVideo: false, ...(d.shared?.interactivity === 'live' ? { interactivity: d.scoped?.interactivity[0]?.id ?? 'default' } : {}) })}
+      isDisabled={gate.isDisabled}
+      disabledMessage={gate.reason}
+    />
+  )
+}
+
 export function TopBar({ d }: { d: RunDialog }) {
   const pro = d.mode === 'pro'
   const phone = useMediaQuery('(max-width: 640px)')
@@ -46,8 +66,7 @@ export function TopBar({ d }: { d: RunDialog }) {
         hasDivider={false}
         endContent={
           <HStack gap={2} vAlign="center">
-            <Switch label="Live video" isLabelHidden={phone} size="sm" value={false} onChange={() => undefined} isDisabled disabledMessage={`Arrives in Phase 4 (${TRACKING.liveVideo}).`} />
-            <Token size="sm" label="Phase 4" />
+            <LiveVideoSwitch d={d} phone={phone} />
             <Help />
           </HStack>
         }

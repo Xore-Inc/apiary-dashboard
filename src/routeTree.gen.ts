@@ -89,6 +89,7 @@ import { Route as LayoutSourcesIpRouteImport } from './routes/_layout/sources.$i
 import { Route as LayoutTtyReplayShasumRouteImport } from './routes/_layout/tty-replay.$shasum'
 import { Route as ApiChartNameRouteImport } from './routes/api.chart.$name'
 import { Route as ApiExportNameRouteImport } from './routes/api.export.$name'
+import { Route as ApiLiveViewAuthorizeRouteImport } from './routes/api.live-view.authorize'
 import { Route as ApiTopologyFlowRouteImport } from './routes/api.topology.flow'
 import { Route as LayoutAgentCampaignsIdIndexRouteImport } from './routes/_layout/agent-campaigns.$id.index'
 import { Route as LayoutAgentCampaignsIdEventsRouteImport } from './routes/_layout/agent-campaigns.$id.events'
@@ -126,6 +127,7 @@ import { Route as LayoutIdentitiesIdWhyRouteImport } from './routes/_layout/iden
 import { Route as LayoutInvestigateCidrCidrRouteImport } from './routes/_layout/investigate.cidr.$cidr'
 import { Route as LayoutInvestigateIpIpRouteImport } from './routes/_layout/investigate.ip.$ip'
 import { Route as LayoutIocKindValueRouteImport } from './routes/_layout/ioc.$kind.$value'
+import { Route as LayoutLiveRunIdAnalyzerIdRouteImport } from './routes/_layout/live.$runId.$analyzerId'
 import { Route as LayoutLlmAnalysisIdIndexRouteImport } from './routes/_layout/llm-analysis.$id.index'
 import { Route as LayoutLlmAnalysisIdBehaviorsRouteImport } from './routes/_layout/llm-analysis.$id.behaviors'
 import { Route as LayoutLlmAnalysisIdEvidenceRouteImport } from './routes/_layout/llm-analysis.$id.evidence'
@@ -189,6 +191,7 @@ import { Route as ApiPayloadHashDownloadRouteImport } from './routes/api.payload
 import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report.$kind.$sha'
 import { Route as ApiRecordingShasumFormatRouteImport } from './routes/api.recording.$shasum.$format'
 import { Route as ApiReportIdPdfRouteImport } from './routes/api.report.$id.pdf'
+import { Route as ApiRunRecordingRunIdAnalyzerIdRouteImport } from './routes/api.run-recording.$runId.$analyzerId'
 import { Route as LayoutClustersKindValueIndexRouteImport } from './routes/_layout/clusters.$kind.$value.index'
 import { Route as LayoutClustersKindValueBreakdownRouteImport } from './routes/_layout/clusters.$kind.$value.breakdown'
 import { Route as LayoutClustersKindValueEventsRouteImport } from './routes/_layout/clusters.$kind.$value.events'
@@ -611,6 +614,11 @@ const ApiExportNameRoute = ApiExportNameRouteImport.update({
   path: '/api/export/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLiveViewAuthorizeRoute = ApiLiveViewAuthorizeRouteImport.update({
+  id: '/api/live-view/authorize',
+  path: '/api/live-view/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTopologyFlowRoute = ApiTopologyFlowRouteImport.update({
   id: '/api/topology/flow',
   path: '/api/topology/flow',
@@ -812,6 +820,12 @@ const LayoutIocKindValueRoute = LayoutIocKindValueRouteImport.update({
   path: '/ioc/$kind/$value',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutLiveRunIdAnalyzerIdRoute =
+  LayoutLiveRunIdAnalyzerIdRouteImport.update({
+    id: '/live/$runId/$analyzerId',
+    path: '/live/$runId/$analyzerId',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutLlmAnalysisIdIndexRoute =
   LayoutLlmAnalysisIdIndexRouteImport.update({
     id: '/',
@@ -1167,6 +1181,12 @@ const ApiReportIdPdfRoute = ApiReportIdPdfRouteImport.update({
   path: '/api/report/$id/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRunRecordingRunIdAnalyzerIdRoute =
+  ApiRunRecordingRunIdAnalyzerIdRouteImport.update({
+    id: '/api/run-recording/$runId/$analyzerId',
+    path: '/api/run-recording/$runId/$analyzerId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LayoutClustersKindValueIndexRoute =
   LayoutClustersKindValueIndexRouteImport.update({
     id: '/',
@@ -1318,6 +1338,7 @@ export interface FileRoutesByFullPath {
   '/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
   '/api/export/$name': typeof ApiExportNameRoute
+  '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
   '/agent-campaigns/': typeof LayoutAgentCampaignsIndexRoute
   '/alerts/': typeof LayoutAlertsIndexRoute
@@ -1368,6 +1389,7 @@ export interface FileRoutesByFullPath {
   '/investigate/cidr/$cidr': typeof LayoutInvestigateCidrCidrRoute
   '/investigate/ip/$ip': typeof LayoutInvestigateIpIpRoute
   '/ioc/$kind/$value': typeof LayoutIocKindValueRouteWithChildren
+  '/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
   '/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
@@ -1423,6 +1445,7 @@ export interface FileRoutesByFullPath {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
   '/alerts/$key/': typeof LayoutAlertsKeyIndexRoute
   '/asn/$asn/': typeof LayoutAsnAsnIndexRoute
@@ -1500,6 +1523,7 @@ export interface FileRoutesByTo {
   '/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
   '/api/export/$name': typeof ApiExportNameRoute
+  '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
   '/agent-campaigns': typeof LayoutAgentCampaignsIndexRoute
   '/alerts': typeof LayoutAlertsIndexRoute
@@ -1548,6 +1572,7 @@ export interface FileRoutesByTo {
   '/identities/$id/why': typeof LayoutIdentitiesIdWhyRoute
   '/investigate/cidr/$cidr': typeof LayoutInvestigateCidrCidrRoute
   '/investigate/ip/$ip': typeof LayoutInvestigateIpIpRoute
+  '/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
   '/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
@@ -1603,6 +1628,7 @@ export interface FileRoutesByTo {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdIndexRoute
   '/alerts/$key': typeof LayoutAlertsKeyIndexRoute
   '/asn/$asn': typeof LayoutAsnAsnIndexRoute
@@ -1696,6 +1722,7 @@ export interface FileRoutesById {
   '/_layout/tty-replay/$shasum': typeof LayoutTtyReplayShasumRoute
   '/api/chart/$name': typeof ApiChartNameRoute
   '/api/export/$name': typeof ApiExportNameRoute
+  '/api/live-view/authorize': typeof ApiLiveViewAuthorizeRoute
   '/api/topology/flow': typeof ApiTopologyFlowRoute
   '/_layout/agent-campaigns/': typeof LayoutAgentCampaignsIndexRoute
   '/_layout/alerts/': typeof LayoutAlertsIndexRoute
@@ -1746,6 +1773,7 @@ export interface FileRoutesById {
   '/_layout/investigate/cidr/$cidr': typeof LayoutInvestigateCidrCidrRoute
   '/_layout/investigate/ip/$ip': typeof LayoutInvestigateIpIpRoute
   '/_layout/ioc/$kind/$value': typeof LayoutIocKindValueRouteWithChildren
+  '/_layout/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/_layout/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/_layout/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
   '/_layout/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
@@ -1801,6 +1829,7 @@ export interface FileRoutesById {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/_layout/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
   '/_layout/alerts/$key/': typeof LayoutAlertsKeyIndexRoute
   '/_layout/asn/$asn/': typeof LayoutAsnAsnIndexRoute
@@ -1894,6 +1923,7 @@ export interface FileRouteTypes {
     | '/tty-replay/$shasum'
     | '/api/chart/$name'
     | '/api/export/$name'
+    | '/api/live-view/authorize'
     | '/api/topology/flow'
     | '/agent-campaigns/'
     | '/alerts/'
@@ -1944,6 +1974,7 @@ export interface FileRouteTypes {
     | '/investigate/cidr/$cidr'
     | '/investigate/ip/$ip'
     | '/ioc/$kind/$value'
+    | '/live/$runId/$analyzerId'
     | '/llm-analysis/$id/behaviors'
     | '/llm-analysis/$id/evidence'
     | '/llm-analysis/$id/raw'
@@ -1999,6 +2030,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-recording/$runId/$analyzerId'
     | '/agent-campaigns/$id/'
     | '/alerts/$key/'
     | '/asn/$asn/'
@@ -2076,6 +2108,7 @@ export interface FileRouteTypes {
     | '/tty-replay/$shasum'
     | '/api/chart/$name'
     | '/api/export/$name'
+    | '/api/live-view/authorize'
     | '/api/topology/flow'
     | '/agent-campaigns'
     | '/alerts'
@@ -2124,6 +2157,7 @@ export interface FileRouteTypes {
     | '/identities/$id/why'
     | '/investigate/cidr/$cidr'
     | '/investigate/ip/$ip'
+    | '/live/$runId/$analyzerId'
     | '/llm-analysis/$id/behaviors'
     | '/llm-analysis/$id/evidence'
     | '/llm-analysis/$id/raw'
@@ -2179,6 +2213,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-recording/$runId/$analyzerId'
     | '/agent-campaigns/$id'
     | '/alerts/$key'
     | '/asn/$asn'
@@ -2271,6 +2306,7 @@ export interface FileRouteTypes {
     | '/_layout/tty-replay/$shasum'
     | '/api/chart/$name'
     | '/api/export/$name'
+    | '/api/live-view/authorize'
     | '/api/topology/flow'
     | '/_layout/agent-campaigns/'
     | '/_layout/alerts/'
@@ -2321,6 +2357,7 @@ export interface FileRouteTypes {
     | '/_layout/investigate/cidr/$cidr'
     | '/_layout/investigate/ip/$ip'
     | '/_layout/ioc/$kind/$value'
+    | '/_layout/live/$runId/$analyzerId'
     | '/_layout/llm-analysis/$id/behaviors'
     | '/_layout/llm-analysis/$id/evidence'
     | '/_layout/llm-analysis/$id/raw'
@@ -2376,6 +2413,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-recording/$runId/$analyzerId'
     | '/_layout/agent-campaigns/$id/'
     | '/_layout/alerts/$key/'
     | '/_layout/asn/$asn/'
@@ -2420,12 +2458,14 @@ export interface RootRouteChildren {
   SharedTokenRoute: typeof SharedTokenRoute
   ApiChartNameRoute: typeof ApiChartNameRoute
   ApiExportNameRoute: typeof ApiExportNameRoute
+  ApiLiveViewAuthorizeRoute: typeof ApiLiveViewAuthorizeRoute
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
   ApiCanarytokenIdDownloadRoute: typeof ApiCanarytokenIdDownloadRoute
   ApiPayloadHashDownloadRoute: typeof ApiPayloadHashDownloadRoute
   ApiRawReportKindShaRoute: typeof ApiRawReportKindShaRoute
   ApiRecordingShasumFormatRoute: typeof ApiRecordingShasumFormatRoute
   ApiReportIdPdfRoute: typeof ApiReportIdPdfRoute
+  ApiRunRecordingRunIdAnalyzerIdRoute: typeof ApiRunRecordingRunIdAnalyzerIdRoute
   ApiArtifactKindKeyFilenameRoute: typeof ApiArtifactKindKeyFilenameRoute
 }
 
@@ -2991,6 +3031,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExportNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/live-view/authorize': {
+      id: '/api/live-view/authorize'
+      path: '/api/live-view/authorize'
+      fullPath: '/api/live-view/authorize'
+      preLoaderRoute: typeof ApiLiveViewAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/topology/flow': {
       id: '/api/topology/flow'
       path: '/api/topology/flow'
@@ -3248,6 +3295,13 @@ declare module '@tanstack/react-router' {
       path: '/ioc/$kind/$value'
       fullPath: '/ioc/$kind/$value'
       preLoaderRoute: typeof LayoutIocKindValueRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/live/$runId/$analyzerId': {
+      id: '/_layout/live/$runId/$analyzerId'
+      path: '/live/$runId/$analyzerId'
+      fullPath: '/live/$runId/$analyzerId'
+      preLoaderRoute: typeof LayoutLiveRunIdAnalyzerIdRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/llm-analysis/$id/': {
@@ -3689,6 +3743,13 @@ declare module '@tanstack/react-router' {
       path: '/api/report/$id/pdf'
       fullPath: '/api/report/$id/pdf'
       preLoaderRoute: typeof ApiReportIdPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/run-recording/$runId/$analyzerId': {
+      id: '/api/run-recording/$runId/$analyzerId'
+      path: '/api/run-recording/$runId/$analyzerId'
+      fullPath: '/api/run-recording/$runId/$analyzerId'
+      preLoaderRoute: typeof ApiRunRecordingRunIdAnalyzerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/clusters/$kind/$value/': {
@@ -4225,6 +4286,7 @@ interface LayoutRouteChildren {
   LayoutInvestigateCidrCidrRoute: typeof LayoutInvestigateCidrCidrRoute
   LayoutInvestigateIpIpRoute: typeof LayoutInvestigateIpIpRoute
   LayoutIocKindValueRoute: typeof LayoutIocKindValueRouteWithChildren
+  LayoutLiveRunIdAnalyzerIdRoute: typeof LayoutLiveRunIdAnalyzerIdRoute
   LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRoute
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
   LayoutReportsGeneratedIdRoute: typeof LayoutReportsGeneratedIdRoute
@@ -4307,6 +4369,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutInvestigateCidrCidrRoute: LayoutInvestigateCidrCidrRoute,
   LayoutInvestigateIpIpRoute: LayoutInvestigateIpIpRoute,
   LayoutIocKindValueRoute: LayoutIocKindValueRouteWithChildren,
+  LayoutLiveRunIdAnalyzerIdRoute: LayoutLiveRunIdAnalyzerIdRoute,
   LayoutReportsCapeShaRoute: LayoutReportsCapeShaRoute,
   LayoutReportsDefinitionsIdRoute: LayoutReportsDefinitionsIdRoute,
   LayoutReportsGeneratedIdRoute: LayoutReportsGeneratedIdRoute,
@@ -4333,12 +4396,14 @@ const rootRouteChildren: RootRouteChildren = {
   SharedTokenRoute: SharedTokenRoute,
   ApiChartNameRoute: ApiChartNameRoute,
   ApiExportNameRoute: ApiExportNameRoute,
+  ApiLiveViewAuthorizeRoute: ApiLiveViewAuthorizeRoute,
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,
   ApiCanarytokenIdDownloadRoute: ApiCanarytokenIdDownloadRoute,
   ApiPayloadHashDownloadRoute: ApiPayloadHashDownloadRoute,
   ApiRawReportKindShaRoute: ApiRawReportKindShaRoute,
   ApiRecordingShasumFormatRoute: ApiRecordingShasumFormatRoute,
   ApiReportIdPdfRoute: ApiReportIdPdfRoute,
+  ApiRunRecordingRunIdAnalyzerIdRoute: ApiRunRecordingRunIdAnalyzerIdRoute,
   ApiArtifactKindKeyFilenameRoute: ApiArtifactKindKeyFilenameRoute,
 }
 export const routeTree = rootRouteImport

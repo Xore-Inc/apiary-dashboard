@@ -1182,6 +1182,8 @@ export interface SandboxRunOptions {
   torExitCountry: string
   /** The guest image (APIARY#4227): 'win11' | 'win10' | 'server2025' on the Windows sandbox, 'default' elsewhere. */
   guestImage: string
+  /** APIARY#4220: stream the guest screen live (owner or admin) and record it for the report. */
+  liveVideo: boolean
 }
 
 export type RunVisibility = 'only_me' | 'team'
@@ -1753,6 +1755,37 @@ export interface SandboxRun {
   offBridgePackets?: number
   /** Windows runs: the screenshots the host took, as one contact sheet. */
   screenshots?: { count: number; file: string; frames: Array<{ index: number; at: string }> }
+  /** APIARY#4220: the guest screen recording of a run started with live video. */
+  recording?: SandboxRecording
+}
+
+/** A live view token for one running sandbox child (backend live_view.rs, APIARY#4220).
+ * The token opens one connection within a minute; the session ends with the
+ * run, the kill switch, or `sessionEndsAt`. */
+export interface LiveViewGrant {
+  token: string
+  runId: string
+  analyzerWire: string
+  /** What the bridge will allow: input only in `interact`. */
+  mode: 'view' | 'interact'
+  /** The run was started with analyst control (interactivity live). */
+  interactionAllowed: boolean
+  expiresAt: string
+  sessionEndsAt: string
+}
+
+/** One run's screen recording (sandbox/live/recorder.py). */
+export interface SandboxRecording {
+  file: string
+  bytes: number
+  seconds: number
+  fps: number
+  truncated: boolean
+  maxBytes: number
+  expiresAt: string
+  startedAt: string
+  /** The Workbench run it belongs to; the player streams it by run. Empty for a run without one. */
+  runId: string
 }
 
 /** One process of a Windows run's tree (Sysmon process creation). */

@@ -25,6 +25,8 @@ import { AnalyzerSection } from './AnalyzerSection'
 import { queuePayloadActionWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import { formatDateTime, formatNumber } from '#/lib/format'
+import { recordingView } from '#/lib/runReportModel'
+import { RecordingPanel } from '#/components/report/RecordingPanel'
 import { EntityLink } from '../EntityLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -161,6 +163,12 @@ function Screenshots({ run }: { run: SandboxRun }) {
   )
 }
 
+/** The guest screen recording of a run started with live video (APIARY#4220). */
+export function Recording({ run }: { run: SandboxRun }) {
+  const view = run.recording ? recordingView(run.recording, run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox') : null
+  return view ? <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} /> : null
+}
+
 function WindowsBehavior({ run }: { run: SandboxRun }) {
   if (!run.processTree && !run.filesWritten && !run.screenshots) return null
   return (
@@ -184,6 +192,7 @@ function Behavior({ run }: { run: SandboxRun }) {
   const removed = run.sockets.before.filter((s) => !run.sockets.after.includes(s))
   return (
     <VStack gap={4}>
+      <Recording run={run} />
       <WindowsBehavior run={run} />
       <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
         <MiniTable title="Top system calls" header="Syscall" rows={run.syscalls} isCode />

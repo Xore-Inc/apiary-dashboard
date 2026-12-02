@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (194)
+## HTTP routes (197)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -66,6 +66,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/tty-replay/$shasum` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/chart/$name` | 401 | allow | allow | route handler session check |
 | `/api/export/$name` | 401 | allow | allow | route handler session check |
+| `/api/live-view/authorize` | 401 | 403 | allow | route handler session and role checks |
 | `/api/topology/flow` | 401 | allow | allow | route handler session check |
 | `/agent-campaigns/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -116,6 +117,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/investigate/cidr/$cidr` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/investigate/ip/$ip` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/live/$runId/$analyzerId` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/behaviors` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/evidence` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/raw` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -171,6 +173,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
 | `/api/recording/$shasum/$format` | 401 | allow | allow | route handler session check |
 | `/api/report/$id/pdf` | 401 | allow | allow | route handler session check |
+| `/api/run-recording/$runId/$analyzerId` | 401 | 403 | allow | route handler session and role checks |
 | `/agent-campaigns/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -203,7 +206,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (123)
+## Server queries (124)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -330,5 +333,6 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `setRunChild` | 401 | 403 | allow |
 | `setRunPresetPrefs` | 401 | 403 | allow |
 | `startAnalysisRun` | 401 | 403 | allow |
+| `startLiveView` | 401 | 403 | allow |
 | `submitProblemReport` | 401 | 403 | allow |
 | `validateConfig` | 401 | 403 | allow |

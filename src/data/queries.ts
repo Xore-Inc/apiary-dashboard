@@ -617,6 +617,11 @@ const startAnalysisRunFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('startAnalysisRun', data)) as Json)
 export const startAnalysisRun = announced('startAnalysisRun', startAnalysisRunFn) as Queries['startAnalysisRun']
 
+const startLiveViewFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('startLiveView', data)) as Json)
+export const startLiveView = announced('startLiveView', startLiveViewFn) as Queries['startLiveView']
+
 const submitProblemReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('submitProblemReport', data)) as Json)
