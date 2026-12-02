@@ -97,7 +97,9 @@ export function pickerRows(catalog: AnalyzerCatalog | null): PickerRow[] {
     if (id === 'llm') return { ...base, state: 'coming', reason: `Waits for the model choice from the LLM benchmark (${TRACKING.llm}, #4146); the local model writes its reports on its own schedule until then.` }
     const wire = WIRE_OF[id]
     if (!catalog) return { ...base, state: 'unavailable', reason: 'Pick a sample to see whether this applies.', detonates: isDynamic(id), publishes: id === 'github' }
-    return { ...base, ...fromCatalog(id, wire ? byWire.get(wire) : undefined) }
+    // A link opens in the guest's browser rather than running as a sample.
+    const linkWords = catalog.classification.code === 'url' && id === 'windows' ? { description: 'Opens the link in a browser in an isolated Windows guest.' } : {}
+    return { ...base, ...linkWords, ...fromCatalog(id, wire ? byWire.get(wire) : undefined) }
   })
 }
 

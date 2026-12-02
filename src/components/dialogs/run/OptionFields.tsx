@@ -24,6 +24,7 @@ import { formatBytes } from '#/lib/format'
 import { Button } from '@astryxdesign/core/Button'
 import { Banner } from '@astryxdesign/core/Banner'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { ScrollableArea } from '@astryxdesign/core/ScrollableArea'
 import { Table } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 
@@ -91,6 +92,26 @@ export function StartFields({ s }: { s: Scope }) {
         disabledMessage={browser.disabledMessage}
       />
     </Grid>
+  )
+}
+
+/** The browser alone, for the Browser-only check (no start location there). */
+export function BrowserField({ s }: { s: Scope }) {
+  const browser = gate(s.spec, 'browser')
+  const installed = new Set((inventoryOf(s)?.browsers ?? []).map((b) => b.id))
+  return (
+    <Selector
+      label="Browser"
+      description={note('The browser the link opens in, from what the guest image has installed.', browser)}
+      options={[
+        { value: 'default', label: 'Image default', description: 'The first browser the image has.' },
+        ...s.spec.browsers.map((c) => ({ value: c.id, label: c.label, disabled: !c.supported || !installed.has(c.id), description: !c.supported ? c.reason : installed.has(c.id) ? undefined : 'Not installed on this guest image.' })),
+      ]}
+      value={s.own.browser === 'none' ? 'default' : s.own.browser}
+      onChange={(v) => v && s.set({ browser: v })}
+      isDisabled={browser.isDisabled}
+      disabledMessage={browser.disabledMessage}
+    />
   )
 }
 
@@ -277,7 +298,9 @@ export function ImageTabs({ d, s }: { d: RunDialog; s: Scope }) {
         {tab !== 'tools' && inventory && <Text type="supporting">{`${inventory.os} ${inventory.osVersion} (${inventory.arch}), languages ${inventory.locales.join(', ') || 'not reported'}; read from the image when it was built (${inventory.generatedAt.slice(0, 10)}).`}</Text>}
         {tab === 'apps' &&
           (inventory ? (
-            <Table data={inventory.applications.map((a, i) => ({ id: `${i}`, name: a.name, version: a.version || '—', publisher: a.publisher || '—' }))} columns={APP_COLUMNS} idKey="id" density="compact" textOverflow="wrap" />
+            <ScrollableArea label="Applications installed in the guest image" height={inventory.applications.length > 8 ? 320 : undefined}>
+              <Table data={inventory.applications.map((a, i) => ({ id: `${i}`, name: a.name, version: a.version || '—', publisher: a.publisher || '—' }))} columns={APP_COLUMNS} idKey="id" density="compact" textOverflow="wrap" />
+            </ScrollableArea>
           ) : (
             <EmptyState title="No inventory for this image" description="The host has not reported what this guest image contains (sandbox/image-inventory.py runs when an image is built)." />
           ))}

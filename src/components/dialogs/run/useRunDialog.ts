@@ -206,7 +206,9 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     if (set) return set
     const spec = specs[route] ?? emptyRunSpec(route)
     // A URL run names a browser: "default" is the guest image's first one (the backend resolves it from the inventory).
-    return { ...defaultRunOptions(spec), ...(url ? { browser: 'default' } : {}), ...(state.auto ? plan.options[route] : {}) }
+    // The Browser-only check runs in the guarded network by default, as the backend does, when the host offers it.
+    const guarded = route === 'browser-check' && spec.networkModes.some((m) => m.id === 'guarded' && m.supported)
+    return { ...defaultRunOptions(spec), ...(url ? { browser: 'default' } : {}), ...(guarded ? { networkMode: 'guarded' } : {}), ...(state.auto ? plan.options[route] : {}) }
   }
   const shared: SandboxRunOptions | undefined = routes.length ? valueOf(routes[0]) : undefined
 

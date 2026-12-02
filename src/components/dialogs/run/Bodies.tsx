@@ -18,7 +18,7 @@ import { capability } from '#/lib/runOptions'
 import { TRACKING } from '#/lib/runPlan'
 import type { ReactNode } from 'react'
 import { AnalyzerPanel, SimpleAnalyzerStep } from './AnalyzerPanel'
-import { CommandLineFields, DurationField, ExtensionFields, ImageTabs, InteractivityField, NetworkPanel, PrivilegeFields, SoftwareFields, StartFields, scopeOf } from './OptionFields'
+import { BrowserField, CommandLineFields, DurationField, ExtensionFields, ImageTabs, InteractivityField, NetworkPanel, PrivilegeFields, SoftwareFields, StartFields, scopeOf } from './OptionFields'
 import { OsPicker } from './OsPicker'
 import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
@@ -49,7 +49,7 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
   const s = scopeOf(d)
   const row = d.rows.find((r) => r.id === 'browser')
   return (
-    <VStack gap={4}>
+    <VStack gap={5}>
       <TextInput
         label="Address"
         value={d.state.url}
@@ -62,8 +62,10 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
       {s && (
         <>
           <OsPicker options={d.osOptions.filter((o) => o.family !== 'Linux')} value={d.os} onChange={d.setOs} />
-          <StartFields s={s} />
-          <DurationField s={s} />
+          <BrowserField s={s} />
+          <Group title="Duration">
+            <DurationField s={s} />
+          </Group>
           <Group title="Network">
             <NetworkPanel s={s} />
           </Group>

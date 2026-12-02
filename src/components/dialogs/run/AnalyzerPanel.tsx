@@ -21,7 +21,7 @@ import type { RunDialog } from './useRunDialog'
 const STATE_TOKEN: Record<PickerRow['state'], { label: string; color: 'green' | 'yellow' | 'gray' | 'blue' } | undefined> = {
   ready: undefined,
   unavailable: { label: 'unavailable', color: 'yellow' },
-  'not-applicable': { label: 'not for this sample', color: 'gray' },
+  'not-applicable': { label: 'not for this target', color: 'gray' },
   included: { label: 'included', color: 'blue' },
   coming: { label: 'coming', color: 'gray' },
 }
