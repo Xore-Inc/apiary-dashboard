@@ -22,6 +22,8 @@
 //   OLDEST_PAYLOAD         the oldest payload in the inventory, and the hour around its
 //   CUSTOM_RANGE           capture (time-range-all.ts)
 //   OLD_RUN_HASH           a payload whose Ghidra runs are all older than 36 hours
+//   REPORT_MITM_CAPE_SHA   a payload with a completed CAPE run made with TLS interception
+//   REPORT_MITM_LINUX_JOB  the job of a completed Linux sandbox run made with TLS interception
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/samples.ts
 //     prints what it resolves, one NAME=value per line
@@ -40,13 +42,18 @@ export const SAMPLE_NAMES = [
   'OLDEST_PAYLOAD',
   'CUSTOM_RANGE',
   'OLD_RUN_HASH',
+  'REPORT_MITM_CAPE_SHA',
+  'REPORT_MITM_LINUX_JOB',
 ] as const
 export type SampleName = (typeof SAMPLE_NAMES)[number]
 
 type Payload = { hash: string; kind: string; sizeBytes: number; capturedAt: string }
 type PayloadPage = { payloads: Payload[]; kinds: Array<{ value: string; label: string; count: number }>; total: number; next: string | null }
 type Run = { path: string; hash: string; at: string; status: string; resultHref?: string }
-type Results = { analysisRuns?: Run[] }
+type Child = { analyzerWire?: string; state: string; runOptions?: { networkMode?: string; tlsIntercept?: boolean } }
+type WorkbenchRun = { hash: string; createdAt: string; children: Child[] }
+type SandboxRun = { job: string; hash: string; at: string; startedAt?: string }
+type Results = { analysisRuns?: Run[]; runs?: WorkbenchRun[] }
 
 const HASH = /^[0-9a-f]{64}$/
 const DAY_MS = 86_400_000
@@ -85,6 +92,27 @@ export function pickRuns(runs: Run[], now = Date.now()): Partial<Record<SampleNa
   return out
 }
 
+/** Runs made with TLS interception (guarded mode, Decrypt HTTPS), for the run
+ * report's interception steps: a CAPE run's payload, and a Linux sandbox run's
+ * job (its own row in the merged run list, the same payload, the closest time). */
+export function pickInterceptionRuns(results: Results): Partial<Record<SampleName, string>> {
+  const out: Partial<Record<SampleName, string>> = {}
+  const intercepted = (wire: string) =>
+    (results.runs ?? []).filter((run) => run.children.some((child) => child.analyzerWire === wire && child.state === 'completed' && child.runOptions?.tlsIntercept === true))
+  const cape = intercepted('cape').at(0)
+  if (cape) out.REPORT_MITM_CAPE_SHA = cape.hash
+  for (const run of intercepted('linux-sandbox')) {
+    // Only a job that finished after the run was queued can be its sandbox run.
+    const jobs = (results.analysisRuns ?? []).filter((r) => r.path === 'linux-sandbox' && r.hash === run.hash && r.status === 'completed' && /^\/sandbox\/[^/]+$/.test(r.resultHref ?? '') && Date.parse(r.at) >= Date.parse(run.createdAt))
+    const job = jobs.sort((a, b) => Math.abs(Date.parse(a.at) - Date.parse(run.createdAt)) - Math.abs(Date.parse(b.at) - Date.parse(run.createdAt))).at(0)
+    if (job) {
+      out.REPORT_MITM_LINUX_JOB = job.resultHref!.slice('/sandbox/'.length)
+      break
+    }
+  }
+  return out
+}
+
 /** Every sample not already in `env`, read from the live data. `log` gets one line per pick. */
 export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (line: string) => void): Promise<Partial<Record<SampleName, string>>> {
   const { base, readServerFn, settle } = await import('./lib')
@@ -103,7 +131,19 @@ export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (l
   log(`inventory: ${first.total} payloads, ${elfs.length} ELF (${elfKinds.join(', ') || 'no ELF kind'}), ${pes.length}+ PE (${peKinds.join(', ') || 'no PE kind'})`)
 
   const results = await read<Results>('getAnalysisResults', 'all')
-  Object.assign(out, pickRuns(results.analysisRuns ?? []))
+  Object.assign(out, pickRuns(results.analysisRuns ?? []), pickInterceptionRuns(results))
+  // The merged run list keeps a workbench run and drops the sandbox document of
+  // the same result, so a recent Linux interception run has no job there: the
+  // payload's latest sandbox run is it when it started after the run was queued.
+  if (!out.REPORT_MITM_LINUX_JOB) {
+    for (const run of (results.runs ?? []).filter((r) => r.children.some((c) => c.analyzerWire === 'linux-sandbox' && c.state === 'completed' && c.runOptions?.tlsIntercept === true))) {
+      const latest = await read<SandboxRun | null>('getSandboxRun', run.hash).catch(() => null)
+      if (latest && Date.parse(latest.startedAt || latest.at) >= Date.parse(run.createdAt)) {
+        out.REPORT_MITM_LINUX_JOB = latest.job
+        break
+      }
+    }
+  }
   // A payload hash, not a secret: the inventory search for it lists it when the file is stored.
   const inInventory = async (hash: string | undefined) => !!hash && new Set((await read<PayloadPage>('getPayloads', hash)).payloads.map((p) => p.hash)).has(hash)
   // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.

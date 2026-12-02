@@ -34,6 +34,8 @@ The checks that run on a particular payload or analysis run never skip for want 
 | `CALL_GRAPH_SAMPLE` | a payload with a completed Ghidra run | `features.ts` (call graph, when the results tab links no run) |
 | `OLDEST_PAYLOAD`, `CUSTOM_RANGE` | the oldest payload in the inventory and the hour around its capture | `time-range-all.ts` |
 | `OLD_RUN_HASH` | a payload whose Ghidra runs are all older than 36 hours | `time-range-all.ts` |
+| `REPORT_MITM_CAPE_SHA` | a payload with a completed CAPE run made with TLS interception (guarded mode, Decrypt HTTPS) | `run-report.ts` |
+| `REPORT_MITM_LINUX_JOB` | the job of a completed Linux sandbox run made with TLS interception; when none is on record the step says so (queue one with `run-options.ts PROOF=linux NET_MODE=guarded NET_TLS=1`) | `run-report.ts` |
 
 `bun e2e/live/samples.ts` prints the picks on their own. `palette.ts` and `admin-runs.ts` read theirs from the page they open (the overview's Top usernames and Top HTTP paths, the results page's run list).
 
