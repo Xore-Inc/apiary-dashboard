@@ -21,11 +21,11 @@ describe('live view relay (APIARY#4220)', () => {
     expect(livePayloadOf('x.y')).toBeNull()
   })
   it('accepts only the page origin', () => {
-    const req = (origin?: string) => new Request('http://10.8.0.2:19092/api/live-view', { headers: origin ? { origin } : {} })
+    const req = (origin?: string) => new Request('http://192.0.2.10:19092/api/live-view', { headers: origin ? { origin } : {} })
     expect(sameOrigin(req('https://honeypot.example.test'), 'https://honeypot.example.test')).toBe(true)
     expect(sameOrigin(req('https://evil.example.test'), 'https://honeypot.example.test')).toBe(false)
     expect(sameOrigin(req(), 'https://honeypot.example.test')).toBe(false)
-    expect(sameOrigin(req('http://10.8.0.2:19092'), undefined)).toBe(true)
+    expect(sameOrigin(req('http://192.0.2.10:19092'), undefined)).toBe(true)
   })
   it('reads the bridge answer', () => {
     expect(parseHello('OK view 590')).toEqual({ ok: true, mode: 'view' })
