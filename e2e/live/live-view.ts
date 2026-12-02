@@ -122,7 +122,11 @@ await step('the live page connects through the relay, interactive', async () => 
   for (;;) {
     const state = await screen.getAttribute('data-vnc-state', { timeout: 15_000 }).catch(() => null)
     if (state === 'connected') break
-    if (Date.now() > deadline) throw new Error(`never connected (last state ${state ?? 'none'}): ${(await page.locator('main').innerText()).slice(0, 300)}`)
+    if (Date.now() > deadline) {
+      // The app shell has no <main>: read the live page's own status and alerts.
+      const said = await page.locator('[role="status"], [role="alert"]').allInnerTexts().catch(() => [])
+      throw new Error(`never connected (last state ${state ?? 'none'}): ${said.join(' | ').slice(0, 300)}`)
+    }
     await page.waitForTimeout(5000)
     const again = page.getByRole('button', { name: 'Reconnect' })
     if (state !== 'connecting' && (await again.count()) && !(await disabled(again))) await again.click()
