@@ -24,7 +24,7 @@ import { attackTechniquesQuery } from '#/data/resources'
 import { liveControlWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import { formatBytes, formatNumber } from '#/lib/format'
-import { connRows, countdown, fileTechniques, httpRows, indicatorsOf, matches, procRows, processTree, startOf, techniquesOf, timeshift } from '#/lib/liveWorkspace'
+import { connRows, countdown, fileTechniques, httpRows, indicatorsOf, isInstrumentation, matches, procRows, processTree, startOf, techniquesOf, timeshift } from '#/lib/liveWorkspace'
 import type { Indicator, ProcRow, SourceState, TechniqueHit, WorkspaceState } from '#/lib/liveWorkspace'
 import { useDataMutation } from '#/lib/mutation'
 import { usePageQuery } from '#/lib/query'
@@ -62,9 +62,7 @@ export function RunFacts({ s, target }: { s: WorkspaceState; target: string }) {
   const start = startOf(s)
   return (
     <MetadataList orientation="vertical">
-      <MetadataListItem label="Target">
-        <Text type="code">{target || '—'}</Text>
-      </MetadataListItem>
+      <MetadataListItem label="Target">{target || '—'}</MetadataListItem>
       <MetadataListItem label="Guest">
         <Token size="sm" label={ROUTE_LABEL[route] ?? (route || '—')} />
       </MetadataListItem>
@@ -215,6 +213,7 @@ function toItems(nodes: ReturnType<typeof processTree>, open: (p: ProcRow) => vo
           <Text weight="semibold">{p.name || 'unnamed'}</Text>
           <Text type="code">{`pid ${p.pid}`}</Text>
           {p.exited !== null && <Token size="sm" label="exited" />}
+          {isInstrumentation(p) && <Token size="sm" label="sandbox tooling" />}
           {node.indicators.map((i) => (
             <Token key={i} size="sm" color={INDICATOR_COLOR[i] ?? 'gray'} label={INDICATOR_LABEL[i]} />
           ))}
