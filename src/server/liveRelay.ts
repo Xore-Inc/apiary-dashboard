@@ -62,6 +62,8 @@ export type LiveAuth = (request: Request, token: string) => Promise<{ ok: true; 
 
 type Upstream = { write: (data: Uint8Array | string) => number; end: () => void }
 
+type Ws = { data: LiveData; send: (data: Uint8Array) => number; close: (code?: number, reason?: string) => void }
+
 export interface LiveData {
   token: string
   session: string
@@ -89,6 +91,37 @@ const give = (session: string) => {
   else open.delete(session)
 }
 
+/** WebSocket close code the browser reads as "the server is restarting, try again" (RFC 6455 1012). */
+export const CLOSE_RESTARTING = 1012
+const sockets = new Set<Ws>()
+let draining = false
+
+/**
+ * The process was told to stop (a redeploy, SIGTERM): no new live views, and
+ * every open one is closed with 1012 so the page reconnects with a fresh
+ * grant instead of watching a dead socket (APIARY#4324: a recreate of this
+ * container ended a live view 9 s after it began, with no close frame, while
+ * PID 1 sat out docker's 10 s stop grace). Returns how many were closed.
+ */
+export function drainLive(): number {
+  draining = true
+  const live = [...sockets]
+  for (const ws of live) {
+    ws.data.closed = true
+    try {
+      ws.data.upstream?.end()
+    } catch {
+      /* already gone */
+    }
+    try {
+      ws.close(CLOSE_RESTARTING, 'dashboard restarting')
+    } catch {
+      /* already closed */
+    }
+  }
+  return live.length
+}
+
 const refuse = (status: number, reason: string) => new Response(reason, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
 
 /** The upgrade: undefined when the socket was taken over, else the refusal. */
@@ -103,6 +136,7 @@ export async function upgradeLive(
   if (!token) return refuse(400, 'no live view token')
   const auth = await authorize(request, token)
   if (!auth.ok) return refuse(auth.status, auth.reason)
+  if (draining) return refuse(503, 'this dashboard instance is restarting; try again in a moment')
   if (total >= MAX_TOTAL) return refuse(503, 'too many live views open on this server')
   if ((open.get(auth.session) ?? 0) >= MAX_PER_SESSION) return refuse(429, 'this session already has the most live views it may open')
   const data: LiveData = { token, session: auth.session, ready: false, closed: false, hello: new Uint8Array(), toBridge: [] }
@@ -112,8 +146,6 @@ export async function upgradeLive(
   }
   return refuse(400, 'WebSocket upgrade failed')
 }
-
-type Ws = { data: LiveData; send: (data: Uint8Array) => number; close: (code?: number, reason?: string) => void }
 
 const concat = (a: Uint8Array, b: Uint8Array) => {
   const out = new Uint8Array(a.length + b.length)
@@ -160,6 +192,7 @@ export function liveWebSocket(socketPath = process.env.APIARY_LIVE_SOCKET ?? '/r
     idleTimeout: 120,
     backpressureLimit: 8 * 1024 * 1024,
     open(ws: Ws) {
+      sockets.add(ws)
       Bun.connect({
         unix: socketPath,
         socket: {
@@ -214,6 +247,7 @@ export function liveWebSocket(socketPath = process.env.APIARY_LIVE_SOCKET ?? '/r
       pump(ws.data)
     },
     close(ws: Ws) {
+      sockets.delete(ws)
       if (!ws.data.closed) {
         ws.data.closed = true
         try {

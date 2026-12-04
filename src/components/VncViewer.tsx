@@ -30,11 +30,16 @@ type Props = {
   protocols?: string[]
   /** False only when the backend granted control (APIARY#4220). */
   viewOnly?: boolean
-  /** The close reason the bridge gave, for the caller's own message. */
-  onClosed?: (detail: { clean: boolean; reason: string }) => void
+  /**
+   * The connection ended. `code`/`reason` are the WebSocket's own close code and
+   * reason (1006 when it dropped with no close frame; 0 when it never opened).
+   */
+  onClosed?: (detail: { clean: boolean; reason: string; code: number }) => void
+  /** The session reached the connected state (RFB handshake done). */
+  onConnected?: () => void
 }
 
-export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed }: Props) {
+export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed, onConnected }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<State>('connecting')
   const [message, setMessage] = useState(MESSAGES.connecting)
@@ -44,13 +49,22 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed 
     if (!box || !canvasWorks()) return
     const life = { disposed: false }
     let rfb: RFB | null = null
+    // The socket is opened here, not by noVNC, to read its close code: noVNC's
+    // own disconnect event only says "clean", and it reports a close from the
+    // server side as clean too (APIARY#4324).
+    const closed = { code: 0, reason: '' }
     setState('connecting')
     setMessage(MESSAGES.connecting)
     void (async () => {
       const { default: Client } = await import('@novnc/novnc')
       if (life.disposed) return
       try {
-        rfb = new Client(box, bridge, { shared: true, ...(protocols?.length ? { wsProtocols: protocols } : {}) })
+        const socket = protocols?.length ? new WebSocket(bridge, protocols) : new WebSocket(bridge)
+        socket.addEventListener('close', (event) => {
+          closed.code = event.code
+          closed.reason = event.reason
+        })
+        rfb = new Client(box, socket, { shared: true })
       } catch (e) {
         setState('error')
         setMessage(`Could not open the bridge: ${e instanceof Error ? e.message : String(e)}`)
@@ -63,12 +77,13 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed 
       rfb.addEventListener('connect', () => {
         setState('connected')
         setMessage(viewOnly ? MESSAGES.connected : 'Connected: you control the guest\'s mouse and keyboard. Click into the screen to type.')
+        onConnected?.()
       })
       rfb.addEventListener('disconnect', (event) => {
         const clean = Boolean((event as CustomEvent<{ clean?: boolean } | null>).detail?.clean)
         setState('disconnected')
         setMessage(clean ? MESSAGES.disconnected : 'Connection lost: the detonation may have finished, or the bridge is unreachable.')
-        onClosed?.({ clean, reason: '' })
+        onClosed?.({ clean, reason: closed.reason, code: closed.code })
       })
       rfb.addEventListener('credentialsrequired', () => {
         setState('error')

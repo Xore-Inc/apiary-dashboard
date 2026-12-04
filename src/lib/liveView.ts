@@ -28,3 +28,20 @@ export function liveSocketUrl(location: Pick<Location, 'protocol' | 'host'>): st
 }
 
 export const LIVE_PROTOCOL = 'apiary-live.v1'
+
+/** Reconnect attempts after a drop the sandbox host did not cause. */
+export const LIVE_MAX_RECONNECTS = 4
+
+/**
+ * How long to wait before asking for a new grant after the socket closed with
+ * `code`, or null to stay closed. 1012 is this server telling the page it is
+ * restarting, 1006/1001 a connection that dropped without the host ending the
+ * session, 0 one that never opened (the proxy had no healthy instance yet).
+ * 1000 is the host's own end (run over, kill switch, session time up) and
+ * 4403 its refusal: both final.
+ */
+export function reconnectDelayMs(code: number, retries: number): number | null {
+  if (retries >= LIVE_MAX_RECONNECTS) return null
+  if (code !== 1012 && code !== 1006 && code !== 1001 && code !== 0) return null
+  return 2000 * (retries + 1)
+}

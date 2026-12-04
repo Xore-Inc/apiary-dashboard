@@ -4,7 +4,7 @@
 // for a short-lived token for this run (live_view.rs), then noVNC connects to
 // this server's own /api/live-view relay with the token as a subprotocol; the
 // sandbox host checks it, the run and the kill switch, and filters input.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -25,7 +25,7 @@ import { startLiveViewWrite } from '#/data/writes'
 import type { LiveViewGrant } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { formatDateTime } from '#/lib/format'
-import { isLiveRoute, LIVE_PROTOCOL, liveSocketUrl } from '#/lib/liveView'
+import { isLiveRoute, LIVE_PROTOCOL, liveSocketUrl, reconnectDelayMs } from '#/lib/liveView'
 import { useDataMutation } from '#/lib/mutation'
 import { analysisTabs } from '#/lib/navFamilies'
 import { pageSsr } from '#/lib/pageSsr'
@@ -53,6 +53,22 @@ function LiveRunPage() {
   const [closed, setClosed] = useState(false)
   const [wantControl, setWantControl] = useState(true)
   const [attempt, setAttempt] = useState(0)
+  // APIARY#4324: a redeploy of this server (close 1012) or a dropped connection
+  // (1006) asks for a fresh grant and reconnects, a few times; a session the
+  // sandbox host ended (1000: run over, kill switch, time up) does not.
+  const retries = useRef(0)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const onClosed = useCallback((detail: { code: number }) => {
+    setClosed(true)
+    const wait = reconnectDelayMs(detail.code, retries.current)
+    if (wait === null) return
+    retries.current += 1
+    retryTimer.current = setTimeout(() => setAttempt((n) => n + 1), wait)
+  }, [])
+  const onConnected = useCallback(() => {
+    retries.current = 0
+  }, [])
+  useEffect(() => () => clearTimeout(retryTimer.current), [])
   const name = ROUTE_NAME[analyzerId] ?? analyzerId
   // The run's own row (the runs list the results page reads, already cached
   // when the page is opened from it): the child's state beside the screen.
@@ -121,7 +137,8 @@ function LiveRunPage() {
                   protocols={[LIVE_PROTOCOL, grant.token]}
                   viewOnly={grant.mode !== 'interact'}
                   label={`Screen of the ${name} guest of run ${runId}${grant.mode === 'interact' ? ', you control mouse and keyboard' : ', view only'}`}
-                  onClosed={() => setClosed(true)}
+                  onClosed={onClosed}
+                  onConnected={onConnected}
                 />
               </>
             ) : (
