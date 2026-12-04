@@ -162,7 +162,7 @@ if (process.env.PRESET !== '0') {
 await page.screenshot({ path: shot('run-options-pro') })
 
 await step('disabled options show their reason', async () => {
-  const expected = mode === 'cape' ? "CAPE's human module does not answer UAC prompts" : mode === 'windows' ? 'pick the guest OS instead' : 'Linux guests have no UAC prompt'
+  const expected = mode === 'cape' ? 'UAC is off in the CAPE golden image' : mode === 'windows' ? 'pick the guest OS instead' : 'Linux guests have no UAC prompt'
   await dialog.getByText(expected).first().waitFor({ state: 'attached', timeout: 10_000 })
   check((await dialog.innerText()).includes(expected), 'the reason of a disabled option is visible', expected)
   if (mode === 'windows') {
