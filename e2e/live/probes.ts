@@ -40,6 +40,13 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   setRunChild: () => [NONE, 'sandbox', 'cancel'],
   // APIARY#4220: a token for a run that does not exist; nothing is opened.
   startLiveView: () => [NONE, 'windows-sandbox', 'view'],
+  // APIARY#4338: a control action and a stream on a run that does not exist; a
+  // profile that does not exist; nothing is changed.
+  liveControl: () => [NONE, 'windows-sandbox', 'stop', 0],
+  getLiveStream: () => [NONE, 'windows-sandbox', 'tcp-00000000000000'],
+  getAutomationProfiles: () => [],
+  saveAutomationProfile: () => [{ id: 'profile_00000000000000000000000000000000', name: 'live authorization probe', description: '', actions: { clickDialogs: false, extraLabels: [], moveMouse: false, scroll: false, typeText: false, openDocuments: false, enableMacros: false, browseUrls: [] }, timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500 }, analyzersAfter: [], defaultsFor: [] }],
+  deleteAutomationProfile: () => ['profile_00000000000000000000000000000000'],
   abortGpuJob: () => [NONE],
   setIpBlocked: () => ['192.0.2.1', false],
   setProblemStatus: () => [NONE, 'open'],

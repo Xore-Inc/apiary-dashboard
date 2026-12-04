@@ -331,6 +331,12 @@ export function scopedSpec(specs: Partial<Record<RunOptionRoute, RouteRunSpec>>,
     browsers: choices((s) => s.browsers),
     softwareSets: choices((s) => s.softwareSets),
     inventory: list[0].spec.inventory,
+    control: {
+      modes: choices((s) => s.control.modes),
+      extendMaxSeconds: Math.min(...list.map(({ spec }) => spec.control.extendMaxSeconds)),
+      idleFallbackDefaultSeconds: list[0].spec.control.idleFallbackDefaultSeconds,
+      rebootReason: list[0].spec.control.rebootReason,
+    },
   }
 }
 

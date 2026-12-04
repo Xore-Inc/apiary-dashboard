@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (198)
+## HTTP routes (201)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -12,6 +12,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/readyz` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/admin` | 307 sign-in | redirect `/` | allow | `_layout` then route `beforeLoad` |
 | `/attackers` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/automation-profiles` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/commands` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/history` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/iocs` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -170,6 +171,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sources/$ip/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/canarytoken/$id/download` | 401 | allow | allow | route handler session check |
+| `/api/live-feed/$runId/$analyzerId` | 401 | allow | allow | route handler session check |
 | `/api/payload/$hash/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
 | `/api/recording/$shasum/$format` | 401 | allow | allow | route handler session check |
@@ -200,6 +202,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/ioc/$kind/$value/sources` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/artifact/$kind/$key/$filename` | 401 | allow | allow | route handler session check |
+| `/api/run-artifact/$runId/$analyzerId/$kind` | 401 | allow | allow | route handler session check |
 | `/clusters/$kind/$value/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/reports/cape/$sha/process/$pid` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -207,7 +210,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (125)
+## Server queries (131)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -219,6 +222,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `acknowledgeAnomalies` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
 | `createRunShare` | 401 | 403 | allow |
+| `deleteAutomationProfile` | 401 | 403 | allow |
 | `deleteGeneratedReport` | 401 | 403 | allow |
 | `deleteReportDefinition` | 401 | 403 | allow |
 | `deleteRunPreset` | 401 | 403 | allow |
@@ -235,9 +239,11 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getArtifactFile` | 401 | 403 | allow |
 | `getArtifacts` | 401 | 403 | allow |
 | `getAsn` | 401 | allow | allow |
+| `getAttackTechniques` | 401 | allow | allow |
 | `getAttackVectors` | 401 | allow | allow |
 | `getAttackers` | 401 | allow | allow |
 | `getAuthEvents` | 401 | allow | allow |
+| `getAutomationProfiles` | 401 | allow | allow |
 | `getBlockedIps` | 401 | allow | allow |
 | `getCampaign` | 401 | allow | allow |
 | `getCanarytokens` | 401 | allow | allow |
@@ -267,6 +273,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getIocCatalog` | 401 | allow | allow |
 | `getIpProfile` | 401 | allow | allow |
 | `getKillChain` | 401 | allow | allow |
+| `getLiveStream` | 401 | allow | allow |
 | `getLlmAnalyses` | 401 | allow | allow |
 | `getLlmAnalysis` | 401 | allow | allow |
 | `getMail` | 401 | 403 | allow |
@@ -311,6 +318,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getTopology` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
 | `listRunPresets` | 401 | 403 | allow |
+| `liveControl` | 401 | 403 | allow |
 | `openSharedRun` | allow with the link's access code | allow | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
@@ -321,6 +329,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `rollbackConfig` | 401 | 403 | allow |
 | `rotateCredential` | 401 | 403 | allow |
 | `runServiceAction` | 401 | 403 | allow |
+| `saveAutomationProfile` | 401 | 403 | allow |
 | `saveConfigSection` | 401 | 403 | allow |
 | `savePreferences` | 401 | 403 | allow |
 | `saveReportDefinition` | 401 | 403 | allow |

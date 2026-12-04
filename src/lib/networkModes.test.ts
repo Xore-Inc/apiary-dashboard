@@ -10,6 +10,7 @@ const spec: Pick<RouteRunSpec, 'networkModes' | 'torCountries'> = {
 const own: SandboxRunOptions = {
   durationSeconds: 120, startLocation: '', changeExtension: false, hideSource: false, commandLine: '', browser: 'none', autoConfirmUac: false, elevate: false,
   softwareSet: 'default', locale: 'default', interactivity: 'default', networkMode: 'isolated', tlsIntercept: false, torExitCountry: 'any', guestImage: 'default', liveVideo: false,
+  controlMode: 'automatic', extendMaxSeconds: 0, idleFallbackSeconds: 0, automationProfile: '',
 }
 
 describe('networkModeOptions', () => {

@@ -1167,6 +1167,15 @@ export interface RouteRunSpec {
   softwareSets: RunChoice[]
   /** APIARY#4224: each guest image's build-time inventory, by image id. */
   inventory: Record<string, ImageInventory>
+  /** APIARY#4338: the control modes, the most time a run may be extended by, the idle default. */
+  control: RunControlSpec
+}
+
+export interface RunControlSpec {
+  modes: RunChoice[]
+  extendMaxSeconds: number
+  idleFallbackDefaultSeconds: number
+  rebootReason: string
 }
 
 /** What a golden image really contains, read at build time (APIARY#4224). */
@@ -1241,6 +1250,85 @@ export interface SandboxRunOptions {
   guestImage: string
   /** APIARY#4220: stream the guest screen live (owner or admin) and record it for the report. */
   liveVideo: boolean
+  /** APIARY#4338: 'automatic' | 'manual' | 'hybrid'. Manual and hybrid need live video and analyst control. */
+  controlMode: string
+  /** APIARY#4338: the most time the analyst may add to a manual or hybrid run. */
+  extendMaxSeconds: number
+  /** APIARY#4338: seconds without analyst input before the automation takes over. */
+  idleFallbackSeconds: number
+  /** APIARY#4338: '' none, 'auto' the payload type's default, or a profile id. */
+  automationProfile: string
+}
+
+/** APIARY#4338: one automation profile (automation_profiles.rs). */
+export type AutomationProfile = {
+  id: string
+  owner: string
+  name: string
+  description: string
+  builtin: boolean
+  editable: boolean
+  actions: {
+    clickDialogs: boolean
+    extraLabels: string[]
+    moveMouse: boolean
+    scroll: boolean
+    typeText: boolean
+    openDocuments: boolean
+    enableMacros: boolean
+    browseUrls: string[]
+  }
+  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number }
+  analyzersAfter: string[]
+  defaultsFor: string[]
+  updatedAt: string
+}
+
+export interface AutomationProfiles {
+  profiles: AutomationProfile[]
+  /** Payload type -> the profile id that is its default. */
+  defaults: Record<string, string>
+  types: string[]
+  analyzersAfter: string[]
+  rebootReason: string
+}
+
+/** APIARY#4338: an ATT&CK technique as the knowledge index holds it. */
+export interface AttackTechnique {
+  id: string
+  name: string
+  url: string
+  tactics: string[]
+}
+
+/** APIARY#4338: one live control action's answer from the sandbox host. */
+export interface LiveControlResult {
+  queued: string
+  seconds: number
+  endsBy: number | null
+  capEndsBy: number | null
+  mode: string
+}
+
+/** APIARY#4338: one connection's data, both directions, message by message. */
+export interface LiveStreamMessage {
+  dir: 'out' | 'in'
+  t: number
+  size: number
+  data: string
+  offset?: number
+}
+
+export interface LiveStream {
+  conn: string
+  proto: string
+  client: string
+  server: string
+  sni: string
+  messages: LiveStreamMessage[]
+  truncated: boolean
+  cap?: number
+  error?: string
 }
 
 export type RunVisibility = 'only_me' | 'team' | 'link'

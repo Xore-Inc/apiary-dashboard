@@ -16,6 +16,9 @@ import {
   getAnalysisResults,
   getAnalyzerCatalog,
   listRunPresets,
+  getAutomationProfiles,
+  getLiveStream,
+  getAttackTechniques,
   getAnomaly,
   getArtifacts,
   getAsn,
@@ -169,6 +172,12 @@ export const revDeckRunsQuery = resource('getRevDeckRuns', getRevDeckRuns, 'norm
 export const githubAnalysesQuery = resource('getGithubAnalyses', getGithubAnalyses, 'normal')
 export const analysisResultsQuery = resource('getAnalysisResults', getAnalysisResults, 'normal')
 export const runPresetsQuery = resource('listRunPresets', listRunPresets, 'normal')
+/** APIARY#4338: ATT&CK rows for technique ids. */
+export const attackTechniquesQuery = resource('getAttackTechniques', getAttackTechniques, 'normal')
+/** APIARY#4338: the team's automation profiles. */
+export const automationProfilesQuery = resource('getAutomationProfiles', getAutomationProfiles, 'normal')
+/** APIARY#4338: one live connection's stream (fetched when its row is opened). */
+export const liveStreamQuery = resource('getLiveStream', getLiveStream, 'normal')
 export const topologyQuery = resource('getTopology', getTopology, 'normal')
 export const searchHistoryQuery = resource('searchHistory', searchHistory, 'normal')
 export const searchAllQuery = resource('searchAll', searchAll, 'normal')

@@ -4,7 +4,7 @@
  * snake_case. Nothing here decides what a route supports: that is the
  * backend's capability list, passed through as it arrives.
  */
-import type { RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions, SharedRunView, RunShareAccess } from '#/data/types'
+import type { AutomationProfile, AutomationProfiles, RouteRunSpec, RunChoice, RunPreset, RunPresetPrefs, RunPrivacy, SandboxRunOptions, SharedRunView, RunShareAccess } from '#/data/types'
 import { runState } from '#/data/runState'
 import type {
   SharedRunViewWire,
@@ -15,6 +15,8 @@ import type {
   RunPresetWire,
   RunPrivacyWire,
   SandboxRunOptionsWire,
+  AutomationProfileWire,
+  AutomationProfilesWire,
 } from '#/data/contracts/evidence'
 
 const choiceOf = (wire: RunChoiceWire): RunChoice => ({ id: wire.id, label: wire.label, supported: wire.supported, reason: wire.reason })
@@ -36,6 +38,12 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
     targets: wire.targets ?? ['file'],
     browsers: (wire.browsers ?? []).map(choiceOf),
     softwareSets: (wire.software_sets ?? []).map(choiceOf),
+    control: {
+      modes: (wire.control?.control_modes ?? []).map(choiceOf),
+      extendMaxSeconds: wire.control?.extend_max_seconds ?? 0,
+      idleFallbackDefaultSeconds: wire.control?.idle_fallback_default_seconds ?? 120,
+      rebootReason: wire.control?.reboot_reason ?? '',
+    },
     inventory: Object.fromEntries(
       Object.entries(wire.inventory ?? {}).map(([image, inv]) => [
         image,
@@ -74,6 +82,10 @@ export function sandboxRunOptionsOf(wire: SandboxRunOptionsWire): SandboxRunOpti
     torExitCountry: wire.tor_exit_country || 'any',
     guestImage: wire.guest_image || 'default',
     liveVideo: wire.live_video ?? false,
+    controlMode: wire.control_mode || 'automatic',
+    extendMaxSeconds: wire.extend_max_seconds ?? 0,
+    idleFallbackSeconds: wire.idle_fallback_seconds ?? 0,
+    automationProfile: wire.automation_profile ?? '',
   }
 }
 
@@ -97,6 +109,63 @@ export function wireSandboxRunOptions(options: SandboxRunOptions): SandboxRunOpt
     ...(options.guestImage && options.guestImage !== 'default' ? { guest_image: options.guestImage } : {}),
     // Sent only when on: a backend from before APIARY#4220 refuses the field.
     ...(options.liveVideo ? { live_video: true } : {}),
+    // APIARY#4338: sent only when they say something; a backend from before refuses the fields.
+    ...(options.controlMode && options.controlMode !== 'automatic'
+      ? { control_mode: options.controlMode, extend_max_seconds: options.extendMaxSeconds, idle_fallback_seconds: options.idleFallbackSeconds }
+      : {}),
+    ...(options.automationProfile ? { automation_profile: options.automationProfile } : {}),
+  }
+}
+
+/** APIARY#4338: a profile from the backend's answer. */
+export function automationProfileOf(wire: AutomationProfileWire): AutomationProfile {
+  return {
+    id: wire.id,
+    owner: wire.owner,
+    name: wire.name,
+    description: wire.description,
+    builtin: wire.builtin,
+    editable: wire.editable === true,
+    actions: {
+      clickDialogs: wire.actions.click_dialogs,
+      extraLabels: wire.actions.extra_labels ?? [],
+      moveMouse: wire.actions.move_mouse,
+      scroll: wire.actions.scroll,
+      typeText: wire.actions.type_text,
+      openDocuments: wire.actions.open_documents,
+      enableMacros: wire.actions.enable_macros,
+      browseUrls: wire.actions.browse_urls ?? [],
+    },
+    timing: { startDelaySeconds: wire.timing.start_delay_seconds, intervalMinMs: wire.timing.interval_min_ms, intervalMaxMs: wire.timing.interval_max_ms },
+    analyzersAfter: wire.analyzers_after ?? [],
+    defaultsFor: wire.defaults_for ?? [],
+    updatedAt: wire.updated_at,
+  }
+}
+
+export function automationProfilesOf(wire: AutomationProfilesWire): AutomationProfiles {
+  return { profiles: wire.profiles.map(automationProfileOf), defaults: wire.defaults ?? {}, types: wire.types ?? [], analyzersAfter: wire.analyzers_after ?? [], rebootReason: wire.reboot_reason ?? '' }
+}
+
+/** The body a profile save sends. */
+export function automationProfileBody(p: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'>) {
+  return {
+    name: p.name,
+    description: p.description,
+    actions: {
+      click_dialogs: p.actions.clickDialogs,
+      extra_labels: p.actions.extraLabels,
+      move_mouse: p.actions.moveMouse,
+      scroll: p.actions.scroll,
+      type_text: p.actions.typeText,
+      open_documents: p.actions.openDocuments,
+      enable_macros: p.actions.enableMacros,
+      browse_urls: p.actions.browseUrls,
+      reboot: false,
+    },
+    timing: { start_delay_seconds: p.timing.startDelaySeconds, interval_min_ms: p.timing.intervalMinMs, interval_max_ms: p.timing.intervalMaxMs },
+    analyzers_after: p.analyzersAfter,
+    defaults_for: p.defaultsFor,
   }
 }
 

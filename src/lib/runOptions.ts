@@ -28,11 +28,15 @@ export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
     torExitCountry: DEFAULT_TOR_COUNTRY,
     guestImage: spec.guestImages[0]?.id ?? 'default',
     liveVideo: false,
+    controlMode: 'automatic',
+    extendMaxSeconds: Math.min(300, spec.control.extendMaxSeconds),
+    idleFallbackSeconds: spec.control.idleFallbackDefaultSeconds,
+    automationProfile: '',
   }
 }
 
 /** A spec with nothing listed, for a route the backend has not answered for yet. */
-export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [], guestImages: [], targets: ['file'], browsers: [], softwareSets: [], inventory: {} })
+export const emptyRunSpec = (route: string): RouteRunSpec => ({ route, durationDefaultSeconds: 120, durationMaxSeconds: 120, durationMinSeconds: 30, capabilities: {}, startLocations: [], interactivity: [], locales: [], commandLinePeOnly: false, networkModes: [], torCountries: [], guestImages: [], targets: ['file'], browsers: [], softwareSets: [], inventory: {}, control: { modes: [], extendMaxSeconds: 0, idleFallbackDefaultSeconds: 120, rebootReason: '' } })
 
 /** Whether a route honours an option, and why not when it does not. */
 export function capability(spec: RouteRunSpec, option: string): { supported: boolean; reason: string } {
