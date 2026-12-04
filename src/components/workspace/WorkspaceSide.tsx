@@ -154,7 +154,7 @@ export function GuestStats({ s }: { s: WorkspaceState }) {
         <Sparkline data={cpu.length ? cpu : [0]} />
       </VStack>
       <VStack gap={1}>
-        <Text type="supporting">{`Memory ${last?.rssKib ? formatBytes(last.rssKib * 1024) : '—'}`}</Text>
+        <Text type="supporting">{`Memory held on the host ${last?.rssKib ? formatBytes(last.rssKib * 1024) : "—"}`}</Text>
         <Sparkline data={rss.length ? rss : [0]} />
       </VStack>
     </HStack>
