@@ -2178,7 +2178,7 @@ const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
     id: str(t.id),
     name: str(t.name),
     url: str(t.url),
-    tactics: Array.isArray(t.tactics) ? t.tactics.map((x) => (typeof x === 'string' ? x : str((x as Record<string, unknown> | null)?.name))).filter(Boolean) : [],
+    tactics: Array.isArray(t.tactic_names) ? t.tactic_names.filter((x): x is string => typeof x === "string") : [],
   }))
 }
 
