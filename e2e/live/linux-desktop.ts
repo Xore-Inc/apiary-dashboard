@@ -202,7 +202,16 @@ if (DOC) {
       dialog = await settle(dialogOf(page))
       const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
       if (await upload.isVisible().catch(() => false)) await upload.click()
-      await dialog.getByText(docSha).first().waitFor({ timeout: 60_000 })
+      // A new file shows its SHA-256 after the upload; one that is already stored
+      // (an earlier upload or capture) shows its classification instead.
+      await dialog
+        .getByText(
+          new RegExp(
+            `${docSha.slice(0, 16)}|OpenDocument file|Office Open XML document`,
+          ),
+        )
+        .first()
+        .waitFor({ timeout: 60_000 })
       await toPro(dialog)
       const states = await analyzerStates(dialog)
       if (!states['Linux sandbox']?.checked)
@@ -215,8 +224,10 @@ if (DOC) {
   )
 }
 
-let runId = ''
-if (PROOF === 'doc' || PROOF === 'url') {
+// RUN_ID=<run id> skips queueing and watching and checks that run's report.
+let runId = process.env.RUN_ID?.trim() ?? ''
+const queue = runId === ''
+if ((PROOF === 'doc' || PROOF === 'url') && queue) {
   await step(
     'queue the proof run with live video',
     async () => {
@@ -291,7 +302,8 @@ if (PROOF === 'doc' || PROOF === 'url') {
       await page.screenshot({ path: shot(`live-${PROOF}-${i}`) })
     }
   })
-
+}
+if (PROOF === 'doc' || PROOF === 'url') {
   await step(
     'the report shows the process tree, flows and recording',
     async () => {
@@ -314,13 +326,16 @@ if (PROOF === 'doc' || PROOF === 'url') {
           )
         await page.waitForTimeout(15_000)
       }
-      const target = PROOF === 'doc' ? docSha : ''
+      // A URL run's result is keyed by the URL's SHA-256 (the backend's url_key).
+      const target =
+        PROOF === 'doc'
+          ? docSha
+          : createHash('sha256').update(new URL(URL_TARGET).href).digest('hex')
       for (;;) {
         await page
           .goto(
-            target
-              ? `${base}/payloads/${target}/sandbox`
-              : `${base}/analysis/runs/${runId}`,
+            // The process tree is in the Sandbox tab's Behavior section.
+            `${base}/payloads/${target}/sandbox?section=behavior`,
             { waitUntil: 'load', timeout: 60_000 },
           )
           .catch(() => undefined)
@@ -331,17 +346,19 @@ if (PROOF === 'doc' || PROOF === 'url') {
             () => false,
           )
         ) {
-          tree =
-            (await panel
-              .locator('xpath=ancestor::*[self::section or self::div][1]')
-              .textContent()) ?? ''
+          // The panel's rows follow its heading; the page text holds them all.
+          tree = await page.evaluate(() => {
+            const text = document.body.innerText
+            return text.slice(text.search(/Process tree \(\d+\)/))
+          })
+          await panel.scrollIntoViewIfNeeded()
           break
         }
         if (Date.now() > deadline)
           throw new Error('the report never showed a process tree')
         await page.waitForTimeout(15_000)
       }
-      await page.screenshot({ path: shot(`report-${PROOF}`), fullPage: true })
+      await page.screenshot({ path: shot(`report-${PROOF}`) })
       const want =
         PROOF === 'doc'
           ? [/soffice/, /\bsh\b|\/bin\/sh/]
