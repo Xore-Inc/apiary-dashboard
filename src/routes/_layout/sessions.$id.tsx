@@ -51,7 +51,7 @@ function SessionLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'timeline', label: 'Timeline' }, { id: 'commands', label: 'Commands' }, { id: 'credentials', label: 'Credentials' }, { id: 'downloads', label: 'Downloads' }, { id: 'recording', label: 'Recording' }, { id: 'attck', label: 'ATT&CK' }, { id: 'raw', label: 'Raw' }]
+  if (!loaded) return [{ id: 'timeline', label: 'Timeline' }, { id: 'commands', label: 'Commands' }, { id: 'credentials', label: 'Credentials' }, { id: 'downloads', label: 'Downloads' }, { id: 'recording', label: 'Recording' }, { id: 'attck', label: 'ATT&CK' }, { id: 'detections', label: 'Detections' }, { id: 'raw', label: 'Raw' }]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const s = data
   return [
@@ -61,6 +61,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
     { id: 'downloads', label: 'Downloads', count: s?.payloads.length },
     { id: 'recording', label: 'Recording' },
     { id: 'attck', label: 'ATT&CK', count: s?.techniques.length },
+    { id: 'detections', label: 'Detections' },
     // A mail sensor's session carries the message it delivered.
     ...(s?.events.some((e: { sensor: string }) => e.sensor === 'mailoney') ? [{ id: 'mail', label: 'Message' }] : []),
     { id: 'raw', label: 'Raw' },

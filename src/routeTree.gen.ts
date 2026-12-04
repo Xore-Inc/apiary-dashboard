@@ -18,6 +18,7 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutAttackersRouteImport } from './routes/_layout/attackers'
 import { Route as LayoutAutomationProfilesRouteImport } from './routes/_layout/automation-profiles'
 import { Route as LayoutCommandsRouteImport } from './routes/_layout/commands'
+import { Route as LayoutDetectionsRouteImport } from './routes/_layout/detections'
 import { Route as LayoutHistoryRouteImport } from './routes/_layout/history'
 import { Route as LayoutIocsRouteImport } from './routes/_layout/iocs'
 import { Route as LayoutIpsRouteImport } from './routes/_layout/ips'
@@ -116,6 +117,7 @@ import { Route as LayoutCanarytokensTriggersIdRouteImport } from './routes/_layo
 import { Route as LayoutClustersKindValueRouteImport } from './routes/_layout/clusters.$kind.$value'
 import { Route as LayoutEventsIdIndexRouteImport } from './routes/_layout/events.$id.index'
 import { Route as LayoutEventsIdConnectionRouteImport } from './routes/_layout/events.$id.connection'
+import { Route as LayoutEventsIdDetectionsRouteImport } from './routes/_layout/events.$id.detections'
 import { Route as LayoutEventsIdIocsRouteImport } from './routes/_layout/events.$id.iocs'
 import { Route as LayoutEventsIdRawRouteImport } from './routes/_layout/events.$id.raw'
 import { Route as LayoutEventsIdSessionRouteImport } from './routes/_layout/events.$id.session'
@@ -172,6 +174,7 @@ import { Route as LayoutSessionsIdIndexRouteImport } from './routes/_layout/sess
 import { Route as LayoutSessionsIdAttckRouteImport } from './routes/_layout/sessions.$id.attck'
 import { Route as LayoutSessionsIdCommandsRouteImport } from './routes/_layout/sessions.$id.commands'
 import { Route as LayoutSessionsIdCredentialsRouteImport } from './routes/_layout/sessions.$id.credentials'
+import { Route as LayoutSessionsIdDetectionsRouteImport } from './routes/_layout/sessions.$id.detections'
 import { Route as LayoutSessionsIdDownloadsRouteImport } from './routes/_layout/sessions.$id.downloads'
 import { Route as LayoutSessionsIdMailRouteImport } from './routes/_layout/sessions.$id.mail'
 import { Route as LayoutSessionsIdRawRouteImport } from './routes/_layout/sessions.$id.raw'
@@ -255,6 +258,11 @@ const LayoutAutomationProfilesRoute =
 const LayoutCommandsRoute = LayoutCommandsRouteImport.update({
   id: '/commands',
   path: '/commands',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutDetectionsRoute = LayoutDetectionsRouteImport.update({
+  id: '/detections',
+  path: '/detections',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutHistoryRoute = LayoutHistoryRouteImport.update({
@@ -765,6 +773,12 @@ const LayoutEventsIdConnectionRoute =
     path: '/connection',
     getParentRoute: () => LayoutEventsIdRoute,
   } as any)
+const LayoutEventsIdDetectionsRoute =
+  LayoutEventsIdDetectionsRouteImport.update({
+    id: '/detections',
+    path: '/detections',
+    getParentRoute: () => LayoutEventsIdRoute,
+  } as any)
 const LayoutEventsIdIocsRoute = LayoutEventsIdIocsRouteImport.update({
   id: '/iocs',
   path: '/iocs',
@@ -1085,6 +1099,12 @@ const LayoutSessionsIdCredentialsRoute =
     path: '/credentials',
     getParentRoute: () => LayoutSessionsIdRoute,
   } as any)
+const LayoutSessionsIdDetectionsRoute =
+  LayoutSessionsIdDetectionsRouteImport.update({
+    id: '/detections',
+    path: '/detections',
+    getParentRoute: () => LayoutSessionsIdRoute,
+  } as any)
 const LayoutSessionsIdDownloadsRoute =
   LayoutSessionsIdDownloadsRouteImport.update({
     id: '/downloads',
@@ -1313,6 +1333,7 @@ export interface FileRoutesByFullPath {
   '/attackers': typeof LayoutAttackersRoute
   '/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/commands': typeof LayoutCommandsRoute
+  '/detections': typeof LayoutDetectionsRoute
   '/history': typeof LayoutHistoryRoute
   '/iocs': typeof LayoutIocsRoute
   '/ips': typeof LayoutIpsRoute
@@ -1406,6 +1427,7 @@ export interface FileRoutesByFullPath {
   '/canarytokens/triggers/$id': typeof LayoutCanarytokensTriggersIdRoute
   '/clusters/$kind/$value': typeof LayoutClustersKindValueRouteWithChildren
   '/events/$id/connection': typeof LayoutEventsIdConnectionRoute
+  '/events/$id/detections': typeof LayoutEventsIdDetectionsRoute
   '/events/$id/iocs': typeof LayoutEventsIdIocsRoute
   '/events/$id/raw': typeof LayoutEventsIdRawRoute
   '/events/$id/session': typeof LayoutEventsIdSessionRoute
@@ -1454,6 +1476,7 @@ export interface FileRoutesByFullPath {
   '/sessions/$id/attck': typeof LayoutSessionsIdAttckRoute
   '/sessions/$id/commands': typeof LayoutSessionsIdCommandsRoute
   '/sessions/$id/credentials': typeof LayoutSessionsIdCredentialsRoute
+  '/sessions/$id/detections': typeof LayoutSessionsIdDetectionsRoute
   '/sessions/$id/downloads': typeof LayoutSessionsIdDownloadsRoute
   '/sessions/$id/mail': typeof LayoutSessionsIdMailRoute
   '/sessions/$id/raw': typeof LayoutSessionsIdRawRoute
@@ -1515,6 +1538,7 @@ export interface FileRoutesByTo {
   '/attackers': typeof LayoutAttackersRoute
   '/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/commands': typeof LayoutCommandsRoute
+  '/detections': typeof LayoutDetectionsRoute
   '/history': typeof LayoutHistoryRoute
   '/iocs': typeof LayoutIocsRoute
   '/ips': typeof LayoutIpsRoute
@@ -1594,6 +1618,7 @@ export interface FileRoutesByTo {
   '/campaigns/$cidr/why': typeof LayoutCampaignsCidrWhyRoute
   '/canarytokens/triggers/$id': typeof LayoutCanarytokensTriggersIdRoute
   '/events/$id/connection': typeof LayoutEventsIdConnectionRoute
+  '/events/$id/detections': typeof LayoutEventsIdDetectionsRoute
   '/events/$id/iocs': typeof LayoutEventsIdIocsRoute
   '/events/$id/raw': typeof LayoutEventsIdRawRoute
   '/events/$id/session': typeof LayoutEventsIdSessionRoute
@@ -1641,6 +1666,7 @@ export interface FileRoutesByTo {
   '/sessions/$id/attck': typeof LayoutSessionsIdAttckRoute
   '/sessions/$id/commands': typeof LayoutSessionsIdCommandsRoute
   '/sessions/$id/credentials': typeof LayoutSessionsIdCredentialsRoute
+  '/sessions/$id/detections': typeof LayoutSessionsIdDetectionsRoute
   '/sessions/$id/downloads': typeof LayoutSessionsIdDownloadsRoute
   '/sessions/$id/mail': typeof LayoutSessionsIdMailRoute
   '/sessions/$id/raw': typeof LayoutSessionsIdRawRoute
@@ -1704,6 +1730,7 @@ export interface FileRoutesById {
   '/_layout/attackers': typeof LayoutAttackersRoute
   '/_layout/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/_layout/commands': typeof LayoutCommandsRoute
+  '/_layout/detections': typeof LayoutDetectionsRoute
   '/_layout/history': typeof LayoutHistoryRoute
   '/_layout/iocs': typeof LayoutIocsRoute
   '/_layout/ips': typeof LayoutIpsRoute
@@ -1798,6 +1825,7 @@ export interface FileRoutesById {
   '/_layout/canarytokens/triggers/$id': typeof LayoutCanarytokensTriggersIdRoute
   '/_layout/clusters/$kind/$value': typeof LayoutClustersKindValueRouteWithChildren
   '/_layout/events/$id/connection': typeof LayoutEventsIdConnectionRoute
+  '/_layout/events/$id/detections': typeof LayoutEventsIdDetectionsRoute
   '/_layout/events/$id/iocs': typeof LayoutEventsIdIocsRoute
   '/_layout/events/$id/raw': typeof LayoutEventsIdRawRoute
   '/_layout/events/$id/session': typeof LayoutEventsIdSessionRoute
@@ -1846,6 +1874,7 @@ export interface FileRoutesById {
   '/_layout/sessions/$id/attck': typeof LayoutSessionsIdAttckRoute
   '/_layout/sessions/$id/commands': typeof LayoutSessionsIdCommandsRoute
   '/_layout/sessions/$id/credentials': typeof LayoutSessionsIdCredentialsRoute
+  '/_layout/sessions/$id/detections': typeof LayoutSessionsIdDetectionsRoute
   '/_layout/sessions/$id/downloads': typeof LayoutSessionsIdDownloadsRoute
   '/_layout/sessions/$id/mail': typeof LayoutSessionsIdMailRoute
   '/_layout/sessions/$id/raw': typeof LayoutSessionsIdRawRoute
@@ -1910,6 +1939,7 @@ export interface FileRouteTypes {
     | '/attackers'
     | '/automation-profiles'
     | '/commands'
+    | '/detections'
     | '/history'
     | '/iocs'
     | '/ips'
@@ -2003,6 +2033,7 @@ export interface FileRouteTypes {
     | '/canarytokens/triggers/$id'
     | '/clusters/$kind/$value'
     | '/events/$id/connection'
+    | '/events/$id/detections'
     | '/events/$id/iocs'
     | '/events/$id/raw'
     | '/events/$id/session'
@@ -2051,6 +2082,7 @@ export interface FileRouteTypes {
     | '/sessions/$id/attck'
     | '/sessions/$id/commands'
     | '/sessions/$id/credentials'
+    | '/sessions/$id/detections'
     | '/sessions/$id/downloads'
     | '/sessions/$id/mail'
     | '/sessions/$id/raw'
@@ -2112,6 +2144,7 @@ export interface FileRouteTypes {
     | '/attackers'
     | '/automation-profiles'
     | '/commands'
+    | '/detections'
     | '/history'
     | '/iocs'
     | '/ips'
@@ -2191,6 +2224,7 @@ export interface FileRouteTypes {
     | '/campaigns/$cidr/why'
     | '/canarytokens/triggers/$id'
     | '/events/$id/connection'
+    | '/events/$id/detections'
     | '/events/$id/iocs'
     | '/events/$id/raw'
     | '/events/$id/session'
@@ -2238,6 +2272,7 @@ export interface FileRouteTypes {
     | '/sessions/$id/attck'
     | '/sessions/$id/commands'
     | '/sessions/$id/credentials'
+    | '/sessions/$id/detections'
     | '/sessions/$id/downloads'
     | '/sessions/$id/mail'
     | '/sessions/$id/raw'
@@ -2300,6 +2335,7 @@ export interface FileRouteTypes {
     | '/_layout/attackers'
     | '/_layout/automation-profiles'
     | '/_layout/commands'
+    | '/_layout/detections'
     | '/_layout/history'
     | '/_layout/iocs'
     | '/_layout/ips'
@@ -2394,6 +2430,7 @@ export interface FileRouteTypes {
     | '/_layout/canarytokens/triggers/$id'
     | '/_layout/clusters/$kind/$value'
     | '/_layout/events/$id/connection'
+    | '/_layout/events/$id/detections'
     | '/_layout/events/$id/iocs'
     | '/_layout/events/$id/raw'
     | '/_layout/events/$id/session'
@@ -2442,6 +2479,7 @@ export interface FileRouteTypes {
     | '/_layout/sessions/$id/attck'
     | '/_layout/sessions/$id/commands'
     | '/_layout/sessions/$id/credentials'
+    | '/_layout/sessions/$id/detections'
     | '/_layout/sessions/$id/downloads'
     | '/_layout/sessions/$id/mail'
     | '/_layout/sessions/$id/raw'
@@ -2586,6 +2624,13 @@ declare module '@tanstack/react-router' {
       path: '/commands'
       fullPath: '/commands'
       preLoaderRoute: typeof LayoutCommandsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/detections': {
+      id: '/_layout/detections'
+      path: '/detections'
+      fullPath: '/detections'
+      preLoaderRoute: typeof LayoutDetectionsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/history': {
@@ -3274,6 +3319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutEventsIdConnectionRouteImport
       parentRoute: typeof LayoutEventsIdRoute
     }
+    '/_layout/events/$id/detections': {
+      id: '/_layout/events/$id/detections'
+      path: '/detections'
+      fullPath: '/events/$id/detections'
+      preLoaderRoute: typeof LayoutEventsIdDetectionsRouteImport
+      parentRoute: typeof LayoutEventsIdRoute
+    }
     '/_layout/events/$id/iocs': {
       id: '/_layout/events/$id/iocs'
       path: '/iocs'
@@ -3666,6 +3718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSessionsIdCredentialsRouteImport
       parentRoute: typeof LayoutSessionsIdRoute
     }
+    '/_layout/sessions/$id/detections': {
+      id: '/_layout/sessions/$id/detections'
+      path: '/detections'
+      fullPath: '/sessions/$id/detections'
+      preLoaderRoute: typeof LayoutSessionsIdDetectionsRouteImport
+      parentRoute: typeof LayoutSessionsIdRoute
+    }
     '/_layout/sessions/$id/downloads': {
       id: '/_layout/sessions/$id/downloads'
       path: '/downloads'
@@ -4023,6 +4082,7 @@ const LayoutCampaignsCidrRouteWithChildren =
 
 interface LayoutEventsIdRouteChildren {
   LayoutEventsIdConnectionRoute: typeof LayoutEventsIdConnectionRoute
+  LayoutEventsIdDetectionsRoute: typeof LayoutEventsIdDetectionsRoute
   LayoutEventsIdIocsRoute: typeof LayoutEventsIdIocsRoute
   LayoutEventsIdRawRoute: typeof LayoutEventsIdRawRoute
   LayoutEventsIdSessionRoute: typeof LayoutEventsIdSessionRoute
@@ -4032,6 +4092,7 @@ interface LayoutEventsIdRouteChildren {
 
 const LayoutEventsIdRouteChildren: LayoutEventsIdRouteChildren = {
   LayoutEventsIdConnectionRoute: LayoutEventsIdConnectionRoute,
+  LayoutEventsIdDetectionsRoute: LayoutEventsIdDetectionsRoute,
   LayoutEventsIdIocsRoute: LayoutEventsIdIocsRoute,
   LayoutEventsIdRawRoute: LayoutEventsIdRawRoute,
   LayoutEventsIdSessionRoute: LayoutEventsIdSessionRoute,
@@ -4193,6 +4254,7 @@ interface LayoutSessionsIdRouteChildren {
   LayoutSessionsIdAttckRoute: typeof LayoutSessionsIdAttckRoute
   LayoutSessionsIdCommandsRoute: typeof LayoutSessionsIdCommandsRoute
   LayoutSessionsIdCredentialsRoute: typeof LayoutSessionsIdCredentialsRoute
+  LayoutSessionsIdDetectionsRoute: typeof LayoutSessionsIdDetectionsRoute
   LayoutSessionsIdDownloadsRoute: typeof LayoutSessionsIdDownloadsRoute
   LayoutSessionsIdMailRoute: typeof LayoutSessionsIdMailRoute
   LayoutSessionsIdRawRoute: typeof LayoutSessionsIdRawRoute
@@ -4204,6 +4266,7 @@ const LayoutSessionsIdRouteChildren: LayoutSessionsIdRouteChildren = {
   LayoutSessionsIdAttckRoute: LayoutSessionsIdAttckRoute,
   LayoutSessionsIdCommandsRoute: LayoutSessionsIdCommandsRoute,
   LayoutSessionsIdCredentialsRoute: LayoutSessionsIdCredentialsRoute,
+  LayoutSessionsIdDetectionsRoute: LayoutSessionsIdDetectionsRoute,
   LayoutSessionsIdDownloadsRoute: LayoutSessionsIdDownloadsRoute,
   LayoutSessionsIdMailRoute: LayoutSessionsIdMailRoute,
   LayoutSessionsIdRawRoute: LayoutSessionsIdRawRoute,
@@ -4299,6 +4362,7 @@ interface LayoutRouteChildren {
   LayoutAttackersRoute: typeof LayoutAttackersRoute
   LayoutAutomationProfilesRoute: typeof LayoutAutomationProfilesRoute
   LayoutCommandsRoute: typeof LayoutCommandsRoute
+  LayoutDetectionsRoute: typeof LayoutDetectionsRoute
   LayoutHistoryRoute: typeof LayoutHistoryRoute
   LayoutIocsRoute: typeof LayoutIocsRoute
   LayoutIpsRoute: typeof LayoutIpsRoute
@@ -4383,6 +4447,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAttackersRoute: LayoutAttackersRoute,
   LayoutAutomationProfilesRoute: LayoutAutomationProfilesRoute,
   LayoutCommandsRoute: LayoutCommandsRoute,
+  LayoutDetectionsRoute: LayoutDetectionsRoute,
   LayoutHistoryRoute: LayoutHistoryRoute,
   LayoutIocsRoute: LayoutIocsRoute,
   LayoutIpsRoute: LayoutIpsRoute,
@@ -4497,13 +4562,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

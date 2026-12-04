@@ -271,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2169,6 +2169,103 @@ const getLiveStream: Backend['getLiveStream'] = async (runId, analyzerWire, conn
   return { ...answer, messages: Array.isArray(answer.messages) ? answer.messages : [] }
 }
 
+/** GET /api/v1/feeds (APIARY#4339): every upstream rule and knowledge feed. */
+const getFeeds: Backend['getFeeds'] = async () => {
+  const wire = await get<Record<string, unknown>>('getFeeds', '/api/v1/feeds')
+  return feedFreshnessOf(wire)
+}
+
+const asText = (v: unknown) => (typeof v === 'string' ? v : '')
+const asNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const asTexts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const FEED_STATES = ['fresh', 'failed', 'stale', 'disabled'] as const
+
+export function feedFreshnessOf(wire: Record<string, unknown> | null): FeedFreshness {
+  const rows = Array.isArray(wire?.sources) ? (wire.sources as Array<Record<string, unknown>>) : []
+  return {
+    checkedAt: asText(wire?.checked_at),
+    available: wire?.available === true,
+    stale: asTexts(wire?.stale),
+    sources: rows.map((r) => ({
+      source: asText(r.source),
+      kind: asText(r.kind),
+      upstream: asText(r.upstream),
+      version: asText(r.version),
+      upstreamRelease: asText(r.upstream_release),
+      syncedAt: asText(r.synced_at),
+      lastAttemptAt: asText(r.last_attempt_at),
+      status: asText(r.status),
+      lastError: asText(r.last_error),
+      schedule: asText(r.schedule),
+      staleAfterHours: asNumber(r.stale_after_hours) ?? 0,
+      ageHours: asNumber(r.age_hours),
+      state: (FEED_STATES as readonly string[]).includes(asText(r.state)) ? (asText(r.state) as FeedSource['state']) : 'stale',
+      licence: asText(r.licence),
+      rows: asNumber(r.rows),
+      counts: Object.fromEntries(Object.entries(r.counts && typeof r.counts === 'object' ? (r.counts as Record<string, unknown>) : {}).filter((e): e is [string, number] => typeof e[1] === 'number')),
+    })),
+  }
+}
+
+/** GET /api/v1/detections (APIARY#4339): stored Sigma hits and the per-rule rollup. */
+const getDetections: Backend['getDetections'] = async (filter) => {
+  const search: SearchParams = { range: filter.range ?? '7d', size: String(filter.size ?? 100) }
+  if (filter.sessionId) search.session_id = filter.sessionId
+  if (filter.eventId) search.event_id = filter.eventId
+  if (filter.ruleId) search.rule_id = filter.ruleId
+  if (filter.level) search.level = filter.level
+  return detectionsOf(await get<Record<string, unknown>>('getDetections', '/api/v1/detections', search))
+}
+
+export function detectionsOf(wire: Record<string, unknown> | null): Detections {
+  const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+  const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(obj) : [])
+  return {
+    range: asText(wire?.range),
+    total: asNumber(wire?.total) ?? 0,
+    levels: list(wire?.levels).map((l) => ({ key: asText(l.key), count: asNumber(l.count) ?? 0 })),
+    rules: list(wire?.rules).map((r) => ({
+      id: asText(r.id),
+      title: asText(r.title),
+      level: asText(r.level),
+      attack: asTexts(r.attack),
+      author: asText(r.author),
+      license: asText(r.license),
+      source: asText(r.source),
+      package: asText(r.package),
+      release: asText(r.release),
+      description: asText(r.description),
+      references: asTexts(r.references),
+      count: asNumber(r.count) ?? 0,
+      sessions: asNumber(r.sessions) ?? 0,
+      sources: asNumber(r.sources) ?? 0,
+      last: asText(r.last),
+    })),
+    detections: list(wire?.detections).map((d) => {
+      const rule = obj(d.rule)
+      const event = obj(d.event)
+      const excerpt = obj(d.excerpt)
+      return {
+        id: asText(d.id),
+        timestamp: asText(d['@timestamp']),
+        ruleId: asText(rule.id),
+        ruleTitle: asText(rule.title),
+        level: asText(rule.level),
+        attack: asTexts(rule.attack),
+        eventIndex: asText(event.index),
+        eventId: asText(event.id),
+        sensor: asText(event.sensor),
+        category: asText(event.category),
+        sessionId: asText(obj(d.session).id),
+        srcIp: asText(obj(d.source).ip),
+        dstPort: asNumber(obj(d.destination).port),
+        target: asText(obj(d.detection).target),
+        excerpt: Object.fromEntries(Object.entries(excerpt).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])),
+      }
+    }),
+  }
+}
+
 /** GET /api/v1/attack/techniques (APIARY#4338): the knowledge index's rows. */
 const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
   if (!ids.length) return []
@@ -3399,6 +3496,8 @@ const LIVE: Backend = {
   acknowledgeAllAlerts,
   getAlertDetail,
   getSourceHealth,
+  getFeeds,
+  getDetections,
   getTopology,
   getDeadLetters,
   getDeadLetter,

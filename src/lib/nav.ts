@@ -27,6 +27,7 @@ import {
   PresentationChartLineIcon,
   ServerStackIcon,
   ShareIcon,
+  ShieldExclamationIcon,
   SignalIcon,
   Square3Stack3DIcon,
   Squares2X2Icon,
@@ -58,6 +59,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Detections',
     items: [
+      { label: 'Sigma detections', to: '/detections', icon: ShieldExclamationIcon },
       { label: 'ML anomalies', to: '/ml-anomalies', icon: CpuChipIcon },
       { label: 'LLM analysis', to: '/llm-analysis', icon: ChatBubbleLeftRightIcon },
       { label: 'Agent campaigns', to: '/agent-campaigns', icon: CommandLineIcon },

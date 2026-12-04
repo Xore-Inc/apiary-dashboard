@@ -15,7 +15,7 @@ import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
-import type { PayloadCapture, SandboxBridgeIsolation, SensorFeed, SourceHealth } from '#/data/types'
+import type { FeedSource, PayloadCapture, SandboxBridgeIsolation, SensorFeed, SourceHealth } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { useCallback } from 'react'
@@ -23,12 +23,12 @@ import { useLiveInterval } from '#/lib/live'
 import { usePreferences } from '#/lib/prefs'
 import { healthTabs } from '#/lib/navFamilies'
 import { ensure, usePageQuery } from '#/lib/query'
-import { sourceHealthQuery } from '#/data/resources'
+import { feedsQuery, sourceHealthQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/source-health')({
   ssr: pageSsr,
   staticData: { viewTabs: healthTabs },
-  loader: ({ context }) => ensure(context, sourceHealthQuery()),
+  loader: ({ context }) => Promise.all([ensure(context, sourceHealthQuery()), ensure(context, feedsQuery())]),
   component: SourceHealthPage,
   pendingComponent: SourceHealthPage,
 })
@@ -74,6 +74,48 @@ const payloadColumns: TableColumn<PayloadCapture>[] = [
   { key: 'missing', header: 'Seen, not captured', width: proportional(1), renderCell: (row) => formatNumber(row.seenNotCaptured) },
 ]
 
+/** APIARY#4339: what each upstream feed is, in one word. */
+const FEED_KIND: Record<string, string> = {
+  knowledge: 'Knowledge',
+  ioc: 'IOC',
+  'yara-source': 'YARA source',
+  'yara-active': 'YARA set',
+  'sigma-source': 'Sigma source',
+  'sigma-active': 'Sigma set',
+  'sigma-run': 'Sigma run',
+  'ids-rules': 'IDS rules',
+}
+const FEED_STATE = { fresh: 'success', failed: 'warning', stale: 'error', disabled: 'neutral' } as const satisfies Record<FeedSource['state'], string>
+
+function feedAge(hours: number | null): string {
+  if (hours === null) return 'never'
+  if (hours < 1) return `${Math.round(hours * 60)} min`
+  if (hours < 48) return `${Math.round(hours)} h`
+  return `${Math.round(hours / 24)} d`
+}
+
+const upstreamColumns: TableColumn<FeedSource>[] = [
+  { key: 'source', header: 'Source', width: proportional(2, { minWidth: 150 }), renderCell: (row) => (
+      <VStack gap={0.5}>
+        <Text>{row.source}</Text>
+        <Text type="supporting" color="secondary" maxLines={1}>{row.upstream}</Text>
+      </VStack>
+    ) },
+  { key: 'kind', header: 'Kind', width: pixel(112), renderCell: (row) => <Text type="supporting">{FEED_KIND[row.kind] ?? row.kind}</Text> },
+  { key: 'version', header: 'Version', width: proportional(1, { minWidth: 120 }), renderCell: (row) => <Text type="code" maxLines={1} wordBreak="break-all">{row.version || row.upstreamRelease || '–'}</Text> },
+  { key: 'synced', header: 'Last sync', width: pixel(168), renderCell: (row) => <Text type="supporting">{row.syncedAt ? formatDateTime(row.syncedAt) : 'never'}</Text> },
+  { key: 'age', header: 'Age / window', width: pixel(120), renderCell: (row) => <Text type="supporting">{`${feedAge(row.ageHours)} / ${feedAge(row.staleAfterHours)}`}</Text> },
+  { key: 'state', header: 'State', width: proportional(1, { minWidth: 140 }), renderCell: (row) => (
+      <VStack gap={0.5}>
+        <HStack gap={1.5} vAlign="center">
+          <StatusDot variant={FEED_STATE[row.state]} label={row.state} />
+          <Text>{row.state}</Text>
+        </HStack>
+        {row.lastError && <Text type="supporting" color="secondary" maxLines={2}>{row.lastError}</Text>}
+      </VStack>
+    ) },
+]
+
 const feedColumns: TableColumn<SensorFeed>[] = [
   { key: 'sensor', header: 'Sensor', width: proportional(2), renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} /> },
   { key: 'state', header: 'State', width: pixel(128), renderCell: (row) => <FeedStateLabel state={row.state} /> },
@@ -83,6 +125,7 @@ const feedColumns: TableColumn<SensorFeed>[] = [
 
 function SourceHealthPage() {
   const health = usePageQuery(sourceHealthQuery())
+  const upstream = usePageQuery(feedsQuery())
   const queryClient = useQueryClient()
   // Health moves in minutes: re-read it on the live interval.
   const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: sourceHealthQuery().queryKey }, { cancelRefetch: false }), [queryClient])
@@ -291,6 +334,18 @@ function SourceHealthPage() {
             </Panel>
           </Grid>
         </VStack>
+
+        <Panel title={upstream?.stale.length ? `Upstream rule and knowledge feeds (${upstream.stale.length} stale)` : 'Upstream rule and knowledge feeds'}>
+          {upstream ? (
+            upstream.available ? (
+              <Table data={upstream.sources} columns={upstreamColumns} idKey="source" density="compact" />
+            ) : (
+              <Text type="supporting">The feed freshness index could not be read.</Text>
+            )
+          ) : (
+            <SkeletonTable columns={upstreamColumns} rows={10} density="compact" />
+          )}
+        </Panel>
 
         <Panel title="Per-sensor feeds">
           {health ? <Table data={health.feeds} columns={feedColumns} idKey="sensor" density="compact" /> : <SkeletonTable columns={feedColumns} rows={12} density="compact" />}
