@@ -11,7 +11,7 @@ import { Token } from '@astryxdesign/core/Token'
 import type { Detection, DetectionRule } from '#/data/types'
 import { EntityLink } from '#/components/EntityLink'
 import { SkeletonTable } from '#/components/SkeletonTable'
-import { formatDateTime, formatNumber } from '#/lib/format'
+import { formatDateTime, formatNumber, formatRelative } from '#/lib/format'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 const LEVEL_COLOR: Record<
@@ -67,7 +67,7 @@ const detectionColumns = (withSession: boolean): TableColumn<Detection>[] => [
   {
     key: 'timestamp',
     header: 'Time',
-    width: pixel(168),
+    width: pixel(152),
     renderCell: (row) => (
       <Text type="supporting">{formatDateTime(row.timestamp)}</Text>
     ),
@@ -75,7 +75,7 @@ const detectionColumns = (withSession: boolean): TableColumn<Detection>[] => [
   {
     key: 'level',
     header: 'Level',
-    width: pixel(112),
+    width: pixel(96),
     renderCell: (row) => <LevelToken level={row.level} />,
   },
   {
@@ -103,13 +103,13 @@ const detectionColumns = (withSession: boolean): TableColumn<Detection>[] => [
   {
     key: 'attack',
     header: 'ATT&CK',
-    width: pixel(132),
+    width: pixel(112),
     renderCell: (row) => <Techniques ids={row.attack} />,
   },
   {
     key: 'source',
     header: 'Source',
-    width: pixel(144),
+    width: pixel(136),
     renderCell: (row) => <EntityLink kind="source" id={row.srcIp} />,
   },
   ...(withSession
@@ -117,7 +117,7 @@ const detectionColumns = (withSession: boolean): TableColumn<Detection>[] => [
         {
           key: 'session',
           header: 'Session',
-          width: pixel(132),
+          width: pixel(124),
           renderCell: (row: Detection) => (
             <EntityLink kind="session" id={row.sessionId} />
           ),
@@ -127,7 +127,7 @@ const detectionColumns = (withSession: boolean): TableColumn<Detection>[] => [
   {
     key: 'event',
     header: 'Event',
-    width: pixel(132),
+    width: pixel(120),
     renderCell: (row) => (
       <VStack gap={0.5}>
         <Link href={`/events/${encodeURIComponent(row.eventId)}`}>
@@ -175,13 +175,13 @@ const ruleColumns: TableColumn<DetectionRule>[] = [
   {
     key: 'level',
     header: 'Level',
-    width: pixel(112),
+    width: pixel(96),
     renderCell: (row) => <LevelToken level={row.level} />,
   },
   {
     key: 'title',
     header: 'Rule',
-    width: proportional(3, { minWidth: 240 }),
+    width: proportional(3, { minWidth: 200 }),
     renderCell: (row) => (
       <VStack gap={0.5}>
         <Link href={detectionsHref(row.id)}>{row.title || row.id}</Link>
@@ -194,34 +194,34 @@ const ruleColumns: TableColumn<DetectionRule>[] = [
   {
     key: 'attack',
     header: 'ATT&CK',
-    width: pixel(132),
+    width: pixel(112),
     renderCell: (row) => <Techniques ids={row.attack} />,
   },
   {
     key: 'count',
     header: 'Hits',
-    width: pixel(88),
+    width: pixel(76),
     align: 'end',
     renderCell: (row) => formatNumber(row.count),
   },
   {
     key: 'sessions',
     header: 'Sessions',
-    width: pixel(88),
+    width: pixel(76),
     align: 'end',
     renderCell: (row) => formatNumber(row.sessions),
   },
   {
     key: 'sources',
     header: 'Sources',
-    width: pixel(88),
+    width: pixel(76),
     align: 'end',
     renderCell: (row) => formatNumber(row.sources),
   },
   {
     key: 'provenance',
     header: 'Source, licence',
-    width: proportional(1, { minWidth: 150 }),
+    width: proportional(1, { minWidth: 120 }),
     renderCell: (row) => (
       <VStack gap={0.5}>
         <Text color="inherit">
@@ -243,9 +243,9 @@ const ruleColumns: TableColumn<DetectionRule>[] = [
   {
     key: 'last',
     header: 'Last hit',
-    width: pixel(160),
+    width: pixel(120),
     renderCell: (row) => (
-      <Text type="supporting">{formatDateTime(row.last)}</Text>
+      <Text type="supporting">{formatRelative(row.last)}</Text>
     ),
   },
 ]
