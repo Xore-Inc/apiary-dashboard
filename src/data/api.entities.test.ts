@@ -450,7 +450,7 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
     })
     const catalog = await live('getIocCatalog')()
     expect(params(calls[0])).toEqual({ size: '100', range: '30d' })
-    expect(Object.keys(catalog)).toHaveLength(10)
+    expect(Object.keys(catalog)).toHaveLength(11)
     expect(catalog.cve).toEqual([{ id: 'cve:CVE-2026-24061', kind: 'cve', value: 'CVE-2026-24061', events: 9, sources: 2, sessions: 3, last: '2026-10-08T00:00:00Z' }])
     expect(catalog.hash).toEqual([])
   })

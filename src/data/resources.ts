@@ -45,6 +45,7 @@ import {
   getIocCatalog,
   getIpProfile,
   getKillChain,
+  getExploits,
   getLlmAnalyses,
   getLlmAnalysis,
   getMail,
@@ -151,6 +152,7 @@ export const networkCampaignsQuery = resource('getNetworkCampaigns', getNetworkC
 export const attackersQuery = resource('getAttackers', getAttackers, 'normal')
 export const infraClustersQuery = resource('getInfraClusters', getInfraClusters, 'normal')
 export const killChainQuery = resource('getKillChain', getKillChain, 'normal')
+export const exploitsQuery = resource('getExploits', getExploits, 'slow')
 export const commandsQuery = resource('getCommands', getCommands, 'normal')
 export const recordingsQuery = resource('getRecordings', getRecordings, 'normal')
 export const authEventsQuery = resource('getAuthEvents', getAuthEvents, 'normal')

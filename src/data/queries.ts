@@ -212,6 +212,11 @@ const getEventsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEvents', data)) as Json)
 export const getEvents = announced('getEvents', getEventsFn) as Queries['getEvents']
 
+const getExploitsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getExploits', data)) as Json)
+export const getExploits = announced('getExploits', getExploitsFn) as Queries['getExploits']
+
 const getFacetsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getFacets', data)) as Json)

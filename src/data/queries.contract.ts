@@ -97,7 +97,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare } from './types'
+  CredentialPair, QueuedShare, Exploits } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -157,6 +157,9 @@ export interface Queries {
   getAttackers: () => Promise<AttackerEntity[]>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
   getKillChain: (since?: string) => Promise<KillChainData>
+  /** APIARY#4076: every validated CVE and the observed ATT&CK techniques, with
+   * the reference data versions. `range` is 24h, 7d, 21d or 30d (default). */
+  getExploits: (range?: string) => Promise<Exploits>
   getCommands: (page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getSensorCatalog: () => Promise<SensorSummary[]>
   getSensorDetail: (id: string) => Promise<SensorDetail | null>
