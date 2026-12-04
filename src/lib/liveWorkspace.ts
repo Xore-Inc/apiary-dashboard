@@ -522,7 +522,14 @@ const RULES: Array<{ indicator: Indicator; re: RegExp }> = [
   { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/ },
 ]
 
+/** The guest's own instrumentation (the runner's sample window, the monitor,
+ * the interaction module): shown, marked, and never "important". */
+const TOOLING = /honeypot-(interact|monitor|guest-runner|pe-forensics|payload-classifier|clean-strings)|^timeout --signal=TERM --kill-after|^strace -ff -tt -yy|^setpriv --reuid=1500/
+
+export const isInstrumentation = (p: Pick<ProcRow, 'cmd'>): boolean => TOOLING.test(p.cmd)
+
 export function indicatorsOf(p: Pick<ProcRow, 'cmd' | 'exe'>): Indicator[] {
+  if (isInstrumentation(p)) return []
   const text = `${p.cmd} ${p.exe}`
   const out = RULES.filter((r) => r.re.test(text)).map((r) => r.indicator)
   if (/^\/(tmp|dev\/shm|var\/tmp)\//.test(p.exe) && !out.includes('tmp-exec')) out.push('tmp-exec')

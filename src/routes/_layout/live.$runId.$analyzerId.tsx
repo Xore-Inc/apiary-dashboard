@@ -141,7 +141,7 @@ function LiveRunPage() {
               {rail}
             </GridSpan>
           )}
-          <GridSpan columns={narrow ? 'full' : 7} className="min-w-0">
+          <GridSpan columns={narrow ? 'full' : 6} className="min-w-0">
             <VStack gap={4}>
               <Panel title="Guest screen">
                 <VStack gap={3}>
@@ -159,7 +159,7 @@ function LiveRunPage() {
               </Panel>
             </VStack>
           </GridSpan>
-          <GridSpan columns={narrow ? 'full' : 3} className="min-w-0">
+          <GridSpan columns={narrow ? 'full' : 4} className="min-w-0">
             <VStack gap={4}>
               <Panel title="Session">
                 <VStack gap={3}>
