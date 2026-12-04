@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { livePayloadOf, parseHello, sameOrigin, tokenFromProtocols } from './liveRelay'
+import { CLOSE_RESTARTING, drainLive, livePayloadOf, parseHello, sameOrigin, tokenFromProtocols, upgradeLive } from './liveRelay'
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const token = (o: Record<string, unknown>) => `${b64(o)}.${'s'.repeat(43)}`
@@ -30,5 +30,19 @@ describe('live view relay (APIARY#4220)', () => {
   it('reads the bridge answer', () => {
     expect(parseHello('OK view 590')).toEqual({ ok: true, mode: 'view' })
     expect(parseHello('ERR not-running this run is not live on its route right now')).toEqual({ ok: false, reason: 'not-running: this run is not live on its route right now' })
+  })
+})
+
+describe('live view relay while the server stops (APIARY#4324)', () => {
+  it('closes with 1012 semantics and refuses new live views once draining', async () => {
+    expect(CLOSE_RESTARTING).toBe(1012)
+    expect(drainLive()).toBe(0)
+    const request = new Request('http://192.0.2.10:19092/api/live-view', {
+      headers: { upgrade: 'websocket', origin: 'http://192.0.2.10:19092', 'sec-websocket-protocol': `apiary-live.v1, ${token(payload)}` },
+    })
+    let upgraded = false
+    const answer = await upgradeLive(request, { upgrade: () => ((upgraded = true), true) }, async () => ({ ok: true, session: 's1' }))
+    expect(answer?.status).toBe(503)
+    expect(upgraded).toBe(false)
   })
 })

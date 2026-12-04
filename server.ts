@@ -68,7 +68,7 @@ import { assertBootPolicies } from './src/server/policy'
 import { serverIdleTimeoutSeconds } from './src/server/idleTimeout'
 import { FOLDED_TAB_ROUTES, foldedTabRedirect } from './src/server/foldedTabs'
 import { randomUUID } from 'node:crypto'
-import { LIVE_PATH, liveWebSocket, upgradeLive } from './src/server/liveRelay'
+import { drainLive, LIVE_PATH, liveWebSocket, upgradeLive } from './src/server/liveRelay'
 import type { LiveAuth } from './src/server/liveRelay'
 
 // Configuration
@@ -592,6 +592,24 @@ async function initializeServer() {
   })
 
   log.success(`Server listening on http://localhost:${String(server.port)}`)
+
+  // APIARY#4324: a redeploy sends SIGTERM. Without a handler PID 1 ignores it
+  // and docker waits its whole stop grace, so a live view opened in that window
+  // died with no close frame. Close the live views with 1012 (the page
+  // reconnects with a fresh grant), refuse new ones, then stop.
+  let stopping = false
+  const stop = (signal: string) => {
+    if (stopping) return
+    stopping = true
+    log.info(`${signal}: draining ${String(drainLive())} live view(s), then stopping`)
+    // The close frames need a moment to leave; in-flight requests get the rest of
+    // docker's 10 s stop grace (server.stop() waits for them), not more.
+    setTimeout(() => {
+      void Promise.race([server.stop(), new Promise((resolve) => setTimeout(resolve, 7000))]).finally(() => process.exit(0))
+    }, 1000)
+  }
+  process.on('SIGTERM', () => stop('SIGTERM'))
+  process.on('SIGINT', () => stop('SIGINT'))
 }
 
 // Initialize the server
