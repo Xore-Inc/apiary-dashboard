@@ -65,7 +65,7 @@ if (data) {
   check(ruleRows === data.rules.length, 'every rule with hits is a row', `${ruleRows} rows, ${data.rules.length} rules`)
   const hitRows = await rowCount(page, 'Sigma detections, newest first')
   check(hitRows === data.detections.length, 'every detection returned is a row', `${hitRows} rows, ${data.detections.length} returned`)
-  const first = data.detections.find((d) => d.sessionId) ?? data.detections[0]
+  const first: Detections['detections'][number] | undefined = data.detections.find((d) => d.sessionId) ?? data.detections.at(0)
   if (data.rules[0]) {
     await open(page, `/detections?range=7d&rule=${encodeURIComponent(data.rules[0].id)}`)
     const narrowed = (await queryData(page, 'getDetections')) as Detections | null
