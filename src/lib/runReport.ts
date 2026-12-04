@@ -6,6 +6,8 @@
 // parent chain and no per-process API log, so its processes carry `counters:
 // null` and no parent, and the tab states that instead of showing zeros.
 
+import type { SandboxProcess } from '#/data/types'
+
 /** What one process did during the run. `null` where the platform does not record it. */
 export interface ReportCounters {
   /** API calls the sandbox logged for the process. */
@@ -106,6 +108,46 @@ export function linuxProcesses(added: string[], sample: string): ReportProcess[]
       },
     ]
   })
+}
+
+/** Programs a document or a page has no business starting: a shell, a downloader, an interpreter. */
+const SPAWNED_TOOL = /^(sh|bash|dash|zsh|curl|wget|python3?|perl|nc|ncat|socat|chmod|base64|openssl|php|node)$/
+
+/** The Linux desktop guest's process tree (APIARY#4182): the strace-derived list of
+ * every process the run started, with its parent, nested by pid. The first process is
+ * the opened program (the sample, LibreOffice with the document, the browser). */
+export function traceProcesses(tree: SandboxProcess[]): ReportProcess[] {
+  const nodes = new Map<number, ReportProcess>()
+  tree.forEach((p, index) => {
+    const name = p.image.split('/').pop() || p.image
+    const tool = SPAWNED_TOOL.test(name)
+    nodes.set(p.pid, {
+      key: `${p.pid}-${index}`,
+      pid: p.pid,
+      parentPid: p.ppid || null,
+      name,
+      commandLine: p.commandLine,
+      path: p.image,
+      depth: 0,
+      counters: null,
+      important: index === 0 || tool,
+      verdict: index === 0 ? 'key' : tool ? 'suspicious' : 'benign',
+      children: [],
+    })
+  })
+  const roots: ReportProcess[] = []
+  for (const node of nodes.values()) {
+    const parent = node.parentPid !== null ? nodes.get(node.parentPid) : undefined
+    if (parent && parent !== node) parent.children.push(node)
+    else roots.push(node)
+  }
+  const setDepth = (list: ReportProcess[], depth: number) =>
+    list.forEach((n) => {
+      n.depth = depth
+      setDepth(n.children, depth + 1)
+    })
+  setDepth(roots, 0)
+  return roots
 }
 
 /** What a CAPE process record shows: whether it wrote or deleted a file, changed the registry. */

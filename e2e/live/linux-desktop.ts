@@ -17,12 +17,25 @@
 //    the recording. NET_MODE=isolated|guarded (default isolated).
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { adminSignedIn, adminStatePath, base, check, done, fail, info, launch, pass, shot } from './lib'
+import {
+  adminSignedIn,
+  adminStatePath,
+  base,
+  check,
+  done,
+  fail,
+  info,
+  launch,
+  pass,
+  shot,
+} from './lib'
 import { analyzerStates, dialogOf, toPro } from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 if (!adminStatePath) {
-  info('linux-desktop: SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE to run it)')
+  info(
+    'linux-desktop: SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE to run it)',
+  )
   process.exit(0)
 }
 const DOC = process.env.DOC?.trim() ?? ''
@@ -38,24 +51,48 @@ await page.setViewportSize({ width: 1440, height: 1000 })
 const pageErrors: string[] = []
 page.on('pageerror', (e) => pageErrors.push(e.message.slice(0, 160)))
 
-async function step(label: string, run: () => Promise<void>, fatal = false): Promise<void> {
+async function step(
+  label: string,
+  run: () => Promise<void>,
+  fatal = false,
+): Promise<void> {
   try {
     await run()
     pass(label)
   } catch (error) {
-    fail(label, error instanceof Error ? error.message.split('\n')[0] : String(error))
-    await page.screenshot({ path: shot(`fail-${label}`) }).catch(() => undefined)
+    fail(
+      label,
+      error instanceof Error ? error.message.split('\n')[0] : String(error),
+    )
+    await page
+      .screenshot({ path: shot(`fail-${label}`) })
+      .catch(() => undefined)
     if (fatal) await done(browser)
   }
 }
 
-const disabled = async (l: Locator) => (await l.isDisabled()) || (await l.getAttribute('aria-disabled')) === 'true'
+const disabled = async (l: Locator) =>
+  (await l.isDisabled()) || (await l.getAttribute('aria-disabled')) === 'true'
 const settle = (dialog: Locator) =>
-  page.waitForFunction(() => !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(document.querySelector('dialog[open]')?.textContent ?? ''), null, { timeout: 60_000 }).then(() => dialog)
+  page
+    .waitForFunction(
+      () =>
+        !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(
+          document.querySelector('dialog[open]')?.textContent ?? '',
+        ),
+      null,
+      { timeout: 60_000 },
+    )
+    .then(() => dialog)
 
 async function entry(): Promise<void> {
-  await page.goto(`${base}/analysis/new`, { waitUntil: 'load', timeout: 90_000 })
-  await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined)
+  await page.goto(`${base}/analysis/new`, {
+    waitUntil: 'load',
+    timeout: 90_000,
+  })
+  await page
+    .waitForLoadState('networkidle', { timeout: 30_000 })
+    .catch(() => undefined)
 }
 
 async function openUrl(url: string): Promise<Locator> {
@@ -64,14 +101,32 @@ async function openUrl(url: string): Promise<Locator> {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await page.getByLabel('Address', { exact: true }).first().fill(url)
     await page.getByRole('button', { name: 'Analyze URL' }).click()
-    if (await dialog.waitFor({ timeout: 5000 }).then(() => true, () => false)) break
+    if (
+      await dialog.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      )
+    )
+      break
   }
   return settle(dialog)
 }
 
 async function only(dialog: Locator, route: string): Promise<void> {
-  for (const other of ['Ghidra', 'Rev·Deck', 'Linux sandbox', 'Windows sandbox', 'CAPE', 'Browser-only check', 'GitHub analysis', 'Static tools', 'Static analysis']) {
-    const box = dialog.getByRole('checkbox', { name: new RegExp(`^${other}`) }).first()
+  for (const other of [
+    'Ghidra',
+    'Rev·Deck',
+    'Linux sandbox',
+    'Windows sandbox',
+    'CAPE',
+    'Browser-only check',
+    'GitHub analysis',
+    'Static tools',
+    'Static analysis',
+  ]) {
+    const box = dialog
+      .getByRole('checkbox', { name: new RegExp(`^${other}`) })
+      .first()
     if (!(await box.count()) || (await disabled(box))) continue
     const on = other === route
     if ((await box.isChecked()) !== on) await box.setChecked(on)
@@ -90,19 +145,26 @@ await step('a-url-run-offers-the-linux-desktop-and-its-browsers', async () => {
   dialog = await openUrl(URL_TARGET)
   await toPro(dialog)
   const linux = dialog.getByRole('checkbox', { name: /^Linux sandbox/ }).first()
-  if (await disabled(linux)) throw new Error('the Linux sandbox cannot be picked for a link')
+  if (await disabled(linux))
+    throw new Error('the Linux sandbox cannot be picked for a link')
   await only(dialog, 'Linux sandbox')
   const select = dialog.getByRole('combobox', { name: 'Browser', exact: true })
   await select.waitFor({ timeout: 15_000 })
-  if (await select.isDisabled()) throw new Error('the browser select is disabled for a Linux URL run')
+  if (await select.isDisabled())
+    throw new Error('the browser select is disabled for a Linux URL run')
   await select.click()
   const listbox = page.getByRole('listbox').last()
   for (const name of ['Mozilla Firefox', 'Google Chrome']) {
     const option = listbox.getByRole('option', { name: new RegExp(name) })
-    if ((await option.getAttribute('aria-disabled')) === 'true') throw new Error(`${name} is not offered on the Linux desktop`)
+    if ((await option.getAttribute('aria-disabled')) === 'true')
+      throw new Error(`${name} is not offered on the Linux desktop`)
   }
   const edge = listbox.getByRole('option', { name: /Microsoft Edge/ })
-  if ((await edge.count()) && (await edge.getAttribute('aria-disabled')) !== 'true') throw new Error('Edge is offered on the Linux desktop')
+  if (
+    (await edge.count()) &&
+    (await edge.getAttribute('aria-disabled')) !== 'true'
+  )
+    throw new Error('Edge is offered on the Linux desktop')
   await page.keyboard.press('Escape')
   await page.screenshot({ path: shot('url-linux') })
 })
@@ -113,69 +175,116 @@ await step('the-applications-tab-lists-the-desktop-image', async () => {
   const count = Number(/\((\d+)\)/.exec(label)?.[1] ?? '0')
   if (count < 10) throw new Error(`Applications lists ${count}`)
   await apps.click()
-  for (const name of [/LibreOffice Writer/, /Thunderbird/, /Firefox/]) await dialog.getByRole('cell', { name }).first().waitFor({ timeout: 10_000 })
+  for (const name of [/LibreOffice Writer/, /Thunderbird/, /Firefox/])
+    await dialog
+      .getByRole('cell', { name })
+      .first()
+      .waitFor({ timeout: 10_000 })
   await page.screenshot({ path: shot('applications') })
 })
 
 await step('the-guest-os-picker-names-the-ubuntu-desktop', async () => {
   const text = (await dialog.textContent()) ?? ''
-  if (!/Ubuntu 26\.04 LTS desktop/.test(text)) throw new Error('the dialog does not name the Ubuntu desktop')
+  if (!/Ubuntu 26\.04 LTS desktop/.test(text))
+    throw new Error('the dialog does not name the Ubuntu desktop')
   await close()
 })
 
 let docSha = ''
 if (DOC) {
-  await step('a-document-goes-to-the-linux-desktop', async () => {
-    const bytes = readFileSync(DOC)
-    docSha = createHash('sha256').update(bytes).digest('hex')
-    await entry()
-    await page.locator('input[type="file"]').first().setInputFiles(DOC)
-    dialog = await settle(dialogOf(page))
-    const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
-    if (await upload.isVisible().catch(() => false)) await upload.click()
-    await dialog.getByText(docSha).first().waitFor({ timeout: 60_000 })
-    await toPro(dialog)
-    const states = await analyzerStates(dialog)
-    if (!states['Linux sandbox']?.checked) throw new Error(`Auto did not pick the Linux sandbox for a document: ${JSON.stringify(states)}`)
-    await page.screenshot({ path: shot('document-auto') })
-  }, PROOF === 'doc')
+  await step(
+    'a-document-goes-to-the-linux-desktop',
+    async () => {
+      const bytes = readFileSync(DOC)
+      docSha = createHash('sha256').update(bytes).digest('hex')
+      await entry()
+      await page.locator('input[type="file"]').first().setInputFiles(DOC)
+      dialog = await settle(dialogOf(page))
+      const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
+      if (await upload.isVisible().catch(() => false)) await upload.click()
+      await dialog.getByText(docSha).first().waitFor({ timeout: 60_000 })
+      await toPro(dialog)
+      const states = await analyzerStates(dialog)
+      if (!states['Linux sandbox']?.checked)
+        throw new Error(
+          `Auto did not pick the Linux sandbox for a document: ${JSON.stringify(states)}`,
+        )
+      await page.screenshot({ path: shot('document-auto') })
+    },
+    PROOF === 'doc',
+  )
 }
 
 let runId = ''
 if (PROOF === 'doc' || PROOF === 'url') {
-  await step('queue the proof run with live video', async () => {
-    if (PROOF === 'url') {
-      dialog = await openUrl(URL_TARGET)
-      await toPro(dialog)
-    }
-    await only(dialog, 'Linux sandbox')
-    if (PROOF === 'url') {
-      await dialog.getByRole('combobox', { name: 'Browser', exact: true }).click()
-      await page.getByRole('option', { name: BROWSER === 'chrome' ? /Google Chrome/ : /Mozilla Firefox/ }).first().click()
-    }
-    const labels: Record<string, RegExp> = { isolated: /Isolated/, guarded: /Guarded/ }
-    await dialog.getByRole('radiogroup', { name: 'Network mode' }).getByRole('radio', { name: labels[NET] ?? /Isolated/ }).first().check()
-    await dialog.getByRole('switch', { name: 'Live video' }).first().click()
-    await page.screenshot({ path: shot(`dialog-${PROOF}`) })
-    await dialog.getByRole('button', { name: 'Run analysis' }).click()
-    const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/).first()
-    await banner.waitFor({ timeout: 30_000 })
-    runId = ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ?? ''
-    if (!runId) throw new Error('no run id in the banner')
-    info(`RUN_ID=${runId}`)
-  }, true)
+  await step(
+    'queue the proof run with live video',
+    async () => {
+      if (PROOF === 'url') {
+        dialog = await openUrl(URL_TARGET)
+        await toPro(dialog)
+      }
+      await only(dialog, 'Linux sandbox')
+      if (PROOF === 'url') {
+        await dialog
+          .getByRole('combobox', { name: 'Browser', exact: true })
+          .click()
+        await page
+          .getByRole('option', {
+            name: BROWSER === 'chrome' ? /Google Chrome/ : /Mozilla Firefox/,
+          })
+          .first()
+          .click()
+      }
+      const labels: Record<string, RegExp> = {
+        isolated: /Isolated/,
+        guarded: /Guarded/,
+      }
+      await dialog
+        .getByRole('radiogroup', { name: 'Network mode' })
+        .getByRole('radio', { name: labels[NET] ?? /Isolated/ })
+        .first()
+        .check()
+      await dialog.getByRole('switch', { name: 'Live video' }).first().click()
+      await page.screenshot({ path: shot(`dialog-${PROOF}`) })
+      await dialog.getByRole('button', { name: 'Run analysis' }).click()
+      const banner = page
+        .getByText(
+          /Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/,
+        )
+        .first()
+      await banner.waitFor({ timeout: 30_000 })
+      runId =
+        ((await banner.textContent()) ?? '').match(/run_[0-9a-f]{64}/)?.[0] ??
+        ''
+      if (!runId) throw new Error('no run id in the banner')
+      info(`RUN_ID=${runId}`)
+    },
+    true,
+  )
 
   await step('the run is watched live on the desktop', async () => {
-    await page.goto(`${base}/live/${runId}/linux-sandbox`, { waitUntil: 'load', timeout: 60_000 })
+    await page.goto(`${base}/live/${runId}/linux-sandbox`, {
+      waitUntil: 'load',
+      timeout: 60_000,
+    })
     const screen = page.locator('[data-vnc-state]').first()
     const deadline = Date.now() + 420_000
     for (;;) {
-      const state = await screen.getAttribute('data-vnc-state', { timeout: 15_000 }).catch(() => null)
+      const state = await screen
+        .getAttribute('data-vnc-state', { timeout: 15_000 })
+        .catch(() => null)
       if (state === 'connected') break
-      if (Date.now() > deadline) throw new Error(`never connected (last state ${state ?? 'none'})`)
+      if (Date.now() > deadline)
+        throw new Error(`never connected (last state ${state ?? 'none'})`)
       await page.waitForTimeout(5000)
       const again = page.getByRole('button', { name: 'Reconnect' })
-      if (state !== 'connecting' && (await again.count()) && !(await disabled(again))) await again.click()
+      if (
+        state !== 'connecting' &&
+        (await again.count()) &&
+        !(await disabled(again))
+      )
+        await again.click()
     }
     for (let i = 0; i < 6; i += 1) {
       await page.waitForTimeout(15_000)
@@ -183,30 +292,64 @@ if (PROOF === 'doc' || PROOF === 'url') {
     }
   })
 
-  await step('the report shows the process tree, flows and recording', async () => {
-    const deadline = Date.now() + 900_000
-    let tree = ''
-    for (;;) {
-      const status = await page.evaluate(async (id) => (await fetch(`/api/run-recording/${id}/linux-sandbox`, { headers: { range: 'bytes=0-1' } })).status, runId)
-      if (status === 206) break
-      if (Date.now() > deadline) throw new Error(`no recording 15 minutes after the run started (last status ${status})`)
-      await page.waitForTimeout(15_000)
-    }
-    const target = PROOF === 'doc' ? docSha : ''
-    for (;;) {
-      await page.goto(target ? `${base}/payloads/${target}/sandbox` : `${base}/analysis/runs/${runId}`, { waitUntil: 'load', timeout: 60_000 }).catch(() => undefined)
-      const panel = page.getByText(/^Process tree \(\d+\)/).first()
-      if (await panel.waitFor({ timeout: 20_000 }).then(() => true, () => false)) {
-        tree = (await panel.locator('xpath=ancestor::*[self::section or self::div][1]').textContent()) ?? ''
-        break
+  await step(
+    'the report shows the process tree, flows and recording',
+    async () => {
+      const deadline = Date.now() + 900_000
+      let tree = ''
+      for (;;) {
+        const status = await page.evaluate(
+          async (id) =>
+            (
+              await fetch(`/api/run-recording/${id}/linux-sandbox`, {
+                headers: { range: 'bytes=0-1' },
+              })
+            ).status,
+          runId,
+        )
+        if (status === 206) break
+        if (Date.now() > deadline)
+          throw new Error(
+            `no recording 15 minutes after the run started (last status ${status})`,
+          )
+        await page.waitForTimeout(15_000)
       }
-      if (Date.now() > deadline) throw new Error('the report never showed a process tree')
-      await page.waitForTimeout(15_000)
-    }
-    await page.screenshot({ path: shot(`report-${PROOF}`), fullPage: true })
-    const want = PROOF === 'doc' ? [/soffice/, /\bsh\b|\/bin\/sh/] : [BROWSER === 'chrome' ? /chrome/ : /firefox/]
-    for (const re of want) check(re.test(tree), `process tree has ${re}`, tree.slice(0, 200))
-  })
+      const target = PROOF === 'doc' ? docSha : ''
+      for (;;) {
+        await page
+          .goto(
+            target
+              ? `${base}/payloads/${target}/sandbox`
+              : `${base}/analysis/runs/${runId}`,
+            { waitUntil: 'load', timeout: 60_000 },
+          )
+          .catch(() => undefined)
+        const panel = page.getByText(/^Process tree \(\d+\)/).first()
+        if (
+          await panel.waitFor({ timeout: 20_000 }).then(
+            () => true,
+            () => false,
+          )
+        ) {
+          tree =
+            (await panel
+              .locator('xpath=ancestor::*[self::section or self::div][1]')
+              .textContent()) ?? ''
+          break
+        }
+        if (Date.now() > deadline)
+          throw new Error('the report never showed a process tree')
+        await page.waitForTimeout(15_000)
+      }
+      await page.screenshot({ path: shot(`report-${PROOF}`), fullPage: true })
+      const want =
+        PROOF === 'doc'
+          ? [/soffice/, /\bsh\b|\/bin\/sh/]
+          : [BROWSER === 'chrome' ? /chrome/ : /firefox/]
+      for (const re of want)
+        check(re.test(tree), `process tree has ${re}`, tree.slice(0, 200))
+    },
+  )
 }
 
 if (pageErrors.length) fail('no-page-errors', pageErrors.join(' | '))
