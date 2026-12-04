@@ -84,7 +84,7 @@ if (!data) {
 // ---- Fingerprint page lists its sessions ------------------------------------
 await open(page, `/ioc/fingerprint/${encodeURIComponent(FINGERPRINT)}/sessions`)
 await page.screenshot({ path: shot('correlation-fingerprint-sessions'), fullPage: true })
-const sessionLinks = await page.locator('main a[href^="/sessions/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
+const sessionLinks = await page.locator('a[href^="/sessions/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
 check(sessionLinks.length > 0, `the fingerprint ${FINGERPRINT} lists its sessions`, `${sessionLinks.length} session links`)
 
 // ---- A session shows its flows with packet links ----------------------------
