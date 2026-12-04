@@ -20,13 +20,13 @@ async function round(n: number): Promise<string | null> {
   const { drainLive, liveWebSocket, upgradeLive, CLOSE_RESTARTING } = await import(`../src/server/liveRelay.ts?round=${n}`)
   const dir = mkdtempSync(join(tmpdir(), 'live-drain-'))
   const socketPath = join(dir, 'bridge.sock')
-  const bridge = Bun.listen({
+  const bridge = Bun.listen<{ greeted: boolean; timer?: ReturnType<typeof setInterval> }>({
     unix: socketPath,
     socket: {
       open(sock) {
         sock.data = { greeted: false }
       },
-      data(sock, chunk) {
+      data(sock) {
         if (!sock.data.greeted) {
           sock.data.greeted = true
           sock.write('OK view 600\n')
@@ -35,7 +35,7 @@ async function round(n: number): Promise<string | null> {
         }
       },
       close(sock) {
-        clearInterval(sock.data?.timer)
+        if (sock.data.timer) clearInterval(sock.data.timer)
       },
     },
   })
