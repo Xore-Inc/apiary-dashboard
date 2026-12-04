@@ -9,8 +9,8 @@
 
 import type { KeyCountWire, SessionBucketWire } from './sources'
 
-/** The ten indicator kinds entity_details.rs `IOC_KINDS` defines. */
-export type IocKindWire = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'signature' | 'username' | 'password'
+/** The eleven indicator kinds entity_details.rs `IOC_KINDS` defines. */
+export type IocKindWire = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'technique' | 'signature' | 'username' | 'password'
 
 /** entity_details.rs `IocRow::to_json`. `sources` is distinct `source.ip`. */
 export interface IocCatalogRowWire {

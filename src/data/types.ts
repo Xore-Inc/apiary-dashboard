@@ -1370,6 +1370,92 @@ export interface SessionDetail {
   payloads: CountRow[]
   techniques: Technique[]
   recordingShasum?: string
+  /** APIARY#4075: every session key the page covers (the id plus the flow
+   * keys its records carry). */
+  keys: string[]
+  /** APIARY#4075: the session's network flows, each with the producers that
+   * recorded it; the page links each one to its packets and IDS alerts. */
+  flows: SessionFlow[]
+  /** APIARY#4076: validated CVE ids in the session. */
+  cves: CountRow[]
+}
+
+export interface SessionFlow extends Record<string, unknown> {
+  communityId: string
+  first: string
+  last: string
+  events: number
+  sensors: CountRow[]
+}
+
+// ---- Exploits (GET /api/v1/exploits, APIARY#4076) ---------------------------
+
+export interface ExploitCve extends Record<string, unknown> {
+  id: string
+  events: number
+  sessions: number
+  sources: number
+  first: string
+  last: string
+  sensors: CountRow[]
+  /** Which producers named it: suricata-rule, suricata-signature, sensor, pattern. */
+  origins: CountRow[]
+  title: string
+  description: string
+  published: string
+  /** Listed in CISA's Known Exploited Vulnerabilities catalog. */
+  kev: boolean
+  kevDateAdded: string
+  kevRansomware: boolean
+  cvssScore?: number
+  cvssSeverity: string
+  cvssVersion: string
+  cvssVector: string
+}
+
+export interface ExploitTechnique extends Record<string, unknown> {
+  id: string
+  name: string
+  url: string
+  events: number
+  sessions: number
+  sources: number
+  first: string
+  last: string
+  subtechniques: Array<{ id: string; name: string; events: number }>
+  /** LLM analyses whose validated techniques include this one. */
+  llmAnalyses: number
+}
+
+export interface ExploitMatrix {
+  /** enterprise-attack, ics-attack, mobile-attack. */
+  domain: string
+  tactics: Array<{ id: string; name: string; techniques: ExploitTechnique[] }>
+}
+
+/** One upstream reference source and the version the enrichment used. */
+export interface KnowledgeSource extends Record<string, unknown> {
+  source: string
+  upstream: string
+  version: string
+  upstreamRelease: string
+  retrievedAt: string
+  loadedAt: string
+  licence: string
+  licenceUrl: string
+  rows: number
+}
+
+export interface Exploits {
+  range: string
+  cves: ExploitCve[]
+  cvesTotal: number
+  cvesTruncated: boolean
+  cveEvents: number
+  techniqueEvents: number
+  techniquesTotal: number
+  matrices: ExploitMatrix[]
+  knowledge: KnowledgeSource[]
 }
 
 /** A manual block at portbridge: who set it, when, and until when (none:
@@ -2305,7 +2391,7 @@ export interface IdentityEntity {
 
 // ---- IOCs (epic #25, Phase E) ------------------------------------------------
 
-export type IocHubKind = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'signature' | 'username' | 'password'
+export type IocHubKind = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'technique' | 'signature' | 'username' | 'password'
 
 export interface IocRow extends Record<string, unknown> {
   id: string
@@ -2320,7 +2406,16 @@ export interface IocRow extends Record<string, unknown> {
 export interface IocEntity {
   kind: IocHubKind
   value: string
+  /** The newest events (the backend's page of 20); the totals are below. */
   events: HoneypotEvent[]
+  /** Every matching event, distinct source and distinct session in the window
+   * (the backend's own counts; `events`, `group.members` and `sessions` are
+   * the first page of each). */
+  eventsTotal: number
+  sourcesTotal: number
+  sessionsTotal: number
+  firstSeen?: string
+  lastSeen?: string
   group: SourceGroup
   sessions: SessionSummary[]
   payloads: CountRow[]

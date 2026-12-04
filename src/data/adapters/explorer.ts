@@ -27,6 +27,7 @@ import type {
   SearchGroup,
   SessionDetail,
   Technique,
+  Exploits,
 } from '../types'
 import { toHoneypotEvent } from './events'
 import type { EventRowGap } from './events'
@@ -42,6 +43,7 @@ import type {
   SearchResultWire,
   SessionDetailWire,
   TechniqueWire,
+  ExploitsWire,
 } from '../contracts/explorer'
 
 // ---- shared rows ------------------------------------------------------------
@@ -277,6 +279,73 @@ export function sessionDetail(wire: SessionDetailWire): Omit<SessionDetail, 'rec
     credentials: counts(wire.credentials),
     payloads: counts(wire.payloads),
     techniques: techniques(wire.techniques),
+    keys: wire.keys ?? [wire.id],
+    flows: (wire.flows ?? []).map((flow) => ({ communityId: flow.community_id, first: flow.first, last: flow.last, events: flow.events, sensors: counts(flow.sensors) })),
+    cves: counts(wire.cves ?? []),
+  }
+}
+
+// ---- GET /api/v1/exploits (APIARY#4076) --------------------------------------
+
+/** exploits.rs `Exploits` → the Exploits view. */
+export function exploits(wire: ExploitsWire): Exploits {
+  return {
+    range: wire.range,
+    cves: wire.cves.map((row) => ({
+      id: row.id,
+      events: row.events,
+      sessions: row.sessions,
+      sources: row.sources,
+      first: row.first,
+      last: row.last,
+      sensors: counts(row.sensors),
+      origins: counts(row.origins),
+      title: row.title,
+      description: row.description,
+      published: row.published,
+      kev: row.kev,
+      kevDateAdded: row.kev_date_added,
+      kevRansomware: row.kev_ransomware,
+      ...(row.cvss_score == null ? {} : { cvssScore: row.cvss_score }),
+      cvssSeverity: row.cvss_severity,
+      cvssVersion: row.cvss_version,
+      cvssVector: row.cvss_vector,
+    })),
+    cvesTotal: wire.cves_total,
+    cvesTruncated: wire.cves_truncated,
+    cveEvents: wire.cve_events,
+    techniqueEvents: wire.technique_events,
+    techniquesTotal: wire.techniques_total,
+    matrices: wire.matrices.map((m) => ({
+      domain: m.domain,
+      tactics: m.tactics.map((t) => ({
+        id: t.id,
+        name: t.name,
+        techniques: t.techniques.map((x) => ({
+          id: x.id,
+          name: x.name,
+          url: x.url,
+          events: x.events,
+          sessions: x.sessions,
+          sources: x.sources,
+          first: x.first,
+          last: x.last,
+          subtechniques: x.subtechniques,
+          llmAnalyses: x.llm_analyses,
+        })),
+      })),
+    })),
+    knowledge: wire.knowledge.map((k) => ({
+      source: k.source,
+      upstream: k.upstream,
+      version: k.version,
+      upstreamRelease: k.upstream_release,
+      retrievedAt: k.retrieved_at,
+      loadedAt: k.loaded_at,
+      licence: k.licence,
+      licenceUrl: k.licence_url,
+      rows: k.rows,
+    })),
   }
 }
 

@@ -1,11 +1,12 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { startQuery } from '#/lib/query'
+import { startQuery, usePageQuery } from '#/lib/query'
 import { Deferred } from '#/components/Deferred'
 import { VStack } from '@astryxdesign/core/Stack'
 import { createFileRoute } from '@tanstack/react-router'
 import { Timeline } from '#/components/EntityBlocks'
 import { RelatedPanel } from '#/components/Related'
-import { entityTimelineQuery, relatedQuery } from '#/data/resources'
+import { entityTimelineQuery, relatedQuery, sessionDetailQuery } from '#/data/resources'
+import { SessionFlows } from '#/components/SessionFlows'
 
 export const Route = createFileRoute('/_layout/sessions/$id/')({
   ssr: pageSsr,
@@ -22,8 +23,10 @@ export const Route = createFileRoute('/_layout/sessions/$id/')({
  * not apply), with what it touched above. */
 function SessionTimeline() {
   const { id } = Route.useParams()
+  const detail = usePageQuery(sessionDetailQuery(id))
   return (
     <VStack gap={4}>
+      <SessionFlows flows={detail?.flows} />
       <Deferred query={relatedQuery('session', id)}>{(groups) => <RelatedPanel center={id} groups={groups} />}</Deferred>
       <Deferred query={entityTimelineQuery('session', id, 'all')}>{(items) => <Timeline items={items} empty="This session has no events." />}</Deferred>
     </VStack>

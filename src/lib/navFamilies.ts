@@ -100,6 +100,7 @@ export const IOC_KINDS = [
   { id: 'command', label: 'Commands' },
   { id: 'fingerprint', label: 'Fingerprints' },
   { id: 'cve', label: 'CVEs' },
+  { id: 'technique', label: 'ATT&CK' },
   { id: 'signature', label: 'Signatures' },
 ] as const
 

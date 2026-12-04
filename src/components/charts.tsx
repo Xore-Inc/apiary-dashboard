@@ -156,7 +156,14 @@ function HeatScale({ steps }: { steps: number[] }) {
 /** ATT&CK techniques grouped by tactic; darker = more observed events (one
  * hue, light to dark), never severity. Columns share the panel's width, never
  * narrower than a technique name needs (then the grid scrolls sideways). */
-export function CoverageHeatmap({ tactics, cells }: { tactics: string[]; cells: KillChainData['coverage'] }) {
+export function CoverageHeatmap({ tactics, cells, hrefOf, label = 'ATT&CK technique coverage by tactic' }: {
+  tactics: string[]
+  cells: KillChainData['coverage']
+  /** APIARY#4076: makes each cell open a page (the technique's indicator page). */
+  hrefOf?: (technique: string) => string
+  label?: string
+}) {
+  const navigate = useNavigate()
   const [ref, measured] = useMeasuredWidth<HTMLDivElement>()
   const width = Math.max(tactics.length * 126, measured ?? tactics.length * 156)
   const cellWidth = tactics.length ? width / tactics.length - 6 : 0
@@ -167,7 +174,20 @@ export function CoverageHeatmap({ tactics, cells }: { tactics: string[]; cells: 
     <VStack gap={3}>
       {/* Scrolls sideways when narrow, so a keyboard can reach and scroll it. */}
       <div ref={ref} style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="ATT&CK technique coverage, scrollable">
-        <EChart height={30 + rows * 50} width={width} build={build} label="ATT&CK technique coverage by tactic" />
+        <EChart
+          height={30 + rows * 50}
+          width={width}
+          build={build}
+          label={hrefOf ? `${label}. Click a technique for its events and sessions.` : label}
+          onItemClick={
+            hrefOf
+              ? (e) => {
+                  const technique = (e.data as { cell?: { technique?: string } } | undefined)?.cell?.technique
+                  if (technique) void navigate({ href: hrefOf(technique) })
+                }
+              : undefined
+          }
+        />
       </div>
       <HeatScale steps={HEAT_STEPS} />
     </VStack>

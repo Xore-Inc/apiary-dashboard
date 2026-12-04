@@ -4,7 +4,7 @@
 // else did this host do". A tool the deployment does not run gets no link.
 import type { DeploymentLinks, HoneypotEvent } from '#/data/types'
 
-export type ToolLink = { tool: 'EveBox' | 'Kibana' | 'Arkime' | 'VirusTotal'; href: string; purpose: string }
+export type ToolLink = { tool: 'EveBox' | 'Kibana' | 'Arkime' | 'PCAP' | 'VirusTotal'; href: string; purpose: string }
 
 /** RFC 2606 placeholders left in the environment are no deployment. */
 function usable(base: string | undefined): base is string {
@@ -42,6 +42,27 @@ export function eventToolLinks(event: Pick<HoneypotEvent, 'srcIp' | 'timestamp' 
   if (usable(links.arkime)) {
     const expression = flow ? `communityId == "${flow}"` : `ip == ${ip}`
     out.push({ tool: 'Arkime', href: `${trim(links.arkime)}/sessions?date=-1&expression=${encodeURIComponent(expression)}`, purpose: flow ? 'The packets of this flow' : 'Every session of this source' })
+  }
+  return out
+}
+
+/** APIARY#4075: one network flow of a session (its Community ID and the
+ * span the session's records cover) in the tools that hold its packets and
+ * alerts. Arkime's time window is the flow's own span with five minutes on
+ * either side, because a Community ID repeats when a client reuses a source
+ * port on another day; the PCAP link downloads exactly those packets. */
+export function flowToolLinks(flow: { communityId: string; first: string; last: string }, links: DeploymentLinks): ToolLink[] {
+  const out: ToolLink[] = []
+  const expression = `communityId == "${flow.communityId}"`
+  const from = Math.floor(Date.parse(flow.first) / 1000) - 300
+  const to = Math.ceil(Date.parse(flow.last || flow.first) / 1000) + 300
+  const window = Number.isFinite(from) && Number.isFinite(to) ? `startTime=${from}&stopTime=${to}` : 'date=-1'
+  if (usable(links.arkime)) {
+    out.push({ tool: 'Arkime', href: `${trim(links.arkime)}/sessions?${window}&expression=${encodeURIComponent(expression)}`, purpose: 'The packets of this flow' })
+    out.push({ tool: 'PCAP', href: `${trim(links.arkime)}/api/sessions/pcap/flow.pcap?${window}&expression=${encodeURIComponent(expression)}`, purpose: 'Download this flow as PCAP' })
+  }
+  if (usable(links.evebox)) {
+    out.push({ tool: 'EveBox', href: `${trim(links.evebox)}/#/inbox?q=${encodeURIComponent(`community_id:"${flow.communityId}"`)}`, purpose: 'IDS alerts on this flow' })
   }
   return out
 }
