@@ -94,6 +94,8 @@ const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }>
   { pattern: '/ioc/:kind/:value/timeline', scope: 'presets' },
   { pattern: '/networks/:cidr/timeline', scope: 'presets' },
   { pattern: '/payloads/:hash/timeline', scope: 'presets' },
+  // Sigma detections (APIARY#4339): the backend keeps 90 days; 1h and 6h read the day.
+  { pattern: '/detections', scope: 'presets' },
 ]
 
 const matches = (pattern: string, pathname: string): boolean => {

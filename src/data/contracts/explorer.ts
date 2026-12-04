@@ -253,6 +253,9 @@ export interface ExploitCveWire {
   cvss_severity: string
   cvss_version: string
   cvss_vector: string
+  /** APIARY#4339: FIRST EPSS score (0-1) and percentile; absent before the backend serves them. */
+  epss_score?: number | null
+  epss_percentile?: number | null
 }
 
 /** exploits.rs `TechniqueRow`. */
