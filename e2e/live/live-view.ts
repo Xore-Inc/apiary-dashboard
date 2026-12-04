@@ -13,7 +13,8 @@
 //    press reaches the guest console (the screen changes).
 // 4. When the run is done, its report plays the recording, and the recording
 //    answers a byte range with 206.
-// 5. Refusals: a viewer's live page, and a WebSocket with a forged token.
+// 5. Refusals: a viewer's live page shows the run's data but "Screen: admin only" (no canvas, no
+//    live-view socket), and a WebSocket with a forged token is refused.
 // WATCH_RUN=<run id> and WATCH_ROUTE skip the queueing and watch that run instead.
 import { adminSignedIn, adminStatePath, base, check, done, fail, info, launch, pass, shot, signedIn } from './lib'
 import { dialogOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
@@ -205,11 +206,18 @@ await step('a forged token is refused by the relay', async () => {
   info(`forged token: ${outcome}`)
 }, false)
 
+// Since the live workspace (APIARY#4338) the page is the run's data for everyone who may read
+// the run; the guest screen is the admin-only part and a viewer sees "Screen: admin only" in its
+// place (apiary-dashboard#519: the check still waited for the old page-level refusal text).
 await step('a viewer gets no live view', async () => {
   const viewer = await signedIn(browser)
   const vp = await viewer.newPage()
+  const sockets: string[] = []
+  vp.on('websocket', (socket) => sockets.push(socket.url()))
   await vp.goto(`${base}/live/${runId}/${route}`, { waitUntil: 'load', timeout: 60_000 })
-  await vp.getByText('Not available to your role').first().waitFor({ timeout: 30_000 })
+  await vp.getByText('Screen: admin only').first().waitFor({ timeout: 30_000 })
+  if (await vp.locator('canvas').count()) throw new Error('a viewer got a screen canvas')
+  if (sockets.some((url) => url.includes('/api/live-view'))) throw new Error('a viewer opened a live-view socket')
   await vp.close()
   await viewer.close()
 }, false)
