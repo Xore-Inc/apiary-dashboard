@@ -21,7 +21,7 @@
 // 6. WORKSPACE_CONTROL=1: Add time moves the session end, take control and
 //    hand back switch who drives (the Actions tab logs both), Stop stops.
 import { adminSignedIn, anonymous, base, done, fail, info, launch, pass, shot, signedIn } from './lib'
-import { openFromEntry } from './run-dialog-lib'
+import { openFromEntry, pickSample, toPro } from './run-dialog-lib'
 import type { Page } from 'playwright-core'
 
 const browser = await launch()
@@ -39,14 +39,19 @@ async function step(label: string, body: () => Promise<void>, fatal = false): Pr
   } catch (error) {
     fail(label, error instanceof Error ? error.message.split('\n')[0] : String(error))
     await page.screenshot({ path: shot(`fail-${label}`), fullPage: true }).catch(() => undefined)
+    // A dialog left open would block every later step.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Escape').catch(() => undefined)
     if (fatal) await done(browser)
   }
 }
 
 const count = async (name: RegExp): Promise<number> => {
-  const label = (await page.getByRole('tab', { name }).first().textContent()) ?? ''
+  const tab = page.getByText(new RegExp(`${name.source} \\(\\d`)).first()
+  if (!(await tab.count())) return 0
+  const label = (await tab.textContent({ timeout: 5_000 })) ?? ''
   return Number(/\((\d[\d,]*)\)/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
 }
+const openTab = (name: RegExp) => page.getByText(new RegExp(`${name.source} \\(\\d`)).first().click()
 
 await step('automation profiles list the built-ins with their defaults', async () => {
   await page.goto(`${base}/automation-profiles`)
@@ -70,6 +75,9 @@ await step('a viewer cannot change a profile', async () => {
 
 await step('the run dialog offers who drives and the automation profile', async () => {
   const d = await openFromEntry(page, base)
+  await pickSample(page, d, process.env.SAMPLE_PE?.trim() || 'ca076102fad87da50fd422d479fd2c8f0ed5ec8466b6d4282a36c99b236b7354')
+  await toPro(d)
+  await d.getByText('Who drives').first().scrollIntoViewIfNeeded({ timeout: 20_000 })
   await d.getByText('Who drives').first().waitFor({ timeout: 20_000 })
   await d.getByText('Automation profile').first().waitFor({ timeout: 5_000 })
   await page.screenshot({ path: shot('run-dialog-control'), fullPage: true })
@@ -110,14 +118,14 @@ if (run) {
 
   if (expect.has('network')) {
     await step('a request opens its details and a connection its stream', async () => {
-      await page.getByRole('tab', { name: /^HTTP requests/ }).first().click()
+      await openTab(/^HTTP requests/)
       await page.getByRole('button', { name: /^Details of / }).first().click()
       await page.getByText('Request headers').first().waitFor({ timeout: 15_000 })
       await page.getByText('Response headers').first().waitFor()
       await page.screenshot({ path: shot('workspace-request-details'), fullPage: true })
       await page.getByRole('button', { name: "Open the connection's stream" }).first().click()
       await page.getByText(/^\d+ of \d+$/).first().waitFor({ timeout: 30_000 })
-      await page.getByRole('radio', { name: 'Hex' }).first().click().catch(() => page.getByText('Hex').first().click())
+      await page.locator('dialog[open]').last().getByText('Hex', { exact: true }).first().click()
       await page.screenshot({ path: shot('workspace-network-stream'), fullPage: true })
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
@@ -126,7 +134,7 @@ if (run) {
 
   if (expect.has('processes')) {
     await step('the process tree opens a process with its details', async () => {
-      await page.getByRole('tab', { name: /^Processes/ }).first().click()
+      await openTab(/^Processes/)
       const item = page.getByRole('treeitem').first()
       await item.waitFor({ timeout: 30_000 })
       await item.click()
@@ -140,7 +148,7 @@ if (run) {
     await step('add time moves the session end', async () => {
       const before = (await page.getByText(/^\d+:\d\d$/).first().textContent()) ?? ''
       await page.getByRole('button', { name: 'Add time' }).click()
-      await page.getByRole('tab', { name: /^Actions/ }).first().click()
+      await openTab(/^Actions/)
       await page.getByText(/^Added \d+ s$/).first().waitFor({ timeout: 20_000 })
       info(`timer before ${before}, after ${(await page.getByText(/^\d+:\d\d$/).first().textContent()) ?? ''}`)
     })

@@ -135,11 +135,17 @@ function LiveRunPage() {
         {feed.health === 'retrying' && !s.hello && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
         {s.ended && <Banner status="info" title="The live session is over" description={`${s.ended}. The evidence is being collected; the report has everything once the run finishes.`} />}
         <Grid columns={narrow ? 1 : 12} gap={4}>
-          {!narrow && <GridSpan columns={2}>{rail}</GridSpan>}
-          <GridSpan columns={narrow ? 'full' : 7}>
+          {/* min-w-0: a track may shrink below its content (the screen canvas), so noVNC scales into it instead of overflowing the panels beside it. */}
+          {!narrow && (
+            <GridSpan columns={2} className="min-w-0">
+              {rail}
+            </GridSpan>
+          )}
+          <GridSpan columns={narrow ? 'full' : 7} className="min-w-0">
             <VStack gap={4}>
-              <Panel title={`Run ${runId}`}>
+              <Panel title="Guest screen">
                 <VStack gap={3}>
+                  <Text type="supporting">{`Run ${runId}`}</Text>
                   {screen}
                   <HStack gap={2} wrap="wrap" vAlign="center">
                     <Button label="Reconnect" size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)} isDisabled={Boolean(grant) && !closed && !error} />
@@ -153,7 +159,7 @@ function LiveRunPage() {
               </Panel>
             </VStack>
           </GridSpan>
-          <GridSpan columns={narrow ? 'full' : 3}>
+          <GridSpan columns={narrow ? 'full' : 3} className="min-w-0">
             <VStack gap={4}>
               <Panel title="Session">
                 <VStack gap={3}>
@@ -168,7 +174,11 @@ function LiveRunPage() {
               <RunTechniques s={s} />
             </VStack>
           </GridSpan>
-          {narrow && <GridSpan columns="full">{rail}</GridSpan>}
+          {narrow && (
+            <GridSpan columns="full" className="min-w-0">
+              {rail}
+            </GridSpan>
+          )}
         </Grid>
         <Text type="supporting">The live session ends when the run ends, when the sandbox kill switch is engaged, or when its time is up. The run keeps a screen recording and its action log for the report.</Text>
       </VStack>
