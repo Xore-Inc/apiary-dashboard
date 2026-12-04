@@ -49,6 +49,8 @@ import {
   getIpProfile,
   getKillChain,
   getExploits,
+  getFeeds,
+  getDetections,
   getLlmAnalyses,
   getLlmAnalysis,
   getMail,
@@ -156,6 +158,9 @@ export const attackersQuery = resource('getAttackers', getAttackers, 'normal')
 export const infraClustersQuery = resource('getInfraClusters', getInfraClusters, 'normal')
 export const killChainQuery = resource('getKillChain', getKillChain, 'normal')
 export const exploitsQuery = resource('getExploits', getExploits, 'slow')
+/** APIARY#4339: upstream feed freshness and the Sigma detections. */
+export const feedsQuery = resource('getFeeds', getFeeds, 'normal')
+export const detectionsQuery = resource('getDetections', getDetections, 'normal')
 export const commandsQuery = resource('getCommands', getCommands, 'normal')
 export const recordingsQuery = resource('getRecordings', getRecordings, 'normal')
 export const authEventsQuery = resource('getAuthEvents', getAuthEvents, 'normal')

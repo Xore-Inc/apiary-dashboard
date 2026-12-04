@@ -63,7 +63,7 @@ function EventLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'session', label: 'Session' }, { id: 'connection', label: 'Connection' }, { id: 'source', label: 'Source' }, { id: 'iocs', label: 'Indicators' }, { id: 'raw', label: 'Raw' }]
+  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'session', label: 'Session' }, { id: 'connection', label: 'Connection' }, { id: 'source', label: 'Source' }, { id: 'iocs', label: 'Indicators' }, { id: 'detections', label: 'Detections' }, { id: 'raw', label: 'Raw' }]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { event, session, connection, source, hashes } = data
   const iocs = hashes?.length + [event?.username, event?.password, event?.command].filter(Boolean).length + 3
@@ -73,6 +73,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
     { id: 'connection', label: 'Connection', count: connection.length },
     { id: 'source', label: 'Source', count: source.length },
     { id: 'iocs', label: 'Indicators', count: iocs },
+    { id: 'detections', label: 'Detections' },
     { id: 'raw', label: 'Raw' },
   ]
 }

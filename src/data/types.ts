@@ -1499,6 +1499,9 @@ export interface ExploitCve extends Record<string, unknown> {
   cvssSeverity: string
   cvssVersion: string
   cvssVector: string
+  /** APIARY#4339: FIRST EPSS probability of exploitation within 30 days (0-1), and its percentile. */
+  epssScore?: number
+  epssPercentile?: number
 }
 
 export interface ExploitTechnique extends Record<string, unknown> {
@@ -2527,4 +2530,90 @@ export type CredentialPair = {
   username: string
   password: string
   count: number
+}
+
+/** APIARY#4339: one upstream rule or knowledge feed (GET /api/v1/feeds). */
+export interface FeedSource extends Record<string, unknown> {
+  source: string
+  /** knowledge, ioc, yara-source, yara-active, sigma-source, sigma-active, sigma-run, ids-rules. */
+  kind: string
+  upstream: string
+  version: string
+  upstreamRelease: string
+  /** Last successful sync (an unchanged upstream counts). */
+  syncedAt: string
+  lastAttemptAt: string
+  /** What the last attempt reported: ok, unchanged, failed, disabled. */
+  status: string
+  lastError: string
+  schedule: string
+  staleAfterHours: number
+  ageHours: number | null
+  state: 'fresh' | 'failed' | 'stale' | 'disabled'
+  licence: string
+  rows: number | null
+  /** Per-source counts (active / quarantined rules, records, scores). */
+  counts: Partial<Record<string, number>>
+}
+
+export interface FeedFreshness {
+  checkedAt: string
+  available: boolean
+  stale: string[]
+  sources: FeedSource[]
+}
+
+/** APIARY#4339: an upstream (SigmaHQ) or apiary/custom Sigma rule with its hits. */
+export interface DetectionRule extends Record<string, unknown> {
+  id: string
+  title: string
+  level: string
+  attack: string[]
+  author: string
+  license: string
+  source: string
+  package: string
+  release: string
+  description: string
+  references: string[]
+  count: number
+  sessions: number
+  sources: number
+  last: string
+}
+
+/** One stored Sigma hit: the rule and the event it matched. */
+export interface Detection extends Record<string, unknown> {
+  id: string
+  timestamp: string
+  ruleId: string
+  ruleTitle: string
+  level: string
+  attack: string[]
+  eventIndex: string
+  eventId: string
+  sensor: string
+  category: string
+  sessionId: string
+  srcIp: string
+  dstPort: number | null
+  target: string
+  excerpt: Partial<Record<string, string>>
+}
+
+export interface Detections {
+  range: string
+  total: number
+  levels: Array<{ key: string; count: number }>
+  rules: DetectionRule[]
+  detections: Detection[]
+}
+
+export interface DetectionFilter {
+  range?: '24h' | '7d' | '21d' | '30d' | '90d'
+  sessionId?: string
+  eventId?: string
+  ruleId?: string
+  level?: string
+  size?: number
 }

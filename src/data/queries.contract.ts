@@ -5,6 +5,9 @@
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
   AttackTechnique,
+  DetectionFilter,
+  Detections,
+  FeedFreshness,
   AutomationProfile,
   AutomationProfiles,
   LiveControlResult,
@@ -179,6 +182,10 @@ export interface Queries {
   setAlertsAcknowledged: (keys: string[], acknowledged: boolean) => Promise<number>
   acknowledgeAllAlerts: () => Promise<number>
   getSourceHealth: () => Promise<SourceHealth>
+  /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
+  getFeeds: () => Promise<FeedFreshness>
+  /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
+  getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
   searchHistory: (query: string, page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getReports: () => Promise<ReportsData>

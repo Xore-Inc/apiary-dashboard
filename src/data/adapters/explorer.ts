@@ -310,6 +310,8 @@ export function exploits(wire: ExploitsWire): Exploits {
       cvssSeverity: row.cvss_severity,
       cvssVersion: row.cvss_version,
       cvssVector: row.cvss_vector,
+      ...(row.epss_score == null ? {} : { epssScore: row.epss_score }),
+      ...(row.epss_percentile == null ? {} : { epssPercentile: row.epss_percentile }),
     })),
     cvesTotal: wire.cves_total,
     cvesTruncated: wire.cves_truncated,

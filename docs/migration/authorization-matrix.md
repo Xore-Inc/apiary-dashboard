@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (201)
+## HTTP routes (204)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/attackers` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/automation-profiles` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/commands` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/detections` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/history` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/iocs` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ips` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -107,6 +108,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/canarytokens/triggers/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/clusters/$kind/$value` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/events/$id/connection` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/events/$id/detections` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/events/$id/iocs` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/events/$id/raw` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/events/$id/session` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -155,6 +157,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sessions/$id/attck` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id/commands` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id/credentials` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/sessions/$id/detections` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id/downloads` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id/mail` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sessions/$id/raw` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -210,7 +213,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (131)
+## Server queries (133)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -256,11 +259,13 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getCredentials` | 401 | 403 | allow |
 | `getDeadLetter` | 401 | allow | allow |
 | `getDeadLetters` | 401 | 403 | allow |
+| `getDetections` | 401 | allow | allow |
 | `getEntityTimeline` | 401 | allow | allow |
 | `getEventDetail` | 401 | allow | allow |
 | `getEvents` | 401 | allow | allow |
 | `getExploits` | 401 | allow | allow |
 | `getFacets` | 401 | allow | allow |
+| `getFeeds` | 401 | allow | allow |
 | `getFilterValues` | 401 | allow | allow |
 | `getGhidraAnalysis` | 401 | allow | allow |
 | `getGithubAnalyses` | 401 | allow | allow |
