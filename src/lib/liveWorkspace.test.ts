@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { applyEvents, emptyWorkspace, fileTechniques, important, indicatorsOf, iocsOf, processTree, sliceStream, statusPill, techniquesOf, timeshift } from './liveWorkspace'
 
-const hello = { k: 'hello', run: 'run_ab', route: 'linux-sandbox', job: 'j', published_at: 1000, ends_by: 1300, interactive: true, control_mode: 'hybrid', guest_net: '198.18.0.2', sources: { network: { live: true }, processes: { live: true } } }
+const hello = { k: 'hello', run: 'run_ab', route: 'linux-sandbox', job: 'j', published_at: 1000, ends_by: 1300, interactive: true, control_mode: 'hybrid', guest_net: '192.0.2.10', sources: { network: { live: true }, processes: { live: true } } }
 
 describe('the live workspace model', () => {
   it('folds connections, DNS, HTTP and its response, processes and files', () => {
     const s = applyEvents(emptyWorkspace(), [
       hello,
-      { k: 'conn', conn: 'tcp-1', proto: 'tcp', client: '198.18.0.2:4000', server: '93.184.216.34:80', server_ip: '93.184.216.34', server_port: 80, first: 1001 },
+      { k: 'conn', conn: 'tcp-1', proto: 'tcp', client: '192.0.2.10:4000', server: '203.0.113.5:80', server_ip: '203.0.113.5', server_port: 80, first: 1001 },
       { k: 'dns', t: 1001, qname: 'evil.example', qtype: 'A', response: false, answers: [] },
       { k: 'http', id: 'tcp-1#1', conn: 'tcp-1', t: 1002, method: 'POST', url: 'http://evil.example/x', host: 'evil.example', req_headers: [['Host', 'evil.example']], req_body_offset: 60, req_body_len: 5 },
       { k: 'http_response', id: 'tcp-1#1', status: 200, resp_headers: [['Content-Type', 'application/octet-stream']], content_type: 'application/octet-stream' },
@@ -24,8 +24,8 @@ describe('the live workspace model', () => {
     expect(s.procs[11]?.exited).toBe(1005)
     expect(statusPill(s).label).toBe('Automated')
     const iocs = iocsOf(s)
-    expect(iocs.map((i) => `${i.kind}:${i.value}`)).toEqual(expect.arrayContaining(['domain:evil.example', 'ip:93.184.216.34', 'url:http://evil.example/x', `sha256:${'a'.repeat(64)}`]))
-    expect(iocs.some((i) => i.value === '198.18.0.2')).toBe(false)
+    expect(iocs.map((i) => `${i.kind}:${i.value}`)).toEqual(expect.arrayContaining(['domain:evil.example', 'ip:203.0.113.5', 'url:http://evil.example/x', `sha256:${'a'.repeat(64)}`]))
+    expect(iocs.some((i) => i.value === '192.0.2.10')).toBe(false)
   })
 
   it('starts again on a new hello (a reopened feed replays the run)', () => {

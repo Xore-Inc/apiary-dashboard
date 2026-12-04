@@ -21,7 +21,7 @@
 // 6. WORKSPACE_CONTROL=1: Add time moves the session end, take control and
 //    hand back switch who drives (the Actions tab logs both), Stop stops.
 import { adminSignedIn, anonymous, base, done, fail, info, launch, pass, shot, signedIn } from './lib'
-import { dialogOf, openFromEntry } from './run-dialog-lib'
+import { openFromEntry } from './run-dialog-lib'
 import type { Page } from 'playwright-core'
 
 const browser = await launch()
@@ -69,8 +69,7 @@ await step('a viewer cannot change a profile', async () => {
 })
 
 await step('the run dialog offers who drives and the automation profile', async () => {
-  const dialog = await openFromEntry(page, base)
-  const d = dialogOf(page) ?? dialog
+  const d = await openFromEntry(page, base)
   await d.getByText('Who drives').first().waitFor({ timeout: 20_000 })
   await d.getByText('Automation profile').first().waitFor({ timeout: 5_000 })
   await page.screenshot({ path: shot('run-dialog-control'), fullPage: true })
