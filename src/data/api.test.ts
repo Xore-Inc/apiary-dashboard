@@ -191,6 +191,7 @@ describe('which queries the real backend answers', () => {
         'getIocCatalog',
         'getIpProfile',
         'getKillChain',
+        'getExploits',
         'getNetwork',
         'getNetworkCampaigns',
         'getPayloadDelivery',

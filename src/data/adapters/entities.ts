@@ -15,7 +15,7 @@ import type {
 import type { EventRow } from '../contracts/events'
 import type { Facets, FacetValue, IocHubKind, IocRow, PreviewFilterField, RelatedGroup, ReportPreview, TimelineEntity, TimelineItem } from '../types'
 
-export const IOC_KINDS: readonly IocHubKind[] = ['hash', 'domain', 'url', 'credential', 'command', 'fingerprint', 'cve', 'signature', 'username', 'password']
+export const IOC_KINDS: readonly IocHubKind[] = ['hash', 'domain', 'url', 'credential', 'command', 'fingerprint', 'cve', 'technique', 'signature', 'username', 'password']
 
 /** A page range → the entity endpoints' `range`. They take 1h…30d only: All
  * time and a custom span read the widest window the backend serves (30d). */

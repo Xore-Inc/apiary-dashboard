@@ -13,6 +13,7 @@ export type IocKind =
   | 'fingerprint'
   | 'user-agent'
   | 'cve'
+  | 'technique'
   | 'signature'
 
 export type EntityKind =
@@ -105,6 +106,7 @@ export const ENTITIES: Record<EntityKind, EntityDef> = {
   fingerprint: { noun: 'fingerprint', href: (id) => iocHref('fingerprint', id), isCode: true },
   'user-agent': { noun: 'user agent', events: (id) => history(id), isCode: true },
   cve: { noun: 'CVE', href: (id) => iocHref('cve', id), events: (id) => history(id) },
+  technique: { noun: 'ATT&CK technique', href: (id) => iocHref('technique', id), isCode: true },
   signature: { noun: 'IDS signature', href: (id) => iocHref('signature', id), events: (id) => history(id) },
 }
 

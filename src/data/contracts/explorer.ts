@@ -213,6 +213,74 @@ export interface SessionDetailWire {
   techniques: TechniqueWire[]
   sequences: SequenceWire[]
   events: EventRow[]
+  /** APIARY#4075: the id plus the flow keys (`session.id`) its records carry.
+   * Absent from a backend older than #4075. */
+  keys?: string[]
+  /** APIARY#4075: one row per network.community_id, newest first. */
+  flows?: FlowWire[]
+  /** APIARY#4076: validated CVE ids (`vulnerability.id`). */
+  cves?: KvWire[]
+}
+
+/** session.rs `Flow` (APIARY#4075). */
+export interface FlowWire {
+  community_id: string
+  first: string
+  last: string
+  events: number
+  sensors: KvWire[]
+}
+
+// ---- GET /api/v1/exploits (APIARY#4076) --------------------------------------
+
+/** exploits.rs `CveRow`. */
+export interface ExploitCveWire {
+  id: string
+  events: number
+  sessions: number
+  sources: number
+  first: string
+  last: string
+  sensors: KvWire[]
+  origins: KvWire[]
+  title: string
+  description: string
+  published: string
+  kev: boolean
+  kev_date_added: string
+  kev_ransomware: boolean
+  cvss_score: number | null
+  cvss_severity: string
+  cvss_version: string
+  cvss_vector: string
+}
+
+/** exploits.rs `TechniqueRow`. */
+export interface ExploitTechniqueWire {
+  id: string
+  name: string
+  url: string
+  events: number
+  sessions: number
+  sources: number
+  first: string
+  last: string
+  subtechniques: Array<{ id: string; name: string; events: number }>
+  llm_analyses: number
+}
+
+/** exploits.rs `Exploits`: only ids the ingest pipeline validated against
+ * cvelistV5 and MITRE attack-stix-data; `knowledge` names the versions. */
+export interface ExploitsWire {
+  range: string
+  cves: ExploitCveWire[]
+  cves_total: number
+  cves_truncated: boolean
+  cve_events: number
+  technique_events: number
+  techniques_total: number
+  matrices: Array<{ domain: string; tactics: Array<{ id: string; name: string; order: number; techniques: ExploitTechniqueWire[] }> }>
+  knowledge: Array<{ source: string; upstream: string; version: string; upstream_release: string; retrieved_at: string; loaded_at: string; licence: string; licence_url: string; rows: number }>
 }
 
 // ---- GET /api/v1/recordings --------------------------------------------------

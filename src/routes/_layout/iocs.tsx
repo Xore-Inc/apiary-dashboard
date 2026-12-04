@@ -25,7 +25,8 @@ const LEDES: Record<(typeof IOC_KINDS)[number]['id'], string> = {
   credential: 'Username and password pairs tried.',
   command: 'Shell commands attackers ran.',
   fingerprint: 'Client fingerprints (HASSH and the like) that join addresses.',
-  cve: 'Vulnerabilities named by IDS signatures and exploit paths.',
+  cve: 'Vulnerabilities named by IDS rules, sensors and exploit patterns, each checked against the CVE Program list.',
+  technique: 'MITRE ATT&CK techniques the sensors and IDS rules observed, each checked against MITRE’s list.',
   signature: 'IDS signatures that fired.',
 }
 const KINDS = IOC_KINDS.map((k) => ({ ...k, lede: LEDES[k.id] }))

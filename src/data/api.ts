@@ -28,6 +28,7 @@ import {
   replayDetail,
   searchGroups,
   sessionDetail,
+  exploits,
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
 import { DEFAULT_RANGE, eventWindow, presetRange } from '#/lib/range'
@@ -148,7 +149,7 @@ import {
   yaraRuns,
 } from './adapters/evidence'
 import type { ApiErrorKind } from './errors'
-import type { EventPageWire, EventsQueryWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
+import type { EventPageWire, EventsQueryWire, ExploitsWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
 import type { EventKindWire, EventRow, EventsPage as EventsPageWire } from './contracts/events'
 import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire } from './contracts/entities'
 import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, summaryRow } from './adapters/entities'
@@ -1259,6 +1260,13 @@ const getInfraClusters: Backend['getInfraClusters'] = async () => infraClusters(
  * the kill-chain page's three charts. Three documents: the ATT&CK grid, the
  * tactic sankey and the campaign timeline are three aggregations, and the
  * page shows all three at once. */
+/** GET /api/v1/exploits (APIARY#4076). */
+const getExploits: Backend['getExploits'] = async (range = '30d') => {
+  const wire = await get<ExploitsWire>('getExploits', '/api/v1/exploits', { range })
+  if (!wire) throw new ApiError('unavailable', 'getExploits')
+  return exploits(wire)
+}
+
 const getKillChain: Backend['getKillChain'] = async (since) => {
   // The window the picker chose (APIARY#426); unset, the endpoint's own 48 hours.
   const window = since ? { since } : {}
@@ -3328,6 +3336,7 @@ const LIVE: Backend = {
   getNetworkCampaigns,
   getInfraClusters,
   getKillChain,
+  getExploits,
   getIpProfile,
   setIpBlocked,
   getNetwork,

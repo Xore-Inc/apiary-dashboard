@@ -39,6 +39,7 @@ import { FilterSelect } from '#/components/FilterSelect'
 import { useLiveRefresh } from '#/lib/live'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { ZoneHeader } from '#/components/ZoneHeader'
+import { ExploitsView } from '#/components/ExploitsView'
 import { usePreferences } from '#/lib/prefs'
 
 const THREAT_SECTIONS = [
@@ -294,11 +295,7 @@ function ThreatsView({ views, section }: { views: OverviewViews; section?: strin
           </Panel>
         </VStack>
       )}
-      {current === 'exploits' && (
-        <Panel title="Top exploited CVEs / named incidents, last 7 days" action={<ActionLink href="/iocs?kind=cve">All CVEs</ActionLink>}>
-          {available(views.cves, (rows) => <RankBars rows={rows} />)}
-        </Panel>
-      )}
+      {current === 'exploits' && <ExploitsView />}
     </VStack>
   )
 }
