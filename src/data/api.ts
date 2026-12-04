@@ -3275,6 +3275,11 @@ const getIoc: Backend['getIoc'] = async (kind, value) => {
     group: { ...group, ...(wire.first_seen ? { first: wire.first_seen } : {}), ...(wire.last_seen ? { last: wire.last_seen } : {}) },
     sessions: sessionBuckets(wire.sessions, events),
     payloads: keyCounts(wire.payloads),
+    eventsTotal: wire.events,
+    sourcesTotal: wire.sources_total,
+    sessionsTotal: wire.sessions_total,
+    ...(wire.first_seen ? { firstSeen: wire.first_seen } : {}),
+    ...(wire.last_seen ? { lastSeen: wire.last_seen } : {}),
   }
 }
 

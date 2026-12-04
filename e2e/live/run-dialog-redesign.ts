@@ -166,7 +166,7 @@ await step('CAPE scope: network modes are selectable where the host offers them,
 
 await step('the disabled options say why, with the capability reason of the route', async () => {
   const text = await dialog.innerText()
-  for (const reason of [/CAPE's human module does not answer UAC prompts/, /no per-run elevation option/, /Browser runs for URLs arrive with URL mode/, /#4224/]) {
+  for (const reason of [/UAC is off in the CAPE golden image/, /always run elevated/, /Browser runs for URLs arrive with URL mode/, /#4224/]) {
     if (!reason.test(text)) throw new Error(`the dialog does not show ${reason}`)
   }
   await dialog.getByRole('tab', { name: 'Tools collection' }).click()

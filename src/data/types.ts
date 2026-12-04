@@ -2494,7 +2494,16 @@ export interface IocRow extends Record<string, unknown> {
 export interface IocEntity {
   kind: IocHubKind
   value: string
+  /** The newest events (the backend's page of 20); the totals are below. */
   events: HoneypotEvent[]
+  /** Every matching event, distinct source and distinct session in the window
+   * (the backend's own counts; `events`, `group.members` and `sessions` are
+   * the first page of each). */
+  eventsTotal: number
+  sourcesTotal: number
+  sessionsTotal: number
+  firstSeen?: string
+  lastSeen?: string
   group: SourceGroup
   sessions: SessionSummary[]
   payloads: CountRow[]
