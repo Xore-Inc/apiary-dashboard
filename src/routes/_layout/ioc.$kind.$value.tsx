@@ -49,11 +49,13 @@ function IocLayout() {
       basePath={`/ioc/${kind}/${encodeURIComponent(value)}`}
       tokens={ioc && <Token size="sm" label={ioc.kind} />}
       facts={[
-        { label: 'Events', value: ioc && formatNumber(ioc.events.length) },
-        { label: 'Source IPs', value: ioc && formatNumber(ioc.group.members.length) },
-        { label: 'Sessions', value: ioc && formatNumber(ioc.sessions.length) },
-        { label: 'First seen', value: ioc && (ioc.events.length ? formatDateTime(ioc.events.at(-1)!.timestamp) : '—') },
-        { label: 'Last seen', value: ioc && (ioc.events.length ? formatDateTime(ioc.events[0].timestamp) : '—') },
+        // The backend's totals over the window (APIARY#4075), not the length
+        // of the first page each list shows.
+        { label: 'Events', value: ioc && formatNumber(ioc.eventsTotal) },
+        { label: 'Source IPs', value: ioc && formatNumber(ioc.sourcesTotal) },
+        { label: 'Sessions', value: ioc && formatNumber(ioc.sessionsTotal) },
+        { label: 'First seen', value: ioc && (ioc.firstSeen ? formatDateTime(ioc.firstSeen) : '—') },
+        { label: 'Last seen', value: ioc && (ioc.lastSeen ? formatDateTime(ioc.lastSeen) : '—') },
       ]}
     >
       <Outlet />
@@ -69,9 +71,9 @@ function tabsFor(loaded: unknown): ViewTab[] {
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'breakdown', label: 'Breakdown' },
-    { id: 'sources', label: 'Sources', count: ioc?.group.members.length },
-    { id: 'sessions', label: 'Sessions', count: ioc?.sessions.length },
-    { id: 'events', label: 'Events', count: ioc?.events.length },
+    { id: 'sources', label: 'Sources', count: ioc?.sourcesTotal },
+    { id: 'sessions', label: 'Sessions', count: ioc?.sessionsTotal },
+    { id: 'events', label: 'Events', count: ioc?.eventsTotal },
     { id: 'payloads', label: 'Payloads', count: ioc?.payloads.length },
     { id: 'timeline', label: 'Timeline' },
   ]
