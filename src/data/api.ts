@@ -234,8 +234,11 @@ import type {
   RunShareWire,
   SharedRunViewWire,
   RunShareAccessWire,
+  AutomationProfileWire,
+  AutomationProfilesWire,
+  LiveFeedGrantWire,
 } from './contracts/evidence'
-import { runPresetBody, runPresetOf, runPresetPrefsOf, runShareAccessOf, sharedRunViewOf } from './adapters/runOptions'
+import { automationProfileBody, automationProfileOf, automationProfilesOf, runPresetBody, runPresetOf, runPresetPrefsOf, runShareAccessOf, sharedRunViewOf } from './adapters/runOptions'
 import { clientNetwork, reserveCodeAttempt } from '../server/shareAccess'
 import { clientIp } from '../server/loginLimits'
 import { redis } from '../server/session'
@@ -268,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -1179,7 +1182,7 @@ export async function liveTopologyFlow(): Promise<FlowGraph | null> {
  *
  * The upstream emits `event: event` with `data:` set to an `events.rs`
  * `row_from_hit` document (live.rs:146-148). Neither is what this tier's
- * browser client reads: `src/data/liveStream.ts` registers only
+ * browser client reads: `src/data/getLiveStream.ts` registers only
  * `onmessage`, which fires for the unnamed default event, and every
  * consumer holds a `HoneypotEvent`, not a wire row. Canonical bridges the
  * same gap on the client instead (its lib/live.ts listens for the name
@@ -2140,6 +2143,72 @@ const startLiveView: Backend['startLiveView'] = async (runId, analyzerWire, mode
     interactionAllowed: wire.interaction_allowed === true,
     expiresAt: wire.expires_at,
     sessionEndsAt: wire.session_ends_at,
+  }
+}
+
+/** APIARY#4338: a feed token for one running sandbox child (live_view.rs
+ * `create_feed_session`), for the SSE relay and the stream viewer. Mounted,
+ * like the live view: that instance holds the key. Never cached. */
+export async function liveFeedGrant(runId: string, analyzerWire: string, user: Caller): Promise<LiveFeedGrantWire> {
+  const wire = await request<LiveFeedGrantWire>('liveFeedGrant', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/feed`, { method: 'GET', search: { analyzer_id: analyzerWire }, mounted: true, user })
+  if (!wire) throw new ApiError('invalid', 'liveFeedGrant', { detail: 'no such run in your scope' })
+  return wire
+}
+
+const liveControl: Backend['liveControl'] = async (runId, analyzerWire, action, seconds = 0) => {
+  const wire = await post<{ token: string }>('liveControl', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/control`, { analyzer_id: analyzerWire, action, seconds }, { mounted: true, user: callerOf() })
+  const { sendControl } = await import('#/server/liveSocket')
+  const answer = await sendControl(wire.token)
+  return { queued: answer.queued, seconds: answer.seconds, endsBy: answer.ends_by ?? null, capEndsBy: answer.cap_ends_by ?? null, mode: answer.mode }
+}
+
+const getLiveStream: Backend['getLiveStream'] = async (runId, analyzerWire, conn) => {
+  const grant = await liveFeedGrant(runId, analyzerWire, callerOf())
+  const { fetchStream } = await import('#/server/liveSocket')
+  const answer = (await fetchStream(grant.token, conn)) as LiveStream
+  return { ...answer, messages: Array.isArray(answer.messages) ? answer.messages : [] }
+}
+
+/** GET /api/v1/attack/techniques (APIARY#4338): the knowledge index's rows. */
+const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
+  if (!ids.length) return []
+  const wire = await get<{ techniques: Array<Record<string, unknown>> }>('getAttackTechniques', '/api/v1/attack/techniques', { ids: ids.slice(0, 64).join(',') })
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  return (wire?.techniques ?? []).map((t) => ({
+    id: str(t.id),
+    name: str(t.name),
+    url: str(t.url),
+    tactics: Array.isArray(t.tactic_names) ? t.tactic_names.filter((x): x is string => typeof x === "string") : [],
+  }))
+}
+
+/** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
+const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
+  const wire = await get<AutomationProfilesWire>('getAutomationProfiles', '/api/v1/workbench/automation-profiles', {}, { mounted: true, user: callerOf() })
+  return wire ? automationProfilesOf(wire) : null
+}
+
+const saveAutomationProfile: Backend['saveAutomationProfile'] = async (input) => {
+  const path = input.id ? `/api/v1/workbench/automation-profiles/${encodeURIComponent(input.id)}` : '/api/v1/workbench/automation-profiles'
+  const wire = await request<{ profile: AutomationProfileWire }>('saveAutomationProfile', path, { method: input.id ? 'PUT' : 'POST', body: automationProfileBody(input), mounted: true, user: callerOf() })
+  if (!wire) throw new Error('The profile was not saved.')
+  return automationProfileOf({ ...wire.profile, editable: true })
+}
+
+const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (id) => {
+  const wire = await request<{ deleted: string }>('deleteAutomationProfile', `/api/v1/workbench/automation-profiles/${encodeURIComponent(id)}`, { method: 'DELETE', mounted: true, user: callerOf() })
+  return wire ?? { deleted: id }
+}
+
+/** APIARY#4338: a run's PCAP or TLS key log, streamed from the mounted backend. */
+export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal): Promise<Response> {
+  const endpoint = 'getArtifactFile'
+  const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(analyzerWire)}/${encodeURIComponent(kind)}`
+  try {
+    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path) }, signal }))
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('unavailable', endpoint)
   }
 }
 
@@ -3298,6 +3367,12 @@ const LIVE: Backend = {
   getRunShareAccess,
   setRunChild,
   startLiveView,
+  liveControl,
+  getAttackTechniques,
+  getLiveStream,
+  getAutomationProfiles,
+  saveAutomationProfile,
+  deleteAutomationProfile,
   abortGpuJob,
   getSandboxRun,
   getCapeRaw,

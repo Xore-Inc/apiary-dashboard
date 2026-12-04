@@ -175,6 +175,12 @@ describe('which queries the real backend answers', () => {
         'setRunPresetPrefs',
         'startAnalysisRun',
         'startLiveView',
+        'liveControl',
+        'getLiveStream',
+        'getAttackTechniques',
+        'getAutomationProfiles',
+        'saveAutomationProfile',
+        'deleteAutomationProfile',
         // sources & correlation (#76)
         'getAttackers',
         'getAsn',

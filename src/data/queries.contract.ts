@@ -4,6 +4,11 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  AttackTechnique,
+  AutomationProfile,
+  AutomationProfiles,
+  LiveControlResult,
+  LiveStream,
   AgentCampaign,
   RunPreset,
   RunPresetPrefs,
@@ -211,6 +216,16 @@ export interface Queries {
   setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
   /** APIARY#4220: a short-lived token to watch (and, where the run allows it, control) one running sandbox child live. Admin only. */
   startLiveView: (runId: string, analyzerWire: string, mode: 'view' | 'interact') => Promise<LiveViewGrant>
+  /** APIARY#4338: one live control action (take control, hand back, add time, stop) on a manual or hybrid run. The run's owner or an admin. */
+  liveControl: (runId: string, analyzerWire: string, action: 'take' | 'release' | 'extend' | 'stop', seconds?: number) => Promise<LiveControlResult>
+  /** APIARY#4338: one connection's data, both directions, from the run's live capture. */
+  getLiveStream: (runId: string, analyzerWire: string, conn: string) => Promise<LiveStream>
+  /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
+  getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
+  /** APIARY#4338: the team's automation profiles and each payload type's default. */
+  getAutomationProfiles: () => Promise<AutomationProfiles | null>
+  saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>
+  deleteAutomationProfile: (id: string) => Promise<{ deleted: string }>
   abortGpuJob: (jobId: string) => Promise<boolean>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>

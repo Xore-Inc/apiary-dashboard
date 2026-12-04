@@ -42,6 +42,11 @@ const createRunShareFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createRunShare', data)) as Json)
 export const createRunShare = announced('createRunShare', createRunShareFn) as Queries['createRunShare']
 
+const deleteAutomationProfileFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteAutomationProfile', data)) as Json)
+export const deleteAutomationProfile = announced('deleteAutomationProfile', deleteAutomationProfileFn) as Queries['deleteAutomationProfile']
+
 const deleteGeneratedReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteGeneratedReport', data)) as Json)
@@ -122,6 +127,11 @@ const getAsnFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAsn', data)) as Json)
 export const getAsn = announced('getAsn', getAsnFn) as Queries['getAsn']
 
+const getAttackTechniquesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackTechniques', data)) as Json)
+export const getAttackTechniques = announced('getAttackTechniques', getAttackTechniquesFn) as Queries['getAttackTechniques']
+
 const getAttackVectorsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackVectors', data)) as Json)
@@ -136,6 +146,11 @@ const getAuthEventsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAuthEvents', data)) as Json)
 export const getAuthEvents = announced('getAuthEvents', getAuthEventsFn) as Queries['getAuthEvents']
+
+const getAutomationProfilesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAutomationProfiles', data)) as Json)
+export const getAutomationProfiles = announced('getAutomationProfiles', getAutomationProfilesFn) as Queries['getAutomationProfiles']
 
 const getBlockedIpsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -281,6 +296,11 @@ const getKillChainFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getKillChain', data)) as Json)
 export const getKillChain = announced('getKillChain', getKillChainFn) as Queries['getKillChain']
+
+const getLiveStreamFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getLiveStream', data)) as Json)
+export const getLiveStream = announced('getLiveStream', getLiveStreamFn) as Queries['getLiveStream']
 
 const getLlmAnalysesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -502,6 +522,11 @@ const listRunPresetsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('listRunPresets', data)) as Json)
 export const listRunPresets = announced('listRunPresets', listRunPresetsFn) as Queries['listRunPresets']
 
+const liveControlFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('liveControl', data)) as Json)
+export const liveControl = announced('liveControl', liveControlFn) as Queries['liveControl']
+
 const openSharedRunFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
@@ -551,6 +576,11 @@ const runServiceActionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('runServiceAction', data)) as Json)
 export const runServiceAction = announced('runServiceAction', runServiceActionFn) as Queries['runServiceAction']
+
+const saveAutomationProfileFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveAutomationProfile', data)) as Json)
+export const saveAutomationProfile = announced('saveAutomationProfile', saveAutomationProfileFn) as Queries['saveAutomationProfile']
 
 const saveConfigSectionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

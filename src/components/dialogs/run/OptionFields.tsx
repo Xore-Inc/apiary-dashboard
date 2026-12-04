@@ -16,6 +16,9 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { useState } from 'react'
+import { ActionLink } from '#/components/ActionLink'
+import { automationProfilesQuery } from '#/data/resources'
+import { usePageQuery } from '#/lib/query'
 import { COMMAND_LINE_PRESETS, capability, interactivityChoices } from '#/lib/runOptions'
 import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, NETWORK_MODES, torCountryApplies, torCountryOptions, tlsInterceptApplies, withNetworkMode } from '#/lib/networkModes'
 import type { RunOptionRoute } from '#/lib/runPlan'
@@ -229,6 +232,76 @@ export function InteractivityField({ s }: { s: Scope }) {
       isDisabled={g.isDisabled}
       disabledMessage={g.disabledMessage}
     />
+  )
+}
+
+const PROFILE_TYPE_LABEL: Record<string, string> = { pe: 'PE', elf: 'ELF', document: 'document', url: 'URL', email: 'email' }
+
+/** APIARY#4338: who drives a live run (automatic, manual, hybrid), the most
+ * time the analyst may add, when an idle analyst hands over, and the automation
+ * profile (what the automated user does). Manual and hybrid need live video;
+ * the analyst-control choice follows from the mode. */
+export function ControlFields({ s }: { s: Scope }) {
+  const profiles = usePageQuery(automationProfilesQuery())
+  const control = s.spec.control
+  const modes = control.modes.length ? control.modes : [{ id: 'automatic', label: 'Automatic', supported: true, reason: '' }]
+  const manualish = s.own.controlMode === 'manual' || s.own.controlMode === 'hybrid'
+  const needsVideo = !s.own.liveVideo
+  const extendMax = control.extendMaxSeconds
+  const defaultsText = profiles
+    ? Object.entries(profiles.defaults)
+        .map(([ty, id]) => `${PROFILE_TYPE_LABEL[ty] ?? ty}: ${profiles.profiles.find((p) => p.id === id)?.name ?? id}`)
+        .join(' · ')
+    : ''
+  return (
+    <VStack gap={3}>
+      <Selector
+        label="Who drives"
+        description={needsVideo ? 'Manual and hybrid need live video (switch it on above).' : 'Manual: you drive, the automation takes over when you go idle. Hybrid: the automation drives until you take control.'}
+        options={modes.map((m) => ({ value: m.id, label: m.label, disabled: !m.supported || (m.id !== 'automatic' && needsVideo), description: m.supported ? undefined : m.reason }))}
+        value={s.own.controlMode || 'automatic'}
+        onChange={(v) => v && s.set({ controlMode: v, ...(v !== 'automatic' ? { interactivity: s.spec.interactivity.some((c) => c.id === 'live' && c.supported) ? 'live' : s.own.interactivity } : {}) })}
+      />
+      {manualish && (
+        <Grid columns={{ minWidth: 220 }} gap={3}>
+          <Slider
+            label="Add time up to"
+            description={`The session can be extended by this much in the live view (at most ${seconds(extendMax)} here).`}
+            value={Math.min(extendMax, s.own.extendMaxSeconds)}
+            onChange={(v: number) => s.set({ extendMaxSeconds: v })}
+            min={0}
+            max={Math.max(60, extendMax)}
+            step={30}
+            formatValue={seconds}
+            valueDisplay="text"
+            isDisabled={extendMax === 0}
+          />
+          <Slider
+            label="Idle hand-over after"
+            description="Without your input for this long, the automation takes over."
+            value={s.own.idleFallbackSeconds || control.idleFallbackDefaultSeconds}
+            onChange={(v: number) => s.set({ idleFallbackSeconds: v })}
+            min={30}
+            max={900}
+            step={15}
+            formatValue={seconds}
+            valueDisplay="text"
+          />
+        </Grid>
+      )}
+      <Selector
+        label="Automation profile"
+        description={profiles ? `What the automated user does. Defaults by type: ${defaultsText || 'none'}.` : 'Loading the profiles…'}
+        options={[
+          { value: '', label: 'Guest default (no profile)' },
+          { value: 'auto', label: "The payload type's default" },
+          ...(profiles?.profiles ?? []).map((p) => ({ value: p.id, label: p.builtin ? `${p.name} (built-in)` : p.name, description: p.description || undefined })),
+        ]}
+        value={s.own.automationProfile}
+        onChange={(v) => s.set({ automationProfile: v })}
+      />
+      <ActionLink href="/automation-profiles">Manage automation profiles</ActionLink>
+    </VStack>
   )
 }
 

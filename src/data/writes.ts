@@ -32,6 +32,9 @@ import {
   setRunChild,
   createRunShare,
   startLiveView,
+  liveControl,
+  saveAutomationProfile,
+  deleteAutomationProfile,
   deleteRunPreset,
   revokeRunShare,
   saveRunPreset,
@@ -44,6 +47,7 @@ import {
   alertsQuery,
   analysisResultsQuery,
   runPresetsQuery,
+  automationProfilesQuery,
   anomalyQuery,
   canarytokensQuery,
   capeRunQuery,
@@ -162,6 +166,9 @@ export const createRunShareWrite = () => plain(createRunShare, [analysisResultsQ
 export const revokeRunShareWrite = () => plain(revokeRunShare, [analysisResultsQuery.key])
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
+export const liveControlWrite = () => plain(liveControl, [])
+export const saveAutomationProfileWrite = () => plain(saveAutomationProfile, [automationProfilesQuery.key])
+export const deleteAutomationProfileWrite = () => plain(deleteAutomationProfile, [automationProfilesQuery.key])
 export const deleteRunPresetWrite = () => plain(deleteRunPreset, [runPresetsQuery.key])
 export const setRunPresetPrefsWrite = () => plain(setRunPresetPrefs, [runPresetsQuery.key])
 

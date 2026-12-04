@@ -781,6 +781,8 @@ export interface RouteRunSpecWire {
   software_sets?: RunChoiceWire[]
   /** APIARY#4224: each guest image's build-time inventory, by image id. */
   inventory?: Record<string, ImageInventoryWire>
+  /** APIARY#4338: control modes and bounds; absent before it. */
+  control?: { control_modes: RunChoiceWire[]; extend_max_seconds: number; idle_fallback_default_seconds: number; reboot_reason?: string }
 }
 
 /** analyzer_readiness.rs `ImageInventory` (APIARY#4224). */
@@ -821,6 +823,52 @@ export interface SandboxRunOptionsWire {
   guest_image?: string
   /** APIARY#4220: live view and screen recording; absent before it. */
   live_video?: boolean
+  /** APIARY#4338: control mode, add-time cap, idle fallback and automation profile; absent before it. */
+  control_mode?: string
+  extend_max_seconds?: number
+  idle_fallback_seconds?: number
+  automation_profile?: string
+  /** The resolved profile a run carries (read only). */
+  automation?: { id: string; name: string }
+}
+
+/** automation_profiles.rs `AutomationProfile` plus `editable` (APIARY#4338). */
+export interface AutomationProfileWire {
+  id: string
+  owner: string
+  name: string
+  description: string
+  builtin: boolean
+  editable?: boolean
+  actions: { click_dialogs: boolean; extra_labels?: string[]; move_mouse: boolean; scroll: boolean; type_text: boolean; open_documents: boolean; enable_macros: boolean; browse_urls?: string[]; reboot?: boolean }
+  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number }
+  analyzers_after?: string[]
+  defaults_for?: string[]
+  updated_at: string
+}
+
+export interface AutomationProfilesWire {
+  profiles: AutomationProfileWire[]
+  defaults?: Record<string, string>
+  types?: string[]
+  analyzers_after?: string[]
+  reboot_reason?: string
+}
+
+/** live_view.rs `create_feed_session` (APIARY#4338). */
+export interface LiveFeedGrantWire {
+  token: string
+  run_id: string
+  analyzer_id: string
+  expires_at: string
+  session_ends_at: string
+  control_mode: string
+  may_control: boolean
+  may_watch: boolean
+  extend_max_seconds: number
+  idle_fallback_seconds: number
+  duration_seconds: number
+  automation_profile: { id: string; name: string } | null
 }
 
 /** run_options.rs `RunPrivacy`: run-level visibility and retention. */

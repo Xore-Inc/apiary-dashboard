@@ -1,20 +1,27 @@
-// /live/{run}/{analyzer}: watch one running sandbox child live (APIARY#4220),
-// and control its mouse and keyboard where the run was started with analyst
-// control. Admin only (viewers have no live view). The page asks the backend
-// for a short-lived token for this run (live_view.rs), then noVNC connects to
-// this server's own /api/live-view relay with the token as a subprotocol; the
-// sandbox host checks it, the run and the kill switch, and filters input.
+// /live/{run}/{analyzer}: the live workspace of one running sandbox child
+// (APIARY#4220 screen, APIARY#4338 workspace). Centre: the guest screen (noVNC
+// through this server's /api/live-view relay, admin only, input filtered on the
+// sandbox host and passed only while the analyst drives). Around it, the run's
+// live data from the sandbox host (/api/live-feed SSE): session timer with Add
+// time and Stop, take control / hand back, CPU and memory, processes, browser
+// data, actions, HTTP, connections, DNS, threats, files, debug, the IOC
+// summary and the caller's other runs. Control is the run's owner's or an
+// admin's (single-use tokens from the backend); viewers watch what the
+// backend lets them read and never control.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
-import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Switch } from '@astryxdesign/core/Switch'
+import { Grid, GridSpan } from '@astryxdesign/core/Grid'
+import { isNarrowViewport } from '#/lib/viewport'
+import { BottomPanel } from '#/components/workspace/WorkspaceBottom'
+import { IocSummary, RunsRail, WorkspaceStatus } from '#/components/workspace/WorkspaceHeader'
+import { GuestStats, RunFacts, RunTechniques, SessionControls, SideTabs } from '#/components/workspace/WorkspaceSide'
+import { useLiveFeed } from '#/components/workspace/useLiveFeed'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
 import { LockClosedIcon } from '@heroicons/react/24/outline'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
@@ -24,7 +31,6 @@ import { VncViewer } from '#/components/VncViewer'
 import { startLiveViewWrite } from '#/data/writes'
 import type { LiveViewGrant } from '#/data/types'
 import { describeError } from '#/lib/actionError'
-import { formatDateTime } from '#/lib/format'
 import { isLiveRoute, LIVE_PROTOCOL, liveSocketUrl, reconnectDelayMs } from '#/lib/liveView'
 import { useDataMutation } from '#/lib/mutation'
 import { analysisTabs } from '#/lib/navFamilies'
@@ -32,7 +38,6 @@ import { pageSsr } from '#/lib/pageSsr'
 import { usePageQuery } from '#/lib/query'
 import { useIsAdmin } from '#/lib/session'
 import { analysisResultsQuery } from '#/data/resources'
-import { RunStateToken } from '#/components/analyzers/RunStateToken'
 
 export const Route = createFileRoute('/_layout/live/$runId/$analyzerId')({
   ssr: pageSsr,
@@ -42,7 +47,7 @@ export const Route = createFileRoute('/_layout/live/$runId/$analyzerId')({
 })
 
 const ROUTE_NAME: Record<string, string> = { 'windows-sandbox': 'Windows sandbox', 'linux-sandbox': 'Linux sandbox', cape: 'CAPE' }
-const DESCRIPTION = 'The guest screen of a running analysis, streamed through the sandbox host. Admin only; every session is logged on the host.'
+const DESCRIPTION = 'A running analysis: the guest screen, and what the guest does on the network, in its processes and its files, as it happens. Every live session and control action is logged on the sandbox host.'
 
 function LiveRunPage() {
   const { runId, analyzerId } = Route.useParams()
@@ -51,8 +56,8 @@ function LiveRunPage() {
   const [grant, setGrant] = useState<LiveViewGrant | null>(null)
   const [error, setError] = useState('')
   const [closed, setClosed] = useState(false)
-  const [wantControl, setWantControl] = useState(true)
   const [attempt, setAttempt] = useState(0)
+  const [iocsOpen, setIocsOpen] = useState(false)
   // APIARY#4324: a redeploy of this server (close 1012) or a dropped connection
   // (1006) asks for a fresh grant and reconnects, a few times; a session the
   // sandbox host ended (1000: run over, kill switch, time up) does not.
@@ -70,90 +75,104 @@ function LiveRunPage() {
   }, [])
   useEffect(() => () => clearTimeout(retryTimer.current), [])
   const name = ROUTE_NAME[analyzerId] ?? analyzerId
-  // The run's own row (the runs list the results page reads, already cached
-  // when the page is opened from it): the child's state beside the screen.
+  const narrow = isNarrowViewport()
+  const live = isLiveRoute(analyzerId)
+  const feed = useLiveFeed(runId, analyzerId, live)
+  const s = feed.state
   const results = usePageQuery(isAdmin ? analysisResultsQuery() : undefined)
-  const child = results?.runs.find((run) => run.id === runId)?.children.find((c) => c.analyzerWire === analyzerId)
+  const run = results?.runs.find((r) => r.id === runId)
 
   useEffect(() => {
-    if (!isAdmin || !isLiveRoute(analyzerId)) return
+    if (!isAdmin || !live) return
     let cancelled = false
     setGrant(null)
     setError('')
     setClosed(false)
-    start.mutateAsync([runId, analyzerId, wantControl ? 'interact' : 'view']).then(
+    start.mutateAsync([runId, analyzerId, 'interact']).then(
       (answer) => !cancelled && setGrant(answer),
       (failure: unknown) => !cancelled && setError(describeError(failure)),
     )
     return () => {
       cancelled = true
     }
-  }, [runId, analyzerId, wantControl, attempt, isAdmin])
+  }, [runId, analyzerId, attempt, isAdmin])
 
-  if (!isAdmin) {
+  if (!live) {
     return (
-      <PageFrame title="Live view" description={DESCRIPTION}>
-        <EmptyState icon={<Icon icon={LockClosedIcon} size="lg" />} title="Not available to your role" description="Watching a running analysis needs the admin role." />
+      <PageFrame title="Live workspace" description={DESCRIPTION}>
+        <EmptyState title="No live workspace for this analyzer" description="Live runs exist for the Windows sandbox, the Linux sandbox and CAPE." />
       </PageFrame>
     )
   }
-  if (!isLiveRoute(analyzerId)) {
-    return (
-      <PageFrame title="Live view" description={DESCRIPTION}>
-        <EmptyState title="No live view for this analyzer" description="Live video exists for the Windows sandbox, the Linux sandbox and CAPE." />
-      </PageFrame>
-    )
-  }
+  const analystDrives = s.control?.controllable ? s.control.mode === 'analyst' && !s.control.stopping : grant?.mode === 'interact'
+  const screen = !isAdmin ? (
+    <EmptyState icon={<Icon icon={LockClosedIcon} size="lg" />} title="Screen: admin only" description="The guest screen is streamed to admins; the run's data around it is yours to read." />
+  ) : error ? (
+    <Banner status="error" title="No live screen" description={error} />
+  ) : grant ? (
+    <VncViewer
+      key={grant.token}
+      bridge={liveSocketUrl(window.location)}
+      protocols={[LIVE_PROTOCOL, grant.token]}
+      viewOnly={grant.mode !== 'interact'}
+      label={`Screen of the ${name} guest of run ${runId}${analystDrives ? ', you control mouse and keyboard' : ', view only while the automation drives'}`}
+      onClosed={onClosed}
+      onConnected={onConnected}
+    />
+  ) : (
+    <SkeletonLines count={2} />
+  )
+  const rail = (
+    <Panel title="Your runs">
+      <RunsRail runs={results?.runs} current={runId} />
+    </Panel>
+  )
   return (
-    <PageFrame title={`Live view: ${name}`} description={DESCRIPTION}>
-      <VStack gap={4}>
-        <Panel title={`Run ${runId}`}>
-          <VStack gap={3}>
-            {error ? (
-              <Banner status="error" title="No live session" description={error} />
-            ) : grant ? (
-              <>
-                <MetadataList>
-                  {child && (
-                    <MetadataListItem label="Analysis">
-                      <RunStateToken state={child.state} />
-                    </MetadataListItem>
-                  )}
-                  <MetadataListItem label="Mode">
-                    <Token size="sm" label={grant.mode === 'interact' ? 'You control mouse and keyboard' : 'View only'} color={grant.mode === 'interact' ? 'orange' : 'gray'} />
-                  </MetadataListItem>
-                  <MetadataListItem label="Session ends">{formatDateTime(grant.sessionEndsAt)}</MetadataListItem>
-                </MetadataList>
-                <Switch
-                  label="Control mouse and keyboard"
-                  value={wantControl && grant.mode === 'interact'}
-                  onChange={(v) => setWantControl(v)}
-                  isDisabled={!grant.interactionAllowed}
-                  disabledMessage="This run was not started with analyst control (interaction: Analyst control in the live view)."
-                />
-                <VncViewer
-                  key={grant.token}
-                  bridge={liveSocketUrl(window.location)}
-                  protocols={[LIVE_PROTOCOL, grant.token]}
-                  viewOnly={grant.mode !== 'interact'}
-                  label={`Screen of the ${name} guest of run ${runId}${grant.mode === 'interact' ? ', you control mouse and keyboard' : ', view only'}`}
-                  onClosed={onClosed}
-                  onConnected={onConnected}
-                />
-              </>
-            ) : (
-              <SkeletonLines count={2} />
-            )}
-            <HStack gap={2}>
-              <Button label="Reconnect" size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)} isDisabled={Boolean(grant) && !closed && !error}>
-                Reconnect
-              </Button>
-              <ActionLink href="/payload-workbench/results">All runs</ActionLink>
-            </HStack>
-          </VStack>
-        </Panel>
-        <Text type="supporting">The session ends when the run ends, when the sandbox kill switch is engaged, or when its time is up. The run keeps a screen recording for its report.</Text>
+    <PageFrame title={`Live workspace: ${name}`} description={DESCRIPTION}>
+      <VStack gap={3}>
+        <WorkspaceStatus s={s} onIocs={() => setIocsOpen(true)} />
+        {feed.health === 'refused' && <Banner status="warning" title="No live data" description={feed.refusal} />}
+        {feed.health === 'retrying' && !s.hello && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
+        {s.ended && <Banner status="info" title="The live session is over" description={`${s.ended}. The evidence is being collected; the report has everything once the run finishes.`} />}
+        <Grid columns={narrow ? 1 : 12} gap={4}>
+          {!narrow && <GridSpan columns={2}>{rail}</GridSpan>}
+          <GridSpan columns={narrow ? 'full' : 7}>
+            <VStack gap={4}>
+              <Panel title={`Run ${runId}`}>
+                <VStack gap={3}>
+                  {screen}
+                  <HStack gap={2} wrap="wrap" vAlign="center">
+                    <Button label="Reconnect" size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)} isDisabled={Boolean(grant) && !closed && !error} />
+                    <ActionLink href="/payload-workbench/results">All runs</ActionLink>
+                    {run && <ActionLink href={`/payloads/${run.hash}`}>Payload and report</ActionLink>}
+                  </HStack>
+                </VStack>
+              </Panel>
+              <Panel title="Live data">
+                <BottomPanel s={s} />
+              </Panel>
+            </VStack>
+          </GridSpan>
+          <GridSpan columns={narrow ? 'full' : 3}>
+            <VStack gap={4}>
+              <Panel title="Session">
+                <VStack gap={3}>
+                  <RunFacts s={s} target={run?.label || run?.hash || ''} />
+                  <SessionControls s={s} />
+                  <GuestStats s={s} />
+                </VStack>
+              </Panel>
+              <Panel title="Guest">
+                <SideTabs s={s} />
+              </Panel>
+              <RunTechniques s={s} />
+            </VStack>
+          </GridSpan>
+          {narrow && <GridSpan columns="full">{rail}</GridSpan>}
+        </Grid>
+        <Text type="supporting">The live session ends when the run ends, when the sandbox kill switch is engaged, or when its time is up. The run keeps a screen recording and its action log for the report.</Text>
       </VStack>
+      <IocSummary s={s} isOpen={iocsOpen} onClose={() => setIocsOpen(false)} />
     </PageFrame>
   )
 }

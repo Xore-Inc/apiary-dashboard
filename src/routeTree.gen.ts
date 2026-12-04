@@ -16,6 +16,7 @@ import { Route as ReadyzRouteImport } from './routes/readyz'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutAttackersRouteImport } from './routes/_layout/attackers'
+import { Route as LayoutAutomationProfilesRouteImport } from './routes/_layout/automation-profiles'
 import { Route as LayoutCommandsRouteImport } from './routes/_layout/commands'
 import { Route as LayoutHistoryRouteImport } from './routes/_layout/history'
 import { Route as LayoutIocsRouteImport } from './routes/_layout/iocs'
@@ -188,6 +189,7 @@ import { Route as LayoutSourcesIpPayloadsRouteImport } from './routes/_layout/so
 import { Route as LayoutSourcesIpSessionsRouteImport } from './routes/_layout/sources.$ip.sessions'
 import { Route as LayoutSourcesIpTimelineRouteImport } from './routes/_layout/sources.$ip.timeline'
 import { Route as ApiCanarytokenIdDownloadRouteImport } from './routes/api.canarytoken.$id.download'
+import { Route as ApiLiveFeedRunIdAnalyzerIdRouteImport } from './routes/api.live-feed.$runId.$analyzerId'
 import { Route as ApiPayloadHashDownloadRouteImport } from './routes/api.payload.$hash.download'
 import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report.$kind.$sha'
 import { Route as ApiRecordingShasumFormatRouteImport } from './routes/api.recording.$shasum.$format'
@@ -206,6 +208,7 @@ import { Route as LayoutIocKindValueSessionsRouteImport } from './routes/_layout
 import { Route as LayoutIocKindValueSourcesRouteImport } from './routes/_layout/ioc.$kind.$value.sources'
 import { Route as LayoutIocKindValueTimelineRouteImport } from './routes/_layout/ioc.$kind.$value.timeline'
 import { Route as ApiArtifactKindKeyFilenameRouteImport } from './routes/api.artifact.$kind.$key.$filename'
+import { Route as ApiRunArtifactRunIdAnalyzerIdKindRouteImport } from './routes/api.run-artifact.$runId.$analyzerId.$kind'
 import { Route as LayoutReportsCapeShaProcessPidRouteImport } from './routes/_layout/reports.cape.$sha_.process.$pid'
 import { Route as LayoutReportsSandboxJobProcessPidRouteImport } from './routes/_layout/reports.sandbox.$job_.process.$pid'
 
@@ -243,6 +246,12 @@ const LayoutAttackersRoute = LayoutAttackersRouteImport.update({
   path: '/attackers',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAutomationProfilesRoute =
+  LayoutAutomationProfilesRouteImport.update({
+    id: '/automation-profiles',
+    path: '/automation-profiles',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutCommandsRoute = LayoutCommandsRouteImport.update({
   id: '/commands',
   path: '/commands',
@@ -1166,6 +1175,12 @@ const ApiCanarytokenIdDownloadRoute =
     path: '/api/canarytoken/$id/download',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiLiveFeedRunIdAnalyzerIdRoute =
+  ApiLiveFeedRunIdAnalyzerIdRouteImport.update({
+    id: '/api/live-feed/$runId/$analyzerId',
+    path: '/api/live-feed/$runId/$analyzerId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPayloadHashDownloadRoute = ApiPayloadHashDownloadRouteImport.update({
   id: '/api/payload/$hash/download',
   path: '/api/payload/$hash/download',
@@ -1270,6 +1285,12 @@ const ApiArtifactKindKeyFilenameRoute =
     path: '/api/artifact/$kind/$key/$filename',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiRunArtifactRunIdAnalyzerIdKindRoute =
+  ApiRunArtifactRunIdAnalyzerIdKindRouteImport.update({
+    id: '/api/run-artifact/$runId/$analyzerId/$kind',
+    path: '/api/run-artifact/$runId/$analyzerId/$kind',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LayoutReportsCapeShaProcessPidRoute =
   LayoutReportsCapeShaProcessPidRouteImport.update({
     id: '/reports/cape/$sha_/process/$pid',
@@ -1290,6 +1311,7 @@ export interface FileRoutesByFullPath {
   '/readyz': typeof ReadyzRoute
   '/admin': typeof LayoutAdminRoute
   '/attackers': typeof LayoutAttackersRoute
+  '/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/commands': typeof LayoutCommandsRoute
   '/history': typeof LayoutHistoryRoute
   '/iocs': typeof LayoutIocsRoute
@@ -1448,6 +1470,7 @@ export interface FileRoutesByFullPath {
   '/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
@@ -1478,6 +1501,7 @@ export interface FileRoutesByFullPath {
   '/ioc/$kind/$value/sources': typeof LayoutIocKindValueSourcesRoute
   '/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
+  '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
   '/reports/cape/$sha/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
@@ -1489,6 +1513,7 @@ export interface FileRoutesByTo {
   '/readyz': typeof ReadyzRoute
   '/admin': typeof LayoutAdminRoute
   '/attackers': typeof LayoutAttackersRoute
+  '/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/commands': typeof LayoutCommandsRoute
   '/history': typeof LayoutHistoryRoute
   '/iocs': typeof LayoutIocsRoute
@@ -1632,6 +1657,7 @@ export interface FileRoutesByTo {
   '/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
@@ -1662,6 +1688,7 @@ export interface FileRoutesByTo {
   '/ioc/$kind/$value/sources': typeof LayoutIocKindValueSourcesRoute
   '/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
+  '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/clusters/$kind/$value': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value': typeof LayoutIocKindValueIndexRoute
   '/reports/cape/$sha/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
@@ -1675,6 +1702,7 @@ export interface FileRoutesById {
   '/readyz': typeof ReadyzRoute
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/attackers': typeof LayoutAttackersRoute
+  '/_layout/automation-profiles': typeof LayoutAutomationProfilesRoute
   '/_layout/commands': typeof LayoutCommandsRoute
   '/_layout/history': typeof LayoutHistoryRoute
   '/_layout/iocs': typeof LayoutIocsRoute
@@ -1834,6 +1862,7 @@ export interface FileRoutesById {
   '/_layout/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/_layout/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
@@ -1864,6 +1893,7 @@ export interface FileRoutesById {
   '/_layout/ioc/$kind/$value/sources': typeof LayoutIocKindValueSourcesRoute
   '/_layout/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
+  '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/_layout/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/_layout/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
   '/_layout/reports/cape/$sha_/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
@@ -1878,6 +1908,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/admin'
     | '/attackers'
+    | '/automation-profiles'
     | '/commands'
     | '/history'
     | '/iocs'
@@ -2036,6 +2067,7 @@ export interface FileRouteTypes {
     | '/sources/$ip/sessions'
     | '/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
@@ -2066,6 +2098,7 @@ export interface FileRouteTypes {
     | '/ioc/$kind/$value/sources'
     | '/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
+    | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/clusters/$kind/$value/'
     | '/ioc/$kind/$value/'
     | '/reports/cape/$sha/process/$pid'
@@ -2077,6 +2110,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/admin'
     | '/attackers'
+    | '/automation-profiles'
     | '/commands'
     | '/history'
     | '/iocs'
@@ -2220,6 +2254,7 @@ export interface FileRouteTypes {
     | '/sources/$ip/sessions'
     | '/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
@@ -2250,6 +2285,7 @@ export interface FileRouteTypes {
     | '/ioc/$kind/$value/sources'
     | '/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
+    | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/clusters/$kind/$value'
     | '/ioc/$kind/$value'
     | '/reports/cape/$sha/process/$pid'
@@ -2262,6 +2298,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/_layout/admin'
     | '/_layout/attackers'
+    | '/_layout/automation-profiles'
     | '/_layout/commands'
     | '/_layout/history'
     | '/_layout/iocs'
@@ -2421,6 +2458,7 @@ export interface FileRouteTypes {
     | '/_layout/sources/$ip/sessions'
     | '/_layout/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
@@ -2451,6 +2489,7 @@ export interface FileRouteTypes {
     | '/_layout/ioc/$kind/$value/sources'
     | '/_layout/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
+    | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/_layout/clusters/$kind/$value/'
     | '/_layout/ioc/$kind/$value/'
     | '/_layout/reports/cape/$sha_/process/$pid'
@@ -2474,12 +2513,14 @@ export interface RootRouteChildren {
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
   ApiUploadKindRoute: typeof ApiUploadKindRoute
   ApiCanarytokenIdDownloadRoute: typeof ApiCanarytokenIdDownloadRoute
+  ApiLiveFeedRunIdAnalyzerIdRoute: typeof ApiLiveFeedRunIdAnalyzerIdRoute
   ApiPayloadHashDownloadRoute: typeof ApiPayloadHashDownloadRoute
   ApiRawReportKindShaRoute: typeof ApiRawReportKindShaRoute
   ApiRecordingShasumFormatRoute: typeof ApiRecordingShasumFormatRoute
   ApiReportIdPdfRoute: typeof ApiReportIdPdfRoute
   ApiRunRecordingRunIdAnalyzerIdRoute: typeof ApiRunRecordingRunIdAnalyzerIdRoute
   ApiArtifactKindKeyFilenameRoute: typeof ApiArtifactKindKeyFilenameRoute
+  ApiRunArtifactRunIdAnalyzerIdKindRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2531,6 +2572,13 @@ declare module '@tanstack/react-router' {
       path: '/attackers'
       fullPath: '/attackers'
       preLoaderRoute: typeof LayoutAttackersRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/automation-profiles': {
+      id: '/_layout/automation-profiles'
+      path: '/automation-profiles'
+      fullPath: '/automation-profiles'
+      preLoaderRoute: typeof LayoutAutomationProfilesRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/commands': {
@@ -3737,6 +3785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCanarytokenIdDownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/live-feed/$runId/$analyzerId': {
+      id: '/api/live-feed/$runId/$analyzerId'
+      path: '/api/live-feed/$runId/$analyzerId'
+      fullPath: '/api/live-feed/$runId/$analyzerId'
+      preLoaderRoute: typeof ApiLiveFeedRunIdAnalyzerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/payload/$hash/download': {
       id: '/api/payload/$hash/download'
       path: '/api/payload/$hash/download'
@@ -3861,6 +3916,13 @@ declare module '@tanstack/react-router' {
       path: '/api/artifact/$kind/$key/$filename'
       fullPath: '/api/artifact/$kind/$key/$filename'
       preLoaderRoute: typeof ApiArtifactKindKeyFilenameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/run-artifact/$runId/$analyzerId/$kind': {
+      id: '/api/run-artifact/$runId/$analyzerId/$kind'
+      path: '/api/run-artifact/$runId/$analyzerId/$kind'
+      fullPath: '/api/run-artifact/$runId/$analyzerId/$kind'
+      preLoaderRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/reports/cape/$sha_/process/$pid': {
@@ -4235,6 +4297,7 @@ const LayoutIocKindValueRouteWithChildren =
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAttackersRoute: typeof LayoutAttackersRoute
+  LayoutAutomationProfilesRoute: typeof LayoutAutomationProfilesRoute
   LayoutCommandsRoute: typeof LayoutCommandsRoute
   LayoutHistoryRoute: typeof LayoutHistoryRoute
   LayoutIocsRoute: typeof LayoutIocsRoute
@@ -4318,6 +4381,7 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutAttackersRoute: LayoutAttackersRoute,
+  LayoutAutomationProfilesRoute: LayoutAutomationProfilesRoute,
   LayoutCommandsRoute: LayoutCommandsRoute,
   LayoutHistoryRoute: LayoutHistoryRoute,
   LayoutIocsRoute: LayoutIocsRoute,
@@ -4420,12 +4484,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,
   ApiUploadKindRoute: ApiUploadKindRoute,
   ApiCanarytokenIdDownloadRoute: ApiCanarytokenIdDownloadRoute,
+  ApiLiveFeedRunIdAnalyzerIdRoute: ApiLiveFeedRunIdAnalyzerIdRoute,
   ApiPayloadHashDownloadRoute: ApiPayloadHashDownloadRoute,
   ApiRawReportKindShaRoute: ApiRawReportKindShaRoute,
   ApiRecordingShasumFormatRoute: ApiRecordingShasumFormatRoute,
   ApiReportIdPdfRoute: ApiReportIdPdfRoute,
   ApiRunRecordingRunIdAnalyzerIdRoute: ApiRunRecordingRunIdAnalyzerIdRoute,
   ApiArtifactKindKeyFilenameRoute: ApiArtifactKindKeyFilenameRoute,
+  ApiRunArtifactRunIdAnalyzerIdKindRoute:
+    ApiRunArtifactRunIdAnalyzerIdKindRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

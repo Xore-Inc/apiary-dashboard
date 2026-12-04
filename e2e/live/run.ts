@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 /** In order: the crawl writes the samples the skeleton check reads. */
-const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials', 'live-view', 'dialog-options', 'correlation'] as const
+const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials', 'live-view', 'dialog-options', 'correlation', 'workspace'] as const
 const only = process.env.ONLY?.split(',').map((s) => s.trim()).filter(Boolean)
 const unknown = only?.filter((name) => !(CHECKS as readonly string[]).includes(name)) ?? []
 if (unknown.length) {

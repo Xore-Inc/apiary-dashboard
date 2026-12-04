@@ -18,7 +18,7 @@ import { capability } from '#/lib/runOptions'
 import { TRACKING } from '#/lib/runPlan'
 import type { ReactNode } from 'react'
 import { AnalyzerPanel, SimpleAnalyzerStep } from './AnalyzerPanel'
-import { BrowserField, CommandLineFields, DurationField, ExtensionFields, ImageTabs, InteractivityField, NetworkPanel, PrivilegeFields, SoftwareFields, StartFields, scopeOf } from './OptionFields'
+import { BrowserField, CommandLineFields, ControlFields, DurationField, ExtensionFields, ImageTabs, InteractivityField, NetworkPanel, PrivilegeFields, SoftwareFields, StartFields, scopeOf } from './OptionFields'
 import { OsPicker } from './OsPicker'
 import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
@@ -70,6 +70,9 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
             <NetworkPanel s={s} />
           </Group>
           <InteractivityField s={s} />
+          <Group title="Control and automation">
+            <ControlFields s={s} />
+          </Group>
         </>
       )}
       <Group title="Privacy and retention">
@@ -166,6 +169,7 @@ export function ProBody({ d }: { d: RunDialog }) {
                   <SoftwareFields s={s} />
                   <ImageTabs d={d} s={s} />
                   <InteractivityField s={s} />
+                  <ControlFields s={s} />
                 </>
               )}
             </Group>

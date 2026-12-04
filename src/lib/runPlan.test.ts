@@ -23,6 +23,7 @@ function spec(route: string, over: Partial<RouteRunSpec> = {}): RouteRunSpec {
     browsers: [],
     softwareSets: [],
     inventory: {},
+    control: { modes: [], extendMaxSeconds: 0, idleFallbackDefaultSeconds: 120, rebootReason: '' },
     ...over,
   }
 }
