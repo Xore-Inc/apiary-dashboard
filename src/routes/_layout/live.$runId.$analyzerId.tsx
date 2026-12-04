@@ -154,9 +154,6 @@ function LiveRunPage() {
                   </HStack>
                 </VStack>
               </Panel>
-              <Panel title="Live data">
-                <BottomPanel s={s} />
-              </Panel>
             </VStack>
           </GridSpan>
           <GridSpan columns={narrow ? 'full' : 4} className="min-w-0">
@@ -173,6 +170,12 @@ function LiveRunPage() {
               </Panel>
               <RunTechniques s={s} />
             </VStack>
+          </GridSpan>
+          {/* The live data tables need the page's width: their tab row alone is wider than the screen's column. */}
+          <GridSpan columns="full" className="min-w-0">
+            <Panel title="Live data">
+              <BottomPanel s={s} />
+            </Panel>
           </GridSpan>
           {narrow && (
             <GridSpan columns="full" className="min-w-0">
