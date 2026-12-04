@@ -8,7 +8,7 @@
 import type { SandboxRecording, SandboxRun } from '#/data/types'
 import { recordingOf } from '#/data/adapters/evidence'
 import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
-import { capeProcesses, linuxProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
+import { capeProcesses, linuxProcesses, traceProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import { networkModeLabel } from '#/lib/networkModes'
 import { netGwOf } from '#/data/adapters/netgw'
@@ -242,7 +242,9 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
 export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const incomplete = incompleteRun(run)
   const verdict: RunVerdict = incomplete ? 'unknown' : run.verdict === 'malicious' ? 'malicious' : run.verdict === 'suspicious' ? 'suspicious' : 'benign'
-  const processes = linuxProcesses(run.processesAdded, run.hash)
+  // APIARY#4182: the desktop guest records the process tree (strace); older runs only ps.
+  const traced = (run.processTree?.length ?? 0) > 0
+  const processes = traced ? traceProcesses(run.processTree ?? []) : linuxProcesses(run.processesAdded, run.hash)
   const requested = run.runOptions ? optionRows(run.runOptions.requested) : []
   const applied = run.runOptions?.applied ? optionRows(run.runOptions.applied) : []
   const commands = run.runOptions?.applied && Array.isArray(run.runOptions.applied.command_line_argv) ? [run.runOptions.applied.command_line_argv.map(String).join(' ')] : []
@@ -280,19 +282,21 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     ],
     tags: [run.route.name, run.job].filter(Boolean),
     stats: [
-      { label: 'Processes added', value: processes.length },
+      traced ? { label: 'Processes', value: countProcesses(processes) } : { label: 'Processes added', value: processes.length },
       { label: 'Syscalls', value: run.syscalls.reduce((total, s) => total + s.count, 0) },
       { label: 'Packets', value: run.packets },
       { label: 'Remote IPs', value: run.network.remoteIps.length },
     ],
     processes,
-    processCount: processes.length,
+    processCount: traced ? countProcesses(processes) : processes.length,
     requested,
     applied,
     commands,
     notes: [
       ...(incomplete ? [incomplete] : []),
-      'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
+      traced
+        ? 'The process tree comes from the run\'s system-call trace: every process the run started, under the process that started it. There is no per-process API log on Linux.'
+        : 'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
       'No registry: the Linux sandbox does not record registry activity.',
       'No modules or injections: not recorded on Linux.',
       run.recording ? 'Browser data needs URL mode (Phase 6).' : 'Browser data needs URL mode (Phase 6). This run was started without live video, so it has no screen recording.',
@@ -303,7 +307,11 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     iocs: linuxIocs({ dynamic: run.iocsDynamic, staticOnly: run.iocsStatic }, run.hash),
     techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: 'Linux sandbox' })),
     config: [],
-    ticker: processes.length ? `Latest notable event: ${processes[processes.length - 1].name} started (pid ${processes[processes.length - 1].pid})` : 'No process was recorded for this run.',
+    ticker: (() => {
+      const all = flattenProcesses(processes)
+      const last = all.at(-1)
+      return last ? `Latest notable event: ${last.name} started (pid ${last.pid})` : 'No process was recorded for this run.'
+    })(),
     recording: run.recording ? recordingView(run.recording, run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox') : null,
   }
 }

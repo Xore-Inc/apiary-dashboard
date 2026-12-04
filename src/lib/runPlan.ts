@@ -69,7 +69,7 @@ const LABELS: Record<PickerId, { label: string; description: string; group: Pick
   statictools: { label: 'Static tools', description: 'capa, FLOSS and LIEF.', group: 'static' },
   ghidra: { label: 'Ghidra', description: 'Disassembly and decompilation, with the local advisory model.', group: 'static' },
   revdeck: { label: 'Rev·Deck', description: 'An autonomous reverse-engineering loop against Ghidra.', group: 'static' },
-  linux: { label: 'Linux sandbox', description: 'Runs the sample in an isolated Linux guest.', group: 'dynamic' },
+  linux: { label: 'Linux sandbox', description: 'Runs the sample on an isolated Ubuntu desktop: programs under strace, documents in LibreOffice, links in Firefox or Chrome.', group: 'dynamic' },
   windows: { label: 'Windows sandbox', description: 'Runs the sample in an isolated Windows guest.', group: 'dynamic' },
   cape: { label: 'CAPE', description: 'Runs the sample in a CAPE-managed Windows guest.', group: 'dynamic' },
   browser: { label: 'Browser-only check', description: 'Opens the link in a disposable browser in a Windows guest: redirects, headers, downloads, screenshots and network.', group: 'dynamic' },
@@ -98,7 +98,12 @@ export function pickerRows(catalog: AnalyzerCatalog | null): PickerRow[] {
     const wire = WIRE_OF[id]
     if (!catalog) return { ...base, state: 'unavailable', reason: 'Pick a sample to see whether this applies.', detonates: isDynamic(id), publishes: id === 'github' }
     // A link opens in the guest's browser rather than running as a sample.
-    const linkWords = catalog.classification.code === 'url' && id === 'windows' ? { description: 'Opens the link in a browser in an isolated Windows guest.' } : {}
+    const linkWords =
+      catalog.classification.code === 'url' && id === 'windows'
+        ? { description: 'Opens the link in a browser in an isolated Windows guest.' }
+        : catalog.classification.code === 'url' && id === 'linux'
+          ? { description: 'Opens the link in Firefox or Chrome on an isolated Ubuntu desktop (APIARY#4182).' }
+          : {}
     return { ...base, ...linkWords, ...fromCatalog(id, wire ? byWire.get(wire) : undefined) }
   })
 }
@@ -171,7 +176,7 @@ export const OS_ENTRIES: OsEntry[] = [
   { id: 'windows7-64', label: 'Windows 7', family: 'Windows', bits: '64-bit', routes: [] },
   { id: 'windows7-32', label: 'Windows 7', family: 'Windows', bits: '32-bit', routes: [] },
   { id: 'server2025', label: 'Windows Server 2025', family: 'Server', bits: '64-bit', routes: ['windows'] },
-  { id: 'ubuntu', label: 'Ubuntu 24.04 LTS', family: 'Linux', bits: '64-bit', routes: ['linux'] },
+  { id: 'ubuntu', label: 'Ubuntu 26.04 LTS desktop', family: 'Linux', bits: '64-bit', routes: ['linux'] },
   { id: 'debian-arm', label: 'Debian', family: 'Linux', bits: 'ARM', routes: [] },
   { id: 'android14', label: 'Android 14', family: 'Android', bits: 'ARM', routes: [] },
 ]
@@ -259,7 +264,8 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
   }
   // APIARY#4221: a link has no file: it opens in a browser in the Windows sandbox.
   if ((sample.category as string) === 'url') {
-    take('windows', 'A link: it opens in a browser in a Windows guest.')
+    if (selectable(rowOf(rows, 'windows'))) take('windows', 'A link: it opens in a browser in a Windows guest.')
+    else take('linux', 'A link: it opens in a browser on the Ubuntu desktop.')
     return { picks, reasons, options: {} }
   }
   take('static', 'Static analysis runs on every sample.')
@@ -274,7 +280,8 @@ export function autoPlan(rows: PickerRow[], sample: Classified | null): AutoPlan
     const windows = sample.platform === 'Windows'
     const order: PickerId[] = windows ? ['cape', 'windows'] : ['linux']
     const route = order.find((id) => selectable(rowOf(rows, id)))
-    if (route) take(route, windows ? 'A Windows executable: it runs in CAPE.' : 'A Linux executable: it runs in the Linux sandbox.')
+    const document = (sample.category as string) === 'document'
+    if (route) take(route, windows ? 'A Windows executable: it runs in CAPE.' : document ? 'A document: it opens in LibreOffice on the Linux desktop.' : 'A Linux executable: it runs in the Linux sandbox.')
     else take(order[0], '')
   } else reasons.push('It does not run on a guest here, so there is no sandbox run.')
   const options: AutoPlan['options'] = {}

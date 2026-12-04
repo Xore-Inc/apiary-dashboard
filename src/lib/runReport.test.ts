@@ -159,3 +159,21 @@ describe('capeReportModel', () => {
     expect(model.stats.find((s) => s.label === 'Network flows')?.value).toBe(3)
   })
 })
+
+describe('traceProcesses (APIARY#4182)', () => {
+  it('nests the desktop guest strace tree by parent and marks the spawned shell', async () => {
+    const lib = await import('#/lib/runReport')
+    const tree = lib.traceProcesses([
+      { pid: 100, ppid: 0, image: '/usr/bin/libreoffice', commandLine: 'libreoffice --norestore invoice.odt', user: 'rachel', integrity: '', startedAt: '', parentImage: '' },
+      { pid: 101, ppid: 100, image: '/usr/lib/libreoffice/program/soffice.bin', commandLine: 'soffice.bin', user: 'rachel', integrity: '', startedAt: '', parentImage: '' },
+      { pid: 103, ppid: 101, image: '/bin/sh', commandLine: '/bin/sh -c curl …', user: 'rachel', integrity: '', startedAt: '', parentImage: '' },
+      { pid: 104, ppid: 103, image: '/usr/bin/curl', commandLine: 'curl -s http://x', user: 'rachel', integrity: '', startedAt: '', parentImage: '' },
+    ])
+    expect(tree).toHaveLength(1)
+    expect(lib.countProcesses(tree)).toBe(4)
+    const flat = lib.flattenProcesses(tree)
+    expect(flat.map((p) => [p.name, p.depth])).toEqual([['libreoffice', 0], ['soffice.bin', 1], ['sh', 2], ['curl', 3]])
+    expect(flat.find((p) => p.name === 'sh')?.verdict).toBe('suspicious')
+    expect(flat[0].verdict).toBe('key')
+  })
+})
