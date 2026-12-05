@@ -562,15 +562,15 @@ const queuePayloadActionFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('queuePayloadAction', data)) as Json)
 export const queuePayloadAction = announced('queuePayloadAction', queuePayloadActionFn) as Queries['queuePayloadAction']
 
-const revDeckActionFn = createServerFn({ method: 'POST' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('revDeckAction', data)) as Json)
-export const revDeckAction = announced('revDeckAction', revDeckActionFn) as Queries['revDeckAction']
-
 const resolveHashFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('resolveHash', data)) as Json)
 export const resolveHash = announced('resolveHash', resolveHashFn) as Queries['resolveHash']
+
+const revDeckActionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('revDeckAction', data)) as Json)
+export const revDeckAction = announced('revDeckAction', revDeckActionFn) as Queries['revDeckAction']
 
 const revokeRunShareFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
