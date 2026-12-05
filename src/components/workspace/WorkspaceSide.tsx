@@ -40,7 +40,8 @@ import { liveControlWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import type { ChartTheme } from '#/lib/chartTheme'
 import { formatBytes, formatNumber } from '#/lib/format'
-import { countdown, httpRows, indicatorsOf, isInstrumentation, matches, processTree, startOf, timeshift } from '#/lib/liveWorkspace'
+import type { BehaviourTag } from '#/lib/behaviourTags'
+import { countdown, httpRows, isInstrumentation, matches, processTree, startOf, timeshift } from '#/lib/liveWorkspace'
 import type { Indicator, ProcRow, SourceState, WorkspaceState } from '#/lib/liveWorkspace'
 import { useDataMutation } from '#/lib/mutation'
 import { VERDICT_PILL } from '#/lib/webPages'
@@ -144,27 +145,15 @@ export function RunHeader({ s, target, mode, guestImage, startedAt, totalSeconds
   )
 }
 
-/** Tags and indicator icons from what the run was seen doing, never guessed. */
-export function TagsAndIndicators({ s, tags }: { s: WorkspaceState; tags: Array<{ label: string; color: 'red' | 'orange' | 'blue' }> }) {
-  const seen = useMemo(() => {
-    const set = new Set<Indicator>()
-    for (const pid of s.procOrder) {
-      const p = s.procs[pid]
-      if (p) for (const i of indicatorsOf(p)) set.add(i)
-    }
-    if (s.connOrder.length) set.add('network')
-    return [...set]
-  }, [s])
-  // An observed tag that an indicator icon already says (persistence) is shown once, as the icon.
-  const shownTags = tags.filter((t) => !seen.some((i) => INDICATOR_LABEL[i] === t.label))
-  if (!shownTags.length && !seen.length) return null
+/** Tags and indicator icons from what the run was seen doing, never guessed
+ * (APIARY#4400: the sample's own process tree only). One entry per tag: a tag an
+ * indicator also names (persistence, network tools) carries the indicator's icon. */
+export function TagsAndIndicators({ tags }: { tags: BehaviourTag[] }) {
+  if (!tags.length) return null
   return (
     <HStack gap={1} wrap="wrap" vAlign="center">
-      {shownTags.map((t) => (
-        <Token key={t.label} size="sm" color={t.color} label={t.label} />
-      ))}
-      {seen.map((i) => (
-        <Token key={i} size="sm" color={INDICATOR_COLOR[i] ?? 'gray'} icon={<Icon icon={INDICATOR_ICON[i]} size="sm" />} label={INDICATOR_LABEL[i]} />
+      {tags.map((t) => (
+        <Token key={t.key} size="sm" color={t.color} icon={t.indicator ? <Icon icon={INDICATOR_ICON[t.indicator]} size="sm" /> : undefined} label={t.label} />
       ))}
     </HStack>
   )
@@ -301,7 +290,9 @@ function Processes({ s, filter, onOpen }: { s: WorkspaceState; filter: string; o
           {node.indicators.map((i) => (
             <Icon key={i} icon={INDICATOR_ICON[i]} size="sm" color={INDICATOR_COLOR[i] === 'red' ? 'error' : INDICATOR_COLOR[i] === 'orange' ? 'warning' : 'secondary'} label={INDICATOR_LABEL[i]} />
           ))}
+          {p.origin === 'sample' && <Token size="sm" color="blue" label="sample" />}
           {isInstrumentation(p) && <Token size="sm" label="sandbox tooling" />}
+          {p.origin === 'baseline' && <Token size="sm" label="Windows background" />}
           {p.exited !== null && <Token size="sm" label="exited" />}
         </HStack>
       ),
@@ -320,7 +311,7 @@ function Processes({ s, filter, onOpen }: { s: WorkspaceState; filter: string; o
   return (
     <VStack gap={2}>
       <HStack gap={2} wrap="wrap" vAlign="center">
-        <Switch label="Only important" value={onlyImportant} onChange={setOnlyImportant} size="sm" />
+        <Switch label="Only important" labelTooltip="The sample's own processes and anything else with an indicator; hides the sandbox's tooling and what Windows starts on its own" value={onlyImportant} onChange={setOnlyImportant} size="sm" />
         <SourceGap source={s.hello?.sources.processes} />
       </HStack>
       {root.length ? <TreeList items={root} density="compact" /> : <Text type="supporting">No processes match.</Text>}

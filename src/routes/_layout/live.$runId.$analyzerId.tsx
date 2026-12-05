@@ -24,7 +24,8 @@ import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { ActionLink } from '#/components/ActionLink'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
-import { IocSummary, observedTags } from '#/components/workspace/WorkspaceHeader'
+import { IocSummary } from '#/components/workspace/WorkspaceHeader'
+import { behaviourTags } from '#/lib/behaviourTags'
 import { EventDetails, FileDetails, ProcessDetails, RequestDetails, StreamViewer } from '#/components/workspace/WorkspaceOverlays'
 import type { GuestEvent } from '#/components/workspace/WorkspaceOverlays'
 import { LiveScreen, RecordedScreen } from '#/components/workspace/WorkspaceScreen'
@@ -143,10 +144,11 @@ function LiveRunPage() {
   const name = run?.target?.url || run?.label || `${ROUTE_NAME[analyzerId] ?? analyzerId} run ${runId.slice(0, 12)}`
   const page = webPages?.pages[0]
   const verdict = runVerdict(s, child?.summary ?? '', finished, page?.verdict)
-  const tags = observedTags(s)
+  // APIARY#4400: one list of tags from the sample's own tree; the key findings are its findings.
+  const tags = behaviourTags(s, { urlRun: Boolean(run?.target?.url) })
   const findings = [
     ...(webPages?.pages.flatMap((p) => p.detections.filter((d) => d.severity !== 'low').map((d) => d.name)) ?? []),
-    ...tags.map((t) => t.label),
+    ...tags.filter((t) => t.finding).map((t) => t.label),
     ...(child?.summary && (finished || recorded) ? [child.summary] : []),
   ]
   const target = run?.target?.url || run?.hash || ''
@@ -202,7 +204,7 @@ function LiveRunPage() {
     <VStack gap={3}>
       <ThreatBanner verdict={verdict} findings={findings} />
       <RunHeader s={s} target={target} mode={mode} guestImage={child?.runOptions?.guestImage ?? ''} startedAt={startedAt} totalSeconds={total} finished={finished || recorded} />
-      <TagsAndIndicators s={s} tags={tags} />
+      <TagsAndIndicators tags={tags} />
       <HStack gap={2} wrap="wrap" vAlign="center">
         <ActionLink href={child?.resultHref || (run ? `/payloads/${run.hash}` : '/payload-workbench/results')}>Results</ActionLink>
         <Button label="Restart" tooltip="Run it again with the same options" size="sm" variant="secondary" onClick={doRestart} isDisabled={!run || !child} isLoading={restart.isPending} />

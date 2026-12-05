@@ -306,7 +306,7 @@ function windowsRunOf(run: SandboxRunDetailWire['sandbox']): Partial<SandboxRun>
   const out: Partial<SandboxRun> = {}
   if (run.guest_image) out.guestImage = run.guest_image
   if (Array.isArray(run.process_tree))
-    out.processTree = run.process_tree.map((p) => ({ pid: Number(p.pid) || 0, ppid: Number(p.ppid) || 0, image: p.image ?? '', commandLine: p.command_line ?? '', user: p.user ?? '', integrity: p.integrity ?? '', startedAt: p.started_at ?? '', parentImage: p.parent_image ?? '' }))
+    out.processTree = run.process_tree.map((p) => ({ pid: Number(p.pid) || 0, ppid: Number(p.ppid) || 0, image: p.image ?? '', commandLine: p.command_line ?? '', user: p.user ?? '', integrity: p.integrity ?? '', startedAt: p.started_at ?? '', parentImage: p.parent_image ?? '', origin: typeof p.origin === 'string' ? p.origin : '' }))
   if (Array.isArray(run.files_written)) out.filesWritten = run.files_written.map((f) => ({ path: f.path ?? '', process: f.process ?? '', at: f.at ?? '', op: f.op ?? '' }))
   if (Array.isArray(run.registry_changes)) out.registryChanges = strings(run.registry_changes)
   if (run.telemetry && typeof run.telemetry === 'object') out.telemetry = run.telemetry
