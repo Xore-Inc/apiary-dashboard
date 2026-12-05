@@ -6,7 +6,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
-import type { RevDeckFollowups } from '#/data/types'
+import type { RevDeckFollowups, RevDeckStep } from '#/data/types'
 import { describeStep } from './RevDeckConversation'
 import { SafeMarkdown } from './SafeMarkdown'
 
@@ -21,6 +21,9 @@ const STATUS: Record<RevDeckFollowups['status'], { label: string; color: 'green'
   disabled: { label: 'Switched off', color: 'gray' },
   unknown: { label: 'Unknown', color: 'gray' },
 }
+
+/** A recommended step, or an analyst's question by its text. */
+const stepLabel = (step: RevDeckStep) => (step.kind === 'question' ? `Question: ${step.text ?? ''}` : describeStep(step))
 
 const MODE: Record<RevDeckFollowups['mode'], string> = { auto: 'Automatic', hybrid: 'Hybrid', manual: 'Manual' }
 
@@ -59,13 +62,13 @@ export function RevDeckFollowupsSummary({ followups }: { followups: RevDeckFollo
       {followups.pending.length > 0 && (
         <VStack gap={1}>
           <Text type="supporting" weight="semibold">Waiting to run</Text>
-          <HStack gap={1} wrap="wrap">{followups.pending.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="blue" label={step.kind === 'question' ? `Question: ${step.text ?? ''}` : describeStep(step)} /></span>)}</HStack>
+          <HStack gap={1} wrap="wrap">{followups.pending.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="blue" label={stepLabel(step)} /></span>)}</HStack>
         </VStack>
       )}
       {followups.notRun.length > 0 && (
         <VStack gap={1}>
           <Text type="supporting" weight="semibold">Recommended but not run</Text>
-          <HStack gap={1} wrap="wrap">{followups.notRun.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="gray" label={describeStep(step)} /></span>)}</HStack>
+          <HStack gap={1} wrap="wrap">{followups.notRun.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="gray" label={stepLabel(step)} /></span>)}</HStack>
         </VStack>
       )}
     </VStack>
