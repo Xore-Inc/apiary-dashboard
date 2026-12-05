@@ -25,7 +25,8 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { ActionLink } from '#/components/ActionLink'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary, observedTags } from '#/components/workspace/WorkspaceHeader'
-import { FileDetails, ProcessDetails, RequestDetails, StreamViewer } from '#/components/workspace/WorkspaceOverlays'
+import { EventDetails, FileDetails, ProcessDetails, RequestDetails, StreamViewer } from '#/components/workspace/WorkspaceOverlays'
+import type { GuestEvent } from '#/components/workspace/WorkspaceOverlays'
 import { LiveScreen, RecordedScreen } from '#/components/workspace/WorkspaceScreen'
 import { ResourceBars, RunHeader, SessionControls, SideTabs, TagsAndIndicators, ThreatBanner } from '#/components/workspace/WorkspaceSide'
 import { StatusBanner, WorkspaceTopBar, bannerState, runVerdict } from '#/components/workspace/WorkspaceTopBar'
@@ -128,6 +129,7 @@ function LiveRunPage() {
   const [stream, setStream] = useState<Conn | null>(null)
   const [proc, setProc] = useState<ProcRow | null>(null)
   const [file, setFile] = useState<FileRow | null>(null)
+  const [guestEvent, setGuestEvent] = useState<GuestEvent | null>(null)
 
   if (!live) {
     return (
@@ -187,7 +189,7 @@ function LiveRunPage() {
     </VStack>
   ) : (
     <VStack gap={2}>
-      <LiveScreen isAdmin={isAdmin} grant={grant} error={error} label={`Screen of the ${ROUTE_NAME[analyzerId] ?? analyzerId} guest of run ${runId}${analystDrives ? ', you control mouse and keyboard' : ', view only while the automation drives'}`} onClosed={onClosed} onConnected={onConnected} />
+      <LiveScreen isAdmin={isAdmin} grant={grant} error={error} inputHeld={Boolean(s.control?.controllable && !analystDrives)} label={`Screen of the ${ROUTE_NAME[analyzerId] ?? analyzerId} guest of run ${runId}${analystDrives ? ', you control mouse and keyboard' : ', view only while the automation drives'}`} onClosed={onClosed} onConnected={onConnected} />
       {isAdmin && (
         <HStack gap={2}>
           <Button label="Reconnect" size="sm" variant="ghost" onClick={() => setAttempt((n) => n + 1)} />
@@ -219,7 +221,7 @@ function LiveRunPage() {
       {feed.health === 'refused' && !recorded && !finished && <Banner status="warning" title="No live data" description={feed.refusal} />}
       {feed.health === 'retrying' && !s.hello && !recorded && !finished && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
       {screen}
-      <BottomStrip s={s} runId={runId} analyzer={analyzerId} reputation={reputation} onRequest={setRequest} onStream={setStream} onFile={setFile} />
+      <BottomStrip s={s} runId={runId} analyzer={analyzerId} reputation={reputation} onRequest={setRequest} onStream={setStream} onFile={setFile} onEvent={setGuestEvent} />
     </VStack>
   )
 
@@ -265,6 +267,7 @@ function LiveRunPage() {
       <StreamViewer conn={stream} s={s} recorded={recorded} runId={runId} analyzer={analyzerId} onClose={() => setStream(null)} />
       <ProcessDetails proc={proc} s={s} onClose={() => setProc(null)} />
       <FileDetails file={file} s={s} onClose={() => setFile(null)} />
+      <EventDetails event={guestEvent} s={s} onClose={() => setGuestEvent(null)} />
     </VStack>
   )
 }

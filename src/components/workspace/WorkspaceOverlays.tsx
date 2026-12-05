@@ -26,13 +26,51 @@ import { useBody, useRecordedStream } from '#/data/runArtifacts'
 import type { LiveStream } from '#/data/types'
 import { hexDump, printableView } from '#/lib/capturedBytes'
 import { formatBytes, formatNumber } from '#/lib/format'
-import { bytesOf, CONTENT_COLOR, contentKind, flagOf, indicatorsOf, procRows, protoLabel, sliceStream, startOf, statusColor, techniquesOf, timeshift } from '#/lib/liveWorkspace'
-import type { Conn, FileRow, HttpRow, ProcRow, WorkspaceState } from '#/lib/liveWorkspace'
+import { bytesOf, CONTENT_COLOR, contentKind, fileTechniques, flagOf, indicatorsOf, procRows, protoLabel, registryTechniques, sha256Of, sliceStream, startOf, statusColor, techniquesOf, timeshift } from '#/lib/liveWorkspace'
+import type { Conn, FileRow, GuestDnsRow, GuestNetRow, HttpRow, ProcRow, RegRow, SysmonRow, WorkspaceState } from '#/lib/liveWorkspace'
 import { usePageQuery } from '#/lib/query'
 import type { WebPages, WebRequest } from '#/lib/webPages'
 import { INDICATOR_COLOR, INDICATOR_LABEL } from './WorkspaceSide'
 
 type Pair = { name: string; value: string }
+
+/** APIARY#4370: one Windows guest event opened from a row. */
+export type GuestEvent = { kind: 'reg'; row: RegRow } | { kind: 'gsys'; row: SysmonRow } | { kind: 'gnet'; row: GuestNetRow } | { kind: 'gdns'; row: GuestDnsRow }
+
+const SOURCE_LABEL: Record<string, string> = {
+  guest: 'Live, over the guest\'s telemetry line (Sysmon)',
+  sysmon: 'From the end-of-run Sysmon export (the live line missed it)',
+}
+
+/** APIARY#4370: where a guest row came from, its boot, and whether it is the guest's own instrumentation. */
+function Provenance({ source, boot, tooling }: { source: string; boot: number; tooling: boolean }) {
+  if (!source) return null
+  return (
+    <>
+      <MetadataListItem label="Source">{SOURCE_LABEL[source] ?? source}</MetadataListItem>
+      <MetadataListItem label="Boot">{boot > 1 ? `${boot} (after the automation's reboot)` : String(boot)}</MetadataListItem>
+      {tooling && <MetadataListItem label="Instrumentation">The sandbox's own orchestrator, collector or their tools; not the sample's behaviour.</MetadataListItem>}
+    </>
+  )
+}
+
+/** Every field the guest reported, as a table and as JSON (the raw view). */
+function RawFields({ raw }: { raw: Record<string, string> }) {
+  const entries = Object.entries(raw)
+  if (!entries.length) return null
+  const json = JSON.stringify(raw, null, 2)
+  return (
+    <Collapsible trigger={<Text weight="semibold">{`Raw fields (${formatNumber(entries.length)}, Sysmon EventData)`}</Text>}>
+      <VStack gap={2}>
+        <PairTable rows={entries.map(([name, value]) => ({ name, value }))} empty="No fields." />
+        <HStack gap={2}>
+          <CopyText label="Copy JSON" text={json} />
+        </HStack>
+        <CodeBlock code={json} language="json" />
+      </VStack>
+    </Collapsible>
+  )
+}
 
 function PairTable({ rows, empty }: { rows: Pair[]; empty: string }) {
   if (!rows.length) return <Text type="supporting">{empty}</Text>
@@ -283,7 +321,12 @@ export function StreamViewer({ conn, s, recorded, runId, analyzer, onClose }: { 
 const SCORE: Partial<Record<string, number>> = { persistence: 30, evasion: 25, privilege: 20, 'tmp-exec': 15, network: 10, script: 5, discovery: 5, permissions: 5 }
 
 export function ProcessDetails({ proc, s, onClose }: { proc: ProcRow | null; s: WorkspaceState; onClose: () => void }) {
-  const hits = proc ? techniquesOf(proc) : []
+  // APIARY#4370: on Windows, what the process did to the registry and the files it wrote count too.
+  const ownReg = proc ? s.reg.filter((r) => r.pid === proc.pid && r.boot === proc.boot) : []
+  const ownFiles = proc ? s.files.filter((f) => (f.pid !== null ? f.pid === proc.pid && f.boot === proc.boot : f.process && f.process.toLowerCase() === proc.exe.toLowerCase())) : []
+  const hits = proc
+    ? [...techniquesOf(proc), ...(proc.tooling ? [] : [...registryTechniques(ownReg), ...fileTechniques(ownFiles)])].filter((h, i, all) => all.findIndex((x) => x.id === h.id) === i)
+    : []
   const known = usePageQuery(hits.length ? attackTechniquesQuery(hits.map((h) => h.id)) : undefined)
   const validated = useMemo(
     () =>
@@ -297,7 +340,10 @@ export function ProcessDetails({ proc, s, onClose }: { proc: ProcRow | null; s: 
   const indicators = indicatorsOf(proc)
   const score = Math.min(100, indicators.reduce((n, i) => n + (SCORE[i] ?? 0), 0) + validated.length * 10)
   const children = procRows(s).filter((p) => p.ppid === proc.pid)
-  const files = s.files.filter((f) => f.process && f.process.toLowerCase() === proc.exe.toLowerCase())
+  const files = ownFiles
+  const net = s.gnet.filter((g) => g.pid === proc.pid && g.boot === proc.boot)
+  const dns = s.gdns.filter((g) => g.pid === proc.pid && g.boot === proc.boot)
+  const sha = sha256Of(proc.hashes)
   const tactics = [...new Set(validated.map((v) => v.tactic))]
   return (
     <AppDialog isOpen onClose={onClose} kind="drawer">
@@ -327,7 +373,33 @@ export function ProcessDetails({ proc, s, onClose }: { proc: ProcRow | null; s: 
                 <MetadataListItem label="Started">{`${timeshift(proc.t, startOf(s))}${proc.exited ? `, exited ${timeshift(proc.exited, startOf(s))}` : ''}`}</MetadataListItem>
                 <MetadataListItem label="Children">{children.length ? children.map((c) => `${c.name} (${c.pid})`).join(', ') : 'none'}</MetadataListItem>
                 <MetadataListItem label="Files written">{files.length ? formatNumber(files.length) : 'none attributed'}</MetadataListItem>
+                {proc.parentExe && (
+                  <MetadataListItem label="Parent executable">
+                    <Text type="code">{proc.parentExe}</Text>
+                  </MetadataListItem>
+                )}
+                {proc.parentCmd && (
+                  <MetadataListItem label="Parent command line">
+                    <Text type="code">{proc.parentCmd}</Text>
+                  </MetadataListItem>
+                )}
+                {(proc.company || proc.description || proc.originalName) && (
+                  <MetadataListItem label="File version info">{[proc.description, proc.company, proc.originalName && `original name ${proc.originalName}`].filter(Boolean).join(' · ')}</MetadataListItem>
+                )}
+                {proc.hashes && (
+                  <MetadataListItem label="Hashes">
+                    <VStack gap={0}>
+                      <Text type="code">{proc.hashes}</Text>
+                      {sha && <ActionLink href={`/payloads/${sha}`}>Open the SHA-256 as a payload</ActionLink>}
+                    </VStack>
+                  </MetadataListItem>
+                )}
+                {ownReg.length > 0 && <MetadataListItem label="Registry changes">{ownReg.slice(0, 20).map((r) => `${r.op} ${r.key}${r.details ? ` = ${r.details}` : ''}`).join('\n')}</MetadataListItem>}
+                {net.length > 0 && <MetadataListItem label="Connections">{net.slice(0, 20).map((g) => `${g.proto} ${g.dst}:${g.dport}${g.dstHost ? ` (${g.dstHost})` : ''}`).join(', ')}</MetadataListItem>}
+                {dns.length > 0 && <MetadataListItem label="DNS queries">{[...new Set(dns.map((q) => q.qname))].slice(0, 20).join(', ')}</MetadataListItem>}
+                <Provenance source={proc.source} boot={proc.boot} tooling={proc.tooling} />
               </MetadataList>
+              <RawFields raw={proc.raw} />
               <Text weight="semibold">Behaviour by MITRE ATT&CK technique</Text>
               {validated.length ? (
                 tactics.map((tactic) => (
@@ -375,7 +447,99 @@ export function FileDetails({ file, s, onClose }: { file: FileRow | null; s: Wor
               <MetadataListItem label="Size">{file.size >= 0 ? formatBytes(file.size) : '—'}</MetadataListItem>
               <MetadataListItem label="Type">{file.magic || '—'}</MetadataListItem>
               <MetadataListItem label="SHA-256">{file.sha256 ? <ActionLink href={`/payloads/${file.sha256}`}>{file.sha256}</ActionLink> : '—'}</MetadataListItem>
+              {file.pid !== null && <MetadataListItem label="Process id">{String(file.pid)}</MetadataListItem>}
+              {file.hashes && (
+                <MetadataListItem label="Hashes">
+                  <Text type="code">{file.hashes}</Text>
+                </MetadataListItem>
+              )}
+              <Provenance source={file.source} boot={file.boot} tooling={file.tooling} />
             </MetadataList>
+            <RawFields raw={file.raw} />
+          </LayoutContent>
+        }
+      />
+    </AppDialog>
+  )
+}
+
+const REG_OP: Record<string, string> = { set: 'Value set', create: 'Key created', delete: 'Key deleted', delete_value: 'Value deleted', rename: 'Renamed' }
+
+/** APIARY#4370: a registry change, connection, DNS query or other Sysmon event of the Windows guest, every field readable and raw. */
+export function EventDetails({ event, s, onClose }: { event: GuestEvent | null; s: WorkspaceState; onClose: () => void }) {
+  if (!event) return null
+  const r = event.row
+  const when = timeshift(r.t, startOf(s))
+  const title = { reg: 'Registry change', gsys: 'System event', gnet: 'Connection (guest view)', gdns: 'DNS query (guest view)' }[event.kind]
+  const subtitle = event.kind === 'reg' ? event.row.key : event.kind === 'gsys' ? event.row.what : event.kind === 'gnet' ? `${event.row.dst}:${event.row.dport}` : event.row.qname
+  return (
+    <AppDialog isOpen onClose={onClose} kind="drawer">
+      <Layout
+        header={<AppDialogHeader title={title} subtitle={subtitle} hasDivider={false} />}
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <MetadataList orientation="vertical">
+                <MetadataListItem label="When">{when}</MetadataListItem>
+                <MetadataListItem label="Process">
+                  <Text type="code">{`${r.process || '—'}${r.pid !== null ? ` (pid ${r.pid})` : ''}`}</Text>
+                </MetadataListItem>
+                {event.kind === 'reg' && (
+                  <>
+                    <MetadataListItem label="Change">{REG_OP[event.row.op] ?? event.row.op}</MetadataListItem>
+                    <MetadataListItem label="Key">
+                      <Text type="code">{event.row.key}</Text>
+                    </MetadataListItem>
+                    {event.row.details && (
+                      <MetadataListItem label="Value">
+                        <Text type="code">{event.row.details}</Text>
+                      </MetadataListItem>
+                    )}
+                    {event.row.newName && (
+                      <MetadataListItem label="New name">
+                        <Text type="code">{event.row.newName}</Text>
+                      </MetadataListItem>
+                    )}
+                  </>
+                )}
+                {event.kind === 'gsys' && (
+                  <>
+                    <MetadataListItem label="Event">{`${event.row.what} (Sysmon ${event.row.eid})`}</MetadataListItem>
+                    {event.row.target && (
+                      <MetadataListItem label="Target">
+                        <Text type="code">{`${event.row.target}${event.row.targetPid !== null ? ` (pid ${event.row.targetPid})` : ''}`}</Text>
+                      </MetadataListItem>
+                    )}
+                    {event.row.access && <MetadataListItem label="Access granted">{event.row.access}</MetadataListItem>}
+                    {event.row.signature && <MetadataListItem label="Signature">{`${event.row.signature}${event.row.signed ? ` (signed: ${event.row.signed})` : ''}`}</MetadataListItem>}
+                  </>
+                )}
+                {event.kind === 'gnet' && (
+                  <>
+                    <MetadataListItem label="Direction">{event.row.initiated ? 'Outgoing (the guest connected)' : 'Incoming'}</MetadataListItem>
+                    <MetadataListItem label="Flow">
+                      <Text type="code">{`${event.row.proto} ${event.row.src}:${event.row.sport} → ${event.row.dst}:${event.row.dport}`}</Text>
+                    </MetadataListItem>
+                    {event.row.dstHost && <MetadataListItem label="Host name">{event.row.dstHost}</MetadataListItem>}
+                  </>
+                )}
+                {event.kind === 'gdns' && (
+                  <>
+                    <MetadataListItem label="Name">
+                      <Text type="code">{event.row.qname}</Text>
+                    </MetadataListItem>
+                    <MetadataListItem label="Status">{event.row.status === 0 ? 'answered' : `status ${event.row.status}`}</MetadataListItem>
+                    {event.row.results && (
+                      <MetadataListItem label="Results">
+                        <Text type="code">{event.row.results}</Text>
+                      </MetadataListItem>
+                    )}
+                  </>
+                )}
+                <Provenance source={r.source} boot={r.boot} tooling={r.tooling} />
+              </MetadataList>
+              <RawFields raw={r.raw} />
+            </VStack>
           </LayoutContent>
         }
       />

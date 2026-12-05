@@ -224,9 +224,36 @@ export interface SandboxRunWire {
   process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string }>
   files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
   registry_changes?: string[]
+  /** APIARY#4370: the live telemetry channel's record (run_sample.py telemetry_summary). */
+  telemetry?: TelemetryWire
   screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
   /** APIARY#4220: the screen recording's facts (recorder.py); the video is a file beside the result. */
   recording?: RecordingWire | null
+}
+
+/** APIARY#4370: guest_telemetry.py's cross-check of the live channel against the end-of-run Sysmon export. */
+export interface TelemetryWire {
+  enabled?: boolean
+  delivered?: boolean
+  reason?: string
+  port?: string
+  boots?: Array<{ boot?: number; at?: number; since?: number }>
+  orchestrator_boot_lines?: string[]
+  collector_log?: string
+  crosscheck?: {
+    export_events?: number
+    live_events?: number
+    matched?: number
+    missing_live?: number
+    missing_by_kind?: Record<string, number>
+    missing_after_last_live?: number
+    live_not_in_export?: number
+    collector_own_not_sent?: number
+    latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
+    live_latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
+    boots?: Record<string, { events?: number; backfilled_at_start?: number; latency_seconds?: { p50?: number | null; p95?: number | null } }>
+    pump?: { received?: number; written?: number; dropped?: Record<string, number> }
+  }
 }
 
 /** sandbox/live/recorder.py's facts about one run's screen recording. */

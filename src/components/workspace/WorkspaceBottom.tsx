@@ -22,7 +22,9 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  CpuChipIcon,
   DocumentIcon,
+  KeyIcon,
   GlobeAltIcon,
   QuestionMarkCircleIcon,
   ShieldExclamationIcon,
@@ -36,6 +38,9 @@ import {
   connRows,
   contentKind,
   countryOf,
+  dnsAskers,
+  guestNetIndex,
+  processOfConn,
   flagOf,
   httpRows,
   important,
@@ -50,13 +55,23 @@ import type {
   AlertRow,
   Conn,
   FileRow,
+  GuestNetRow,
   HttpRow,
+  RegRow,
+  SysmonRow,
   WorkspaceState,
 } from '#/lib/liveWorkspace'
 import { useRowActivation } from '#/components/useRowActivation'
+import type { GuestEvent } from './WorkspaceOverlays'
 import { SourceGap } from './WorkspaceSide'
 
-type Area = 'network' | 'files' | 'debug'
+/** "a.exe (4242)" from a Windows image path and its pid. */
+const procLabel = (image: string, pid: number | null) => {
+  const name = image ? (image.split(/[\\/]/).pop() ?? image) : ''
+  return name ? (pid !== null ? `${name} (${pid})` : name) : pid !== null ? `pid ${pid}` : '—'
+}
+
+type Area = 'network' | 'files' | 'registry' | 'system' | 'debug'
 type NetTab = 'http' | 'conns' | 'dns' | 'threats'
 const LEVEL_COLOR: Record<string, 'red' | 'orange' | 'blue' | 'gray'> = {
   high: 'red',
@@ -143,6 +158,7 @@ export function BottomStrip({
   onRequest,
   onStream,
   onFile,
+  onEvent,
 }: {
   s: WorkspaceState
   runId: string
@@ -151,6 +167,8 @@ export function BottomStrip({
   onRequest: (r: HttpRow) => void
   onStream: (c: Conn) => void
   onFile: (f: FileRow) => void
+  /** APIARY#4370: a Windows guest event (registry, Sysmon) opens its details and raw fields. */
+  onEvent: (e: GuestEvent) => void
 }) {
   const [area, setArea] = useState<Area>('network')
   const [tab, setTab] = useState<NetTab>('http')
@@ -160,7 +178,10 @@ export function BottomStrip({
   const start = startOf(s)
   const http = useMemo(() => httpRows(s), [s])
   const conns = useMemo(() => connRows(s), [s])
+  const netIndex = useMemo(() => guestNetIndex(s.gnet), [s.gnet])
   const sources = s.hello?.sources
+  // APIARY#4370: the Windows guest's registry and other Sysmon events, when it reports them.
+  const guestView = Boolean(sources?.registry.live || s.reg.length || s.gsys.length)
   const counts = {
     http: http.length,
     conns: conns.length,
@@ -191,6 +212,32 @@ export function BottomStrip({
           setOpen(true)
         }}
       />
+      {guestView && (
+        <IconButton
+          label={`Registry (${formatNumber(s.reg.length)})`}
+          tooltip="Registry"
+          icon={<KeyIcon />}
+          size="sm"
+          variant={area === 'registry' ? 'primary' : 'ghost'}
+          onClick={() => {
+            setArea('registry')
+            setOpen(true)
+          }}
+        />
+      )}
+      {guestView && (
+        <IconButton
+          label={`System events (${formatNumber(s.gsys.length)})`}
+          tooltip="System events"
+          icon={<CpuChipIcon />}
+          size="sm"
+          variant={area === 'system' ? 'primary' : 'ghost'}
+          onClick={() => {
+            setArea('system')
+            setOpen(true)
+          }}
+        />
+      )}
       <IconButton
         label={`Debug (${formatNumber(s.debug.length)})`}
         tooltip="Debug"
@@ -241,7 +288,11 @@ export function BottomStrip({
               <Text weight="semibold">
                 {area === 'files'
                   ? `Files ${formatNumber(s.files.length)}`
-                  : `Debug ${formatNumber(s.debug.length)}`}
+                  : area === 'registry'
+                    ? `Registry ${formatNumber(s.reg.length)}`
+                    : area === 'system'
+                      ? `System events ${formatNumber(s.gsys.length)}`
+                      : `Debug ${formatNumber(s.debug.length)}`}
               </Text>
             )}
             {area !== 'network' && <StackItem size="fill" />}
@@ -293,6 +344,7 @@ export function BottomStrip({
                 s={s}
                 start={start}
                 reputation={reputation}
+                netIndex={netIndex}
                 onOpen={onRequest}
               />
             </>
@@ -303,12 +355,13 @@ export function BottomStrip({
               <ConnRows
                 rows={conns.filter(
                   (c) =>
-                    matches(filter, c.client, c.server, c.sni, c.proto) &&
+                    matches(filter, c.client, c.server, c.sni, c.proto, processOfConn(netIndex, c)?.process ?? '', processOfConn(netIndex, c)?.pid ?? '') &&
                     (!onlyImportant || important.conn(c, s.alerts)),
                 )}
                 start={start}
                 alerts={s.alerts}
                 reputation={reputation}
+                netIndex={netIndex}
                 onOpen={onStream}
               />
             </>
@@ -339,8 +392,17 @@ export function BottomStrip({
               onOpen={onFile}
             />
           )}
+          {open && area === 'registry' && (
+            <RegistryRows s={s} start={start} filter={filter} onlyImportant={onlyImportant} onOpen={(row) => onEvent({ kind: 'reg', row })} />
+          )}
+          {open && area === 'system' && (
+            <SystemRows s={s} start={start} filter={filter} onlyImportant={onlyImportant} onOpen={(row) => onEvent({ kind: 'gsys', row })} />
+          )}
           {open && area === 'debug' && (
-            <DebugRows s={s} start={start} filter={filter} />
+            <>
+              <TelemetryHealth s={s} />
+              <DebugRows s={s} start={start} filter={filter} />
+            </>
           )}
           {latestHigh && (
             <HStack gap={2} vAlign="center">
@@ -362,12 +424,14 @@ function HttpRows({
   s,
   start,
   reputation,
+  netIndex,
   onOpen,
 }: {
   rows: HttpRow[]
   s: WorkspaceState
   start: number
   reputation: Record<string, Reputation>
+  netIndex: Map<string, GuestNetRow>
   onOpen: (r: HttpRow) => void
 }) {
   const activation = useRowActivation<HttpRow>({ onActivate: (r) => onOpen(r) })
@@ -427,14 +491,19 @@ function HttpRows({
           key: 'process',
           header: 'PID · process',
           width: pixel(130),
-          renderCell: (r) =>
-            isSystemRequest(r) ? (
+          renderCell: (r) => {
+            // APIARY#4370: the Windows guest names the process behind the connection (Sysmon).
+            const c = s.conns[r.conn]
+            const g = c ? processOfConn(netIndex, c) : undefined
+            if (g) return <Text type="supporting" maxLines={1}>{procLabel(g.process, g.pid)}</Text>
+            return isSystemRequest(r) ? (
               <Text type="supporting">browser (system)</Text>
             ) : (
               <Text type="supporting">
                 {r.source === 'mitm' ? 'browser' : '—'}
               </Text>
-            ),
+            )
+          },
         },
         {
           key: 'cc',
@@ -485,12 +554,14 @@ function ConnRows({
   start,
   alerts,
   reputation,
+  netIndex,
   onOpen,
 }: {
   rows: Conn[]
   start: number
   alerts: AlertRow[]
   reputation: Record<string, Reputation>
+  netIndex: Map<string, GuestNetRow>
   onOpen: (c: Conn) => void
 }) {
   const activation = useRowActivation<Conn & { id: string }>({
@@ -545,6 +616,15 @@ function ConnRows({
               {c.sni ? `${c.server} (${c.sni})` : c.server}
             </Text>
           ),
+        },
+        {
+          key: 'process',
+          header: 'PID · process',
+          width: pixel(150),
+          renderCell: (c) => {
+            const g = processOfConn(netIndex, c)
+            return <Text type="supporting" maxLines={1}>{g ? procLabel(g.process, g.pid) : '—'}</Text>
+          },
         },
         {
           key: 'bytes',
@@ -604,6 +684,7 @@ function DnsRows({
   if (!s.hello?.sources.network.live && !rows.length)
     return <SourceGap source={s.hello?.sources.network} />
   if (!rows.length) return <Text type="supporting">No DNS requests match.</Text>
+  const askers = dnsAskers(s.gdns)
   return (
     <Table
       data={rows}
@@ -651,6 +732,16 @@ function DnsRows({
           header: 'Type',
           width: pixel(56),
           renderCell: (d) => <Text type="code">{d.qtype}</Text>,
+        },
+        {
+          key: 'asker',
+          header: 'Asked by',
+          width: pixel(150),
+          renderCell: (d) => (
+            <Text type="supporting" maxLines={1}>
+              {d.response ? '' : (askers.get(d.qname.toLowerCase()) ?? []).join(', ') || '—'}
+            </Text>
+          ),
         },
         {
           key: 'answers',
@@ -801,9 +892,12 @@ function FileRows({
           header: 'Process',
           width: proportional(1),
           renderCell: (f) => (
-            <Text type="supporting" maxLines={1}>
-              {f.process ? f.process.split(/[\\/]/).pop() : '—'}
-            </Text>
+            <HStack gap={1} vAlign="center">
+              <Text type="supporting" maxLines={1}>
+                {f.process || f.pid !== null ? procLabel(f.process, f.pid) : '—'}
+              </Text>
+              {f.tooling && <Token size="sm" color="gray" label="tooling" />}
+            </HStack>
           ),
         },
         {
@@ -847,6 +941,99 @@ function FileRows({
         },
       ]}
     />
+  )
+}
+
+const REG_OP_COLOR: Record<string, 'red' | 'orange' | 'blue' | 'gray'> = { set: 'blue', create: 'blue', delete: 'gray', delete_value: 'gray', rename: 'orange' }
+
+/** APIARY#4370: the Windows guest's registry changes (Sysmon 12, 13, 14). */
+function RegistryRows({ s, start, filter, onlyImportant, onOpen }: { s: WorkspaceState; start: number; filter: string; onlyImportant: boolean; onOpen: (r: RegRow) => void }) {
+  const activation = useRowActivation<RegRow>({ onActivate: (r) => onOpen(r) })
+  const rows = s.reg.filter((r) => matches(filter, r.key, r.details, r.process, r.pid ?? '', r.op) && (!onlyImportant || important.reg(r)))
+  if (!s.hello?.sources.registry.live && !rows.length) return <SourceGap source={s.hello?.sources.registry} />
+  if (!rows.length) return <Text type="supporting">No registry changes match.</Text>
+  return (
+    <Table
+      data={rows}
+      idKey="id"
+      density="compact"
+      hasHover
+      textOverflow="truncate"
+      plugins={{ activation }}
+      columns={[
+        { key: 't', header: 'Time', width: pixel(88), renderCell: (r) => <Text type="code">{timeshiftMs(r.t, start)}</Text> },
+        { key: 'op', header: 'Change', width: pixel(96), renderCell: (r) => <Token size="sm" label={r.op.replace('_', ' ')} color={REG_OP_COLOR[r.op] ?? 'gray'} /> },
+        {
+          key: 'process',
+          header: 'Process',
+          width: proportional(1),
+          renderCell: (r) => (
+            <HStack gap={1} vAlign="center">
+              <Text type="supporting" maxLines={1}>{procLabel(r.process, r.pid)}</Text>
+              {r.tooling && <Token size="sm" color="gray" label="tooling" />}
+            </HStack>
+          ),
+        },
+        { key: 'key', header: 'Key', width: proportional(3), renderCell: (r) => <Text type="code" maxLines={1}>{r.key}</Text> },
+        { key: 'details', header: 'Value', width: proportional(2), renderCell: (r) => <Text type="code" maxLines={1}>{r.op === 'rename' ? `→ ${r.newName}` : r.details || '—'}</Text> },
+        { key: 'boot', header: 'Boot', width: pixel(56), renderCell: (r) => <Text type="supporting">{r.boot}</Text> },
+      ]}
+    />
+  )
+}
+
+/** APIARY#4370: every other Sysmon event of the Windows guest (process access, remote threads, pipes, WMI, drivers, ...). */
+function SystemRows({ s, start, filter, onlyImportant, onOpen }: { s: WorkspaceState; start: number; filter: string; onlyImportant: boolean; onOpen: (r: SysmonRow) => void }) {
+  const activation = useRowActivation<SysmonRow>({ onActivate: (r) => onOpen(r) })
+  const rows = s.gsys.filter((r) => matches(filter, r.what, r.process, r.target, r.pid ?? '', r.eid) && (!onlyImportant || important.gsys(r)))
+  if (!rows.length) return <Text type="supporting">{s.hello?.sources.registry.live ? 'No other Sysmon events match.' : 'Only the Windows guest reports Sysmon events live.'}</Text>
+  return (
+    <Table
+      data={rows}
+      idKey="id"
+      density="compact"
+      hasHover
+      textOverflow="truncate"
+      plugins={{ activation }}
+      columns={[
+        { key: 't', header: 'Time', width: pixel(88), renderCell: (r) => <Text type="code">{timeshiftMs(r.t, start)}</Text> },
+        { key: 'what', header: 'Event', width: pixel(190), renderCell: (r) => <Token size="sm" label={`${r.what} (${r.eid})`} color={important.gsys(r) ? 'orange' : 'gray'} /> },
+        {
+          key: 'process',
+          header: 'Process',
+          width: proportional(1),
+          renderCell: (r) => (
+            <HStack gap={1} vAlign="center">
+              <Text type="supporting" maxLines={1}>{procLabel(r.process, r.pid)}</Text>
+              {r.tooling && <Token size="sm" color="gray" label="tooling" />}
+            </HStack>
+          ),
+        },
+        { key: 'target', header: 'Target', width: proportional(3), renderCell: (r) => <Text type="code" maxLines={1}>{[r.target, r.targetPid !== null ? `(pid ${r.targetPid})` : '', r.access ? `access ${r.access}` : ''].filter(Boolean).join(' ') || '—'}</Text> },
+        { key: 'boot', header: 'Boot', width: pixel(56), renderCell: (r) => <Text type="supporting">{r.boot}</Text> },
+      ]}
+    />
+  )
+}
+
+/** APIARY#4370: the guest's live telemetry channel: boots, how far behind it runs, what the host's parser dropped. */
+function TelemetryHealth({ s }: { s: WorkspaceState }) {
+  const t = s.telemetry
+  if (!t && !s.boots.length) return null
+  const lag = t ? Math.max(0, t.headRid - t.sentRid) : 0
+  const dropped = t ? Object.entries(t.dropped).map(([why, n]) => `${formatNumber(n)} ${why.replace('_', ' ')}`) : []
+  return (
+    <Text type="supporting">
+      {[
+        `Guest telemetry: ${s.boots.length ? `boot ${s.boots[s.boots.length - 1]?.boot ?? 1} of ${s.boots.length}` : 'no boot reported yet'}`,
+        t ? `${formatNumber(t.received)} messages received` : '',
+        t ? (lag ? `${formatNumber(lag)} Sysmon records behind` : 'caught up with the guest') : '',
+        t && t.ownSkipped ? `${formatNumber(t.ownSkipped)} of the collector's own events not sent` : '',
+        dropped.length ? `dropped by the host's parser: ${dropped.join(', ')}` : t ? 'nothing dropped' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </Text>
   )
 }
 
