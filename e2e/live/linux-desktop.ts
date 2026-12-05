@@ -260,6 +260,13 @@ if ((PROOF === 'doc' || PROOF === 'url') && queue) {
         .first()
         .check()
       await dialog.getByRole('switch', { name: 'Live video' }).first().click()
+      // A run's id is a digest of its target and options: COMMAND_LINE makes a
+      // repeat proof a new run (LibreOffice takes e.g. --nologo).
+      if (process.env.COMMAND_LINE)
+        await dialog
+          .getByRole('textbox', { name: 'Command line' })
+          .first()
+          .fill(process.env.COMMAND_LINE)
       await page.screenshot({ path: shot(`dialog-${PROOF}`) })
       await dialog.getByRole('button', { name: 'Run analysis' }).click()
       const banner = page
