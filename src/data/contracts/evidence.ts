@@ -248,6 +248,8 @@ export interface TelemetryWire {
     missing_by_kind?: Record<string, number>
     missing_after_last_live?: number
     live_not_in_export?: number
+    /** APIARY#4370: live events Sysmon logged after the export was taken (collection, shutdown). */
+    live_after_export?: number
     collector_own_not_sent?: number
     latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
     live_latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
