@@ -282,7 +282,8 @@ function Processes({ s, filter, onOpen }: { s: WorkspaceState; filter: string; o
     const p = node.proc
     const written = files.get(p.exe.toLowerCase()) ?? 0
     const item: TreeListItemData = {
-      id: String(p.pid),
+      // Unique per process, not per pid: Windows reuses process ids within a run (APIARY#4400).
+      id: `${p.pid}-${p.boot}-${p.t}`,
       label: (
         <HStack gap={1} wrap="wrap" vAlign="center">
           <Text weight="semibold">{p.name || 'unnamed'}</Text>
