@@ -11,9 +11,10 @@ import type {
   IocCatalogWire,
   IocEventSummaryWire,
   ReportPreviewWire,
+  ReputationWire,
 } from '../contracts/entities'
 import type { EventRow } from '../contracts/events'
-import type { Facets, FacetValue, IocHubKind, IocRow, PreviewFilterField, RelatedGroup, ReportPreview, TimelineEntity, TimelineItem } from '../types'
+import type { Facets, FacetValue, IocHubKind, IocRow, PreviewFilterField, RelatedGroup, RepEntry, ReportPreview, Reputation, TimelineEntity, TimelineItem } from '../types'
 
 export const IOC_KINDS: readonly IocHubKind[] = ['hash', 'domain', 'url', 'credential', 'command', 'fingerprint', 'cve', 'technique', 'signature', 'username', 'password']
 
@@ -73,10 +74,40 @@ export const iocCatalog = (wire: IocCatalogWire): Record<IocHubKind, IocRow[]> =
           sources: row.sources,
           sessions: row.sessions,
           ...(row.last_seen ? { last: row.last_seen } : {}),
+          ...(row.rep ? { rep: { level: row.rep.level, flagged: row.rep.flagged, names: row.rep.names } } : {}),
         }),
       ),
     ]),
   ) as Record<IocHubKind, IocRow[]>
+
+/** GET /api/v1/reputation → per indicator, the worst verdict and each source's entry. */
+export const reputation = (wire: ReputationWire): Record<string, Reputation> =>
+  Object.fromEntries(
+    Object.entries(wire.rows).map(([value, rep]) => [
+      value,
+      {
+        level: rep.level,
+        flagged: rep.flagged,
+        sources: rep.sources.map(
+          (s): RepEntry => ({
+            source: s.source,
+            kind: s.kind,
+            verdict: s.verdict,
+            score: s.score,
+            summary: s.summary,
+            version: s.version,
+            lookedUpAt: s.looked_up_at,
+            reference: s.reference,
+            malware: s.malware,
+            tags: s.tags,
+            pulses: s.pulses.map((p) => ({ id: p.id, name: p.name, url: p.url })),
+            ports: s.ports,
+            cves: s.cves,
+          }),
+        ),
+      },
+    ]),
+  )
 
 const NO_PIVOTS: EventRow['pivots'] = {
   persona: '', site: '', asset: '', fingerprint: '', fingerprint_kind: '', command: '', user: '', pass: '', path: '', shasum: '',

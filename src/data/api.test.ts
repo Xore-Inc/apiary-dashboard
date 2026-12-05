@@ -226,6 +226,7 @@ describe('which queries the real backend answers', () => {
         'getSensorDetail',
         'getSourceHealth',
         'getFeeds',
+        'getReputation',
         'getDetections',
         'getTopology',
         'purgeDeadLetters',

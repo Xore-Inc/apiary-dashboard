@@ -8,7 +8,8 @@ import { StatTile } from '#/components/DashboardBlocks'
 import { EventsPanel } from '#/components/DetailBlocks'
 import { osGuessCaption } from '#/components/EntityBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
-import { ipProfileQuery, relatedQuery } from '#/data/resources'
+import { ipProfileQuery, relatedQuery, reputationQuery } from '#/data/resources'
+import { ReputationPanel } from '#/components/Reputation'
 import { Deferred } from '#/components/Deferred'
 
 const parent = getRouteApi('/_layout/sources/$ip')
@@ -16,7 +17,10 @@ const parent = getRouteApi('/_layout/sources/$ip')
 export const Route = createFileRoute('/_layout/sources/$ip/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) => startQuery(context, relatedQuery('source', params.ip)),
+  loader: ({ params, context }) => {
+    startQuery(context, relatedQuery('source', params.ip))
+    startQuery(context, reputationQuery({ ips: [params.ip] }))
+  },
   component: SourceOverview,
   pendingComponent: SourceOverview,
 })
@@ -35,6 +39,7 @@ function SourceOverview() {
         <StatTile label="Tunnel connections" value={p?.correlation.tunnelConnections} caption={p ? osGuessCaption(p.correlation.tunnelOsGuesses) : ''} />
         <StatTile label="ATT&CK techniques" value={p?.techniques.length} href={`${base}/behavior`} />
       </Grid>
+      <Deferred query={reputationQuery({ ips: [ip] })}>{(data) => <ReputationPanel what="address" data={data} indicator={ip} />}</Deferred>
       <EventsPanel title="Newest events" events={p?.events.slice(0, 5)} action={<ActionLink href={`${base}/events`}>All events</ActionLink>} />
       <Deferred query={relatedQuery('source', Route.useParams().ip)}>{(groups) => <RelatedPanel center={parent.useParams().ip} groups={groups} />}</Deferred>
     </VStack>

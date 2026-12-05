@@ -151,8 +151,8 @@ import {
 import type { ApiErrorKind } from './errors'
 import type { EventPageWire, EventsQueryWire, ExploitsWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
 import type { EventKindWire, EventRow, EventsPage as EventsPageWire } from './contracts/events'
-import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire } from './contracts/entities'
-import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, summaryRow } from './adapters/entities'
+import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire, ReputationWire } from './contracts/entities'
+import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, reputation, summaryRow } from './adapters/entities'
 import type { ChartName, Charts, FlowGraph, Series as SeriesWire } from './contracts/charts'
 import type {
   CanaryFiredPageWire,
@@ -271,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedQuota, FeedSource } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2203,8 +2203,36 @@ export function feedFreshnessOf(wire: Record<string, unknown> | null): FeedFresh
       licence: asText(r.licence),
       rows: asNumber(r.rows),
       counts: Object.fromEntries(Object.entries(r.counts && typeof r.counts === 'object' ? (r.counts as Record<string, unknown>) : {}).filter((e): e is [string, number] => typeof e[1] === 'number')),
+      quota: feedQuotaOf(r.quota),
     })),
   }
+}
+
+/** A lookup service's quota object (feeds.rs `quota`), or null for a feed that is a plain download. */
+function feedQuotaOf(v: unknown): FeedQuota | null {
+  if (!v || typeof v !== 'object') return null
+  const q = v as Record<string, unknown>
+  const limit = asNumber(q.limit)
+  if (limit === null) return null
+  return {
+    window: asText(q.window) || 'day',
+    limit,
+    used: asNumber(q.used) ?? 0,
+    remaining: asNumber(q.remaining) ?? Math.max(0, limit - (asNumber(q.used) ?? 0)),
+    intervalS: asNumber(q.interval_s) ?? 0,
+    backoffUntil: asText(q.backoff_until) || null,
+  }
+}
+
+/** GET /api/v1/reputation (APIARY#4339 feeds-2): what every feed and lookup service says about the named indicators. */
+const getReputation: Backend['getReputation'] = async (query) => {
+  const search: Record<string, string> = {}
+  if (query.ips?.length) search.ips = query.ips.slice(0, 100).join(',')
+  if (query.hashes?.length) search.hashes = query.hashes.slice(0, 100).join(',')
+  if (query.domains?.length) search.domains = query.domains.slice(0, 100).join(',')
+  if (!Object.keys(search).length) return {}
+  const wire = await get<ReputationWire>('getReputation', '/api/v1/reputation', search)
+  return wire ? reputation(wire) : {}
 }
 
 /** GET /api/v1/detections (APIARY#4339): stored Sigma hits and the per-rule rollup. */
@@ -3519,6 +3547,7 @@ const LIVE: Backend = {
   getAlertDetail,
   getSourceHealth,
   getFeeds,
+  getReputation,
   getDetections,
   getTopology,
   getDeadLetters,

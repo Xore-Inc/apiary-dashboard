@@ -8,6 +8,7 @@ import type {
   DetectionFilter,
   Detections,
   FeedFreshness,
+  Reputation,
   AutomationProfile,
   AutomationProfiles,
   LiveControlResult,
@@ -185,6 +186,8 @@ export interface Queries {
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
+  /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
+  getReputation: (query: { ips?: string[]; hashes?: string[]; domains?: string[] }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
