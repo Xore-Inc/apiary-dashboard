@@ -22,7 +22,6 @@ import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { Grid, GridSpan } from '@astryxdesign/core/Grid'
 import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
 import { ActionLink } from '#/components/ActionLink'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary, observedTags } from '#/components/workspace/WorkspaceHeader'
@@ -248,7 +247,6 @@ function LiveRunPage() {
                 {right}
               </GridSpan>
             </Grid>
-            <Text type="supporting">{recorded ? 'Recorded runs keep their recording until the retention sweep removes it.' : 'The live session ends when the run ends, when the sandbox kill switch is engaged, or when its time is up.'}</Text>
           </LayoutContent>
         }
       />
