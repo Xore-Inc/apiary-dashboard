@@ -422,6 +422,8 @@ export interface SourceProfile extends Record<string, unknown> {
   sensors: string[]
   first: string
   last: string
+  /** What the upstream feeds and lookup services say about the address (#4339). */
+  rep?: RepBadge
 }
 
 export interface MapPoint {
@@ -2515,6 +2517,8 @@ export interface IocRow extends Record<string, unknown> {
   sources: number
   sessions: number
   last?: string
+  /** What the upstream feeds and lookup services say about it (#4339; hashes and domains). */
+  rep?: RepBadge
 }
 
 export interface IocEntity {
@@ -2558,7 +2562,7 @@ export type CredentialPair = {
 /** APIARY#4339: one upstream rule or knowledge feed (GET /api/v1/feeds). */
 export interface FeedSource extends Record<string, unknown> {
   source: string
-  /** knowledge, ioc, yara-source, yara-active, sigma-source, sigma-active, sigma-run, ids-rules. */
+  /** knowledge, ioc, lookup, yara-source, yara-active, sigma-source, sigma-active, sigma-run, ids-rules. */
   kind: string
   upstream: string
   version: string
@@ -2577,6 +2581,62 @@ export interface FeedSource extends Record<string, unknown> {
   rows: number | null
   /** Per-source counts (active / quarantined rules, records, scores). */
   counts: Partial<Record<string, number>>
+  /** Lookup services only: the budget we allow ourselves and what is used of it. */
+  quota: FeedQuota | null
+}
+
+/** APIARY#4339 feeds-2: a lookup service's own budget (window = day or week). */
+export interface FeedQuota extends Record<string, unknown> {
+  window: string
+  limit: number
+  used: number
+  remaining: number
+  /** Seconds between two calls. */
+  intervalS: number
+  /** Set while the provider is backing off (429 / 5xx). */
+  backoffUntil: string | null
+}
+
+/** APIARY#4339 feeds-2: what the upstream feeds and lookup services say about an indicator. */
+export type RepLevel = 'malicious' | 'suspicious' | 'benign' | 'unknown'
+
+/** The compact form lists carry (the "Rep" column). */
+export interface RepBadge extends Record<string, unknown> {
+  level: RepLevel
+  /** Sources that flagged it malicious or suspicious. */
+  flagged: number
+  names: string[]
+}
+
+export interface RepPulse extends Record<string, unknown> {
+  id: string
+  name: string
+  url: string
+}
+
+/** One source's entry, with the version it came from. */
+export interface RepEntry extends Record<string, unknown> {
+  source: string
+  kind: 'feed' | 'lookup'
+  verdict: RepLevel
+  score: number | null
+  summary: string
+  /** The feed's upstream version, or the provider's API version. */
+  version: string
+  lookedUpAt: string
+  reference: string
+  malware: string[]
+  tags: string[]
+  /** MISP events / OTX pulses the indicator is in. */
+  pulses: RepPulse[]
+  ports: number[]
+  cves: string[]
+}
+
+export interface Reputation extends Record<string, unknown> {
+  level: RepLevel
+  flagged: number
+  sources: RepEntry[]
 }
 
 export interface FeedFreshness {

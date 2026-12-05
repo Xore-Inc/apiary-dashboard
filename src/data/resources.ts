@@ -50,6 +50,7 @@ import {
   getKillChain,
   getExploits,
   getFeeds,
+  getReputation,
   getDetections,
   getLlmAnalyses,
   getLlmAnalysis,
@@ -161,6 +162,8 @@ export const exploitsQuery = resource('getExploits', getExploits, 'slow')
 /** APIARY#4339: upstream feed freshness and the Sigma detections. */
 export const feedsQuery = resource('getFeeds', getFeeds, 'normal')
 export const detectionsQuery = resource('getDetections', getDetections, 'normal')
+/** APIARY#4339 feeds-2: the per-source reputation of one address, hash or domain. */
+export const reputationQuery = resource('getReputation', getReputation, 'slow')
 export const commandsQuery = resource('getCommands', getCommands, 'normal')
 export const recordingsQuery = resource('getRecordings', getRecordings, 'normal')
 export const authEventsQuery = resource('getAuthEvents', getAuthEvents, 'normal')

@@ -10,7 +10,8 @@ import { startQuery, usePageQuery } from '#/lib/query'
 import { mayReadIoc } from '#/lib/iocReads'
 import { isAdminOnlyIocKind } from '#/lib/entities'
 import { useIsAdmin } from '#/lib/session'
-import { iocQuery, relatedQuery } from '#/data/resources'
+import { iocQuery, relatedQuery, reputationQuery } from '#/data/resources'
+import { ReputationPanel } from '#/components/Reputation'
 import { Deferred } from '#/components/Deferred'
 import { CommandValue } from '#/components/CommandValue'
 
@@ -22,10 +23,20 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/')({
   // A viewer's credential or password indicator starts nothing (lib/iocReads.ts).
   loader: async ({ params, context }) => {
     if (await mayReadIoc(context, params.kind)) startQuery(context, relatedQuery('ioc', `${params.kind}:${params.value}`))
+    const rep = reputationArgs(params.kind, params.value)
+    if (rep) startQuery(context, reputationQuery(rep))
   },
   component: IocOverview,
   pendingComponent: IocOverview,
 })
+
+/** Hashes and domains are what the feeds and lookup services know; the page asks for nothing else. */
+const reputationArgs = (kind: string, value: string) => {
+  const v = value.trim().toLowerCase()
+  if (kind === 'hash' && /^[0-9a-f]{64}$/.test(v)) return { hashes: [v] }
+  if (kind === 'domain' && v.includes('.')) return { domains: [v.replace(/\.$/, '')] }
+  return undefined
+}
 
 function IocOverview() {
   const ioc = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))
@@ -35,6 +46,7 @@ function IocOverview() {
   // this panel would start its read during the server render of a browser's
   // first load, which the backend refuses.
   const readable = useIsAdmin() || !isAdminOnlyIocKind(kind)
+  const rep = reputationArgs(kind, value)
   return (
     <VStack gap={4}>
       {kind === 'command' && <CommandValue raw={value} maxLines={0} />}
@@ -44,6 +56,9 @@ function IocOverview() {
         <StatTile label="Sessions" value={ioc?.sessions.length} href={`${base}/sessions`} />
         <StatTile label="Payloads after it" value={ioc?.payloads.length} href={`${base}/payloads`} />
       </Grid>
+      {rep && (
+        <Deferred query={reputationQuery(rep)}>{(data) => <ReputationPanel what={kind === 'hash' ? 'payload hash' : 'domain'} data={data} indicator={Object.values(rep)[0][0]} />}</Deferred>
+      )}
       <EventsPanel title="Newest events" events={ioc?.events.slice(0, 5)} showSource action={<ActionLink href={`${base}/events`}>All events</ActionLink>} />
       {readable && <Deferred query={relatedQuery('ioc', `${kind}:${value}`)}>{(groups) => <RelatedPanel center={value} groups={groups} />}</Deferred>}
     </VStack>

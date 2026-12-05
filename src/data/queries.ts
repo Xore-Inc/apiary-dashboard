@@ -242,6 +242,11 @@ const getFacetsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getFacets', data)) as Json)
 export const getFacets = announced('getFacets', getFacetsFn) as Queries['getFacets']
 
+const getReputationFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReputation', data)) as Json)
+export const getReputation = announced('getReputation', getReputationFn) as Queries['getReputation']
+
 const getFeedsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getFeeds', data)) as Json)
