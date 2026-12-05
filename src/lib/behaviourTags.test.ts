@@ -14,6 +14,9 @@ describe('behaviour tags from the sample tree (APIARY#4400)', () => {
       // the launcher (tooling), the browser it started (the sample's tree)
       { k: 'proc', source: 'guest', pid: 9020, ppid: 1536, name: 'powershell.exe', exe: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', cmd: 'powershell.exe -ExecutionPolicy Bypass -File C:\\Users\\s\\Downloads\\open-link.ps1', tooling: true, origin: 'tooling', t: 1 },
       { k: 'proc', source: 'guest', pid: 2840, ppid: 9020, name: 'msedge.exe', exe: edge, cmd: `"${edge}" --user-data-dir=C:\\Users\\s\\AppData\\Local\\Temp\\bp-1 --log-net-log=C:\\Analysis\\Logs\\browser\\netlog.json --new-window https://dashboard.example.org/`, origin: 'sample', t: 2 },
+      // Edge's own helpers: ".profile" and "id" are Linux rules, not read on Windows command lines
+      { k: 'proc', source: 'guest', pid: 2841, ppid: 2840, name: 'msedge.exe', exe: edge, cmd: `"${edge}" --type=utility --utility-sub-type=chrome.mojom.ProfileImport`, origin: 'sample', t: 2 },
+      { k: 'proc', source: 'guest', pid: 2842, ppid: 2840, name: 'msedge.exe', exe: edge, cmd: `"${edge}" --type=renderer --renderer-client-id=6`, origin: 'sample', t: 2 },
       { k: 'gnet', source: 'guest', proto: 'tcp', initiated: true, src: '10.10.10.2', sport: 50000, dst: '203.0.113.7', dport: 443, process: edge, pid: 2840, origin: 'sample', t: 3 },
       // Windows' own background: a Run key, a task, a URL on a command line, the sandbox's export
       { k: 'proc', source: 'guest', pid: 4004, ppid: 1536, name: 'taskhostw.exe', exe: 'C:\\Windows\\System32\\taskhostw.exe', cmd: 'taskhostw.exe SyncFromCloud', origin: 'baseline', t: 4 },
@@ -28,6 +31,7 @@ describe('behaviour tags from the sample tree (APIARY#4400)', () => {
     expect(tags.map((t) => t.label)).not.toContain('persistence')
     expect(tags.map((t) => t.label)).not.toContain('network tools')
     expect(tags.filter((t) => t.finding)).toEqual([])
+    expect(tags).toEqual([])
   })
 
   it('a benign EXE has no persistence and no network tools', () => {

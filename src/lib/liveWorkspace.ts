@@ -771,24 +771,28 @@ export function statusPill(s: WorkspaceState): Pill {
 
 export type Indicator = 'network' | 'script' | 'persistence' | 'tmp-exec' | 'discovery' | 'evasion' | 'permissions' | 'privilege'
 
-const RULES: Array<{ indicator: Indicator; re: RegExp; unless?: RegExp }> = [
-  { indicator: 'network', re: /\b(curl|wget|nc|ncat|socat|ssh|scp|sftp|ftp|tftp|telnet|busybox\s+(wget|tftp))\b/i },
+// `os` limits a rule to the Linux or the Windows guest (APIARY#4400: the Linux
+// rules read Windows command lines wrongly: ".profile" in Edge's
+// "mojom.ProfileImport", "id" in "--renderer-client-id").
+const RULES: Array<{ indicator: Indicator; re: RegExp; unless?: RegExp; os?: 'linux' | 'windows'; on?: 'exe' }> = [
+  { indicator: 'network', re: /\b(curl|wget|nc|ncat|socat|ssh|scp|sftp|ftp|tftp|telnet|busybox\s+(wget|tftp))\b/i, os: 'linux' },
   // A URL on the command line, except a browser's (opening a page is not a network tool, APIARY#4400).
   { indicator: 'network', re: /https?:\/\//i, unless: /(^|[\\/])(msedge|chrome|firefox|iexplore|msedgewebview2|brave|opera)(\.exe)?$/i },
   { indicator: 'script', re: /(^|\/)(sh|bash|dash|zsh|ksh|python[0-9.]*|perl|php|node|ruby|lua|powershell|pwsh)\b/i },
-  { indicator: 'persistence', re: /crontab|\/etc\/cron|systemctl\s+(enable|daemon-reload)|\/etc\/systemd\/system|rc\.local|\.bashrc|\.profile|authorized_keys|\/etc\/init\.d/i },
-  { indicator: 'tmp-exec', re: /(^|\s)\/(tmp|dev\/shm|var\/tmp)\// },
-  { indicator: 'discovery', re: /\b(uname|whoami|hostname|ifconfig|lscpu|nproc|ps\s|netstat|ss\s+-|ip\s+(a|addr|route))\b|\/proc\/cpuinfo|\bid\b/ },
-  { indicator: 'evasion', re: /history\s+-c|HISTFILE|base64\s+(-d|--decode)|rm\s+-rf|kill\s+-9|unlink|shred/i },
-  { indicator: 'permissions', re: /\bchmod\b|\bchown\b/ },
-  { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/ },
+  { indicator: 'persistence', re: /crontab|\/etc\/cron|systemctl\s+(enable|daemon-reload)|\/etc\/systemd\/system|rc\.local|\.bashrc|\.profile|authorized_keys|\/etc\/init\.d/i, os: 'linux' },
+  { indicator: 'tmp-exec', re: /(^|\s)\/(tmp|dev\/shm|var\/tmp)\//, os: 'linux' },
+  { indicator: 'discovery', re: /\b(uname|whoami|hostname|ifconfig|lscpu|nproc|ps\s|netstat|ss\s+-|ip\s+(a|addr|route))\b|\/proc\/cpuinfo|\bid\b/, os: 'linux' },
+  { indicator: 'evasion', re: /history\s+-c|HISTFILE|base64\s+(-d|--decode)|rm\s+-rf|kill\s+-9|unlink|shred/i, os: 'linux' },
+  { indicator: 'permissions', re: /\bchmod\b|\bchown\b/, os: 'linux' },
+  { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/, os: 'linux' },
   // APIARY#4370: the Windows guest's command lines.
-  { indicator: 'script', re: /\b(wscript|cscript|mshta)(\.exe)?\b|\bcmd(\.exe)?"?\s+\/[ck]\b/i },
-  { indicator: 'network', re: /\b(certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|Invoke-WebRequest|DownloadFile|DownloadString|Start-BitsTransfer)\b/i },
-  { indicator: 'persistence', re: /\bschtasks(\.exe)?\b.*\/create|\\CurrentVersion\\Run(Once)?\b|\bsc(\.exe)?\s+create\b|\\Start Menu\\Programs\\Startup\\/i },
-  { indicator: 'discovery', re: /\b(systeminfo|ipconfig|tasklist|whoami|nltest)(\.exe)?\b|\bnet1?(\.exe)?\s+(user|localgroup|view|group)\b|\breg(\.exe)?\s+query\b/i },
-  { indicator: 'evasion', re: /vssadmin(\.exe)?\s+delete|bcdedit(\.exe)?|wevtutil(\.exe)?\s+cl\b|attrib(\.exe)?\s+.*\+h|Set-MpPreference|Add-MpPreference|-e(nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i },
-  { indicator: 'permissions', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i },
+  { indicator: 'script', re: /\b(wscript|cscript|mshta)(\.exe)?\b|\bcmd(\.exe)?"?\s+\/[ck]\b/i, os: 'windows' },
+  { indicator: 'network', re: /\\(curl|wget|ftp|tftp|ssh|scp|sftp|ncat|nc|nc64|telnet|plink|pscp)\.exe$/i, os: 'windows', on: 'exe' },
+  { indicator: 'network', re: /\b(certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|Invoke-WebRequest|DownloadFile|DownloadString|Start-BitsTransfer)\b/i, os: 'windows' },
+  { indicator: 'persistence', re: /\bschtasks(\.exe)?\b.*\/create|\\CurrentVersion\\Run(Once)?\b|\bsc(\.exe)?\s+create\b|\\Start Menu\\Programs\\Startup\\/i, os: 'windows' },
+  { indicator: 'discovery', re: /\b(systeminfo|ipconfig|tasklist|whoami|nltest)(\.exe)?\b|\bnet1?(\.exe)?\s+(user|localgroup|view|group)\b|\breg(\.exe)?\s+query\b/i, os: 'windows' },
+  { indicator: 'evasion', re: /vssadmin(\.exe)?\s+delete|bcdedit(\.exe)?|wevtutil(\.exe)?\s+cl\b|attrib(\.exe)?\s+.*\+h|Set-MpPreference|Add-MpPreference|-e(nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i, os: 'windows' },
+  { indicator: 'permissions', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i, os: 'windows' },
 ]
 
 /** The guest's own instrumentation (the runner's sample window, the monitor,
@@ -798,13 +802,17 @@ const TOOLING = /honeypot-(interact|monitor|guest-runner|pe-forensics|payload-cl
 /** The Windows guest marks its own instrumentation itself (`tooling`, APIARY#4370). */
 export const isInstrumentation = (p: Pick<ProcRow, 'cmd'> & { tooling?: boolean }): boolean => p.tooling === true || TOOLING.test(p.cmd)
 
+/** A Windows guest's process (a drive or UNC path). */
+const WINDOWS_EXE = /^([a-z]:\\|\\\\)/i
+
 /** Where a Windows sample's own copies run from (user-writable, not Program Files). */
 const WIN_TMP_EXEC = /^[a-z]:\\(users\\[^\\]+\\appdata\\|users\\public\\|programdata\\|windows\\temp\\)/i
 
 export function indicatorsOf(p: Pick<ProcRow, 'cmd' | 'exe'> & { tooling?: boolean }): Indicator[] {
   if (isInstrumentation(p)) return []
   const text = `${p.cmd} ${p.exe}`
-  const out = [...new Set(RULES.filter((r) => r.re.test(text) && !(r.unless && r.unless.test(p.exe))).map((r) => r.indicator))]
+  const os = WINDOWS_EXE.test(p.exe) ? 'windows' : 'linux'
+  const out = [...new Set(RULES.filter((r) => (!r.os || r.os === os) && r.re.test(r.on === 'exe' ? p.exe : text) && !(r.unless && r.unless.test(p.exe))).map((r) => r.indicator))]
   if ((/^\/(tmp|dev\/shm|var\/tmp)\//.test(p.exe) || WIN_TMP_EXEC.test(p.exe)) && !out.includes('tmp-exec')) out.push('tmp-exec')
   return out
 }
