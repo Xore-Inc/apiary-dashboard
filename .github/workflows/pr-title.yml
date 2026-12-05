@@ -8,12 +8,13 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
   title:
     name: Conventional title
+    permissions:
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
@@ -36,6 +37,8 @@ jobs:
 
   label:
     name: Label by kind
+    permissions:
+      pull-requests: write
     runs-on: ubuntu-latest
     # A fork's token cannot write labels; its PRs are labelled by hand.
     if: github.event.pull_request.head.repo.full_name == github.repository
