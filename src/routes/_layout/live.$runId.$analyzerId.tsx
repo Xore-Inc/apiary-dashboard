@@ -118,7 +118,7 @@ function LiveRunPage() {
     return { ips, domains, key: `${ips.join(',')}|${domains.join(',')}` }
     // Recomputed when the lists change, not on every event.
   }, [s.connOrder.length, s.httpOrder.length, s.dns.length])
-  const reputation = usePageQuery(lookup.ips.length || lookup.domains.length ? reputationQuery(lookup.ips, lookup.domains) : undefined) ?? {}
+  const reputation = usePageQuery(lookup.ips.length || lookup.domains.length ? reputationQuery({ ips: lookup.ips, domains: lookup.domains }) : undefined) ?? {}
 
   const restart = useDataMutation(startAnalysisRunWrite())
   const [restartError, setRestartError] = useState('')

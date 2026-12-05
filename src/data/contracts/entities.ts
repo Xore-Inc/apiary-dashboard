@@ -7,7 +7,7 @@
 // own literals. A min/max aggregation's `value_as_string` is `null` on an
 // empty aggregation, hence the `| null` on first/last.
 
-import type { KeyCountWire, SessionBucketWire } from './sources'
+import type { KeyCountWire, RepBadgeWire, SessionBucketWire } from './sources'
 
 /** The eleven indicator kinds entity_details.rs `IOC_KINDS` defines. */
 export type IocKindWire = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'technique' | 'signature' | 'username' | 'password'
@@ -22,6 +22,33 @@ export interface IocCatalogRowWire {
   sessions: number
   first_seen: string | null
   last_seen: string | null
+  /** APIARY#4339 feeds-2: hash and domain rows a feed or lookup service knows. */
+  rep?: RepBadgeWire
+}
+
+/** reputation.rs `RepSource`: one source's entry for an indicator. */
+export interface ReputationEntryWire {
+  source: string
+  kind: 'feed' | 'lookup'
+  verdict: 'malicious' | 'suspicious' | 'benign' | 'unknown'
+  score: number | null
+  summary: string
+  version: string
+  looked_up_at: string
+  reference: string
+  malware: string[]
+  tags: string[]
+  pulses: Array<{ id: string; name: string; url: string }>
+  ports: number[]
+  cves: string[]
+  details: unknown
+}
+
+/** GET /api/v1/reputation?ips&hashes&domains: per indicator, the worst verdict
+ * and every source's entry. An indicator no source knows is absent. */
+export interface ReputationWire {
+  checked_at: string
+  rows: Record<string, { level: RepBadgeWire['level']; flagged: number; sources: ReputationEntryWire[] }>
 }
 
 /** GET /api/v1/ioc/catalog — every kind present, busiest value first;

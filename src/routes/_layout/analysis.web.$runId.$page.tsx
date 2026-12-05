@@ -99,7 +99,7 @@ function Analysis({ data, page, runId, analyzer }: { data: WebPages; page: WebPa
   const requests = useMemo(() => data.requests.filter((r) => page.requests.includes(r.i)), [data, page])
   const ips = useMemo(() => [...new Set([...page.dns.filter((d) => d.type === 'A' || d.type === 'AAAA').map((d) => d.value), ...page.indicators.filter((i) => i.kind === 'ip').map((i) => i.value)])].slice(0, 100), [page])
   const domains = useMemo(() => [...new Set(page.indicators.filter((i) => i.kind === 'domain').map((i) => i.value))].slice(0, 100), [page])
-  const reputation = usePageQuery(ips.length || domains.length ? reputationQuery(ips, domains) : undefined) ?? {}
+  const reputation = usePageQuery(ips.length || domains.length ? reputationQuery({ ips, domains }) : undefined) ?? {}
   const verdict = VERDICT_PILL[page.verdict]
   const leaf = page.tls?.chain[0]
   const copy = async (text: string, what: string) => {

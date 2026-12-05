@@ -82,6 +82,7 @@ export const sourceProfiles = (wire: SourcesPageWire): SourceProfile[] =>
     sensors: row.sensors,
     first: row.first,
     last: row.last,
+    ...(row.rep ? { rep: { level: row.rep.level, flagged: row.rep.flagged, names: row.rep.names } } : {}),
   }))
 
 /** GET /api/v1/overview/dashboard?parts=map_points. The page's MapPoint has

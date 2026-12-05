@@ -8,6 +8,7 @@ import type {
   DetectionFilter,
   Detections,
   FeedFreshness,
+  Reputation,
   AutomationProfile,
   AutomationProfiles,
   LiveControlResult,
@@ -106,7 +107,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare, Exploits, DomainIntel, Reputation } from './types'
+  CredentialPair, QueuedShare, Exploits, DomainIntel } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -185,6 +186,8 @@ export interface Queries {
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
+  /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
+  getReputation: (query: { ips?: string[]; hashes?: string[]; domains?: string[] }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
@@ -231,7 +234,6 @@ export interface Queries {
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
   getDomainIntel: (domain: string) => Promise<DomainIntel>
-  getReputation: (ips: string[], domains: string[]) => Promise<Record<string, Reputation>>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>
