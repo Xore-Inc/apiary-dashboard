@@ -95,15 +95,17 @@ export function RecordedScreen({ src, rec, label, onPosition }: { src: string; r
         onError={() => setFailed('the recording could not be loaded (it may have expired)')}
       />
       {failed && <Banner status="warning" title="Recording" description={failed} />}
-      <HStack gap={2} vAlign="center" wrap="wrap">
+      <HStack gap={2} vAlign="center">
         <IconButton label={playing ? 'Pause' : 'Play'} icon={playing ? <PauseIcon /> : <PlayIcon />} size="sm" variant="primary" onClick={toggle} />
         <Text type="code">{`${clock(position)} / ${clock(duration)}`}</Text>
         <StackItem size="fill">
           <Slider label="Playback position" isLabelHidden value={Math.min(position, duration)} min={0} max={Math.ceil(duration)} step={1} formatValue={(v: number) => `+${clock(v)}`} onChange={(v: number) => seek(v)} />
         </StackItem>
+      </HStack>
+      <HStack gap={2} vAlign="center" wrap="wrap">
         <SegmentedControl value={speed} onChange={(v) => setSpeed(v)} label="Playback speed" size="sm">
-          {SPEEDS.map((s) => (
-            <SegmentedControlItem key={s} value={s} label={`${s}×`} />
+          {SPEEDS.map((sp) => (
+            <SegmentedControlItem key={sp} value={sp} label={`${sp}×`} />
           ))}
         </SegmentedControl>
         <Switch label="Show all" value={showAll} onChange={setShowAll} size="sm" />

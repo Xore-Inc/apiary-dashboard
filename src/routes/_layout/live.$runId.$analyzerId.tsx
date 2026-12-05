@@ -239,14 +239,22 @@ function LiveRunPage() {
             {/* Two columns, not a side panel: the right column is part of the
                 workspace, the same in every state. min-w-0 lets the screen
                 canvas shrink into its track instead of overflowing it. */}
-            <Grid columns={narrow ? 1 : 3} gap={4}>
-              <GridSpan columns={narrow ? 'full' : 2} className="min-w-0">
+            {narrow ? (
+              // A phone: one column; a flex column keeps every child at the page's width.
+              <VStack gap={4}>
                 {centre}
-              </GridSpan>
-              <GridSpan columns={narrow ? 'full' : 1} className="min-w-0 wrap-anywhere">
                 {right}
-              </GridSpan>
-            </Grid>
+              </VStack>
+            ) : (
+              <Grid columns={3} gap={4}>
+                <GridSpan columns={2} className="min-w-0">
+                  {centre}
+                </GridSpan>
+                <GridSpan columns={1} className="min-w-0 wrap-anywhere">
+                  {right}
+                </GridSpan>
+              </Grid>
+            )}
           </LayoutContent>
         }
       />
