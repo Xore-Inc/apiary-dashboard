@@ -28,7 +28,7 @@ export function observedTags(s: WorkspaceState): Array<{ label: string; color: '
   else if (s.alerts.length) tags.push({ label: `${s.alerts.length} alert${s.alerts.length === 1 ? '' : 's'}`, color: 'orange' })
   // APIARY#4370: the Windows guest's own instrumentation (orchestrator, collector) never counts.
   // Nor does Windows doing its own work (Defender's platform updates, dwm and csrss at boot).
-  const osOwn = /^[a-z]:\\windows\\system32\\|\\windows defender\\/i
+  const osOwn = /^(?:[a-z]:\\windows\\system32\\|.*\\windows defender\\)/i
   const files = s.files.filter((f) => !f.tooling && !osOwn.test(f.process))
   const exe = /\.(exe|dll|scr|sys)$/i
   if (files.some((f) => f.op !== 'delete' && (f.magic === 'elf' || f.magic === 'pe' || (!f.magic && f.source && exe.test(f.path))))) tags.push({ label: 'drops an executable', color: 'red' })
