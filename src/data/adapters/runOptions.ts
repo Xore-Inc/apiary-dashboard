@@ -135,8 +135,9 @@ export function automationProfileOf(wire: AutomationProfileWire): AutomationProf
       openDocuments: wire.actions.open_documents,
       enableMacros: wire.actions.enable_macros,
       browseUrls: wire.actions.browse_urls ?? [],
+      reboot: wire.actions.reboot === true,
     },
-    timing: { startDelaySeconds: wire.timing.start_delay_seconds, intervalMinMs: wire.timing.interval_min_ms, intervalMaxMs: wire.timing.interval_max_ms },
+    timing: { startDelaySeconds: wire.timing.start_delay_seconds, intervalMinMs: wire.timing.interval_min_ms, intervalMaxMs: wire.timing.interval_max_ms, rebootAfterSeconds: wire.timing.reboot_after_seconds ?? 60 },
     analyzersAfter: wire.analyzers_after ?? [],
     defaultsFor: wire.defaults_for ?? [],
     updatedAt: wire.updated_at,
@@ -144,7 +145,7 @@ export function automationProfileOf(wire: AutomationProfileWire): AutomationProf
 }
 
 export function automationProfilesOf(wire: AutomationProfilesWire): AutomationProfiles {
-  return { profiles: wire.profiles.map(automationProfileOf), defaults: wire.defaults ?? {}, types: wire.types ?? [], analyzersAfter: wire.analyzers_after ?? [], rebootReason: wire.reboot_reason ?? '' }
+  return { profiles: wire.profiles.map(automationProfileOf), defaults: wire.defaults ?? {}, types: wire.types ?? [], analyzersAfter: wire.analyzers_after ?? [], rebootReason: wire.reboot_reason ?? '', rebootRoutes: wire.reboot_routes ?? [], rebootUnsupported: wire.reboot_unsupported ?? '' }
 }
 
 /** The body a profile save sends. */
@@ -161,9 +162,9 @@ export function automationProfileBody(p: Pick<AutomationProfile, 'name' | 'descr
       open_documents: p.actions.openDocuments,
       enable_macros: p.actions.enableMacros,
       browse_urls: p.actions.browseUrls,
-      reboot: false,
+      reboot: p.actions.reboot,
     },
-    timing: { start_delay_seconds: p.timing.startDelaySeconds, interval_min_ms: p.timing.intervalMinMs, interval_max_ms: p.timing.intervalMaxMs },
+    timing: { start_delay_seconds: p.timing.startDelaySeconds, interval_min_ms: p.timing.intervalMinMs, interval_max_ms: p.timing.intervalMaxMs, reboot_after_seconds: p.timing.rebootAfterSeconds },
     analyzers_after: p.analyzersAfter,
     defaults_for: p.defaultsFor,
   }

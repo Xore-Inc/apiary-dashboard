@@ -1,3 +1,4 @@
+import type { TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
 import type { AnalysisPath } from './analysisPaths'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
@@ -1281,8 +1282,10 @@ export type AutomationProfile = {
     openDocuments: boolean
     enableMacros: boolean
     browseUrls: string[]
+    /** APIARY#4370: reboot the guest once (Windows guests; the run resumes). */
+    reboot: boolean
   }
-  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number }
+  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number; rebootAfterSeconds: number }
   analyzersAfter: string[]
   defaultsFor: string[]
   updatedAt: string
@@ -1295,6 +1298,8 @@ export interface AutomationProfiles {
   types: string[]
   analyzersAfter: string[]
   rebootReason: string
+  rebootRoutes: string[]
+  rebootUnsupported: string
 }
 
 /** APIARY#4338: an ATT&CK technique as the knowledge index holds it. */
@@ -1993,6 +1998,8 @@ export interface SandboxRun {
   filesWritten?: Array<{ path: string; process: string; at: string; op: string }>
   /** Windows runs: registry values set or deleted during the run. */
   registryChanges?: string[]
+  /** APIARY#4370: the Windows guest's live telemetry record, as the runner wrote it (the raw view shows it whole). */
+  telemetry?: TelemetryWire
   /** Windows runs: what the guest sent, per destination, from the host capture of the bridge. */
   flows?: Array<{ proto: string; dst: string; packets: number }>
   /** Packets of the sandbox subnet seen anywhere but on the bridge: 0 means nothing left (-1 when unknown). */

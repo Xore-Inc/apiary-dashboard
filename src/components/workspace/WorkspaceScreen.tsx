@@ -26,11 +26,11 @@ import { markersOf } from '#/lib/replay'
 import type { Recorded } from '#/lib/replay'
 import { markerStripOption } from '#/lib/workspaceCharts'
 
-export function LiveScreen({ isAdmin, grant, error, label, onClosed, onConnected }: { isAdmin: boolean; grant: LiveViewGrant | null; error: string; label: string; onClosed: (d: { code: number }) => void; onConnected: () => void }) {
+export function LiveScreen({ isAdmin, grant, error, label, inputHeld = false, onClosed, onConnected }: { isAdmin: boolean; grant: LiveViewGrant | null; error: string; label: string; inputHeld?: boolean; onClosed: (d: { code: number }) => void; onConnected: () => void }) {
   if (!isAdmin) return <EmptyState icon={<Icon icon={LockClosedIcon} size="lg" />} title="Screen: admin only" description="The guest screen is streamed to admins; the run's data around it is yours to read." />
   if (error) return <Banner status="error" title="No live screen" description={error} />
   if (!grant) return <SkeletonLines count={2} />
-  return <VncViewer key={grant.token} bridge={liveSocketUrl(window.location)} protocols={[LIVE_PROTOCOL, grant.token]} viewOnly={grant.mode !== 'interact'} label={label} onClosed={onClosed} onConnected={onConnected} />
+  return <VncViewer key={grant.token} bridge={liveSocketUrl(window.location)} protocols={[LIVE_PROTOCOL, grant.token]} viewOnly={grant.mode !== 'interact'} inputHeld={inputHeld} label={label} onClosed={onClosed} onConnected={onConnected} />
 }
 
 const SPEEDS = ['0.5', '1', '2', '4', '8']

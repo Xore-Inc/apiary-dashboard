@@ -5,10 +5,16 @@
  * techniques from observed behaviour only (the ids are then checked against
  * the knowledge index; an id MITRE does not define is never shown), the IOC
  * summary, and the "only important" filters. Pure: no React, no fetching.
+ *
+ * APIARY#4370: the Windows guest's live telemetry (its Sysmon log over a
+ * one-way serial line, guest_telemetry.py on the host) adds registry changes,
+ * connections and DNS queries with the process behind them, other Sysmon
+ * events, the guest's boots and the channel's own health. Every guest event
+ * keeps its Sysmon fields (`raw`) for the raw view.
  */
 
 export type SourceState = { live: boolean; reason: string; note: string }
-export type Sources = Record<'network' | 'http_decrypted' | 'threats' | 'processes' | 'files' | 'stats' | 'actions' | 'browser', SourceState>
+export type Sources = Record<'network' | 'http_decrypted' | 'threats' | 'processes' | 'files' | 'registry' | 'guest_network' | 'stats' | 'actions' | 'browser', SourceState>
 
 export interface Grant {
   runId: string
@@ -142,6 +148,20 @@ export type ProcRow = {
   /** Who ran it and at which integrity level (Windows, from Sysmon). */
   user: string
   integrity: string
+  /** APIARY#4370 (Windows): where the row came from ("guest" live, "sysmon" from the end-of-run export, "" the Linux monitor). */
+  source: string
+  parentExe: string
+  parentCmd: string
+  hashes: string
+  company: string
+  description: string
+  originalName: string
+  /** The guest's own instrumentation (orchestrator, collector, its tools). */
+  tooling: boolean
+  /** The guest boot it started in (1, 2 after the automation's reboot). */
+  boot: number
+  /** Every field the guest reported (Sysmon EventData), for the raw view. */
+  raw: Record<string, string>
 }
 
 export type FileRow = {
@@ -154,6 +174,96 @@ export type FileRow = {
   magic: string
   /** The writing process, where the source names it (the Windows guest's Sysmon log). */
   process: string
+  pid: number | null
+  hashes: string
+  source: string
+  boot: number
+  tooling: boolean
+  raw: Record<string, string>
+}
+
+/** APIARY#4370: a registry change in the Windows guest (Sysmon 12, 13, 14). */
+export type RegRow = {
+  id: string
+  t: number
+  op: string
+  key: string
+  details: string
+  newName: string
+  process: string
+  pid: number | null
+  source: string
+  boot: number
+  tooling: boolean
+  raw: Record<string, string>
+}
+
+/** APIARY#4370: a connection as the Windows guest's Sysmon saw it (with its process). */
+export type GuestNetRow = {
+  id: string
+  t: number
+  proto: string
+  initiated: boolean
+  src: string
+  sport: number
+  dst: string
+  dport: number
+  dstHost: string
+  process: string
+  pid: number | null
+  source: string
+  boot: number
+  tooling: boolean
+  raw: Record<string, string>
+}
+
+/** APIARY#4370: a DNS query as the Windows guest's Sysmon saw it (with its process). */
+export type GuestDnsRow = {
+  id: string
+  t: number
+  qname: string
+  status: number
+  results: string
+  process: string
+  pid: number | null
+  source: string
+  boot: number
+  tooling: boolean
+  raw: Record<string, string>
+}
+
+/** APIARY#4370: any other Sysmon event of the Windows guest (process access, remote threads, pipes, WMI, drivers, ...). */
+export type SysmonRow = {
+  id: string
+  t: number
+  eid: number
+  what: string
+  process: string
+  pid: number | null
+  target: string
+  targetPid: number | null
+  access: string
+  signed: string
+  signature: string
+  source: string
+  boot: number
+  tooling: boolean
+  raw: Record<string, string>
+}
+
+/** APIARY#4370: one start of the guest's collector (one per boot). */
+export type BootRow = { boot: number; t: number; since: number }
+
+/** APIARY#4370: the live channel's health: the guest's lag and the host parser's drops. */
+export type TelemetryHealth = {
+  sentRid: number
+  headRid: number
+  ownSkipped: number
+  guestErrors: number
+  received: number
+  written: number
+  dropped: Record<string, number>
+  at: number
 }
 
 export type ActionRow = {
@@ -194,13 +304,19 @@ export interface WorkspaceState {
   procs: Record<number, ProcRow | undefined>
   procOrder: number[]
   files: FileRow[]
+  reg: RegRow[]
+  gnet: GuestNetRow[]
+  gdns: GuestDnsRow[]
+  gsys: SysmonRow[]
+  boots: BootRow[]
+  telemetry: TelemetryHealth | null
   actions: ActionRow[]
   debug: DebugRow[]
   stats: StatPoint[]
   events: number
 }
 
-export const LIMITS = { conns: 4000, dns: 5000, http: 3000, alerts: 2000, procs: 3000, files: 5000, actions: 1000, debug: 500, stats: 300 }
+export const LIMITS = { conns: 4000, dns: 5000, http: 3000, alerts: 2000, procs: 3000, files: 5000, reg: 5000, gnet: 5000, gdns: 5000, gsys: 3000, actions: 1000, debug: 500, stats: 300 }
 
 export const emptyWorkspace = (): WorkspaceState => ({
   grant: null,
@@ -216,6 +332,12 @@ export const emptyWorkspace = (): WorkspaceState => ({
   procs: {},
   procOrder: [],
   files: [],
+  reg: [],
+  gnet: [],
+  gdns: [],
+  gsys: [],
+  boots: [],
+  telemetry: null,
   actions: [],
   debug: [],
   stats: [],
@@ -229,6 +351,15 @@ const numOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ?
 const headersOf = (v: unknown): Header[] =>
   Array.isArray(v) ? v.flatMap((h) => (Array.isArray(h) && typeof h[0] === 'string' && typeof h[1] === 'string' ? [{ name: h[0], value: h[1] }] : [])) : []
 const tail = <T>(list: T[], limit: number) => (list.length > limit ? list.slice(list.length - limit) : list)
+const intOrNull = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null)
+/** The guest's Sysmon fields as text only (the host already bounded them). */
+const rawOf = (v: unknown): Record<string, string> => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(v as Raw)) if (typeof value === 'string') out[key] = value
+  return out
+}
+const guestMeta = (e: Raw) => ({ source: str(e.source), boot: num(e.boot, 1), tooling: e.tooling === true, raw: rawOf(e.data) })
 
 export function grantOf(raw: Raw): Grant {
   const profile = raw.automation_profile as Raw | null
@@ -254,6 +385,8 @@ function sourcesOf(raw: unknown): Sources {
     threats: one('threats'),
     processes: one('processes'),
     files: one('files'),
+    registry: one('registry'),
+    guest_network: one('guest_network'),
     stats: one('stats'),
     actions: one('actions'),
     browser: one('browser'),
@@ -327,6 +460,11 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
   const dns: DnsRow[] = []
   const alerts: AlertRow[] = []
   const files: FileRow[] = []
+  const reg: RegRow[] = []
+  const gnet: GuestNetRow[] = []
+  const gdns: GuestDnsRow[] = []
+  const gsys: SysmonRow[] = []
+  const boots: BootRow[] = []
   const actions: ActionRow[] = []
   const debug: DebugRow[] = []
   const stats: StatPoint[] = []
@@ -430,7 +568,11 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         const pid = num(e.pid, -1)
         if (pid < 0) break
         if (!procs[pid]) procOrder.push(pid)
-        procs[pid] = { pid, ppid: num(e.ppid), uid: num(e.uid, -1), name: str(e.name), cmd: str(e.cmd), exe: str(e.exe), cwd: str(e.cwd), t, exited: null, user: str(e.user), integrity: str(e.integrity) }
+        procs[pid] = {
+          pid, ppid: num(e.ppid), uid: num(e.uid, -1), name: str(e.name), cmd: str(e.cmd), exe: str(e.exe), cwd: str(e.cwd), t, exited: null, user: str(e.user), integrity: str(e.integrity),
+          parentExe: str(e.parent_exe), parentCmd: str(e.parent_cmd), hashes: str(e.hashes), company: str(e.company), description: str(e.description), originalName: str(e.original_name),
+          ...guestMeta(e),
+        }
         break
       }
       case 'proc_exit': {
@@ -441,8 +583,33 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         break
       }
       case 'file':
-        files.push({ id: `f${n}`, t, op: str(e.op), path: str(e.path), size: num(e.size, -1), sha256: str(e.sha256), magic: str(e.magic), process: str(e.process) })
+        files.push({ id: `f${n}`, t, op: str(e.op), path: str(e.path), size: num(e.size, -1), sha256: str(e.sha256), magic: str(e.magic), process: str(e.process), pid: intOrNull(e.pid), hashes: str(e.hashes), ...guestMeta(e) })
         break
+      case 'reg':
+        reg.push({ id: `r${n}`, t, op: str(e.op), key: str(e.key), details: str(e.details), newName: str(e.new_name), process: str(e.process), pid: intOrNull(e.pid), ...guestMeta(e) })
+        break
+      case 'gnet':
+        gnet.push({ id: `n${n}`, t, proto: str(e.proto), initiated: e.initiated === true, src: str(e.src), sport: num(e.sport), dst: str(e.dst), dport: num(e.dport), dstHost: str(e.dst_host), process: str(e.process), pid: intOrNull(e.pid), ...guestMeta(e) })
+        break
+      case 'gdns':
+        gdns.push({ id: `q${n}`, t, qname: str(e.qname), status: num(e.status, -1), results: str(e.results), process: str(e.process), pid: intOrNull(e.pid), ...guestMeta(e) })
+        break
+      case 'gsys':
+        gsys.push({ id: `s${n}`, t, eid: num(e.eid), what: str(e.what), process: str(e.process), pid: intOrNull(e.pid), target: str(e.target), targetPid: intOrNull(e.target_pid), access: str(e.access), signed: str(e.signed), signature: str(e.signature), ...guestMeta(e) })
+        break
+      case 'boot':
+        boots.push({ boot: num(e.boot, 1), t, since: num(e.since) })
+        debug.push({ id: `g${n}`, t, kind: 'boot', text: `Guest telemetry: collector started in boot ${num(e.boot, 1)} (continuing after Sysmon record ${num(e.since)})` })
+        break
+      case 'telemetry':
+        s.telemetry = { ...(s.telemetry ?? { received: 0, written: 0, dropped: {} }), sentRid: num(e.sent_rid), headRid: num(e.head_rid), ownSkipped: num(e.own_skipped), guestErrors: num(e.guest_errors), at: t }
+        break
+      case 'telemetry_host': {
+        const dropped: Record<string, number> = {}
+        for (const [why, count] of Object.entries((e.dropped ?? {}) as Raw)) if (typeof count === 'number' && count > 0) dropped[why] = count
+        s.telemetry = { ...(s.telemetry ?? { sentRid: 0, headRid: 0, ownSkipped: 0, guestErrors: 0 }), received: num(e.received), written: num(e.written), dropped, at: t }
+        break
+      }
       case 'action':
         actions.push({ id: `x${num(e.seq, n)}`, t, by: str(e.by), actor: str(e.actor), action: str(e.action), detail: (e.detail && typeof e.detail === 'object' ? e.detail : {}) as Record<string, unknown> })
         break
@@ -482,6 +649,11 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
   if (dns.length) s.dns = tail([...s.dns, ...dns], LIMITS.dns)
   if (alerts.length) s.alerts = tail([...s.alerts, ...alerts], LIMITS.alerts)
   if (files.length) s.files = tail([...s.files, ...files], LIMITS.files)
+  if (reg.length) s.reg = tail([...s.reg, ...reg], LIMITS.reg)
+  if (gnet.length) s.gnet = tail([...s.gnet, ...gnet], LIMITS.gnet)
+  if (gdns.length) s.gdns = tail([...s.gdns, ...gdns], LIMITS.gdns)
+  if (gsys.length) s.gsys = tail([...s.gsys, ...gsys], LIMITS.gsys)
+  if (boots.length) s.boots = [...s.boots, ...boots].slice(-20)
   if (actions.length) s.actions = tail([...s.actions, ...actions], LIMITS.actions)
   if (debug.length) s.debug = tail([...s.debug, ...debug], LIMITS.debug)
   if (stats.length) s.stats = tail([...s.stats, ...stats], LIMITS.stats)
@@ -492,6 +664,34 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
 export const httpRows = (s: WorkspaceState): HttpRow[] => s.httpOrder.flatMap((id) => { const r = s.http[id]; return r ? [r] : [] })
 export const connRows = (s: WorkspaceState): Conn[] => s.connOrder.flatMap((id) => { const c = s.conns[id]; return c ? [c] : [] })
 export const procRows = (s: WorkspaceState): ProcRow[] => s.procOrder.flatMap((pid) => { const p = s.procs[pid]; return p ? [p] : [] })
+
+/** APIARY#4370: the Windows guest's Sysmon connections by guest port and server
+ * address, so a captured connection (and its HTTP requests) names its process. */
+export function guestNetIndex(gnet: GuestNetRow[]): Map<string, GuestNetRow> {
+  const out = new Map<string, GuestNetRow>()
+  for (const g of gnet) if (g.initiated && g.sport) out.set(`${g.sport}|${g.dst}`, g)
+  return out
+}
+
+export function processOfConn(index: Map<string, GuestNetRow>, c: Pick<Conn, 'client' | 'serverIp'>): GuestNetRow | undefined {
+  const port = Number(c.client.split(':').pop())
+  return Number.isFinite(port) ? index.get(`${port}|${c.serverIp}`) : undefined
+}
+
+/** APIARY#4370: which guest processes asked for a name (Sysmon DNS queries). */
+export function dnsAskers(gdns: GuestDnsRow[]): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const q of gdns) {
+    const key = q.qname.toLowerCase()
+    const who = q.process.split('\\').pop() || q.process
+    const list = out.get(key) ?? []
+    if (who && !list.includes(who) && list.length < 8) out.set(key, [...list, who])
+  }
+  return out
+}
+
+/** "SHA256=AB..,MD5=.." (Sysmon's Hashes field) -> the SHA-256, lower case, or ''. */
+export const sha256Of = (hashes: string): string => /(?:^|,)SHA256=([0-9A-Fa-f]{64})(?:,|$)/.exec(hashes)?.[1]?.toLowerCase() ?? ''
 
 // ---- time ------------------------------------------------------------------------
 
@@ -538,19 +738,30 @@ const RULES: Array<{ indicator: Indicator; re: RegExp }> = [
   { indicator: 'evasion', re: /history\s+-c|HISTFILE|base64\s+(-d|--decode)|rm\s+-rf|kill\s+-9|unlink|shred/i },
   { indicator: 'permissions', re: /\bchmod\b|\bchown\b/ },
   { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/ },
+  // APIARY#4370: the Windows guest's command lines.
+  { indicator: 'script', re: /\b(wscript|cscript|mshta)(\.exe)?\b|\bcmd(\.exe)?"?\s+\/[ck]\b/i },
+  { indicator: 'network', re: /\b(certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|Invoke-WebRequest|DownloadFile|DownloadString|Start-BitsTransfer)\b/i },
+  { indicator: 'persistence', re: /\bschtasks(\.exe)?\b.*\/create|\\CurrentVersion\\Run(Once)?\b|\bsc(\.exe)?\s+create\b|\\Start Menu\\Programs\\Startup\\/i },
+  { indicator: 'discovery', re: /\b(systeminfo|ipconfig|tasklist|whoami|nltest)(\.exe)?\b|\bnet1?(\.exe)?\s+(user|localgroup|view|group)\b|\breg(\.exe)?\s+query\b/i },
+  { indicator: 'evasion', re: /vssadmin(\.exe)?\s+delete|bcdedit(\.exe)?|wevtutil(\.exe)?\s+cl\b|attrib(\.exe)?\s+.*\+h|Set-MpPreference|Add-MpPreference|-e(nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i },
+  { indicator: 'permissions', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i },
 ]
 
 /** The guest's own instrumentation (the runner's sample window, the monitor,
  * the interaction module): shown, marked, and never "important". */
 const TOOLING = /honeypot-(interact|monitor|guest-runner|pe-forensics|payload-classifier|clean-strings)|^timeout --signal=TERM --kill-after|^strace -ff -tt -yy|^setpriv --reuid=1500/
 
-export const isInstrumentation = (p: Pick<ProcRow, 'cmd'>): boolean => TOOLING.test(p.cmd)
+/** The Windows guest marks its own instrumentation itself (`tooling`, APIARY#4370). */
+export const isInstrumentation = (p: Pick<ProcRow, 'cmd'> & { tooling?: boolean }): boolean => p.tooling === true || TOOLING.test(p.cmd)
 
-export function indicatorsOf(p: Pick<ProcRow, 'cmd' | 'exe'>): Indicator[] {
+/** Where a Windows sample's own copies run from (user-writable, not Program Files). */
+const WIN_TMP_EXEC = /^[a-z]:\\(users\\[^\\]+\\appdata\\|users\\public\\|programdata\\|windows\\temp\\)/i
+
+export function indicatorsOf(p: Pick<ProcRow, 'cmd' | 'exe'> & { tooling?: boolean }): Indicator[] {
   if (isInstrumentation(p)) return []
   const text = `${p.cmd} ${p.exe}`
-  const out = RULES.filter((r) => r.re.test(text)).map((r) => r.indicator)
-  if (/^\/(tmp|dev\/shm|var\/tmp)\//.test(p.exe) && !out.includes('tmp-exec')) out.push('tmp-exec')
+  const out = [...new Set(RULES.filter((r) => r.re.test(text)).map((r) => r.indicator))]
+  if ((/^\/(tmp|dev\/shm|var\/tmp)\//.test(p.exe) || WIN_TMP_EXEC.test(p.exe)) && !out.includes('tmp-exec')) out.push('tmp-exec')
   return out
 }
 
@@ -570,16 +781,63 @@ const TECHNIQUES: Array<{ id: string; re: RegExp; what: string }> = [
   { id: 'T1070.003', re: /history\s+-c|HISTFILE/, what: 'clears or disables the shell history' },
   { id: 'T1140', re: /base64\s+(-d|--decode)/, what: 'decodes data' },
   { id: 'T1098.004', re: /authorized_keys/, what: 'touches SSH authorized keys' },
+  // APIARY#4370: the Windows guest's command lines (Sysmon process creation).
+  { id: 'T1059.003', re: /(^|\\|"|\s)cmd(\.exe)?"?\s+\/[ck]\b/i, what: 'runs a Windows command line' },
+  { id: 'T1053.005', re: /\bschtasks(\.exe)?\b.*\/create/i, what: 'creates a scheduled task' },
+  { id: 'T1547.001', re: /\breg(\.exe)?\s+add\b.*\\(Run|RunOnce)\b/i, what: 'adds a Run key' },
+  { id: 'T1543.003', re: /\bsc(\.exe)?\s+create\b/i, what: 'creates a Windows service' },
+  { id: 'T1490', re: /vssadmin(\.exe)?\s+delete\s+shadows|wmic(\.exe)?\s+shadowcopy\s+delete|bcdedit(\.exe)?.*(recoveryenabled\s+no|ignoreallfailures)|wbadmin(\.exe)?\s+delete/i, what: 'removes the means to recover the system' },
+  { id: 'T1047', re: /\bwmic(\.exe)?\b/i, what: 'uses WMI' },
+  { id: 'T1105', re: /certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|DownloadFile|DownloadString|Invoke-WebRequest|Start-BitsTransfer/i, what: 'fetches a file from a remote host' },
+  { id: 'T1218.011', re: /\brundll32(\.exe)?\b/i, what: 'runs code through rundll32' },
+  { id: 'T1218.010', re: /\bregsvr32(\.exe)?\b/i, what: 'runs code through regsvr32' },
+  { id: 'T1218.005', re: /\bmshta(\.exe)?\b/i, what: 'runs code through mshta' },
+  { id: 'T1027', re: /powershell(\.exe)?.*\s-e(c|nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i, what: 'runs an encoded PowerShell command' },
+  { id: 'T1087.001', re: /\bnet1?(\.exe)?\s+(user|localgroup)\b/i, what: 'lists local accounts' },
+  { id: 'T1564.001', re: /\battrib(\.exe)?\s+.*\+h/i, what: 'hides a file' },
+  { id: 'T1222.001', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i, what: 'changes file permissions' },
+  { id: 'T1562.004', re: /netsh(\.exe)?\s+(advfirewall|firewall)/i, what: 'changes the Windows firewall' },
+  { id: 'T1562.001', re: /Set-MpPreference|Add-MpPreference/i, what: 'changes Microsoft Defender settings' },
+  { id: 'T1070.001', re: /wevtutil(\.exe)?\s+cl\b|Clear-EventLog/i, what: 'clears an event log' },
+  { id: 'T1082', re: /\bsysteminfo(\.exe)?\b/i, what: 'reads system information' },
+  { id: 'T1016', re: /\bipconfig(\.exe)?\b/i, what: 'reads the network configuration' },
+  { id: 'T1057', re: /\btasklist(\.exe)?\b/i, what: 'lists processes' },
+  { id: 'T1012', re: /\breg(\.exe)?\s+query\b/i, what: 'queries the registry' },
 ]
 
 export type TechniqueHit = { id: string; evidence: string }
 
-export function techniquesOf(p: Pick<ProcRow, 'cmd'>): TechniqueHit[] {
-  return TECHNIQUES.filter((t) => t.re.test(p.cmd)).map((t) => ({ id: t.id, evidence: `${t.what}: ${p.cmd.slice(0, 200)}` }))
+export function techniquesOf(p: Pick<ProcRow, 'cmd'> & { tooling?: boolean }): TechniqueHit[] {
+  if (p.tooling === true) return []
+  const out: TechniqueHit[] = []
+  for (const t of TECHNIQUES) if (t.re.test(p.cmd) && !out.some((h) => h.id === t.id)) out.push({ id: t.id, evidence: `${t.what}: ${p.cmd.slice(0, 200)}` })
+  return out
+}
+
+/** APIARY#4370: techniques the Windows guest's registry changes show (Sysmon 12-14), the guest's own instrumentation left out. */
+export function registryTechniques(reg: Array<Pick<RegRow, 'op' | 'key' | 'details' | 'process' | 'tooling'>>): TechniqueHit[] {
+  const out: TechniqueHit[] = []
+  const add = (id: string, evidence: string) => {
+    if (!out.some((h) => h.id === id)) out.push({ id, evidence })
+  }
+  for (const r of reg) {
+    if (r.tooling || r.op === 'delete' || r.op === 'delete_value') continue
+    const who = r.process.split('\\').pop() || 'a process'
+    const what = `${who} sets ${r.key}${r.details ? ` = ${r.details.slice(0, 120)}` : ''}`
+    if (/\\CurrentVersion\\(Run|RunOnce|RunServices|Policies\\Explorer\\Run)\\/i.test(r.key)) add('T1547.001', what)
+    if (/\\CurrentControlSet\\Services\\[^\\]+\\(ImagePath|ServiceDll)$/i.test(r.key)) add('T1543.003', what)
+    if (/\\Winlogon\\(Shell|Userinit|Notify)/i.test(r.key)) add('T1547.004', what)
+    if (/\\Image File Execution Options\\[^\\]+\\(Debugger|GlobalFlag)$/i.test(r.key)) add('T1546.012', what)
+    if (/\\Policies\\System\\(EnableLUA|ConsentPromptBehaviorAdmin)$/i.test(r.key)) add('T1548.002', what)
+    if (/\\Windows Defender\\(Exclusions|Real-Time Protection)\\/i.test(r.key)) add('T1562.001', what)
+    if (/\\Environment\\UserInitMprLogonScript$/i.test(r.key)) add('T1037.001', what)
+    if (/\\Classes\\(ms-settings|exefile|mscfile)\\shell\\open\\command/i.test(r.key)) add('T1548.002', what)
+  }
+  return out
 }
 
 /** Techniques the run's file writes show (no process attribution: inotify has none). */
-export function fileTechniques(files: FileRow[]): TechniqueHit[] {
+export function fileTechniques(files: Array<Pick<FileRow, 'op' | 'path' | 'magic'> & { tooling?: boolean }>): TechniqueHit[] {
   const out: TechniqueHit[] = []
   const add = (id: string, evidence: string) => {
     if (!out.some((h) => h.id === id)) out.push({ id, evidence })
@@ -592,6 +850,11 @@ export function fileTechniques(files: FileRow[]): TechniqueHit[] {
     if (/\/(\.bashrc|\.profile|\.bash_profile)$|\/etc\/profile\.d\//.test(f.path)) add('T1546.004', `writes ${f.path}`)
     if (/rc\.local$/.test(f.path)) add('T1037.004', `writes ${f.path}`)
     if ((f.magic === 'elf' || f.magic === 'script') && /^\/(tmp|dev\/shm|var\/tmp)\//.test(f.path)) add('T1105', `drops ${f.magic} ${f.path}`)
+    // APIARY#4370: the Windows guest (Sysmon file creation), its own instrumentation left out.
+    if (f.tooling) continue
+    if (/\\Start Menu\\Programs\\Startup\\/i.test(f.path)) add('T1547.001', `writes ${f.path}`)
+    if (/\\Windows\\System32\\Tasks\\/i.test(f.path)) add('T1053.005', `writes ${f.path}`)
+    if (f.op === 'stream' && /:Zone\.Identifier$/i.test(f.path) === false) add('T1564.004', `writes the alternate data stream ${f.path}`)
   }
   return out
 }
@@ -639,7 +902,12 @@ export const important = {
   conn: (c: Conn, alerts: AlertRow[]) => !COMMON_PORTS.has(c.serverPort) || alerts.some((a) => a.dst.startsWith(`${c.serverIp}:`) || a.src.startsWith(`${c.serverIp}:`)),
   dns: (d: DnsRow) => d.rcode !== 0 || d.qtype === 'TXT' || d.qname.length > 40 || /\d{6,}|[a-z0-9]{24,}/i.test(d.qname.split('.')[0] ?? ''),
   alert: (a: AlertRow) => a.severity <= 2,
-  file: (f: FileRow) => f.magic === 'elf' || f.magic === 'pe' || f.magic === 'script' || f.op === 'chmod-exec' || /cron|systemd\/system|authorized_keys|rc\.local|\.bashrc|\.profile/.test(f.path),
+  file: (f: FileRow) =>
+    !f.tooling &&
+    (f.magic === 'elf' || f.magic === 'pe' || f.magic === 'script' || f.op === 'chmod-exec' || /cron|systemd\/system|authorized_keys|rc\.local|\.bashrc|\.profile/.test(f.path) ||
+      /\.(exe|dll|scr|ps1|vbs|js|bat|cmd|hta|lnk)$|\\Startup\\|\\System32\\Tasks\\/i.test(f.path)),
+  reg: (r: RegRow) => !r.tooling && registryTechniques([r]).length > 0,
+  gsys: (g: SysmonRow) => !g.tooling && [8, 10, 25, 6, 19, 20, 21].includes(g.eid),
 }
 
 export const matches = (needle: string, ...fields: Array<string | number>) => {
@@ -684,8 +952,17 @@ export function iocsOf(s: WorkspaceState): Ioc[] {
     if (c.serverIp && !internal(c.serverIp)) add('ip', c.serverIp, `${c.proto} ${c.serverPort}`)
   }
   for (const f of s.files) {
-    if (f.sha256) add('sha256', f.sha256, `${f.op} ${f.path}`)
+    if (f.tooling) continue
+    const sha = f.sha256 || sha256Of(f.hashes)
+    if (sha) add('sha256', sha, `${f.op} ${f.path}`)
     if (f.op !== 'delete') add('file', f.path, f.op)
+  }
+  // APIARY#4370: the Windows guest's own view (Sysmon), the instrumentation left out.
+  for (const q of s.gdns) if (!q.tooling && q.qname) add('domain', q.qname.toLowerCase(), `DNS query by ${q.process.split('\\').pop() || 'a process'}`)
+  for (const g of s.gnet) if (!g.tooling && g.initiated && g.dst && !internal(g.dst)) add('ip', g.dst, `${g.proto} ${g.dport} from ${g.process.split('\\').pop() || 'a process'}`)
+  for (const p of procRows(s)) {
+    const sha = sha256Of(p.hashes)
+    if (sha && !p.tooling) add('sha256', sha, `process ${p.name}`)
   }
   return [...out.values()]
 }

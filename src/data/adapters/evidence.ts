@@ -309,6 +309,7 @@ function windowsRunOf(run: SandboxRunDetailWire['sandbox']): Partial<SandboxRun>
     out.processTree = run.process_tree.map((p) => ({ pid: Number(p.pid) || 0, ppid: Number(p.ppid) || 0, image: p.image ?? '', commandLine: p.command_line ?? '', user: p.user ?? '', integrity: p.integrity ?? '', startedAt: p.started_at ?? '', parentImage: p.parent_image ?? '' }))
   if (Array.isArray(run.files_written)) out.filesWritten = run.files_written.map((f) => ({ path: f.path ?? '', process: f.process ?? '', at: f.at ?? '', op: f.op ?? '' }))
   if (Array.isArray(run.registry_changes)) out.registryChanges = strings(run.registry_changes)
+  if (run.telemetry && typeof run.telemetry === 'object') out.telemetry = run.telemetry
   if (Array.isArray(net.connections)) out.flows = net.connections.map((c) => ({ proto: c.proto ?? '', dst: c.dst ?? '', packets: Number(c.packets) || 0 }))
   if (typeof net.off_bridge_packets === 'number') out.offBridgePackets = net.off_bridge_packets
   if (run.screenshots && typeof run.screenshots === 'object')

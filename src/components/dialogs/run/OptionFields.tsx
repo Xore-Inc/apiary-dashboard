@@ -19,7 +19,7 @@ import { useState } from 'react'
 import { ActionLink } from '#/components/ActionLink'
 import { automationProfilesQuery } from '#/data/resources'
 import { usePageQuery } from '#/lib/query'
-import { COMMAND_LINE_PRESETS, capability, interactivityChoices } from '#/lib/runOptions'
+import { COMMAND_LINE_PRESETS, capability, interactivityChoices, liveVideoGate } from '#/lib/runOptions'
 import { DEFAULT_NETWORK_MODE, DEFAULT_TOR_COUNTRY, hasNetworkModes, NETWORK_MODES, torCountryApplies, torCountryOptions, tlsInterceptApplies, withNetworkMode } from '#/lib/networkModes'
 import type { RunOptionRoute } from '#/lib/runPlan'
 import type { ImageInventory, RouteRunSpec, SandboxRunOptions } from '#/data/types'
@@ -240,13 +240,23 @@ const PROFILE_TYPE_LABEL: Record<string, string> = { pe: 'PE', elf: 'ELF', docum
 /** APIARY#4338: who drives a live run (automatic, manual, hybrid), the most
  * time the analyst may add, when an idle analyst hands over, and the automation
  * profile (what the automated user does). Manual and hybrid need live video;
- * the analyst-control choice follows from the mode. */
-export function ControlFields({ s }: { s: Scope }) {
+ * the analyst-control choice follows from the mode. `compact` (Simple,
+ * APIARY#4370): the two choices only, and manual or hybrid switch live video on
+ * themselves (Simple has no live video switch); the time sliders stay in Pro. */
+export function ControlFields({ s, compact = false }: { s: Scope; compact?: boolean }) {
   const profiles = usePageQuery(automationProfilesQuery())
   const control = s.spec.control
   const modes = control.modes.length ? control.modes : [{ id: 'automatic', label: 'Automatic', supported: true, reason: '' }]
   const manualish = s.own.controlMode === 'manual' || s.own.controlMode === 'hybrid'
-  const needsVideo = !s.own.liveVideo
+  const videoGate = liveVideoGate(s.spec)
+  const autoVideo = compact && !videoGate.isDisabled
+  const needsVideo = !s.own.liveVideo && !autoVideo
+  const chosen = profiles?.profiles.find((p) => p.id === s.own.automationProfile)
+  const rebootNote = chosen?.actions.reboot
+    ? control.rebootReason
+      ? `This profile reboots the guest; this route skips it. ${control.rebootReason}`
+      : `This profile reboots the guest once, ${chosen.timing.rebootAfterSeconds} s after the sample starts; the run resumes after the boot (120 s are added for it).`
+    : ''
   const extendMax = control.extendMaxSeconds
   const defaultsText = profiles
     ? Object.entries(profiles.defaults)
@@ -257,12 +267,24 @@ export function ControlFields({ s }: { s: Scope }) {
     <VStack gap={3}>
       <Selector
         label="Who drives"
-        description={needsVideo ? 'Manual and hybrid need live video (switch it on above).' : 'Manual: you drive, the automation takes over when you go idle. Hybrid: the automation drives until you take control.'}
+        description={
+          needsVideo
+            ? compact
+              ? `Manual and hybrid need live video, which this route cannot record now${videoGate.reason ? `: ${videoGate.reason}` : '.'}`
+              : 'Manual and hybrid need live video (switch it on above).'
+            : `Automatic: the automation drives. Manual: you drive, the automation takes over when you go idle. Hybrid: the automation drives until you take control.${autoVideo ? ' Manual and hybrid record live video.' : ''}`
+        }
         options={modes.map((m) => ({ value: m.id, label: m.label, disabled: !m.supported || (m.id !== 'automatic' && needsVideo), description: m.supported ? undefined : m.reason }))}
         value={s.own.controlMode || 'automatic'}
-        onChange={(v) => v && s.set({ controlMode: v, ...(v !== 'automatic' ? { interactivity: s.spec.interactivity.some((c) => c.id === 'live' && c.supported) ? 'live' : s.own.interactivity } : {}) })}
+        onChange={(v) =>
+          v &&
+          s.set({
+            controlMode: v,
+            ...(v !== 'automatic' ? { interactivity: s.spec.interactivity.some((c) => c.id === 'live' && c.supported) ? 'live' : s.own.interactivity, ...(autoVideo ? { liveVideo: true } : {}) } : {}),
+          })
+        }
       />
-      {manualish && (
+      {manualish && !compact && (
         <Grid columns={{ minWidth: 220 }} gap={3}>
           <Slider
             label="Add time up to"
@@ -300,6 +322,7 @@ export function ControlFields({ s }: { s: Scope }) {
         value={s.own.automationProfile}
         onChange={(v) => s.set({ automationProfile: v })}
       />
+      {rebootNote && <Text type="supporting">{rebootNote}</Text>}
       <ActionLink href="/automation-profiles">Manage automation profiles</ActionLink>
     </VStack>
   )

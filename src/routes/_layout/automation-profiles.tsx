@@ -45,6 +45,7 @@ const ACTIONS: Array<{ key: keyof AutomationProfile['actions']; label: string; d
   { key: 'moveMouse', label: 'Move the mouse', description: 'Hand-like movements and the odd click on empty space.' },
   { key: 'scroll', label: 'Scroll', description: 'Mouse-wheel scrolling now and then.' },
   { key: 'typeText', label: 'Type', description: 'Types a short note in Notepad, key by key.' },
+  { key: 'reboot', label: 'Reboot the guest', description: 'Restarts the Windows guest once, while the automation drives; the run resumes after the boot and watches what starts with it. The Linux guest and CAPE skip it.' },
 ]
 
 type Draft = Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }
@@ -52,8 +53,8 @@ type Draft = Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timin
 const blank = (): Draft => ({
   name: '',
   description: '',
-  actions: { clickDialogs: true, extraLabels: [], moveMouse: true, scroll: false, typeText: false, openDocuments: false, enableMacros: false, browseUrls: [] },
-  timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500 },
+  actions: { clickDialogs: true, extraLabels: [], moveMouse: true, scroll: false, typeText: false, openDocuments: false, enableMacros: false, browseUrls: [], reboot: false },
+  timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500, rebootAfterSeconds: 60 },
   analyzersAfter: [],
   defaultsFor: [],
 })
@@ -90,7 +91,7 @@ function ProfilesPage() {
                     </VStack>
                   ),
                 },
-                { key: 'actions', header: 'Does', width: proportional(2), renderCell: (p) => <Text type="supporting">{ACTIONS.filter((a) => p.actions[a.key] === true).map((a) => a.label.toLowerCase()).join(', ') || 'nothing'}</Text> },
+                { key: 'actions', header: 'Does', width: proportional(2), renderCell: (p) => <Text type="supporting">{ACTIONS.filter((a) => p.actions[a.key] === true).map((a) => (a.key === 'reboot' ? `${a.label.toLowerCase()} after ${p.timing.rebootAfterSeconds} s` : a.label.toLowerCase())).join(', ') || 'nothing'}</Text> },
                 { key: 'timing', header: 'Step every', width: pixel(120), renderCell: (p) => <Text type="code">{`${(p.timing.intervalMinMs / 1000).toFixed(1)}–${(p.timing.intervalMaxMs / 1000).toFixed(1)} s`}</Text> },
                 {
                   key: 'defaults',
@@ -141,7 +142,7 @@ function ProfilesPage() {
             />
           )}
         </Panel>
-        <Text type="supporting">{`The Windows guest runs every action; the Linux guest's automated user is its console interaction module; CAPE keeps its own human module. Reboot is not offered: ${data?.rebootReason ?? ''}`}</Text>
+        <Text type="supporting">{`The Windows guest runs every action, the reboot included; the Linux guest's automated user is its console interaction module; CAPE keeps its own human module. ${data?.rebootUnsupported ?? ''}`}</Text>
       </VStack>
       {draft && data && <Editor draft={draft} types={data.types} analyzers={data.analyzersAfter} onClose={() => setDraft(null)} />}
     </PageFrame>
@@ -184,6 +185,9 @@ function Editor({ draft: initial, types, analyzers, onClose }: { draft: Draft; t
                 <NumberInput label="Start after (s)" value={d.timing.startDelaySeconds} min={0} max={120} onChange={(v) => setD({ ...d, timing: { ...d.timing, startDelaySeconds: v } })} />
                 <NumberInput label="Step at least (ms)" value={d.timing.intervalMinMs} min={100} max={30000} onChange={(v) => setD({ ...d, timing: { ...d.timing, intervalMinMs: v } })} />
                 <NumberInput label="Step at most (ms)" value={d.timing.intervalMaxMs} min={200} max={60000} onChange={(v) => setD({ ...d, timing: { ...d.timing, intervalMaxMs: v } })} />
+                {d.actions.reboot && (
+                  <NumberInput label="Reboot after (s)" description="Seconds after the sample started." value={d.timing.rebootAfterSeconds} min={10} max={600} onChange={(v) => setD({ ...d, timing: { ...d.timing, rebootAfterSeconds: v } })} />
+                )}
               </Grid>
               <Text weight="semibold">Runs with this profile also get</Text>
               <HStack gap={3} wrap="wrap">
