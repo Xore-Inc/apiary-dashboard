@@ -217,7 +217,7 @@ function LiveRunPage() {
     <VStack gap={3}>
       <StatusBanner state={bannerState(s, recorded, finished)} />
       {feed.health === 'refused' && !recorded && !finished && <Banner status="warning" title="No live data" description={feed.refusal} />}
-      {feed.health === 'retrying' && !s.hello && !recorded && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
+      {feed.health === 'retrying' && !s.hello && !recorded && !finished && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
       {screen}
       <BottomStrip s={s} runId={runId} analyzer={analyzerId} reputation={reputation} onRequest={setRequest} onStream={setStream} onFile={setFile} />
     </VStack>

@@ -155,10 +155,12 @@ export function TagsAndIndicators({ s, tags }: { s: WorkspaceState; tags: Array<
     if (s.connOrder.length) set.add('network')
     return [...set]
   }, [s])
-  if (!tags.length && !seen.length) return null
+  // An observed tag that an indicator icon already says (persistence) is shown once, as the icon.
+  const shownTags = tags.filter((t) => !seen.some((i) => INDICATOR_LABEL[i] === t.label))
+  if (!shownTags.length && !seen.length) return null
   return (
     <HStack gap={1} wrap="wrap" vAlign="center">
-      {tags.map((t) => (
+      {shownTags.map((t) => (
         <Token key={t.label} size="sm" color={t.color} label={t.label} />
       ))}
       {seen.map((i) => (
