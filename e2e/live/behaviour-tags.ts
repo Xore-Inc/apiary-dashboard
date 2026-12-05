@@ -45,8 +45,20 @@ async function open(run: string): Promise<boolean> {
     fail(`${run}: workspace`, 'the threat banner never rendered')
     return false
   }
-  const showAll = page.getByRole('button', { name: /^Show all$/ }).first()
-  if (await showAll.count()) await showAll.click().catch(() => undefined)
+  // A full-capture run's recorded feed is tens of MB: wait until the replay is ready,
+  // then "Show all" (it otherwise shows only what happened up to the playback position).
+  await page
+    .getByText(/you are watching a video of the VM/)
+    .first()
+    .waitFor({ timeout: 300_000 })
+    .catch(() => undefined)
+  const processes = async () => Number(/Processes\s*(\d+)/.exec(await page.locator('body').innerText())?.[1] ?? 0)
+  for (let i = 0; i < 30 && (await processes()) === 0; i++) {
+    await page.waitForTimeout(5000)
+    const showAll = page.getByText('Show all', { exact: true }).first()
+    if (i % 3 === 0 && (await showAll.count().catch(() => 0))) await showAll.click().catch(() => undefined)
+  }
+  if ((await processes()) === 0) fail(`${run}: workspace`, 'the recorded processes never showed')
   await page.waitForTimeout(4000)
   return true
 }
@@ -57,24 +69,37 @@ const exact = (word: string) => page.getByText(word, { exact: true }).count()
 async function onlyImportant(run: string) {
   const tab = page.getByRole('tab', { name: /^Processes/ }).first()
   if (await tab.count()) await tab.click().catch(() => undefined)
-  const toggle = page.getByRole('switch', { name: /^Only important/ }).first()
-  if (!(await toggle.count())) {
-    fail(`${run}: Only important`, 'no switch in the Processes tab')
-    return
-  }
   const background = page.getByText('Windows background', { exact: true })
   const tooling = page.getByText('sandbox tooling', { exact: true })
   const sample = page.getByText('sample', { exact: true })
-  const before = { background: await background.count(), tooling: await tooling.count(), sample: await sample.count() }
-  await toggle.click()
-  await page.waitForTimeout(800)
-  const on = { background: await background.count(), tooling: await tooling.count(), sample: await sample.count() }
+  const counts = async () => ({ background: await background.count(), tooling: await tooling.count(), sample: await sample.count() })
+  const before = await counts()
+  // Two switches carry the name: the Processes tab's and the bottom strip's (network
+  // tables). The Processes tab's is the one that changes the process list.
+  const labels = page.getByText('Only important', { exact: true })
+  let toggle = null
+  let on = before
+  for (let i = 0; i < (await labels.count()); i++) {
+    await labels.nth(i).click()
+    await page.waitForTimeout(1000)
+    on = await counts()
+    if (on.background !== before.background || on.tooling !== before.tooling || on.sample !== before.sample) {
+      toggle = labels.nth(i)
+      break
+    }
+    await labels.nth(i).click()
+    await page.waitForTimeout(500)
+  }
   await page.screenshot({ path: shot(`${run}-only-important`) })
+  if (!toggle) {
+    fail(`${run}: Only important`, `no switch changed the process list ${JSON.stringify(before)}`)
+    return
+  }
   check(on.background === 0 && on.tooling === 0, `${run}: Only important hides Windows background and sandbox tooling`, `${JSON.stringify(before)} -> ${JSON.stringify(on)}`)
   check(on.sample === before.sample, `${run}: Only important keeps the sample's processes`, `${before.sample} -> ${on.sample}`)
   await toggle.click()
-  await page.waitForTimeout(800)
-  const off = { background: await background.count(), tooling: await tooling.count() }
+  await page.waitForTimeout(1000)
+  const off = await counts()
   check(off.background === before.background && off.tooling === before.tooling, `${run}: switched off, every process is listed again`, JSON.stringify(off))
 }
 
