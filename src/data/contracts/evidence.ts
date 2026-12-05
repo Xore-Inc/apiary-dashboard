@@ -857,7 +857,7 @@ export interface AutomationProfileWire {
   builtin: boolean
   editable?: boolean
   actions: { click_dialogs: boolean; extra_labels?: string[]; move_mouse: boolean; scroll: boolean; type_text: boolean; open_documents: boolean; enable_macros: boolean; browse_urls?: string[]; reboot?: boolean }
-  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number }
+  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number; reboot_after_seconds?: number }
   analyzers_after?: string[]
   defaults_for?: string[]
   updated_at: string
@@ -869,6 +869,9 @@ export interface AutomationProfilesWire {
   types?: string[]
   analyzers_after?: string[]
   reboot_reason?: string
+  /** APIARY#4370: the routes that run a profile's reboot, and why the others skip it. */
+  reboot_routes?: string[]
+  reboot_unsupported?: string
 }
 
 /** live_view.rs `create_feed_session` (APIARY#4338). */

@@ -1281,8 +1281,10 @@ export type AutomationProfile = {
     openDocuments: boolean
     enableMacros: boolean
     browseUrls: string[]
+    /** APIARY#4370: reboot the guest once (Windows guests; the run resumes). */
+    reboot: boolean
   }
-  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number }
+  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number; rebootAfterSeconds: number }
   analyzersAfter: string[]
   defaultsFor: string[]
   updatedAt: string
@@ -1295,6 +1297,8 @@ export interface AutomationProfiles {
   types: string[]
   analyzersAfter: string[]
   rebootReason: string
+  rebootRoutes: string[]
+  rebootUnsupported: string
 }
 
 /** APIARY#4338: an ATT&CK technique as the knowledge index holds it. */
