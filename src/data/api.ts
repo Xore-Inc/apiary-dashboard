@@ -271,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2565,7 +2565,28 @@ const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
   const wire = await get<RevDeckWrapperWire>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
   const wrapper = hasRevDeckAnswer(wire?.revdeck) ? wire.revdeck : wire
   const run = wrapper?.revdeck
-  return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
+  if (wire) return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
+  // APIARY#4338 part C: most runs are the Rev·Deck part of a Ghidra analysis
+  // (the GPU queue's `embedded` mode), which revdeck-analysis-v1 never holds.
+  const ghidra = await get<GhidraRunDetailWire>('getRevDeckRun', `/api/v1/ghidra/${encodeURIComponent(sha)}`, undefined, { mounted: true })
+  const g = ghidra?.ghidra
+  return g?.revdeck?.answer ? revDeckRun(g.revdeck, sha, g.completed_at || g.requested_at, 'embedded') : null
+}
+
+/** APIARY#4338 part C: steer a Rev·Deck run. The backend validates the action
+ * and drops a marker into the Ghidra request spool; the analysis worker queues
+ * the turn on the GPU queue. Administrators only (backend `revdeck_actions.rs`). */
+const revDeckAction: Backend['revDeckAction'] = async (sha, target, action) => {
+  if (!/^[0-9a-f]{64}$/.test(sha)) throw new ApiError('invalid', 'revDeckAction', { detail: 'not a sample hash' })
+  const body = action.action === 'approve' || action.action === 'skip'
+    ? { action: action.action, target, step: { tool: action.step.tool, ...(action.step.function ? { function: action.step.function } : {}), ...(action.step.args ? { args: action.step.args } : {}) } }
+    : { ...action, target }
+  await post<{ queued: boolean }>('revDeckAction', `/api/v1/revdeck/${sha}/actions`, body, { mounted: true, user: callerOf() })
+  const labels: Record<RevDeckAction['action'], string> = {
+    ask: 'Question queued for Rev·Deck', approve: 'Step approved', skip: 'Step skipped', continue: 'Rev·Deck continues automatically',
+    finish: 'Verdict requested', stop: 'Rev·Deck run stopped', mode: 'Follow-up mode changed', budget: 'Follow-up budget changed',
+  }
+  return labels[action.action]
 }
 
 /** One whole tool output of a Rev·Deck run (APIARY#4173). The transcript keeps
@@ -3487,6 +3508,7 @@ const LIVE: Backend = {
   getArtifacts,
   getArtifactFile,
   queuePayloadAction,
+  revDeckAction,
   // Operations (#77)
   getSensorCatalog,
   getSensorDetail,

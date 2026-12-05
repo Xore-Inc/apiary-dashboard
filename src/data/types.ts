@@ -2201,13 +2201,32 @@ export interface RevDeckStep {
   function?: string
   args?: Record<string, string | number | boolean>
   why: string
+  /** APIARY#4338 part C: an analyst's question, waiting or answered. */
+  kind?: 'question'
+  text?: string
+  /** Manual mode: the analyst approved this step. */
+  approved?: boolean
+  skippedByAnalyst?: boolean
 }
 
+export type RevDeckFollowupMode = 'auto' | 'manual' | 'hybrid'
+
+/** What an administrator can tell a Rev·Deck run (APIARY#4338 part C). */
+export type RevDeckAction =
+  | { action: 'ask'; text: string }
+  | { action: 'approve' | 'skip'; step: RevDeckStep }
+  | { action: 'continue' | 'finish' | 'stop' }
+  | { action: 'mode'; mode: RevDeckFollowupMode }
+  | { action: 'budget'; budget: { turns?: number; seconds?: number; tokens_estimated?: number; step_budget?: number } }
+
 export interface RevDeckFollowups {
-  status: 'pending' | 'queued' | 'running' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
-  budget: { turns: number; tokens: number; seconds: number }
+  status: 'pending' | 'queued' | 'running' | 'awaiting' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
+  budget: { turns: number; tokens: number; seconds: number; stepBudget?: number }
   used: { turns: number; tokens: number; seconds: number }
-  steps: Array<{ index: number; kind: 'step' | 'synthesis'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  steps: Array<{ index: number; kind: 'step' | 'synthesis' | 'question'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  mode: RevDeckFollowupMode
+  finishRequested?: boolean
+  analystActions: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
   pending: RevDeckStep[]
   notRun: RevDeckStep[]
   stopReason?: string
@@ -2237,6 +2256,10 @@ export interface RevDeckRun extends Record<string, unknown> {
   followups?: RevDeckFollowups
   /** The first answer, when follow-ups replaced `summary` with a consolidated verdict. */
   initialAnswer?: string
+  /** APIARY#4338 part C: a standalone Rev·Deck run, or the one embedded in the sample's Ghidra analysis. */
+  target: 'standalone' | 'embedded'
+  /** The analysis profile the run was given (APIARY#4338 part C). */
+  profile?: { id: string; title: string; auto: boolean; reasons: string[] }
 }
 
 export interface CapeRun extends Record<string, unknown> {

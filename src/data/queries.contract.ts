@@ -26,6 +26,7 @@ import type {
   GithubAnalysis,
   PayloadAnalysis,
   RevDeckRun,
+  RevDeckAction,
   SandboxRun,
   DeadLetter,
   EventDetail,
@@ -259,6 +260,8 @@ export interface Queries {
   rollbackConfig: (revisionId: string) => Promise<void>
   getPayloadAnalysis: (hash: string) => Promise<PayloadAnalysis | null>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
+  /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
+  revDeckAction: (sha: string, target: 'standalone' | 'embedded', action: RevDeckAction) => Promise<string>
   getSandboxRun: (job: string) => Promise<SandboxRun | null>
   /** CAPE's full report for one payload (`cape-analysis-v1`), verbatim: the run report reads its process tree from it (#4102). */
   getCapeRaw: (sha: string) => Promise<Record<string, unknown> | null>

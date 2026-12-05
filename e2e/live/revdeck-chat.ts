@@ -11,13 +11,22 @@
 // artifact. a01dd85e… holds a run recorded before transcripts existed and must
 // still render its answer.
 //
-// Read-only. Viewer pass always; administrator pass with BETA_ADMIN_STORAGE_STATE.
+// Steering (APIARY#4338 part C): ca076102… (WannaCry) has its Rev·Deck run inside
+// its Ghidra analysis, not as a standalone record; the tab renders it with the
+// analysis profile it was given. Only the administrator gets the "Steer this
+// run" panel (mode, budget, approve/skip, question composer).
 //
-//   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/revdeck-chat.ts
+// Read-only by default. REVDECK_STEER_ASK=1 makes the administrator pass send
+// one question to the WannaCry run (a real GPU turn) and expect it queued.
+// Viewer pass always; administrator pass with BETA_ADMIN_STORAGE_STATE.
+//
+//   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] [REVDECK_STEER_ASK=1] bun e2e/live/revdeck-chat.ts
 import { ERROR_TITLES, adminSignedIn, adminStatePath, base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
 
 const WITH_FOLLOWUPS = process.env.REVDECK_SAMPLE?.trim() || '12013662c71da69de977c04cd7021f13a70cf7bed4ca6c82acbc100464d4b0ef'
 const LEGACY = process.env.REVDECK_LEGACY_SAMPLE?.trim() || 'a01dd85eb566e3389cc31404253baebabfd79a294caeafb1bdba24756a623e1e'
+const EMBEDDED = process.env.REVDECK_EMBEDDED_SAMPLE?.trim() || 'ca076102fad87da50fd422d479fd2c8f0ed5ec8466b6d4282a36c99b236b7354'
+const STEER_ASK = process.env.REVDECK_STEER_ASK === '1'
 
 const browser = await launch()
 const roles: Array<{ role: string; context: Awaited<ReturnType<typeof signedIn>> }> = [{ role: 'viewer', context: await signedIn(browser) }]
@@ -44,7 +53,7 @@ for (const { role, context } of roles) {
   })
   check(text.includes('Workflow verdict') && verdict.structure > 0 && !verdict.raw, `${role}: the verdict renders as Markdown, no raw ### or **`, JSON.stringify(verdict))
 
-  check(text.includes('Automatic next steps'), `${role}: the follow-up summary is shown`)
+  check(text.includes('Next steps'), `${role}: the follow-up summary is shown`)
   const ran = (text.match(/\bRan\b/g) ?? []).length
   check(ran >= 1, `${role}: at least one recommended step ran automatically`, `${ran} ran`)
   check(/Turns\s*\n?\s*\d+ of \d+/.test(text) && /Estimated tokens/.test(text), `${role}: the budget used is shown`)
@@ -103,6 +112,31 @@ for (const { role, context } of roles) {
   const legacyError = ERROR_TITLES.find((title) => legacy.includes(title))
   check(!legacyError && legacy.includes('Workflow verdict'), `${role}: a run without a transcript still renders`, legacyError ?? '')
   await page.screenshot({ path: shot(`${role}-revdeck-legacy`), fullPage: true })
+
+  // The Rev·Deck part of a Ghidra analysis, with its profile; steering for the administrator only.
+  await page.goto(`${base}/payloads/${EMBEDDED}/revdeck`, { waitUntil: 'load', timeout: 90_000 })
+  await settle(page, 30_000)
+  const embedded = await page.evaluate(() => document.body.innerText)
+  const embeddedError = ERROR_TITLES.find((title) => embedded.includes(title))
+  check(!embeddedError && embedded.includes('Workflow verdict'), `${role}: the run inside the Ghidra analysis renders`, embeddedError ?? '')
+  check(/Profile: /.test(embedded), `${role}: the analysis profile is shown`)
+  const steer = embedded.includes('Steer this run')
+  check(role === 'admin' ? steer : !steer, `${role}: ${role === 'admin' ? 'gets' : 'does not get'} the steering panel`)
+  if (role === 'admin' && steer) {
+    check(await page.getByRole('radiogroup', { name: 'Follow-up mode' }).or(page.getByLabel('Follow-up mode')).count() > 0, 'admin: the follow-up mode control is there')
+    const composer = page.getByRole('textbox').last()
+    check((await composer.count()) > 0, 'admin: the question composer is there')
+    if (STEER_ASK) {
+      await composer.click()
+      await page.keyboard.type('Which domain does the kill switch query, and which function checks it? Cite the address.')
+      await page.keyboard.press('Enter')
+      await page.getByText('Question queued for Rev·Deck').waitFor({ timeout: 30_000 }).then(() => true, () => false)
+        .then((ok) => check(ok, 'admin: a question is queued for the WannaCry run'))
+    } else {
+      info('admin: REVDECK_STEER_ASK unset, no question sent')
+    }
+  }
+  await page.screenshot({ path: shot(`${role}-revdeck-embedded`), fullPage: true })
   await page.close()
 }
 

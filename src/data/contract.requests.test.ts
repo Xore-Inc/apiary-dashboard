@@ -62,6 +62,7 @@ const RUST = {
   preferencesReset: { rust: 'preferences.rs PreferencesResetBody', optional: ['subject', 'username', 'role', 'timezone'], handler: ['subject'] },
   sandboxSubmit: { rust: 'sandbox_submit.rs SubmitBody', required: ['hash'] },
   ghidraSubmit: { rust: 'ghidra_submit.rs SubmitBody', required: ['hash'] },
+  revDeckAction: { rust: 'revdeck_actions.rs ActionBody', required: ['action'], optional: ['target', 'text', 'step_key', 'step', 'mode', 'budget'] },
   githubSubmit: { rust: 'github_analysis_submit.rs SubmitBody', required: ['hash'], optional: ['confirm', 'actor_subject', 'actor_username'], handler: ['confirm'] },
   // `expires_days` is optional to serde, but the handler answers 422 without it when `blocked` is true
   // (APIARY #3525, ip_block.rs BlockBody). Every ipBlock body checked here is a block; an unblock sends none.
@@ -325,6 +326,17 @@ describe('the bodies api.ts builds inline match the structs the backend decodes'
     expectBody('githubSubmit', github.body)
     // The only value github_analysis_submit.rs accepts; anything else is refused and audited as missing consent.
     expect(github.body).toHaveProperty('confirm', 'publish')
+  })
+
+  it('steer a Rev·Deck run: a question, a step by its object, a mode (APIARY#4338)', async () => {
+    const sha = 'e4'.repeat(32)
+    const step = { tool: 'decompile_function', function: '0x10001016', why: 'shown to the analyst' }
+    const [ask] = await requestsMadeBy(() => live('revDeckAction')(sha, 'embedded', { action: 'ask', text: 'Which kill switch?' }))
+    const [skip] = await requestsMadeBy(() => live('revDeckAction')(sha, 'standalone', { action: 'skip', step }))
+    const [mode] = await requestsMadeBy(() => live('revDeckAction')(sha, 'embedded', { action: 'mode', mode: 'manual' }))
+    expect(ask).toMatchObject({ method: 'POST', path: `/api/v1/revdeck/${sha}/actions` })
+    for (const r of [ask, skip, mode]) expectBody('revDeckAction', r.body)
+    expect(skip.body).toEqual({ action: 'skip', target: 'standalone', step: { tool: 'decompile_function', function: '0x10001016' } })
   })
 
   it('acknowledge ML anomalies, all of them, and set a disposition', async () => {

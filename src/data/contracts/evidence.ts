@@ -402,6 +402,10 @@ export interface GhidraRunWire {
   capa?: { capabilities?: Array<{ name: string; namespace: string; matches: number; attck?: string[] }>; attack?: Array<{ id: string; tactic: string; technique: string }>; mbc?: Array<{ id: string; objective: string; behavior: string }> } | null
   floss?: { strings?: Record<string, string[] | undefined>; total?: number; truncated?: boolean } | null
   revdeck?: RevDeckRunWire | null
+  /** APIARY#4338 part C: upstream YARA matches, the embedded payload digest, and where this sample was extracted from. */
+  yara?: string[] | null
+  embedded?: { children?: EmbeddedPayloadWire[]; truncated?: boolean } | null
+  embedded_from?: Array<{ sha256: string; offset?: number; source?: string; kind?: string; depth?: number }> | null
   revdeck_chat_threads?: unknown
   revdeck_recovery?: unknown
   report_pdf?: string | null
@@ -505,14 +509,22 @@ export interface RevDeckRunWire {
   /** The first answer, kept when a follow-up synthesis replaced `answer`. */
   initial_answer?: string
   verdict_source?: 'synthesis' | 'followups' | string
+  /** APIARY#4338 part C: the analysis profile the run was given, and why. */
+  profile?: { id: string; title?: string; auto?: boolean; reasons?: string[] } | null
 }
 
-/** One recommended step (ghidra-worker.py revdeck_followup.normalize_step). */
+/** One recommended step (ghidra-worker.py revdeck_followup.normalize_step).
+ * APIARY#4338 part C adds analyst questions (`kind: 'question'`, `text`) and
+ * the manual-mode approval flag. */
 export interface RevDeckStepWire {
   tool: string
   function?: string | null
   args?: Record<string, string | number | boolean>
   why?: string
+  kind?: 'question' | string
+  text?: string
+  approved?: boolean
+  skipped_by_analyst?: boolean
 }
 
 export interface RevDeckToolCallWire {
@@ -576,6 +588,10 @@ export interface RevDeckFollowupsWire {
   not_run?: RevDeckStepWire[]
   stop_reason?: string | null
   recommended_after_verdict?: RevDeckStepWire[]
+  /** APIARY#4338 part C: auto / manual / hybrid, the verdict asked for, and the analyst's actions. */
+  mode?: 'auto' | 'manual' | 'hybrid' | string
+  finish_requested?: boolean
+  analyst_actions?: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
 }
 
 /** GET /api/v1/store/revdeck?offset&size: raw `_source` rows. The importer's
@@ -1213,4 +1229,18 @@ export interface StaticAnalysisPageWire {
 export interface WorkbenchRunPageWire {
   total: number
   rows: Array<{ _doc_id: string } & Partial<WorkbenchRunWire>>
+}
+
+/** One payload extracted from a sample (ghidra-worker.py `_child_digest`, APIARY#4338 part C). */
+export interface EmbeddedPayloadWire {
+  kind: 'pe' | 'elf' | 'zip' | string
+  sha256: string
+  size?: number
+  offset?: number
+  source?: string
+  depth?: number
+  ai_triage?: { risk_level?: string; family_guess?: string; summary?: string } | null
+  yara?: string[]
+  archive?: { entries?: Array<{ name: string; size?: number; encrypted?: boolean }>; entries_total?: number } | null
+  children?: EmbeddedPayloadWire[]
 }
