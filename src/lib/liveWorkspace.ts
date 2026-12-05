@@ -158,6 +158,8 @@ export type ProcRow = {
   originalName: string
   /** The guest's own instrumentation (orchestrator, collector, its tools). */
   tooling: boolean
+  /** APIARY#4400 (Windows): "sample" (the detonated sample's process tree), "tooling", "baseline" (a process the guest image starts on its own) or "system"; '' where the source says nothing (the Linux guest, older runs). */
+  origin: string
   /** The guest boot it started in (1, 2 after the automation's reboot). */
   boot: number
   /** Every field the guest reported (Sysmon EventData), for the raw view. */
@@ -179,6 +181,7 @@ export type FileRow = {
   source: string
   boot: number
   tooling: boolean
+  origin: string
   raw: Record<string, string>
 }
 
@@ -195,6 +198,7 @@ export type RegRow = {
   source: string
   boot: number
   tooling: boolean
+  origin: string
   raw: Record<string, string>
 }
 
@@ -214,6 +218,7 @@ export type GuestNetRow = {
   source: string
   boot: number
   tooling: boolean
+  origin: string
   raw: Record<string, string>
 }
 
@@ -229,6 +234,7 @@ export type GuestDnsRow = {
   source: string
   boot: number
   tooling: boolean
+  origin: string
   raw: Record<string, string>
 }
 
@@ -248,6 +254,7 @@ export type SysmonRow = {
   source: string
   boot: number
   tooling: boolean
+  origin: string
   raw: Record<string, string>
 }
 
@@ -359,7 +366,32 @@ const rawOf = (v: unknown): Record<string, string> => {
   for (const [key, value] of Object.entries(v as Raw)) if (typeof value === 'string') out[key] = value
   return out
 }
-const guestMeta = (e: Raw) => ({ source: str(e.source), boot: num(e.boot, 1), tooling: e.tooling === true, raw: rawOf(e.data) })
+const ORIGINS = new Set(['sample', 'tooling', 'baseline', 'system'])
+const guestMeta = (e: Raw) => ({ source: str(e.source), boot: num(e.boot, 1), tooling: e.tooling === true, origin: ORIGINS.has(str(e.origin)) ? str(e.origin) : '', raw: rawOf(e.data) })
+
+/** APIARY#4400: whether a row is the detonated sample's own behaviour (its process
+ * tree; a URL run's browser and what it started). Rows without an origin (the Linux
+ * guest, Windows runs before the origin existed) count unless they are the
+ * sandbox's own instrumentation. */
+export const isSampleRow = (r: { origin?: string; tooling?: boolean }): boolean => (r.origin ? r.origin === 'sample' : r.tooling !== true)
+/** APIARY#4400: the sandbox's own tooling or a process the guest image starts on its own (its per-image baseline). */
+export const isBackground = (r: { origin?: string; tooling?: boolean }): boolean => r.tooling === true || r.origin === 'tooling' || r.origin === 'baseline'
+
+/** Drops the oldest rows over `limit`, the sample's own last (APIARY#4400: a
+ * full-capture run's background noise never pushes the sample's rows out). */
+export function keepTail<T extends { origin?: string; tooling?: boolean }>(list: T[], limit: number): T[] {
+  if (list.length <= limit) return list
+  let over = list.length - limit
+  const out: T[] = []
+  for (const row of list) {
+    if (over > 0 && !(row.origin === 'sample')) {
+      over -= 1
+      continue
+    }
+    out.push(row)
+  }
+  return out.length > limit ? out.slice(out.length - limit) : out
+}
 
 export function grantOf(raw: Raw): Grant {
   const profile = raw.automation_profile as Raw | null
@@ -567,7 +599,17 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         procs ??= { ...s.procs }
         const pid = num(e.pid, -1)
         if (pid < 0) break
-        if (!procs[pid]) procOrder.push(pid)
+        const prev = procs[pid]
+        if (prev && prev.exited !== null) {
+          // APIARY#4400: Windows reuses process ids; the process that held this one
+          // keeps its row (and its origin) under a key of its own.
+          const moved = -n
+          procs[moved] = prev
+          const at = procOrder.indexOf(pid)
+          if (at >= 0) procOrder[at] = moved
+          else s.procOrder = s.procOrder.map((x) => (x === pid ? moved : x))
+          procOrder.push(pid)
+        } else if (!prev) procOrder.push(pid)
         procs[pid] = {
           pid, ppid: num(e.ppid), uid: num(e.uid, -1), name: str(e.name), cmd: str(e.cmd), exe: str(e.exe), cwd: str(e.cwd), t, exited: null, user: str(e.user), integrity: str(e.integrity),
           parentExe: str(e.parent_exe), parentCmd: str(e.parent_cmd), hashes: str(e.hashes), company: str(e.company), description: str(e.description), originalName: str(e.original_name),
@@ -648,11 +690,11 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
   }
   if (dns.length) s.dns = tail([...s.dns, ...dns], LIMITS.dns)
   if (alerts.length) s.alerts = tail([...s.alerts, ...alerts], LIMITS.alerts)
-  if (files.length) s.files = tail([...s.files, ...files], LIMITS.files)
-  if (reg.length) s.reg = tail([...s.reg, ...reg], LIMITS.reg)
-  if (gnet.length) s.gnet = tail([...s.gnet, ...gnet], LIMITS.gnet)
-  if (gdns.length) s.gdns = tail([...s.gdns, ...gdns], LIMITS.gdns)
-  if (gsys.length) s.gsys = tail([...s.gsys, ...gsys], LIMITS.gsys)
+  if (files.length) s.files = keepTail([...s.files, ...files], LIMITS.files)
+  if (reg.length) s.reg = keepTail([...s.reg, ...reg], LIMITS.reg)
+  if (gnet.length) s.gnet = keepTail([...s.gnet, ...gnet], LIMITS.gnet)
+  if (gdns.length) s.gdns = keepTail([...s.gdns, ...gdns], LIMITS.gdns)
+  if (gsys.length) s.gsys = keepTail([...s.gsys, ...gsys], LIMITS.gsys)
   if (boots.length) s.boots = [...s.boots, ...boots].slice(-20)
   if (actions.length) s.actions = tail([...s.actions, ...actions], LIMITS.actions)
   if (debug.length) s.debug = tail([...s.debug, ...debug], LIMITS.debug)
@@ -729,22 +771,28 @@ export function statusPill(s: WorkspaceState): Pill {
 
 export type Indicator = 'network' | 'script' | 'persistence' | 'tmp-exec' | 'discovery' | 'evasion' | 'permissions' | 'privilege'
 
-const RULES: Array<{ indicator: Indicator; re: RegExp }> = [
-  { indicator: 'network', re: /\b(curl|wget|nc|ncat|socat|ssh|scp|sftp|ftp|tftp|telnet|busybox\s+(wget|tftp))\b|https?:\/\//i },
+// `os` limits a rule to the Linux or the Windows guest (APIARY#4400: the Linux
+// rules read Windows command lines wrongly: ".profile" in Edge's
+// "mojom.ProfileImport", "id" in "--renderer-client-id").
+const RULES: Array<{ indicator: Indicator; re: RegExp; unless?: RegExp; os?: 'linux' | 'windows'; on?: 'exe' }> = [
+  { indicator: 'network', re: /\b(curl|wget|nc|ncat|socat|ssh|scp|sftp|ftp|tftp|telnet|busybox\s+(wget|tftp))\b/i, os: 'linux' },
+  // A URL on the command line, except a browser's (opening a page is not a network tool, APIARY#4400).
+  { indicator: 'network', re: /https?:\/\//i, unless: /(^|[\\/])(msedge|chrome|firefox|iexplore|msedgewebview2|brave|opera)(\.exe)?$/i },
   { indicator: 'script', re: /(^|\/)(sh|bash|dash|zsh|ksh|python[0-9.]*|perl|php|node|ruby|lua|powershell|pwsh)\b/i },
-  { indicator: 'persistence', re: /crontab|\/etc\/cron|systemctl\s+(enable|daemon-reload)|\/etc\/systemd\/system|rc\.local|\.bashrc|\.profile|authorized_keys|\/etc\/init\.d/i },
-  { indicator: 'tmp-exec', re: /(^|\s)\/(tmp|dev\/shm|var\/tmp)\// },
-  { indicator: 'discovery', re: /\b(uname|whoami|hostname|ifconfig|lscpu|nproc|ps\s|netstat|ss\s+-|ip\s+(a|addr|route))\b|\/proc\/cpuinfo|\bid\b/ },
-  { indicator: 'evasion', re: /history\s+-c|HISTFILE|base64\s+(-d|--decode)|rm\s+-rf|kill\s+-9|unlink|shred/i },
-  { indicator: 'permissions', re: /\bchmod\b|\bchown\b/ },
-  { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/ },
+  { indicator: 'persistence', re: /crontab|\/etc\/cron|systemctl\s+(enable|daemon-reload)|\/etc\/systemd\/system|rc\.local|\.bashrc|\.profile|authorized_keys|\/etc\/init\.d/i, os: 'linux' },
+  { indicator: 'tmp-exec', re: /(^|\s)\/(tmp|dev\/shm|var\/tmp)\//, os: 'linux' },
+  { indicator: 'discovery', re: /\b(uname|whoami|hostname|ifconfig|lscpu|nproc|ps\s|netstat|ss\s+-|ip\s+(a|addr|route))\b|\/proc\/cpuinfo|\bid\b/, os: 'linux' },
+  { indicator: 'evasion', re: /history\s+-c|HISTFILE|base64\s+(-d|--decode)|rm\s+-rf|kill\s+-9|unlink|shred/i, os: 'linux' },
+  { indicator: 'permissions', re: /\bchmod\b|\bchown\b/, os: 'linux' },
+  { indicator: 'privilege', re: /\bsudo\b|\bsu\s|setuid|pkexec/, os: 'linux' },
   // APIARY#4370: the Windows guest's command lines.
-  { indicator: 'script', re: /\b(wscript|cscript|mshta)(\.exe)?\b|\bcmd(\.exe)?"?\s+\/[ck]\b/i },
-  { indicator: 'network', re: /\b(certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|Invoke-WebRequest|DownloadFile|DownloadString|Start-BitsTransfer)\b/i },
-  { indicator: 'persistence', re: /\bschtasks(\.exe)?\b.*\/create|\\CurrentVersion\\Run(Once)?\b|\bsc(\.exe)?\s+create\b|\\Start Menu\\Programs\\Startup\\/i },
-  { indicator: 'discovery', re: /\b(systeminfo|ipconfig|tasklist|whoami|nltest)(\.exe)?\b|\bnet1?(\.exe)?\s+(user|localgroup|view|group)\b|\breg(\.exe)?\s+query\b/i },
-  { indicator: 'evasion', re: /vssadmin(\.exe)?\s+delete|bcdedit(\.exe)?|wevtutil(\.exe)?\s+cl\b|attrib(\.exe)?\s+.*\+h|Set-MpPreference|Add-MpPreference|-e(nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i },
-  { indicator: 'permissions', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i },
+  { indicator: 'script', re: /\b(wscript|cscript|mshta)(\.exe)?\b|\bcmd(\.exe)?"?\s+\/[ck]\b/i, os: 'windows' },
+  { indicator: 'network', re: /\\(curl|wget|ftp|tftp|ssh|scp|sftp|ncat|nc|nc64|telnet|plink|pscp)\.exe$/i, os: 'windows', on: 'exe' },
+  { indicator: 'network', re: /\b(certutil(\.exe)?.*-urlcache|bitsadmin(\.exe)?.*\/transfer|Invoke-WebRequest|DownloadFile|DownloadString|Start-BitsTransfer)\b/i, os: 'windows' },
+  { indicator: 'persistence', re: /\bschtasks(\.exe)?\b.*\/create|\\CurrentVersion\\Run(Once)?\b|\bsc(\.exe)?\s+create\b|\\Start Menu\\Programs\\Startup\\/i, os: 'windows' },
+  { indicator: 'discovery', re: /\b(systeminfo|ipconfig|tasklist|whoami|nltest)(\.exe)?\b|\bnet1?(\.exe)?\s+(user|localgroup|view|group)\b|\breg(\.exe)?\s+query\b/i, os: 'windows' },
+  { indicator: 'evasion', re: /vssadmin(\.exe)?\s+delete|bcdedit(\.exe)?|wevtutil(\.exe)?\s+cl\b|attrib(\.exe)?\s+.*\+h|Set-MpPreference|Add-MpPreference|-e(nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}/i, os: 'windows' },
+  { indicator: 'permissions', re: /\b(icacls|takeown|cacls)(\.exe)?\b/i, os: 'windows' },
 ]
 
 /** The guest's own instrumentation (the runner's sample window, the monitor,
@@ -754,13 +802,17 @@ const TOOLING = /honeypot-(interact|monitor|guest-runner|pe-forensics|payload-cl
 /** The Windows guest marks its own instrumentation itself (`tooling`, APIARY#4370). */
 export const isInstrumentation = (p: Pick<ProcRow, 'cmd'> & { tooling?: boolean }): boolean => p.tooling === true || TOOLING.test(p.cmd)
 
+/** A Windows guest's process (a drive or UNC path). */
+const WINDOWS_EXE = /^([a-z]:\\|\\\\)/i
+
 /** Where a Windows sample's own copies run from (user-writable, not Program Files). */
 const WIN_TMP_EXEC = /^[a-z]:\\(users\\[^\\]+\\appdata\\|users\\public\\|programdata\\|windows\\temp\\)/i
 
 export function indicatorsOf(p: Pick<ProcRow, 'cmd' | 'exe'> & { tooling?: boolean }): Indicator[] {
   if (isInstrumentation(p)) return []
   const text = `${p.cmd} ${p.exe}`
-  const out = [...new Set(RULES.filter((r) => r.re.test(text)).map((r) => r.indicator))]
+  const os = WINDOWS_EXE.test(p.exe) ? 'windows' : 'linux'
+  const out = [...new Set(RULES.filter((r) => (!r.os || r.os === os) && r.re.test(r.on === 'exe' ? p.exe : text) && !(r.unless && r.unless.test(p.exe))).map((r) => r.indicator))]
   if ((/^\/(tmp|dev\/shm|var\/tmp)\//.test(p.exe) || WIN_TMP_EXEC.test(p.exe)) && !out.includes('tmp-exec')) out.push('tmp-exec')
   return out
 }
@@ -859,6 +911,15 @@ export function fileTechniques(files: Array<Pick<FileRow, 'op' | 'path' | 'magic
   return out
 }
 
+/** "Only important" in the Processes tab (APIARY#4400): the sample's own tree, and
+ * any other process with an indicator; never the sandbox's tooling or a process the
+ * guest image starts on its own (its baseline). Every process stays in the list
+ * with the switch off. */
+export function importantProc(p: ProcRow): boolean {
+  if (isInstrumentation(p) || isBackground(p)) return false
+  return p.origin === 'sample' || indicatorsOf(p).length > 0
+}
+
 export interface TreeNode {
   proc: ProcRow
   depth: number
@@ -877,7 +938,7 @@ export function processTree(s: WorkspaceState, filter = '', onlyImportant = fals
   }
   const needle = filter.trim().toLowerCase()
   const keep = (p: ProcRow) =>
-    (!needle || String(p.pid) === needle || p.name.toLowerCase().includes(needle) || p.cmd.toLowerCase().includes(needle)) && (!onlyImportant || indicatorsOf(p).length > 0)
+    (!needle || String(p.pid) === needle || p.name.toLowerCase().includes(needle) || p.cmd.toLowerCase().includes(needle)) && (!onlyImportant || importantProc(p))
   const out: TreeNode[] = []
   const walk = (parent: number, depth: number) => {
     for (const p of byParent.get(parent) ?? []) {
@@ -902,12 +963,13 @@ export const important = {
   conn: (c: Conn, alerts: AlertRow[]) => !COMMON_PORTS.has(c.serverPort) || alerts.some((a) => a.dst.startsWith(`${c.serverIp}:`) || a.src.startsWith(`${c.serverIp}:`)),
   dns: (d: DnsRow) => d.rcode !== 0 || d.qtype === 'TXT' || d.qname.length > 40 || /\d{6,}|[a-z0-9]{24,}/i.test(d.qname.split('.')[0] ?? ''),
   alert: (a: AlertRow) => a.severity <= 2,
+  // APIARY#4400: never the sandbox's tooling or the guest image's own background.
   file: (f: FileRow) =>
-    !f.tooling &&
+    !isBackground(f) &&
     (f.magic === 'elf' || f.magic === 'pe' || f.magic === 'script' || f.op === 'chmod-exec' || /cron|systemd\/system|authorized_keys|rc\.local|\.bashrc|\.profile/.test(f.path) ||
       /\.(exe|dll|scr|ps1|vbs|js|bat|cmd|hta|lnk)$|\\Startup\\|\\System32\\Tasks\\/i.test(f.path)),
-  reg: (r: RegRow) => !r.tooling && registryTechniques([r]).length > 0,
-  gsys: (g: SysmonRow) => !g.tooling && [8, 10, 25, 6, 19, 20, 21].includes(g.eid),
+  reg: (r: RegRow) => !isBackground(r) && registryTechniques([r]).length > 0,
+  gsys: (g: SysmonRow) => !isBackground(g) && [8, 10, 25, 6, 19, 20, 21].includes(g.eid),
 }
 
 export const matches = (needle: string, ...fields: Array<string | number>) => {

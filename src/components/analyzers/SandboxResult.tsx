@@ -206,7 +206,16 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
                 ? `${formatNumber(c.missing_live)} (${Object.entries(c.missing_by_kind ?? {}).map(([k, n]) => `${n} ${k}`).join(', ')})${c.missing_after_last_live ? `, ${formatNumber(c.missing_after_last_live)} of them after the last live event` : ''}; the replay adds them from the export`
                 : 'none'}
             </MetadataListItem>
-            <MetadataListItem label="Seen live, not in the export">{c.live_not_in_export ? `${formatNumber(c.live_not_in_export)} (logged after the export ran, or written to the port by something other than the collector)` : 'none'}</MetadataListItem>
+            <MetadataListItem label="Seen live, not in the export">
+              {c.live_after_export === undefined
+                ? c.live_not_in_export
+                  ? `${formatNumber(c.live_not_in_export)} (logged after the export ran, or written to the port by something other than the collector)`
+                  : 'none'
+                : c.live_not_in_export
+                  ? `${formatNumber(c.live_not_in_export)} (within the export's records: written to the port by something other than the collector)`
+                  : 'none'}
+            </MetadataListItem>
+            {c.live_after_export !== undefined && <MetadataListItem label="Logged after the export">{`${formatNumber(c.live_after_export)} (the collection and shutdown, after the export was taken)`}</MetadataListItem>}
             {Boolean(c.collector_own_not_sent) && <MetadataListItem label="The collector's own events">{`${formatNumber(c.collector_own_not_sent ?? 0)} not sent (by design)`}</MetadataListItem>}
             <MetadataListItem label="Delay behind the guest">{`median ${seconds(c.live_latency_seconds?.p50 ?? c.latency_seconds?.p50)}, 95% within ${seconds(c.live_latency_seconds?.p95 ?? c.latency_seconds?.p95)}`}</MetadataListItem>
             <MetadataListItem label="Boots">

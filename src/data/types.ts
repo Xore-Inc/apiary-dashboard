@@ -2049,6 +2049,8 @@ export interface SandboxProcess {
   integrity: string
   startedAt: string
   parentImage: string
+  /** APIARY#4400 (Windows): "sample" (the sample's process tree), "baseline" (the guest image's own background), "system"; '' on older runs and Linux. */
+  origin?: string
 }
 
 /** One captured body of an intercepted request or response (netgw.mitm). */

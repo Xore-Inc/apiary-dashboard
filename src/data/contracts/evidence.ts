@@ -221,7 +221,7 @@ export interface SandboxRunWire {
   truncated?: boolean
   /** APIARY#4227 (Windows runner): the guest image, the Sysmon-derived behaviour and the screenshots. */
   guest_image?: string
-  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string }>
+  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string; origin?: string }>
   files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
   registry_changes?: string[]
   /** APIARY#4370: the live telemetry channel's record (run_sample.py telemetry_summary). */
@@ -248,6 +248,8 @@ export interface TelemetryWire {
     missing_by_kind?: Record<string, number>
     missing_after_last_live?: number
     live_not_in_export?: number
+    /** APIARY#4370: live events Sysmon logged after the export was taken (collection, shutdown). */
+    live_after_export?: number
     collector_own_not_sent?: number
     latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
     live_latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
