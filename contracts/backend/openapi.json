@@ -6069,7 +6069,7 @@
                 "schema": {}
               }
             },
-            "description": "{checked_at, available, stale: [source], sources: [{source, kind, upstream, version, upstream_release, upstream_published_at, synced_at, last_attempt_at, status, last_error, schedule, stale_after_hours, age_hours, state (fresh|failed|stale|disabled), licence, licence_url, rows, counts}]}"
+            "description": "{checked_at, available, stale: [source], sources: [{source, kind, upstream, version, upstream_release, upstream_published_at, synced_at, last_attempt_at, status, last_error, schedule, stale_after_hours, age_hours, state (fresh|failed|stale|disabled), licence, licence_url, rows, counts, quota}]}"
           },
           "401": {
             "content": {
@@ -6657,6 +6657,71 @@
         "summary": "Abort a queued or running GPU job.",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/intel/rdap": {
+      "get": {
+        "operationId": "get_api_v1_intel_rdap",
+        "parameters": [
+          {
+            "description": "A host or domain name; the registrable domain is looked up.",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "{available, domain, queried, from_cache, cached_at_age_seconds, rdap_server, created, updated, expires, age_days, registrar, registrar_iana_id, registrant, status, nameservers, dnssec, reason}"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not a domain name."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Over the lookup budget; nothing was sent."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Registration facts of a domain from its registry's RDAP service (#4338): created, age, registrar, registrant, status. Cached 24 h, rate-limited; only the registrable domain name is sent upstream.",
+        "tags": [
+          "other"
         ]
       }
     },
@@ -10787,6 +10852,83 @@
         ]
       }
     },
+    "/api/v1/reputation": {
+      "get": {
+        "operationId": "get_api_v1_reputation",
+        "parameters": [
+          {
+            "description": "Comma-separated IP addresses, at most 100.",
+            "in": "query",
+            "name": "ips",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated SHA-256 hashes, at most 100.",
+            "in": "query",
+            "name": "hashes",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated domain names, at most 100.",
+            "in": "query",
+            "name": "domains",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "{checked_at, rows: {<indicator>: {level (malicious|suspicious|benign|unknown), flagged, sources: [{source, kind (feed|lookup), verdict, score, summary, version, looked_up_at, reference, malware, tags, pulses: [{id, name, url}], ports, cves, details}]}}}. An indicator no source knows is absent."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A value is not an address, hash or domain, or a list is too long."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Reputation of IP addresses, payload SHA-256 hashes and domains: every upstream feed and lookup service that knows them (#4339).",
+        "tags": [
+          "other"
+        ]
+      }
+    },
     "/api/v1/revdeck/{sha}": {
       "get": {
         "operationId": "get_api_v1_revdeck__sha_",
@@ -10852,6 +10994,128 @@
           }
         ],
         "summary": "One RevDeck analysis run.",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/revdeck/{sha}/actions": {
+      "post": {
+        "operationId": "post_api_v1_revdeck__sha__actions",
+        "parameters": [
+          {
+            "description": "SHA-256 of the analysed sample.",
+            "in": "path",
+            "name": "sha",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Operator identity the BFF forwards.",
+            "in": "header",
+            "name": "X-Actor-Username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "{action, target?, text?, step_key?, mode?, budget?}; see the module doc.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Queued for the analysis worker."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not a valid action."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not a verified administrator."
+          },
+          "415": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The `Content-Type` is not `application/json`; the extractor refused the body before the handler ran."
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The Json<T> extractor refused the body (unknown field or wrong type) before the handler ran."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Action rate limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The Ghidra request spool is not configured or not reachable."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Steer a Rev·Deck run: ask, approve or skip a step, continue, finish, stop, mode, budget.",
         "tags": [
           "analysis"
         ]
@@ -13957,7 +14221,7 @@
             }
           },
           {
-            "description": "pcap or sslkeys.",
+            "description": "pcap, sslkeys, feed, webpages, bodies, stream-<conn> or shot-NN.",
             "in": "path",
             "name": "kind",
             "required": true,
@@ -13990,6 +14254,21 @@
               }
             },
             "description": "The file."
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "items": {
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The requested range of the file."
           },
           "401": {
             "content": {
@@ -14046,7 +14325,7 @@
             "serviceToken": []
           }
         ],
-        "summary": "Download a sandbox child's PCAP or TLS key log (#4338), streamed.",
+        "summary": "Download a sandbox child's PCAP, TLS key log, recorded feed, connection stream, web-page analysis, HTTP bodies or screen frame (#4338), streamed (Range honoured).",
         "tags": [
           "reports"
         ]

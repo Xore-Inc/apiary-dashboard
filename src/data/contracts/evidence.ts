@@ -221,12 +221,41 @@ export interface SandboxRunWire {
   truncated?: boolean
   /** APIARY#4227 (Windows runner): the guest image, the Sysmon-derived behaviour and the screenshots. */
   guest_image?: string
-  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string }>
+  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string; origin?: string }>
   files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
   registry_changes?: string[]
+  /** APIARY#4370: the live telemetry channel's record (run_sample.py telemetry_summary). */
+  telemetry?: TelemetryWire
   screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
   /** APIARY#4220: the screen recording's facts (recorder.py); the video is a file beside the result. */
   recording?: RecordingWire | null
+}
+
+/** APIARY#4370: guest_telemetry.py's cross-check of the live channel against the end-of-run Sysmon export. */
+export interface TelemetryWire {
+  enabled?: boolean
+  delivered?: boolean
+  reason?: string
+  port?: string
+  boots?: Array<{ boot?: number; at?: number; since?: number }>
+  orchestrator_boot_lines?: string[]
+  collector_log?: string
+  crosscheck?: {
+    export_events?: number
+    live_events?: number
+    matched?: number
+    missing_live?: number
+    missing_by_kind?: Record<string, number>
+    missing_after_last_live?: number
+    live_not_in_export?: number
+    /** APIARY#4370: live events Sysmon logged after the export was taken (collection, shutdown). */
+    live_after_export?: number
+    collector_own_not_sent?: number
+    latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
+    live_latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
+    boots?: Record<string, { events?: number; backfilled_at_start?: number; latency_seconds?: { p50?: number | null; p95?: number | null } }>
+    pump?: { received?: number; written?: number; dropped?: Record<string, number> }
+  }
 }
 
 /** sandbox/live/recorder.py's facts about one run's screen recording. */
@@ -402,6 +431,10 @@ export interface GhidraRunWire {
   capa?: { capabilities?: Array<{ name: string; namespace: string; matches: number; attck?: string[] }>; attack?: Array<{ id: string; tactic: string; technique: string }>; mbc?: Array<{ id: string; objective: string; behavior: string }> } | null
   floss?: { strings?: Record<string, string[] | undefined>; total?: number; truncated?: boolean } | null
   revdeck?: RevDeckRunWire | null
+  /** APIARY#4338 part C: upstream YARA matches, the embedded payload digest, and where this sample was extracted from. */
+  yara?: string[] | null
+  embedded?: { children?: EmbeddedPayloadWire[]; truncated?: boolean } | null
+  embedded_from?: Array<{ sha256: string; offset?: number; source?: string; kind?: string; depth?: number }> | null
   revdeck_chat_threads?: unknown
   revdeck_recovery?: unknown
   report_pdf?: string | null
@@ -505,14 +538,22 @@ export interface RevDeckRunWire {
   /** The first answer, kept when a follow-up synthesis replaced `answer`. */
   initial_answer?: string
   verdict_source?: 'synthesis' | 'followups' | string
+  /** APIARY#4338 part C: the analysis profile the run was given, and why. */
+  profile?: { id: string; title?: string; auto?: boolean; reasons?: string[] } | null
 }
 
-/** One recommended step (ghidra-worker.py revdeck_followup.normalize_step). */
+/** One recommended step (ghidra-worker.py revdeck_followup.normalize_step).
+ * APIARY#4338 part C adds analyst questions (`kind: 'question'`, `text`) and
+ * the manual-mode approval flag. */
 export interface RevDeckStepWire {
   tool: string
   function?: string | null
   args?: Record<string, string | number | boolean>
   why?: string
+  kind?: 'question' | string
+  text?: string
+  approved?: boolean
+  skipped_by_analyst?: boolean
 }
 
 export interface RevDeckToolCallWire {
@@ -576,6 +617,10 @@ export interface RevDeckFollowupsWire {
   not_run?: RevDeckStepWire[]
   stop_reason?: string | null
   recommended_after_verdict?: RevDeckStepWire[]
+  /** APIARY#4338 part C: auto / manual / hybrid, the verdict asked for, and the analyst's actions. */
+  mode?: 'auto' | 'manual' | 'hybrid' | string
+  finish_requested?: boolean
+  analyst_actions?: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
 }
 
 /** GET /api/v1/store/revdeck?offset&size: raw `_source` rows. The importer's
@@ -841,7 +886,7 @@ export interface AutomationProfileWire {
   builtin: boolean
   editable?: boolean
   actions: { click_dialogs: boolean; extra_labels?: string[]; move_mouse: boolean; scroll: boolean; type_text: boolean; open_documents: boolean; enable_macros: boolean; browse_urls?: string[]; reboot?: boolean }
-  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number }
+  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number; reboot_after_seconds?: number }
   analyzers_after?: string[]
   defaults_for?: string[]
   updated_at: string
@@ -853,6 +898,9 @@ export interface AutomationProfilesWire {
   types?: string[]
   analyzers_after?: string[]
   reboot_reason?: string
+  /** APIARY#4370: the routes that run a profile's reboot, and why the others skip it. */
+  reboot_routes?: string[]
+  reboot_unsupported?: string
 }
 
 /** live_view.rs `create_feed_session` (APIARY#4338). */
@@ -1039,6 +1087,8 @@ export interface WorkbenchRunWire {
   shares?: RunShareWire[]
   payload_sha256: string
   payload_kind: string
+  /** APIARY#4221: a URL run's target. */
+  url?: { url?: string; mode?: string } | null
   owner: string
   recipe_id?: string
   recipe_revision: number
@@ -1213,4 +1263,18 @@ export interface StaticAnalysisPageWire {
 export interface WorkbenchRunPageWire {
   total: number
   rows: Array<{ _doc_id: string } & Partial<WorkbenchRunWire>>
+}
+
+/** One payload extracted from a sample (ghidra-worker.py `_child_digest`, APIARY#4338 part C). */
+export interface EmbeddedPayloadWire {
+  kind: 'pe' | 'elf' | 'zip' | string
+  sha256: string
+  size?: number
+  offset?: number
+  source?: string
+  depth?: number
+  ai_triage?: { risk_level?: string; family_guess?: string; summary?: string } | null
+  yara?: string[]
+  archive?: { entries?: Array<{ name: string; size?: number; encrypted?: boolean }>; entries_total?: number } | null
+  children?: EmbeddedPayloadWire[]
 }

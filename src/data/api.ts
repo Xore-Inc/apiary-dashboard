@@ -151,8 +151,8 @@ import {
 import type { ApiErrorKind } from './errors'
 import type { EventPageWire, EventsQueryWire, ExploitsWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
 import type { EventKindWire, EventRow, EventsPage as EventsPageWire } from './contracts/events'
-import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire } from './contracts/entities'
-import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, summaryRow } from './adapters/entities'
+import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire, ReputationWire } from './contracts/entities'
+import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, reputation, summaryRow } from './adapters/entities'
 import type { ChartName, Charts, FlowGraph, Series as SeriesWire } from './contracts/charts'
 import type {
   CanaryFiredPageWire,
@@ -271,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedQuota, FeedSource } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2203,8 +2203,36 @@ export function feedFreshnessOf(wire: Record<string, unknown> | null): FeedFresh
       licence: asText(r.licence),
       rows: asNumber(r.rows),
       counts: Object.fromEntries(Object.entries(r.counts && typeof r.counts === 'object' ? (r.counts as Record<string, unknown>) : {}).filter((e): e is [string, number] => typeof e[1] === 'number')),
+      quota: feedQuotaOf(r.quota),
     })),
   }
+}
+
+/** A lookup service's quota object (feeds.rs `quota`), or null for a feed that is a plain download. */
+function feedQuotaOf(v: unknown): FeedQuota | null {
+  if (!v || typeof v !== 'object') return null
+  const q = v as Record<string, unknown>
+  const limit = asNumber(q.limit)
+  if (limit === null) return null
+  return {
+    window: asText(q.window) || 'day',
+    limit,
+    used: asNumber(q.used) ?? 0,
+    remaining: asNumber(q.remaining) ?? Math.max(0, limit - (asNumber(q.used) ?? 0)),
+    intervalS: asNumber(q.interval_s) ?? 0,
+    backoffUntil: asText(q.backoff_until) || null,
+  }
+}
+
+/** GET /api/v1/reputation (APIARY#4339 feeds-2): what every feed and lookup service says about the named indicators. */
+const getReputation: Backend['getReputation'] = async (query) => {
+  const search: Record<string, string> = {}
+  if (query.ips?.length) search.ips = query.ips.slice(0, 100).join(',')
+  if (query.hashes?.length) search.hashes = query.hashes.slice(0, 100).join(',')
+  if (query.domains?.length) search.domains = query.domains.slice(0, 100).join(',')
+  if (!Object.keys(search).length) return {}
+  const wire = await get<ReputationWire>('getReputation', '/api/v1/reputation', search)
+  return wire ? reputation(wire) : {}
 }
 
 /** GET /api/v1/detections (APIARY#4339): stored Sigma hits and the per-rule rollup. */
@@ -2279,6 +2307,37 @@ const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
   }))
 }
 
+/** GET /api/v1/intel/rdap (APIARY#4338 addendum 2): a domain's registration
+ * facts. The backend sends only the registrable name upstream, caches and
+ * paces; a refusal (no RDAP for the TLD, budget spent) is an answer, not an error. */
+const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  let wire: Record<string, unknown> | null
+  try {
+    wire = await get<Record<string, unknown>>('getDomainIntel', '/api/v1/intel/rdap', { domain })
+  } catch (error) {
+    const api = asApiError(error)
+    if (!api) throw error
+    return { available: false, domain, created: '', updated: '', expires: '', ageDays: null, registrar: '', registrant: '', status: [], nameservers: [], rdapServer: '', fromCache: false, reason: api.detail || `the lookup failed (${api.kind})` }
+  }
+  return {
+    available: wire?.available === true,
+    domain: str(wire?.domain) || domain,
+    created: str(wire?.created),
+    updated: str(wire?.updated),
+    expires: str(wire?.expires),
+    ageDays: typeof wire?.age_days === 'number' ? wire.age_days : null,
+    registrar: str(wire?.registrar),
+    registrant: str(wire?.registrant),
+    status: strs(wire?.status),
+    nameservers: strs(wire?.nameservers),
+    rdapServer: str(wire?.rdap_server),
+    fromCache: wire?.from_cache === true,
+    reason: str(wire?.reason) || (wire ? '' : 'no answer'),
+  }
+}
+
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
 const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
   const wire = await get<AutomationProfilesWire>('getAutomationProfiles', '/api/v1/workbench/automation-profiles', {}, { mounted: true, user: callerOf() })
@@ -2298,11 +2357,13 @@ const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (id) =
 }
 
 /** APIARY#4338: a run's PCAP or TLS key log, streamed from the mounted backend. */
-export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal): Promise<Response> {
+export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal, range: string | null = null): Promise<Response> {
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(analyzerWire)}/${encodeURIComponent(kind)}`
+  // A single byte range only (the web-page analysis reads one body); anything else is dropped.
+  const ranged: Record<string, string> = range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path) }, signal }))
+    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...ranged }, signal }))
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -2565,7 +2626,28 @@ const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
   const wire = await get<RevDeckWrapperWire>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
   const wrapper = hasRevDeckAnswer(wire?.revdeck) ? wire.revdeck : wire
   const run = wrapper?.revdeck
-  return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
+  if (wire) return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
+  // APIARY#4338 part C: most runs are the Rev·Deck part of a Ghidra analysis
+  // (the GPU queue's `embedded` mode), which revdeck-analysis-v1 never holds.
+  const ghidra = await get<GhidraRunDetailWire>('getRevDeckRun', `/api/v1/ghidra/${encodeURIComponent(sha)}`, undefined, { mounted: true })
+  const g = ghidra?.ghidra
+  return g?.revdeck?.answer ? revDeckRun(g.revdeck, sha, g.completed_at || g.requested_at, 'embedded') : null
+}
+
+/** APIARY#4338 part C: steer a Rev·Deck run. The backend validates the action
+ * and drops a marker into the Ghidra request spool; the analysis worker queues
+ * the turn on the GPU queue. Administrators only (backend `revdeck_actions.rs`). */
+const revDeckAction: Backend['revDeckAction'] = async (sha, target, action) => {
+  if (!/^[0-9a-f]{64}$/.test(sha)) throw new ApiError('invalid', 'revDeckAction', { detail: 'not a sample hash' })
+  const body = action.action === 'approve' || action.action === 'skip'
+    ? { action: action.action, target, step: { tool: action.step.tool, ...(action.step.function ? { function: action.step.function } : {}), ...(action.step.args ? { args: action.step.args } : {}) } }
+    : { ...action, target }
+  await post<{ queued: boolean }>('revDeckAction', `/api/v1/revdeck/${sha}/actions`, body, { mounted: true, user: callerOf() })
+  const labels: Record<RevDeckAction['action'], string> = {
+    ask: 'Question queued for Rev·Deck', approve: 'Step approved', skip: 'Step skipped', continue: 'Rev·Deck continues automatically',
+    finish: 'Verdict requested', stop: 'Rev·Deck run stopped', mode: 'Follow-up mode changed', budget: 'Follow-up budget changed',
+  }
+  return labels[action.action]
 }
 
 /** One whole tool output of a Rev·Deck run (APIARY#4173). The transcript keeps
@@ -3466,6 +3548,8 @@ const LIVE: Backend = {
   startLiveView,
   liveControl,
   getAttackTechniques,
+  getDomainIntel,
+  getReputation,
   getLiveStream,
   getAutomationProfiles,
   saveAutomationProfile,
@@ -3487,6 +3571,7 @@ const LIVE: Backend = {
   getArtifacts,
   getArtifactFile,
   queuePayloadAction,
+  revDeckAction,
   // Operations (#77)
   getSensorCatalog,
   getSensorDetail,

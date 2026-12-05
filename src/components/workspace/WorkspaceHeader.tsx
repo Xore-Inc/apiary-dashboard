@@ -15,23 +15,17 @@ import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import type { WorkbenchRun } from '#/data/types'
 import { formatNumber, formatRelative } from '#/lib/format'
-import { indicatorsOf, iocsOf, procRows, statusPill } from '#/lib/liveWorkspace'
+import { behaviourTags } from '#/lib/behaviourTags'
+import type { BehaviourTag } from '#/lib/behaviourTags'
+import { iocsOf, statusPill } from '#/lib/liveWorkspace'
 import type { Ioc, IocKind, WorkspaceState } from '#/lib/liveWorkspace'
 
 const LIVE = new Set(['windows-sandbox', 'linux-sandbox', 'cape'])
 
-/** Tags from what the run was seen doing, never guessed. */
-export function observedTags(s: WorkspaceState): Array<{ label: string; color: 'red' | 'orange' | 'blue' }> {
-  const tags: Array<{ label: string; color: 'red' | 'orange' | 'blue' }> = []
-  const high = s.alerts.filter((a) => a.severity <= 1).length
-  if (high) tags.push({ label: `${high} high-severity alert${high === 1 ? '' : 's'}`, color: 'red' })
-  else if (s.alerts.length) tags.push({ label: `${s.alerts.length} alert${s.alerts.length === 1 ? '' : 's'}`, color: 'orange' })
-  if (s.files.some((f) => f.op !== 'delete' && (f.magic === 'elf' || f.magic === 'pe'))) tags.push({ label: 'drops an executable', color: 'red' })
-  const procs = procRows(s)
-  if (procs.some((p) => indicatorsOf(p).includes('persistence')) || s.files.some((f) => /cron|systemd\/system|rc\.local|authorized_keys/.test(f.path))) tags.push({ label: 'persistence', color: 'red' })
-  if (procs.some((p) => indicatorsOf(p).includes('network'))) tags.push({ label: 'network tools', color: 'orange' })
-  if (s.httpOrder.some((id) => s.http[id]?.source === 'mitm')) tags.push({ label: 'HTTPS decrypted', color: 'blue' })
-  return tags
+/** Tags from what the run was seen doing, never guessed: the key findings among
+ * the behaviour tags (APIARY#4400: from the detonated sample's own process tree only). */
+export function observedTags(s: WorkspaceState, opts: { urlRun?: boolean } = {}): BehaviourTag[] {
+  return behaviourTags(s, opts).filter((t) => t.finding)
 }
 
 export function WorkspaceStatus({ s, onIocs }: { s: WorkspaceState; onIocs: () => void }) {

@@ -8,6 +8,7 @@ import type {
   DetectionFilter,
   Detections,
   FeedFreshness,
+  Reputation,
   AutomationProfile,
   AutomationProfiles,
   LiveControlResult,
@@ -26,6 +27,7 @@ import type {
   GithubAnalysis,
   PayloadAnalysis,
   RevDeckRun,
+  RevDeckAction,
   SandboxRun,
   DeadLetter,
   EventDetail,
@@ -105,7 +107,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare, Exploits } from './types'
+  CredentialPair, QueuedShare, Exploits, DomainIntel } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -184,6 +186,8 @@ export interface Queries {
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
+  /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
+  getReputation: (query: { ips?: string[]; hashes?: string[]; domains?: string[] }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
@@ -229,6 +233,7 @@ export interface Queries {
   getLiveStream: (runId: string, analyzerWire: string, conn: string) => Promise<LiveStream>
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
+  getDomainIntel: (domain: string) => Promise<DomainIntel>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>
@@ -259,6 +264,8 @@ export interface Queries {
   rollbackConfig: (revisionId: string) => Promise<void>
   getPayloadAnalysis: (hash: string) => Promise<PayloadAnalysis | null>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
+  /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
+  revDeckAction: (sha: string, target: 'standalone' | 'embedded', action: RevDeckAction) => Promise<string>
   getSandboxRun: (job: string) => Promise<SandboxRun | null>
   /** CAPE's full report for one payload (`cape-analysis-v1`), verbatim: the run report reads its process tree from it (#4102). */
   getCapeRaw: (sha: string) => Promise<Record<string, unknown> | null>

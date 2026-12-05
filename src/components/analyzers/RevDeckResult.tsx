@@ -14,10 +14,13 @@ import { EntityLink } from '../EntityLink'
 import { AiGenerated } from '../AiGenerated'
 import { RevDeckConversation } from './RevDeckConversation'
 import { RevDeckFollowupsSummary } from './RevDeckFollowups'
+import { RevDeckControls } from './RevDeckControls'
+import { useIsAdmin } from '#/lib/session'
 import { SafeMarkdown } from './SafeMarkdown'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
 
 export function RevDeckResult({ run }: { run: RevDeckRun }) {
+  const isAdmin = useIsAdmin()
   return (
     <AnalyzerSection
       title="RevDeck result"
@@ -29,6 +32,11 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
           <EntityLink kind="payload" id={run.sha}><Text type="code">{`${run.sha.slice(0, 24)}…`}</Text></EntityLink>
           <ActionLink href={`/ghidra/${run.sha}`}>Ghidra result</ActionLink>
           <Text type="supporting">{`${formatDateTime(run.at)} · workflow ${run.workflow} · ${run.toolCalls ?? run.steps.length} tool calls`}</Text>
+          {run.profile && (
+            <span title={run.profile.reasons.join('; ')}>
+              <Token size="sm" color="blue" label={`Profile: ${run.profile.title}${run.profile.auto ? '' : ' (chosen by an analyst)'}`} />
+            </span>
+          )}
         </HStack>
         {run.status === 'failed' ? (
           <Banner status="error" title="This run did not complete" description={run.error} />
@@ -52,8 +60,13 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
             </VStack>
           </Panel>
           {run.followups && run.followups.status !== 'none' && (
-            <Panel title="Automatic next steps">
+            <Panel title="Next steps">
               <RevDeckFollowupsSummary followups={run.followups} />
+            </Panel>
+          )}
+          {isAdmin && run.status !== 'running' && run.status !== 'queued' && (
+            <Panel title="Steer this run">
+              <RevDeckControls run={run} />
             </Panel>
           )}
           </>

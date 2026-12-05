@@ -10,12 +10,12 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Popover } from '@astryxdesign/core/Popover'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Switch } from '@astryxdesign/core/Switch'
-import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { Banner } from '@astryxdesign/core/Banner'
+import { ActionLink } from '#/components/ActionLink'
 import { EntityLink } from '#/components/EntityLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
@@ -30,8 +30,42 @@ import { RecordingPanel } from '#/components/report/RecordingPanel'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
-type PanelTab = 'processes' | 'browser' | 'actions'
+/** The report's areas (APIARY#4338 addendum 2): one page each, linked from the summary. */
+export const REPORT_AREAS = ['processes', 'network', 'iocs', 'attack', 'graph', 'config', 'actions'] as const
+export type ReportArea = (typeof REPORT_AREAS)[number]
 
+const AREA_TITLE: Record<ReportArea, string> = {
+  processes: 'Processes',
+  network: 'Network',
+  iocs: 'Indicators of compromise',
+  attack: 'ATT&CK',
+  graph: 'Process graph',
+  config: 'Malware configuration',
+  actions: 'Actions',
+}
+
+function areaCount(model: RunReportModel, area: ReportArea): string {
+  switch (area) {
+    case 'processes':
+      return formatNumber(model.processCount)
+    case 'network':
+      return formatNumber(model.network.http.length + model.network.dns.length + model.network.connections.length)
+    case 'iocs':
+      return formatNumber(model.iocs.length)
+    case 'attack':
+      return formatNumber(model.techniques.length)
+    case 'config':
+      return formatNumber(model.config.length)
+    case 'actions':
+      return formatNumber(model.commands.length + model.applied.length)
+    default:
+      return ''
+  }
+}
+
+/** The report's summary page: the verdict, key findings, the recording, the
+ * numbers and the actions taken, and links to one page per area instead of
+ * one long page (Xore, 2026-12-04: one purpose per page). */
 export function RunReport({ model }: { model: RunReportModel }) {
   return (
     <VStack gap={5}>
@@ -56,8 +90,21 @@ export function RunReport({ model }: { model: RunReportModel }) {
               </VStack>
             </Panel>
           )}
-          <NetworkTabs network={model.network} />
-          <ReportExtras model={model} />
+        </VStack>
+        <VStack gap={4}>
+          <Panel title="In this report">
+            <VStack gap={2}>
+              {REPORT_AREAS.map((area) => (
+                <HStack key={area} gap={2} vAlign="center" hAlign="between">
+                  <ActionLink href={`${model.basePath}/area/${area}`}>{AREA_TITLE[area]}</ActionLink>
+                  <Text type="supporting">{areaCount(model, area)}</Text>
+                </HStack>
+              ))}
+            </VStack>
+          </Panel>
+          <Panel title="Actions">
+            <Actions model={model} />
+          </Panel>
           <Panel title="What this sandbox does not record">
             <VStack gap={1}>
               {model.notes.map((note) => (
@@ -68,8 +115,42 @@ export function RunReport({ model }: { model: RunReportModel }) {
             </VStack>
           </Panel>
         </VStack>
-        <RightPanel model={model} />
       </Grid>
+    </VStack>
+  )
+}
+
+/** One area of the report on its own page. */
+export function RunReportArea({ model, area }: { model: RunReportModel; area: ReportArea }) {
+  return (
+    <VStack gap={4}>
+      <HStack gap={3} wrap="wrap" vAlign="center">
+        <Heading level={2} accessibilityLevel={1}>
+          {`${AREA_TITLE[area]}: ${model.title}`}
+        </Heading>
+        <Token size="sm" color={VERDICT_COLOR[model.verdict]} label={model.verdictLabel} />
+      </HStack>
+      <HStack gap={3} wrap="wrap" vAlign="center">
+        <ActionLink href={model.basePath}>Back to the summary</ActionLink>
+        {REPORT_AREAS.filter((a) => a !== area).map((a) => (
+          <ActionLink key={a} href={`${model.basePath}/area/${a}`}>{AREA_TITLE[a]}</ActionLink>
+        ))}
+      </HStack>
+      {area === 'processes' && (
+        <Panel title={`Processes (${formatNumber(model.processCount)})`}>
+          <ProcessTree processes={model.processes} basePath={model.basePath} />
+        </Panel>
+      )}
+      {area === 'network' && <NetworkTabs network={model.network} />}
+      {area === 'iocs' && <ReportExtras model={model} only="iocs" />}
+      {area === 'attack' && <ReportExtras model={model} only="attack" />}
+      {area === 'graph' && <ReportExtras model={model} only="graph" />}
+      {area === 'config' && <ReportExtras model={model} only="config" />}
+      {area === 'actions' && (
+        <Panel title="Actions">
+          <Actions model={model} />
+        </Panel>
+      )}
     </VStack>
   )
 }
@@ -135,26 +216,6 @@ function RunOptionsPopover({ model }: { model: RunReportModel }) {
     <Popover label="Run options" placement="below" content={<VStack gap={3}>{rows('Requested', model.requested)}{rows('Applied on the host', model.applied)}</VStack>}>
       <Button label="Run options" variant="secondary" size="sm" />
     </Popover>
-  )
-}
-
-function RightPanel({ model }: { model: RunReportModel }) {
-  const [tab, setTab] = useState<PanelTab>('processes')
-  return (
-    <Panel title="Run details">
-      <VStack gap={3}>
-        <TabList value={tab} onChange={(value) => setTab(value as PanelTab)} size="sm" layout="fill">
-          <Tab value="processes" label={`Processes (${formatNumber(model.processCount)})`} />
-          <Tab value="browser" label="Browser data" />
-          <Tab value="actions" label={`Actions (${formatNumber(model.commands.length + model.applied.length)})`} />
-        </TabList>
-        {tab === 'processes' && <ProcessTree processes={model.processes} basePath={model.basePath} />}
-        {tab === 'browser' && (
-          <Text type="supporting">No browser data: this run did not open a URL. The navigation chain and its page screenshots appear in URL mode (Phase 6).</Text>
-        )}
-        {tab === 'actions' && <Actions model={model} />}
-      </VStack>
-    </Panel>
   )
 }
 

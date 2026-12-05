@@ -83,6 +83,8 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
 }
 
 export function SimpleBody({ d }: { d: RunDialog }) {
+  // APIARY#4370: who drives and the automation profile, also in Simple.
+  const simpleScope = scopeOf(d)
   return (
     <VStack gap={5}>
       {d.catalogMissing && <MissingFile />}
@@ -107,6 +109,11 @@ export function SimpleBody({ d }: { d: RunDialog }) {
       <Group title="Choose the operating system" step={2}>
         {d.dynamic ? <OsPicker options={d.osOptions} value={d.os} onChange={d.setOs} /> : <Text type="supporting">{d.catalog ? 'None needed: the analyzers chosen do not run the sample.' : 'Chosen once a sample is picked and an analyzer runs it.'}</Text>}
       </Group>
+      {d.dynamic && simpleScope && (
+        <Group title="Who drives">
+          <ControlFields s={simpleScope} compact />
+        </Group>
+      )}
       <Group title="Choose privacy settings" step={3}>
         <PrivacyRadio d={d} orientation="horizontal" />
         <PublishNotice d={d} />

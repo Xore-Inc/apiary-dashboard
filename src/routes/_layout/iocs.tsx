@@ -8,6 +8,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { createFileRoute } from '@tanstack/react-router'
 import { IocLookup } from '#/components/IocLookup'
+import { RepToken } from '#/components/Reputation'
 import { RecordList } from '#/components/RecordList'
 import { searchTabs } from '#/components/ViewTabs'
 import { iocCatalogQuery, networkCampaignsQuery, sourceProfilesQuery } from '#/data/resources'
@@ -59,6 +60,10 @@ const columns: TableColumn<IocRow>[] = [
   { key: 'last', header: 'Last seen', width: pixel(104), renderCell: (row) => <Text type="supporting">{row.last ? formatTime(row.last) : '—'}</Text> },
 ]
 
+/** APIARY#4339: what the upstream feeds and lookup services say, for the kinds they know (payload hashes, domains). */
+const REP_KINDS: readonly IocHubKind[] = ['hash', 'domain']
+const repColumn: TableColumn<IocRow> = { key: 'rep', header: 'Rep', width: pixel(132), renderCell: (row) => <RepToken rep={row.rep} /> }
+
 /** Every indicator in one place, by kind; each opens its own page. */
 function IocsPage() {
   const data = usePageQueries(reads(), withExamples)
@@ -83,7 +88,7 @@ function IocsPage() {
         </HStack>
       }
       rows={rows}
-      columns={columns}
+      columns={REP_KINDS.includes(kind) ? [...columns.slice(0, 4), repColumn, ...columns.slice(4)] : columns}
       getId={(row) => row.id}
       getHref={(row) => iocHref(row.kind, row.value)}
       emptyState={

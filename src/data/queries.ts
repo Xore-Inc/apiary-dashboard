@@ -217,6 +217,11 @@ const getDetectionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDetections', data)) as Json)
 export const getDetections = announced('getDetections', getDetectionsFn) as Queries['getDetections']
 
+const getDomainIntelFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDomainIntel', data)) as Json)
+export const getDomainIntel = announced('getDomainIntel', getDomainIntelFn) as Queries['getDomainIntel']
+
 const getEntityTimelineFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEntityTimeline', data)) as Json)
@@ -402,6 +407,11 @@ const getReportsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReports', data)) as Json)
 export const getReports = announced('getReports', getReportsFn) as Queries['getReports']
 
+const getReputationFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReputation', data)) as Json)
+export const getReputation = announced('getReputation', getReputationFn) as Queries['getReputation']
+
 const getRevDeckOutputFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckOutput', data)) as Json)
@@ -566,6 +576,11 @@ const resolveHashFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('resolveHash', data)) as Json)
 export const resolveHash = announced('resolveHash', resolveHashFn) as Queries['resolveHash']
+
+const revDeckActionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('revDeckAction', data)) as Json)
+export const revDeckAction = announced('revDeckAction', revDeckActionFn) as Queries['revDeckAction']
 
 const revokeRunShareFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

@@ -27,6 +27,8 @@ export const PROBE_REPORT = {
  * caller's own preferences unchanged. These run first. */
 export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   acknowledgeAnomalies: () => [[]],
+  // Not an action the backend knows: refused (400) before any marker is written.
+  revDeckAction: () => [ZERO_HASH, 'embedded', { action: NONE }],
   setAnomalyDisposition: () => [[], 'open', 'live authorization probe'],
   setAlertsAcknowledged: () => [[], true],
   deleteReportDefinition: () => [NONE],

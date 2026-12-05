@@ -78,6 +78,7 @@ const payloadColumns: TableColumn<PayloadCapture>[] = [
 const FEED_KIND: Record<string, string> = {
   knowledge: 'Knowledge',
   ioc: 'IOC',
+  lookup: 'Lookup',
   'yara-source': 'YARA source',
   'yara-active': 'YARA set',
   'sigma-source': 'Sigma source',
@@ -94,6 +95,17 @@ function feedAge(hours: number | null): string {
   return `${Math.round(hours / 24)} d`
 }
 
+/** APIARY#4339 feeds-2: a lookup service's budget (per day or week) and, while it backs off, until when. */
+function FeedQuotaCell({ quota }: { quota: FeedSource['quota'] }) {
+  if (!quota) return <Text type="supporting" color="secondary">–</Text>
+  return (
+    <VStack gap={0.5}>
+      <Text>{`${formatNumber(quota.used)} / ${formatNumber(quota.limit)} per ${quota.window}`}</Text>
+      {quota.backoffUntil && <Text type="supporting" color="secondary">{`backing off until ${formatDateTime(quota.backoffUntil)}`}</Text>}
+    </VStack>
+  )
+}
+
 const upstreamColumns: TableColumn<FeedSource>[] = [
   { key: 'source', header: 'Source', width: proportional(2, { minWidth: 150 }), renderCell: (row) => (
       <VStack gap={0.5}>
@@ -105,6 +117,7 @@ const upstreamColumns: TableColumn<FeedSource>[] = [
   { key: 'version', header: 'Version', width: proportional(1, { minWidth: 120 }), renderCell: (row) => <Text type="code" maxLines={1} wordBreak="break-all">{row.version || row.upstreamRelease || '–'}</Text> },
   { key: 'synced', header: 'Last sync', width: pixel(168), renderCell: (row) => <Text type="supporting">{row.syncedAt ? formatDateTime(row.syncedAt) : 'never'}</Text> },
   { key: 'age', header: 'Age / window', width: pixel(120), renderCell: (row) => <Text type="supporting">{`${feedAge(row.ageHours)} / ${feedAge(row.staleAfterHours)}`}</Text> },
+  { key: 'quota', header: 'Quota used', width: pixel(148), renderCell: (row) => <FeedQuotaCell quota={row.quota} /> },
   { key: 'state', header: 'State', width: proportional(1, { minWidth: 140 }), renderCell: (row) => (
       <VStack gap={0.5}>
         <HStack gap={1.5} vAlign="center">

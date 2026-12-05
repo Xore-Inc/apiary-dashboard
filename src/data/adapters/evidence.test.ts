@@ -255,6 +255,13 @@ describe('evidence adapters', () => {
     expect(run.screenshots).toMatchObject({ count: 3, file: 'windows-job.screenshots.png' })
   })
 
+  it('keeps the Windows guest\'s live telemetry record whole (APIARY#4370)', () => {
+    const telemetry = { enabled: true, delivered: true, port: 'COM1', boots: [{ boot: 1, at: 1, since: 0 }, { boot: 2, at: 9, since: 40 }], crosscheck: { export_events: 310, matched: 310, missing_live: 0, pump: { dropped: { noise: 2 } } } }
+    const run = sandboxRun({ sandbox: { ...sandboxWire, platform: 'Windows', guest_image: 'win11', telemetry } })
+    expect(run.telemetry).toEqual(telemetry)
+    expect(sandboxRun(sandboxDetail).telemetry).toBeUndefined()
+  })
+
   it('leaves the Windows-only fields out of a Linux run', () => {
     const run = sandboxRun(sandboxDetail)
     expect(run.processTree).toBeUndefined()

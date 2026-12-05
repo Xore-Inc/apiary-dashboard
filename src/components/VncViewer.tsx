@@ -31,6 +31,12 @@ type Props = {
   /** False only when the backend granted control (APIARY#4220). */
   viewOnly?: boolean
   /**
+   * APIARY#4370: control was granted, but the automation drives right now and
+   * the bridge holds the analyst's input until they take control: the viewer
+   * must not claim "you control".
+   */
+  inputHeld?: boolean
+  /**
    * The connection ended. `code`/`reason` are the WebSocket's own close code and
    * reason (1006 when it dropped with no close frame; 0 when it never opened).
    */
@@ -39,7 +45,10 @@ type Props = {
   onConnected?: () => void
 }
 
-export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed, onConnected }: Props) {
+const HELD = 'Connected: the automation drives this VM; your mouse and keyboard are held until you take control.'
+const CONTROL = "Connected: you control the guest's mouse and keyboard. Click into the screen to type."
+
+export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld = false, onClosed, onConnected }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<State>('connecting')
   const [message, setMessage] = useState(MESSAGES.connecting)
@@ -76,7 +85,7 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed,
       rfb.background = domResolver(box)(TOKENS.muted)
       rfb.addEventListener('connect', () => {
         setState('connected')
-        setMessage(viewOnly ? MESSAGES.connected : 'Connected: you control the guest\'s mouse and keyboard. Click into the screen to type.')
+        setMessage(viewOnly ? MESSAGES.connected : CONTROL)
         onConnected?.()
       })
       rfb.addEventListener('disconnect', (event) => {
@@ -103,10 +112,10 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, onClosed,
   return (
     <VStack gap={2}>
       <Text type="supporting" role="status">
-        {message}
+        {state === 'connected' && !viewOnly && inputHeld ? HELD : message}
       </Text>
       <div style={{ position: 'relative', height: 540, borderRadius: 8, overflow: 'hidden', backgroundColor: 'var(--color-background-muted)' }}>
-        <div ref={boxRef} role="img" aria-label={label} data-vnc-state={state} data-vnc-mode={viewOnly ? 'view' : 'interact'} style={{ position: 'absolute', inset: 0 }} />
+        <div ref={boxRef} role="img" aria-label={label} data-vnc-state={state} data-vnc-mode={viewOnly ? 'view' : inputHeld ? 'held' : 'interact'} style={{ position: 'absolute', inset: 0 }} />
       </div>
     </VStack>
   )

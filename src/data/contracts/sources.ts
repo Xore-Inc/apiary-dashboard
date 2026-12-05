@@ -76,6 +76,15 @@ export interface SourceRowWire {
   first: string
   last: string
   org?: string
+  /** APIARY#4339 feeds-2: only when a feed or lookup service flagged or cleared it. */
+  rep?: RepBadgeWire
+}
+
+/** reputation.rs `Badge`. */
+export interface RepBadgeWire {
+  level: 'malicious' | 'suspicious' | 'benign' | 'unknown'
+  flagged: number
+  names: string[]
 }
 
 /** GET /api/v1/sources?offset&size. `total_unique` counts the whole 10-day

@@ -19,6 +19,7 @@ import { startQuery, usePageQuery } from '#/lib/query'
 import { eventDetailQuery, relatedQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { CapturedBytesPanel } from '#/components/CapturedBytes'
+import { RecordFieldsPanel } from '#/components/RecordFields'
 import { CommandValue } from '#/components/CommandValue'
 
 const parent = getRouteApi('/_layout/events/$id')
@@ -177,6 +178,8 @@ function EventOverview() {
         </Panel>
       )}
       <CapturedBytesPanel record={loaded.record} />
+      {/* Every field the record has, decoded (APIARY#4373): nothing stored is left only to the Raw tab. */}
+      <RecordFieldsPanel record={loaded.record} />
       <EventsPanel title="Around it in this session" events={session.slice(0, 8)} action={event.sessionId ? <EntityLink kind="session" id={event.sessionId}>Full session</EntityLink> : undefined} empty="This event is the whole session." />
       <Deferred query={related}>{(groups) => <RelatedPanel center={event.summary ?? event.eventName} groups={groups} />}</Deferred>
     </VStack>

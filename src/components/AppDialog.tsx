@@ -41,9 +41,9 @@ export function AppDialogHeader(props: Omit<ComponentProps<typeof DialogHeader>,
   return <DialogHeader {...props} onOpenChange={(open) => !open && requestClose()} />
 }
 
-export type DialogKind = 'confirm' | 'form' | 'wizard' | 'large'
+export type DialogKind = 'confirm' | 'form' | 'wizard' | 'large' | 'drawer'
 
-export const DIALOG_WIDTH: Record<DialogKind, number> = { confirm: 440, form: 560, wizard: 640, large: 960 }
+export const DIALOG_WIDTH: Record<DialogKind, number> = { confirm: 440, form: 560, wizard: 640, large: 960, drawer: 760 }
 
 type AppDialogProps = {
   isOpen: boolean
@@ -79,6 +79,8 @@ export function AppDialog({ isOpen, onClose, kind = 'form', width, isDirty = fal
         purpose="info"
         variant={phone ? 'fullscreen' : 'standard'}
         width={width ?? DIALOG_WIDTH[kind]}
+        // A drawer (details of a row, APIARY#4338) sits at the end edge, full height, over the page it details.
+        {...(kind === 'drawer' && !phone ? { position: { top: 0, end: 0 }, maxHeight: '100dvh' } : {})}
         {...rest}
       >
         <RequestClose.Provider value={requestClose}>{children}</RequestClose.Provider>

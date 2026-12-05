@@ -120,7 +120,9 @@ export function traceProcesses(tree: SandboxProcess[]): ReportProcess[] {
   const nodes = new Map<number, ReportProcess>()
   tree.forEach((p, index) => {
     const name = p.image.split('/').pop() || p.image
-    const tool = SPAWNED_TOOL.test(name)
+    // APIARY#4400 (Windows): the guest image's own background and the sandbox's tooling are never important or the key process.
+    const background = p.origin === 'baseline' || p.origin === 'tooling'
+    const tool = SPAWNED_TOOL.test(name) && !background
     nodes.set(p.pid, {
       key: `${p.pid}-${index}`,
       pid: p.pid,
@@ -130,8 +132,8 @@ export function traceProcesses(tree: SandboxProcess[]): ReportProcess[] {
       path: p.image,
       depth: 0,
       counters: null,
-      important: index === 0 || tool,
-      verdict: index === 0 ? 'key' : tool ? 'suspicious' : 'benign',
+      important: !background && (index === 0 || tool || p.origin === 'sample'),
+      verdict: index === 0 && !background ? 'key' : tool ? 'suspicious' : 'benign',
       children: [],
     })
   })

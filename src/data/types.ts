@@ -1,3 +1,4 @@
+import type { TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
 import type { AnalysisPath } from './analysisPaths'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
@@ -422,6 +423,8 @@ export interface SourceProfile extends Record<string, unknown> {
   sensors: string[]
   first: string
   last: string
+  /** What the upstream feeds and lookup services say about the address (#4339). */
+  rep?: RepBadge
 }
 
 export interface MapPoint {
@@ -1107,6 +1110,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   payloadKind: string
   owner: string
   label: string
+  /** APIARY#4221: a URL run's target (absent for sample runs). */
+  target?: { url: string; mode: 'open' | 'download' }
   recipeId?: string
   recipeName?: string
   state: RunState
@@ -1277,8 +1282,10 @@ export type AutomationProfile = {
     openDocuments: boolean
     enableMacros: boolean
     browseUrls: string[]
+    /** APIARY#4370: reboot the guest once (Windows guests; the run resumes). */
+    reboot: boolean
   }
-  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number }
+  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number; rebootAfterSeconds: number }
   analyzersAfter: string[]
   defaultsFor: string[]
   updatedAt: string
@@ -1291,6 +1298,8 @@ export interface AutomationProfiles {
   types: string[]
   analyzersAfter: string[]
   rebootReason: string
+  rebootRoutes: string[]
+  rebootUnsupported: string
 }
 
 /** APIARY#4338: an ATT&CK technique as the knowledge index holds it. */
@@ -1989,6 +1998,8 @@ export interface SandboxRun {
   filesWritten?: Array<{ path: string; process: string; at: string; op: string }>
   /** Windows runs: registry values set or deleted during the run. */
   registryChanges?: string[]
+  /** APIARY#4370: the Windows guest's live telemetry record, as the runner wrote it (the raw view shows it whole). */
+  telemetry?: TelemetryWire
   /** Windows runs: what the guest sent, per destination, from the host capture of the bridge. */
   flows?: Array<{ proto: string; dst: string; packets: number }>
   /** Packets of the sandbox subnet seen anywhere but on the bridge: 0 means nothing left (-1 when unknown). */
@@ -2038,6 +2049,8 @@ export interface SandboxProcess {
   integrity: string
   startedAt: string
   parentImage: string
+  /** APIARY#4400 (Windows): "sample" (the sample's process tree), "baseline" (the guest image's own background), "system"; '' on older runs and Linux. */
+  origin?: string
 }
 
 /** One captured body of an intercepted request or response (netgw.mitm). */
@@ -2201,13 +2214,32 @@ export interface RevDeckStep {
   function?: string
   args?: Record<string, string | number | boolean>
   why: string
+  /** APIARY#4338 part C: an analyst's question, waiting or answered. */
+  kind?: 'question'
+  text?: string
+  /** Manual mode: the analyst approved this step. */
+  approved?: boolean
+  skippedByAnalyst?: boolean
 }
 
+export type RevDeckFollowupMode = 'auto' | 'manual' | 'hybrid'
+
+/** What an administrator can tell a Rev·Deck run (APIARY#4338 part C). */
+export type RevDeckAction =
+  | { action: 'ask'; text: string }
+  | { action: 'approve' | 'skip'; step: RevDeckStep }
+  | { action: 'continue' | 'finish' | 'stop' }
+  | { action: 'mode'; mode: RevDeckFollowupMode }
+  | { action: 'budget'; budget: { turns?: number; seconds?: number; tokens_estimated?: number; step_budget?: number } }
+
 export interface RevDeckFollowups {
-  status: 'pending' | 'queued' | 'running' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
-  budget: { turns: number; tokens: number; seconds: number }
+  status: 'pending' | 'queued' | 'running' | 'awaiting' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
+  budget: { turns: number; tokens: number; seconds: number; stepBudget?: number }
   used: { turns: number; tokens: number; seconds: number }
-  steps: Array<{ index: number; kind: 'step' | 'synthesis'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  steps: Array<{ index: number; kind: 'step' | 'synthesis' | 'question'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  mode: RevDeckFollowupMode
+  finishRequested?: boolean
+  analystActions: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
   pending: RevDeckStep[]
   notRun: RevDeckStep[]
   stopReason?: string
@@ -2237,6 +2269,10 @@ export interface RevDeckRun extends Record<string, unknown> {
   followups?: RevDeckFollowups
   /** The first answer, when follow-ups replaced `summary` with a consolidated verdict. */
   initialAnswer?: string
+  /** APIARY#4338 part C: a standalone Rev·Deck run, or the one embedded in the sample's Ghidra analysis. */
+  target: 'standalone' | 'embedded'
+  /** The analysis profile the run was given (APIARY#4338 part C). */
+  profile?: { id: string; title: string; auto: boolean; reasons: string[] }
 }
 
 export interface CapeRun extends Record<string, unknown> {
@@ -2492,6 +2528,8 @@ export interface IocRow extends Record<string, unknown> {
   sources: number
   sessions: number
   last?: string
+  /** What the upstream feeds and lookup services say about it (#4339; hashes and domains). */
+  rep?: RepBadge
 }
 
 export interface IocEntity {
@@ -2535,7 +2573,7 @@ export type CredentialPair = {
 /** APIARY#4339: one upstream rule or knowledge feed (GET /api/v1/feeds). */
 export interface FeedSource extends Record<string, unknown> {
   source: string
-  /** knowledge, ioc, yara-source, yara-active, sigma-source, sigma-active, sigma-run, ids-rules. */
+  /** knowledge, ioc, lookup, yara-source, yara-active, sigma-source, sigma-active, sigma-run, ids-rules. */
   kind: string
   upstream: string
   version: string
@@ -2554,6 +2592,62 @@ export interface FeedSource extends Record<string, unknown> {
   rows: number | null
   /** Per-source counts (active / quarantined rules, records, scores). */
   counts: Partial<Record<string, number>>
+  /** Lookup services only: the budget we allow ourselves and what is used of it. */
+  quota: FeedQuota | null
+}
+
+/** APIARY#4339 feeds-2: a lookup service's own budget (window = day or week). */
+export interface FeedQuota extends Record<string, unknown> {
+  window: string
+  limit: number
+  used: number
+  remaining: number
+  /** Seconds between two calls. */
+  intervalS: number
+  /** Set while the provider is backing off (429 / 5xx). */
+  backoffUntil: string | null
+}
+
+/** APIARY#4339 feeds-2: what the upstream feeds and lookup services say about an indicator. */
+export type RepLevel = 'malicious' | 'suspicious' | 'benign' | 'unknown'
+
+/** The compact form lists carry (the "Rep" column). */
+export interface RepBadge extends Record<string, unknown> {
+  level: RepLevel
+  /** Sources that flagged it malicious or suspicious. */
+  flagged: number
+  names: string[]
+}
+
+export interface RepPulse extends Record<string, unknown> {
+  id: string
+  name: string
+  url: string
+}
+
+/** One source's entry, with the version it came from. */
+export interface RepEntry extends Record<string, unknown> {
+  source: string
+  kind: 'feed' | 'lookup'
+  verdict: RepLevel
+  score: number | null
+  summary: string
+  /** The feed's upstream version, or the provider's API version. */
+  version: string
+  lookedUpAt: string
+  reference: string
+  malware: string[]
+  tags: string[]
+  /** MISP events / OTX pulses the indicator is in. */
+  pulses: RepPulse[]
+  ports: number[]
+  cves: string[]
+}
+
+export interface Reputation extends Record<string, unknown> {
+  level: RepLevel
+  flagged: number
+  sources: RepEntry[]
 }
 
 export interface FeedFreshness {
@@ -2617,3 +2711,23 @@ export interface DetectionFilter {
   level?: string
   size?: number
 }
+
+
+/** A domain's registration facts from its registry's RDAP service (APIARY#4338 addendum 2, backend domain_intel.rs). */
+export interface DomainIntel {
+  available: boolean
+  domain: string
+  created: string
+  updated: string
+  expires: string
+  ageDays: number | null
+  registrar: string
+  registrant: string
+  status: string[]
+  nameservers: string[]
+  rdapServer: string
+  fromCache: boolean
+  /** Why there are no facts (no RDAP for the TLD, not registered, budget spent). */
+  reason: string
+}
+

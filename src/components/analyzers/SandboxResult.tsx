@@ -14,6 +14,7 @@ import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Grid } from '@astryxdesign/core/Grid'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { ActionLink } from '#/components/ActionLink'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
@@ -165,14 +166,95 @@ function Screenshots({ run }: { run: SandboxRun }) {
 
 /** The guest screen recording of a run started with live video (APIARY#4220). */
 export function Recording({ run }: { run: SandboxRun }) {
-  const view = run.recording ? recordingView(run.recording, run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox') : null
-  return view ? <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} /> : null
+  const analyzer = run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox'
+  const view = run.recording ? recordingView(run.recording, analyzer) : null
+  if (!view) return null
+  const runId = run.recording?.runId ?? ''
+  return (
+    <VStack gap={2}>
+      <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} />
+      {runId && (
+        // APIARY#4338 addendum 2: the replay (the workspace with everything synced to the video) and the web-page analysis have their own pages.
+        <HStack gap={3} wrap="wrap">
+          <ActionLink href={`/live/${encodeURIComponent(runId)}/${analyzer}`}>Replay in the workspace</ActionLink>
+          {analyzer === 'windows-sandbox' && <ActionLink href={`/analysis/web/${encodeURIComponent(runId)}/1`}>Web-page analysis</ActionLink>}
+        </HStack>
+      )}
+    </VStack>
+  )
+}
+
+const seconds = (v: number | null | undefined) => (typeof v === 'number' ? `${v.toFixed(1)} s` : '—')
+
+/** APIARY#4370: what the Windows guest's live telemetry line delivered, checked against the end-of-run Sysmon export. */
+function LiveTelemetry({ run }: { run: SandboxRun }) {
+  const t = run.telemetry
+  if (!t) return null
+  const c = t.crosscheck ?? {}
+  const dropped = Object.entries(c.pump?.dropped ?? {}).filter(([, n]) => n > 0)
+  return (
+    <Panel title="Live telemetry from the guest">
+      {!t.enabled || !t.delivered ? (
+        <Text type="supporting">{t.reason || (t.enabled ? 'The channel was set up but delivered nothing.' : 'This run had no live telemetry channel.')}</Text>
+      ) : (
+        <VStack gap={3}>
+          <Text type="supporting">The guest's Sysmon log, sent over its one-way serial line while the run went. The end-of-run Sysmon export is the authoritative record; this compares the two by record id.</Text>
+          <MetadataList orientation="vertical">
+            <MetadataListItem label="Arrived live">{`${formatNumber(c.matched ?? 0)} of ${formatNumber(c.export_events ?? 0)} exported events`}</MetadataListItem>
+            <MetadataListItem label="Missed live">
+              {c.missing_live
+                ? `${formatNumber(c.missing_live)} (${Object.entries(c.missing_by_kind ?? {}).map(([k, n]) => `${n} ${k}`).join(', ')})${c.missing_after_last_live ? `, ${formatNumber(c.missing_after_last_live)} of them after the last live event` : ''}; the replay adds them from the export`
+                : 'none'}
+            </MetadataListItem>
+            <MetadataListItem label="Seen live, not in the export">
+              {c.live_after_export === undefined
+                ? c.live_not_in_export
+                  ? `${formatNumber(c.live_not_in_export)} (logged after the export ran, or written to the port by something other than the collector)`
+                  : 'none'
+                : c.live_not_in_export
+                  ? `${formatNumber(c.live_not_in_export)} (within the export's records: written to the port by something other than the collector)`
+                  : 'none'}
+            </MetadataListItem>
+            {c.live_after_export !== undefined && <MetadataListItem label="Logged after the export">{`${formatNumber(c.live_after_export)} (the collection and shutdown, after the export was taken)`}</MetadataListItem>}
+            {Boolean(c.collector_own_not_sent) && <MetadataListItem label="The collector's own events">{`${formatNumber(c.collector_own_not_sent ?? 0)} not sent (by design)`}</MetadataListItem>}
+            <MetadataListItem label="Delay behind the guest">{`median ${seconds(c.live_latency_seconds?.p50 ?? c.latency_seconds?.p50)}, 95% within ${seconds(c.live_latency_seconds?.p95 ?? c.latency_seconds?.p95)}`}</MetadataListItem>
+            <MetadataListItem label="Boots">
+              {(t.boots ?? []).length
+                ? (t.boots ?? [])
+                    .map((b) => {
+                      const per = c.boots?.[String(b.boot)]
+                      const early = per?.backfilled_at_start ?? 0
+                      return `boot ${b.boot ?? '?'}: ${formatNumber(per?.events ?? 0)} events${early ? ` (${formatNumber(early)} from before logon, sent at logon)` : ''}`
+                    })
+                    .join(' · ')
+                : '—'}
+            </MetadataListItem>
+            <MetadataListItem label="Dropped by the host's parser">{dropped.length ? dropped.map(([why, n]) => `${formatNumber(n)} ${why.replace('_', ' ')}`).join(', ') : 'nothing'}</MetadataListItem>
+          </MetadataList>
+          {(t.orchestrator_boot_lines ?? []).length > 0 && (
+            <Collapsible trigger={<Text weight="semibold">Reboot and resume (orchestrator log)</Text>}>
+              <CodeBlock code={(t.orchestrator_boot_lines ?? []).join('\n')} language="text" />
+            </Collapsible>
+          )}
+          {t.collector_log && (
+            <Collapsible trigger={<Text weight="semibold">Collector log</Text>}>
+              <CodeBlock code={t.collector_log} language="text" />
+            </Collapsible>
+          )}
+          <Collapsible trigger={<Text weight="semibold">Raw record</Text>}>
+            <CodeBlock code={JSON.stringify(t, null, 2)} language="json" hasCopyButton />
+          </Collapsible>
+        </VStack>
+      )}
+    </Panel>
+  )
 }
 
 function WindowsBehavior({ run }: { run: SandboxRun }) {
-  if (!run.processTree && !run.filesWritten && !run.screenshots) return null
+  if (!run.processTree && !run.filesWritten && !run.screenshots && !run.telemetry) return null
   return (
     <VStack gap={4}>
+      <LiveTelemetry run={run} />
       <ProcessTree run={run} />
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title={`Files written (${run.filesWritten?.length ?? 0})`}>

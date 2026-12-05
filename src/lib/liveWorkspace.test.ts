@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyEvents, emptyWorkspace, fileTechniques, important, indicatorsOf, iocsOf, processTree, sliceStream, statusPill, techniquesOf, timeshift } from './liveWorkspace'
+import { applyEvents, dnsAskers, emptyWorkspace, fileTechniques, guestNetIndex, important, indicatorsOf, iocsOf, processOfConn, processTree, registryTechniques, sha256Of, sliceStream, statusPill, techniquesOf, timeshift } from './liveWorkspace'
 
 const hello = { k: 'hello', run: 'run_ab', route: 'linux-sandbox', job: 'j', published_at: 1000, ends_by: 1300, interactive: true, control_mode: 'hybrid', guest_net: '192.0.2.10', sources: { network: { live: true }, processes: { live: true } } }
 
@@ -45,7 +45,7 @@ describe('the live workspace model', () => {
     expect(techniquesOf({ cmd: '/usr/bin/sleep 5' })).toEqual([])
     expect(indicatorsOf({ cmd: 'crontab -l', exe: '/usr/bin/crontab' })).toContain('persistence')
     expect(indicatorsOf({ cmd: 'python3 /usr/local/sbin/honeypot-interact --seconds 437 --out /x', exe: '/usr/bin/python3' })).toEqual([])
-    expect(fileTechniques([{ id: '1', t: 0, op: 'write', path: '/etc/cron.d/x', size: 1, sha256: '', magic: 'text' }]).map((t) => t.id)).toEqual(['T1053.003'])
+    expect(fileTechniques([{ op: 'write', path: '/etc/cron.d/x', magic: 'text' }]).map((t) => t.id)).toEqual(['T1053.003'])
   })
 
   it('cuts a body out of the stream by offset', () => {
@@ -57,5 +57,48 @@ describe('the live workspace model', () => {
   it('shows time from the run start', () => {
     expect(timeshift(1012.34, 1000)).toBe('+12.3 s')
     expect(timeshift('1970-01-01T00:16:50Z', 1000)).toBe('+10.0 s')
+  })
+
+  // APIARY#4370: the Windows guest's live telemetry (Sysmon over its serial line).
+  it('folds the Windows guest telemetry: processes, files, registry, connections, DNS, boots, health', () => {
+    const exe = 'C:\\Users\\s\\AppData\\Local\\Temp\\a.exe'
+    const s = applyEvents(emptyWorkspace(), [
+      { ...hello, route: 'windows-sandbox', guest_net: '10.10.10.', sources: { processes: { live: true }, registry: { live: true }, guest_network: { live: true } } },
+      { k: 'boot', boot: 1, since: 0, t: 1000 },
+      { k: 'proc', source: 'guest', pid: 4242, ppid: 100, name: 'a.exe', exe, cmd: 'cmd.exe /c schtasks /create /tn x /tr a.exe', user: 'D\\s', integrity: 'Medium', parent_exe: 'C:\\Windows\\explorer.exe', hashes: `SHA256=${'AB'.repeat(32)},MD5=00`, boot: 1, tooling: false, data: { Company: 'x', Nested: { no: 1 } }, t: 1001 },
+      { k: 'proc', source: 'guest', pid: 777, ppid: 1, name: 'powershell.exe', exe: 'C:\\Windows\\powershell.exe', cmd: 'powershell -File C:\\Analysis\\orchestrator.ps1 wevtutil cl x', tooling: true, t: 1001 },
+      { k: 'file', source: 'guest', op: 'create', path: 'C:\\Users\\s\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\x.lnk', process: exe, pid: 4242, t: 1002 },
+      { k: 'reg', source: 'guest', op: 'set', key: 'HKU\\S-1\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\x', details: exe, process: exe, pid: 4242, t: 1003 },
+      { k: 'reg', source: 'guest', op: 'set', key: 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\EnableLUA', details: 'DWORD (0x00000000)', process: 'C:\\Windows\\powershell.exe', pid: 777, tooling: true, t: 1003 },
+      { k: 'gnet', source: 'guest', proto: 'tcp', initiated: true, src: '10.10.10.2', sport: 50000, dst: '203.0.113.9', dport: 443, process: exe, pid: 4242, t: 1004 },
+      { k: 'gdns', source: 'guest', qname: 'C2.example', status: 0, results: '203.0.113.9;', process: exe, pid: 4242, t: 1004 },
+      { k: 'gsys', source: 'guest', eid: 10, what: 'process accessed', process: exe, pid: 4242, target: 'C:\\Windows\\System32\\lsass.exe', target_pid: 600, access: '0x1010', t: 1005 },
+      { k: 'telemetry', sent_rid: 40, head_rid: 42, own_skipped: 3, guest_errors: 0, t: 1006 },
+      { k: 'telemetry_host', received: 44, written: 44, dropped: { rate: 0, bad_crc: 2 }, t: 1006 },
+      { k: 'boot', boot: 2, since: 40, t: 1100 },
+    ])
+    expect(s.hello?.sources.registry.live).toBe(true)
+    expect(s.procs[4242]?.parentExe).toBe('C:\\Windows\\explorer.exe')
+    expect(s.procs[4242]?.raw).toEqual({ Company: 'x' })
+    expect(indicatorsOf(s.procs[4242]!)).toEqual(expect.arrayContaining(['script', 'persistence', 'tmp-exec']))
+    expect(indicatorsOf(s.procs[777]!)).toEqual([])
+    expect(techniquesOf(s.procs[4242]!).map((t) => t.id)).toEqual(['T1059.003', 'T1053.005'])
+    expect(techniquesOf(s.procs[777]!)).toEqual([])
+    expect(registryTechniques(s.reg).map((t) => t.id)).toEqual(['T1547.001'])
+    expect(fileTechniques(s.files).map((t) => t.id)).toEqual(['T1547.001'])
+    expect(important.reg(s.reg[0])).toBe(true)
+    expect(important.reg(s.reg[1])).toBe(false)
+    expect(important.gsys(s.gsys[0])).toBe(true)
+    expect(s.boots.map((b) => b.boot)).toEqual([1, 2])
+    expect(s.telemetry).toMatchObject({ sentRid: 40, headRid: 42, received: 44, dropped: { bad_crc: 2 } })
+    const conn = { client: '10.10.10.2:50000', serverIp: '203.0.113.9' }
+    expect(processOfConn(guestNetIndex(s.gnet), conn)?.pid).toBe(4242)
+    expect(processOfConn(guestNetIndex(s.gnet), { ...conn, client: '10.10.10.2:50001' })).toBeUndefined()
+    expect(dnsAskers(s.gdns).get('c2.example')).toEqual(['a.exe'])
+    expect(sha256Of(s.procs[4242]!.hashes)).toBe('ab'.repeat(32))
+    const iocs = iocsOf(s)
+    expect(iocs.some((i) => i.kind === 'domain' && i.value === 'c2.example')).toBe(true)
+    expect(iocs.some((i) => i.kind === 'ip' && i.value === '203.0.113.9')).toBe(true)
+    expect(iocs.some((i) => i.kind === 'sha256' && i.value === 'ab'.repeat(32))).toBe(true)
   })
 })

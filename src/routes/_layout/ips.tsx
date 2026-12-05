@@ -13,6 +13,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
 import { createFileRoute } from '@tanstack/react-router'
 import { CountTable, Panel, StatTile } from '#/components/DashboardBlocks'
 import { RecordList } from '#/components/RecordList'
+import { RepToken } from '#/components/Reputation'
 import { WorldMap } from '#/components/WorldMap'
 import type { SourceProfile } from '#/data/types'
 import { entityHref } from '#/lib/entities'
@@ -36,6 +37,7 @@ const columns: TableColumn<SourceProfile>[] = [
   { key: 'logins', header: 'Logins', width: pixel(72), align: 'end' },
   { key: 'sessions', header: 'Sessions', width: pixel(88), align: 'end' },
   { key: 'sensors', header: 'Sensors', width: pixel(80), align: 'end', renderCell: (row) => row.sensors.length },
+  { key: 'rep', header: 'Rep', width: pixel(132), renderCell: (row) => <RepToken rep={row.rep} /> },
   { key: 'last', header: 'Last seen', width: pixel(104), renderCell: (row) => <Text type="supporting">{formatTime(row.last)}</Text> },
 ]
 
