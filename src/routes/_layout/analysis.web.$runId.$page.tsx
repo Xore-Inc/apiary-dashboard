@@ -43,7 +43,7 @@ import { Bytes } from '#/components/workspace/WorkspaceOverlays'
 import { domainIntelQuery, reputationQuery } from '#/data/resources'
 import { artifactHref, useBody, useWebPages } from '#/data/runArtifacts'
 import type { Reputation } from '#/data/types'
-import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
+import { formatAbsoluteDateTime, formatBytes, formatDateTime, formatNumber } from '#/lib/format'
 import { CONTENT_COLOR, contentKind, flagOf, protoLabel, statusColor } from '#/lib/liveWorkspace'
 import { pageSsr } from '#/lib/pageSsr'
 import { usePageQuery } from '#/lib/query'
@@ -136,7 +136,7 @@ function Analysis({ data, page, runId, analyzer }: { data: WebPages; page: WebPa
           <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
             <Fact label="Domain" value={page.urlParts.domain || '—'} />
             <Fact label="SSL certificate" value={page.tls ? (page.tls.valid ? 'Valid' : 'Invalid') : page.urlParts.scheme === 'https' ? 'Not intercepted' : 'None (HTTP)'} color={page.tls ? (page.tls.valid ? 'green' : 'red') : 'gray'} />
-            <Fact label="Created" value={intel?.created ? formatDateTime(intel.created) : intel ? '—' : '…'} />
+            <Fact label="Created" value={intel?.created ? formatAbsoluteDateTime(intel.created) : intel ? '—' : '…'} />
             <Fact label="Domain age" value={intel ? ageText(intel.ageDays) : '…'} color={intel ? ageColor(intel.ageDays) : 'gray'} />
             <Fact label="Registrant" value={intel?.registrant || (intel ? '—' : '…')} />
             <Fact label="Registrar" value={intel?.registrar || (intel ? '—' : '…')} />
@@ -167,7 +167,15 @@ function Fact({ label, value, color }: { label: string; value: string; color?: '
       <Text type="label" color="secondary">
         {label}
       </Text>
-      {color ? <Token size="sm" color={color} label={value} /> : <Text weight="semibold" maxLines={1}>{value}</Text>}
+      {color ? (
+        <HStack>
+          <Token size="sm" color={color} label={value} />
+        </HStack>
+      ) : (
+        <Text weight="semibold" maxLines={1}>
+          {value}
+        </Text>
+      )}
     </VStack>
   )
 }
@@ -249,7 +257,7 @@ function UrlDetails({ page, runId, analyzer, reputation, leafCurrent, fingerprin
                     <MetadataListItem label="Issuer">
                       <Text type="code">{c.issuer}</Text>
                     </MetadataListItem>
-                    <MetadataListItem label="Valid">{`${formatDateTime(c.notBefore)} to ${formatDateTime(c.notAfter)}`}</MetadataListItem>
+                    <MetadataListItem label="Valid">{`${formatAbsoluteDateTime(c.notBefore)} to ${formatAbsoluteDateTime(c.notAfter)}`}</MetadataListItem>
                     {c.sans.length > 0 && <MetadataListItem label={`Certificate domains (${c.sans.length})`}>{c.sans.join(', ')}</MetadataListItem>}
                     <MetadataListItem label="Key · signature">{`${c.key || '—'} · ${c.signatureAlgorithm || '—'}`}</MetadataListItem>
                     <MetadataListItem label="Serial">
@@ -458,7 +466,7 @@ function WebRequestDetails({ row, runId, analyzer, hasBodies, onClose }: { row: 
   return (
     <AppDialog isOpen onClose={onClose} kind="drawer">
       <Layout
-        header={<AppDialogHeader title="Request details" subtitle={`${row.method} ${row.url}`} hasDivider={false} />}
+        header={<AppDialogHeader title="Request details" subtitle={`${row.method} ${row.host || row.url.slice(0, 80)}`} hasDivider={false} />}
         content={
           <LayoutContent>
             <VStack gap={3}>

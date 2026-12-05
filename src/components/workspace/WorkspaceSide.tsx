@@ -225,7 +225,7 @@ export function ResourceBars({ s }: { s: WorkspaceState }) {
   const start = startOf(s)
   const cpu = useMemo(() => (t: ChartTheme) => resourceBarsOption(s.stats, 'cpu', start, t), [s.stats, start])
   const mem = useMemo(() => (t: ChartTheme) => resourceBarsOption(s.stats, 'mem', start, t), [s.stats, start])
-  if (!s.stats.length) return s.hello && !s.hello.sources.stats.live ? <SourceGap source={s.hello.sources.stats} /> : null
+  if (!s.stats.length) return s.hello && !s.hello.sources.stats.live ? <Text type="supporting">CPU and RAM: not recorded for this run.</Text> : null
   const last = s.stats.at(-1)
   const memText = last?.memPct !== null && last?.memPct !== undefined ? `${last.memPct.toFixed(0)} %` : last?.rssKib ? formatBytes(last.rssKib * 1024) : '—'
   return (
@@ -303,7 +303,8 @@ function Processes({ s, filter, onOpen }: { s: WorkspaceState; filter: string; o
           {p.exited !== null && <Token size="sm" label="exited" />}
         </HStack>
       ),
-      description: p.cmd,
+      // Long values ellipsize here; the whole command line is in the process details.
+      description: p.cmd.length > 180 ? `${p.cmd.slice(0, 177)}…` : p.cmd,
       endContent: written ? <Text type="supporting">{`${formatNumber(written)} files`}</Text> : undefined,
       isExpanded: true,
       onClick: () => onOpen(p),

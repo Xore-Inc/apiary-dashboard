@@ -60,8 +60,14 @@ async function phone(context: BrowserContext, url: string, label: string, ready:
   await p.close()
 }
 
+/** A tab by its label (Astryx TabList renders its tabs as buttons). */
+const tabOf = (p: Page, label: string | RegExp) => {
+  const name = typeof label === 'string' ? new RegExp(`^${label}`) : label
+  return p.getByRole('tab', { name }).or(p.getByRole('button', { name })).first()
+}
+
 const tabCount = async (name: string): Promise<number> => {
-  const tab = page.getByRole('tab', { name: new RegExp(`^${name} [\\d,]+`) }).first()
+  const tab = tabOf(page, new RegExp(`^${name} [\\d,]+`))
   if (!(await tab.count())) return 0
   const label = (await tab.textContent({ timeout: 5_000 })) ?? ''
   return Number(/([\d,]+)\s*$/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
@@ -73,7 +79,7 @@ async function focusedLayout(label: string) {
   await page.getByRole('button', { name: 'Share' }).first().waitFor()
   if (await page.getByRole('navigation', { name: /main|primary|side/i }).count()) throw new Error('the app navigation is shown on the focused workspace')
   for (const t of ['Processes', 'Browser data', 'Actions', 'HTTP requests', 'Connections', 'DNS requests', 'Network threats']) {
-    await page.getByRole('tab', { name: new RegExp(`^${t}`) }).first().waitFor({ timeout: 15_000 })
+    await tabOf(page, t).waitFor({ timeout: 15_000 })
   }
   await page.getByRole('link', { name: 'Results' }).first().waitFor()
   await page.getByRole('button', { name: 'Restart' }).first().waitFor()
@@ -97,7 +103,7 @@ if (liveRun) {
   })
 
   await step('a request opens the Request details drawer', async () => {
-    await page.getByRole('tab', { name: /^HTTP requests/ }).first().click()
+    await tabOf(page, 'HTTP requests').click()
     await page.locator('table tbody tr').first().click()
     const dialog = page.locator('dialog[open]').last()
     await dialog.getByText('Request details').first().waitFor({ timeout: 15_000 })
@@ -147,7 +153,7 @@ if (replayRun) {
   })
 
   await step('request details of a decrypted request have pseudo-headers and the body', async () => {
-    await page.getByRole('tab', { name: /^HTTP requests/ }).first().click()
+    await tabOf(page, 'HTTP requests').click()
     const filter = page.getByRole('textbox', { name: 'Filter' })
     await filter.fill(process.env.REQUEST_FILTER?.trim() || 'https://')
     await page.locator('table tbody tr').first().click()
@@ -166,17 +172,17 @@ if (replayRun) {
       await page.goto(`${base}/analysis/web/${replayRun}/1`)
       await page.getByText('SSL certificate').first().waitFor({ timeout: 60_000 })
       for (const t of ['Domain', 'Created', 'Domain age', 'Registrar']) await page.getByText(t, { exact: true }).first().waitFor({ timeout: 15_000 })
-      for (const t of ['URL details', 'HTML DOM changes', 'HTTP requests', 'Indicators']) await page.getByRole('tab', { name: new RegExp(`^${t}`) }).first().waitFor()
+      for (const t of ['URL details', 'HTML DOM changes', 'HTTP requests', 'Indicators']) await tabOf(page, t).waitFor()
       await page.getByText('DNS A records').first().waitFor()
       await page.getByText(/^Screenshots/).first().waitFor()
       await page.getByText('Technologies').first().waitFor()
       if (process.env.EXPECT_TLS === '1') await page.getByText('Valid chain').first().waitFor({ timeout: 10_000 })
       await page.waitForTimeout(2500)
       await page.screenshot({ path: shot('web-page-analysis'), fullPage: true })
-      await page.getByRole('tab', { name: /^HTML DOM changes/ }).first().click()
+      await tabOf(page, 'HTML DOM changes').click()
       await page.waitForTimeout(800)
       await page.screenshot({ path: shot('web-page-dom-changes'), fullPage: true })
-      await page.getByRole('tab', { name: /^HTTP requests/ }).first().click()
+      await tabOf(page, 'HTTP requests').click()
       await page.waitForTimeout(800)
       await page.screenshot({ path: shot('web-page-requests'), fullPage: true })
       await phone(admin, `${base}/analysis/web/${replayRun}/1`, 'web-page-analysis', (p) => p.getByText('SSL certificate').first().waitFor({ timeout: 30_000 }))

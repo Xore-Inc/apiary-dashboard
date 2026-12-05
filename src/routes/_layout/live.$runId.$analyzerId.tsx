@@ -243,7 +243,7 @@ function LiveRunPage() {
               <GridSpan columns={narrow ? 'full' : 2} className="min-w-0">
                 {centre}
               </GridSpan>
-              <GridSpan columns={narrow ? 'full' : 1} className="min-w-0">
+              <GridSpan columns={narrow ? 'full' : 1} className="min-w-0 wrap-anywhere">
                 {right}
               </GridSpan>
             </Grid>

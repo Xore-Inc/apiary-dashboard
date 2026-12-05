@@ -133,7 +133,7 @@ export function RequestDetails({ row, s, webPages, recorded, runId, analyzer, on
   return (
     <AppDialog isOpen onClose={onClose} kind="drawer">
       <Layout
-        header={<AppDialogHeader title="Request details" subtitle={`${row.method} ${row.url}`} hasDivider={false} />}
+        header={<AppDialogHeader title="Request details" subtitle={`${row.method} ${row.host || row.url.slice(0, 80)}`} hasDivider={false} />}
         content={
           <LayoutContent>
             <VStack gap={3}>
