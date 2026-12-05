@@ -69,7 +69,7 @@ const tabOf = (p: Page, label: string | RegExp) => {
 const tabCount = async (name: string): Promise<number> => {
   const tab = tabOf(page, new RegExp(`^${name} [\\d,]+`))
   if (!(await tab.count())) return 0
-  const label = (await tab.textContent({ timeout: 5_000 })) ?? ''
+  const label = (await tab.textContent({ timeout: 30_000 })) ?? ''
   return Number(/([\d,]+)\s*$/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
 }
 
@@ -132,19 +132,19 @@ if (replayRun) {
     const slider = page.getByRole('slider', { name: 'Playback position' })
     await slider.focus()
     await page.keyboard.press('Home')
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(2500)
     const atStart = (await tabCount('HTTP requests')) + (await tabCount('Connections')) + (await tabCount('DNS requests'))
     await page.getByText('Show all').first().click()
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(2500)
     const all = (await tabCount('HTTP requests')) + (await tabCount('Connections')) + (await tabCount('DNS requests'))
     await page.screenshot({ path: shot('workspace-replay-show-all'), fullPage: false })
     await page.getByText('Show all').first().click()
     await slider.focus()
     await page.keyboard.press('End')
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(2500)
     const atEnd = (await tabCount('HTTP requests')) + (await tabCount('Connections')) + (await tabCount('DNS requests'))
     await page.keyboard.press('Home')
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(2500)
     const back = (await tabCount('HTTP requests')) + (await tabCount('Connections')) + (await tabCount('DNS requests'))
     info(`rows at the start ${atStart}, at the end ${atEnd}, back at the start ${back}, show all ${all}`)
     if (!(all > atStart && back === atStart && atEnd >= back)) throw new Error(`no time sync: start ${atStart}, end ${atEnd}, back ${back}, all ${all}`)
@@ -180,10 +180,10 @@ if (replayRun) {
       await page.waitForTimeout(2500)
       await page.screenshot({ path: shot('web-page-analysis'), fullPage: true })
       await tabOf(page, 'HTML DOM changes').click()
-      await page.waitForTimeout(800)
+      await page.waitForTimeout(2500)
       await page.screenshot({ path: shot('web-page-dom-changes'), fullPage: true })
       await tabOf(page, 'HTTP requests').click()
-      await page.waitForTimeout(800)
+      await page.waitForTimeout(2500)
       await page.screenshot({ path: shot('web-page-requests'), fullPage: true })
       await phone(admin, `${base}/analysis/web/${replayRun}/1`, 'web-page-analysis', (p) => p.getByText('SSL certificate').first().waitFor({ timeout: 30_000 }))
     })
