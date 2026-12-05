@@ -12,9 +12,10 @@
 // (samples.ts: an ELF, a PE, a cheap canary, analysed samples, the oldest
 // payload…) and hands each check every one the environment does not set, so no
 // check skips for want of a hash. SAMPLES_RESOLVE=0 turns that off.
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { isoSeconds, sessionExpiry } from './session-expiry.ts'
 
 /** In order: the crawl writes the samples the skeleton check reads. */
 const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'all-fields', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials', 'live-view', 'dialog-options', 'correlation', 'workspace', 'feeds', 'linux-desktop', 'behaviour-tags'] as const
@@ -28,6 +29,28 @@ for (const name of ['BETA_URL', 'BETA_STORAGE_STATE']) {
   if (!process.env[name]?.trim()) {
     console.log(`${name} is unset (see e2e/live/README.md)`)
     process.exit(2)
+  }
+}
+// Pre-flight: a session that has ended, or ends within SESSION_MARGIN_MIN
+// minutes (default 30), would stop a check half-way. Say so now and stop. This
+// never signs in: the checks are run by agents and an agent never submits the
+// test accounts' credentials to the identity provider. The systemd user timer
+// that does (scripts/live-session/, APIARY#4079) is enabled by the account's
+// owner. SESSION_PREFLIGHT=0 turns the check off (a state of another kind).
+if (process.env.SESSION_PREFLIGHT !== '0') {
+  const margin = Number(process.env.SESSION_MARGIN_MIN ?? '30') * 60
+  const stale: string[] = []
+  for (const name of ['BETA_STORAGE_STATE', 'BETA_ADMIN_STORAGE_STATE']) {
+    const path = process.env[name]?.trim()
+    if (!path || !existsSync(path)) continue
+    const ends = await sessionExpiry(path)
+    if (ends === null) stale.push(`${name} holds no dashboard session`)
+    else if (ends - Date.now() / 1000 < margin) stale.push(`${name} ${ends * 1000 < Date.now() ? 'ended' : 'ends'} ${isoSeconds(ends)}`)
+  }
+  if (stale.length) {
+    console.log(`session pre-flight failed: ${stale.join('; ')}`)
+    console.log('refresh runs on the apiary-live-session-refresh timer (systemctl --user list-timers apiary-live-session-refresh.timer); if it is off, enable it (scripts/live-session/install.sh, e2e/live/README.md). This runner never signs in itself.')
+    process.exit(3)
   }
 }
 const root = process.env.SHOTS_DIR?.trim() || mkdtempSync(join(tmpdir(), 'apiary-live-'))

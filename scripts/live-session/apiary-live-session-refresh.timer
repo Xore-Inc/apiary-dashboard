@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh the Playwright live-check sessions every 3 hours (APIARY#4079)
+
+[Timer]
+# The script signs in only for a state that ends within 6 hours, so a session of
+# about 12 hours is renewed with at least 3 hours to spare.
+OnCalendar=*-*-* 00/3:10:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target
