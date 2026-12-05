@@ -43,7 +43,7 @@ import { Bytes } from '#/components/workspace/WorkspaceOverlays'
 import { domainIntelQuery, reputationQuery } from '#/data/resources'
 import { artifactHref, useBody, useWebPages } from '#/data/runArtifacts'
 import type { Reputation } from '#/data/types'
-import { formatAbsoluteDateTime, formatBytes, formatDateTime, formatNumber } from '#/lib/format'
+import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
 import { CONTENT_COLOR, contentKind, flagOf, protoLabel, statusColor } from '#/lib/liveWorkspace'
 import { pageSsr } from '#/lib/pageSsr'
 import { usePageQuery } from '#/lib/query'
@@ -127,7 +127,7 @@ function Analysis({ data, page, runId, analyzer }: { data: WebPages; page: WebPa
     >
       <VStack gap={4}>
         <HStack gap={1} vAlign="center">
-          <StackItem size="fill">
+          <StackItem size="fill" className="min-w-0 wrap-anywhere">
             <Text type="code">{page.url}</Text>
           </StackItem>
           <IconButton label="Copy the URL" icon={<ClipboardDocumentIcon />} size="sm" variant="ghost" onClick={() => void copy(page.url, 'URL')} />
@@ -136,7 +136,7 @@ function Analysis({ data, page, runId, analyzer }: { data: WebPages; page: WebPa
           <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
             <Fact label="Domain" value={page.urlParts.domain || '—'} />
             <Fact label="SSL certificate" value={page.tls ? (page.tls.valid ? 'Valid' : 'Invalid') : page.urlParts.scheme === 'https' ? 'Not intercepted' : 'None (HTTP)'} color={page.tls ? (page.tls.valid ? 'green' : 'red') : 'gray'} />
-            <Fact label="Created" value={intel?.created ? formatAbsoluteDateTime(intel.created) : intel ? '—' : '…'} />
+            <Fact label="Created" value={intel?.created ? intel.created.slice(0, 10) : intel ? '—' : '…'} />
             <Fact label="Domain age" value={intel ? ageText(intel.ageDays) : '…'} color={intel ? ageColor(intel.ageDays) : 'gray'} />
             <Fact label="Registrant" value={intel?.registrant || (intel ? '—' : '…')} />
             <Fact label="Registrar" value={intel?.registrar || (intel ? '—' : '…')} />
@@ -257,7 +257,7 @@ function UrlDetails({ page, runId, analyzer, reputation, leafCurrent, fingerprin
                     <MetadataListItem label="Issuer">
                       <Text type="code">{c.issuer}</Text>
                     </MetadataListItem>
-                    <MetadataListItem label="Valid">{`${formatAbsoluteDateTime(c.notBefore)} to ${formatAbsoluteDateTime(c.notAfter)}`}</MetadataListItem>
+                    <MetadataListItem label="Valid">{`${c.notBefore.slice(0, 10)} to ${c.notAfter.slice(0, 10)}`}</MetadataListItem>
                     {c.sans.length > 0 && <MetadataListItem label={`Certificate domains (${c.sans.length})`}>{c.sans.join(', ')}</MetadataListItem>}
                     <MetadataListItem label="Key · signature">{`${c.key || '—'} · ${c.signatureAlgorithm || '—'}`}</MetadataListItem>
                     <MetadataListItem label="Serial">
