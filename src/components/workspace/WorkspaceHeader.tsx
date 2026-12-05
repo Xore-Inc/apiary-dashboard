@@ -27,7 +27,9 @@ export function observedTags(s: WorkspaceState): Array<{ label: string; color: '
   if (high) tags.push({ label: `${high} high-severity alert${high === 1 ? '' : 's'}`, color: 'red' })
   else if (s.alerts.length) tags.push({ label: `${s.alerts.length} alert${s.alerts.length === 1 ? '' : 's'}`, color: 'orange' })
   // APIARY#4370: the Windows guest's own instrumentation (orchestrator, collector) never counts.
-  const files = s.files.filter((f) => !f.tooling)
+  // Nor does Windows doing its own work (Defender's platform updates, dwm and csrss at boot).
+  const osOwn = /^[a-z]:\\windows\\system32\\|\\windows defender\\/i
+  const files = s.files.filter((f) => !f.tooling && !osOwn.test(f.process))
   const exe = /\.(exe|dll|scr|sys)$/i
   if (files.some((f) => f.op !== 'delete' && (f.magic === 'elf' || f.magic === 'pe' || (!f.magic && f.source && exe.test(f.path))))) tags.push({ label: 'drops an executable', color: 'red' })
   const procs = procRows(s)
@@ -38,7 +40,7 @@ export function observedTags(s: WorkspaceState): Array<{ label: string; color: '
     registryTechniques(s.reg).length > 0
   )
     tags.push({ label: 'persistence', color: 'red' })
-  if (s.gsys.some((g) => !g.tooling && (g.eid === 8 || g.eid === 25))) tags.push({ label: 'process injection or tampering', color: 'red' })
+  if (s.gsys.some((g) => !g.tooling && (g.eid === 8 || g.eid === 25) && !osOwn.test(g.process))) tags.push({ label: 'process injection or tampering', color: 'red' })
   if (procs.some((p) => indicatorsOf(p).includes('network'))) tags.push({ label: 'network tools', color: 'orange' })
   if (s.httpOrder.some((id) => s.http[id]?.source === 'mitm')) tags.push({ label: 'HTTPS decrypted', color: 'blue' })
   return tags
