@@ -4,9 +4,9 @@ import { ReplayCursor, countUntil, markersOf, parseRecorded, stateAt } from './r
 const feed = [
   JSON.stringify({ k: 'hello', run: 'run_x', route: 'windows-sandbox', recorded: true, published_at: 100, first_event: 100.5, last_event: 130, sources: {} }),
   JSON.stringify({ k: 'proc', t: 110, pid: 7, ppid: 1, name: 'cmd.exe', cmd: 'cmd /c whoami' }),
-  JSON.stringify({ k: 'conn', t: 100.5, conn: 'tcp-00000000000001', proto: 'tcp', client: '10.0.0.2:1', server: '1.2.3.4:443', server_ip: '1.2.3.4', server_port: 443, cc: 'DE' }),
+  JSON.stringify({ k: 'conn', t: 100.5, conn: 'tcp-00000000000001', proto: 'tcp', client: '10.0.0.2:1', server: '192.0.2.4:443', server_ip: '192.0.2.4', server_port: 443, cc: 'DE' }),
   '{cut',
-  JSON.stringify({ k: 'alert', t: '1970-01-01T00:02:00Z', signature: 'ET test', severity: 1, level: 'high', src: '10.0.0.2:1', dst: '1.2.3.4:443' }),
+  JSON.stringify({ k: 'alert', t: '1970-01-01T00:02:00Z', signature: 'ET test', severity: 1, level: 'high', src: '10.0.0.2:1', dst: '192.0.2.4:443' }),
   JSON.stringify({ k: 'http', t: 125, id: 'mitm-1', source: 'mitm', method: 'GET', url: 'https://a.example/', content_type: 'text/html', req_headers: [] }),
   JSON.stringify({ k: 'end', t: 130, reason: 'recorded run' }),
 ].join('\n')
