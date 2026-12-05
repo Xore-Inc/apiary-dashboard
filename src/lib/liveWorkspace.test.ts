@@ -45,7 +45,7 @@ describe('the live workspace model', () => {
     expect(techniquesOf({ cmd: '/usr/bin/sleep 5' })).toEqual([])
     expect(indicatorsOf({ cmd: 'crontab -l', exe: '/usr/bin/crontab' })).toContain('persistence')
     expect(indicatorsOf({ cmd: 'python3 /usr/local/sbin/honeypot-interact --seconds 437 --out /x', exe: '/usr/bin/python3' })).toEqual([])
-    expect(fileTechniques([{ id: '1', t: 0, op: 'write', path: '/etc/cron.d/x', size: 1, sha256: '', magic: 'text' }]).map((t) => t.id)).toEqual(['T1053.003'])
+    expect(fileTechniques([{ id: '1', t: 0, op: 'write', path: '/etc/cron.d/x', size: 1, sha256: '', magic: 'text', process: '' }]).map((t) => t.id)).toEqual(['T1053.003'])
   })
 
   it('cuts a body out of the stream by offset', () => {

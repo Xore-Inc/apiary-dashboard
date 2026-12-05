@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { createFileRoute, redirect, retainSearchParams, useLocation, useNavigate } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect, retainSearchParams, useLocation, useMatches, useNavigate } from '@tanstack/react-router'
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { usePreferences } from '#/lib/prefs'
 import type { RangeId } from '#/lib/range'
@@ -65,6 +65,15 @@ export const Route = createFileRoute('/_layout')({
 
 let firstClientLoad = true
 
+// APIARY#4338 addendum 2: a focused page (the live workspace) keeps the
+// session guard and the redirects above but renders without the app shell:
+// no side navigation and no page header, the whole viewport is its own.
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    focused?: boolean
+  }
+}
+
 const REMEMBER_KEY = (path: string) => `apiary.filters:${path}`
 
 function rememberedSearch(path: string): string | null {
@@ -95,7 +104,9 @@ function LayoutComponent() {
   // Router-level navigate: '.' is the current page, so the modal opens over
   // it (the route-bound one would resolve '.' to this layout's '/').
   const navigate = useNavigate()
+  const focused = useMatches({ select: (matches) => matches.some((m) => m.staticData.focused === true) })
   const setSettings = (pane: PaneId | undefined) =>
     void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, settings: pane }) })
+  if (focused) return <Outlet />
   return <ShellAppShell user={user} config={config} narrow={narrow} settingsPane={settings} onSettingsPane={setSettings} />
 }

@@ -818,6 +818,7 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     payloadKind: wire.payload_kind,
     owner: wire.owner,
     label: wire.recipe_name || wire.recipe_id || wire.id,
+    ...(wire.url?.url ? { target: { url: wire.url.url, mode: wire.url.mode === 'download' ? ('download' as const) : ('open' as const) } } : {}),
     ...(wire.recipe_id ? { recipeId: wire.recipe_id } : {}),
     ...(wire.recipe_name ? { recipeName: wire.recipe_name } : {}),
     state: runState(wire.state),

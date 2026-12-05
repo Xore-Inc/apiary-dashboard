@@ -198,6 +198,7 @@ import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report
 import { Route as ApiRecordingShasumFormatRouteImport } from './routes/api.recording.$shasum.$format'
 import { Route as ApiReportIdPdfRouteImport } from './routes/api.report.$id.pdf'
 import { Route as ApiRunRecordingRunIdAnalyzerIdRouteImport } from './routes/api.run-recording.$runId.$analyzerId'
+import { Route as LayoutAnalysisWebRunIdPageRouteImport } from './routes/_layout/analysis.web.$runId.$page'
 import { Route as LayoutClustersKindValueIndexRouteImport } from './routes/_layout/clusters.$kind.$value.index'
 import { Route as LayoutClustersKindValueBreakdownRouteImport } from './routes/_layout/clusters.$kind.$value.breakdown'
 import { Route as LayoutClustersKindValueEventsRouteImport } from './routes/_layout/clusters.$kind.$value.events'
@@ -212,7 +213,9 @@ import { Route as LayoutIocKindValueSourcesRouteImport } from './routes/_layout/
 import { Route as LayoutIocKindValueTimelineRouteImport } from './routes/_layout/ioc.$kind.$value.timeline'
 import { Route as ApiArtifactKindKeyFilenameRouteImport } from './routes/api.artifact.$kind.$key.$filename'
 import { Route as ApiRunArtifactRunIdAnalyzerIdKindRouteImport } from './routes/api.run-artifact.$runId.$analyzerId.$kind'
+import { Route as LayoutReportsCapeShaAreaAreaRouteImport } from './routes/_layout/reports.cape.$sha_.area.$area'
 import { Route as LayoutReportsCapeShaProcessPidRouteImport } from './routes/_layout/reports.cape.$sha_.process.$pid'
+import { Route as LayoutReportsSandboxJobAreaAreaRouteImport } from './routes/_layout/reports.sandbox.$job_.area.$area'
 import { Route as LayoutReportsSandboxJobProcessPidRouteImport } from './routes/_layout/reports.sandbox.$job_.process.$pid'
 
 const LayoutRoute = LayoutRouteImport.update({
@@ -1228,6 +1231,12 @@ const ApiRunRecordingRunIdAnalyzerIdRoute =
     path: '/api/run-recording/$runId/$analyzerId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LayoutAnalysisWebRunIdPageRoute =
+  LayoutAnalysisWebRunIdPageRouteImport.update({
+    id: '/analysis/web/$runId/$page',
+    path: '/analysis/web/$runId/$page',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutClustersKindValueIndexRoute =
   LayoutClustersKindValueIndexRouteImport.update({
     id: '/',
@@ -1311,10 +1320,22 @@ const ApiRunArtifactRunIdAnalyzerIdKindRoute =
     path: '/api/run-artifact/$runId/$analyzerId/$kind',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LayoutReportsCapeShaAreaAreaRoute =
+  LayoutReportsCapeShaAreaAreaRouteImport.update({
+    id: '/reports/cape/$sha_/area/$area',
+    path: '/reports/cape/$sha/area/$area',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutReportsCapeShaProcessPidRoute =
   LayoutReportsCapeShaProcessPidRouteImport.update({
     id: '/reports/cape/$sha_/process/$pid',
     path: '/reports/cape/$sha/process/$pid',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutReportsSandboxJobAreaAreaRoute =
+  LayoutReportsSandboxJobAreaAreaRouteImport.update({
+    id: '/reports/sandbox/$job_/area/$area',
+    path: '/reports/sandbox/$job/area/$area',
     getParentRoute: () => LayoutRoute,
   } as any)
 const LayoutReportsSandboxJobProcessPidRoute =
@@ -1513,6 +1534,7 @@ export interface FileRoutesByFullPath {
   '/sensors/$sensor/': typeof LayoutSensorsSensorIndexRoute
   '/sessions/$id/': typeof LayoutSessionsIdIndexRoute
   '/sources/$ip/': typeof LayoutSourcesIpIndexRoute
+  '/analysis/web/$runId/$page': typeof LayoutAnalysisWebRunIdPageRoute
   '/clusters/$kind/$value/breakdown': typeof LayoutClustersKindValueBreakdownRoute
   '/clusters/$kind/$value/events': typeof LayoutClustersKindValueEventsRoute
   '/clusters/$kind/$value/members': typeof LayoutClustersKindValueMembersRoute
@@ -1527,7 +1549,9 @@ export interface FileRoutesByFullPath {
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
+  '/reports/cape/$sha/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
   '/reports/cape/$sha/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
+  '/reports/sandbox/$job/area/$area': typeof LayoutReportsSandboxJobAreaAreaRoute
   '/reports/sandbox/$job/process/$pid': typeof LayoutReportsSandboxJobProcessPidRoute
 }
 export interface FileRoutesByTo {
@@ -1703,6 +1727,7 @@ export interface FileRoutesByTo {
   '/sensors/$sensor': typeof LayoutSensorsSensorIndexRoute
   '/sessions/$id': typeof LayoutSessionsIdIndexRoute
   '/sources/$ip': typeof LayoutSourcesIpIndexRoute
+  '/analysis/web/$runId/$page': typeof LayoutAnalysisWebRunIdPageRoute
   '/clusters/$kind/$value/breakdown': typeof LayoutClustersKindValueBreakdownRoute
   '/clusters/$kind/$value/events': typeof LayoutClustersKindValueEventsRoute
   '/clusters/$kind/$value/members': typeof LayoutClustersKindValueMembersRoute
@@ -1717,7 +1742,9 @@ export interface FileRoutesByTo {
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/clusters/$kind/$value': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value': typeof LayoutIocKindValueIndexRoute
+  '/reports/cape/$sha/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
   '/reports/cape/$sha/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
+  '/reports/sandbox/$job/area/$area': typeof LayoutReportsSandboxJobAreaAreaRoute
   '/reports/sandbox/$job/process/$pid': typeof LayoutReportsSandboxJobProcessPidRoute
 }
 export interface FileRoutesById {
@@ -1911,6 +1938,7 @@ export interface FileRoutesById {
   '/_layout/sensors/$sensor/': typeof LayoutSensorsSensorIndexRoute
   '/_layout/sessions/$id/': typeof LayoutSessionsIdIndexRoute
   '/_layout/sources/$ip/': typeof LayoutSourcesIpIndexRoute
+  '/_layout/analysis/web/$runId/$page': typeof LayoutAnalysisWebRunIdPageRoute
   '/_layout/clusters/$kind/$value/breakdown': typeof LayoutClustersKindValueBreakdownRoute
   '/_layout/clusters/$kind/$value/events': typeof LayoutClustersKindValueEventsRoute
   '/_layout/clusters/$kind/$value/members': typeof LayoutClustersKindValueMembersRoute
@@ -1925,7 +1953,9 @@ export interface FileRoutesById {
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
   '/_layout/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/_layout/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
+  '/_layout/reports/cape/$sha_/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
   '/_layout/reports/cape/$sha_/process/$pid': typeof LayoutReportsCapeShaProcessPidRoute
+  '/_layout/reports/sandbox/$job_/area/$area': typeof LayoutReportsSandboxJobAreaAreaRoute
   '/_layout/reports/sandbox/$job_/process/$pid': typeof LayoutReportsSandboxJobProcessPidRoute
 }
 export interface FileRouteTypes {
@@ -2119,6 +2149,7 @@ export interface FileRouteTypes {
     | '/sensors/$sensor/'
     | '/sessions/$id/'
     | '/sources/$ip/'
+    | '/analysis/web/$runId/$page'
     | '/clusters/$kind/$value/breakdown'
     | '/clusters/$kind/$value/events'
     | '/clusters/$kind/$value/members'
@@ -2133,7 +2164,9 @@ export interface FileRouteTypes {
     | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/clusters/$kind/$value/'
     | '/ioc/$kind/$value/'
+    | '/reports/cape/$sha/area/$area'
     | '/reports/cape/$sha/process/$pid'
+    | '/reports/sandbox/$job/area/$area'
     | '/reports/sandbox/$job/process/$pid'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -2309,6 +2342,7 @@ export interface FileRouteTypes {
     | '/sensors/$sensor'
     | '/sessions/$id'
     | '/sources/$ip'
+    | '/analysis/web/$runId/$page'
     | '/clusters/$kind/$value/breakdown'
     | '/clusters/$kind/$value/events'
     | '/clusters/$kind/$value/members'
@@ -2323,7 +2357,9 @@ export interface FileRouteTypes {
     | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/clusters/$kind/$value'
     | '/ioc/$kind/$value'
+    | '/reports/cape/$sha/area/$area'
     | '/reports/cape/$sha/process/$pid'
+    | '/reports/sandbox/$job/area/$area'
     | '/reports/sandbox/$job/process/$pid'
   id:
     | '__root__'
@@ -2516,6 +2552,7 @@ export interface FileRouteTypes {
     | '/_layout/sensors/$sensor/'
     | '/_layout/sessions/$id/'
     | '/_layout/sources/$ip/'
+    | '/_layout/analysis/web/$runId/$page'
     | '/_layout/clusters/$kind/$value/breakdown'
     | '/_layout/clusters/$kind/$value/events'
     | '/_layout/clusters/$kind/$value/members'
@@ -2530,7 +2567,9 @@ export interface FileRouteTypes {
     | '/api/run-artifact/$runId/$analyzerId/$kind'
     | '/_layout/clusters/$kind/$value/'
     | '/_layout/ioc/$kind/$value/'
+    | '/_layout/reports/cape/$sha_/area/$area'
     | '/_layout/reports/cape/$sha_/process/$pid'
+    | '/_layout/reports/sandbox/$job_/area/$area'
     | '/_layout/reports/sandbox/$job_/process/$pid'
   fileRoutesById: FileRoutesById
 }
@@ -3886,6 +3925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunRecordingRunIdAnalyzerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_layout/analysis/web/$runId/$page': {
+      id: '/_layout/analysis/web/$runId/$page'
+      path: '/analysis/web/$runId/$page'
+      fullPath: '/analysis/web/$runId/$page'
+      preLoaderRoute: typeof LayoutAnalysisWebRunIdPageRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/clusters/$kind/$value/': {
       id: '/_layout/clusters/$kind/$value/'
       path: '/'
@@ -3984,11 +4030,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_layout/reports/cape/$sha_/area/$area': {
+      id: '/_layout/reports/cape/$sha_/area/$area'
+      path: '/reports/cape/$sha/area/$area'
+      fullPath: '/reports/cape/$sha/area/$area'
+      preLoaderRoute: typeof LayoutReportsCapeShaAreaAreaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/reports/cape/$sha_/process/$pid': {
       id: '/_layout/reports/cape/$sha_/process/$pid'
       path: '/reports/cape/$sha/process/$pid'
       fullPath: '/reports/cape/$sha/process/$pid'
       preLoaderRoute: typeof LayoutReportsCapeShaProcessPidRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/reports/sandbox/$job_/area/$area': {
+      id: '/_layout/reports/sandbox/$job_/area/$area'
+      path: '/reports/sandbox/$job/area/$area'
+      fullPath: '/reports/sandbox/$job/area/$area'
+      preLoaderRoute: typeof LayoutReportsSandboxJobAreaAreaRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/reports/sandbox/$job_/process/$pid': {
@@ -4438,7 +4498,10 @@ interface LayoutRouteChildren {
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
   LayoutReportsGeneratedIdRoute: typeof LayoutReportsGeneratedIdRoute
   LayoutReportsSandboxJobRoute: typeof LayoutReportsSandboxJobRoute
+  LayoutAnalysisWebRunIdPageRoute: typeof LayoutAnalysisWebRunIdPageRoute
+  LayoutReportsCapeShaAreaAreaRoute: typeof LayoutReportsCapeShaAreaAreaRoute
   LayoutReportsCapeShaProcessPidRoute: typeof LayoutReportsCapeShaProcessPidRoute
+  LayoutReportsSandboxJobAreaAreaRoute: typeof LayoutReportsSandboxJobAreaAreaRoute
   LayoutReportsSandboxJobProcessPidRoute: typeof LayoutReportsSandboxJobProcessPidRoute
 }
 
@@ -4523,7 +4586,10 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutReportsDefinitionsIdRoute: LayoutReportsDefinitionsIdRoute,
   LayoutReportsGeneratedIdRoute: LayoutReportsGeneratedIdRoute,
   LayoutReportsSandboxJobRoute: LayoutReportsSandboxJobRoute,
+  LayoutAnalysisWebRunIdPageRoute: LayoutAnalysisWebRunIdPageRoute,
+  LayoutReportsCapeShaAreaAreaRoute: LayoutReportsCapeShaAreaAreaRoute,
   LayoutReportsCapeShaProcessPidRoute: LayoutReportsCapeShaProcessPidRoute,
+  LayoutReportsSandboxJobAreaAreaRoute: LayoutReportsSandboxJobAreaAreaRoute,
   LayoutReportsSandboxJobProcessPidRoute:
     LayoutReportsSandboxJobProcessPidRoute,
 }
@@ -4562,13 +4628,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -271,7 +271,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource } from './types'
+import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedSource, Reputation } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -2279,6 +2279,58 @@ const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
   }))
 }
 
+/** GET /api/v1/intel/rdap (APIARY#4338 addendum 2): a domain's registration
+ * facts. The backend sends only the registrable name upstream, caches and
+ * paces; a refusal (no RDAP for the TLD, budget spent) is an answer, not an error. */
+const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  let wire: Record<string, unknown> | null
+  try {
+    wire = await get<Record<string, unknown>>('getDomainIntel', '/api/v1/intel/rdap', { domain })
+  } catch (error) {
+    const api = asApiError(error)
+    if (!api) throw error
+    return { available: false, domain, created: '', updated: '', expires: '', ageDays: null, registrar: '', registrant: '', status: [], nameservers: [], rdapServer: '', fromCache: false, reason: api.detail || `the lookup failed (${api.kind})` }
+  }
+  return {
+    available: wire?.available === true,
+    domain: str(wire?.domain) || domain,
+    created: str(wire?.created),
+    updated: str(wire?.updated),
+    expires: str(wire?.expires),
+    ageDays: typeof wire?.age_days === 'number' ? wire.age_days : null,
+    registrar: str(wire?.registrar),
+    registrant: str(wire?.registrant),
+    status: strs(wire?.status),
+    nameservers: strs(wire?.nameservers),
+    rdapServer: str(wire?.rdap_server),
+    fromCache: wire?.from_cache === true,
+    reason: str(wire?.reason) || (wire ? '' : 'no answer'),
+  }
+}
+
+/** GET /api/v1/reputation (APIARY#4339): what the feeds and lookup services
+ * say about these addresses and domains. An indicator nobody knows is absent;
+ * a backend without the route answers empty. */
+const getReputation: Backend['getReputation'] = async (ips, domains) => {
+  if (!ips.length && !domains.length) return {}
+  let wire: { rows?: Record<string, Record<string, unknown>> } | null
+  try {
+    wire = await get<{ rows?: Record<string, Record<string, unknown>> }>('getReputation', '/api/v1/reputation', { ips: ips.slice(0, 100).join(','), domains: domains.slice(0, 100).join(',') })
+  } catch (error) {
+    if (asApiError(error)) return {}
+    throw error
+  }
+  const out: Record<string, Reputation> = {}
+  for (const [key, row] of Object.entries(wire?.rows ?? {})) {
+    const level = row.level === 'malicious' || row.level === 'suspicious' || row.level === 'benign' ? row.level : 'unknown'
+    const sources = Array.isArray(row.sources) ? (row.sources as Array<Record<string, unknown>>) : []
+    out[key] = { level, flagged: typeof row.flagged === 'number' ? row.flagged : 0, sources: sources.slice(0, 20).map((x) => ({ source: String(x.source ?? ''), verdict: String(x.verdict ?? ''), summary: String(x.summary ?? '') })) }
+  }
+  return out
+}
+
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
 const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
   const wire = await get<AutomationProfilesWire>('getAutomationProfiles', '/api/v1/workbench/automation-profiles', {}, { mounted: true, user: callerOf() })
@@ -2298,11 +2350,13 @@ const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (id) =
 }
 
 /** APIARY#4338: a run's PCAP or TLS key log, streamed from the mounted backend. */
-export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal): Promise<Response> {
+export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal, range: string | null = null): Promise<Response> {
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(analyzerWire)}/${encodeURIComponent(kind)}`
+  // A single byte range only (the web-page analysis reads one body); anything else is dropped.
+  const ranged: Record<string, string> = range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path) }, signal }))
+    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...ranged }, signal }))
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -3487,6 +3541,8 @@ const LIVE: Backend = {
   startLiveView,
   liveControl,
   getAttackTechniques,
+  getDomainIntel,
+  getReputation,
   getLiveStream,
   getAutomationProfiles,
   saveAutomationProfile,

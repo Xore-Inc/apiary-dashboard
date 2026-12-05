@@ -8,8 +8,8 @@
 // inside an effect, so ECharts is its own chunk that a page fetches when a
 // chart first mounts, never part of the server render or the shared bundle.
 import * as echarts from 'echarts/core'
-import { BarChart, CustomChart, HeatmapChart, LineChart, RadarChart, SankeyChart } from 'echarts/charts'
-import { AriaComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapPiecewiseComponent } from 'echarts/components'
+import { BarChart, CustomChart, HeatmapChart, LineChart, RadarChart, SankeyChart, ScatterChart } from 'echarts/charts'
+import { AriaComponent, GridComponent, MarkLineComponent, RadarComponent, TooltipComponent, VisualMapPiecewiseComponent } from 'echarts/components'
 import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 
@@ -23,6 +23,9 @@ echarts.use([
   LineChart,
   RadarChart,
   SankeyChart,
+  // The workspace replay's event strip (APIARY#4338): markers per kind and the playhead line.
+  ScatterChart,
+  MarkLineComponent,
   // TooltipComponent installs the axis pointer trigger:'axis' needs; the
   // heatmaps colour by a piecewise VisualMap (only that half of it); Aria
   // writes each chart's spoken description onto its container.

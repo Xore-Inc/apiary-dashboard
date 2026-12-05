@@ -14,6 +14,7 @@ import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Grid } from '@astryxdesign/core/Grid'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { ActionLink } from '#/components/ActionLink'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
@@ -165,8 +166,22 @@ function Screenshots({ run }: { run: SandboxRun }) {
 
 /** The guest screen recording of a run started with live video (APIARY#4220). */
 export function Recording({ run }: { run: SandboxRun }) {
-  const view = run.recording ? recordingView(run.recording, run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox') : null
-  return view ? <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} /> : null
+  const analyzer = run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox'
+  const view = run.recording ? recordingView(run.recording, analyzer) : null
+  if (!view) return null
+  const runId = run.recording?.runId ?? ''
+  return (
+    <VStack gap={2}>
+      <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} />
+      {runId && (
+        // APIARY#4338 addendum 2: the replay (the workspace with everything synced to the video) and the web-page analysis have their own pages.
+        <HStack gap={3} wrap="wrap">
+          <ActionLink href={`/live/${encodeURIComponent(runId)}/${analyzer}`}>Replay in the workspace</ActionLink>
+          {analyzer === 'windows-sandbox' && <ActionLink href={`/analysis/web/${encodeURIComponent(runId)}/1`}>Web-page analysis</ActionLink>}
+        </HStack>
+      )}
+    </VStack>
+  )
 }
 
 function WindowsBehavior({ run }: { run: SandboxRun }) {

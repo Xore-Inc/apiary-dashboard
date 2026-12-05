@@ -32,6 +32,8 @@ export interface Hello {
   controlMode: string
   guestNet: string
   sources: Sources
+  /** A finished run's recorded feed (APIARY#4338 addendum 2), replayed beside its recording. */
+  recorded: boolean
 }
 
 export interface ControlState {
@@ -62,6 +64,8 @@ export type Conn = {
   bytesIn: number
   sni: string
   state: string
+  /** Country of the server address (the sandbox host's GeoLite2 lookup), '' when unknown. */
+  cc: string
 }
 
 export type Header = {
@@ -135,6 +139,9 @@ export type ProcRow = {
   cwd: string
   t: number
   exited: number | null
+  /** Who ran it and at which integrity level (Windows, from Sysmon). */
+  user: string
+  integrity: string
 }
 
 export type FileRow = {
@@ -145,6 +152,8 @@ export type FileRow = {
   size: number
   sha256: string
   magic: string
+  /** The writing process, where the source names it (the Windows guest's Sysmon log). */
+  process: string
 }
 
 export type ActionRow = {
@@ -167,6 +176,8 @@ export type StatPoint = {
   t: number
   cpu: number | null
   rssKib: number | null
+  /** Guest memory in use, percent (balloon available minus unused), when the guest reports it. */
+  memPct: number | null
 }
 
 export interface WorkspaceState {
@@ -265,6 +276,7 @@ function connOf(e: Raw): Conn {
     bytesIn: num(e.bytes_in),
     sni: str(e.sni),
     state: str(e.state),
+    cc: str(e.cc).slice(0, 2),
   }
 }
 
@@ -347,6 +359,7 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
           controlMode: str(e.control_mode) || 'automatic',
           guestNet: str(e.guest_net),
           sources: sourcesOf(e.sources),
+          recorded: e.recorded === true,
         }
         break
       }
@@ -417,7 +430,7 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         const pid = num(e.pid, -1)
         if (pid < 0) break
         if (!procs[pid]) procOrder.push(pid)
-        procs[pid] = { pid, ppid: num(e.ppid), uid: num(e.uid, -1), name: str(e.name), cmd: str(e.cmd), exe: str(e.exe), cwd: str(e.cwd), t, exited: null }
+        procs[pid] = { pid, ppid: num(e.ppid), uid: num(e.uid, -1), name: str(e.name), cmd: str(e.cmd), exe: str(e.exe), cwd: str(e.cwd), t, exited: null, user: str(e.user), integrity: str(e.integrity) }
         break
       }
       case 'proc_exit': {
@@ -428,13 +441,17 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         break
       }
       case 'file':
-        files.push({ id: `f${n}`, t, op: str(e.op), path: str(e.path), size: num(e.size, -1), sha256: str(e.sha256), magic: str(e.magic) })
+        files.push({ id: `f${n}`, t, op: str(e.op), path: str(e.path), size: num(e.size, -1), sha256: str(e.sha256), magic: str(e.magic), process: str(e.process) })
         break
       case 'action':
         actions.push({ id: `x${num(e.seq, n)}`, t, by: str(e.by), actor: str(e.actor), action: str(e.action), detail: (e.detail && typeof e.detail === 'object' ? e.detail : {}) as Record<string, unknown> })
         break
       case 'stats':
-        stats.push({ t, cpu: numOrNull(e.cpu_pct), rssKib: numOrNull(e.rss_kib) })
+        {
+          const total = numOrNull(e.guest_total_kib)
+          const free = numOrNull(e.guest_free_kib)
+          stats.push({ t, cpu: numOrNull(e.cpu_pct), rssKib: numOrNull(e.rss_kib), memPct: total && free !== null ? Math.round(((total - free) / total) * 1000) / 10 : null })
+        }
         break
       case 'end':
         s.ended = str(e.reason) || 'ended'
@@ -499,6 +516,7 @@ export function countdown(endsBy: number, now: number): string {
 export type Pill = { label: string; color: 'gray' | 'orange' | 'green' | 'blue' | 'red' }
 
 export function statusPill(s: WorkspaceState): Pill {
+  if (s.hello?.recorded) return { label: 'Recorded', color: 'blue' }
   if (s.ended) return { label: 'Ended', color: 'gray' }
   if (!s.hello) return { label: 'Starting', color: 'gray' }
   if (s.control?.stopping) return { label: 'Stopping: collecting evidence', color: 'blue' }
@@ -700,4 +718,84 @@ export function sliceStream(messages: Array<{ dir: string; offset?: number; data
     }
   }
   return out.subarray(0, filled)
+}
+
+
+// ---- row presentation (APIARY#4338 addendum 2) -----------------------------------------
+
+export type TokenColor = 'default' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'cyan' | 'blue' | 'purple' | 'pink' | 'gray'
+
+/** H1 / H2 / H3 from the request's version string. */
+export function protoLabel(version: string): string {
+  const v = version.toUpperCase()
+  if (v.includes('3')) return 'H3'
+  if (v.includes('2')) return 'H2'
+  return v ? 'H1' : '—'
+}
+
+/** A status pill's colour by class: 2xx green, 3xx teal, 4xx orange, 5xx red. */
+export function statusColor(status: number): TokenColor {
+  if (status >= 500) return 'red'
+  if (status >= 400) return 'orange'
+  if (status >= 300) return 'teal'
+  if (status >= 200) return 'green'
+  return 'gray'
+}
+
+export type ContentKind = 'html' | 'script' | 'style' | 'image' | 'font' | 'json' | 'binary' | 'text' | 'media' | 'none'
+
+export function contentKind(contentType: string): ContentKind {
+  const c = contentType.toLowerCase()
+  if (!c) return 'none'
+  if (c.includes('html')) return 'html'
+  if (c.includes('javascript') || c.includes('ecmascript')) return 'script'
+  if (c.includes('css')) return 'style'
+  if (c.startsWith('image/')) return 'image'
+  if (c.startsWith('font/') || c.includes('woff')) return 'font'
+  if (c.includes('json')) return 'json'
+  if (c.startsWith('audio/') || c.startsWith('video/')) return 'media'
+  if (c.startsWith('text/') || c.includes('xml')) return 'text'
+  return 'binary'
+}
+
+export const CONTENT_COLOR: Record<ContentKind, TokenColor> = {
+  html: 'blue',
+  script: 'orange',
+  style: 'purple',
+  image: 'teal',
+  font: 'gray',
+  json: 'cyan',
+  binary: 'red',
+  text: 'gray',
+  media: 'pink',
+  none: 'gray',
+}
+
+/** The browser's own background traffic: no Sec-Fetch metadata, which every
+ * request a page makes carries (decrypted rows only; plaintext rows say nothing). */
+export const isSystemRequest = (r: Pick<HttpRow, 'source' | 'reqHeaders'>): boolean =>
+  r.source === 'mitm' && !r.reqHeaders.some((h) => h.name.toLowerCase() === 'sec-fetch-site')
+
+/** Country of an HTTP row's server, from the connection list's lookup. */
+export function countryOf(s: WorkspaceState, server: string): string {
+  const ip = server.replace(/^\[|\](:\d+)?$|:\d+$/g, '')
+  for (const id of s.connOrder) {
+    const c = s.conns[id]
+    if (c && c.serverIp === ip && c.cc) return c.cc
+  }
+  return ''
+}
+
+/** A country code as its regional-indicator flag (two letters). */
+export function flagOf(cc: string): string {
+  if (!/^[A-Za-z]{2}$/.test(cc)) return ''
+  return String.fromCodePoint(...cc.toUpperCase().split('').map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
+}
+
+/** "+12.345 s" with milliseconds, for the dense tables. */
+export function timeshiftMs(t: number | string, start: number): string {
+  const epoch = typeof t === 'string' ? Date.parse(t) / 1000 : t
+  if (!Number.isFinite(epoch) || !start) return '—'
+  const d = epoch - start
+  return `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(3)}`
 }

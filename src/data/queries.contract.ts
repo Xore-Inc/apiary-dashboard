@@ -106,7 +106,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare, Exploits } from './types'
+  CredentialPair, QueuedShare, Exploits, DomainIntel, Reputation } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -230,6 +230,8 @@ export interface Queries {
   getLiveStream: (runId: string, analyzerWire: string, conn: string) => Promise<LiveStream>
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
+  getDomainIntel: (domain: string) => Promise<DomainIntel>
+  getReputation: (ips: string[], domains: string[]) => Promise<Record<string, Reputation>>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>

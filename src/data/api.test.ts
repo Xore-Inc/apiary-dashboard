@@ -179,6 +179,8 @@ describe('which queries the real backend answers', () => {
         'liveControl',
         'getLiveStream',
         'getAttackTechniques',
+        'getDomainIntel',
+        'getReputation',
         'getAutomationProfiles',
         'saveAutomationProfile',
         'deleteAutomationProfile',
