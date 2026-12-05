@@ -1055,6 +1055,8 @@ export interface WorkbenchRunWire {
   shares?: RunShareWire[]
   payload_sha256: string
   payload_kind: string
+  /** APIARY#4221: a URL run's target. */
+  url?: { url?: string; mode?: string } | null
   owner: string
   recipe_id?: string
   recipe_revision: number

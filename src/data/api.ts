@@ -2307,6 +2307,37 @@ const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
   }))
 }
 
+/** GET /api/v1/intel/rdap (APIARY#4338 addendum 2): a domain's registration
+ * facts. The backend sends only the registrable name upstream, caches and
+ * paces; a refusal (no RDAP for the TLD, budget spent) is an answer, not an error. */
+const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  let wire: Record<string, unknown> | null
+  try {
+    wire = await get<Record<string, unknown>>('getDomainIntel', '/api/v1/intel/rdap', { domain })
+  } catch (error) {
+    const api = asApiError(error)
+    if (!api) throw error
+    return { available: false, domain, created: '', updated: '', expires: '', ageDays: null, registrar: '', registrant: '', status: [], nameservers: [], rdapServer: '', fromCache: false, reason: api.detail || `the lookup failed (${api.kind})` }
+  }
+  return {
+    available: wire?.available === true,
+    domain: str(wire?.domain) || domain,
+    created: str(wire?.created),
+    updated: str(wire?.updated),
+    expires: str(wire?.expires),
+    ageDays: typeof wire?.age_days === 'number' ? wire.age_days : null,
+    registrar: str(wire?.registrar),
+    registrant: str(wire?.registrant),
+    status: strs(wire?.status),
+    nameservers: strs(wire?.nameservers),
+    rdapServer: str(wire?.rdap_server),
+    fromCache: wire?.from_cache === true,
+    reason: str(wire?.reason) || (wire ? '' : 'no answer'),
+  }
+}
+
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
 const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
   const wire = await get<AutomationProfilesWire>('getAutomationProfiles', '/api/v1/workbench/automation-profiles', {}, { mounted: true, user: callerOf() })
@@ -2326,11 +2357,13 @@ const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (id) =
 }
 
 /** APIARY#4338: a run's PCAP or TLS key log, streamed from the mounted backend. */
-export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal): Promise<Response> {
+export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal, range: string | null = null): Promise<Response> {
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(analyzerWire)}/${encodeURIComponent(kind)}`
+  // A single byte range only (the web-page analysis reads one body); anything else is dropped.
+  const ranged: Record<string, string> = range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path) }, signal }))
+    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...ranged }, signal }))
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -3515,6 +3548,8 @@ const LIVE: Backend = {
   startLiveView,
   liveControl,
   getAttackTechniques,
+  getDomainIntel,
+  getReputation,
   getLiveStream,
   getAutomationProfiles,
   saveAutomationProfile,
@@ -3547,7 +3582,6 @@ const LIVE: Backend = {
   getAlertDetail,
   getSourceHealth,
   getFeeds,
-  getReputation,
   getDetections,
   getTopology,
   getDeadLetters,

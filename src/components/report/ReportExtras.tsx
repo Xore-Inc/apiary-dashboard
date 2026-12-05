@@ -37,10 +37,14 @@ function IndicatorValue({ row }: { row: IocRow }) {
   )
 }
 
-export function ReportExtras({ model }: { model: RunReportModel }) {
+/** One area of the extras (APIARY#4338 addendum 2: the report's area pages show one at a time). */
+export type ExtrasPart = 'iocs' | 'graph' | 'config' | 'attack'
+
+export function ReportExtras({ model, only }: { model: RunReportModel; only?: ExtrasPart }) {
+  const show = (part: ExtrasPart) => !only || only === part
   return (
     <VStack gap={4}>
-      <Section id="section-iocs">
+      {show('iocs') && <Section id="section-iocs">
         <Panel title={`Indicators of compromise (${model.iocs.length})`}>
           {model.iocs.length === 0 ? (
             <Text type="supporting">No indicators were recorded for this run.</Text>
@@ -57,8 +61,8 @@ export function ReportExtras({ model }: { model: RunReportModel }) {
             />
           )}
         </Panel>
-      </Section>
-      <Section id="section-process-graph">
+      </Section>}
+      {show('graph') && <Section id="section-process-graph">
         <Panel title="Process graph">
           {model.processes.length === 0 ? (
             <Text type="supporting">No processes were recorded, so there is no graph.</Text>
@@ -66,8 +70,8 @@ export function ReportExtras({ model }: { model: RunReportModel }) {
             <CytoscapeGraph model={processGraphModel(model.processes)} style={callGraphStyle} height={320} label={`Process graph of ${model.title}`} />
           )}
         </Panel>
-      </Section>
-      <Section id="section-config">
+      </Section>}
+      {show('config') && <Section id="section-config">
         <Panel title="Malware configuration">
           {model.config.length > 0 ? (
             <Table
@@ -85,8 +89,8 @@ export function ReportExtras({ model }: { model: RunReportModel }) {
             </Text>
           )}
         </Panel>
-      </Section>
-      <Section id="section-attack">
+      </Section>}
+      {show('attack') && <Section id="section-attack">
         <Panel title={`ATT&CK matrix (${model.techniques.length})`}>
           {model.techniques.length === 0 ? (
             <Text type="supporting">No ATT&CK technique was recorded for this run.</Text>
@@ -103,13 +107,12 @@ export function ReportExtras({ model }: { model: RunReportModel }) {
             />
           )}
         </Panel>
-      </Section>
-      <Panel title="Screenshots">
-        <Banner status="info" title="No screenshots in this run's record" description="The screenshot slider reads CAPE's screenshots once they are exported with the run. They are not in the record yet." />
-      </Panel>
-      <Panel title="Video">
-        <Banner status="info" title="Video arrives with Phase 4" description="The recorded VM session, synced to the timeline, is part of live view and recordings (Phase 4 of the run-options epic)." />
-      </Panel>
+      </Section>}
+      {!only && !model.recording && (
+        <Panel title="Video">
+          <Banner status="info" title="No recording" description="This run was not started with live video, so the host kept no screen recording." />
+        </Panel>
+      )}
     </VStack>
   )
 }

@@ -19,6 +19,8 @@ import {
   getAutomationProfiles,
   getLiveStream,
   getAttackTechniques,
+  getDomainIntel,
+  getReputation,
   getAnomaly,
   getArtifacts,
   getAsn,
@@ -50,7 +52,6 @@ import {
   getKillChain,
   getExploits,
   getFeeds,
-  getReputation,
   getDetections,
   getLlmAnalyses,
   getLlmAnalysis,
@@ -163,7 +164,6 @@ export const exploitsQuery = resource('getExploits', getExploits, 'slow')
 export const feedsQuery = resource('getFeeds', getFeeds, 'normal')
 export const detectionsQuery = resource('getDetections', getDetections, 'normal')
 /** APIARY#4339 feeds-2: the per-source reputation of one address, hash or domain. */
-export const reputationQuery = resource('getReputation', getReputation, 'slow')
 export const commandsQuery = resource('getCommands', getCommands, 'normal')
 export const recordingsQuery = resource('getRecordings', getRecordings, 'normal')
 export const authEventsQuery = resource('getAuthEvents', getAuthEvents, 'normal')
@@ -182,6 +182,8 @@ export const analysisResultsQuery = resource('getAnalysisResults', getAnalysisRe
 export const runPresetsQuery = resource('listRunPresets', listRunPresets, 'normal')
 /** APIARY#4338: ATT&CK rows for technique ids. */
 export const attackTechniquesQuery = resource('getAttackTechniques', getAttackTechniques, 'normal')
+export const domainIntelQuery = resource('getDomainIntel', getDomainIntel, 'slow')
+export const reputationQuery = resource('getReputation', getReputation, 'slow')
 /** APIARY#4338: the team's automation profiles. */
 export const automationProfilesQuery = resource('getAutomationProfiles', getAutomationProfiles, 'normal')
 /** APIARY#4338: one live connection's stream (fetched when its row is opened). */

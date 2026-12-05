@@ -45,13 +45,15 @@ async function step(label: string, body: () => Promise<void>, fatal = false): Pr
   }
 }
 
+// Tabs read "HTTP requests 12" (APIARY#4338 addendum 2) and are buttons in Astryx's TabList.
+const tabOf = (name: RegExp) => page.getByRole('button', { name: new RegExp(`${name.source} [\\d,]+$`) }).first()
 const count = async (name: RegExp): Promise<number> => {
-  const tab = page.getByText(new RegExp(`${name.source} \\(\\d`)).first()
+  const tab = tabOf(name)
   if (!(await tab.count())) return 0
   const label = (await tab.textContent({ timeout: 5_000 })) ?? ''
-  return Number(/\((\d[\d,]*)\)/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
+  return Number(/([\d,]+)\s*$/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
 }
-const openTab = (name: RegExp) => page.getByText(new RegExp(`${name.source} \\(\\d`)).first().click()
+const openTab = (name: RegExp) => tabOf(name).click()
 
 await step('automation profiles list the built-ins with their defaults', async () => {
   await page.goto(`${base}/automation-profiles`)
@@ -98,12 +100,12 @@ if (run) {
   await step('the workspace streams the live run', async () => {
     await page.goto(`${base}/live/${run}/${route}`)
     await page.getByText(/Automated|Interactive|Starting|Stopping/).first().waitFor({ timeout: 30_000 })
-    await page.getByText('Session ends in').or(page.getByText('About')).first().waitFor({ timeout: 60_000 })
+    await page.getByText(/^Remaining \d+:\d\d$|^Starting$/).first().waitFor({ timeout: 60_000 })
     const deadline = Date.now() + 180_000
     for (;;) {
       const http = await count(/^HTTP requests/)
       const conns = await count(/^Connections/)
-      const dns = await count(/^DNS/)
+      const dns = await count(/^DNS requests/)
       const procs = await count(/^Processes/)
       const ok = (!expect.has('network') || (http > 0 && conns > 0 && dns > 0)) && (!expect.has('processes') || procs > 0)
       if (ok) {
@@ -119,9 +121,9 @@ if (run) {
   if (expect.has('network')) {
     await step('a request opens its details and a connection its stream', async () => {
       await openTab(/^HTTP requests/)
-      await page.getByRole('button', { name: /^Details of / }).first().click()
-      await page.getByText('Request headers').first().waitFor({ timeout: 15_000 })
-      await page.getByText('Response headers').first().waitFor()
+      await page.locator('table tbody tr').first().click()
+      await page.locator('dialog[open]').last().getByText('Request details').first().waitFor({ timeout: 15_000 })
+      await page.locator('dialog[open]').last().getByText('Response', { exact: true }).first().waitFor()
       await page.screenshot({ path: shot('workspace-request-details'), fullPage: true })
       await page.getByRole('button', { name: "Open the connection's stream" }).first().click()
       await page.getByText(/^\d+ of \d+$/).first().waitFor({ timeout: 30_000 })
@@ -146,24 +148,24 @@ if (run) {
 
   if (control) {
     await step('add time moves the session end', async () => {
-      const before = (await page.getByText(/^\d+:\d\d$/).first().textContent()) ?? ''
+      const before = (await page.getByText(/^Remaining \d+:\d\d$/).first().textContent()) ?? ''
       await page.getByRole('button', { name: 'Add time' }).click()
       await openTab(/^Actions/)
       await page.getByText(/^Added \d+ s$/).first().waitFor({ timeout: 20_000 })
-      info(`timer before ${before}, after ${(await page.getByText(/^\d+:\d\d$/).first().textContent()) ?? ''}`)
+      info(`timer before ${before}, after ${(await page.getByText(/^Remaining \d+:\d\d$/).first().textContent()) ?? ''}`)
     })
     await step('take control and hand it back to the automation', async () => {
       await page.getByRole('button', { name: 'Take control' }).click()
-      await page.getByText('Interactive: you control this VM').first().waitFor({ timeout: 20_000 })
+      await page.getByText('You control this VM. Click and type inside it.').first().waitFor({ timeout: 20_000 })
       await page.screenshot({ path: shot('workspace-analyst-drives'), fullPage: true })
-      await page.getByRole('button', { name: 'Hand back to automation' }).click()
+      await page.getByRole('button', { name: 'Hand back' }).click()
       await page.getByText('Automated').first().waitFor({ timeout: 20_000 })
       await page.getByText('Handed control back to the automation').first().waitFor({ timeout: 20_000 })
       await page.screenshot({ path: shot('workspace-hand-back'), fullPage: true })
     })
     await step('stop ends the session', async () => {
       await page.getByRole('button', { name: 'Stop' }).click()
-      await page.getByText(/Stopping|Ended/).first().waitFor({ timeout: 60_000 })
+      await page.getByText(/Stopping|The live session is over|Recorded/).first().waitFor({ timeout: 60_000 })
       await page.getByText(/^Stop \(stopped by the analyst\)$/).first().waitFor({ timeout: 20_000 })
       await page.screenshot({ path: shot('workspace-stopped'), fullPage: true })
     })

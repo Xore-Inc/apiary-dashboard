@@ -217,6 +217,11 @@ const getDetectionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDetections', data)) as Json)
 export const getDetections = announced('getDetections', getDetectionsFn) as Queries['getDetections']
 
+const getDomainIntelFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDomainIntel', data)) as Json)
+export const getDomainIntel = announced('getDomainIntel', getDomainIntelFn) as Queries['getDomainIntel']
+
 const getEntityTimelineFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEntityTimeline', data)) as Json)

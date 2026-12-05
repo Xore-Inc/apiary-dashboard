@@ -1109,6 +1109,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   payloadKind: string
   owner: string
   label: string
+  /** APIARY#4221: a URL run's target (absent for sample runs). */
+  target?: { url: string; mode: 'open' | 'download' }
   recipeId?: string
   recipeName?: string
   state: RunState
@@ -2700,3 +2702,23 @@ export interface DetectionFilter {
   level?: string
   size?: number
 }
+
+
+/** A domain's registration facts from its registry's RDAP service (APIARY#4338 addendum 2, backend domain_intel.rs). */
+export interface DomainIntel {
+  available: boolean
+  domain: string
+  created: string
+  updated: string
+  expires: string
+  ageDays: number | null
+  registrar: string
+  registrant: string
+  status: string[]
+  nameservers: string[]
+  rdapServer: string
+  fromCache: boolean
+  /** Why there are no facts (no RDAP for the TLD, not registered, budget spent). */
+  reason: string
+}
+
