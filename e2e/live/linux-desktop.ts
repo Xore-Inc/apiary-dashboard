@@ -43,6 +43,9 @@ const PROOF = process.env.PROOF?.trim() ?? ''
 const URL_TARGET = process.env.URL?.trim() || 'https://example.com/'
 const BROWSER = process.env.BROWSER?.trim() || 'firefox'
 const NET = process.env.NET_MODE?.trim() || 'isolated'
+// JOB=<sandbox job> reads the process tree from that run's report (/reports/sandbox/<job>)
+// instead of the payload's newest result (a URL's key can have runs of several routes).
+const JOB = process.env.JOB?.trim() ?? ''
 
 const browser = await launch()
 const context = await adminSignedIn(browser)
@@ -335,11 +338,15 @@ if (PROOF === 'doc' || PROOF === 'url') {
         await page
           .goto(
             // The process tree is in the Sandbox tab's Behavior section.
-            `${base}/payloads/${target}/sandbox?section=behavior`,
+            JOB
+              ? `${base}/reports/sandbox/${JOB}`
+              : `${base}/payloads/${target}/sandbox?section=behavior`,
             { waitUntil: 'load', timeout: 60_000 },
           )
           .catch(() => undefined)
-        const panel = page.getByText(/^Process tree \(\d+\)/).first()
+        const panel = page
+          .getByText(JOB ? /^Processes \(\d+\)/ : /^Process tree \(\d+\)/)
+          .first()
         if (
           await panel.waitFor({ timeout: 20_000 }).then(
             () => true,
@@ -349,9 +356,11 @@ if (PROOF === 'doc' || PROOF === 'url') {
           // The panel's rows follow its heading; the page text holds them all.
           tree = await page.evaluate(() => {
             const text = document.body.innerText
-            return text.slice(text.search(/Process tree \(\d+\)/))
+            return text.slice(
+              Math.max(0, text.search(/Process(es| tree) \(\d+\)/)),
+            )
           })
-          await panel.scrollIntoViewIfNeeded()
+          await panel.scrollIntoViewIfNeeded().catch(() => undefined)
           break
         }
         if (Date.now() > deadline)
