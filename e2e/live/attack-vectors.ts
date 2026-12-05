@@ -111,11 +111,17 @@ if (both?.vectors) {
     let compared = 0
     const mismatches: string[] = []
     for (const row of rows) {
-      // Only where every single read lists the key (each is a top 12 of its own).
-      const own = sensors.map((s) => byKey(singles.get(s)?.vectors?.[name] ?? []).get(row.label))
-      if (own.some((r) => r === undefined)) continue
+      // A single read is a top 12 of its own: a key it does not list counts 0
+      // only when the list is shorter than that (complete); else it is unknown.
+      const own = sensors.map((s) => {
+        const list = singles.get(s)?.vectors?.[name]
+        if (!list) return undefined
+        const hit = byKey(list).get(row.label)
+        return hit ? hit.count : list.length < 12 ? 0 : undefined
+      })
+      if (own.some((count) => count === undefined)) continue
       compared++
-      const summed = own.reduce((sum, r) => sum + (r?.count ?? 0), 0)
+      const summed = own.reduce<number>((sum, count) => sum + (count ?? 0), 0)
       if (summed !== row.count) mismatches.push(`${row.label}: ${row.count} vs ${summed}`)
     }
     check(compared > 0 && mismatches.length === 0, `the two sensors' own ${name} counts add up to the combined count`, mismatches.join('; ') || `${compared} keys compared`)
