@@ -86,9 +86,9 @@ describe('the live workspace model', () => {
     expect(techniquesOf(s.procs[777]!)).toEqual([])
     expect(registryTechniques(s.reg).map((t) => t.id)).toEqual(['T1547.001'])
     expect(fileTechniques(s.files).map((t) => t.id)).toEqual(['T1547.001'])
-    expect(important.reg(s.reg[0]!)).toBe(true)
-    expect(important.reg(s.reg[1]!)).toBe(false)
-    expect(important.gsys(s.gsys[0]!)).toBe(true)
+    expect(important.reg(s.reg[0])).toBe(true)
+    expect(important.reg(s.reg[1])).toBe(false)
+    expect(important.gsys(s.gsys[0])).toBe(true)
     expect(s.boots.map((b) => b.boot)).toEqual([1, 2])
     expect(s.telemetry).toMatchObject({ sentRid: 40, headRid: 42, received: 44, dropped: { bad_crc: 2 } })
     const conn = { client: '10.10.10.2:50000', serverIp: '203.0.113.9' }
