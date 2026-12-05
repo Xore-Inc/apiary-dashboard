@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the Playwright live-check sessions (APIARY#4079)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+# BASE_URL=<the dashboard>; written by install.sh, mode 0600, holds no credential.
+EnvironmentFile=%h/.config/apiary/live-session.env
+ExecStart=@BUN@ e2e/live/session-refresh.ts
+TimeoutStartSec=300

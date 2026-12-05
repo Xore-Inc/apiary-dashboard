@@ -10,13 +10,22 @@ bun e2e/live/run.ts
 ```
 
 - `BETA_URL`: the dashboard to check. Always from the environment, never written in the repository (the repository is public; `scripts/check-public-leaks.ts` refuses the deployment's address).
-- `BETA_STORAGE_STATE`: a Playwright storage-state file with a signed-in session of the **viewer** test account. The checks only read it. Sessions last a few hours; when one has expired a check stops with exit code 3 and the runner says so. Refresh it by signing in again in a browser and saving the storage state; the checks never sign in themselves.
+- `BETA_STORAGE_STATE`: a Playwright storage-state file with a signed-in session of the **viewer** test account. The checks only read it. Sessions last about 12 hours. Before the first check, `run.ts` reads the session's end from the state file and, when it has ended or ends within `SESSION_MARGIN_MIN` minutes (default 30), stops with exit code 3 and says so (`SESSION_PREFLIGHT=0` turns this off). A session the dashboard refuses mid-run also exits 3. The checks and the runner never sign in themselves; see [Keeping the sessions fresh](#keeping-the-sessions-fresh).
 - `SHOTS_DIR`: screenshots and result files, one folder per check. Default: a folder under the system temp directory. They hold real addresses and hashes: keep them out of the repository (`.live-shots/` is ignored).
 - `CHROME_PATH`: the browser, if not `/usr/bin/google-chrome`.
 - WebKit (`webkit-first-load.ts` only): Playwright's own build, `bunx playwright-core install webkit`. On a Linux host it also needs the system libraries `bunx playwright-core install-deps` lists; where they are not packaged, run the check in the matching `mcr.microsoft.com/playwright` image with the repository mounted. Without WebKit the check exits 2.
 - `BETA_ADMIN_STORAGE_STATE`: optional. A signed-in administrator's session (a second test account). The admin-only checks (the payload picker in `records.ts`, the Operator actions menu in `contextmenu.ts`) run only when it names a file and skip otherwise. Never the viewer session: admin checks do not fall back to it.
 - `ONLY=authorization,crawl`: run a subset.
 - `WEBKIT_IMAGE=mcr.microsoft.com/playwright:v<playwright-core version>-noble`: run `webkit-first-load.ts` in that image when the host has no WebKit (Docker).
+
+## Keeping the sessions fresh
+
+A systemd user timer signs the two test accounts in again before their sessions end (APIARY#4079). It is the only thing that submits the accounts' credentials to the identity provider; the runner just reports an expired state. That is deliberate: agents run these checks, and an agent never signs in to the production identity provider.
+
+- `session-refresh.ts` reads the accounts from `~/.config/apiary/uitest-account` (viewer) and `uitest-admin-account` (administrator), files of `username=` / `password=` lines in mode 0600, and writes `prod-storage-state.json` and `prod-admin-storage-state.json` (0600) beside them. Credentials are never taken from the command line or printed; the journal gets one line per account, `refreshed, session ends <time>`, `still valid until <time>, not refreshed` or `FAILED, <reason>`. A failure exits 1 (the unit shows as failed) and leaves the old state in place.
+- It signs an account in only when its state ends within `REFRESH_BELOW_MIN` minutes (default 360), or with `--force`. The timer (`scripts/live-session/`) fires every 3 hours, so a 12 hour session is renewed with at least 3 hours to spare. Variables are listed at the top of `session-refresh.ts`.
+- Install from the checkout the units should use: `BASE_URL=<the dashboard's address> scripts/live-session/install.sh`. It writes the address to `~/.config/apiary/live-session.env` (0600, host only, never the repository) and installs the units, but does not enable the timer. The account enables it once: `systemctl --user enable --now apiary-live-session-refresh.timer`. `loginctl enable-linger` keeps it firing while logged out. Run the installer again after moving the checkout or bun.
+- Look: `systemctl --user list-timers apiary-live-session-refresh.timer`, `journalctl --user -u apiary-live-session-refresh -n 20`.
 
 ## Samples: found in the live data
 
