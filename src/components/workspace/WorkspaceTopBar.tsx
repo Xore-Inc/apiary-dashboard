@@ -66,9 +66,9 @@ const BANNERS = {
 
 export type BannerState = keyof typeof BANNERS
 
-export function bannerState(s: WorkspaceState, recorded: boolean): BannerState {
+export function bannerState(s: WorkspaceState, recorded: boolean, finished = false): BannerState {
   if (recorded) return 'recorded'
-  if (s.ended) return 'ended'
+  if (s.ended || finished) return 'ended'
   if (!s.hello) return 'starting'
   if (s.control?.controllable && s.control.mode === 'analyst') return 'interactive'
   if (s.hello.interactive) return 'watching'

@@ -44,6 +44,7 @@ import { pageSsr } from '#/lib/pageSsr'
 import { usePageQuery } from '#/lib/query'
 import { ReplayCursor } from '#/lib/replay'
 import { useIsAdmin } from '#/lib/session'
+import { isTerminalRunState } from '#/data/runState'
 
 export const Route = createFileRoute('/_layout/live/$runId/$analyzerId')({
   ssr: pageSsr,
@@ -65,7 +66,8 @@ function LiveRunPage() {
   const results = usePageQuery(isAdmin ? analysisResultsQuery() : undefined)
   const run = results?.runs.find((r) => r.id === runId)
   const child = run?.children.find((c) => c.analyzerWire === analyzerId)
-  const finished = Boolean(child && child.state !== 'queued' && child.state !== 'running')
+  // Only a final state is "finished": a claimed or accepted run is about to go live.
+  const finished = Boolean(child && isTerminalRunState(child.state))
 
   // The live side: the feed while the run goes, the screen for admins.
   const feed = useLiveFeed(runId, analyzerId, live && !finished)
@@ -213,7 +215,7 @@ function LiveRunPage() {
 
   const centre = (
     <VStack gap={3}>
-      <StatusBanner state={bannerState(s, recorded)} />
+      <StatusBanner state={bannerState(s, recorded, finished)} />
       {feed.health === 'refused' && !recorded && !finished && <Banner status="warning" title="No live data" description={feed.refusal} />}
       {feed.health === 'retrying' && !s.hello && !recorded && <Banner status="info" title="Waiting for the run" description={feed.refusal || 'The sandbox host has not published this run yet; it appears once the guest boots.'} />}
       {screen}
