@@ -43,6 +43,9 @@ const PROOF = process.env.PROOF?.trim() ?? ''
 const URL_TARGET = process.env.URL?.trim() || 'https://example.com/'
 const BROWSER = process.env.BROWSER?.trim() || 'firefox'
 const NET = process.env.NET_MODE?.trim() || 'isolated'
+// JOB=<sandbox job> reads the process tree from that run's report (/reports/sandbox/<job>)
+// instead of the payload's newest result (a URL's key can have runs of several routes).
+const JOB = process.env.JOB?.trim() ?? ''
 
 const browser = await launch()
 const context = await adminSignedIn(browser)
@@ -202,7 +205,16 @@ if (DOC) {
       dialog = await settle(dialogOf(page))
       const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
       if (await upload.isVisible().catch(() => false)) await upload.click()
-      await dialog.getByText(docSha).first().waitFor({ timeout: 60_000 })
+      // A new file shows its SHA-256 after the upload; one that is already stored
+      // (an earlier upload or capture) shows its classification instead.
+      await dialog
+        .getByText(
+          new RegExp(
+            `${docSha.slice(0, 16)}|OpenDocument file|Office Open XML document`,
+          ),
+        )
+        .first()
+        .waitFor({ timeout: 60_000 })
       await toPro(dialog)
       const states = await analyzerStates(dialog)
       if (!states['Linux sandbox']?.checked)
@@ -215,8 +227,10 @@ if (DOC) {
   )
 }
 
-let runId = ''
-if (PROOF === 'doc' || PROOF === 'url') {
+// RUN_ID=<run id> skips queueing and watching and checks that run's report.
+let runId = process.env.RUN_ID?.trim() ?? ''
+const queue = runId === ''
+if ((PROOF === 'doc' || PROOF === 'url') && queue) {
   await step(
     'queue the proof run with live video',
     async () => {
@@ -246,6 +260,13 @@ if (PROOF === 'doc' || PROOF === 'url') {
         .first()
         .check()
       await dialog.getByRole('switch', { name: 'Live video' }).first().click()
+      // A run's id is a digest of its target and options: COMMAND_LINE makes a
+      // repeat proof a new run (LibreOffice takes e.g. --nologo).
+      if (process.env.COMMAND_LINE)
+        await dialog
+          .getByRole('textbox', { name: 'Command line' })
+          .first()
+          .fill(process.env.COMMAND_LINE)
       await page.screenshot({ path: shot(`dialog-${PROOF}`) })
       await dialog.getByRole('button', { name: 'Run analysis' }).click()
       const banner = page
@@ -291,7 +312,8 @@ if (PROOF === 'doc' || PROOF === 'url') {
       await page.screenshot({ path: shot(`live-${PROOF}-${i}`) })
     }
   })
-
+}
+if (PROOF === 'doc' || PROOF === 'url') {
   await step(
     'the report shows the process tree, flows and recording',
     async () => {
@@ -314,34 +336,45 @@ if (PROOF === 'doc' || PROOF === 'url') {
           )
         await page.waitForTimeout(15_000)
       }
-      const target = PROOF === 'doc' ? docSha : ''
+      // A URL run's result is keyed by the URL's SHA-256 (the backend's url_key).
+      const target =
+        PROOF === 'doc'
+          ? docSha
+          : createHash('sha256').update(new URL(URL_TARGET).href).digest('hex')
       for (;;) {
         await page
           .goto(
-            target
-              ? `${base}/payloads/${target}/sandbox`
-              : `${base}/analysis/runs/${runId}`,
+            // The process tree is in the Sandbox tab's Behavior section.
+            JOB
+              ? `${base}/reports/sandbox/${JOB}`
+              : `${base}/payloads/${target}/sandbox?section=behavior`,
             { waitUntil: 'load', timeout: 60_000 },
           )
           .catch(() => undefined)
-        const panel = page.getByText(/^Process tree \(\d+\)/).first()
+        const panel = page
+          .getByText(JOB ? /^Processes \(\d+\)/ : /^Process tree \(\d+\)/)
+          .first()
         if (
           await panel.waitFor({ timeout: 20_000 }).then(
             () => true,
             () => false,
           )
         ) {
-          tree =
-            (await panel
-              .locator('xpath=ancestor::*[self::section or self::div][1]')
-              .textContent()) ?? ''
+          // The panel's rows follow its heading; the page text holds them all.
+          tree = await page.evaluate(() => {
+            const text = document.body.innerText
+            return text.slice(
+              Math.max(0, text.search(/Process(es| tree) \(\d+\)/)),
+            )
+          })
+          await panel.scrollIntoViewIfNeeded().catch(() => undefined)
           break
         }
         if (Date.now() > deadline)
           throw new Error('the report never showed a process tree')
         await page.waitForTimeout(15_000)
       }
-      await page.screenshot({ path: shot(`report-${PROOF}`), fullPage: true })
+      await page.screenshot({ path: shot(`report-${PROOF}`) })
       const want =
         PROOF === 'doc'
           ? [/soffice/, /\bsh\b|\/bin\/sh/]
