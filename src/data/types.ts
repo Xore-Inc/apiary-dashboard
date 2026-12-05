@@ -2339,20 +2339,29 @@ export interface HeatmapRow {
   cells: number[]
 }
 
-export interface AttackVectors {
-  ports: CountRow[]
-  protocols: CountRow[]
+/** One port or protocol across the selected sensors, and how many of its
+ * events each sensor saw (busiest first; a sensor that saw none is absent). */
+export interface VectorRow extends CountRow {
+  bySensor: Array<{ sensor: string; count: number }>
 }
 
-/** The overview's attack-vectors panel: one sensor's vectors, with the
- * sensors it can switch to. Read one sensor at a time, so opening the page
- * costs one aggregation, not one per sensor. */
+export interface AttackVectors {
+  ports: VectorRow[]
+  protocols: VectorRow[]
+  /** Events of the selected sensors in the window; null from a backend that does not say. */
+  total: number | null
+}
+
+/** The overview's attack-vectors panel (dash#525): the sensors that reported
+ * in the window, and the vectors of the selected ones counted together, in
+ * one aggregation. */
 export interface SensorVectors {
-  /** Sensors that reported in the last 24 h, newest first. */
+  /** Sensors that reported in the window, newest first: what the picker offers. */
   sensors: string[]
-  /** The sensor `vectors` belong to: the one asked for, else the newest. */
-  sensor: string | null
-  /** Unavailable when the endpoint has no answer. */
+  /** The sensors `vectors` cover: the offered ones the selection names, in
+   * the offered order. Empty when the selection names none. */
+  selected: string[]
+  /** Unavailable when the endpoint has no answer; null too when nothing is selected. */
   vectors: Unavailable<AttackVectors>
 }
 

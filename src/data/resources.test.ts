@@ -27,9 +27,9 @@ describe('freshness by data class', () => {
   it('keys are the server function and its arguments, so pages share an entity', () => {
     expect(resources.ipProfileQuery('192.0.2.1').queryKey).toEqual(['getIpProfile', '192.0.2.1'])
     expect(resources.relatedQuery('asn', 'AS4134').queryKey).toEqual(['getRelated', 'asn', 'AS4134'])
-    // One sensor per read: each sensor of the overview's attack-vectors panel is its own entry.
-    expect(resources.attackVectorsQuery('').queryKey).toEqual(['getAttackVectors', ''])
-    expect(resources.attackVectorsQuery('cowrie').queryKey).toEqual(['getAttackVectors', 'cowrie'])
+    // One selection and range per read: each of the overview's attack-vectors selections is its own entry.
+    expect(resources.attackVectorsQuery(null).queryKey).toEqual(['getAttackVectors', null])
+    expect(resources.attackVectorsQuery('cowrie,dionaea', '7d').queryKey).toEqual(['getAttackVectors', 'cowrie,dionaea', '7d'])
   })
 })
 

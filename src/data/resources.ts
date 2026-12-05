@@ -150,9 +150,8 @@ export const overviewQuery = resource('getOverview', getOverview, 'normal')
 export const overviewViewsQuery = resource('getOverviewViews', getOverviewViews, 'normal')
 /** The admin-only credential pairs (D4): read only by an administrator's overview. */
 export const credentialPairsQuery = resource('getCredentialPairs', getCredentialPairs, 'normal')
-/** The overview's attack-vectors panel: one sensor per read, so opening the
- * page asks for one aggregation and a sensor switch for another. An empty
- * sensor is the newest one. */
+/** The overview's attack-vectors panel: one aggregation per selection and
+ * range (dash#525). A null selection is every sensor that reported. */
 export const attackVectorsQuery = resource('getAttackVectors', getAttackVectors, 'normal')
 export const sourceProfilesQuery = resource('getSourceProfiles', getSourceProfiles, 'normal')
 export const networkCampaignsQuery = resource('getNetworkCampaigns', getNetworkCampaigns, 'normal')

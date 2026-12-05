@@ -285,8 +285,11 @@ export interface Queries {
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
   getOverviewViews: () => Promise<OverviewViews>
-  /** One sensor's attack vectors, the newest sensor's when `sensor` is empty or not one that reported. */
-  getAttackVectors: (sensor: string) => Promise<Unavailable<SensorVectors>>
+  /** The attack vectors of the selected sensors counted together, in the
+   * range (dash#525). `selection` is a comma list of sensors, "" for none, or
+   * null for every sensor that reported in the range; names the catalog does
+   * not offer are dropped. */
+  getAttackVectors: (selection: string | null, range?: string) => Promise<Unavailable<SensorVectors>>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceTimeline: (ip: string, range?: string) => Promise<TimelineItem[]>

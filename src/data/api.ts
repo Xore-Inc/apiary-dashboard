@@ -3019,25 +3019,37 @@ const getOverviewViews: Backend['getOverviewViews'] = async () => {
  * refuses these two with a 400 (they ship to their own index families). */
 const NO_VECTORS = new Set(['suricata', 'portbridge'])
 
-/** The overview's attack-vectors panel: the sensors that reported in the
- * last 24 h (the endpoint's own window, from the sensor catalog), newest
- * first, and the vectors of one of them, GET /api/v1/attack-vectors?sensor=.
- * `sensor` is the one asked for when it is among them, else the newest, so
- * nothing but a sensor the catalog names reaches the endpoint. Unavailable
- * when the catalog has no answer; a sensor whose own read has no answer has
- * unavailable vectors, and the sensors it can switch to are still named. */
-const getAttackVectors: Backend['getAttackVectors'] = async (sensor) => {
+/** Where a range starts, as epoch ms: null for All time. */
+const rangeStart = (range: string | undefined): number | null => {
+  const window = eventWindow(range)
+  if ('from' in window) return Date.parse(window.from)
+  if (window.since === 'all') return null
+  const hours: Record<string, number> = { '1h': 1, '6h': 6, '24h': 24, '7d': 168, '30d': 720 }
+  return Date.now() - (hours[window.since] ?? 24) * 3_600_000
+}
+
+/** The overview's attack-vectors panel (dash#525): the sensors that reported
+ * in the range (from the sensor catalog), newest first, and the vectors of
+ * the selected ones counted together in one aggregation,
+ * GET /api/v1/attack-vectors?sensor=a,b with the range's window.
+ * `selection` null selects every offered sensor, "" none; a comma list keeps
+ * only the names the catalog offers, so nothing but a sensor the catalog
+ * names reaches the endpoint. Unavailable when the catalog has no answer; a
+ * selection whose own read has no answer has unavailable vectors, and the
+ * sensors it can switch to are still named. */
+const getAttackVectors: Backend['getAttackVectors'] = async (selection, range) => {
   const catalog = await get<SensorCatalogWire>('getAttackVectors', '/api/v1/sensors/catalog')
   if (!catalog) return null
-  const since = Date.now() - 24 * 3_600_000
+  const since = rangeStart(range ?? undefined)
   const sensors = catalog.sensors
-    .filter((row) => !NO_VECTORS.has(row.sensor) && row.events > 0 && Date.parse(row.last_seen) >= since)
+    .filter((row) => !NO_VECTORS.has(row.sensor) && row.events > 0 && (since === null || Date.parse(row.last_seen) >= since))
     .sort((a, b) => b.last_seen.localeCompare(a.last_seen))
     .map((row) => row.sensor)
-  const picked = typeof sensor === 'string' && sensors.includes(sensor) ? sensor : (sensors.at(0) ?? null)
-  if (picked === null) return { sensors, sensor: null, vectors: null }
-  const wire = await get<AttackVectorsWire>('getAttackVectors', '/api/v1/attack-vectors', { sensor: picked })
-  return { sensors, sensor: picked, vectors: wire ? attackVectorRows(wire) : null }
+  const wanted = typeof selection === 'string' ? new Set(selection.split(',').filter(Boolean)) : null
+  const selected = wanted ? sensors.filter((sensor) => wanted.has(sensor)) : sensors
+  if (selected.length === 0) return { sensors, selected, vectors: null }
+  const wire = await get<AttackVectorsWire>('getAttackVectors', '/api/v1/attack-vectors', { sensor: selected.join(','), ...eventWindow(range ?? undefined) })
+  return { sensors, selected, vectors: wire ? attackVectorRows(wire) : null }
 }
 
 /** Maps a chart the route answered, and passes its `null` (no route) through as unavailable. */
