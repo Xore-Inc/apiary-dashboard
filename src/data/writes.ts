@@ -20,6 +20,7 @@ import {
   provisionCredential,
   purgeDeadLetters,
   queuePayloadAction,
+  revDeckAction,
   rollbackConfig,
   rotateCredential,
   runServiceAction,
@@ -158,6 +159,8 @@ const analysisReads = (hash?: string) =>
     ? [payloadAnalysisQuery(hash).queryKey, ghidraAnalysisQuery(hash).queryKey, sandboxRunQuery(hash).queryKey, capeRunQuery(hash).queryKey, revDeckRunQuery(hash).queryKey, githubAnalysisQuery(hash).queryKey, analysisResultsQuery.key]
     : [analysisResultsQuery.key]
 export const queuePayloadActionWrite = () => plain(queuePayloadAction, ([hash]) => analysisReads(hash))
+/** APIARY#4338 part C: the worker picks the action up within a minute; the run is read again. */
+export const revDeckActionWrite = () => plain(revDeckAction, ([sha]) => [revDeckRunQuery(sha).queryKey, ghidraAnalysisQuery(sha).queryKey])
 export const startAnalysisRunWrite = () => plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
 export const abortGpuJobWrite = () => plain(abortGpuJob, [analysisResultsQuery.key])
 export const setRunChildWrite = () => plain(setRunChild, [analysisResultsQuery.key])

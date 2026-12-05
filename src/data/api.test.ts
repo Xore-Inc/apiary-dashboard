@@ -171,6 +171,7 @@ describe('which queries the real backend answers', () => {
         'getSandboxVncBridge',
         'getCredentialPairs',
         'queuePayloadAction',
+        'revDeckAction',
         'setRunChild',
         'setRunPresetPrefs',
         'startAnalysisRun',
@@ -869,6 +870,14 @@ describe('the Evidence queries against a fixture per endpoint', () => {
     // A failed standalone run is a wrapper whose answer is null: no run to show.
     stub({ '/api/v1/revdeck/': { exit_status: 'error', sha256: 'f'.repeat(64), revdeck: null } })
     expect(await live('getRevDeckRun')('f'.repeat(64))).toBeNull()
+    // APIARY#4338 part C: no standalone run — the Rev·Deck part of the Ghidra analysis, steered with target `embedded`.
+    stub({
+      '/api/v1/revdeck/': fail(404, 'not found'),
+      '/api/v1/ghidra/': { ghidra: { completed_at: '2026-12-04T10:00:00Z', requested_at: '2026-12-04T09:00:00Z', revdeck: { workflow: 'triage', status: 'complete', answer: 'Ransomware worm.', profile: { id: 'ransomware_worm', title: 'Ransomware / worm', auto: true, reasons: ['yara: WannaCry'] }, followups: { status: 'awaiting', mode: 'manual', pending: [{ tool: 'decompile_function', function: '0x1', approved: true }, { tool: 'ask', kind: 'question', text: 'Kill switch?' }] } } } },
+    })
+    const embedded = await live('getRevDeckRun')('a'.repeat(64))
+    expect(embedded).toMatchObject({ target: 'embedded', at: '2026-12-04T10:00:00Z', summary: 'Ransomware worm.', profile: { id: 'ransomware_worm', auto: true } })
+    expect(embedded?.followups).toMatchObject({ status: 'awaiting', mode: 'manual', pending: [{ approved: true }, { kind: 'question', text: 'Kill switch?' }] })
   })
 
   it('reads a VNC 404 as "not running", which is what it means', async () => {

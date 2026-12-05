@@ -14,6 +14,7 @@ const STATUS: Record<RevDeckFollowups['status'], { label: string; color: 'green'
   pending: { label: 'Queued', color: 'blue' },
   queued: { label: 'Queued', color: 'blue' },
   running: { label: 'Running', color: 'blue' },
+  awaiting: { label: 'Waiting for the analyst', color: 'orange' },
   done: { label: 'Finished', color: 'green' },
   stopped: { label: 'Stopped', color: 'orange' },
   none: { label: 'Nothing recommended', color: 'gray' },
@@ -21,13 +22,16 @@ const STATUS: Record<RevDeckFollowups['status'], { label: string; color: 'green'
   unknown: { label: 'Unknown', color: 'gray' },
 }
 
+const MODE: Record<RevDeckFollowups['mode'], string> = { auto: 'Automatic', hybrid: 'Hybrid', manual: 'Manual' }
+
 export function RevDeckFollowupsSummary({ followups }: { followups: RevDeckFollowups }) {
   const status = STATUS[followups.status]
-  const steps = followups.steps.filter((s) => s.kind === 'step')
+  const steps = followups.steps.filter((s) => s.kind !== 'synthesis')
   return (
     <VStack gap={3}>
       <MetadataList columns={2}>
         <MetadataListItem label="Status"><Token size="sm" color={status.color} label={status.label} /></MetadataListItem>
+        <MetadataListItem label="Mode">{MODE[followups.mode]}</MetadataListItem>
         <MetadataListItem label="Turns">{`${followups.used.turns} of ${followups.budget.turns}`}</MetadataListItem>
         <MetadataListItem label="Estimated tokens">{`${followups.used.tokens.toLocaleString('en')} of ${followups.budget.tokens.toLocaleString('en')}`}</MetadataListItem>
         <MetadataListItem label="Run time">{`${followups.used.seconds} s of ${followups.budget.seconds} s`}</MetadataListItem>
@@ -39,8 +43,8 @@ export function RevDeckFollowupsSummary({ followups }: { followups: RevDeckFollo
           defaultIsOpen={false}
           trigger={
             <HStack gap={2} wrap="wrap">
-              <Token size="sm" color={s.status === 'completed' ? 'green' : 'red'} label={s.status === 'completed' ? 'Ran' : 'Failed'} />
-              <Text weight="semibold">{`${s.index}. ${describeStep(s.step)}`}</Text>
+              <Token size="sm" color={s.status === 'completed' ? 'green' : 'red'} label={s.status !== 'completed' ? 'Failed' : s.kind === 'question' ? 'Answered' : 'Ran'} />
+              <Text weight="semibold">{`${s.index}. ${s.kind === 'question' ? `Question: ${s.step.text ?? ''}` : describeStep(s.step)}`}</Text>
               {s.resolvedFunction && s.resolvedFunction !== s.step.function && <Text type="supporting">{`resolved to ${s.resolvedFunction}`}</Text>}
               <Text type="supporting">{`${s.toolCalls} tool calls · ${s.seconds} s`}</Text>
             </HStack>
@@ -55,7 +59,7 @@ export function RevDeckFollowupsSummary({ followups }: { followups: RevDeckFollo
       {followups.pending.length > 0 && (
         <VStack gap={1}>
           <Text type="supporting" weight="semibold">Waiting to run</Text>
-          <HStack gap={1} wrap="wrap">{followups.pending.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="blue" label={describeStep(step)} /></span>)}</HStack>
+          <HStack gap={1} wrap="wrap">{followups.pending.map((step, i) => <span key={i} title={step.why}><Token size="sm" color="blue" label={step.kind === 'question' ? `Question: ${step.text ?? ''}` : describeStep(step)} /></span>)}</HStack>
         </VStack>
       )}
       {followups.notRun.length > 0 && (

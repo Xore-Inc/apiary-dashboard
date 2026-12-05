@@ -485,6 +485,9 @@ const revDeckStep = (wire: RevDeckStepWire): RevDeckStep => ({
   ...(wire.function ? { function: wire.function } : {}),
   ...(wire.args && Object.keys(wire.args).length > 0 ? { args: wire.args } : {}),
   why: wire.why ?? '',
+  ...(wire.kind === 'question' ? { kind: 'question' as const, text: wire.text ?? '' } : {}),
+  ...(wire.approved ? { approved: true } : {}),
+  ...(wire.skipped_by_analyst ? { skippedByAnalyst: true } : {}),
 })
 
 /** One transcript message (APIARY#4173 ghidra-worker.py `turn_messages`). A
@@ -522,16 +525,16 @@ const revDeckMessage = (wire: RevDeckMessageWire): RevDeckMessage => ({
 })
 
 const followupStatus = (word: string): RevDeckFollowups['status'] =>
-  (['pending', 'queued', 'running', 'done', 'stopped', 'none', 'disabled'] as const).find((s) => s === word) ?? 'unknown'
+  (['pending', 'queued', 'running', 'awaiting', 'done', 'stopped', 'none', 'disabled'] as const).find((s) => s === word) ?? 'unknown'
 
 function revDeckFollowups(wire: RevDeckFollowupsWire): RevDeckFollowups {
   return {
     status: followupStatus(wire.status),
-    budget: { turns: wire.budget?.turns ?? 0, tokens: wire.budget?.tokens_estimated ?? 0, seconds: wire.budget?.seconds ?? 0 },
+    budget: { turns: wire.budget?.turns ?? 0, tokens: wire.budget?.tokens_estimated ?? 0, seconds: wire.budget?.seconds ?? 0, ...(wire.budget?.step_budget ? { stepBudget: wire.budget.step_budget } : {}) },
     used: { turns: wire.used?.turns ?? 0, tokens: wire.used?.tokens_estimated ?? 0, seconds: wire.used?.seconds ?? 0 },
     steps: (wire.done ?? []).map((d) => ({
       index: d.index,
-      kind: d.kind === 'synthesis' ? 'synthesis' as const : 'step' as const,
+      kind: d.kind === 'synthesis' ? 'synthesis' as const : d.kind === 'question' ? 'question' as const : 'step' as const,
       step: revDeckStep(d.step),
       ...(d.resolved_function ? { resolvedFunction: d.resolved_function } : {}),
       status: d.status === 'done' ? 'completed' as const : 'failed' as const,
@@ -542,10 +545,13 @@ function revDeckFollowups(wire: RevDeckFollowupsWire): RevDeckFollowups {
     pending: (wire.pending ?? []).map(revDeckStep),
     notRun: (wire.not_run ?? []).map(revDeckStep),
     ...(wire.stop_reason ? { stopReason: wire.stop_reason } : {}),
+    mode: wire.mode === 'manual' || wire.mode === 'hybrid' ? wire.mode : 'auto',
+    ...(wire.finish_requested ? { finishRequested: true } : {}),
+    analystActions: (wire.analyst_actions ?? []).slice(-50),
   }
 }
 
-export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckRun {
+export function revDeckRun(wire: RevDeckRunWire, sha: string, at = '', target: RevDeckRun['target'] = 'standalone'): RevDeckRun {
   const transcript = wire.transcript
   return {
     sha,
@@ -564,6 +570,8 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string, at = ''): RevDeckR
     nextSteps: (wire.next_steps ?? []).map(revDeckStep),
     ...(wire.followups ? { followups: revDeckFollowups(wire.followups) } : {}),
     ...(wire.initial_answer && wire.initial_answer !== wire.answer ? { initialAnswer: wire.initial_answer } : {}),
+    target,
+    ...(wire.profile?.id ? { profile: { id: wire.profile.id, title: wire.profile.title ?? wire.profile.id, auto: wire.profile.auto !== false, reasons: wire.profile.reasons ?? [] } } : {}),
   }
 }
 
