@@ -5,7 +5,10 @@ name: CI
 # production build's boot refusals and its answers with no backend). The
 # page, browser and authorization checks need real data and a session: they
 # run against production before and after every release (e2e/live/,
-# docs/release-gates.md), not here. GitHub-hosted runners only.
+# docs/release-gates.md), not here. GitHub-hosted runners only: this public
+# repository has no self-hosted runners (the six precision-dashboard runners
+# were retired on 2026-12-05, APIARY #4372; most runs are pull requests, which
+# must never execute on a persistent runner). Keep it that way in every workflow.
 
 on:
   push:
