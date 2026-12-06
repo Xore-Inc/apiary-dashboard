@@ -242,13 +242,13 @@ describe('bodyPreview', () => {
 
 // APIARY#4369: the run's own Suricata pass (sbx_ids.py summary.json).
 const idsWire = {
-  status: 'ok', mode: 'live', error: '', home_net: '198.18.0.2', engine: { name: 'Suricata', version: '8.0.8', image: 'ghcr.io/xore-inc/base-suricata:8.0.8@sha256:00c4' },
+  status: 'ok', mode: 'live', error: '', home_net: '192.0.2.2', engine: { name: 'Suricata', version: '8.0.8', image: 'ghcr.io/xore-inc/base-suricata:8.0.8@sha256:00c4' },
   ruleset: { version: '20261206T041837Z-00af0e8e9277', sha256: '00af0e8e9277', rules: 65018, built_at: '2026-12-06T04:18:37Z', sources: ['et/open', 'apiary/sandbox.rules'] },
   capture: { file: 'network.pcap', bytes: 4096 }, ready_seconds: 35.5, start_overhead_ms: 3, alerts_total: 2, alerts_truncated: false,
   alerts: [
-    { timestamp: '2026-12-06T04:20:10.500000+0000', src_ip: '198.18.0.2', src_port: 40000, dest_ip: '198.18.0.1', dest_port: 53, proto: 'UDP', app_proto: 'dns',
+    { timestamp: '2026-12-06T04:20:10.500000+0000', src_ip: '192.0.2.2', src_port: 40000, dest_ip: '192.0.2.1', dest_port: 53, proto: 'UDP', app_proto: 'dns',
       alert: { signature_id: 9436901, signature: 'APIARY sandbox IDS self-test', category: 'Misc activity', severity: 3 } },
-    { timestamp: '2026-12-06T04:20:11.000000+0000', src_ip: '198.18.0.2', src_port: 40001, dest_ip: '198.18.0.1', dest_port: 80, proto: 'TCP', app_proto: 'http',
+    { timestamp: '2026-12-06T04:20:11.000000+0000', src_ip: '192.0.2.2', src_port: 40001, dest_ip: '192.0.2.1', dest_port: 80, proto: 'TCP', app_proto: 'http',
       alert: { signature_id: 2013028, signature: 'ET POLICY curl User-Agent Outbound', category: 'Attempted Information Leak', severity: 1 } },
   ],
 }
@@ -265,8 +265,8 @@ describe('the run\'s Suricata alerts', () => {
   it('turns every alert into a row with its offset, flow, rule and full record', () => {
     const rows = idsThreats(ids, started)
     expect(rows.map((r) => [r.signature, r.offset, r.flow, r.sid, r.level, r.source])).toEqual([
-      ['APIARY sandbox IDS self-test', '+10.50 s', 'UDP 198.18.0.2:40000 → 198.18.0.1:53', 9436901, 'low', 'suricata'],
-      ['ET POLICY curl User-Agent Outbound', '+11.00 s', 'TCP 198.18.0.2:40001 → 198.18.0.1:80', 2013028, 'high', 'suricata'],
+      ['APIARY sandbox IDS self-test', '+10.50 s', 'UDP 192.0.2.2:40000 → 192.0.2.1:53', 9436901, 'low', 'suricata'],
+      ['ET POLICY curl User-Agent Outbound', '+11.00 s', 'TCP 192.0.2.2:40001 → 192.0.2.1:80', 2013028, 'high', 'suricata'],
     ])
     // Suricata's 1 (high) sorts as malicious in the findings matrix, 3 (low) as key.
     expect(rows.map((r) => r.severity)).toEqual([1, 3])
