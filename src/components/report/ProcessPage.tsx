@@ -67,7 +67,7 @@ export function ProcessPage({ model, process }: { model: RunReportModel; process
                 <StatTile label="Network" value={counters.network} />
               </Grid>
             ) : (
-              <Text type="supporting">{model.kind === 'linux' ? 'The Linux sandbox records the process list only, so this process has no counters.' : 'CAPE recorded no behavior for this process.'}</Text>
+              <Text type="supporting">{model.kind === 'cape' ? 'CAPE recorded no behavior for this process.' : `The ${model.sandbox} records the process list only, so this process has no counters.`}</Text>
             )}
           </Panel>
           <Panel title="Command line">

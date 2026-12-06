@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { capeReportModel } from './runReportModel'
+import { sandboxRun } from '#/data/adapters/evidence'
+import { capeReportModel, sandboxReportModel } from './runReportModel'
 import { classify, capeIocs } from './runIocs'
 import { jsonSummary, layoutProcesses, mispEvent, processSvg, stixBundle, textReport } from './runExports'
 import type { ExportContext } from './runExports'
@@ -136,5 +137,31 @@ describe('STIX hash patterns', () => {
     const bundle = JSON.parse(stixBundle({ ...model, iocs: [{ id: 'x', kind: 'md5', value: "abc'] OR [x:y = 'z", source: 's' }] }, ctx))
     const pattern = bundle.objects.find((o: { type: string }) => o.type === 'indicator').pattern
     expect(pattern).toBe("[file:hashes.MD5 = 'abc\\'] OR [x:y = \\'z']")
+  })
+})
+
+describe('exports name the run\'s route, image and OS (dash#548)', () => {
+  const base = { job: 'windows-20261205T221343-83fbc9b1d450', sha256: SHA, requested_at: '2026-12-05T22:00:00Z', started_at: '2026-12-05T22:13:43Z', completed_at: '2026-12-05T22:23:43Z', exit_status: 'ok', run_status: 'completed', duration_seconds: 595, risk_score: 30, risk_level: 'low', changed_files: [], sockets_before: [], sockets_after: [], top_syscalls: [], iocs: [], techniques: [], stdout: '', stderr: '' }
+  const windows = sandboxReportModel(sandboxRun({ sandbox: { ...base, platform: 'Windows', guest_image: 'win10', file_type: 'PE32+ executable, x86-64' } }))
+  const linux = sandboxReportModel(sandboxRun({ sandbox: { ...base, job: 'linux-20261205T221343Z-83fbc9b1d450', platform: 'Linux', file_type: 'ELF 64-bit LSB executable, x86-64' } }))
+
+  it('the text, JSON, STIX and MISP exports of a Windows run say Windows 10 and never Linux', () => {
+    const all = [textReport(windows), jsonSummary(windows), stixBundle(windows, ctx), mispEvent(windows, ctx)]
+    for (const out of all) {
+      expect(out).toContain('Windows sandbox run report (Windows 10)')
+      expect(out).not.toContain('Linux')
+    }
+    expect(textReport(windows)).toContain('OS and arch: Windows 10 · x64')
+    expect(JSON.parse(jsonSummary(windows))).toMatchObject({ kind: 'windows', sandbox: 'Windows sandbox', os_and_arch: 'Windows 10 · x64' })
+  })
+
+  it('the exports of a Linux run say Linux', () => {
+    for (const out of [textReport(linux), jsonSummary(linux), stixBundle(linux, ctx), mispEvent(linux, ctx)]) expect(out).toContain('Linux sandbox run report')
+    expect(JSON.parse(jsonSummary(linux))).toMatchObject({ kind: 'linux', sandbox: 'Linux sandbox' })
+  })
+
+  it('the exports of a CAPE run say CAPE', () => {
+    expect(textReport(model)).toContain('CAPE run report')
+    expect(JSON.parse(jsonSummary(model))).toMatchObject({ kind: 'cape', sandbox: 'CAPE' })
   })
 })

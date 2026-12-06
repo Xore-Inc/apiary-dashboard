@@ -124,6 +124,8 @@ export type ZipSources = {
   raw: () => Promise<Record<string, unknown> | null>
   /** The page's own exports of the run: text report, JSON summary, indicators. */
   exports: (raw: Record<string, unknown>) => Promise<ZipEntry[]>
+  /** The report's own title (route, image and OS, dash#548), for the README; known once `exports` has run. */
+  title?: () => string
   /** The local-LLM summary and the linted Sigma rules, when generated. */
   llm: () => Promise<{ summary: string | null; rules: Array<{ title: string; rule: string }> }>
   /** The run's stored captures and diagnostics (admin only). */
@@ -178,6 +180,7 @@ export async function buildRunZip(plan: ZipPlan, sources: ZipSources, now = new 
   } else left.push('the sample: live malware is only in the encrypted zip an administrator asks for')
   const readme = [
     `APIARY run report data: ${plan.kind} ${plan.id}`,
+    ...(sources.title?.() ? [`Report: ${sources.title()}`] : []),
     `Made ${now.toISOString()} for ${plan.admin ? 'an administrator' : 'a viewer'}.`,
     '',
     withSample

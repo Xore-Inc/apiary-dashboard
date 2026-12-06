@@ -42,6 +42,7 @@ import { useRowActivation } from '#/components/useRowActivation'
 import { Bytes } from '#/components/workspace/WorkspaceOverlays'
 import { domainIntelQuery, reputationQuery } from '#/data/resources'
 import { artifactHref, useBody, useWebPages } from '#/data/runArtifacts'
+import { useIsAdmin } from '#/lib/session'
 import type { Reputation } from '#/data/types'
 import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
 import { CONTENT_COLOR, contentKind, flagOf, protoLabel, statusColor } from '#/lib/liveWorkspace'
@@ -67,9 +68,18 @@ type TabId = 'url' | 'dom' | 'http' | 'indicators'
 function WebPageAnalysis() {
   const { runId, page: pageId } = Route.useParams()
   const { analyzer = 'windows-sandbox' } = Route.useSearch()
-  const query = useWebPages(runId, analyzer)
+  // The analysis file and its screen frames are run artifacts, administrators' only (APIARY#3976, dash#546).
+  const isAdmin = useIsAdmin()
+  const query = useWebPages(runId, analyzer, isAdmin)
   const data = query.data
   const page = data?.pages.find((p) => p.id === pageId)
+  if (!isAdmin) {
+    return (
+      <PageFrame title="Web page analysis" description={DESCRIPTION}>
+        <EmptyState title="Web-page analysis is for administrators only" description="The analysis, its request bodies and its screenshots are run artifacts, which only administrators can open." />
+      </PageFrame>
+    )
+  }
   if (query.isLoading) {
     return (
       <PageFrame title="Web page analysis" description={DESCRIPTION}>
@@ -355,8 +365,11 @@ function Detections({ items }: { items: Detection[] }) {
 function Screenshots({ page, runId, analyzer }: { page: WebPage; runId: string; analyzer: string }) {
   const [index, setIndex] = useState(Math.max(0, page.screenshots.length - 1))
   const [open, setOpen] = useState(false)
+  // The frames are run artifacts, administrators' only (APIARY#3976, dash#546).
+  const isAdmin = useIsAdmin()
   const shots = page.screenshots
   if (!shots.length) return <Panel title="Screenshots"><Text type="supporting">The run kept no screen frames.</Text></Panel>
+  if (!isAdmin) return <Panel title={`Screenshots (${shots.length})`}><Text type="supporting">Screenshots are run artifacts, for administrators only.</Text></Panel>
   const i = Math.min(index, shots.length - 1)
   const src = (n: number) => artifactHref(runId, analyzer, `shot-${String(shots[n].index).padStart(2, '0')}`)
   return (
