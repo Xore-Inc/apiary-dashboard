@@ -427,6 +427,11 @@ const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRuns', data)) as Json)
 export const getRevDeckRuns = announced('getRevDeckRuns', getRevDeckRunsFn) as Queries['getRevDeckRuns']
 
+const getRunReportLlmFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunReportLlm', data)) as Json)
+export const getRunReportLlm = announced('getRunReportLlm', getRunReportLlmFn) as Queries['getRunReportLlm']
+
 const getRunShareAccessFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunShareAccess', data)) as Json)
@@ -552,6 +557,11 @@ const openSharedRunFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
 export const openSharedRun = announced('openSharedRun', openSharedRunFn) as Queries['openSharedRun']
 
+const prepareRunZipFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('prepareRunZip', data)) as Json)
+export const prepareRunZip = announced('prepareRunZip', prepareRunZipFn) as Queries['prepareRunZip']
+
 const previewReportFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('previewReport', data)) as Json)
@@ -571,6 +581,11 @@ const queuePayloadActionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('queuePayloadAction', data)) as Json)
 export const queuePayloadAction = announced('queuePayloadAction', queuePayloadActionFn) as Queries['queuePayloadAction']
+
+const requestRunReportLlmFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('requestRunReportLlm', data)) as Json)
+export const requestRunReportLlm = announced('requestRunReportLlm', requestRunReportLlmFn) as Queries['requestRunReportLlm']
 
 const resolveHashFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

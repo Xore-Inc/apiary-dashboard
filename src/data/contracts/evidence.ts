@@ -1233,6 +1233,42 @@ export interface GpuAbortWire {
   abort_requested: true
 }
 
+/** run_report_llm.rs (APIARY#4146): one run report's GPU queue job as the
+ * report reads it, the queue document without its payload. `result` is the
+ * drainer's (report_llm.py): `{summary, cut_by_token_limit, evidence_cut,
+ * seconds, output_tokens, ...}` for a summary, `{rules, rejected, linter,
+ * attempts, ...}` for Sigma. */
+export interface RunReportLlmJobWire {
+  job_id: string
+  job_type: string
+  ref: string
+  model: string
+  estimated_vram_mib: number
+  status: string
+  requested_at: string
+  started_at: string | null
+  finished_at: string | null
+  abort_requested: boolean
+  error: string | null
+  attempts: number
+  result: unknown
+  queue_ahead?: number | null
+}
+
+/** GET /api/v1/run-reports/{kind}/{id}/llm */
+export interface RunReportLlmWire {
+  kind: string
+  id: string
+  summary: RunReportLlmJobWire | null
+  sigma: RunReportLlmJobWire | null
+}
+
+/** POST /api/v1/run-reports/{kind}/{id}/llm/{task} */
+export interface RunReportLlmRequestWire {
+  reused: boolean
+  job: RunReportLlmJobWire
+}
+
 /** ml_health.rs `ModelHealth`: one row per model, its newest retrain. */
 export interface ModelHealthWire {
   model: string

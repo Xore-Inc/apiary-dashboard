@@ -23,6 +23,9 @@ export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
 export interface RunReportModel {
   kind: 'cape' | 'linux'
+  /** APIARY#4146: the run's key for the local-LLM jobs and the zip: a sandbox job id, or the CAPE SHA-256. */
+  reportKind: 'sandbox' | 'cape'
+  reportId: string
   title: string
   /** The sample's file name where the run records one, else its short hash. */
   target: string
@@ -201,6 +204,8 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
   })
   return {
     kind: 'cape',
+    reportKind: 'cape',
+    reportId: sha,
     title: 'CAPE run report',
     target: name,
     sha,
@@ -266,6 +271,8 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
   })
   return {
     kind: 'linux',
+    reportKind: 'sandbox',
+    reportId: run.job,
     title: 'Linux sandbox run report',
     target: run.hash.slice(0, 16),
     sha: run.hash,

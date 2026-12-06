@@ -928,6 +928,68 @@ export interface GpuJob extends Record<string, unknown> {
   vramMib: number
 }
 
+/** APIARY#4146: which run report a local-LLM job or a zip belongs to: a sandbox job id, or a CAPE SHA-256. */
+export type RunReportKind = 'sandbox' | 'cape'
+/** APIARY#4146: what the local model writes for a run report. */
+export type RunReportTask = 'summary' | 'sigma'
+
+/** One Sigma rule the linter accepted (the drainer keeps no rejected rule's text). */
+export interface RunReportSigmaRule {
+  title: string
+  level: string
+  logsource: Record<string, string>
+  tags: string[]
+  /** The rule as offered: YAML, with the id, date, author and status the linter set. */
+  rule: string
+  /** The Elasticsearch Lucene query it converts to. */
+  query: string[]
+  /** Low-severity validator findings, which do not reject a rule. */
+  warnings: string[]
+}
+
+/** One local-LLM job of a run report (the GPU queue document), with its result once it finished. */
+export interface RunReportLlmJob {
+  status: RunState
+  model: string
+  requestedAt: string
+  startedAt: string
+  finishedAt: string
+  error: string
+  attempts: number
+  /** Queued jobs ahead of this one, while it waits. */
+  queueAhead: number | null
+  summary: {
+    text: string
+    /** The model stopped at its token limit: the text is what it wrote until then. */
+    cutByTokenLimit: boolean
+    /** Long parts of the run were shortened to fit the model's context. */
+    evidenceCut: boolean
+    seconds: number | null
+    outputTokens: number | null
+  } | null
+  sigma: {
+    rules: RunReportSigmaRule[]
+    /** Rules the linter rejected: only their titles and why. */
+    rejected: Array<{ title: string; errors: string[] }>
+    linter: { tool: string; pysigma: string; attackData: string; validators: number }
+    evidenceCut: boolean
+    seconds: number | null
+  } | null
+}
+
+/** APIARY#4146: a run report's local-LLM summary and Sigma rule jobs; null where none was asked for. */
+export interface RunReportLlm {
+  summary: RunReportLlmJob | null
+  sigma: RunReportLlmJob | null
+}
+
+/** APIARY#4146: a one-time download of a run's data with the sample, and the password of its encrypted zip, shown once. */
+export interface RunZipGrant {
+  href: string
+  password: string
+  expiresAt: string
+}
+
 export type AnalyzerId = 'static' | 'yara' | 'sandbox' | 'cape' | 'ghidra' | 'revdeck' | 'github' | 'browser' | 'statictools'
 
 /** The whole option set one analyzer takes (workbench_domain.rs `WorkbenchOptions`). */

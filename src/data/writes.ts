@@ -8,6 +8,8 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
+  requestRunReportLlm,
+  prepareRunZip,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
   acknowledgeAnomalies,
@@ -47,6 +49,7 @@ import {
   alertDetailQuery,
   alertsQuery,
   analysisResultsQuery,
+  runReportLlmQuery,
   runPresetsQuery,
   automationProfilesQuery,
   anomalyQuery,
@@ -163,6 +166,10 @@ export const queuePayloadActionWrite = () => plain(queuePayloadAction, ([hash]) 
 export const revDeckActionWrite = () => plain(revDeckAction, ([sha]) => [revDeckRunQuery(sha).queryKey, ghidraAnalysisQuery(sha).queryKey])
 export const startAnalysisRunWrite = () => plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
 export const abortGpuJobWrite = () => plain(abortGpuJob, [analysisResultsQuery.key])
+/** APIARY#4146: a queued summary or Sigma job shows on the report and in the GPU queue. */
+export const requestRunReportLlmWrite = () => ({ ...plain(requestRunReportLlm, ([kind, id]) => [runReportLlmQuery(kind, id).queryKey, analysisResultsQuery.key]), reloadRoutes: false })
+/** APIARY#4146: a zip grant changes nothing a page reads. */
+export const prepareRunZipWrite = () => ({ ...plain(prepareRunZip, []), reloadRoutes: false })
 export const setRunChildWrite = () => plain(setRunChild, [analysisResultsQuery.key])
 export const saveRunPresetWrite = () => plain(saveRunPreset, [runPresetsQuery.key])
 export const createRunShareWrite = () => plain(createRunShare, [analysisResultsQuery.key])

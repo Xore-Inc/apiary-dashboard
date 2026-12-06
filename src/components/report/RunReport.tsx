@@ -27,14 +27,18 @@ import { KeyFindings } from '#/components/report/KeyFindings'
 import { ReportExtras } from '#/components/report/ReportExtras'
 import { ResultsMenu } from '#/components/report/ResultsMenu'
 import { RecordingPanel } from '#/components/report/RecordingPanel'
+import { ReportLlmPanel } from '#/components/report/LlmPanels'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
 
 /** The report's areas (APIARY#4338 addendum 2): one page each, linked from the summary. */
-export const REPORT_AREAS = ['processes', 'network', 'iocs', 'attack', 'graph', 'config', 'actions'] as const
+export const REPORT_AREAS = ['summary', 'processes', 'network', 'iocs', 'attack', 'graph', 'config', 'sigma', 'actions'] as const
 export type ReportArea = (typeof REPORT_AREAS)[number]
 
 const AREA_TITLE: Record<ReportArea, string> = {
+  // APIARY#4146: written by the local model, on request.
+  summary: 'Summary and recommendations',
+  sigma: 'Sigma rules',
   processes: 'Processes',
   network: 'Network',
   iocs: 'Indicators of compromise',
@@ -146,6 +150,8 @@ export function RunReportArea({ model, area }: { model: RunReportModel; area: Re
       {area === 'attack' && <ReportExtras model={model} only="attack" />}
       {area === 'graph' && <ReportExtras model={model} only="graph" />}
       {area === 'config' && <ReportExtras model={model} only="config" />}
+      {area === 'summary' && <ReportLlmPanel model={model} task="summary" />}
+      {area === 'sigma' && <ReportLlmPanel model={model} task="sigma" />}
       {area === 'actions' && (
         <Panel title="Actions">
           <Actions model={model} />

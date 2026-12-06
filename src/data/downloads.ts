@@ -14,6 +14,7 @@ import { clientIp } from '#/server/loginLimits'
 import { sidFrom } from '#/server/session'
 import type { Caller } from './backend'
 import type { RawFile } from './api'
+import type { RunReportLlm, SandboxRun } from './types'
 import { payloadOfReport } from '#/lib/reportPdf'
 
 const HASH = /^[0-9a-fA-F]{32,64}$/
@@ -312,4 +313,72 @@ export const canarytokenFile = (id: string) => async () => {
   // (canarytokens.rs:367), which passes through as a 404.
   const upstream = await live(`/api/v1/canarytokens/${encodeURIComponent(id)}/download`)
   return upstream.found ? file(upstream.body, upstream.contentType, `canarytoken-${id.slice(0, 12)}`) : text(404, 'artifact unavailable')
+}
+
+// ---- Run report: download all data (APIARY#4146) -------------------------------
+
+/** GET /api/run-zip/{kind}/{id}: the run's data as a zip (server/runZip.ts).
+ * Any signed-in user gets the report, the LLM output and the dropped-file
+ * metadata; an administrator also the captures. `?token=` is a one-time
+ * grant from `prepareRunZip` (administrators): that zip also holds the
+ * sample and is AES-256 encrypted with the grant's password. */
+export const runZipFile = (kind: string, id: string) => async (search: URLSearchParams, reach: Reach) => {
+  const user = reach.user
+  if (!user) return text(401, 'unauthorized')
+  const { validRun, redeemSampleZip, buildRunZip, zipEntries, ZipTooLarge } = await import('#/server/runZip')
+  if (!validRun(kind, id)) return text(404, 'no such run')
+  const admin = user.roles.includes('admin')
+  const token = search.get('token')
+  let password: string | undefined
+  if (token) {
+    if (!admin) return text(403, 'administrator role required')
+    const grant = redeemSampleZip(token, kind, id, user)
+    if (!grant) return text(410, 'this download link was already used or has expired: ask for a new one on the report')
+    password = grant.password
+  }
+  const api = await seam()
+  const query = <T>(name: string) => api.liveQuery(name, user) as (...args: unknown[]) => Promise<T>
+  const bytesOf = async (path: string): Promise<Uint8Array | null> => {
+    const answer = await api.getRaw('runZip', path)
+    return answer.found ? answer.body : null
+  }
+  const { textReport, jsonSummary } = await import('#/lib/runExports')
+  const { capeReportModel, sandboxReportModel } = await import('#/lib/runReportModel')
+  const { IOC_LABEL } = await import('#/lib/runIocs')
+  const enc = encodeURIComponent
+  try {
+    const built = await buildRunZip(
+      { kind, id, admin, password },
+      {
+        raw: async () => {
+          const body = await bytesOf(kind === 'cape' ? `/api/v1/cape/${enc(id)}/raw` : `/api/v1/sandbox/${enc(id)}`)
+          return body ? (JSON.parse(new TextDecoder().decode(body)) as Record<string, unknown>) : null
+        },
+        exports: async (raw) => {
+          const run = kind === 'cape' ? null : await query<SandboxRun | null>('getSandboxRun')(id)
+          const model = kind === 'cape' ? capeReportModel(raw, id) : run ? sandboxReportModel(run) : null
+          if (!model) return []
+          const iocs = model.iocs.map((i) => `${i.value}\t${IOC_LABEL[i.kind]}\t${i.source}`).join('\n') + '\n'
+          return [
+            { name: 'report/report.txt', data: textReport(model) },
+            { name: 'report/summary.json', data: jsonSummary(model) },
+            { name: 'report/iocs.txt', data: iocs },
+          ]
+        },
+        llm: async () => {
+          const llm = await query<RunReportLlm>('getRunReportLlm')(kind, id).catch(() => null)
+          return { summary: llm?.summary?.summary?.text ?? null, rules: llm?.sigma?.sigma?.rules ?? [] }
+        },
+        artifacts: async () => (await query<Array<{ filename: string; sizeBytes: number }> | null>('getArtifacts')('sandbox', id)) ?? [],
+        artifact: (filename) => bytesOf(`/api/v1/artifacts/sandbox/${enc(id)}/${enc(filename)}`),
+        sample: (sha) => bytesOf(`/api/v1/payloads/${enc(sha)}/raw`).catch(() => null),
+      },
+    )
+    if (!built) return text(404, 'no such run')
+    const zip = await zipEntries(built.entries, password)
+    return file(zip, 'application/zip', built.name)
+  } catch (error) {
+    if (error instanceof ZipTooLarge) return text(413, error.message)
+    throw error
+  }
 }
