@@ -31,6 +31,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { ActionLink } from '#/components/ActionLink'
 import { artifactHref } from '#/data/runArtifacts'
+import { useIsAdmin } from '#/lib/session'
 import type { Reputation } from '#/data/types'
 import { formatBytes, formatNumber } from '#/lib/format'
 import {
@@ -1089,7 +1090,11 @@ function Downloads({
   runId: string
   analyzer: string
 }) {
+  // The capture, the recorded feed and the keys are run artifacts,
+  // administrators' only (APIARY#3976, dash#546).
+  const isAdmin = useIsAdmin()
   if (
+    !isAdmin ||
     !runId ||
     (analyzer !== 'windows-sandbox' && analyzer !== 'linux-sandbox')
   )

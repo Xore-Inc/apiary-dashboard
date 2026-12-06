@@ -206,8 +206,8 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/ioc/$kind/$value/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value/sources` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/api/artifact/$kind/$key/$filename` | 401 | allow | allow | route handler session check |
-| `/api/run-artifact/$runId/$analyzerId/$kind` | 401 | allow | allow | route handler session check |
+| `/api/artifact/$kind/$key/$filename` | 401 | 403 | allow | route handler session and role checks |
+| `/api/run-artifact/$runId/$analyzerId/$kind` | 401 | 403 | allow | route handler session and role checks |
 | `/clusters/$kind/$value/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ioc/$kind/$value/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/reports/cape/$sha/area/$area` | 307 sign-in | allow | allow | `_layout` navigation guard |

@@ -21,6 +21,7 @@ import { bodyPreview, matchesFilter, parseRequest, urlOf } from '#/lib/runNetwor
 import type { BodyPreview, ConnectionRow, DnsRow, HttpRow, NetworkView, ThreatRow } from '#/lib/runNetwork'
 import type { MitmBody } from '#/data/types'
 import { ActionLink } from '#/components/ActionLink'
+import { useIsAdmin } from '#/lib/session'
 
 type NetTab = 'http' | 'connections' | 'dns' | 'threats'
 
@@ -157,9 +158,12 @@ function ThreatTable({ rows }: { rows: ThreatRow[] }) {
 }
 
 /** The PCAP downloads and the TLS session keys. The keys are a real download when the run intercepted TLS;
- * otherwise the control stays off and says why. */
+ * otherwise the control stays off and says why. Run artifacts are administrators' only (APIARY#3976,
+ * dash#546): a viewer sees no link, only why. */
 function Downloads({ network }: { network: NetworkView }) {
+  const isAdmin = useIsAdmin()
   const keys = network.sslKeys
+  if (!isAdmin) return <Text type="supporting">Captures and TLS keys are run artifacts, for administrators only.</Text>
   return (
     <HStack gap={2} wrap="wrap" vAlign="center">
       {network.pcaps.map((pcap) => (

@@ -90,7 +90,7 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
 
   it('sends no assertion without a caller (a machine read)', async () => {
     stubFetch(404)
-    await getRaw('getArtifactFile', '/api/v1/artifacts/x').catch(() => undefined)
+    await getRaw('getArtifactFile', '/api/v1/artifacts/x', undefined).catch(() => undefined)
     expect(sent.at(-1)!.headers['x-actor-assertion']).toBeUndefined()
     await liveQuery('getEvents', undefined)!({}).catch(() => undefined)
     await openLiveStream(new AbortController().signal).catch(() => undefined)

@@ -666,7 +666,7 @@ describe('the seam itself (#185)', () => {
     vi.stubGlobal('fetch', fetchMock)
     const pages = Array.from({ length: 75 }, () => live('getEventDetail')('e').then(() => 'ok', (e: unknown) => e))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    const download = await getRaw('serveDownload', '/api/v1/artifacts/ghidra/a/b.html')
+    const download = await getRaw('serveDownload', '/api/v1/artifacts/ghidra/a/b.html', undefined)
     expect(download).toMatchObject({ found: true })
     expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/api/v1/artifacts/'))).toBe(true)
     while (pending.length) {
