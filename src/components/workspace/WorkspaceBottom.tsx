@@ -382,6 +382,7 @@ export function BottomStrip({
               start={start}
               filter={filter}
               onlyImportant={onlyImportant}
+              onOpen={(row) => onEvent({ kind: 'alert', row })}
             />
           )}
           {open && area === 'files' && (
@@ -770,12 +771,16 @@ function ThreatRows({
   start,
   filter,
   onlyImportant,
+  onOpen,
 }: {
   s: WorkspaceState
   start: number
   filter: string
   onlyImportant: boolean
+  onOpen: (row: AlertRow) => void
 }) {
+  // APIARY#4369: a row opens the alert's whole EVE record.
+  const activation = useRowActivation<AlertRow>({ onActivate: (a) => onOpen(a) })
   const rows = s.alerts.filter(
     (a) =>
       matches(filter, a.signature, a.category, a.src, a.dst) &&
@@ -783,12 +788,15 @@ function ThreatRows({
   )
   if (!s.hello?.sources.threats.live && !rows.length)
     return <SourceGap source={s.hello?.sources.threats} />
-  if (!rows.length) return <Text type="supporting">No alerts.</Text>
+  if (!rows.length) return <Text type="supporting">{['No alerts yet.', s.hello?.sources.threats.note ?? ''].filter(Boolean).join(' ')}</Text>
   return (
     <Table
       data={rows}
       idKey="id"
       density="compact"
+      hasHover
+      textOverflow="truncate"
+      plugins={{ activation }}
       columns={[
         {
           key: 't',

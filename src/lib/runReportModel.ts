@@ -6,7 +6,7 @@
 // instead of filling the field with an empty value.
 
 import type { SandboxRecording, SandboxRun } from '#/data/types'
-import { recordingOf } from '#/data/adapters/evidence'
+import { idsOf, recordingOf } from '#/data/adapters/evidence'
 import { formatBytes, formatDateTime, formatNumber } from '#/lib/format'
 import { capeProcesses, linuxProcesses, traceProcesses, countProcesses, flattenProcesses } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
@@ -203,7 +203,9 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     'Browser data (the navigation chain) needs URL mode, which is Phase 6 of the run-options epic.',
   ]
   const noProcesses = processes.length === 0 ? ['CAPE recorded no process for this run.'] : []
-  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha, netGwOf(raw.netgw))
+  // APIARY#4369: the task's Suricata pass over CAPE's capture, beside CAPE's own network signatures.
+  const ids = raw.ids && typeof raw.ids === 'object' ? idsOf(raw.ids) : undefined
+  const networkView = capeNetwork(report, Date.parse(text(raw.started_at)) ? Date.parse(text(raw.started_at)) / 1000 : null, sha, netGwOf(raw.netgw), ids)
   const basePath = `/reports/cape/${sha}`
   const matrix = findingsMatrix({
     processes,
@@ -215,7 +217,7 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     }),
     processHref: (process) => `${basePath}/process/${process.pid}`,
     signaturesNote: signatures.length === 0 ? 'CAPE raised no signatures for this run.' : '',
-    networkNote: networkView.threats.length === 0 ? 'No network signatures were raised for this run.' : '',
+    networkNote: networkView.threats.length === 0 ? 'No network signatures or Suricata alerts were raised for this run.' : '',
     mitreNote: list(report.ttps).length === 0 ? 'CAPE mapped no techniques for this run.' : '',
   })
   return {
@@ -280,11 +282,11 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const matrix = findingsMatrix({
     processes,
     signatures: [],
-    threats: [],
+    threats: networkView.threats,
     techniques: run.techniques.map((t) => ({ id: t.id, name: t.name })),
     processHref: (process) => `${basePath}/process/${process.pid}`,
     signaturesNote: `The ${identity.sandbox} produces no signature set, so there are no signature rows.`,
-    networkNote: 'No network threat alerts: captures are not run through Suricata yet.',
+    networkNote: networkView.threats.length === 0 ? (networkView.notes.threats[0] ?? '') : '',
     mitreNote: run.techniques.length === 0 ? 'The run recorded no ATT&CK technique.' : '',
   })
   return {

@@ -28,6 +28,17 @@ describe('the live workspace model', () => {
     expect(iocs.some((i) => i.value === '192.0.2.10')).toBe(false)
   })
 
+  it('keeps each Suricata alert\'s whole EVE record (APIARY#4369)', () => {
+    const raw = { event_type: 'alert', src_ip: '192.0.2.10', dns: { queries: [{ rrname: 'apiary-ids-selftest.example.com' }] }, alert: { signature_id: 9436901, signature: 'self-test', severity: 3 } }
+    const s = applyEvents(emptyWorkspace(), [
+      hello,
+      { k: 'alert', t: '2026-12-06T04:20:10.500000+0000', src: '192.0.2.10:40000', dst: '192.0.2.1:53', proto: 'UDP', sid: 9436901, signature: 'self-test', severity: 3, level: 'low', app_proto: 'dns', raw },
+      { k: 'alert', t: '2026-12-06T04:20:11+0000', src: '192.0.2.10:1', dst: '192.0.2.1:80', signature: 'old bridge', severity: 1, level: 'high' },
+    ])
+    expect(s.alerts[0]).toMatchObject({ sid: 9436901, app_proto: 'dns', raw })
+    expect(s.alerts[1].raw).toBeNull()
+  })
+
   it('starts again on a new hello (a reopened feed replays the run)', () => {
     const once = applyEvents(emptyWorkspace(), [hello, { k: 'dns', qname: 'a.example', t: 1 }])
     const again = applyEvents(once, [hello])

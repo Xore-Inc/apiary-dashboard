@@ -133,6 +133,9 @@ export type AlertRow = {
   category: string
   severity: number
   level: string
+  app_proto: string
+  /** APIARY#4369: the alert's whole EVE record (the run's Suricata pass), for its details view. */
+  raw: Record<string, unknown> | null
 }
 
 export type ProcRow = {
@@ -593,7 +596,11 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
         break
       }
       case 'alert':
-        alerts.push({ id: `a${n}`, t: typeof e.t === 'string' ? e.t : t, src: str(e.src), dst: str(e.dst), proto: str(e.proto), sid: numOrNull(e.sid), signature: str(e.signature), category: str(e.category), severity: num(e.severity, 3), level: str(e.level) || 'low' })
+        alerts.push({
+          id: `a${n}`, t: typeof e.t === 'string' ? e.t : t, src: str(e.src), dst: str(e.dst), proto: str(e.proto), sid: numOrNull(e.sid), signature: str(e.signature), category: str(e.category),
+          severity: num(e.severity, 3), level: str(e.level) || 'low', app_proto: str(e.app_proto),
+          raw: typeof e.raw === 'object' && e.raw !== null && !Array.isArray(e.raw) ? (e.raw as Record<string, unknown>) : null,
+        })
         break
       case 'proc': {
         procs ??= { ...s.procs }

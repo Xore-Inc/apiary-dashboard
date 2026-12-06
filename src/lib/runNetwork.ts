@@ -3,7 +3,9 @@
 // Linux sandbox's stored run. Pure: no I/O. A field a sandbox does not record is
 // an empty value and a note, never an invented one.
 
-import type { MitmBody, MitmFlow, NetGw, SandboxRun } from '#/data/types'
+import type { IdsRecord, MitmBody, MitmFlow, NetGw, SandboxRun } from '#/data/types'
+import { eveView } from '#/lib/eveRecord'
+import type { EveRecord } from '#/lib/eveRecord'
 import { apiHref } from '#/lib/apiHref'
 import { networkModeLabel } from '#/lib/networkModes'
 
@@ -55,9 +57,18 @@ export type DnsRow = {
 export type ThreatRow = {
   id: string
   signature: string
+  /** On CAPE's scale (3 and up malicious, 2 suspicious), which the findings matrix sorts by. */
   severity: number
   description: string
   categories: string
+  /** APIARY#4369: a Suricata alert from the run's own IDS pass, or one of CAPE's network signatures. */
+  source?: 'cape' | 'suricata'
+  /** Suricata rows: offset from the run's start, the flow, the rule id, and the whole EVE record. */
+  offset?: string
+  flow?: string
+  sid?: number | null
+  level?: string
+  raw?: EveRecord | null
 }
 
 export interface NetworkView {
@@ -219,7 +230,7 @@ export function bodyPreview(body: MitmBody | null): BodyPreview {
 const NETWORK_SIGNATURE = /network|c2|command|dropper|download/i
 
 /** CAPE's network section (`report.network`), with each time relative to the run's start. */
-export function capeNetwork(report: Record<string, unknown>, startedEpoch: number | null, sha: string, netgw?: NetGw): NetworkView {
+export function capeNetwork(report: Record<string, unknown>, startedEpoch: number | null, sha: string, netgw?: NetGw, ids?: IdsRecord): NetworkView {
   const network = record(report.network)
   const offset = (epoch: unknown) => {
     const value = num(epoch)
@@ -287,12 +298,14 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
       severity: num(s.severity) ?? 0,
       description: text(s.description),
       categories: list(s.categories).map((c) => text(c)).join(', ') || '—',
+      source: 'cape' as const,
     }))
+  const idsRows = idsThreats(ids, startedEpoch)
   return {
     http,
     connections,
     dns,
-    threats: threatRows,
+    threats: [...idsRows, ...threatRows],
     notes: {
       http: http.length === 0 ? ['No HTTP requests were recorded for this run.'] : intercepted.length > 0 ? [`The first ${intercepted.length} row(s) are what the gateway's intercepting proxy saw. CAPE's own rows that repeat one of them are left out.`] : [],
       connections: [
@@ -300,7 +313,8 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
       ],
       dns: dns.length === 0 ? ['No DNS requests were recorded for this run.'] : [],
       threats: [
-        'Suricata alerts are not run on sandbox captures yet. The rows are CAPE\'s network signatures, which name no flow.',
+        ...(ids ? idsNotes(ids) : ['No Suricata pass for this task (it is from before the sandbox runs had one).']),
+        ...(threatRows.length ? ['The rows marked CAPE are CAPE\'s own network signatures, which name no flow.'] : []),
       ],
     },
     pcaps: [],
@@ -310,9 +324,59 @@ export function capeNetwork(report: Record<string, unknown>, startedEpoch: numbe
   }
 }
 
+/** Suricata's 1 (high) to 4 (informational), on the CAPE scale the findings matrix sorts by. */
+const CAPE_SCALE: Record<number, number> = { 1: 3, 2: 2, 3: 1, 4: 0 }
+
+/** An EVE timestamp ("2026-12-06T04:06:09.123456+0000") as epoch seconds, or null. */
+export function eveEpoch(value: string): number | null {
+  const m = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?([+-]\d\d):?(\d\d)$/.exec(value)
+  if (!m) return null
+  const ms = Date.parse(`${m[1]}${m[2] ? m[2].slice(0, 4) : ''}${m[3]}:${m[4]}`)
+  return Number.isNaN(ms) ? null : ms / 1000
+}
+
+/** APIARY#4369: the run's Suricata alerts as threat rows, each with its full record. */
+export function idsThreats(ids: IdsRecord | undefined, startedEpoch: number | null): ThreatRow[] {
+  if (!ids) return []
+  return ids.alerts.map((raw, i) => {
+    const v = eveView(raw)
+    const at = eveEpoch(v.time)
+    return {
+      id: `ids-${i}`,
+      signature: v.signature || '(no signature)',
+      severity: CAPE_SCALE[v.severity] ?? 1,
+      description: [v.category, v.appProto && `app ${v.appProto}`].filter(Boolean).join(' · ') || '—',
+      categories: v.category || '—',
+      source: 'suricata' as const,
+      offset: at !== null && startedEpoch !== null ? offsetLabel(at - startedEpoch) : v.time || '—',
+      flow: `${v.proto} ${v.src} → ${v.dst}`.trim(),
+      sid: v.sid,
+      level: v.level,
+      raw,
+    }
+  })
+}
+
+/** What the run's Suricata pass was: engine, ruleset release, how it ran, or why there is none. */
+export function idsNotes(ids: IdsRecord | undefined): string[] {
+  if (!ids) return ['No network threat alerts: this run is from before the sandbox runs had a Suricata pass.']
+  if (ids.status === 'off') return [`No Suricata pass for this run: ${ids.error || 'switched off'}.`]
+  if (ids.status === 'no-ruleset') return ['No Suricata pass for this run: the sandbox host had no ruleset yet.']
+  if (ids.status === 'no-capture') return ['No Suricata pass for this run: its capture was empty.']
+  const engine = `${ids.engine.name} ${ids.engine.version}`.trim()
+  const ruleset = ids.ruleset ? `ruleset ${ids.ruleset.version} (${ids.ruleset.rules.toLocaleString('en-US')} rules: ${ids.ruleset.sources.join(', ')})` : 'an unrecorded ruleset'
+  const how = ids.mode === 'live' ? 'read the run\'s capture while the guest ran' : ids.mode === 'offline-after-live' ? 'read the run\'s capture after the run (the live pass failed)' : 'read the run\'s capture after the run'
+  const notes = [`${engine} with ${ruleset} ${how}${ids.capture.file ? ` (${ids.capture.file})` : ''}. Every row opens its full EVE record.`]
+  if (ids.status === 'failed') notes.push(`The pass failed: ${ids.error || 'no reason recorded'}.`)
+  if (ids.alertsTruncated) notes.push(`${ids.alertsTotal.toLocaleString('en-US')} alerts in all; the first ${ids.alerts.length.toLocaleString('en-US')} are kept in the run record.`)
+  else if (ids.status === 'ok' && ids.alertsTotal === 0) notes.push('Suricata raised no alert on this run\'s traffic.')
+  return notes
+}
+
 /** The Linux sandbox's network record: connect() attempts, DNS queries, the PCAP downloads. */
 export function linuxNetwork(run: SandboxRun, job: string, sandbox = 'Linux sandbox'): NetworkView {
   const startedMs = Date.parse(run.startedAt)
+  const threats = idsThreats(run.ids, Number.isNaN(startedMs) ? null : startedMs / 1000)
   const intercepted = mitmRows(run.netgw, Number.isNaN(startedMs) ? null : startedMs / 1000)
   const attempts = run.network.attempts
   const connections: ConnectionRow[] = []
@@ -334,7 +398,7 @@ export function linuxNetwork(run: SandboxRun, job: string, sandbox = 'Linux sand
     http: intercepted,
     connections,
     dns,
-    threats: [],
+    threats,
     notes: {
       http:
         intercepted.length > 0
@@ -344,7 +408,7 @@ export function linuxNetwork(run: SandboxRun, job: string, sandbox = 'Linux sand
             : [`The ${sandbox} does not parse HTTP, so no HTTP requests are recorded for this run.`],
       connections: connections.length === 0 ? ['No connect() attempts were recorded for this run.'] : [`Each row is a connect() the sample made. The ${sandbox} records no PID for it.`],
       dns: dns.length === 0 ? ['No DNS queries were recorded for this run.'] : [`The ${sandbox} records the queried names only; answers and types are not recorded.`],
-      threats: ['No network threat alerts: sandbox captures are not run through Suricata yet.'],
+      threats: idsNotes(run.ids),
     },
     pcaps,
     pcapNote: '',
