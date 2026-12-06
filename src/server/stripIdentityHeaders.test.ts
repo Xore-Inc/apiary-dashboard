@@ -2,8 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { logStrippedIdentityHeaders, stripIdentityHeaders, withoutIdentityHeaders } from './stripIdentityHeaders'
 
+// An unsigned alg-none assertion claiming admin, built at run time.
+const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+const unsigned = `${b64({ alg: 'none' })}.${b64({ role: 'admin' })}.`
 const forged = {
-  'X-Actor-Assertion': 'eyJhbGciOiJub25lIn0.eyJyb2xlIjoiYWRtaW4ifQ.',
+  'X-Actor-Assertion': unsigned,
   'x-actor-role': 'admin',
   'x-actor-username': 'root',
   'x-actor-subject': 'sub-root',
@@ -77,7 +80,7 @@ describe('stripIdentityHeaders', () => {
     expect(warn).toHaveBeenCalledTimes(1)
     const line = String(warn.mock.calls[0][0])
     expect(JSON.parse(line)).toMatchObject({ 'event.action': 'identity_headers_stripped', 'url.path': '/api/export/history.json' })
-    for (const value of ['guessed-bearer', 'forged.service.assertion', 'eyJhbGci', 'sub-root', 'apiary-admin', 'admin@example.test', '"root"']) expect(line).not.toContain(value)
+    for (const value of ['guessed-bearer', 'forged.service.assertion', unsigned.slice(0, 12), 'sub-root', 'apiary-admin', 'admin@example.test', '"root"']) expect(line).not.toContain(value)
     logStrippedIdentityHeaders([], '/x')
     expect(warn).toHaveBeenCalledTimes(1)
   })
