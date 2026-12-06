@@ -1100,6 +1100,8 @@ export interface RunShareWire {
   expires_at: string
   revoked_at: string
   label?: string
+  /** Who revoked it, when not the run's owner (dash#557). */
+  revoked_by?: string
 }
 
 /** GET /api/v1/workbench/runs/{id}/shares/{share_id}/access (owner or admin). */

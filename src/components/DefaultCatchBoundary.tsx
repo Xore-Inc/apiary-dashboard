@@ -23,6 +23,7 @@ const READING: Record<ApiErrorKind | 'unknown', Reading> = {
   locked: { icon: LockClosedIcon, title: 'The dashboard is read-only', description: 'An admin has frozen changes for everyone. Reading still works.' },
   forbidden: { icon: LockClosedIcon, title: 'Not available to your role', description: 'This needs the admin role. Ask an admin, or open a page your role can see.' },
   invalid: { icon: ExclamationTriangleIcon, title: 'The request was refused', description: 'The backend did not accept what this page asked for (400). Check the address or the filters.' },
+  missing: { icon: ExclamationTriangleIcon, title: 'Not found', description: 'What this page asked for is not there, or not in your reach (404).' },
   unknown: { icon: ExclamationTriangleIcon, title: 'This page failed to load', description: 'The request failed. Nothing here is cached, so retrying asks again.' },
 }
 

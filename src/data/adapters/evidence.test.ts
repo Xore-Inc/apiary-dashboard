@@ -459,6 +459,18 @@ describe('evidence adapters', () => {
     expect(run.children.map((c) => [c.analyzerId, c.label, c.state, c.summary])).toEqual([['static', 'Static', 'completed', '12 rules'], ['ghidra', 'Ghidra', 'running', 'decompiling']])
   })
 
+  it("keeps each share link's creator and revoker, for the owner's panel (dash#557)", () => {
+    const shares = [
+      { id: 's1', created_by: 'apiary-admin', created_at: '2026-12-06T10:00:00Z', expires_at: '2026-12-13T10:00:00Z', revoked_at: '' },
+      { id: 's2', created_by: 'xore', created_at: '2026-12-06T09:00:00Z', expires_at: '2026-12-13T09:00:00Z', revoked_at: '2026-12-06T11:00:00Z', revoked_by: 'apiary-admin' },
+    ]
+    const run = workbenchRun({ id: 'wr-79', payload_sha256: '4'.repeat(64), payload_kind: 'PE32', owner: 'xore', state: 'completed', created_at: '', updated_at: '', children: [], shares } as never)
+    expect(run.shares).toEqual([
+      { id: 's1', createdAt: '2026-12-06T10:00:00Z', expiresAt: '2026-12-13T10:00:00Z', createdBy: 'apiary-admin' },
+      { id: 's2', createdAt: '2026-12-06T09:00:00Z', expiresAt: '2026-12-13T09:00:00Z', revokedAt: '2026-12-06T11:00:00Z', createdBy: 'xore', revokedBy: 'apiary-admin' },
+    ])
+  })
+
   it('shows every backend run state as itself, and an unknown one as unknown, never as queued', () => {
     // workbench_domain.rs: the states the backend writes for a run or a child.
     for (const state of ['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped']) expect(runState(state)).toBe(state)
