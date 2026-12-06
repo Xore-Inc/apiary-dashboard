@@ -1130,9 +1130,14 @@ export interface WorkbenchRunWire {
   children: WorkbenchChildWire[]
 }
 
-/** GET /api/v1/workbench/runs?hash&limit -- the calling operator's runs. */
+/** GET /api/v1/workbench/runs?hash&limit -- the calling operator's runs.
+ * With `paging=cursor` (apiary-dashboard#554) the answer also carries the
+ * full match count and the next page's cursor (null once the list ends); a
+ * backend that predates it answers `runs` only. */
 export interface WorkbenchRunListWire {
   runs: WorkbenchRunWire[]
+  total?: number
+  next?: string | null
 }
 
 /** GET /api/v1/workbench/runs/{id} and POST

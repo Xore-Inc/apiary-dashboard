@@ -89,6 +89,20 @@ services:
       # to the key file under the secrets mount, e.g.
       # /run/dashboard-secrets/actor-assertion.key; empty signs nothing.
       - ACTOR_ASSERTION_PRIVATE_KEY_FILE=${ACTOR_ASSERTION_PRIVATE_KEY_FILE:-}
+      # APIARY#4424: the dashboard's own service identity, for backend calls
+      # with no operator behind them (a code holder's share-link open, the
+      # blocklist export the VPS pulls). Its own Ed25519 key, never the actor
+      # key: a read-only file under the secrets mount, e.g.
+      # /run/dashboard-secrets/service-assertion.key, and the kid the backend
+      # registered it under. Empty signs nothing (a strict backend then
+      # refuses those calls).
+      - SERVICE_ASSERTION_PRIVATE_KEY_FILE=${SERVICE_ASSERTION_PRIVATE_KEY_FILE:-}
+      - SERVICE_ASSERTION_KID=${SERVICE_ASSERTION_KID:-}
+      # APIARY#4424: each backend instance's own audience (its
+      # IDENTITY_AUDIENCE), so an assertion for one is refused by the other.
+      # Empty: the generic apiary-backend.
+      - BACKEND_AUDIENCE=${BACKEND_AUDIENCE:-}
+      - BACKEND_MOUNTED_AUDIENCE=${BACKEND_MOUNTED_AUDIENCE:-}
       - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:?set OIDC_ISSUER_URL}
       - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
       - OIDC_CLIENT_SECRET_FILE=/run/dashboard-secrets/oidc-client-secret

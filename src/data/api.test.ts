@@ -3458,6 +3458,51 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
     expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('500')
     expect(data.next?.workbench).toBeUndefined()
   })
+
+  // dash#554: a backend with the cursor pages the run list like a store.
+  const paged = (total: number, size = 100) => {
+    const calls: URL[] = []
+    stub(stores)
+    const fallback = vi.mocked(fetch).getMockImplementation()!
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const parsed = new URL(url)
+      if (parsed.pathname !== '/api/v1/workbench/runs') return fallback(url, init)
+      calls.push(parsed)
+      const start = Number(parsed.searchParams.get('after')?.replace('c', '') ?? 0)
+      const end = Math.min(start + size, total)
+      const runs = Array.from({ length: end - start }, (_, i) => run(start + i))
+      return new Response(JSON.stringify({ runs, total, next: end < total ? `c${end}` : null }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }))
+    return calls
+  }
+
+  it('walks the cursor until the page has what it asked for, and says exactly when more remain', async () => {
+    const calls = paged(230)
+    const first = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(first.runs).toHaveLength(100)
+    expect(first.next?.workbench).toBe('c100')
+    expect(calls[0].searchParams.get('paging')).toBe('cursor')
+    calls.length = 0
+    const all = (await liveQuery('getAnalysisResults', admin)!('all', 500)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(all.runs).toHaveLength(230)
+    expect(new Set(all.runs.map((r) => r.id)).size).toBe(230)
+    expect(all.next?.workbench).toBeUndefined()
+    expect(calls.map((c) => c.searchParams.get('after'))).toEqual([null, 'c100', 'c200'])
+  })
+
+  it('an exact page is complete when the cursor says so, not capped', async () => {
+    paged(100)
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(data.runs).toHaveLength(100)
+    expect(data.next?.workbench).toBeUndefined()
+  })
+
+  it('reaches runs beyond the old 500 cap', async () => {
+    paged(730)
+    const data = (await liveQuery('getAnalysisResults', admin)!('all', 5000)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(data.runs).toHaveLength(730)
+    expect(data.next?.workbench).toBeUndefined()
+  })
 })
 
 describe('openSharedRun: a signed-in user, or a visitor with the access code (#4102)', () => {
@@ -3486,13 +3531,13 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     expect(bodies()[0]).toMatchObject({ viewer: '', code: 'ABCD234567' })
   })
 
-  it('opens for a signed-in user without a code, names the user in the body and sends no actor headers', async () => {
+  it("opens for a signed-in user without a code, as that user (APIARY#4424): the user's own actor headers, never a service identity", async () => {
     stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
     expect((await open(viewer)(token())).ok).toBe(true)
     expect(bodies()[0]).toMatchObject({ code: '' })
     expect(bodies()[0].viewer).not.toBe('')
     const headers = new Headers((vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>)[0][1]?.headers)
-    expect([headers.has('x-actor-assertion'), headers.has('x-actor-username'), headers.has('x-actor-role')]).toEqual([false, false, false])
+    expect([headers.get('x-actor-username'), headers.get('x-actor-role'), headers.has('x-service-assertion')]).toEqual(['Analyst', 'viewer', false])
   })
 
   it('maps a wrong code, a locked link and a gone link to their refusals', async () => {

@@ -233,6 +233,7 @@ function MoreRunsBar({ limit, workbenchCapped }: { limit: number; workbenchCappe
     <HStack gap={2} vAlign="center">
       <Text type="supporting">
         Each analyzer shows its newest {limit.toLocaleString('en-GB')} runs in this range. Some hold more.
+        {/* Only a backend without the run-list cursor (dash#554) caps it. */}
         {workbenchCapped && ` The workbench list holds at most ${Math.min(limit, 500).toLocaleString('en-GB')} runs here, so older runs are not listed.`}
       </Text>
       {more}
@@ -248,7 +249,7 @@ function AnalysisResultsPage() {
   return (
     <>
       <MissingSources missing={data?.missing} />
-      {more !== undefined && <MoreRunsBar limit={more} workbenchCapped={data?.next?.workbench !== undefined} />}
+      {more !== undefined && <MoreRunsBar limit={more} workbenchCapped={data?.next?.workbench === 'capped'} />}
       {tab === 'workbench' ? <WorkbenchView data={data} /> : <ResultsView tab={tab} data={data} />}
     </>
   )

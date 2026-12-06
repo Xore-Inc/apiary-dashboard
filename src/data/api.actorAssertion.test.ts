@@ -142,3 +142,94 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
     expect(headers['x-actor-assertion']).toBeUndefined()
   })
 })
+
+// APIARY#4424: a call with no operator behind it is signed with the dashboard's
+// own service identity, alone; every call is addressed to one backend instance.
+describe('x-service-assertion and the per-instance audience', () => {
+  const service = generateKeyPairSync('ed25519')
+  const serviceClaimsOf = (headers: Record<string, string>) => {
+    const [head, body, signature] = headers['x-service-assertion'].split('.')
+    expect(verify(null, Buffer.from(`${head}.${body}`), service.publicKey, Buffer.from(signature, 'base64url'))).toBe(true)
+    return { header: JSON.parse(Buffer.from(head, 'base64url').toString()), claims: JSON.parse(Buffer.from(body, 'base64url').toString()) }
+  }
+  beforeEach(() => {
+    process.env.SERVICE_ASSERTION_PRIVATE_KEY = service.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
+    process.env.SERVICE_ASSERTION_KID = 'dashboard-test-1'
+  })
+  afterEach(() => {
+    for (const name of ['SERVICE_ASSERTION_PRIVATE_KEY', 'SERVICE_ASSERTION_KID', 'BACKEND_AUDIENCE', 'BACKEND_MOUNTED_AUDIENCE', 'BACKEND_MOUNTED_URL']) delete process.env[name]
+  })
+
+  it('signs the live stream with no caller as the dashboard, alone: no bearer, no actor header', async () => {
+    process.env.BACKEND_AUDIENCE = 'apiary-backend:api'
+    stubFetch(200, {})
+    await openLiveStream(new AbortController().signal).catch(() => undefined)
+    const headers = sent.at(-1)!.headers
+    expect(headers['x-service-token']).toBeUndefined()
+    expect(headers['x-actor-assertion']).toBeUndefined()
+    expect(headers['x-actor-username']).toBeUndefined()
+    const { header, claims } = serviceClaimsOf(headers)
+    expect(header).toEqual({ alg: 'EdDSA', typ: 'JWT', kid: 'dashboard-test-1' })
+    expect(Object.keys(claims).sort()).toEqual(['aud', 'exp', 'htm', 'htu', 'iat', 'iss', 'jti', 'nbf', 'sub'])
+    expect(claims).toMatchObject({ iss: 'dashboard', sub: 'service:dashboard', aud: 'apiary-backend:api', htm: 'GET', htu: '/api/v1/live' })
+    expect(claims.exp - claims.iat).toBe(60)
+  })
+
+  it('opens the live stream as the signed-in reader, never the service identity, so the backend redacts it per role', async () => {
+    stubFetch(200, {})
+    await openLiveStream(new AbortController().signal, verifier).catch(() => undefined)
+    const headers = sent.at(-1)!.headers
+    expect(headers['x-service-assertion']).toBeUndefined()
+    expect(claimsOf(headers)).toMatchObject({ role: 'viewer', username: 'vera', htm: 'GET', htu: '/api/v1/live' })
+  })
+
+  it('signs the blocklist export (no session behind it) as the dashboard', async () => {
+    stubFetch(200, {})
+    await getRaw('blackholeExport', '/api/v1/ip-block-export', undefined)
+    const headers = sent.at(-1)!.headers
+    expect(headers['x-service-token']).toBeUndefined()
+    expect(serviceClaimsOf(headers).claims).toMatchObject({ htm: 'GET', htu: '/api/v1/ip-block-export', aud: 'apiary-backend' })
+  })
+
+  it('never signs a call off its allow-list: a machine read keeps the bearer, which a strict backend refuses', async () => {
+    stubFetch(404)
+    await getRaw('getArtifactFile', '/api/v1/artifacts/x', undefined).catch(() => undefined)
+    await liveQuery('getEvents', undefined)!({}).catch(() => undefined)
+    for (const call of sent) {
+      expect(call.headers['x-service-assertion']).toBeUndefined()
+      expect(call.headers['x-service-token']).toBe('test-token')
+    }
+  })
+
+  it('an operator behind the call is always the operator, never the service identity', async () => {
+    stubFetch(200, {})
+    await liveQuery('getArtifactFile', alice)!('malware', 'a', 'b.bin')
+    const headers = sent.at(-1)!.headers
+    expect(headers['x-service-assertion']).toBeUndefined()
+    expect(claimsOf(headers).username).toBe('alice')
+  })
+
+  it('addresses each backend instance by its own audience', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-mounted'
+    process.env.BACKEND_AUDIENCE = 'apiary-backend:api'
+    process.env.BACKEND_MOUNTED_AUDIENCE = 'apiary-backend:mounted'
+    stubFetch(200, { ok: true, job_id: 'gj-1', abort_requested: true })
+    await liveQuery('abortGpuJob', alice)!('gj-1')
+    const mounted = sent.at(-1)!
+    expect(mounted.url.host).toBe('backend-mounted')
+    expect(claimsOf(mounted.headers).aud).toBe('apiary-backend:mounted')
+    await liveQuery('getIpProfile', alice)!('203.0.113.9').catch(() => undefined)
+    const regular = sent.find((c) => c.url.pathname.includes('/investigate/ip/'))!
+    expect(regular.url.host).toBe('backend-service')
+    expect(claimsOf(regular.headers).aud).toBe('apiary-backend:api')
+  })
+
+  it('a mounted call that falls back to BACKEND_URL takes the regular audience', async () => {
+    process.env.BACKEND_AUDIENCE = 'apiary-backend:api'
+    process.env.BACKEND_MOUNTED_AUDIENCE = 'apiary-backend:mounted'
+    stubFetch(200, { ok: true, job_id: 'gj-1', abort_requested: true })
+    await liveQuery('abortGpuJob', alice)!('gj-1')
+    expect(sent.at(-1)!.url.host).toBe('backend-service')
+    expect(claimsOf(sent.at(-1)!.headers).aud).toBe('apiary-backend:api')
+  })
+})
