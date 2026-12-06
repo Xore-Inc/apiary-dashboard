@@ -12,7 +12,7 @@ describe('ApiError', () => {
   })
 
   it('keeps each kind and its status through the round trip', () => {
-    for (const [kind, status] of [['unavailable', 502], ['expired', 401], ['forbidden', 403], ['locked', 423]] as const) {
+    for (const [kind, status] of [['unavailable', 502], ['expired', 401], ['forbidden', 403], ['locked', 423], ['missing', 404]] as const) {
       expect(asApiError(new Error(new ApiError(kind, 'getAlerts').message)), kind).toMatchObject({ kind, endpoint: 'getAlerts', status })
     }
   })

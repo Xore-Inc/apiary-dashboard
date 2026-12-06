@@ -11,7 +11,9 @@
 //
 // Not stripped, on purpose: `x-service-token` and `x-export-token` (secrets
 // compared in constant time by /metrics and the VPS blocklist route; neither
-// is ever forwarded to the backend), `x-live-internal` (a per-process
+// is ever forwarded to the backend), `x-export-assertion` (the VPS pull's
+// signed identity, APIARY#4432: verified by the blocklist route only, read by
+// no other route and never forwarded), `x-live-internal` (a per-process
 // random value only server.ts's in-process call knows), `x-forwarded-for`
 // (Traefik appends the peer; loginLimits reads only its last hop, never as an
 // identity) and `cookie` (the session).

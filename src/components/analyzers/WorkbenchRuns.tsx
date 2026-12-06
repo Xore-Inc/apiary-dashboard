@@ -124,7 +124,7 @@ function RunShareControl({ run }: { run: WorkbenchRun }) {
   return (
     <Collapsible trigger={`Shared links${shares.length ? ` (${shares.length})` : ''}`} defaultIsOpen={false}>
       <VStack gap={3}>
-        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary, no samples and no owner. A signed-in user opens it as it is; anyone else needs its access code. It stops working when it expires or you revoke it; five wrong codes lock it for code holders.</Text>
+        <Text type="supporting">A read-only link to the report: the run's state and each analyzer's summary, no samples and no owner. A signed-in user opens it as it is; anyone else needs its access code. It stops working when it expires or you revoke it; five wrong codes lock it for code holders. An administrator may share any account's run: the link names who made it, and the run's owner sees it here with its access log.</Text>
         <TextInput label="Label (optional)" description="For whom the link is, e.g. for vendor X. Shown here only." value={label} onChange={(v) => setLabel(v.slice(0, 80))} width="100%" />
         <NumberInput label="Days until the link expires" value={days} onChange={setDays} isIntegerOnly min={1} max={30} description="1 to 30 days." />
         <HStack gap={2} vAlign="center">
@@ -172,7 +172,8 @@ function ShareRow({ run, share }: { run: WorkbenchRun; share: RunShareRecord }) 
       <HStack gap={2} vAlign="center" wrap="wrap">
         <Text weight="semibold">{name}</Text>
         <Token size="sm" color={state === 'live' ? 'green' : 'gray'} label={state} />
-        <Text type="supporting">{state === 'revoked' ? `Revoked ${formatDateTime(share.revokedAt ?? '')}` : `${state === 'live' ? 'Live until' : 'Expired'} ${formatDateTime(share.expiresAt)}`}</Text>
+        <Text type="supporting">{state === 'revoked' ? `Revoked ${formatDateTime(share.revokedAt ?? '')}${share.revokedBy ? ` by ${share.revokedBy}` : ''}` : `${state === 'live' ? 'Live until' : 'Expired'} ${formatDateTime(share.expiresAt)}`}</Text>
+        {share.createdBy && share.createdBy !== run.owner && <Text type="supporting">{`Created by ${share.createdBy}`}</Text>}
         {state === 'live' && (
           <Button label={`Revoke share ${share.id}`} size="sm" variant="secondary" onClick={() => void guard(() => revoke.mutateAsync([run.id, share.id]))}>
             Revoke

@@ -1135,6 +1135,11 @@ export interface RunShareRecord {
   revokedAt?: string
   /** The creator's note for whom the link is. */
   label?: string
+  /** Who made the link: the owner, or an administrator sharing another
+   * account's run (dash#557). Absent on records the backend sent without it. */
+  createdBy?: string
+  /** Who revoked it, when that was not the run's owner (an administrator). */
+  revokedBy?: string
 }
 
 /** One link's counts, lock state and access log (owner and admins, #4102). */

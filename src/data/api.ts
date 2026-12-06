@@ -542,11 +542,16 @@ const credentialHeaders = (user: Caller, method: string, path: string, mounted =
  *
  * 404 is the only status that becomes a null: it is what a detail endpoint
  * answers when nothing carries the id, and the page types all say "null".
+ * A caller for whom a 404 is a refusal rather than an absence passes
+ * `missing: 'throw'` and gets the `missing` ApiError instead (dash#557: a
+ * share-link write on a run that is not the caller's answered 404, became
+ * null, and was dereferenced as "null is not an object"). `postValue` does
+ * that for every write whose answer is read.
  * Everything else — a socket error, a DNS failure, the timeout, any other
  * non-2xx — throws. That is the whole point: an analysis list that renders
  * empty because the backend was down reads as "no analyses", and an
  * operator cannot tell that from a quiet fleet. */
-async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller }): Promise<T | null> {
+async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller; missing?: 'null' | 'throw' }): Promise<T | null> {
   const query = queryOf(opts.search)
   const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
   let response: Response
@@ -567,10 +572,10 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
     // not available and ours would carry nothing an operator can act on.
     throw new ApiError('unavailable', endpoint, { backendUnreachable: true })
   }
-  if (response.status === 404) return null
+  if (response.status === 404 && opts.missing !== 'throw') return null
   if (!response.ok) {
     const retryAfter = Number(response.headers.get('retry-after'))
-    throw new ApiError(kindOf(response.status), endpoint, { ...(Number.isFinite(retryAfter) ? { retryAfter } : {}), ...(await detailOf(response)) })
+    throw new ApiError(response.status === 404 ? 'missing' : kindOf(response.status), endpoint, { ...(Number.isFinite(retryAfter) ? { retryAfter } : {}), ...(await detailOf(response)) })
   }
   // 204 and an empty 200 carry nothing; the writes that answer `Json(doc)`
   // are read back by the page from its own reload.
@@ -578,12 +583,21 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
   return text ? (JSON.parse(text) as T) : null
 }
 
-/** POST to the Rust tier. No 404-to-null: every POST here is a mutation
- * whose page type is a value or a boolean, and a 404 means the route or the
- * id is wrong — an error worth surfacing, not an empty success. */
+/** POST to the Rust tier, for a write whose answer the caller does not need
+ * (or checks itself for null: a 404 or an empty body). */
 const post = async <T>(endpoint: string, path: string, body: unknown, opts: { mounted?: boolean; user?: Caller } = {}): Promise<T> => {
   const answer = await request<T>(endpoint, path, { method: 'POST', body, ...opts })
   return answer as T
+}
+
+/** POST for a write whose answer is read (dash#557). A 404 is the `missing`
+ * refusal (the record is gone, or not the caller's), and an empty 2xx body
+ * is the backend misbehaving, said as such: neither becomes a null that the
+ * caller then reads a field off ("null is not an object"). */
+const postValue = async <T>(endpoint: string, path: string, body: unknown, opts: { mounted?: boolean; user?: Caller } = {}): Promise<T> => {
+  const answer = await request<T>(endpoint, path, { method: 'POST', body, ...opts, missing: 'throw' })
+  if (answer === null) throw new ApiError('unavailable', endpoint, { detail: 'the backend answered with no body' })
+  return answer
 }
 
 /** The one call this module makes for a body it does not parse: the live
@@ -787,7 +801,7 @@ const createCanarytoken: Backend['createCanarytoken'] = async (input) => {
     if (problem) throw new ApiError('invalid', 'createCanarytoken', { detail: problem })
   }
   await guardReadOnly('createCanarytoken')
-  const wire = await post<CreatedCanarytokenWire>('createCanarytoken', '/api/v1/canarytokens', {
+  const wire = await postValue<CreatedCanarytokenWire>('createCanarytoken', '/api/v1/canarytokens', {
     token_type: input.type,
     memo: input.memo,
     created_by: sessionIdentityOf(callerOf())?.username ?? '',
@@ -839,7 +853,7 @@ const CREDENTIAL_TARGET = 'cowrie_honeyfs'
 const provisionCredential: Backend['provisionCredential'] = async (input) => {
   await guardReadOnly('provisionCredential')
   const { subject, username } = await sessionOf()
-  const wire = await post<CredentialRecordWire>('provisionCredential', '/api/v1/credentials', {
+  const wire = await postValue<CredentialRecordWire>('provisionCredential', '/api/v1/credentials', {
     path: input.path,
     username: input.username,
     password: input.password,
@@ -1887,7 +1901,7 @@ const deleteReportDefinition: Backend['deleteReportDefinition'] = async (id) => 
  * takes `Option<Json<GenerateBody>>`, which is why an empty POST is legal. */
 const generateReport: Backend['generateReport'] = async (definitionId) => {
   await guardReadOnly('generateReport')
-  const wire = await post<GenerateReportWire>('generateReport', `/api/v1/reports/definitions/${encodeURIComponent(definitionId)}/generate`, {})
+  const wire = await postValue<GenerateReportWire>('generateReport', `/api/v1/reports/definitions/${encodeURIComponent(definitionId)}/generate`, {})
   return generateReportResult(wire)
 }
 
@@ -1908,7 +1922,7 @@ const deleteGeneratedReport: Backend['deleteGeneratedReport'] = async (id) => {
  * page's own "one-off" label. */
 const generatePayloadReport: Backend['generatePayloadReport'] = async (hash) => {
   await guardReadOnly('generatePayloadReport')
-  const wire = await post<GenerateReportWire>('generatePayloadReport', `/api/v1/payloads/${encodeURIComponent(hash)}/report`, {})
+  const wire = await postValue<GenerateReportWire>('generatePayloadReport', `/api/v1/payloads/${encodeURIComponent(hash)}/report`, {})
   return generateReportResult(wire)
 }
 
@@ -2115,7 +2129,7 @@ const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? fals
  * The config's options are keyed by analyzer id, each the three numbers the
  * backend validates; the body adapter sends them as they are. */
 const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
-  const wire = await post<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes, config.target, config.tools), { mounted: true, user: callerOf() })
+  const wire = await postValue<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes, config.target, config.tools), { mounted: true, user: callerOf() })
   // APIARY#4228: each queue-time link's token is signed here, as for a link
   // made on the report; its code comes back once and is never stored here.
   const shares: QueuedShare[] = (wire.shares ?? []).map((s) => {
@@ -2163,7 +2177,7 @@ const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(pa
  * forwards the session's actor. */
 type LiveSessionWire = { token: string; run_id: string; analyzer_id: string; mode: string; interaction_allowed?: boolean; expires_at: string; session_ends_at: string }
 const startLiveView: Backend['startLiveView'] = async (runId, analyzerWire, mode) => {
-  const wire = await post<LiveSessionWire>('startLiveView', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live`, { analyzer_id: analyzerWire, mode }, { mounted: true, user: callerOf() })
+  const wire = await postValue<LiveSessionWire>('startLiveView', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live`, { analyzer_id: analyzerWire, mode }, { mounted: true, user: callerOf() })
   return {
     token: wire.token,
     runId: wire.run_id,
@@ -2185,7 +2199,7 @@ export async function liveFeedGrant(runId: string, analyzerWire: string, user: C
 }
 
 const liveControl: Backend['liveControl'] = async (runId, analyzerWire, action, seconds = 0) => {
-  const wire = await post<{ token: string }>('liveControl', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/control`, { analyzer_id: analyzerWire, action, seconds }, { mounted: true, user: callerOf() })
+  const wire = await postValue<{ token: string }>('liveControl', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/control`, { analyzer_id: analyzerWire, action, seconds }, { mounted: true, user: callerOf() })
   const { sendControl } = await import('#/server/liveSocket')
   const answer = await sendControl(wire.token)
   return { queued: answer.queued, seconds: answer.seconds, endsBy: answer.ends_by ?? null, capEndsBy: answer.cap_ends_by ?? null, mode: answer.mode }
@@ -2421,14 +2435,20 @@ export async function streamRunRecording(runId: string, analyzerWire: string, ra
 }
 
 const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays, label = '') => {
-  const wire = await post<{ share: RunShareWire; code?: string | null }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays, label }, { user: callerOf() })
+  const wire = await postValue<{ share?: RunShareWire; code?: string | null }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays, label }, { user: callerOf() })
+  // dash#557: a refusal throws above (`missing`, `forbidden`, ...); an answer
+  // without a share is the backend misbehaving, said as such, never a
+  // property read off null.
+  if (!wire.share?.id || !wire.share.expires_at) throw new ApiError('unavailable', 'createRunShare', { detail: 'the backend answered without a share link' })
   const expiresAt = wire.share.expires_at
   const token = signShareToken({ run: runId, share: wire.share.id, exp: Math.floor(Date.parse(expiresAt) / 1000) }, shareSecret())
   return { shareId: wire.share.id, expiresAt, token, code: wire.code ?? null, label: wire.share.label ?? '' }
 }
 
 const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
-  const wire = await request<{ revoked: string }>('revokeRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}`, { method: 'DELETE', user: callerOf() })
+  // dash#557: a 404 is a refusal here (the run is not the caller's), never
+  // "revoked".
+  const wire = await request<{ revoked: string }>('revokeRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}`, { method: 'DELETE', user: callerOf(), missing: 'throw' })
   return wire ?? { revoked: shareId }
 }
 
@@ -2525,12 +2545,12 @@ const setRunPresetPrefs: Backend['setRunPresetPrefs'] = async (prefs) => {
 }
 
 const setRunChild: Backend['setRunChild'] = async (runId, analyzerId, action) => {
-  const wire = await post<WorkbenchRunEnvelopeWire>('setRunChild', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`, {}, { mounted: true, user: callerOf() })
+  const wire = await postValue<WorkbenchRunEnvelopeWire>('setRunChild', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`, {}, { mounted: true, user: callerOf() })
   return workbenchRun(wire.run)
 }
 
 const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
-  const wire = await post<GpuAbortWire>('abortGpuJob', `/api/v1/gpu-queue/${encodeURIComponent(jobId)}/abort`, {}, { mounted: true, user: callerOf() })
+  const wire = await postValue<GpuAbortWire>('abortGpuJob', `/api/v1/gpu-queue/${encodeURIComponent(jobId)}/abort`, {}, { mounted: true, user: callerOf() })
   return wire.abort_requested
 }
 
@@ -2540,7 +2560,7 @@ const getRunReportLlm: Backend['getRunReportLlm'] = async (kind, id) =>
 
 /** APIARY#4146: POST /api/v1/run-reports/{kind}/{id}/llm/{task}. A job already queued or running is the answer. */
 const requestRunReportLlm: Backend['requestRunReportLlm'] = async (kind, id, task) => {
-  const wire = await post<RunReportLlmRequestWire>('requestRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm/${encodeURIComponent(task)}`, {}, { user: callerOf() })
+  const wire = await postValue<RunReportLlmRequestWire>('requestRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm/${encodeURIComponent(task)}`, {}, { user: callerOf() })
   return runReportLlmJob(wire.job)
 }
 
@@ -3219,7 +3239,7 @@ const scorePoints = (series: SeriesWire[]): ScorePoint[] => {
 const acknowledgeAllAnomalies: Backend['acknowledgeAllAnomalies'] = async () => {
   await guardReadOnly('acknowledgeAllAnomalies')
   const actor = await actorOf()
-  const wire = await post<MlAckAllResponse>('acknowledgeAllAnomalies', '/api/v1/ml-anomalies/ack-all', actor ? { actor } : {})
+  const wire = await postValue<MlAckAllResponse>('acknowledgeAllAnomalies', '/api/v1/ml-anomalies/ack-all', actor ? { actor } : {})
   return toAckAllCount(wire)
 }
 

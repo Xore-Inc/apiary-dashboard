@@ -6,6 +6,7 @@ import { readActorKey } from './actorAssertion'
 import { backendAudiencePolicy, readServiceKey } from './serviceAssertion'
 import { backendUrlRefusal } from './backendUrl'
 import { readSecret } from './secret'
+import { exportIdentityPolicy } from './exportIdentity'
 
 /** `SERVICE_TOKEN` unset and this exactly "1" is the only way an instance
  * without the shared secret may boot. */
@@ -130,7 +131,7 @@ export function serviceAssertionPolicy(env: Env = process.env): Policy<'sign' | 
 
 /** Throws the first refusal; silent when the environment is sound. */
 export function assertBootPolicies(env: Env = process.env): void {
-  for (const policy of [backendUrlPolicy(env), serviceTokenPolicy(env), exportTokenPolicy(env), oidcDisabledPolicy(env), devHttpCookiePolicy(env), identityProviderPolicy(env), actorAssertionPolicy(env), serviceAssertionPolicy(env), backendAudiencePolicy(env)]) {
+  for (const policy of [backendUrlPolicy(env), serviceTokenPolicy(env), exportTokenPolicy(env), oidcDisabledPolicy(env), devHttpCookiePolicy(env), identityProviderPolicy(env), actorAssertionPolicy(env), serviceAssertionPolicy(env), backendAudiencePolicy(env), exportIdentityPolicy(env)]) {
     if (policy.kind === 'refuse') throw new Error(policy.message)
   }
 }

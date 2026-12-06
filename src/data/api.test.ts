@@ -3563,6 +3563,56 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
   })
 })
 
+describe('share-link writes: a refusal is a refusal, never a null dereference (dash#557)', () => {
+  const secret = 's'.repeat(40)
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const writeAs = <TQuery extends 'createRunShare' | 'revokeRunShare'>(name: TQuery) => {
+    process.env.BACKEND_URL = 'http://backend-service'
+    process.env.SHARE_LINK_SECRET = secret
+    return liveQuery(name, admin) as Backend[TQuery]
+  }
+  const share = { id: 'share_1', created_by: 'alice', created_at: '2026-12-06T00:00:00Z', expires_at: '2026-12-13T00:00:00Z', revoked_at: '' }
+
+  it("creates a link on another account's run when the backend allows it, and hands back the token and code", async () => {
+    stub({ '/api/v1/workbench/runs/run_other/shares': { share, code: 'ABCD234567' } })
+    const made = await writeAs('createRunShare')('run_other', 7, 'for vendor')
+    expect(made).toMatchObject({ shareId: 'share_1', code: 'ABCD234567', expiresAt: '2026-12-13T00:00:00Z' })
+    expect(made.token).toBeTruthy()
+  })
+
+  it('turns the 404 for a run that is not the caller\'s into a `missing` refusal with the backend\'s words', async () => {
+    stub({ '/api/v1/workbench/runs/run_other/shares': fail(404, '{"error":"run not found, or not yours to share"}') })
+    const refusal = await writeAs('createRunShare')('run_other', 7).catch((error: unknown) => error)
+    expect(refusal).toBeInstanceOf(ApiError)
+    expect(refusal).toMatchObject({ kind: 'missing', status: 404, endpoint: 'createRunShare' })
+    expect(String((refusal as Error).message)).not.toMatch(/null is not an object|Cannot read/)
+  })
+
+  it('passes a 403 through as `forbidden`', async () => {
+    stub({ '/api/v1/workbench/runs/run_other/shares': fail(403, '{"error":"viewers are read-only"}') })
+    await expect(writeAs('createRunShare')('run_other', 7)).rejects.toMatchObject({ kind: 'forbidden', status: 403 })
+  })
+
+  it('says so when the backend answers without a share, instead of reading a field off null', async () => {
+    stub({ '/api/v1/workbench/runs/run_other/shares': fail(200, '') })
+    await expect(writeAs('createRunShare')('run_other', 7)).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'createRunShare' })
+  })
+
+  it('applies the same rule to the other writes whose answer is read: a 404 is `missing`, an empty body is said as such', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-mounted'
+    stub({ '/api/v1/workbench/runs/run_other/children/cape/retry': fail(404, '{"error":"workbench record not found"}') })
+    await expect((liveQuery('setRunChild', admin) as Backend['setRunChild'])('run_other', 'cape', 'retry')).rejects.toMatchObject({ kind: 'missing', status: 404 })
+    stub({ '/api/v1/gpu-queue/job_1/abort': fail(200, '') })
+    await expect((liveQuery('abortGpuJob', admin) as Backend['abortGpuJob'])('job_1')).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'abortGpuJob' })
+    delete process.env.BACKEND_MOUNTED_URL
+  })
+
+  it('no longer reads a 404 on revoke as a success', async () => {
+    stub({ '/api/v1/workbench/runs/run_other/shares/share_1': fail(404, '{"error":"run not found, or not yours to change"}') })
+    await expect(writeAs('revokeRunShare')('run_other', 'share_1')).rejects.toMatchObject({ kind: 'missing', status: 404 })
+  })
+})
+
 describe("the run report's local-LLM jobs (APIARY#4146)", () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const viewer = { name: 'V', email: 'v@example.test', roles: ['viewer'] }
