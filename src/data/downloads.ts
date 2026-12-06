@@ -376,6 +376,7 @@ export const runZipFile = (kind: string, id: string) => async (search: URLSearch
   const { IOC_LABEL } = await import('#/lib/runIocs')
   const enc = encodeURIComponent
   try {
+    let reportTitle = ''
     const built = await buildRunZip(
       { kind, id, admin, password },
       {
@@ -383,10 +384,12 @@ export const runZipFile = (kind: string, id: string) => async (search: URLSearch
           const body = await bytesOf(kind === 'cape' ? `/api/v1/cape/${enc(id)}/raw` : `/api/v1/sandbox/${enc(id)}`)
           return body ? (JSON.parse(new TextDecoder().decode(body)) as Record<string, unknown>) : null
         },
+        title: () => reportTitle,
         exports: async (raw) => {
           const run = kind === 'cape' ? null : await query<SandboxRun | null>('getSandboxRun')(id)
           const model = kind === 'cape' ? capeReportModel(raw, id) : run ? sandboxReportModel(run) : null
           if (!model) return []
+          reportTitle = model.title
           const iocs = model.iocs.map((i) => `${i.value}\t${IOC_LABEL[i.kind]}\t${i.source}`).join('\n') + '\n'
           return [
             { name: 'report/report.txt', data: textReport(model) },

@@ -77,6 +77,14 @@ describe('the run zip', () => {
     expect(cape).toEqual({ dropped: [{ name: 'b.dll', sha256: 'cd' }], payloads: [{ sha256: 'ef' }] })
   })
 
+  it('names the run\'s route, image and OS in the README (dash#548)', async () => {
+    const built = await buildRunZip({ kind: 'sandbox', id: JOB, admin: false }, sources({ title: () => 'Windows sandbox run report (Windows 11)' }))
+    const readme = String(built!.entries[0].data)
+    expect(readme).toContain('Report: Windows sandbox run report (Windows 11)')
+    expect(readme).not.toContain('Linux')
+    expect(String((await buildRunZip({ kind: 'sandbox', id: JOB, admin: false }, sources()))!.entries[0].data)).not.toContain('Report:')
+  })
+
   it('encrypts the sample zip with AES-256, which opens with the password and not without it', async () => {
     const built = await buildRunZip({ kind: 'sandbox', id: JOB, admin: true, password: 'correct-horse-battery' }, sources())
     const bytes = await zipEntries(built!.entries, 'correct-horse-battery')

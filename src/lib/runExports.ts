@@ -57,6 +57,7 @@ export function jsonSummary(model: RunReportModel): string {
   const summary = {
     schema: SUMMARY_SCHEMA,
     kind: model.kind,
+    sandbox: model.sandbox,
     title: model.title,
     sha256: model.sha,
     target: model.target,

@@ -36,6 +36,7 @@ import type { ComponentType, SVGProps } from 'react'
 import { ActionLink } from '#/components/ActionLink'
 import { EChart } from '#/components/EChart'
 import { artifactHref } from '#/data/runArtifacts'
+import { useIsAdmin } from '#/lib/session'
 import { liveControlWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import type { ChartTheme } from '#/lib/chartTheme'
@@ -323,6 +324,8 @@ function Processes({ s, filter, onOpen }: { s: WorkspaceState; filter: string; o
 const BROWSER_LABEL: Record<string, string> = { edge: 'Microsoft Edge', chrome: 'Google Chrome', firefox: 'Mozilla Firefox' }
 
 function BrowserData({ s, webPages, pages, runId, analyzer, filter }: { s: WorkspaceState; webPages: WebPages | null | undefined; pages: WebPages['pages']; runId: string; analyzer: string; filter: string }) {
+  // The frames are run artifacts, administrators' only (APIARY#3976, dash#546): a viewer gets a note, not a broken image.
+  const isAdmin = useIsAdmin()
   if (webPages) {
     const shown = pages.filter((p) => matches(filter, p.url, p.title))
     return (
@@ -334,13 +337,14 @@ function BrowserData({ s, webPages, pages, runId, analyzer, filter }: { s: Works
             {webPages.target}
           </Text>
         </HStack>
+        {!isAdmin && shown.some((p) => p.screenshots.length > 0) ? <Text type="supporting">Screenshots are run artifacts, for administrators only.</Text> : null}
         {shown.length ? (
           shown.map((p) => {
             const shot = p.screenshots.at(-1)
             const requests = webPages.requests.filter((r) => p.requests.includes(r.i) && !r.system)
             return (
               <HStack key={p.id} gap={2} vAlign="start">
-                {shot ? <Thumbnail src={artifactHref(runId, analyzer, `shot-${String(shot.index).padStart(2, '0')}`)} alt={`Screen at ${shot.at}`} /> : <Icon icon={DocumentArrowDownIcon} size="lg" />}
+                {shot && isAdmin ? <Thumbnail src={artifactHref(runId, analyzer, `shot-${String(shot.index).padStart(2, '0')}`)} alt={`Screen at ${shot.at}`} /> : <Icon icon={DocumentArrowDownIcon} size="lg" />}
                 <StackItem size="fill">
                   <VStack gap={0}>
                     <ActionLink href={`/analysis/web/${encodeURIComponent(runId)}/${encodeURIComponent(p.id)}`}>{p.title || p.urlParts.fqdn || p.url}</ActionLink>

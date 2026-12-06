@@ -22,7 +22,10 @@ import type { FindingRow } from '#/lib/runFindings'
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
 export interface RunReportModel {
-  kind: 'cape' | 'linux'
+  /** Which sandbox ran it, from the run's stored route (dash#548): never assumed. */
+  kind: 'cape' | 'linux' | 'windows'
+  /** The route's name in words, e.g. "Windows sandbox" (for notes and exports). */
+  sandbox: string
   /** APIARY#4146: the run's key for the local-LLM jobs and the zip: a sandbox job id, or the CAPE SHA-256. */
   reportKind: 'sandbox' | 'cape'
   reportId: string
@@ -125,6 +128,19 @@ function windowsName(machine: string): string {
   return match ? `Windows ${match[1]}` : machine || 'Windows'
 }
 
+const WINDOWS_IMAGE_NAME: Record<string, string> = { win11: 'Windows 11', win10: 'Windows 10', server2025: 'Windows Server 2025' }
+
+/** The run's real route, guest image and OS, from its stored fields (dash#548):
+ * `route.name` says which sandbox, `guestImage` which Windows image. */
+export function sandboxIdentity(run: SandboxRun): { kind: 'linux' | 'windows'; sandbox: string; os: string; title: string } {
+  if (run.route.name === 'windows-kvm') {
+    const image = (run.guestImage ?? '').trim()
+    const os = WINDOWS_IMAGE_NAME[image.toLowerCase()] ?? (image && image !== 'default' ? `Windows (${image})` : 'Windows')
+    return { kind: 'windows', sandbox: 'Windows sandbox', os, title: os === 'Windows' ? 'Windows sandbox run report' : `Windows sandbox run report (${os})` }
+  }
+  return { kind: 'linux', sandbox: 'Linux sandbox', os: 'Linux', title: 'Linux sandbox run report' }
+}
+
 function architecture(fileType: string): string {
   if (/x86-64|x86_64|AMD64/i.test(fileType)) return 'x64'
   if (/Intel 80386/i.test(fileType)) return 'x86 (32-bit)'
@@ -206,6 +222,7 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
   })
   return {
     kind: 'cape',
+    sandbox: 'CAPE',
     reportKind: 'cape',
     reportId: sha,
     title: 'CAPE run report',
@@ -258,8 +275,9 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const techniques = run.techniques.map((t) => t.name || t.id)
   const iocs = run.iocsDynamic.length + run.iocsStatic.length
   const kernelVersion = /Linux \S+ ([\d.]+[\w.-]*)/.exec(run.logs.kernel)?.[1] ?? ''
-  const osArch = ['Linux', kernelVersion, architecture(run.fileType)].filter(Boolean).join(' · ')
-  const networkView = linuxNetwork(run, run.job)
+  const identity = sandboxIdentity(run)
+  const osArch = [identity.os, identity.kind === 'linux' ? kernelVersion : '', architecture(run.fileType)].filter(Boolean).join(' · ')
+  const networkView = linuxNetwork(run, run.job, identity.sandbox)
   const basePath = `/reports/sandbox/${run.job}`
   const matrix = findingsMatrix({
     processes,
@@ -267,15 +285,16 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     threats: networkView.threats,
     techniques: run.techniques.map((t) => ({ id: t.id, name: t.name })),
     processHref: (process) => `${basePath}/process/${process.pid}`,
-    signaturesNote: 'The Linux sandbox produces no signature set, so there are no signature rows.',
+    signaturesNote: `The ${identity.sandbox} produces no signature set, so there are no signature rows.`,
     networkNote: networkView.threats.length === 0 ? (networkView.notes.threats[0] ?? '') : '',
     mitreNote: run.techniques.length === 0 ? 'The run recorded no ATT&CK technique.' : '',
   })
   return {
-    kind: 'linux',
+    kind: identity.kind,
+    sandbox: identity.sandbox,
     reportKind: 'sandbox',
     reportId: run.job,
-    title: 'Linux sandbox run report',
+    title: identity.title,
     target: run.hash.slice(0, 16),
     sha: run.hash,
     osArch,
@@ -292,7 +311,9 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     tags: [run.route.name, run.job].filter(Boolean),
     stats: [
       traced ? { label: 'Processes', value: countProcesses(processes) } : { label: 'Processes added', value: processes.length },
-      { label: 'Syscalls', value: run.syscalls.reduce((total, s) => total + s.count, 0) },
+      ...(identity.kind === 'windows'
+        ? [{ label: 'Files written', value: run.filesWritten?.length ?? 0 }, { label: 'Registry changes', value: run.registryChanges?.length ?? 0 }]
+        : [{ label: 'Syscalls', value: run.syscalls.reduce((total, s) => total + s.count, 0) }]),
       { label: 'Packets', value: run.packets },
       { label: 'Remote IPs', value: run.network.remoteIps.length },
     ],
@@ -304,17 +325,21 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     notes: [
       ...(incomplete ? [incomplete] : []),
       traced
-        ? 'The process tree comes from the run\'s system-call trace: every process the run started, under the process that started it. There is no per-process API log on Linux.'
-        : 'The Linux sandbox records no parent chain and no per-process API log: the process list is what the guest\'s ps shows after the run that was not there before.',
-      'No registry: the Linux sandbox does not record registry activity.',
-      'No modules or injections: not recorded on Linux.',
+        ? identity.kind === 'windows'
+          ? 'The process tree comes from the guest\'s Sysmon log: every process the run started, under the process that started it. There is no per-process API log in the Windows sandbox.'
+          : 'The process tree comes from the run\'s system-call trace: every process the run started, under the process that started it. There is no per-process API log on Linux.'
+        : `The ${identity.sandbox} records no parent chain and no per-process API log: the process list is what the guest's ps shows after the run that was not there before.`,
+      ...(identity.kind === 'windows'
+        ? [run.registryChanges ? `Registry: ${run.registryChanges.length} value(s) set or deleted, from the guest's Sysmon log; reads are not recorded.` : 'No registry changes were recorded for this run.']
+        : ['No registry: the Linux sandbox does not record registry activity.']),
+      `No modules or injections: not recorded by the ${identity.sandbox}.`,
       run.recording ? 'Browser data needs URL mode (Phase 6).' : 'Browser data needs URL mode (Phase 6). This run was started without live video, so it has no screen recording.',
     ],
     network: networkView,
     basePath,
     matrix,
     iocs: linuxIocs({ dynamic: run.iocsDynamic, staticOnly: run.iocsStatic }, run.hash),
-    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: 'Linux sandbox' })),
+    techniques: run.techniques.map((t) => ({ id: t.id, name: t.name, source: identity.sandbox })),
     config: [],
     ticker: (() => {
       const all = flattenProcesses(processes)

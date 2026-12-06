@@ -374,7 +374,7 @@ export function idsNotes(ids: IdsRecord | undefined): string[] {
 }
 
 /** The Linux sandbox's network record: connect() attempts, DNS queries, the PCAP downloads. */
-export function linuxNetwork(run: SandboxRun, job: string): NetworkView {
+export function linuxNetwork(run: SandboxRun, job: string, sandbox = 'Linux sandbox'): NetworkView {
   const startedMs = Date.parse(run.startedAt)
   const threats = idsThreats(run.ids, Number.isNaN(startedMs) ? null : startedMs / 1000)
   const intercepted = mitmRows(run.netgw, Number.isNaN(startedMs) ? null : startedMs / 1000)
@@ -402,12 +402,12 @@ export function linuxNetwork(run: SandboxRun, job: string): NetworkView {
     notes: {
       http:
         intercepted.length > 0
-          ? ["Every row is what the gateway's intercepting proxy saw. The Linux sandbox does not parse HTTP itself."]
+          ? [`Every row is what the gateway's intercepting proxy saw. The ${sandbox} does not parse HTTP itself.`]
           : run.netgw?.tlsIntercept || run.netgw?.mode === 'mitm'
-            ? ['The intercepting proxy saw no HTTP request in this run. The Linux sandbox does not parse HTTP itself.']
-            : ['The Linux sandbox does not parse HTTP, so no HTTP requests are recorded for this run.'],
-      connections: connections.length === 0 ? ['No connect() attempts were recorded for this run.'] : ['Each row is a connect() the sample made. The Linux sandbox records no PID for it.'],
-      dns: dns.length === 0 ? ['No DNS queries were recorded for this run.'] : ['The Linux sandbox records the queried names only; answers and types are not recorded.'],
+            ? [`The intercepting proxy saw no HTTP request in this run. The ${sandbox} does not parse HTTP itself.`]
+            : [`The ${sandbox} does not parse HTTP, so no HTTP requests are recorded for this run.`],
+      connections: connections.length === 0 ? ['No connect() attempts were recorded for this run.'] : [`Each row is a connect() the sample made. The ${sandbox} records no PID for it.`],
+      dns: dns.length === 0 ? ['No DNS queries were recorded for this run.'] : [`The ${sandbox} records the queried names only; answers and types are not recorded.`],
       threats: idsNotes(run.ids),
     },
     pcaps,

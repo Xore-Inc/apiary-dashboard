@@ -105,13 +105,14 @@ function LiveRunPage() {
 
   // The recorded side: once the run is over (or the feed says it is).
   const wantRecording = live && (finished || feed.health === 'refused' || Boolean(feed.state.ended))
-  const recordedQuery = useRecordedFeed(runId, analyzerId, wantRecording)
+  // The recorded feed and the page analysis are run artifacts, administrators' only (APIARY#3976, dash#546): a viewer's browser does not ask.
+  const recordedQuery = useRecordedFeed(runId, analyzerId, wantRecording && isAdmin)
   const rec = recordedQuery.data ?? null
   const recorded = Boolean(rec)
   const cursor = useMemo(() => (rec ? new ReplayCursor(rec) : null), [rec])
   const [position, setPosition] = useState(Infinity)
   const s = cursor ? cursor.at(position) : feed.state
-  const webPagesQuery = useWebPages(runId, analyzerId, wantRecording)
+  const webPagesQuery = useWebPages(runId, analyzerId, wantRecording && isAdmin)
   const webPages = webPagesQuery.data
 
   // Reputation of what the run talked to (the upstream feeds, APIARY#4339).
