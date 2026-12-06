@@ -4,6 +4,7 @@
 // observed behaviour; Results and Restart; while live, the session timer with
 // Add time and Stop and who drives; CPU and RAM as bars over the run; and the
 // Processes / Browser data / Actions tabs with counts and one search box.
+import { actionText } from '#/lib/runActions'
 import { useEffect, useMemo, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -181,31 +182,37 @@ export function SessionControls({ s }: { s: WorkspaceState }) {
     control.mutateAsync([run, route, action, seconds]).catch((failure: unknown) => setError(describeError(failure)))
   }
   const steps = EXTEND_STEPS.filter((n) => n <= Math.min(left, grant?.extendMaxSeconds ?? 0))
+  // APIARY#4370: CAPE's scheduler owns the end (no Add time, no Stop); its automation is CAPE's human module.
+  const fixed = c?.fixedEnd === true
+  const automation = route === 'cape' ? "CAPE's human module" : 'the automation'
   return (
     <VStack gap={2}>
       <HStack gap={2} wrap="wrap" vAlign="end">
-        <Selector
-          label="Add"
-          isLabelHidden
-          size="sm"
-          options={steps.length ? steps.map((n) => ({ value: String(n), label: `${n / 60} min` })) : [{ value: '0', label: 'Cap reached' }]}
-          value={steps.length ? (steps.includes(Number(step)) ? step : String(steps[0])) : '0'}
-          onChange={(v) => v && setStep(v)}
-          isDisabled={!steps.length}
-        />
-        <Button label="Add time" size="sm" variant="secondary" isDisabled={!steps.length || c?.stopping} onClick={() => act('extend', steps.includes(Number(step)) ? Number(step) : steps[0])} />
-        <Button label="Stop" size="sm" variant="secondary" isDisabled={c?.stopping} onClick={() => act('stop')} />
+        {!fixed && (
+          <Selector
+            label="Add"
+            isLabelHidden
+            size="sm"
+            options={steps.length ? steps.map((n) => ({ value: String(n), label: `${n / 60} min` })) : [{ value: '0', label: 'Cap reached' }]}
+            value={steps.length ? (steps.includes(Number(step)) ? step : String(steps[0])) : '0'}
+            onChange={(v) => v && setStep(v)}
+            isDisabled={!steps.length}
+          />
+        )}
+        {!fixed && <Button label="Add time" size="sm" variant="secondary" isDisabled={!steps.length || c?.stopping} onClick={() => act('extend', steps.includes(Number(step)) ? Number(step) : steps[0])} />}
+        {!fixed && <Button label="Stop" size="sm" variant="secondary" isDisabled={c?.stopping} onClick={() => act('stop')} />}
         {s.hello?.interactive &&
           (c?.mode === 'analyst' ? (
-            <Button label="Hand back" tooltip="Hand control back to the automation" size="sm" variant="primary" isDisabled={c.stopping} onClick={() => act('release')} />
+            <Button label="Hand back" tooltip={`Hand control back to ${automation}`} size="sm" variant="primary" isDisabled={c.stopping} onClick={() => act('release')} />
           ) : (
             <Button label="Take control" size="sm" variant="primary" isDisabled={c?.stopping} onClick={() => act('take')} />
           ))}
       </HStack>
       <Text type="supporting">
         {c?.mode === 'analyst'
-          ? `You drive. After ${formatNumber(c.idleFallback)} s without input the automation takes over. Up to ${countdown(c.capEndsBy, c.endsBy)} more can be added.`
-          : `The automation drives. Up to ${countdown(c?.capEndsBy ?? 0, c?.endsBy ?? 0)} more can be added.`}
+          ? `You drive. After ${formatNumber(c.idleFallback)} s without input ${automation} takes over.${fixed ? '' : ` Up to ${countdown(c.capEndsBy, c.endsBy)} more can be added.`}`
+          : `${route === 'cape' ? "CAPE's human module" : 'The automation'} drives.${fixed ? '' : ` Up to ${countdown(c?.capEndsBy ?? 0, c?.endsBy ?? 0)} more can be added.`}`}
+        {fixed ? ' CAPE keeps its own analysis timer: no added time and no early stop.' : ''}
       </Text>
       {error && <Banner status="error" title="The sandbox host refused" description={error} />}
     </VStack>
@@ -408,25 +415,3 @@ function Actions({ s, filter }: { s: WorkspaceState; filter: string }) {
   )
 }
 
-export function actionText(action: string, d: Record<string, unknown>): string {
-  switch (action) {
-    case 'session':
-      return `Session started (${String(d.control_mode)}; ${String(d.drives)} drives${d.extend_max ? `; up to ${String(d.extend_max)} s may be added` : ''})`
-    case 'extend':
-      return `Added ${String(d.seconds)} s`
-    case 'stop':
-      return `Stop (${String(d.reason)})`
-    case 'take-control':
-      return 'Took control'
-    case 'hand-back':
-      return 'Handed control back to the automation'
-    case 'idle-fallback':
-      return `No input for ${String(d.idle_seconds)} s: the automation took over`
-    case 'refused':
-      return `Refused ${String(d.request)}: ${String(d.reason)}`
-    case 'session-end':
-      return `Session ended (${String(d.reason)})`
-    default:
-      return action
-  }
-}

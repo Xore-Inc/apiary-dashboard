@@ -323,6 +323,8 @@ export function ControlFields({ s, compact = false }: { s: Scope; compact?: bool
         onChange={(v) => s.set({ automationProfile: v })}
       />
       {rebootNote && <Text type="supporting">{rebootNote}</Text>}
+      {control.automationReason && <Text type="supporting">{control.automationReason}</Text>}
+      {manualish && control.fixedEndReason && <Text type="supporting">{control.fixedEndReason}</Text>}
       <ActionLink href="/automation-profiles">Manage automation profiles</ActionLink>
     </VStack>
   )

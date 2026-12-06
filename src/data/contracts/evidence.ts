@@ -231,6 +231,14 @@ export interface SandboxRunWire {
   recording?: RecordingWire | null
   /** APIARY#4369: the run's Suricata pass over its own capture (sandbox/ids/sbx_ids.py). */
   ids?: IdsWire
+  /** APIARY#4370: the analyst and automation actions (live_control.py's log, and on
+   * Windows the guest automation's steps), on Windows and Linux runs. */
+  actions?: unknown[]
+  /** APIARY#4370 (Windows): who drove the guest, and the automation profile the run applied. */
+  control_mode?: string
+  automation_profile?: unknown
+  /** The Linux guest's simulated user's record (guest-interact.py summary). */
+  interaction?: Record<string, unknown>
 }
 
 /** APIARY#4369: sbx_ids.py's summary.json, on sandbox-analysis-v1 and cape-analysis-v1
@@ -852,7 +860,7 @@ export interface RouteRunSpecWire {
   /** APIARY#4224: each guest image's build-time inventory, by image id. */
   inventory?: Record<string, ImageInventoryWire>
   /** APIARY#4338: control modes and bounds; absent before it. */
-  control?: { control_modes: RunChoiceWire[]; extend_max_seconds: number; idle_fallback_default_seconds: number; reboot_reason?: string }
+  control?: { control_modes: RunChoiceWire[]; extend_max_seconds: number; idle_fallback_default_seconds: number; reboot_reason?: string; fixed_end_reason?: string; automation_reason?: string }
 }
 
 /** analyzer_readiness.rs `ImageInventory` (APIARY#4224). */

@@ -41,7 +41,12 @@ export type GuestEvent = { kind: 'reg'; row: RegRow } | { kind: 'gsys'; row: Sys
 const SOURCE_LABEL: Record<string, string> = {
   guest: 'Live, over the guest\'s telemetry line (Sysmon)',
   sysmon: 'From the end-of-run Sysmon export (the live line missed it)',
+  // APIARY#4370: a CAPE task, from capemon inside the sample's processes.
+  cape: "Live, from CAPE's monitor inside the sample's process (its API log on the sandbox host)",
 }
+
+/** Where a row's raw fields come from, for the raw view's title. */
+const RAW_KIND: Record<string, string> = { cape: "the CAPE monitor's API call", guest: 'Sysmon EventData', sysmon: 'Sysmon EventData' }
 
 /** APIARY#4370: where a guest row came from, its boot, and whether it is the guest's own instrumentation. */
 function Provenance({ source, boot, tooling }: { source: string; boot: number; tooling: boolean }) {
@@ -56,12 +61,12 @@ function Provenance({ source, boot, tooling }: { source: string; boot: number; t
 }
 
 /** Every field the guest reported, as a table and as JSON (the raw view). */
-function RawFields({ raw }: { raw: Record<string, string> }) {
+function RawFields({ raw, source = '' }: { raw: Record<string, string>; source?: string }) {
   const entries = Object.entries(raw)
   if (!entries.length) return null
   const json = JSON.stringify(raw, null, 2)
   return (
-    <Collapsible trigger={<Text weight="semibold">{`Raw fields (${formatNumber(entries.length)}, Sysmon EventData)`}</Text>}>
+    <Collapsible trigger={<Text weight="semibold">{`Raw fields (${formatNumber(entries.length)}, ${RAW_KIND[source] ?? 'as the guest reported them'})`}</Text>}>
       <VStack gap={2}>
         <PairTable rows={entries.map(([name, value]) => ({ name, value }))} empty="No fields." />
         <HStack gap={2}>
@@ -400,7 +405,7 @@ export function ProcessDetails({ proc, s, onClose }: { proc: ProcRow | null; s: 
                 {dns.length > 0 && <MetadataListItem label="DNS queries">{[...new Set(dns.map((q) => q.qname))].slice(0, 20).join(', ')}</MetadataListItem>}
                 <Provenance source={proc.source} boot={proc.boot} tooling={proc.tooling} />
               </MetadataList>
-              <RawFields raw={proc.raw} />
+              <RawFields raw={proc.raw} source={proc.source} />
               <Text weight="semibold">Behaviour by MITRE ATT&CK technique</Text>
               {validated.length ? (
                 tactics.map((tactic) => (
@@ -456,7 +461,7 @@ export function FileDetails({ file, s, onClose }: { file: FileRow | null; s: Wor
               )}
               <Provenance source={file.source} boot={file.boot} tooling={file.tooling} />
             </MetadataList>
-            <RawFields raw={file.raw} />
+            <RawFields raw={file.raw} source={file.source} />
           </LayoutContent>
         }
       />
@@ -519,7 +524,7 @@ export function EventDetails({ event, s, onClose }: { event: GuestEvent | null; 
                 )}
                 {event.kind === 'gsys' && (
                   <>
-                    <MetadataListItem label="Event">{`${event.row.what} (Sysmon ${event.row.eid})`}</MetadataListItem>
+                    <MetadataListItem label="Event">{event.row.source === 'cape' ? `${event.row.what} (${event.row.raw.Api || 'CAPE monitor'})` : `${event.row.what} (Sysmon ${event.row.eid})`}</MetadataListItem>
                     {event.row.target && (
                       <MetadataListItem label="Target">
                         <Text type="code">{`${event.row.target}${event.row.targetPid !== null ? ` (pid ${event.row.targetPid})` : ''}`}</Text>
@@ -553,7 +558,7 @@ export function EventDetails({ event, s, onClose }: { event: GuestEvent | null; 
                 )}
                 <Provenance source={r.source} boot={r.boot} tooling={r.tooling} />
               </MetadataList>
-              <RawFields raw={r.raw} />
+              <RawFields raw={r.raw} source={r.source} />
             </VStack>
           </LayoutContent>
         }
