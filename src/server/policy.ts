@@ -3,6 +3,7 @@
 // server code first loads (dev), so a misconfigured process dies instead of
 // serving one open request. The canonical codes and override, unchanged.
 import { readActorKey } from './actorAssertion'
+import { backendAudiencePolicy, readServiceKey } from './serviceAssertion'
 import { backendUrlRefusal } from './backendUrl'
 import { readSecret } from './secret'
 
@@ -118,9 +119,18 @@ export function actorAssertionPolicy(env: Env = process.env): Policy<'sign' | 'u
   return { kind: result.kind === 'key' ? 'sign' : 'unsigned' }
 }
 
+/** The dashboard's own service identity (APIARY#4424): unset signs nothing
+ * (its calls keep the bearer, which a strict backend refuses); a key without
+ * its kid, a malformed key, or the user-assertion key reused refuses to boot. */
+export function serviceAssertionPolicy(env: Env = process.env): Policy<'sign' | 'unsigned'> {
+  const result = readServiceKey(env)
+  if (result.kind === 'refuse') return result
+  return { kind: result.kind === 'key' ? 'sign' : 'unsigned' }
+}
+
 /** Throws the first refusal; silent when the environment is sound. */
 export function assertBootPolicies(env: Env = process.env): void {
-  for (const policy of [backendUrlPolicy(env), serviceTokenPolicy(env), exportTokenPolicy(env), oidcDisabledPolicy(env), devHttpCookiePolicy(env), identityProviderPolicy(env), actorAssertionPolicy(env)]) {
+  for (const policy of [backendUrlPolicy(env), serviceTokenPolicy(env), exportTokenPolicy(env), oidcDisabledPolicy(env), devHttpCookiePolicy(env), identityProviderPolicy(env), actorAssertionPolicy(env), serviceAssertionPolicy(env), backendAudiencePolicy(env)]) {
     if (policy.kind === 'refuse') throw new Error(policy.message)
   }
 }

@@ -66,14 +66,19 @@ export const Route = createFileRoute('/api/live')({
 
 async function openLive(request: Request): Promise<Response> {
   // A direct handler: it checks the session itself.
-  if (!(await resolveUser(request))) return new Response('unauthorized', { status: 401 })
+  const user = await resolveUser(request)
+  if (!user) return new Response('unauthorized', { status: 401 })
   const release = streams.admit(streamHolders(request))
   if (release instanceof Response) return release
   // A browser that goes away frees its slot at once, not when the upstream
   // notices: the abort and the stream's own end both run the same release.
   request.signal.addEventListener('abort', release, { once: true })
   try {
-    const upstream = await openLiveStream(request.signal)
+    // APIARY#4424: opened as the signed-in reader (their own signed
+    // assertion), so the backend redacts the feed for a viewer and not for an
+    // admin. Before, this ran outside any request scope on the bearer alone,
+    // and every reader got the unredacted feed.
+    const upstream = await openLiveStream(request.signal, user)
     return new Response(relay(upstream.body!, release), { headers: SSE })
   } catch (error) {
     release()
