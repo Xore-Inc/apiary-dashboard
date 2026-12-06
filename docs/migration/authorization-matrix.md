@@ -28,7 +28,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/auth/callback` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/auth/login` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/auth/logout` | same-origin | same-origin | same-origin | `Origin`/`Referer`; cross-origin 403 |
-| `/export/portbridge-manual-blackhole.txt` | 401 (or token) | allow | allow | `x-export-token` = `EXPORT_TOKEN` (not `SERVICE_TOKEN`), else session with `getBlockedIps` access |
+| `/export/portbridge-manual-blackhole.txt` | 401 (or signed pull) | allow | allow | `x-export-assertion` signed by the VPS's `vps-export` identity (APIARY#4432); the retired `x-export-token` = `EXPORT_TOKEN` only under `EXPORT_IDENTITY_MODE=observe`; else session with `getBlockedIps` access |
 | `/shared/$token` | code prompt only; the redacted report of that one run with the link's valid access code | allow (signed link) | allow (signed link) | HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |

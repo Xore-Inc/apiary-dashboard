@@ -82,9 +82,16 @@ services:
       # The dashboard also reads SERVICE_TOKEN_FILE / EXPORT_TOKEN_FILE (a
       # secret file, exactly one of file or value); this stack uses the value.
       - SERVICE_TOKEN=${SERVICE_TOKEN:?set SERVICE_TOKEN}
-      # Export-only credential for the VPS blocklist job; empty leaves machine
-      # access to /export/portbridge-manual-blackhole.txt off.
+      # The retired export-only bearer for the VPS blocklist job, honoured only
+      # under EXPORT_IDENTITY_MODE=observe; empty turns it off.
       - EXPORT_TOKEN=${EXPORT_TOKEN:-}
+      # APIARY#4432: the VPS pull's own signed identity. Public keys and
+      # revocations under the secrets mount, e.g.
+      # /run/dashboard-secrets/export-identities and
+      # /run/dashboard-secrets/export-identity-denylist; observe or enforce.
+      - EXPORT_IDENTITY_MODE=${EXPORT_IDENTITY_MODE:-observe}
+      - EXPORT_IDENTITIES_FILE=${EXPORT_IDENTITIES_FILE:-}
+      - EXPORT_IDENTITY_DENYLIST_FILE=${EXPORT_IDENTITY_DENYLIST_FILE:-}
       # Signs the operator behind each backend call (x-actor-assertion). Set
       # to the key file under the secrets mount, e.g.
       # /run/dashboard-secrets/actor-assertion.key; empty signs nothing.
