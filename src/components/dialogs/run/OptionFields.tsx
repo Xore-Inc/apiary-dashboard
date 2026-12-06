@@ -267,6 +267,8 @@ export function ControlFields({ s, compact = false }: { s: Scope; compact?: bool
     <VStack gap={3}>
       <Selector
         label="Who drives"
+        // Simple shows it under its own "Who drives" heading (impeccable critique, APIARY#4370): the label stays for screen readers.
+        isLabelHidden={compact}
         description={
           needsVideo
             ? compact

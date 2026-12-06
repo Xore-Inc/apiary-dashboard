@@ -21,7 +21,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { ActionLink } from '#/components/ActionLink'
 import { EntityLink } from '#/components/EntityLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
-import { formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
+import { formatAbsoluteDateTime, formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
 import { countProcesses, importantOnly } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
@@ -334,7 +334,7 @@ function Actions({ model }: { model: RunReportModel }) {
               width: pixel(168),
               renderCell: (a: ActionRow) => (
                 <VStack gap={0}>
-                  <Text type="code">{a.at !== null ? formatDateTime(new Date(a.at * 1000).toISOString()) : a.rawTime || '—'}</Text>
+                  <Text type="code">{a.at !== null ? formatAbsoluteDateTime(new Date(a.at * 1000).toISOString()) : a.rawTime || '—'}</Text>
                   {a.at !== null && start !== null && <Text type="supporting">{`${a.at - start >= 0 ? '+' : '-'}${Math.abs(a.at - start).toFixed(1)} s`}</Text>}
                 </VStack>
               ),
