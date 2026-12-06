@@ -91,7 +91,7 @@ function Verdict({ run }: { run: SandboxRun }) {
             <MetadataListItem label="Route">
               <Token size="sm" label={run.route.name} />
             </MetadataListItem>
-            <MetadataListItem label="Guest">{`${run.route.vm} · ${run.route.snapshot}`}</MetadataListItem>
+            <MetadataListItem label="Guest">{[run.route.vm, run.route.snapshot].filter(Boolean).join(' · ') || 'Not recorded'}</MetadataListItem>
             <MetadataListItem label="Job">
               <Text type="code">{run.job.slice(0, 24)}</Text>
             </MetadataListItem>

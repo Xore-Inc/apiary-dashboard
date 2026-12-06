@@ -234,6 +234,17 @@ const countRows = (counts: Record<string, number> | undefined): CountRow[] =>
   Object.entries(counts ?? {}).map(([id, count]) => ({ id, label: id, count: Number(count) || 0 }))
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [])
 
+/** The guest images the sandbox runners name in their results (guest_image). */
+export const GUEST_IMAGE_LABEL: Partial<Record<string, string>> = {
+  win11: 'Windows 11',
+  win10: 'Windows 10',
+  server2025: 'Windows Server 2025',
+  'ubuntu-desktop': 'Ubuntu 26.04 LTS desktop',
+  'ubuntu-noble': 'Ubuntu 24.04 (console)',
+  'debian-arm64': 'Debian 13 server (ARM64)',
+  android14: 'Android 14',
+}
+
 export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
   const run = wire.sandbox
   const technique = (id: string) => ({ id, name: id, tactic: id, events: 0 })
@@ -263,7 +274,12 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     iocsDynamic: [...flatIocs, ...iocList(run.iocs, ['remote_ips', 'dns_domains', 'download_urls'])],
     techniques: (run.techniques ?? []).map((t) => ({ ...technique(t.id), name: t.name })),
     diagnostics: { exit_status: run.exit_status, run_status: run.run_status ?? '' },
-    route: { name: run.platform.toLowerCase().includes('windows') ? 'windows-kvm' : 'linux-qemu', vm: '', snapshot: '' },
+    // APIARY#4182: the guest image the run booted (the runner's guest_image), a fresh copy of its golden image.
+    route: {
+      name: run.platform.toLowerCase().includes('windows') ? 'windows-kvm' : 'linux-qemu',
+      vm: GUEST_IMAGE_LABEL[run.guest_image ?? ''] ?? run.guest_image ?? '',
+      snapshot: run.guest_image ? 'fresh copy of the golden image' : '',
+    },
     processes: psDiff(run.artifacts ?? {}),
     sockets: { before: lines(run.sockets_before), after: lines(run.sockets_after) },
     stdout: run.stdout ?? '',

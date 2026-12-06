@@ -231,6 +231,10 @@ describe('evidence adapters', () => {
 
   it('reads a Windows sandbox run off the same row type', () => {
     expect(sandboxRun({ sandbox: { ...sandboxWire, platform: 'windows-kvm' } }).route.name).toBe('windows-kvm')
+    // APIARY#4182: the guest image the runner booted names the guest.
+    expect(sandboxRun({ sandbox: { ...sandboxWire, guest_image: 'debian-arm64' } }).route.vm).toBe('Debian 13 server (ARM64)')
+    expect(sandboxRun({ sandbox: { ...sandboxWire, guest_image: 'android14' } }).route.snapshot).toBe('fresh copy of the golden image')
+    expect(sandboxRun({ sandbox: { ...sandboxWire } }).route.vm).toBe('')
   })
 
   it('maps the Windows runner\'s process tree, files, flows and screenshots (APIARY#4227)', () => {
