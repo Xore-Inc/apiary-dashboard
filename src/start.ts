@@ -15,6 +15,18 @@ const sameOrigin = createMiddleware({ type: 'function' }).server(async ({ next }
   return next()
 })
 
+// APIARY#4422: no identity is ever read from a browser's headers. Anything
+// that looks like one (the backend's actor and service headers, auth-proxy
+// user headers) is removed in place before any other middleware or handler
+// sees the request; the names, never the values, are logged. server.ts does
+// the same at the outermost edge in production; this covers every other
+// entry (vite dev, tests).
+const identityHeaders = createMiddleware({ type: 'request' }).server(async ({ next, request, pathname }) => {
+  const { logStrippedIdentityHeaders, stripIdentityHeaders } = await import('./server/stripIdentityHeaders')
+  logStrippedIdentityHeaders(stripIdentityHeaders(request.headers), pathname)
+  return next()
+})
+
 // Every HTTP request runs inside its Content-Security-Policy nonce's scope
 // (lib/cspNonce.server.ts), before anything renders, and is counted and
 // timed for /metrics.
@@ -24,4 +36,4 @@ const csp = createMiddleware({ type: 'request' }).server(async ({ next }) => {
   return withCspScope(next).finally(() => recordRequest(performance.now() - started))
 })
 
-export const startInstance = createStart(() => ({ requestMiddleware: [csp], functionMiddleware: [sameOrigin], serverFns: { fetch: sessionAwareFetch } }))
+export const startInstance = createStart(() => ({ requestMiddleware: [identityHeaders, csp], functionMiddleware: [sameOrigin], serverFns: { fetch: sessionAwareFetch } }))
