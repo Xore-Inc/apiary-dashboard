@@ -523,15 +523,19 @@ const actorHeaders = (user: Caller): Record<string, string> =>
  *   `x-service-assertion`, ALONE, with no bearer and no actor header;
  * - otherwise the bearer alone, as before. A backend under
  *   IDENTITY_MODE=strict refuses that, and logs it below strict. */
-const credentialHeaders = (user: Caller, method: string, path: string, mounted = false): Record<string, string> => {
+const credentialHeaders = (user: Caller, method: string, path: string, mounted = false, plainActor = true): Record<string, string> => {
   const requestId = requestScope.getStore()?.requestId
   const hop: Record<string, string> = requestId ? { 'x-request-id': requestId } : {}
   const aud = backendAudience(mounted)
-  const assertion = mintActorAssertion(user ?? callerOf(), method, path, Date.now(), process.env, aud)
+  const caller = user ?? callerOf()
+  const assertion = mintActorAssertion(caller, method, path, Date.now(), process.env, aud)
   if (assertion) return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...actorHeaders(user), [ACTOR_ASSERTION_HEADER]: assertion, ...hop }
-  const service = mintServiceAssertion(method, path, aud)
+  // Only a call with nobody behind it is the service's: an operator whose
+  // assertion could not be minted (no actor key, the dev fixture) keeps the
+  // bearer path below, never borrows the service identity.
+  const service = caller ? undefined : mintServiceAssertion(method, path, aud)
   if (service) return { [SERVICE_ASSERTION_HEADER]: service, ...hop }
-  return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...actorHeaders(user), ...hop }
+  return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...(plainActor ? actorHeaders(user) : {}), ...hop }
 }
 
 /** One call to the Rust tier, GET or POST, mounted or not.
@@ -612,10 +616,10 @@ async function stream(endpoint: string, path: string, signal: AbortSignal, user?
   let response: Response
   try {
     // APIARY#4424: the signed-in reader's own assertion, so the backend gives
-    // an admin the full feed and a viewer the redacted one; never the plain
-    // actor headers (credentialHeaders adds those only for an explicit user,
-    // which the assertion then overrides anyway).
-    response = await fetch(url, { headers: credentialHeaders(user, 'GET', path, false), signal })
+    // an admin the full feed and a viewer the redacted one. Never the plain
+    // actor headers without it: the backend refuses an actor claim with no
+    // assertion, which would cut the feed instead of degrading it.
+    response = await fetch(url, { headers: credentialHeaders(user, 'GET', path, false, false), signal })
   } catch {
     // Unreachable or refused. The upstream sent no status, so there is none
     // to pass through — same ApiError the JSON path raises, which the route
@@ -2857,16 +2861,19 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
     source<{ runs: WorkbenchRun[]; next: string | null; paged: boolean }>('workbench', { runs: [], next: null, paged: false }, async () => {
       const runs: WorkbenchRun[] = []
       let cursor: string | undefined
-      let paged = false
+      let cursorPaged = false
       for (;;) {
-        const wire: WorkbenchRunListWire | null = await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: paged ? RESULT_PAGE : workbenchLimit, paging: 'cursor', after: cursor, ...window }, mounted)
+        const wire: WorkbenchRunListWire | null = await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: cursorPaged ? RESULT_PAGE : workbenchLimit, paging: 'cursor', after: cursor, ...window }, mounted)
         if (!wire) break
-        paged = paged || wire.next !== undefined
+        cursorPaged = cursorPaged || wire.next !== undefined
         runs.push(...workbenchRuns(wire))
-        cursor = paged ? (wire.next ?? undefined) : undefined
+        cursor = cursorPaged ? (wire.next ?? undefined) : undefined
+        // The backend hands out a cursor whenever a page is full, the last
+        // one included: the count says whether anything is actually left.
+        if (cursorPaged && typeof wire.total === 'number' && runs.length >= wire.total) cursor = undefined
         if (!cursor || runs.length >= want) break
       }
-      return { runs, next: cursor ?? null, paged }
+      return { runs, next: cursor ?? null, paged: cursorPaged }
     }),
     source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
     source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {

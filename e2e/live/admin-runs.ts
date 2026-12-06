@@ -36,7 +36,19 @@ if (!adminStatePath) {
   // while more remain, dash#554). "Show more" loads more until the cursor ends;
   // every run on record has to be reachable that way.
   type Answer = { runs?: Array<{ owner: string; id: string }>; next?: { workbench?: string } } | null
-  let data = (await queryData(page, 'getAnalysisResults')) as Answer
+  // The newest answer in the cache: each "Show more" is a new query key (the
+  // limit), and the older, smaller answers stay cached next to it.
+  const latest = async (): Promise<Answer> => {
+    await queryData(page, 'getAnalysisResults')
+    return page.evaluate(() => {
+      type Query = { queryKey: unknown[]; state: { data: unknown; dataUpdatedAt: number } }
+      const client = (window as unknown as { __TSR_ROUTER__: { options: { context: { queryClient: { getQueryCache: () => { findAll: (f: { queryKey: unknown[] }) => Query[] } } } } } }).__TSR_ROUTER__.options.context.queryClient
+      const found = client.getQueryCache().findAll({ queryKey: ['getAnalysisResults'] }).filter((q) => q.state.data !== undefined)
+      found.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+      return (found[0]?.state.data ?? null) as never
+    })
+  }
+  let data = await latest()
   let text = await page.evaluate(() => document.body.innerText)
   check(text.includes('New analysis run'), 'the administrator session sees the administrator controls', '"New analysis run" is shown')
   const firstPage = data?.runs?.length
@@ -46,7 +58,7 @@ if (!adminStatePath) {
     if (!(await more.isVisible().catch(() => false)) || (await more.isDisabled().catch(() => true))) break
     await more.click()
     await settle(page, 60_000)
-    data = (await queryData(page, 'getAnalysisResults')) as Answer
+    data = await latest()
     info(`after "Show more": ${data?.runs?.length ?? 'no'} run(s), ${data?.next?.workbench ? 'more remain' : 'complete'}`)
   }
   text = await page.evaluate(() => document.body.innerText)

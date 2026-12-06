@@ -3471,7 +3471,9 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
       const start = Number(parsed.searchParams.get('after')?.replace('c', '') ?? 0)
       const end = Math.min(start + size, total)
       const runs = Array.from({ length: end - start }, (_, i) => run(start + i))
-      return new Response(JSON.stringify({ runs, total, next: end < total ? `c${end}` : null }), { status: 200, headers: { 'content-type': 'application/json' } })
+      // As Es::search_cursor does: a full page always carries a cursor, the
+      // last one included; only a short page ends the walk.
+      return new Response(JSON.stringify({ runs, total, next: end - start === size ? `c${end}` : null }), { status: 200, headers: { 'content-type': 'application/json' } })
     }))
     return calls
   }
@@ -3488,6 +3490,11 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
     expect(new Set(all.runs.map((r) => r.id)).size).toBe(230)
     expect(all.next?.workbench).toBeUndefined()
     expect(calls.map((c) => c.searchParams.get('after'))).toEqual([null, 'c100', 'c200'])
+    // 200 exactly: the last full page carries a cursor, the count ends it.
+    paged(200)
+    const exact = (await liveQuery('getAnalysisResults', admin)!('all', 500)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(exact.runs).toHaveLength(200)
+    expect(exact.next?.workbench).toBeUndefined()
   })
 
   it('an exact page is complete when the cursor says so, not capped', async () => {

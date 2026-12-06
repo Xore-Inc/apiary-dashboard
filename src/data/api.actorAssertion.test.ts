@@ -201,6 +201,17 @@ describe('x-service-assertion and the per-instance audience', () => {
     }
   })
 
+  it('an operator whose assertion cannot be minted keeps the bearer, never the service identity', async () => {
+    delete process.env.ACTOR_ASSERTION_PRIVATE_KEY
+    stubFetch(200, {})
+    await openLiveStream(new AbortController().signal, verifier).catch(() => undefined)
+    const live = sent.at(-1)!.headers
+    expect(live['x-service-assertion']).toBeUndefined()
+    expect(live['x-service-token']).toBe('test-token')
+    // The live stream sends no plain actor headers without an assertion.
+    expect(live['x-actor-username']).toBeUndefined()
+  })
+
   it('an operator behind the call is always the operator, never the service identity', async () => {
     stubFetch(200, {})
     await liveQuery('getArtifactFile', alice)!('malware', 'a', 'b.bin')

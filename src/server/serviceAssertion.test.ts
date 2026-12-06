@@ -92,5 +92,7 @@ describe('the per-instance audience', () => {
     expect(backendAudiencePolicy({ BACKEND_URL: 'http://a', BACKEND_MOUNTED_URL: 'http://b', BACKEND_AUDIENCE: 'x', BACKEND_MOUNTED_AUDIENCE: 'x' }).kind).toBe('refuse')
     expect(backendAudiencePolicy({ BACKEND_URL: 'http://a', BACKEND_MOUNTED_URL: 'http://a', BACKEND_AUDIENCE: 'x', BACKEND_MOUNTED_AUDIENCE: 'x' }).kind).toBe('per-instance')
     expect(backendAudiencePolicy({}).kind).toBe('generic')
+    expect(backendAudiencePolicy({ BACKEND_URL: 'http://a', BACKEND_MOUNTED_URL: 'http://b', BACKEND_AUDIENCE: 'x' }).kind).toBe('refuse')
+    expect(backendAudiencePolicy({ BACKEND_URL: 'http://a', BACKEND_AUDIENCE: 'x' }).kind).toBe('per-instance')
   })
 })

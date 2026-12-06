@@ -129,6 +129,9 @@ export function backendAudiencePolicy(env: Env = process.env): { kind: 'per-inst
   if (twoInstances && regular && regular === mounted) {
     return { kind: 'refuse', message: `${lead}BACKEND_AUDIENCE equals BACKEND_MOUNTED_AUDIENCE for two different backend URLs; each instance needs its own audience.` }
   }
+  if (twoInstances && Boolean(regular) !== Boolean(mounted)) {
+    return { kind: 'refuse', message: `${lead}only one of BACKEND_AUDIENCE and BACKEND_MOUNTED_AUDIENCE is set for two different backend URLs; set both (the other instance would get the generic audience, which a strict backend refuses).` }
+  }
   return { kind: regular || mounted ? 'per-instance' : 'generic' }
 }
 
