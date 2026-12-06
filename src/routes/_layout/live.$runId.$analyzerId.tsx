@@ -40,7 +40,7 @@ import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { connRows, httpRows, iocsOf, startOf } from '#/lib/liveWorkspace'
 import type { Conn, FileRow, HttpRow, ProcRow } from '#/lib/liveWorkspace'
-import { isLiveRoute, reconnectDelayMs } from '#/lib/liveView'
+import { guestNotUpDelayMs, isLiveRoute, reconnectDelayMs } from '#/lib/liveView'
 import { useDataMutation } from '#/lib/mutation'
 import { pageSsr } from '#/lib/pageSsr'
 import { usePageQuery } from '#/lib/query'
@@ -78,8 +78,18 @@ function LiveRunPage() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const retries = useRef(0)
+  const waits = useRef(0)
+  const finishedRef = useRef(finished)
+  finishedRef.current = finished
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const onClosed = useCallback((detail: { code: number }) => {
+  const onClosed = useCallback((detail: { code: number; reason: string }) => {
+    // APIARY#4370: opened before the runner published the guest (a CAPE task boots later): ask again.
+    const notUp = guestNotUpDelayMs(detail.code, detail.reason, waits.current, finishedRef.current)
+    if (notUp !== null) {
+      waits.current += 1
+      retryTimer.current = setTimeout(() => setAttempt((n) => n + 1), notUp)
+      return
+    }
     const wait = reconnectDelayMs(detail.code, retries.current)
     if (wait === null) return
     retries.current += 1
@@ -87,6 +97,7 @@ function LiveRunPage() {
   }, [])
   const onConnected = useCallback(() => {
     retries.current = 0
+    waits.current = 0
   }, [])
   useEffect(() => () => clearTimeout(retryTimer.current), [])
   useEffect(() => {

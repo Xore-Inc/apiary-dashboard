@@ -45,3 +45,17 @@ export function reconnectDelayMs(code: number, retries: number): number | null {
   if (code !== 1012 && code !== 1006 && code !== 1001 && code !== 0) return null
   return 2000 * (retries + 1)
 }
+
+/** APIARY#4370: attempts while the run is claimed but its guest is not up yet (a CAPE task boots its VM a minute or more after the run starts). */
+export const LIVE_MAX_WAITS_FOR_GUEST = 60
+
+/**
+ * How long to wait before asking again after the sandbox host answered "not
+ * running" (4403 `not-running: ...`): the page was opened while the run was
+ * claimed, before the runner published its guest. Retries every 5 s while the
+ * run is not finished, up to LIVE_MAX_WAITS_FOR_GUEST times; null otherwise.
+ */
+export function guestNotUpDelayMs(code: number, reason: string, waits: number, finished: boolean): number | null {
+  if (finished || code !== 4403 || !reason.startsWith('not-running') || waits >= LIVE_MAX_WAITS_FOR_GUEST) return null
+  return 5000
+}

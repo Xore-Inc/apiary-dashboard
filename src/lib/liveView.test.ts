@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLiveWatchable, liveHref, liveSocketUrl, LIVE_MAX_RECONNECTS, reconnectDelayMs } from './liveView'
+import { guestNotUpDelayMs, LIVE_MAX_WAITS_FOR_GUEST, isLiveWatchable, liveHref, liveSocketUrl, LIVE_MAX_RECONNECTS, reconnectDelayMs } from './liveView'
 import type { WorkbenchRunChild } from '#/data/types'
 
 const child = (over: Partial<WorkbenchRunChild>): WorkbenchRunChild =>
@@ -35,5 +35,15 @@ describe('live view reconnects (APIARY#4324)', () => {
     expect(reconnectDelayMs(4403, 0)).toBeNull()
     expect(reconnectDelayMs(1008, 0)).toBeNull()
     expect(reconnectDelayMs(1011, 0)).toBeNull()
+  })
+})
+
+describe('a page opened before the guest is up keeps asking (APIARY#4370)', () => {
+  it('retries the host\'s not-running refusal while the run is not finished', () => {
+    expect(guestNotUpDelayMs(4403, 'not-running: this run is not live on its route right now', 0, false)).toBe(5000)
+    expect(guestNotUpDelayMs(4403, 'not-running: x', LIVE_MAX_WAITS_FOR_GUEST, false)).toBeNull()
+    expect(guestNotUpDelayMs(4403, 'not-running: x', 0, true)).toBeNull()
+    expect(guestNotUpDelayMs(4403, 'kill-switch: off', 0, false)).toBeNull()
+    expect(guestNotUpDelayMs(1000, 'not-running: x', 0, false)).toBeNull()
   })
 })
