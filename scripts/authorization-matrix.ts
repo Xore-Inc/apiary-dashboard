@@ -96,10 +96,10 @@ const ROUTE_ACCESS: Record<
     enforcement: 'HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
   },
   'session-or-token': {
-    anonymous: '401 (or token)',
+    anonymous: '401 (or signed pull)',
     viewer: 'allow',
     admin: 'allow',
-    enforcement: '`x-export-token` = `EXPORT_TOKEN` (not `SERVICE_TOKEN`), else session with `getBlockedIps` access',
+    enforcement: '`x-export-assertion` signed by the VPS\'s `vps-export` identity (APIARY#4432); the retired `x-export-token` = `EXPORT_TOKEN` only under `EXPORT_IDENTITY_MODE=observe`; else session with `getBlockedIps` access',
   },
   page: {
     anonymous: '307 sign-in',
