@@ -28,7 +28,16 @@ describe('mintActorAssertion', () => {
     const { ok, header, claims } = decode(token)
     expect(ok).toBe(true)
     expect(header).toEqual({ alg: 'EdDSA', typ: 'JWT' })
-    expect(claims).toEqual({ sub: 'sub-alice', username: 'alice', role: 'admin', aud: 'apiary-backend', iat: 1_760_000_000, exp: 1_760_000_060, htm: 'POST', htu: '/api/v1/ip-block' })
+    const { jti, ...rest } = claims
+    expect(rest).toEqual({ sub: 'sub-alice', username: 'alice', role: 'admin', aud: 'apiary-backend', iss: 'apiary-dashboard', iat: 1_760_000_000, nbf: 1_760_000_000, exp: 1_760_000_060, htm: 'POST', htu: '/api/v1/ip-block' })
+    // APIARY#4422: 128 random bits, base64url, within the backend's 16..128.
+    expect(jti).toMatch(/^[A-Za-z0-9_-]{22}$/)
+  })
+
+  it('never reuses a jti, even for the same call in the same second (APIARY#4422)', () => {
+    const now = 1_760_000_000_500
+    const jtis = new Set(Array.from({ length: 200 }, () => decode(mintActorAssertion(alice, 'GET', '/api/v1/credentials', now, env)!).claims.jti))
+    expect(jtis.size).toBe(200)
   })
 
   it('does not verify under another key, nor after a claim is altered', () => {

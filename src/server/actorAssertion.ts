@@ -3,15 +3,16 @@
 //
 // A compact JWS, `{"alg":"EdDSA","typ":"JWT"}`, signed with an Ed25519 key
 // that is NOT `SERVICE_TOKEN`, minted per call and bound to one request by
-// `htm`/`htu`. The backend holds only the public half, so neither the bearer
-// token nor the backend's own environment can mint an operator. Server-only.
+// `htm`/`htu`, and carrying `iss`, `nbf` and a one-time `jti` (APIARY#4422).
+// The backend holds only the public half, so neither the bearer token nor the
+// backend's own environment can mint an operator. Server-only.
 //
 // Key: `ACTOR_ASSERTION_PRIVATE_KEY` (PEM; a single-line `.env` value may
 // spell newlines as `\n`) or `ACTOR_ASSERTION_PRIVATE_KEY_FILE` (the swarm
 // secret form, a path under /run/secrets). Both set, or a value that is not
 // an Ed25519 private key, refuses to boot (`actorAssertionPolicy`). Neither
 // set signs nothing, which the backend in `off`/`log` mode accepts.
-import { createPrivateKey, sign } from 'node:crypto'
+import { createPrivateKey, randomBytes, sign } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { readSecret } from './secret'
 import type { SessionUser } from '#/data/types'
@@ -22,6 +23,8 @@ export const ACTOR_ASSERTION_KEY_GATE_CODE = 'E-ACTOR-ASSERTION-KEY'
 export const ACTOR_ASSERTION_AUDIENCE = 'apiary-backend'
 /** The backend accepts at most 300 s; the BFF mints one per call. */
 export const ACTOR_ASSERTION_LIFETIME_SECS = 60
+/** What the backend checks `iss` against (APIARY#4422). */
+export const ACTOR_ASSERTION_ISSUER = 'apiary-dashboard'
 
 type Env = Record<string, string | undefined>
 export type ActorIdentity = { sub: string; username: string }
@@ -92,7 +95,21 @@ export function mintActorAssertion(user: SessionUser | null | undefined, method:
   const role = user?.roles[0]
   if (!key || !identity || (role !== 'admin' && role !== 'viewer')) return undefined
   const iat = Math.floor(nowMs / 1000)
-  const claims = { sub: identity.sub, username: identity.username, role, aud: ACTOR_ASSERTION_AUDIENCE, iat, exp: iat + ACTOR_ASSERTION_LIFETIME_SECS, htm: method, htu: htuOf(path) }
+  // APIARY#4422: `iss`, `nbf` and a random 128-bit `jti`. The backend accepts
+  // each `jti` once, so an assertion is never reused: every call mints anew.
+  const claims = {
+    sub: identity.sub,
+    username: identity.username,
+    role,
+    aud: ACTOR_ASSERTION_AUDIENCE,
+    iss: ACTOR_ASSERTION_ISSUER,
+    iat,
+    nbf: iat,
+    exp: iat + ACTOR_ASSERTION_LIFETIME_SECS,
+    jti: randomBytes(16).toString('base64url'),
+    htm: method,
+    htu: htuOf(path),
+  }
   const input = `${HEADER}.${b64(JSON.stringify(claims))}`
   return `${input}.${b64(sign(null, Buffer.from(input), key))}`
 }

@@ -115,6 +115,25 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
     expect(headers['x-actor-username']).toBe(claimsOf(headers).username)
   })
 
+  it('mints a fresh assertion with iss, nbf and a new jti for every call (APIARY#4422)', async () => {
+    stubFetch(200, { ok: true })
+    await liveQuery('abortGpuJob', alice)!('gj-1')
+    await liveQuery('abortGpuJob', alice)!('gj-1')
+    const [first, second] = sent.slice(-2).map((call) => claimsOf(call.headers))
+    expect(first).toMatchObject({ iss: 'apiary-dashboard', nbf: first.iat })
+    expect(first.jti).not.toBe(second.jti)
+  })
+
+  it('builds every backend header itself: only service token, actor, assertion, request id and transport headers (APIARY#4422)', async () => {
+    stubFetch(200, { ok: true })
+    await liveQuery('abortGpuJob', alice)!('gj-1')
+    await liveQuery('getArtifactFile', alice)!('malware', 'k', 'f.bin').catch(() => undefined)
+    await liveQuery('getEvents', verifier)!({}).catch(() => undefined)
+    const allowed = new Set(['x-service-token', 'x-actor-username', 'x-actor-role', 'x-actor-assertion', 'x-request-id', 'content-type', 'content-length', 'range'])
+    expect(sent.length).toBeGreaterThan(2)
+    for (const call of sent) for (const name of Object.keys(call.headers)) expect(allowed.has(name.toLowerCase()), name).toBe(true)
+  })
+
   it('falls back to the display name for a user with no known username', async () => {
     stubFetch(200, { ok: true })
     await liveQuery('abortGpuJob', { name: 'carol', email: '', roles: ['admin'] })!('gj-1')
