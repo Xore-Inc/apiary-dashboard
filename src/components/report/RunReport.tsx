@@ -15,6 +15,9 @@ import { Token } from '@astryxdesign/core/Token'
 import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { Banner } from '@astryxdesign/core/Banner'
+import { CodeBlock } from '@astryxdesign/core/CodeBlock'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
+import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { ActionLink } from '#/components/ActionLink'
 import { EntityLink } from '#/components/EntityLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
@@ -22,6 +25,8 @@ import { formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
 import { countProcesses, importantOnly } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
+import { detailValue } from '#/lib/runActions'
+import type { ActionRow } from '#/lib/runActions'
 import { NetworkTabs } from '#/components/report/NetworkTabs'
 import { KeyFindings } from '#/components/report/KeyFindings'
 import { ReportExtras } from '#/components/report/ReportExtras'
@@ -61,7 +66,7 @@ function areaCount(model: RunReportModel, area: ReportArea): string {
     case 'config':
       return formatNumber(model.config.length)
     case 'actions':
-      return formatNumber(model.commands.length + model.applied.length)
+      return formatNumber(model.actions.length)
     default:
       return ''
   }
@@ -107,7 +112,7 @@ export function RunReport({ model }: { model: RunReportModel }) {
             </VStack>
           </Panel>
           <Panel title="Actions">
-            <Actions model={model} />
+            <ActionsSummary model={model} />
           </Panel>
           <Panel title="What this sandbox does not record">
             <VStack gap={1}>
@@ -270,9 +275,109 @@ function toTreeItem(process: ReportProcess, basePath: string): TreeListItemData 
   }
 }
 
+/** The summary page's short form: who drove, how many actions, the link to all of them. */
+function ActionsSummary({ model }: { model: RunReportModel }) {
+  const who = model.control.find((r) => r.label === 'Who drove') ?? model.control.find((r) => r.label === 'Who drives')
+  const analyst = model.actions.filter((a) => a.by === 'analyst').length
+  const automation = model.actions.filter((a) => a.by === 'automation').length
+  return (
+    <VStack gap={2}>
+      <Text>{who ? who.value : 'This run recorded no control mode.'}</Text>
+      <Text type="supporting">
+        {model.actions.length
+          ? `${formatNumber(model.actions.length)} recorded actions: ${formatNumber(analyst)} by the analyst, ${formatNumber(automation)} by the automation, ${formatNumber(model.actions.length - analyst - automation)} by the sandbox.`
+          : 'No action was recorded for this run.'}
+      </Text>
+      <ActionLink href={`${model.basePath}/area/actions`}>All actions, commands and applied options</ActionLink>
+    </VStack>
+  )
+}
+
+/** The run's actions (APIARY#4370): who drove the guest, every analyst and
+ * automation action in time order with all its fields, the automation's own
+ * record, the commands the run executed and the options the host applied. */
 function Actions({ model }: { model: RunReportModel }) {
+  const start = model.startedAt ? Date.parse(model.startedAt) / 1000 : null
+  const json = JSON.stringify(
+    model.actions.map((a) => a.raw),
+    null,
+    2,
+  )
   return (
     <VStack gap={3}>
+      <Text weight="semibold">Who drove the guest</Text>
+      {model.control.length === 0 ? (
+        <Text type="supporting">This run recorded no control mode (runs from before live control, or a sandbox without it).</Text>
+      ) : (
+        <MetadataList orientation="vertical">
+          {model.control.map((item) => (
+            <MetadataListItem key={item.label} label={item.label}>
+              <Text>{item.value}</Text>
+            </MetadataListItem>
+          ))}
+        </MetadataList>
+      )}
+      <Text weight="semibold">{`Analyst and automation actions (${formatNumber(model.actions.length)})`}</Text>
+      {model.actions.length === 0 ? (
+        <Text type="supporting">
+          No action was recorded for this run. The action log is kept for runs started with live video (who drove, take control, hand back, added time, stop) and, on Windows, for the guest automation's steps.
+        </Text>
+      ) : (
+        <Table
+          data={model.actions}
+          idKey="id"
+          density="compact"
+          columns={[
+            {
+              key: 'at',
+              header: 'Time',
+              width: pixel(168),
+              renderCell: (a: ActionRow) => (
+                <VStack gap={0}>
+                  <Text type="code">{a.at !== null ? formatDateTime(new Date(a.at * 1000).toISOString()) : a.rawTime || '—'}</Text>
+                  {a.at !== null && start !== null && <Text type="supporting">{`${a.at - start >= 0 ? '+' : '-'}${Math.abs(a.at - start).toFixed(1)} s`}</Text>}
+                </VStack>
+              ),
+            },
+            {
+              key: 'by',
+              header: 'By',
+              width: pixel(140),
+              renderCell: (a: ActionRow) => <Token size="sm" color={a.by === 'analyst' ? 'orange' : a.by === 'automation' ? 'green' : 'gray'} label={a.by === 'analyst' && a.actor ? `${a.actor} (analyst)` : a.by} />,
+            },
+            {
+              key: 'text',
+              header: 'Action',
+              width: proportional(1),
+              renderCell: (a: ActionRow) => (
+                <VStack gap={1}>
+                  <Text>{a.text}</Text>
+                  {Object.entries(a.detail).map(([key, value]) => (
+                    <Text key={key} type="supporting">{`${key}: ${detailValue(value)}`}</Text>
+                  ))}
+                </VStack>
+              ),
+            },
+          ]}
+        />
+      )}
+      {model.actions.length > 0 && (
+        <Collapsible trigger={<Text weight="semibold">{`The action log as stored (${formatNumber(model.actions.length)} entries, JSON)`}</Text>}>
+          <CodeBlock code={json} language="json" />
+        </Collapsible>
+      )}
+      {model.automation.length > 0 && (
+        <>
+          <Text weight="semibold">What the simulated user did</Text>
+          <MetadataList orientation="vertical">
+            {model.automation.map((item) => (
+              <MetadataListItem key={item.label} label={item.label}>
+                <Text type="code">{item.value}</Text>
+              </MetadataListItem>
+            ))}
+          </MetadataList>
+        </>
+      )}
       <Text weight="semibold">Commands the run executed</Text>
       {model.commands.length === 0 ? (
         <Text type="supporting">No command was recorded for this run.</Text>

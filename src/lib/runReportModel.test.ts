@@ -94,3 +94,38 @@ describe('the report names the run\'s real route, image and OS (dash#548)', () =
     expect(JSON.stringify(model.matrix)).toContain('The Linux sandbox produces no signature set')
   })
 })
+
+describe('the report carries every analyst and automation action (APIARY#4370)', () => {
+  const actions = [
+    { t: '2026-12-04T13:30:36.73-07:00', by: 'automation', actor: 'automation', action: 'interaction running profile=default' },
+    { seq: 1, t: 1796416123.301, actor: 'system', by: 'system', action: 'session', detail: { control_mode: 'hybrid', drives: 'automation', duration: 290, extend_max: 300, idle_fallback: 120 } },
+    { seq: 3, t: 1796416286.07, actor: 'alice', by: 'analyst', action: 'take-control', detail: { signal_sent: true } },
+  ]
+  it('a Windows run: time order, who drove, the profile by name, every detail', () => {
+    const model = sandboxReportModel(
+      sandboxRun({ sandbox: { ...wire, platform: 'windows-x86_64', actions, control_mode: 'hybrid', automation_profile: { name: 'Installer', actions: { click_dialogs: true } } } }),
+    )
+    // The guest's ISO stamp (20:30:36Z) falls between the session (20:28:43Z) and the take-over (20:31:26Z).
+    expect(model.actions.map((a) => a.action)).toEqual(['session', 'interaction running profile=default', 'take-control'])
+    expect(model.actions[0].text).toContain('hybrid; automation drives; up to 300 s may be added')
+    expect(model.actions[2]).toMatchObject({ by: 'analyst', actor: 'alice', text: 'Took control', detail: { signal_sent: true } })
+    expect(model.actions[1].raw).toEqual(actions[0])
+    expect(model.control).toEqual(expect.arrayContaining([{ label: 'Who drives', value: expect.stringContaining('Hybrid') }, { label: 'Automation profile', value: 'Installer' }]))
+  })
+  it("a Linux run shows the simulated user's whole record", () => {
+    const interaction = { applied: true, keys_sent: 22, windows_seen: ['xfce4-panel', 'Desktop'], steps: [] }
+    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, actions: actions.slice(1), interaction } }))
+    expect(model.actions).toHaveLength(2)
+    expect(model.automation).toEqual([
+      { label: 'Applied', value: 'true' },
+      { label: 'Keys sent', value: '22' },
+      { label: 'Windows seen', value: 'xfce4-panel · Desktop' },
+      { label: 'Steps', value: 'none' },
+    ])
+  })
+  it('a run without a log says so instead of an empty list', () => {
+    const model = sandboxReportModel(sandboxRun({ sandbox: wire }))
+    expect(model.actions).toEqual([])
+    expect(model.control).toEqual([])
+  })
+})

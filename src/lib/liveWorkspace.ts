@@ -53,6 +53,8 @@ export interface ControlState {
   idleFallback: number
   stopping: boolean
   ended: boolean
+  /** APIARY#4370: the guest's scheduler owns the session end (CAPE): no added time, no early stop. */
+  fixedEnd: boolean
 }
 
 export type Conn = {
@@ -553,6 +555,7 @@ export function applyEvents(state: WorkspaceState, events: Raw[]): WorkspaceStat
           idleFallback: num(e.idle_fallback),
           stopping: e.stopping === true,
           ended: e.ended === true,
+          fixedEnd: e.fixed_end === true,
         }
         break
       case 'conn':

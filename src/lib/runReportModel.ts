@@ -18,6 +18,8 @@ import { findingsMatrix } from '#/lib/runFindings'
 import { capeIocs, linuxIocs } from '#/lib/runIocs'
 import type { IocRow } from '#/lib/runIocs'
 import type { FindingRow } from '#/lib/runFindings'
+import { actionRowsOf, controlModeLabel } from '#/lib/runActions'
+import type { ActionRow } from '#/lib/runActions'
 
 export type RunVerdict = 'malicious' | 'suspicious' | 'benign' | 'unknown'
 
@@ -52,6 +54,12 @@ export interface RunReportModel {
   applied: Array<{ label: string; value: string }>
   /** Commands the run executed, for the Actions tab. */
   commands: string[]
+  /** APIARY#4370: the analyst and automation actions, in time order, every entry kept. */
+  actions: ActionRow[]
+  /** APIARY#4370: who drove the guest: the control mode, the automation and its profile. */
+  control: Array<{ label: string; value: string }>
+  /** APIARY#4370: the automation's own record (the Linux guest's simulated user), every field. */
+  automation: Array<{ label: string; value: string }>
   /** What this sandbox does not record, shown where the data would be. */
   notes: string[]
   network: NetworkView
@@ -99,6 +107,37 @@ export function optionRows(options: Record<string, unknown>): Array<{ label: str
       if (key === 'interactivity' && value === 'live') return { label: 'Interactivity', value: 'Analyst control in the live view' }
       return { label: humanize(key), value: Array.isArray(value) ? value.join(' ') : String(value) }
     })
+}
+
+/** A profile as the run stored it: an id, or (Windows) the profile itself, by name. */
+function profileText(value: unknown): string {
+  if (typeof value === 'string') return value === 'auto' ? "The payload type's default" : value
+  const profile = record(value)
+  return text(profile.name) || text(profile.id) || (Object.keys(profile).length ? JSON.stringify(profile) : '')
+}
+
+/** APIARY#4370: who drove the guest, from what the run stored. Rows only for what it recorded. */
+export function controlRows(input: { mode: string; requested: Record<string, unknown>; applied: Record<string, unknown> | null; profile: unknown }): Array<{ label: string; value: string }> {
+  const mode = input.mode || text(input.requested.control_mode) || text(input.applied?.control_mode)
+  const profile = profileText(input.profile) || profileText(input.requested.automation_profile)
+  const rows = [
+    mode ? { label: 'Who drives', value: controlModeLabel(mode) } : null,
+    text(input.applied?.who_drives) ? { label: 'Who drove', value: text(input.applied?.who_drives) } : null,
+    text(input.requested.interactivity) ? { label: 'Interactivity', value: text(input.requested.interactivity) } : null,
+    num(input.requested.idle_fallback_seconds) ? { label: 'Idle hand-over after', value: `${num(input.requested.idle_fallback_seconds)} s` } : null,
+    num(input.requested.extend_max_seconds) ? { label: 'Time the analyst could add', value: `${num(input.requested.extend_max_seconds)} s` } : null,
+    profile ? { label: 'Automation profile', value: profile } : null,
+    text(input.applied?.automation_profile) ? { label: 'Automation profile on this sandbox', value: text(input.applied?.automation_profile) } : null,
+  ]
+  return rows.filter((r): r is { label: string; value: string } => r !== null)
+}
+
+/** Every field of a flat record as label and value rows (lists joined, objects as JSON). */
+export function recordRows(value: unknown): Array<{ label: string; value: string }> {
+  return Object.entries(record(value)).map(([key, v]) => ({
+    label: humanize(key),
+    value: Array.isArray(v) ? (v.length ? v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' · ') : 'none') : typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v),
+  }))
 }
 
 function capeVerdict(malstatus: string, score: number): RunVerdict {
@@ -247,6 +286,9 @@ export function capeReportModel(raw: Record<string, unknown>, sha: string): RunR
     requested: optionRows(requested),
     applied: optionRows(applied),
     commands: list(summary.executed_commands).map((c) => text(c)).filter(Boolean),
+    actions: actionRowsOf(raw.actions),
+    control: controlRows({ mode: text(raw.control_mode), requested, applied, profile: raw.automation_profile }),
+    automation: [],
     notes: [...noProcesses, ...notes],
     network: networkView,
     basePath,
@@ -322,6 +364,9 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     requested,
     applied,
     commands,
+    actions: actionRowsOf(run.actions),
+    control: controlRows({ mode: run.controlMode ?? '', requested: run.runOptions?.requested ?? {}, applied: run.runOptions?.applied ?? null, profile: run.automationProfile }),
+    automation: recordRows(run.interaction ?? record(run.runOptions?.applied?.interaction)),
     notes: [
       ...(incomplete ? [incomplete] : []),
       traced

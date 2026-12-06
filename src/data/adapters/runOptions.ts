@@ -43,6 +43,9 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
       extendMaxSeconds: wire.control?.extend_max_seconds ?? 0,
       idleFallbackDefaultSeconds: wire.control?.idle_fallback_default_seconds ?? 120,
       rebootReason: wire.control?.reboot_reason ?? '',
+      // APIARY#4370: CAPE keeps its own timer, and its own human module is the automation.
+      fixedEndReason: wire.control?.fixed_end_reason ?? '',
+      automationReason: wire.control?.automation_reason ?? '',
     },
     inventory: Object.fromEntries(
       Object.entries(wire.inventory ?? {}).map(([image, inv]) => [
