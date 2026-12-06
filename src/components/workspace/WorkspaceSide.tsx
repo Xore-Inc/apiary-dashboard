@@ -109,7 +109,7 @@ export function ThreatBanner({ verdict, findings }: { verdict: RunVerdict; findi
   )
 }
 
-const OS_LABEL: Partial<Record<string, string>> = { win11: 'Windows 11 64-bit', win10: 'Windows 10 64-bit', ubuntu: 'Ubuntu 26.04 64-bit' }
+const OS_LABEL: Partial<Record<string, string>> = { win11: 'Windows 11 64-bit', win10: 'Windows 10 64-bit', ubuntu: 'Ubuntu 26.04 64-bit', 'debian-arm64': 'Debian 13 ARM64', android14: 'Android 14' }
 const ROUTE_OS: Partial<Record<string, string>> = { 'windows-sandbox': 'Windows 64-bit', 'linux-sandbox': 'Linux 64-bit', cape: 'Windows (CAPE)' }
 
 export function RunHeader({ s, target, mode, guestImage, startedAt, totalSeconds, finished }: { s: WorkspaceState; target: string; mode: string; guestImage: string; startedAt: number; totalSeconds: number; finished: boolean }) {

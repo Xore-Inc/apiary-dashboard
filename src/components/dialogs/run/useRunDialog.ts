@@ -239,6 +239,12 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
         const route = 'browser-check' as const
         return { ...cur, runOptions: { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? valueOf(route)), guestImage: image } } }
       }
+      // The Linux sandbox runs the chosen Linux guest (Ubuntu desktop, Debian ARM, Android; APIARY#4182).
+      if (picks.includes('linux')) {
+        const route = 'linux-sandbox' as const
+        const runOptions = { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? defaultRunOptions(specs[route] ?? emptyRunSpec(route))), guestImage: image ?? 'default' } }
+        return { ...cur, usePreset: false, picks, runOptions }
+      }
       // The Windows sandbox runs the chosen Windows as its guest image (APIARY#4227).
       if (!image || !picks.includes('windows')) return { ...cur, usePreset: false, picks }
       const route = 'windows-sandbox' as const
@@ -447,7 +453,7 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     specs,
     scoped,
     dynamic,
-    os: osOfPicks(picks, picks.includes('windows') ? valueOf('windows-sandbox').guestImage : undefined),
+    os: osOfPicks(picks, picks.includes('windows') ? valueOf('windows-sandbox').guestImage : undefined, picks.includes('linux') ? valueOf('linux-sandbox').guestImage : undefined),
     osOptions: osOptions(rows),
     recipes,
     togglePick,

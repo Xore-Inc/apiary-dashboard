@@ -177,8 +177,8 @@ export const OS_ENTRIES: OsEntry[] = [
   { id: 'windows7-32', label: 'Windows 7', family: 'Windows', bits: '32-bit', routes: [] },
   { id: 'server2025', label: 'Windows Server 2025', family: 'Server', bits: '64-bit', routes: ['windows'] },
   { id: 'ubuntu', label: 'Ubuntu 26.04 LTS desktop', family: 'Linux', bits: '64-bit', routes: ['linux'] },
-  { id: 'debian-arm', label: 'Debian', family: 'Linux', bits: 'ARM', routes: [] },
-  { id: 'android14', label: 'Android 14', family: 'Android', bits: 'ARM', routes: [] },
+  { id: 'debian-arm', label: 'Debian 13 server', family: 'Linux', bits: 'ARM64', routes: ['linux'] },
+  { id: 'android14', label: 'Android 14', family: 'Android', bits: '64-bit', routes: ['linux'] },
 ]
 
 export interface OsOption extends OsEntry {
@@ -190,12 +190,12 @@ export interface OsOption extends OsEntry {
  * with no image yet is disabled with the issue that builds it; a guest whose
  * analyzers do not apply says the catalogue's reason. */
 export function osOptions(rows: PickerRow[]): OsOption[] {
-  const images = rowOf(rows, 'windows')?.info?.runSpec?.guestImages ?? []
   return OS_ENTRIES.map((os) => {
     if (os.routes.length === 0) return { ...os, disabled: true, reason: `No image yet; guest images are built with ${TRACKING.images}.` }
     const image = GUEST_IMAGE_OF_OS[os.id]
-    if (image && os.routes.length === 1 && os.routes[0] === 'windows') {
-      // A Windows sandbox image of its own (APIARY#4227): offered while the host reports it ready.
+    if (image && os.routes.length === 1 && (os.routes[0] === 'windows' || os.routes[0] === 'linux')) {
+      // A sandbox image of its own (Windows APIARY#4227, Linux APIARY#4182): offered while the host reports it ready.
+      const images = rowOf(rows, os.routes[0])?.info?.runSpec?.guestImages ?? []
       const choice = images.find((c) => c.id === image)
       if (!choice) return { ...os, disabled: true, reason: `No image yet; guest images are built with ${TRACKING.images}.` }
       if (!choice.supported) return { ...os, disabled: true, reason: choice.reason || 'Not ready on this host.' }
@@ -208,13 +208,24 @@ export function osOptions(rows: PickerRow[]): OsOption[] {
   })
 }
 
-/** The Windows sandbox image each guest runs on (run option `guest_image`, APIARY#4227). */
-export const GUEST_IMAGE_OF_OS: Partial<Record<OsId, string>> = { windows11: 'win11', windows10: 'win10', server2025: 'server2025' }
+/** The sandbox image each guest runs on (run option `guest_image`): the Windows
+ * sandbox's (APIARY#4227) and the Linux sandbox's other guests (APIARY#4182). */
+export const GUEST_IMAGE_OF_OS: Partial<Record<OsId, string>> = {
+  windows11: 'win11',
+  windows10: 'win10',
+  server2025: 'server2025',
+  'debian-arm': 'debian-arm64',
+  android14: 'android14',
+}
+
+/** The Linux sandbox route the guest's image belongs to, when it has one. */
+export const LINUX_IMAGE_OS: Partial<Record<string, OsId>> = { default: 'ubuntu', 'debian-arm64': 'debian-arm', android14: 'android14' }
 
 /** The guest the picks run on, or none when nothing dynamic is picked. On the
- * Windows sandbox the run's guest image says which Windows. */
-export function osOfPicks(picks: PickerId[], windowsImage?: string): OsId | undefined {
-  if (picks.includes('linux')) return 'ubuntu'
+ * Windows sandbox the run's guest image says which Windows, on the Linux
+ * sandbox which Linux guest. */
+export function osOfPicks(picks: PickerId[], windowsImage?: string, linuxImage?: string): OsId | undefined {
+  if (picks.includes('linux')) return LINUX_IMAGE_OS[linuxImage ?? 'default'] ?? 'ubuntu'
   if ((picks.includes('windows') || picks.includes('browser')) && !picks.includes('cape')) {
     const os = (Object.entries(GUEST_IMAGE_OF_OS) as Array<[OsId, string]>).find(([, image]) => image === windowsImage)?.[0]
     return os ?? 'windows11'
