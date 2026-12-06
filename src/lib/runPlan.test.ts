@@ -209,9 +209,16 @@ describe('the guest OS', () => {
   })
 
   it('disables a guest with no image yet, naming the issue that builds it', () => {
-    const android = osOptions(rowsFor(catalog({}))).find((o) => o.id === 'android14')
-    expect(android).toMatchObject({ disabled: true })
-    expect(android?.reason).toContain('#4182')
+    const win7 = osOptions(rowsFor(catalog({}))).find((o) => o.id === 'windows7-64')
+    expect(win7).toMatchObject({ disabled: true })
+    expect(win7?.reason).toContain('#4182')
+  })
+
+  it('maps the Linux sandbox guest images to their guests (APIARY#4182)', () => {
+    expect(osOfPicks(['linux'], undefined, 'debian-arm64')).toBe('debian-arm')
+    expect(osOfPicks(['linux'], undefined, 'android14')).toBe('android14')
+    expect(osOfPicks(['linux'], undefined, 'default')).toBe('ubuntu')
+    expect(osOfPicks(['linux'])).toBe('ubuntu')
   })
 
   it('moves the dynamic picks with the guest and leaves the static ones', () => {

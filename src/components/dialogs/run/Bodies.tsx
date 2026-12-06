@@ -61,7 +61,7 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
       {d.catalog && row && row.state !== 'ready' && <Banner status="warning" title="The Browser-only check cannot run now" description={row.reason} />}
       {s && (
         <>
-          <OsPicker options={d.osOptions.filter((o) => o.family !== 'Linux')} value={d.os} onChange={d.setOs} />
+          <OsPicker options={d.osOptions.filter((o) => o.family !== 'Linux' && o.family !== 'Android')} value={d.os} onChange={d.setOs} />
           <BrowserField s={s} />
           <Group title="Duration">
             <DurationField s={s} />
