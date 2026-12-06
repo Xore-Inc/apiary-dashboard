@@ -13,7 +13,7 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
-import { DEFAULT_RANGE, isRange, rangeLabel } from '#/lib/range'
+import { DEFAULT_RANGE, customSpan, isRange, rangeLabel } from '#/lib/range'
 import type { RangeId } from '#/lib/range'
 import { Histogram, ProtocolTimeline, RankBars, SensorHeatmap, SeriesLines } from '#/components/charts'
 import { MiniTable, NotAvailable, Panel, SkeletonTiles, StatTile } from '#/components/DashboardBlocks'
@@ -157,7 +157,8 @@ function AttackVectorsPanel() {
   if (isError || read === null) return <Panel title={title}><NotAvailable /></Panel>
   if (read === undefined) return <Panel title={title}><SkeletonBlock height={260} /></Panel>
   const { sensors, selected, vectors } = read
-  const window = rangeLabel(range).toLowerCase()
+  // A preset reads in the sentence ("the last 24 hours"); a custom span keeps its dates and zone as written.
+  const window = customSpan(range) ? rangeLabel(range) : rangeLabel(range).toLowerCase()
   const of = selected.length === 1 ? selected[0] : `${formatNumber(selected.length)} sensors`
   return (
     <Panel

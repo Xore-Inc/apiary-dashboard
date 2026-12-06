@@ -23,7 +23,16 @@ export function vectorHref(param: 'port' | 'proto', value: string, sensors: stri
   return `/events?${search.toString().replaceAll('%2C', ',')}`
 }
 
-const share = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toFixed(part === whole ? 0 : 1)}%` : '—')
+/** A part of a whole as a percentage: 100% only when it is all of it, so a
+ * sensor with nearly every event reads ">99.9%", never a rounded 100.0%. */
+export function share(part: number, whole: number): string {
+  if (whole <= 0) return '—'
+  if (part === whole) return '100%'
+  const percent = (part / whole) * 100
+  if (percent > 99.9) return '>99.9%'
+  if (percent > 0 && percent < 0.1) return '<0.1%'
+  return `${percent.toFixed(1)}%`
+}
 
 /** Who contributed, in one line: the only sensor, or the busiest and how many more. */
 function contributors(row: VectorRow): string {
