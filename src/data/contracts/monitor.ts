@@ -512,14 +512,26 @@ export interface AuthEventRow {
   details?: AuthEventDetails
   [key: string]: unknown
 }
-/** detail.rs `attack_vectors`: GET /api/v1/attack-vectors?sensor= — one
- * sensor's targeted destination ports and network protocols over the last
- * 24 h, top 12 each, fleet healthchecks excluded. `key` is the port number
- * or protocol as a string; `link` is the event-explorer drill-down. */
+/** detail.rs `attack_vectors`: GET /api/v1/attack-vectors?sensor=a,b&since=
+ * (or from/to) — the targeted destination ports and network protocols of
+ * one or more sensors counted together over the window (24 h without one),
+ * top 12 each, fleet healthchecks excluded. `key` is the port number or
+ * protocol as a string; `link` is the event-explorer drill-down.
+ * `by_sensor` splits each row by sensor (dash#525); `sensors`, `total` and
+ * `by_sensor` are absent from a backend older than that. */
+export interface AttackVectorBucketWire {
+  key: string
+  count: number
+  link: string
+  by_sensor?: Array<{ sensor: string; count: number; link: string }>
+}
 export interface AttackVectorsWire {
+  /** The sensor, or the selection joined by commas. */
   sensor: string
-  ports: Array<{ key: string; count: number; link: string }>
-  protocols: Array<{ key: string; count: number; link: string }>
+  sensors?: string[]
+  total?: number
+  ports: AttackVectorBucketWire[]
+  protocols: AttackVectorBucketWire[]
 }
 
 /** GET /api/v1/overview/kpis with a window (since, from or to): overview_range.rs

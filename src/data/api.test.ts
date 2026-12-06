@@ -2673,6 +2673,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   describe('getAttackVectors', () => {
     const recent = new Date(Date.now() - 3_600_000).toISOString()
     const earlier = new Date(Date.now() - 2 * 3_600_000).toISOString()
+    const lastWeek = new Date(Date.now() - 3 * 86_400_000).toISOString()
     const catalog = {
       window: 'now-14d',
       sensors: [
@@ -2680,46 +2681,84 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         { sensor: 'cowrie', events: 900, last_seen: recent },
         { sensor: 'suricata', events: 9000, last_seen: recent },
         { sensor: 'portbridge', events: 9000, last_seen: recent },
+        { sensor: 'dionaea', events: 40, last_seen: lastWeek },
         { sensor: 'conpot', events: 4, last_seen: '2026-09-30T19:25:19.534Z' },
         { sensor: 'idle', events: 0, last_seen: recent },
       ],
     }
-    const vectors = (sensor: string) => ({ sensor, ports: [{ key: '2223', count: 172464, link: `/events?sensor=${sensor}&port=2223` }], protocols: [{ key: 'tcp', count: 196432, link: `/events?sensor=${sensor}&proto=tcp` }] })
-    const asked = (calls: string[]) => calls.filter((url) => new URL(url).pathname === '/api/v1/attack-vectors').map((url) => new URL(url).searchParams.get('sensor'))
+    const vectors = (sensors: string[]) => ({
+      sensor: sensors.join(','),
+      sensors,
+      total: 196500,
+      ports: [{ key: '2223', count: 172464, link: '/events?port=2223', by_sensor: sensors.map((sensor, i) => ({ sensor, count: i === 0 ? 172000 : 464, link: `/events?sensor=${sensor}&port=2223` })) }],
+      protocols: [{ key: 'tcp', count: 196432, link: '/events?proto=tcp', by_sensor: [{ sensor: sensors[0], count: 196432, link: '' }] }],
+    })
+    const asked = (calls: string[]) => calls.filter((url) => new URL(url).pathname === '/api/v1/attack-vectors').map((url) => Object.fromEntries(new URL(url).searchParams))
 
-    it('reads the newest sensor, with the catalog, in one aggregation', async () => {
-      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors('cowrie') }))
-      const out = await live('getAttackVectors')('')
+    it('reads every sensor that reported in the range by default, in one aggregation, each row split by sensor', async () => {
+      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie', 'hellpot']) }))
+      const out = await live('getAttackVectors')(null)
       // Only sensors that reported in the last 24 h and have events, newest first; the two the endpoint refuses are not offered.
-      expect(out).toEqual({ sensors: ['cowrie', 'hellpot'], sensor: 'cowrie', vectors: { ports: [{ id: '2223', label: '2223', count: 172464 }], protocols: [{ id: 'tcp', label: 'tcp', count: 196432 }] } })
-      expect(asked(calls)).toEqual(['cowrie'])
+      expect(out).toEqual({
+        sensors: ['cowrie', 'hellpot'],
+        selected: ['cowrie', 'hellpot'],
+        vectors: {
+          ports: [{ id: '2223', label: '2223', count: 172464, bySensor: [{ sensor: 'cowrie', count: 172000 }, { sensor: 'hellpot', count: 464 }] }],
+          protocols: [{ id: 'tcp', label: 'tcp', count: 196432, bySensor: [{ sensor: 'cowrie', count: 196432 }] }],
+          total: 196500,
+        },
+      })
+      expect(asked(calls)).toEqual([{ sensor: 'cowrie,hellpot', since: '24h' }])
     })
 
-    it('reads the sensor asked for when the catalog names it', async () => {
-      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors('hellpot') }))
-      expect((await live('getAttackVectors')('hellpot'))?.sensor).toBe('hellpot')
-      expect(asked(calls)).toEqual(['hellpot'])
+    it('reads the sensors asked for, in the offered order, with the range as the window', async () => {
+      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie', 'dionaea']) }))
+      expect((await live('getAttackVectors')('dionaea,cowrie', '7d'))?.selected).toEqual(['cowrie', 'dionaea'])
+      expect(asked(calls)).toEqual([{ sensor: 'cowrie,dionaea', since: '7d' }])
+      // A sensor that last reported three days ago is offered for seven days, not for one.
+      stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
+      expect((await live('getAttackVectors')('dionaea,cowrie'))?.selected).toEqual(['cowrie'])
+    })
+
+    it('sends a custom span as absolute bounds, and All time with no start', async () => {
+      const span = `${new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 16)}Z..${new Date(Date.now() - 86_400_000).toISOString().slice(0, 16)}Z`
+      let calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
+      await live('getAttackVectors')('cowrie', span)
+      const [from, to] = span.split('..')
+      expect(asked(calls)).toEqual([{ sensor: 'cowrie', from: new Date(from).toISOString(), to: new Date(to).toISOString() }])
+      calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['conpot']) }))
+      expect((await live('getAttackVectors')('conpot', 'all'))?.selected).toEqual(['conpot'])
+      expect(asked(calls)).toEqual([{ sensor: 'conpot', since: 'all' }])
     })
 
     it('never sends a sensor the catalog does not offer to the endpoint', async () => {
-      for (const wrong of ['suricata', 'conpot', 'nope', '../x', 'a&sensor=b']) {
-        const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors('cowrie') }))
-        expect((await live('getAttackVectors')(wrong))?.sensor).toBe('cowrie')
-        expect(asked(calls)).toEqual(['cowrie'])
+      for (const wrong of ['suricata', 'conpot', 'nope', '../x', 'a&sensor=b', 'idle']) {
+        const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
+        expect(await live('getAttackVectors')(`${wrong},cowrie`)).toMatchObject({ selected: ['cowrie'] })
+        expect(asked(calls)).toEqual([{ sensor: 'cowrie', since: '24h' }])
       }
     })
 
-    it('names no sensor and reads nothing when none reported in the last 24 h', async () => {
-      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': { window: 'now-14d', sensors: [{ sensor: 'conpot', events: 4, last_seen: '2026-09-30T19:25:19.534Z' }] } }))
-      expect(await live('getAttackVectors')('')).toEqual({ sensors: [], sensor: null, vectors: null })
+    it('reads nothing when the selection names no offered sensor, or none reported in the range', async () => {
+      let calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog }))
+      expect(await live('getAttackVectors')('')).toEqual({ sensors: ['cowrie', 'hellpot'], selected: [], vectors: null })
+      expect(await live('getAttackVectors')('nope')).toEqual({ sensors: ['cowrie', 'hellpot'], selected: [], vectors: null })
+      expect(asked(calls)).toEqual([])
+      calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': { window: 'now-14d', sensors: [{ sensor: 'conpot', events: 4, last_seen: '2026-09-30T19:25:19.534Z' }] } }))
+      expect(await live('getAttackVectors')(null)).toEqual({ sensors: [], selected: [], vectors: null })
       expect(asked(calls)).toEqual([])
     })
 
-    it('is unavailable when the sensor catalog has no answer, and keeps the sensors when the sensor read has none', async () => {
+    it('reads an older backend without the per-sensor split as rows with an empty split', async () => {
+      stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': { sensor: 'cowrie', ports: [{ key: '22', count: 5, link: '' }], protocols: [] } }))
+      expect((await live('getAttackVectors')('cowrie'))?.vectors).toEqual({ ports: [{ id: '22', label: '22', count: 5, bySensor: [] }], protocols: [], total: null })
+    })
+
+    it('is unavailable when the sensor catalog has no answer, and keeps the sensors when the vectors read has none', async () => {
       stub(monitorFixtures({ '/api/v1/sensors/catalog': fail(404) }))
-      expect(await live('getAttackVectors')('')).toBeNull()
+      expect(await live('getAttackVectors')(null)).toBeNull()
       stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': fail(404) }))
-      expect(await live('getAttackVectors')('')).toEqual({ sensors: ['cowrie', 'hellpot'], sensor: 'cowrie', vectors: null })
+      expect(await live('getAttackVectors')(null)).toEqual({ sensors: ['cowrie', 'hellpot'], selected: ['cowrie', 'hellpot'], vectors: null })
     })
   })
 

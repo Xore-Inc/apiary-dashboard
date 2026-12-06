@@ -29,12 +29,14 @@ import type {
   OverviewKpis,
   RangeOverviewKpisWire,
   StorePage,
+  AttackVectorBucketWire,
   AttackVectorsWire,
 } from '../contracts/monitor'
 import type {
   AgentCampaign,
   AnomalyStatus,
   AttackVectors,
+  VectorRow,
   AuthFailure,
   CountRow,
   DashboardConfig,
@@ -501,9 +503,21 @@ export function toAuthFailure(row: AuthEventRow & { _doc_id: string }): AuthFail
     userId: opt(row.user_id),
   }
 }
-/** GET /api/v1/attack-vectors?sensor= → the overview's per-sensor vectors,
- * one count row per port and per protocol, in the wire's (count) order. */
+/** One attack-vector bucket → a row with its per-sensor split. A backend
+ * older than dash#525 sends no split: the row is then one sensor's, and the
+ * split is empty rather than guessed. */
+const vectorRow = (row: AttackVectorBucketWire): VectorRow => ({
+  id: row.key,
+  label: row.key,
+  count: row.count,
+  bySensor: (row.by_sensor ?? []).map((split) => ({ sensor: split.sensor, count: split.count })),
+})
+
+/** GET /api/v1/attack-vectors?sensor=a,b → the overview's vectors of the
+ * selected sensors, one row per port and per protocol, in the wire's
+ * (count) order, each with its per-sensor split. */
 export const attackVectorRows = (wire: AttackVectorsWire): AttackVectors => ({
-  ports: wire.ports.map((row) => ({ id: row.key, label: row.key, count: row.count })),
-  protocols: wire.protocols.map((row) => ({ id: row.key, label: row.key, count: row.count })),
+  ports: wire.ports.map(vectorRow),
+  protocols: wire.protocols.map(vectorRow),
+  total: typeof wire.total === 'number' ? wire.total : null,
 })

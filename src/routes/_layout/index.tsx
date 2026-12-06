@@ -1,6 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { virusTotalLink } from '#/lib/toolLinks'
@@ -17,7 +16,7 @@ import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { DEFAULT_RANGE, isRange, rangeLabel } from '#/lib/range'
 import type { RangeId } from '#/lib/range'
 import { Histogram, ProtocolTimeline, RankBars, SensorHeatmap, SeriesLines } from '#/components/charts'
-import { CountTable, MiniTable, NotAvailable, Panel, SkeletonTiles, StatTile } from '#/components/DashboardBlocks'
+import { MiniTable, NotAvailable, Panel, SkeletonTiles, StatTile } from '#/components/DashboardBlocks'
 import { SkeletonBlock, SkeletonPanels } from '#/components/EntityBlocks'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { ensure, startQuery, usePageQuery } from '#/lib/query'
@@ -32,10 +31,11 @@ import { BugAntIcon, ChartBarIcon, CpuChipIcon, FingerPrintIcon, KeyIcon, UserGr
 import { searchTabs, sectionOf } from '#/components/ViewTabs'
 import { WorldMap } from '#/components/WorldMap'
 import { attackVectorsQuery, credentialPairsQuery, overviewQuery, overviewViewsQuery } from '#/data/resources'
-import type { CapturedPayload, CredentialPair, HoneypotEvent, NetworkCampaign, OverviewViews, SensorFeed, SeriesPoint, TimeBucket, Unavailable } from '#/data/types'
+import type { CapturedPayload, CredentialPair, HeatmapRow, HoneypotEvent, NetworkCampaign, OverviewViews, SensorFeed, SeriesPoint, TimeBucket, Unavailable } from '#/data/types'
 import { formatClock, formatDateTime, formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
-import { FilterSelect } from '#/components/FilterSelect'
+import { SensorChips, SensorPicker, selectedSensors, sensorParam, useSetSensors } from '#/components/SensorSelection'
+import { AttackVectorTable } from '#/components/AttackVectorTable'
 import { useLiveRefresh } from '#/lib/live'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { ZoneHeader } from '#/components/ZoneHeader'
@@ -79,19 +79,25 @@ const KPI_LABEL: Record<(typeof KPI_ORDER)[number], string> = { events: 'Events'
 export const Route = createFileRoute('/_layout/')({
   ssr: pageSsr,
   staticData: { viewTabs: searchTabs({ label: 'Dashboard views', param: 'view', tabs: () => [...VIEWS] }) },
-  validateSearch: (search: Record<string, unknown>): { view?: View; section?: string } => ({
+  // Each sensor-scoped panel keeps its sensor selection in its own param
+  // (dash#525): absent is every sensor, empty is none, else a comma list.
+  validateSearch: (search: Record<string, unknown>): { view?: View; section?: string; vectorSensors?: string; activitySensors?: string; feedSensors?: string } => ({
     view: VIEWS.some((v) => v.id === search.view) && search.view !== 'live' ? (search.view as View) : undefined,
     section: typeof search.section === 'string' && search.section ? search.section : undefined,
+    vectorSensors: sensorParam(search.vectorSensors),
+    activitySensors: sensorParam(search.activitySensors),
+    feedSensors: sensorParam(search.feedSensors),
   }),
   // The headline numbers, the recent events and the timeline are the page's
   // first content: the loader waits for that read only. The deep-dive panels'
   // charts (about twenty reads behind one call) and the attack vectors start
   // here and fill in under their own boundaries when they answer.
-  // The KPI strip follows the app-wide range (?range=, APIARY#426).
-  loaderDeps: ({ search }) => ({ range: search.range }),
+  // The KPI strip and the attack vectors follow the app-wide range (?range=,
+  // APIARY#426, dash#525).
+  loaderDeps: ({ search }) => ({ range: search.range, vectorSensors: search.vectorSensors }),
   loader: async ({ deps, context }) => {
     startQuery(context, overviewViewsQuery())
-    startQuery(context, attackVectorsQuery(''))
+    startQuery(context, attackVectorsQuery(deps.vectorSensors ?? null, rangeOf(deps.range)))
     return { overview: await ensure(context, overviewQuery(rangeOf(deps.range))) }
   },
   component: OverviewPage,
@@ -136,57 +142,89 @@ function Views({ fallback, children }: { fallback: ReactNode; children: (views: 
   )
 }
 
-/** One sensor's ports and protocols. Opening the page reads the newest
- * sensor's; picking another reads that one (and keeps what is shown until it
- * answers), so the panel costs one aggregation, not one per sensor. */
+/** The ports and protocols of the selected sensors counted together, in the
+ * page's range (dash#525). The selection is in the URL (`vectorSensors`),
+ * every sensor that reported in the range by default; one aggregation
+ * answers it however many are picked, and each row opens to the count each
+ * sensor contributed. A new selection keeps what is shown until it answers. */
 function AttackVectorsPanel() {
-  const [picked, setPicked] = useState('')
-  const { data, isError, isPlaceholderData } = useQuery({ ...attackVectorsQuery(picked), placeholderData: keepPreviousData })
+  const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => rangeOf(search.range) })
+  const raw = Route.useSearch({ select: (search) => search.vectorSensors })
+  const { data, isError, isPlaceholderData } = useQuery({ ...attackVectorsQuery(raw ?? null, range), placeholderData: keepPreviousData })
   const read = orPending(data)
+  const setSensors = useSetSensors('vectorSensors', read?.sensors ?? [])
   const title = 'Attack vectors'
   if (isError || read === null) return <Panel title={title}><NotAvailable /></Panel>
   if (read === undefined) return <Panel title={title}><SkeletonBlock height={260} /></Panel>
-  const { sensors, vectors } = read
-  const sensor = picked || read.sensor || ''
+  const { sensors, selected, vectors } = read
+  const window = rangeLabel(range).toLowerCase()
+  const of = selected.length === 1 ? selected[0] : `${formatNumber(selected.length)} sensors`
   return (
     <Panel
       title={title}
-      action={
-        sensors.length > 0 && (
-          <FilterSelect
-            label="Sensor drill-down"
-            isLabelHidden
-            size="sm"
-            width={200}
-            mode="single"
-            options={sensors.map((s) => ({ value: s }))}
-            value={[sensor]}
-            onChange={([next]) => next && setPicked(next)}
-          />
-        )
-      }
+      action={sensors.length > 0 && <SensorPicker label="Sensors" offered={sensors} selected={selected} onChange={setSensors} />}
     >
-      {isPlaceholderData ? (
+      <SensorChips offered={sensors} selected={selected} onChange={setSensors} />
+      {sensors.length === 0 ? (
+        <Text type="supporting">{`No sensor reported in the ${window}.`}</Text>
+      ) : selected.length === 0 ? (
+        <Text type="supporting">Select one or more sensors to count their ports and protocols together.</Text>
+      ) : isPlaceholderData ? (
         <SkeletonBlock height={260} />
       ) : vectors === null ? (
         <NotAvailable />
       ) : (
-        <Grid columns={{ minWidth: 240, repeat: 'fit' }} gap={4}>
-          {/* Each table its own container, or both bleed to the card's edges and overlap. */}
-          <Card variant="transparent" padding={0}>
-            <VStack gap={2}>
-              <Text type="supporting">Targeted ports, {sensor}, last 24h</Text>
-              <CountTable header="Port" label={`Targeted ports, ${sensor}`} rows={vectors.ports} linkTo={(port) => `/events?sensor=${sensor}&port=${port}`} />
-            </VStack>
-          </Card>
-          <Card variant="transparent" padding={0}>
-            <VStack gap={2}>
-              <Text type="supporting">Protocols, {sensor}, last 24h</Text>
-              <CountTable header="Protocol" label={`Protocols, ${sensor}`} rows={vectors.protocols} linkTo={(proto) => `/events?sensor=${sensor}&proto=${proto}`} />
-            </VStack>
-          </Card>
-        </Grid>
+        <VStack gap={3}>
+          {vectors.total !== null && <Text type="supporting">{`${formatNumber(vectors.total)} events from ${of}, ${window}. Open a row for each sensor's count.`}</Text>}
+          <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
+            {/* Each table its own container, or both bleed to the card's edges and overlap. */}
+            <Card variant="transparent" padding={0}>
+              <VStack gap={2}>
+                <Text type="supporting">Targeted ports, top 12</Text>
+                <AttackVectorTable header="Port" label={`Targeted ports, ${of}`} rows={vectors.ports} param="port" sensors={selected} range={range} />
+              </VStack>
+            </Card>
+            <Card variant="transparent" padding={0}>
+              <VStack gap={2}>
+                <Text type="supporting">Protocols, top 12</Text>
+                <AttackVectorTable header="Protocol" label={`Protocols, ${of}`} rows={vectors.protocols} param="proto" sensors={selected} range={range} />
+              </VStack>
+            </Card>
+          </Grid>
+        </VStack>
       )}
+    </Panel>
+  )
+}
+
+/** The hourly activity of the selected sensors (dash#525): every sensor's
+ * row by default, the selection kept in the URL (`activitySensors`). */
+function ActivityPanel({ start }: { start: string }) {
+  const raw = Route.useSearch({ select: (search) => search.activitySensors })
+  return (
+    <Views fallback={<Panel title="Activity, last 24h" action={<ActionLink href="/events">Event explorer</ActionLink>}><SkeletonBlock height={560} /></Panel>}>
+      {(views) => <ActivityBody rows={views.heatmap} raw={raw} start={start} />}
+    </Views>
+  )
+}
+
+function ActivityBody({ rows, raw, start }: { rows: Unavailable<HeatmapRow[]>; raw: string | undefined; start: string }) {
+  const offered = rows?.map((row) => row.sensor) ?? []
+  const selected = selectedSensors(raw, offered)
+  const setSensors = useSetSensors('activitySensors', offered)
+  const counts = new Map((rows ?? []).map((row) => [row.sensor, row.cells.reduce((sum, cell) => sum + cell, 0)]))
+  return (
+    <Panel
+      title="Activity, last 24h"
+      action={
+        <HStack gap={2} vAlign="center">
+          {offered.length > 0 && <SensorPicker label="Sensors" offered={offered} selected={selected} onChange={setSensors} counts={counts} />}
+          <ActionLink href="/events">Event explorer</ActionLink>
+        </HStack>
+      }
+    >
+      <SensorChips offered={offered} selected={selected} onChange={setSensors} />
+      {available(rows, (all) => (selected.length === 0 && all.length > 0 ? <Text type="supporting">Select one or more sensors to see their hourly activity.</Text> : <SensorHeatmap rows={all.filter((row) => selected.includes(row.sensor))} startIso={start} />))}
     </Panel>
   )
 }
@@ -194,13 +232,10 @@ function AttackVectorsPanel() {
 function LiveView({ recent, timeline, start }: { recent: Unavailable<HoneypotEvent[]>; timeline: Unavailable<TimeBucket[]>; start: string }) {
   return (
     <VStack gap={4}>
-      <Panel title="Activity, last 24h" action={<ActionLink href="/events">Event explorer</ActionLink>}>
-        <Views fallback={<SkeletonBlock height={560} />}>{(views) => available(views.heatmap, (rows) => <SensorHeatmap rows={rows} startIso={start} />)}</Views>
-      </Panel>
-      <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-        <Panel title="Events by protocol">{available(timeline, (buckets) => <ProtocolTimeline buckets={buckets} />)}</Panel>
-        <AttackVectorsPanel />
-      </Grid>
+      <ActivityPanel start={start} />
+      <Panel title="Events by protocol">{available(timeline, (buckets) => <ProtocolTimeline buckets={buckets} />)}</Panel>
+      {/* A row of its own: two tables, each with a per-sensor column and an opening split (dash#525). */}
+      <AttackVectorsPanel />
       <Panel title="Attack origins" action={<ActionLink href="/ips">Attack sources</ActionLink>}>
         <Views fallback={<SkeletonBlock height={420} />}>{(views) => available(views.mapPoints, (points) => <WorldMap points={points} />)}</Views>
       </Panel>
@@ -219,14 +254,12 @@ function LiveSkeleton() {
       <Panel title="Activity, last 24h" action={<ActionLink href="/events">Event explorer</ActionLink>}>
         <SkeletonBlock height={560} />
       </Panel>
-      <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-        <Panel title="Events by protocol">
-          <SkeletonBlock height={260} />
-        </Panel>
-        <Panel title="Attack vectors">
-          <SkeletonBlock height={260} />
-        </Panel>
-      </Grid>
+      <Panel title="Events by protocol">
+        <SkeletonBlock height={260} />
+      </Panel>
+      <Panel title="Attack vectors">
+        <SkeletonBlock height={260} />
+      </Panel>
       <Panel title="Attack origins" action={<ActionLink href="/ips">Attack sources</ActionLink>}>
         <SkeletonBlock height={420} />
       </Panel>
@@ -246,14 +279,35 @@ const feedColumns: TableColumn<SensorFeed>[] = [
   { key: 'lastSeen', header: 'Last event', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.lastSeen)}</Text> },
 ]
 
+/** Each sensor's feed (dash#525): every sensor by default, the selection kept
+ * in the URL (`feedSensors`). */
+function FeedsPanel({ rows }: { rows: Unavailable<SensorFeed[]> }) {
+  const raw = Route.useSearch({ select: (search) => search.feedSensors })
+  const offered = rows?.map((row) => row.sensor) ?? []
+  const selected = selectedSensors(raw, offered)
+  const setSensors = useSetSensors('feedSensors', offered)
+  return (
+    <Panel
+      title="Sensor feeds"
+      action={
+        <HStack gap={2} vAlign="center">
+          {offered.length > 0 && <SensorPicker label="Sensors" offered={offered} selected={selected} onChange={setSensors} counts={new Map((rows ?? []).map((row) => [row.sensor, row.documents]))} />}
+          <ActionLink href="/source-health">Source & pipeline health</ActionLink>
+        </HStack>
+      }
+    >
+      <SensorChips offered={offered} selected={selected} onChange={setSensors} />
+      {available(rows, (all) => (selected.length === 0 && all.length > 0 ? <Text type="supporting">Select one or more sensors to see their feeds.</Text> : <Table data={all.filter((row) => selected.includes(row.sensor))} columns={feedColumns} idKey="sensor" density="compact" />))}
+    </Panel>
+  )
+}
+
 function HealthView({ views }: { views: OverviewViews }) {
   const showMl = useShellConfig().behavior.showMlPanels
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-        <Panel title="Sensor feeds" action={<ActionLink href="/source-health">Source & pipeline health</ActionLink>}>
-          {available(views.feeds, (rows) => <Table data={rows} columns={feedColumns} idKey="sensor" density="compact" />)}
-        </Panel>
+        <FeedsPanel rows={views.feeds} />
         <MiniTable title="Protocols probed" header="Protocol" rows={views.protocols} linkTo={(p) => `/events?proto=${p}`} />
       </Grid>
       {showMl && (

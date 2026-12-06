@@ -48,6 +48,10 @@ type FilterSelectProps = {
    * to `onSearch`, and the list does not narrow them again in the browser. */
   onSearch?: (text: string) => void
   searchHint?: string
+  /** Adds "Select all" and names the clear action "Select none" (dash#525). */
+  hasSelectAll?: boolean
+  /** The trigger's text when every option is picked, e.g. "All 24 sensors". */
+  allLabel?: string
 }
 
 // Long lists stay responsive; the search narrows past this.
@@ -56,15 +60,16 @@ const MAX_ROWS = 200
 const labelOf = (options: FilterOption[], value: string) => options.find((o) => o.value === value)?.label ?? value
 
 /** "cowrie, dionaea" or "cowrie, +2". */
-function summary(options: FilterOption[], value: string[]): string | undefined {
+function summary(options: FilterOption[], value: string[], allLabel?: string): string | undefined {
   if (value.length === 0) return undefined
+  if (allLabel && options.length > 0 && options.every((o) => value.includes(o.value))) return allLabel
   const labels = value.map((v) => labelOf(options, v))
   return labels.length <= 2 ? labels.join(', ') : `${labels[0]}, +${labels.length - 1}`
 }
 
-type FilterListProps = { options: FilterOption[]; value: string[]; onChange: (value: string[]) => void; close: () => void; mode: 'multiple' | 'single'; allowCustom: boolean; initialQuery: string; label: string; onSearch?: (text: string) => void; searchHint?: string }
+type FilterListProps = { options: FilterOption[]; value: string[]; onChange: (value: string[]) => void; close: () => void; mode: 'multiple' | 'single'; allowCustom: boolean; initialQuery: string; label: string; onSearch?: (text: string) => void; searchHint?: string; hasSelectAll: boolean }
 
-function FilterList({ options, value, onChange, close, mode, allowCustom, initialQuery, label, onSearch, searchHint }: FilterListProps) {
+function FilterList({ options, value, onChange, close, mode, allowCustom, initialQuery, label, onSearch, searchHint, hasSelectAll }: FilterListProps) {
   const [query, setQuery] = useState(initialQuery)
   const serverSearch = Boolean(onSearch)
   const needle = query.trim().toLowerCase()
@@ -119,7 +124,8 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
           <Text type="supporting">{serverSearch ? (needle ? `${formatNumber(matches.length)} found` : 'Type to search the whole inventory') : needle ? `${formatNumber(matches.length)} of ${formatNumber(options.length)} match` : `${formatNumber(options.length)} values`}</Text>
         </StackItem>
         {mode === 'multiple' && needle && matches.length > 0 && <Button label="Select matches" size="sm" variant="ghost" onClick={() => onChange([...new Set([...value, ...matches.map((m) => m.value)])])} />}
-        {value.length > 0 && <Button label="Clear" size="sm" variant="ghost" onClick={() => onChange([])} />}
+        {mode === 'multiple' && hasSelectAll && !needle && options.some((o) => !value.includes(o.value)) && <Button label="Select all" size="sm" variant="ghost" onClick={() => onChange(options.map((o) => o.value))} />}
+        {value.length > 0 && <Button label={hasSelectAll ? 'Select none' : 'Clear'} size="sm" variant="ghost" onClick={() => onChange([])} />}
       </HStack>
       {custom && <Button label={`Add “${custom}”`} size="sm" variant="secondary" onClick={() => toggle(custom)} />}
       <div style={{ maxHeight: 320, overflowY: 'auto' }}>
@@ -152,9 +158,9 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
 }
 
 
-export function FilterSelect({ label, options, value, onChange, mode = 'multiple', placeholder, description, isLabelHidden, size = 'md', width, allowCustom = false, status, onSearch, searchHint }: FilterSelectProps) {
+export function FilterSelect({ label, options, value, onChange, mode = 'multiple', placeholder, description, isLabelHidden, size = 'md', width, allowCustom = false, status, onSearch, searchHint, hasSelectAll = false, allLabel }: FilterSelectProps) {
   const handle = useRef<ComplexSelectorHandle>(null)
-  const triggerLabel = summary(options, value)
+  const triggerLabel = summary(options, value, allLabel)
   const triggerText = triggerLabel ?? placeholder ?? (mode === 'single' ? 'Pick one' : 'Any')
   // A ref, not state: the popup mounts in the same tick as the key press and
   // must read the key then, not after a re-render.
@@ -191,7 +197,7 @@ export function FilterSelect({ label, options, value, onChange, mode = 'multiple
         {(current, commit, close, state) =>
           // Only while open: the list can be long, and each opening starts a
           // fresh search from whatever key opened it.
-          state.isOpen ? <FilterList options={options} value={current} onChange={commit} close={close} mode={mode} allowCustom={allowCustom} initialQuery={seed.current} label={label} onSearch={onSearch} searchHint={searchHint} /> : null
+          state.isOpen ? <FilterList options={options} value={current} onChange={commit} close={close} mode={mode} allowCustom={allowCustom} initialQuery={seed.current} label={label} onSearch={onSearch} searchHint={searchHint} hasSelectAll={hasSelectAll} /> : null
         }
       </ComplexSelector>
     </div>

@@ -16,7 +16,7 @@ const OPTIONS = [
 ]
 
 let last: string[] = []
-function Harness({ mode, allowCustom }: { mode?: 'single' | 'multiple'; allowCustom?: boolean }) {
+function Harness({ mode, allowCustom, hasSelectAll }: { mode?: 'single' | 'multiple'; allowCustom?: boolean; hasSelectAll?: boolean }) {
   const [value, setValue] = useState<string[]>([])
   return (
     <Theme theme={neutralTheme}>
@@ -26,6 +26,8 @@ function Harness({ mode, allowCustom }: { mode?: 'single' | 'multiple'; allowCus
         value={value}
         mode={mode}
         allowCustom={allowCustom}
+        hasSelectAll={hasSelectAll}
+        allLabel="All 3 sensors"
         onChange={(next) => {
           last = next
           setValue(next)
@@ -43,6 +45,18 @@ afterEach(() => {
 })
 
 describe('FilterSelect', () => {
+  it('selects every value and none with the bulk actions, and names a full selection (dash#525)', async () => {
+    const user = userEvent.setup()
+    render(<Harness hasSelectAll />)
+    await user.click(screen.getByRole('button', { name: /Sensor/ }))
+    await user.click(await screen.findByRole('button', { name: 'Select all' }))
+    expect(last).toEqual(['conpot-s7-1200', 'conpot-iec104', 'dionaea'])
+    expect(screen.queryByRole('button', { name: 'Select all' })).toBeNull()
+    expect(screen.getAllByText('All 3 sensors').length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: 'Select none' }))
+    expect(last).toEqual([])
+  })
+
   it('lists every value with its count and narrows as you type', async () => {
     const user = userEvent.setup()
     render(<Harness />)
