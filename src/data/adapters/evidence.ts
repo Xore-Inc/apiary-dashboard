@@ -29,6 +29,7 @@ import type {
   RevDeckFollowups,
   RevDeckMessage,
   RevDeckStep,
+  IdsRecord,
   SandboxRecording,
   SandboxRun,
   WorkbenchRecipe,
@@ -61,6 +62,7 @@ import type {
   RevDeckMessageWire,
   RevDeckRunWire,
   RevDeckStepWire,
+  IdsWire,
   RecordingWire,
   SandboxRunDetailWire,
   SandboxRunPageWire,
@@ -281,6 +283,29 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
     ...windowsRunOf(run),
     ...(run.recording?.file ? { recording: recordingOf(run.recording) } : {}),
+    ...(run.ids ? { ids: idsOf(run.ids) } : {}),
+  }
+}
+
+/** The run's Suricata pass (APIARY#4369), on Linux, Windows and CAPE runs alike. */
+export function idsOf(wire: IdsWire): IdsRecord {
+  const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const r = wire.ruleset
+  return {
+    status: s(wire.status) || 'unknown',
+    mode: s(wire.mode),
+    error: s(wire.error) || s(wire.live_error),
+    engine: { name: s(wire.engine?.name) || 'Suricata', version: s(wire.engine?.version), image: s(wire.engine?.image) },
+    ruleset: r && typeof r === 'object' ? { version: s(r.version), sha256: s(r.sha256), rules: n(r.rules) ?? 0, builtAt: s(r.built_at), sources: Array.isArray(r.sources) ? r.sources.map(String) : [] } : null,
+    capture: { file: s(wire.capture?.file), bytes: n(wire.capture?.bytes) ?? 0 },
+    homeNet: s(wire.home_net),
+    readySeconds: n(wire.ready_seconds),
+    startOverheadMs: n(wire.start_overhead_ms),
+    alertsTotal: n(wire.alerts_total) ?? 0,
+    alertsTruncated: wire.alerts_truncated === true,
+    // Untrusted wire data: only object records are kept.
+    alerts: Array.isArray(wire.alerts) ? (wire.alerts as unknown[]).filter((a): a is Record<string, unknown> => typeof a === 'object' && a !== null && !Array.isArray(a)) : [],
   }
 }
 

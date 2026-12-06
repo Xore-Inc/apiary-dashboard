@@ -229,6 +229,31 @@ export interface SandboxRunWire {
   screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
   /** APIARY#4220: the screen recording's facts (recorder.py); the video is a file beside the result. */
   recording?: RecordingWire | null
+  /** APIARY#4369: the run's Suricata pass over its own capture (sandbox/ids/sbx_ids.py). */
+  ids?: IdsWire
+}
+
+/** APIARY#4369: sbx_ids.py's summary.json, on sandbox-analysis-v1 and cape-analysis-v1
+ * documents: the engine, the ruleset release that produced the alerts, how the pass
+ * ran, and every alert as Suricata wrote it (the full EVE record). */
+export interface IdsWire {
+  status?: string
+  mode?: string
+  error?: string
+  live_error?: string
+  route?: string
+  home_net?: string
+  engine?: { name?: string; version?: string; image?: string }
+  ruleset?: { version?: string; sha256?: string; rules?: number; built_at?: string; sources?: string[] }
+  capture?: { file?: string; bytes?: number }
+  started_at?: string
+  finished_at?: string
+  ready_seconds?: number
+  start_overhead_ms?: number
+  alerts_total?: number
+  alerts_truncated?: boolean
+  alerts?: Array<Record<string, unknown>>
+  signatures?: Array<{ sid?: number; signature?: string; category?: string; severity?: number; count?: number }>
 }
 
 /** APIARY#4370: guest_telemetry.py's cross-check of the live channel against the end-of-run Sysmon export. */
