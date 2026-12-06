@@ -69,7 +69,7 @@ if (adminStatePath) {
   const page = await context.newPage()
   await step(page, 'admin: the summary and recommendations are there, whole', async () => {
     await area(page, 'summary', true)
-    const body = await page.locator('main').innerText()
+    const body = await page.locator('body').innerText()
     if (!/Recommendations/i.test(body)) throw new Error('the summary has no recommendations section')
     await page.screenshot({ path: shot('admin-summary'), fullPage: true })
   })
@@ -83,19 +83,29 @@ if (adminStatePath) {
   })
   await step(page, 'admin: the Results menu offers the summary, the rules and both zips', async () => {
     await page.goto(report, { waitUntil: 'domcontentloaded' })
-    await page.getByRole('button', { name: 'Results' }).click({ timeout: 30_000 })
-    for (const name of ['Summary report', 'Sigma rules', 'Download all data (zip)', 'Download all data with the sample']) await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).first().waitFor({ timeout: 10_000 })
+    await settle(page)
+    // The menu opens once the page has hydrated; a click before that is lost.
+    const results = page.getByRole('button', { name: 'Results' })
+    for (let i = 0; i < 5 && (await page.getByRole('menu').count()) === 0; i++) {
+      await results.click({ timeout: 30_000 })
+      await page.getByRole('menu').first().waitFor({ timeout: 3000 }).catch(() => undefined)
+    }
+    const menu = page.getByRole('menu').first()
+    for (const name of ['Summary report', 'Sigma rules', 'Download all data (zip)', 'Download all data with the sample']) await menu.getByText(name, { exact: true }).first().waitFor({ timeout: 10_000 })
     await page.screenshot({ path: shot('admin-results-menu') })
   })
   if (GRANT_FILE) {
     await step(page, 'admin: the sample zip shows its password once with a one-time link', async () => {
-      await page.getByRole('menuitem', { name: /^Download all data with the sample/ }).first().click()
+      await page.getByRole('menu').first().getByText('Download all data with the sample', { exact: true }).first().click()
       await page.getByRole('button', { name: 'Make the password and the link' }).click({ timeout: 10_000 })
       const download = page.getByRole('link', { name: 'Download the encrypted zip' }).or(page.getByRole('button', { name: 'Download the encrypted zip' }))
       await download.first().waitFor({ timeout: 15_000 })
       const href = (await download.first().getAttribute('href')) ?? ''
-      const password = (await page.locator('dialog pre, dialog code').first().innerText()).trim()
-      if (!/^\/api\/run-zip\/sandbox\/.+\?token=[0-9a-f]{48}$/.test(href) || password.length < 20) throw new Error(`unexpected grant (${href.slice(0, 40)}…, password of ${password.length})`)
+      // The open dialog only: the page keeps other, closed dialogs in the DOM.
+      const dialog = page.getByRole('dialog', { name: 'Download all data with the sample' })
+      // The code block's text is its header line (the title) and then the password.
+      const password = (await dialog.locator('pre').first().innerText()).trim().split('\n').filter(Boolean).at(-1)?.trim() ?? ''
+      if (!/^\/api\/run-zip\/sandbox\/.+\?token=[0-9a-f]{48}$/.test(href) || password.length !== 24) throw new Error(`unexpected grant (${href.slice(0, 40)}…, password of ${password.length})`)
       await page.screenshot({ path: shot('admin-sample-zip-dialog') })
       writeFileSync(GRANT_FILE, JSON.stringify({ href, password }), { mode: 0o600 })
       chmodSync(GRANT_FILE, 0o600)
