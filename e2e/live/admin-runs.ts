@@ -6,8 +6,9 @@
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… [EXPECTED_RUNS=<count>]
 //     bun e2e/live/admin-runs.ts
 //
-// EXPECTED_RUNS, when set, is the number of runs on record (the index count)
-// and must be what the run list returned too.
+// EXPECTED_RUNS, when set, is the number of runs on record (the index count in
+// Elasticsearch) and must be what the run list returned once "Show more" has
+// loaded it to its end (dash#554: the list is cursor-paged, nothing capped).
 import { adminSignedIn, adminStatePath, base, check, done, info, launch, queryData, requireSession, settle, shot, signedIn } from './lib'
 
 const expectedEnv = process.env.EXPECTED_RUNS?.trim()
@@ -31,15 +32,42 @@ if (!adminStatePath) {
   await page.goto(`${base}/payload-workbench/results?range=all`, { waitUntil: 'load', timeout: 90_000 })
   await settle(page, 30_000)
   await requireSession(page, browser)
-  const text = await page.evaluate(() => document.body.innerText)
+  // The run list the page read (getAnalysisResults: runs, and next.workbench
+  // while more remain, dash#554). "Show more" loads more until the cursor ends;
+  // every run on record has to be reachable that way.
+  type Answer = { runs?: Array<{ owner: string; id: string }>; next?: { workbench?: string } } | null
+  // The newest answer in the cache: each "Show more" is a new query key (the
+  // limit), and the older, smaller answers stay cached next to it.
+  const latest = async (): Promise<Answer> => {
+    await queryData(page, 'getAnalysisResults')
+    return page.evaluate(() => {
+      type Query = { queryKey: unknown[]; state: { data: unknown; dataUpdatedAt: number } }
+      const client = (window as unknown as { __TSR_ROUTER__: { options: { context: { queryClient: { getQueryCache: () => { findAll: (f: { queryKey: unknown[] }) => Query[] } } } } } }).__TSR_ROUTER__.options.context.queryClient
+      const found = client.getQueryCache().findAll({ queryKey: ['getAnalysisResults'] }).filter((q) => q.state.data !== undefined)
+      found.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+      return (found[0]?.state.data ?? null) as never
+    })
+  }
+  let data = await latest()
+  let text = await page.evaluate(() => document.body.innerText)
   check(text.includes('New analysis run'), 'the administrator session sees the administrator controls', '"New analysis run" is shown')
+  const firstPage = data?.runs?.length
+  info(`first load: ${firstPage ?? 'no'} run(s), ${data?.next?.workbench ? 'more remain' : 'complete'}`)
+  for (let round = 0; data?.next?.workbench && round < 6; round++) {
+    const more = page.getByRole('button', { name: /^Show up to / })
+    if (!(await more.isVisible().catch(() => false)) || (await more.isDisabled().catch(() => true))) break
+    await more.click()
+    await settle(page, 60_000)
+    data = await latest()
+    info(`after "Show more": ${data?.runs?.length ?? 'no'} run(s), ${data?.next?.workbench ? 'more remain' : 'complete'}`)
+  }
+  text = await page.evaluate(() => document.body.innerText)
   const starters = startersOf(text)
   const owners = [...new Set(starters)]
-  // The run list the page read (getAnalysisResults: runs, and next.workbench when the list came back full).
-  const data = (await queryData(page, 'getAnalysisResults')) as { runs?: Array<{ owner: string }>; next?: { workbench?: string } } | null
   const listed = data?.runs?.length
   check(listed !== undefined, "the page's run list is in its query cache", listed === undefined ? 'missing' : `${listed} run(s)`)
-  check(!data?.next?.workbench, 'the run list is complete (not capped)', data?.next?.workbench ? 'the list came back full: some runs are not shown' : 'complete')
+  check(!data?.next?.workbench, 'every run is reachable: "Show more" loads the list to its end', data?.next?.workbench ? `still more after loading ${listed}` : `complete at ${listed}`)
+  check(new Set((data?.runs ?? []).map((run) => run.id)).size === listed, 'no run is listed twice across pages', `${listed} run(s)`)
   check(starters.length === listed, 'the administrator sees a card for every run on record', `run cards ${starters.length}, runs returned ${listed}`)
   if (expected !== undefined) check(listed === expected, 'the run list returned every run on record (EXPECTED_RUNS)', `returned ${listed}, on record ${expected}`)
   const listedOwners = [...new Set((data?.runs ?? []).map((run) => run.owner))]

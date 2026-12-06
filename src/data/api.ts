@@ -18,6 +18,7 @@ import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGithub, runsFromGpu, r
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ApiError, asApiError } from './errors'
 import { ACTOR_ASSERTION_HEADER, actorOf as sessionIdentityOf, mintActorAssertion } from '#/server/actorAssertion'
+import { SERVICE_ASSERTION_HEADER, backendAudience, mintServiceAssertion } from '#/server/serviceAssertion'
 import {
   commandsQuery,
   eventDetail,
@@ -440,7 +441,7 @@ async function raw(path: string, opts: { mounted?: boolean; user?: Caller; searc
   const query = queryOf(opts.search)
   let response: Response
   try {
-    response = await limited(endpoint, () => fetch(`${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(opts.user, 'GET', path) }, signal: AbortSignal.timeout(TIMEOUT_MS) }))
+    response = await limited(endpoint, () => fetch(`${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`, { headers: credentialHeaders(opts.user, 'GET', path, opts.mounted), signal: AbortSignal.timeout(TIMEOUT_MS) }))
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -510,19 +511,31 @@ export async function getRaw(endpoint: string, path: string, user: Caller, searc
 const actorHeaders = (user: Caller): Record<string, string> =>
   user ? { 'x-actor-username': sessionIdentityOf(user)?.username ?? user.name, 'x-actor-role': user.roles[0] ?? '' } : {}
 
-/** `x-actor-assertion` for one call, whenever a signing key is configured and
- * there is a caller (opts.user, else the request scope's). Bound to this
- * method and path, so it is minted per call, never reused. */
-const assertionHeaders = (user: Caller, method: string, path: string): Record<string, string> => {
-  const assertion = mintActorAssertion(user ?? callerOf(), method, path)
-  return assertion ? { [ACTOR_ASSERTION_HEADER]: assertion } : {}
-}
-
-/** The actor, plus the request's one id across the hop chain (canonical
- * `x-request-id`), when the call runs inside a request's scope. */
-const hopHeaders = (user: Caller, method: string, path: string, noActor = false): Record<string, string> => {
+/** The credential for one call (APIARY#4422, #4424), plus the request's one
+ * id across the hop chain (canonical `x-request-id`) when the call runs inside
+ * a request's scope:
+ *
+ * - an operator behind it (opts.user, else the request scope's): the bearer,
+ *   that operator's actor headers and their signed `x-actor-assertion`,
+ *   minted for this method, path and backend instance;
+ * - none, on a call this tier's service identity may make (the live stream,
+ *   a code holder's share-link open, the blocklist export): its own signed
+ *   `x-service-assertion`, ALONE, with no bearer and no actor header;
+ * - otherwise the bearer alone, as before. A backend under
+ *   IDENTITY_MODE=strict refuses that, and logs it below strict. */
+const credentialHeaders = (user: Caller, method: string, path: string, mounted = false, plainActor = true): Record<string, string> => {
   const requestId = requestScope.getStore()?.requestId
-  return { ...(noActor ? {} : { ...actorHeaders(user), ...assertionHeaders(user, method, path) }), ...(requestId ? { 'x-request-id': requestId } : {}) }
+  const hop: Record<string, string> = requestId ? { 'x-request-id': requestId } : {}
+  const aud = backendAudience(mounted)
+  const caller = user ?? callerOf()
+  const assertion = mintActorAssertion(caller, method, path, Date.now(), process.env, aud)
+  if (assertion) return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...actorHeaders(user), [ACTOR_ASSERTION_HEADER]: assertion, ...hop }
+  // Only a call with nobody behind it is the service's: an operator whose
+  // assertion could not be minted (no actor key, the dev fixture) keeps the
+  // bearer path below, never borrows the service identity.
+  const service = caller ? undefined : mintServiceAssertion(method, path, aud)
+  if (service) return { [SERVICE_ASSERTION_HEADER]: service, ...hop }
+  return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...(plainActor ? actorHeaders(user) : {}), ...hop }
 }
 
 /** One call to the Rust tier, GET or POST, mounted or not.
@@ -533,7 +546,7 @@ const hopHeaders = (user: Caller, method: string, path: string, noActor = false)
  * non-2xx — throws. That is the whole point: an analysis list that renders
  * empty because the backend was down reads as "no analyses", and an
  * operator cannot tell that from a quiet fleet. */
-async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller; noActor?: boolean }): Promise<T | null> {
+async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller }): Promise<T | null> {
   const query = queryOf(opts.search)
   const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
   let response: Response
@@ -543,7 +556,7 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
       // Only a request that carries a body declares a content type: a
       // bodyless PUT/PATCH declares none, so the tier is not invited to
       // reject an empty body against a header that promised JSON.
-      headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(opts.user, opts.method, path, opts.noActor) },
+      headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), ...credentialHeaders(opts.user, opts.method, path, opts.mounted) },
       ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }))
@@ -591,17 +604,22 @@ const post = async <T>(endpoint: string, path: string, body: unknown, opts: { mo
  * mounted instance would gain nothing), and it sends no plain actor headers — its one
  * caller is the fleet-wide feed, not an operator action to attribute. It does
  * carry the signed assertion when the stream runs inside a request's scope
- * and a key is configured, so a backend in `enforce` still knows the reader. Nothing
+ * and a key is configured, so a backend in `enforce` still knows the reader;
+ * outside one it is signed with this tier's own service identity (APIARY#4424).  Nothing
  * is buffered and nothing is re-encoded: the upstream body is handed back as-is,
  * so the connection
  * closes when the client goes away and a frame is never held waiting on the
  * next one. `signal` is the caller's — the request's own abort, which is how
  * a disconnect upstream stops the poller rather than leaking it. */
-async function stream(endpoint: string, path: string, signal: AbortSignal): Promise<Response> {
+async function stream(endpoint: string, path: string, signal: AbortSignal, user?: Caller): Promise<Response> {
   const url = `${baseURL(process.env, false, endpoint)}${path}`
   let response: Response
   try {
-    response = await fetch(url, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...assertionHeaders(undefined, 'GET', path) }, signal })
+    // APIARY#4424: the signed-in reader's own assertion, so the backend gives
+    // an admin the full feed and a viewer the redacted one. Never the plain
+    // actor headers without it: the backend refuses an actor claim with no
+    // assertion, which would cut the feed instead of degrading it.
+    response = await fetch(url, { headers: credentialHeaders(user, 'GET', path, false, false), signal })
   } catch {
     // Unreachable or refused. The upstream sent no status, so there is none
     // to pass through — same ApiError the JSON path raises, which the route
@@ -1202,8 +1220,8 @@ export async function liveTopologyFlow(): Promise<FlowGraph | null> {
  * as they pass — see its `translated`, and `liveRow` below for the mapping.
  * What this function returns is the upstream body untouched; the framing is
  * the route's business because the route owns the contract it serves. */
-export async function openLiveStream(signal: AbortSignal): Promise<Response> {
-  return stream('live', '/api/v1/live', signal)
+export async function openLiveStream(signal: AbortSignal, user?: Caller): Promise<Response> {
+  return stream('live', '/api/v1/live', signal, user)
 }
 
 /** One wire row off the stream, as the page's event type.
@@ -2120,7 +2138,7 @@ export async function streamUpload(kind: 'sample' | 'tool', filename: string, bo
     return await limited(endpoint, () =>
       fetch(`${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/octet-stream', 'content-length': String(length), 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'POST', path) },
+        headers: { 'content-type': 'application/octet-stream', 'content-length': String(length), ...credentialHeaders(user, 'POST', path, true) },
         body,
         // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
         duplex: 'half',
@@ -2374,7 +2392,7 @@ export async function streamRunArtifact(runId: string, analyzerWire: string, kin
   // A single byte range only (the web-page analysis reads one body); anything else is dropped.
   const ranged: Record<string, string> = range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...ranged }, signal }))
+    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { ...credentialHeaders(user, 'GET', path, true), ...ranged }, signal }))
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -2392,7 +2410,7 @@ export async function streamRunRecording(runId: string, analyzerWire: string, ra
   try {
     return await limited(endpoint, () =>
       fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
-        headers: { 'x-service-token': secretValue('SERVICE_TOKEN'), ...hopHeaders(user, 'GET', path), ...(range ? { range } : {}) },
+        headers: { ...credentialHeaders(user, 'GET', path, true), ...(range ? { range } : {}) },
         signal,
       }),
     )
@@ -2455,11 +2473,12 @@ const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
     fetchView: async (run, share) => {
       const path = `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}/open`
       try {
-        // No actor headers and no assertion, even for a signed-in caller: the
-        // route takes the viewer from the body and passes the backend's actor
-        // gate on the service token alone (APIARY #4198); a viewer's signed
-        // assertion on a POST is refused there as a write.
-        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', noActor: true, body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
+        // APIARY#4424: a signed-in caller opens with their own signed
+        // assertion, and the backend takes the viewer from it (the body's
+        // `viewer` is only read by a backend that predates that). A code
+        // holder has no operator behind them: the call is signed with this
+        // tier's own service identity, which names no viewer.
+        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', user, body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
       } catch (error) {
         const api = asApiError(error)
         if (api?.kind === 'forbidden') return { refused: 'code' as const }
@@ -2833,10 +2852,29 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
       return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
     }),
-    // The run list has no cursor and no total: ask for as many as the page wants
-    // (the backend serves at most WORKBENCH_RUNS_MAX), and a full answer is
-    // flagged below so the page never presents a cut list as complete.
-    source<WorkbenchRun[]>('workbench', [], async () => workbenchRuns((await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: workbenchLimit, ...window }, mounted)) ?? { runs: [] })),
+    // The run list, walked by its cursor like the stores (dash#554), newest
+    // first, until `want` runs are in hand: every run on record is reachable
+    // through "Show more", and `next` says exactly whether more remain. A
+    // backend that predates the cursor answers one page with no `next`; that
+    // answer is read as before (as many as the page wants, at most
+    // WORKBENCH_RUNS_MAX, a full one flagged as capped below).
+    source<{ runs: WorkbenchRun[]; next: string | null; paged: boolean }>('workbench', { runs: [], next: null, paged: false }, async () => {
+      const runs: WorkbenchRun[] = []
+      let cursor: string | undefined
+      let cursorPaged = false
+      for (;;) {
+        const wire: WorkbenchRunListWire | null = await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: cursorPaged ? RESULT_PAGE : workbenchLimit, paging: 'cursor', after: cursor, ...window }, mounted)
+        if (!wire) break
+        cursorPaged = cursorPaged || wire.next !== undefined
+        runs.push(...workbenchRuns(wire))
+        cursor = cursorPaged ? (wire.next ?? undefined) : undefined
+        // The backend hands out a cursor whenever a page is full, the last
+        // one included: the count says whether anything is actually left.
+        if (cursorPaged && typeof wire.total === 'number' && runs.length >= wire.total) cursor = undefined
+        if (!cursor || runs.length >= want) break
+      }
+      return { runs, next: cursor ?? null, paged: cursorPaged }
+    }),
     source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
     source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {
       const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
@@ -2872,7 +2910,7 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
   const next: ResultsCursors = {}
-  if (workbench.length >= workbenchLimit) next.workbench = 'capped'
+  if (workbench.paged ? workbench.next : workbench.runs.length >= workbenchLimit) next.workbench = workbench.next ?? 'capped'
   const totals: Partial<Record<'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github', number>> = {}
   for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck], ['github', github]] as const) {
     if (staged.next) next[id] = staged.next
@@ -2884,10 +2922,10 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
     results: gpu.results.concat(yara.items),
     gpuQueue: gpu.queue,
     analyzers: [],
-    runs: workbench,
+    runs: workbench.runs,
     recipes,
     analysisRuns: mergeRuns(
-      runsFromWorkbench(workbench),
+      runsFromWorkbench(workbench.runs),
       runsFromGpu(gpu.queue),
       runsFromSandbox(sandbox.items),
       runsFromCape(cape.items),

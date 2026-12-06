@@ -89,7 +89,7 @@ export const htuOf = (path: string): string => new URL(path, 'http://backend.inv
  * subject/username known), or its role is not one the backend knows. The
  * backend then sees an unsigned request, which `off`/`log` accept and
  * `enforce` refuses for mutations, which is the correct outcome for each. */
-export function mintActorAssertion(user: SessionUser | null | undefined, method: string, path: string, nowMs: number = Date.now(), env: Env = process.env): string | undefined {
+export function mintActorAssertion(user: SessionUser | null | undefined, method: string, path: string, nowMs: number = Date.now(), env: Env = process.env, aud: string = ACTOR_ASSERTION_AUDIENCE): string | undefined {
   const key = activeKey(env)
   const identity = actorOf(user)
   const role = user?.roles[0]
@@ -101,7 +101,8 @@ export function mintActorAssertion(user: SessionUser | null | undefined, method:
     sub: identity.sub,
     username: identity.username,
     role,
-    aud: ACTOR_ASSERTION_AUDIENCE,
+    // APIARY#4424: the one backend instance this call goes to (backendAudience).
+    aud,
     iss: ACTOR_ASSERTION_ISSUER,
     iat,
     nbf: iat,
