@@ -2,9 +2,11 @@
 // operator's next step differs: wait and retry, sign in again, ask an
 // admin, or accept that the thing is gone.
 
-export type ApiErrorKind = 'unavailable' | 'overloaded' | 'expired' | 'forbidden' | 'locked' | 'invalid'
+export type ApiErrorKind = 'unavailable' | 'overloaded' | 'expired' | 'forbidden' | 'locked' | 'invalid' | 'missing'
 
-const STATUS: Record<ApiErrorKind, number> = { unavailable: 502, overloaded: 503, expired: 401, forbidden: 403, locked: 423, invalid: 400 }
+/** `missing` (404) is a write aimed at something that is not there, or not
+ * in the caller's reach (dash#557): reads keep folding a 404 into `null`. */
+const STATUS: Record<ApiErrorKind, number> = { unavailable: 502, overloaded: 503, expired: 401, forbidden: 403, locked: 423, invalid: 400, missing: 404 }
 
 /** The detail every query no backend route serves yet carries. A page reads
  * it to say "not available yet" rather than "the backend did not answer". */
@@ -35,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-const MESSAGE = /^(\w+): \d{3} (unavailable|overloaded|expired|forbidden|locked|invalid)(?: retry-after=(\d+))?(?: — (.+))?$/s
+const MESSAGE = /^(\w+): \d{3} (unavailable|overloaded|expired|forbidden|locked|invalid|missing)(?: retry-after=(\d+))?(?: — (.+))?$/s
 
 /** An ApiError, or one rebuilt from its message: errors thrown in a
  * server-side loader reach the client as plain errors. */
