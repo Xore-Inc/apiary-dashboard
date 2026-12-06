@@ -235,7 +235,7 @@ const countRows = (counts: Record<string, number> | undefined): CountRow[] =>
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [])
 
 /** The guest images the sandbox runners name in their results (guest_image). */
-export const GUEST_IMAGE_LABEL: Record<string, string> = {
+export const GUEST_IMAGE_LABEL: Partial<Record<string, string>> = {
   win11: 'Windows 11',
   win10: 'Windows 10',
   server2025: 'Windows Server 2025',

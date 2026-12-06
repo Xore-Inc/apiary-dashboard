@@ -24,8 +24,9 @@ if (!adminStatePath) {
 const FILE = process.env.FILE?.trim() ?? ''
 const OS = process.env.OS?.trim() || 'debian-arm'
 const PROOF = process.env.PROOF?.trim() === '1'
-const LABEL: Record<string, RegExp> = { 'debian-arm': /Debian 13 server · ARM64/, android14: /Android 14 · 64-bit/ }
-if (!FILE || !LABEL[OS]) {
+const LABEL: Partial<Record<string, RegExp>> = { 'debian-arm': /Debian 13 server · ARM64/, android14: /Android 14 · 64-bit/ }
+const WANT = LABEL[OS]
+if (!FILE || !WANT) {
   info('linux-guests: SKIPPED, set FILE=<sample> and OS=debian-arm|android14')
   process.exit(0)
 }
@@ -96,8 +97,8 @@ if (!runId) {
       const texts = await listbox.getByRole('option').allTextContents()
       info(`picker: ${texts.join(' | ')}`)
       for (const re of Object.values(LABEL))
-        if (!texts.some((t) => re.test(t))) throw new Error(`the picker does not offer ${re}`)
-      const option = listbox.getByRole('option', { name: LABEL[OS] }).first()
+        if (re && !texts.some((t) => re.test(t))) throw new Error(`the picker does not offer ${String(re)}`)
+      const option = listbox.getByRole('option', { name: WANT }).first()
       if ((await option.getAttribute('aria-disabled')) === 'true')
         throw new Error(`${OS} is disabled: ${(await option.textContent()) ?? ''}`)
       await page.screenshot({ path: shot('picker') })
@@ -105,7 +106,7 @@ if (!runId) {
       const linux = dialog.getByRole('checkbox', { name: /^Linux sandbox/ }).first()
       if (!(await linux.isChecked())) throw new Error('choosing the guest dropped the Linux sandbox')
       const text = (await dialog.textContent()) ?? ''
-      if (!LABEL[OS].test(text.replace(/\s+/g, ' '))) info('the chosen guest label is not repeated in the dialog text')
+      if (!WANT.test(text.replace(/\s+/g, ' '))) info('the chosen guest label is not repeated in the dialog text')
       await page.screenshot({ path: shot(`chosen-${OS}`) })
     },
     PROOF,
