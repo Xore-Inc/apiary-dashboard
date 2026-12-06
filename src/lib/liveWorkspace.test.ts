@@ -113,3 +113,18 @@ describe('the live workspace model', () => {
     expect(iocs.some((i) => i.kind === 'sha256' && i.value === 'ab'.repeat(32))).toBe(true)
   })
 })
+
+describe('a CAPE session has a fixed end (APIARY#4370)', () => {
+  it('reads fixed_end from the control state', () => {
+    const s = applyEvents(emptyWorkspace(), [{ k: 'control', control_mode: 'hybrid', controllable: true, mode: 'automation', started: 1000, ends_by: 1300, cap_ends_by: 1300, fixed_end: true }])
+    expect(s.control?.fixedEnd).toBe(true)
+    const w = applyEvents(emptyWorkspace(), [{ k: 'control', control_mode: 'hybrid', controllable: true, mode: 'automation', started: 1000, ends_by: 1300, cap_ends_by: 1600 }])
+    expect(w.control?.fixedEnd).toBe(false)
+  })
+  it('CAPE monitor rows keep their source and raw API call', () => {
+    const s = applyEvents(emptyWorkspace(), [
+      { k: 'reg', source: 'cape', origin: 'sample', t: 1001, op: 'set', key: 'HKCU\\Software\\Run\\x', details: 'C:\\run.bat', process: 'C:\\a.exe', pid: 7, data: { Api: 'NtSetValueKey', Type: '1' } },
+    ])
+    expect(s.reg[0]).toMatchObject({ source: 'cape', origin: 'sample', raw: { Api: 'NtSetValueKey', Type: '1' } })
+  })
+})

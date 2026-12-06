@@ -284,6 +284,11 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     ...windowsRunOf(run),
     ...(run.recording?.file ? { recording: recordingOf(run.recording) } : {}),
     ...(run.ids ? { ids: idsOf(run.ids) } : {}),
+    // APIARY#4370: the report's Actions page.
+    ...(Array.isArray(run.actions) ? { actions: run.actions } : {}),
+    ...(typeof run.control_mode === 'string' ? { controlMode: run.control_mode } : {}),
+    ...(run.automation_profile !== undefined && run.automation_profile !== null ? { automationProfile: run.automation_profile } : {}),
+    ...(run.interaction && typeof run.interaction === 'object' && !Array.isArray(run.interaction) ? { interaction: run.interaction } : {}),
   }
 }
 

@@ -1243,6 +1243,10 @@ export interface RunControlSpec {
   extendMaxSeconds: number
   idleFallbackDefaultSeconds: number
   rebootReason: string
+  /** APIARY#4370: why the live session cannot be extended or stopped early on this route (CAPE), else ''. */
+  fixedEndReason?: string
+  /** APIARY#4370: why APIARY's automation profiles do not apply on this route (CAPE), else ''. */
+  automationReason?: string
 }
 
 /** What a golden image really contains, read at build time (APIARY#4224). */
@@ -2072,6 +2076,14 @@ export interface SandboxRun {
   recording?: SandboxRecording
   /** APIARY#4369: the run's Suricata pass over its own capture. Absent on runs from before it. */
   ids?: IdsRecord
+  /** APIARY#4370: the stored action log (analyst and automation), as the runner wrote it. */
+  actions?: unknown[]
+  /** APIARY#4370: who drove the guest (Windows: the result's own field). */
+  controlMode?: string
+  /** APIARY#4370: the automation profile the run applied (Windows: the profile itself). */
+  automationProfile?: unknown
+  /** The Linux guest's simulated user's record (guest-interact.py), every field. */
+  interaction?: Record<string, unknown>
 }
 
 /** APIARY#4369: one run's Suricata pass (sandbox/ids/sbx_ids.py), for the report's
