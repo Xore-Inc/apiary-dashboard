@@ -480,9 +480,17 @@ export type RawFile = { found: true; body: Uint8Array; contentType: string } | {
  * The upstream `content-disposition` is deliberately NOT returned. The
  * filename a download carries is this tier's contract (the pages link
  * `events.csv`, the backend answers `honeypot-events.csv`), and a header
- * from the wire is not sanitized the way the route's own `file()` is. */
-export async function getRaw(endpoint: string, path: string, search: SearchParams = {}): Promise<RawFile> {
-  const response = await raw(path, { search }, endpoint)
+ * from the wire is not sanitized the way the route's own `file()` is.
+ *
+ * `user` is required, so every caller decides (dash#546): the signed-in
+ * user the download is for, whose actor headers and signed assertion ride on
+ * the call so the backend applies its own rules to that user (a viewer is
+ * refused the admin-only reads, ADMIN_READ_ROUTES, and gets the redacted
+ * view), or `undefined` only for a machine read with no operator behind it.
+ * A download sent without the user reached the backend as the trusted
+ * internal caller, which no admin-only rule applies to. */
+export async function getRaw(endpoint: string, path: string, user: Caller, search: SearchParams = {}): Promise<RawFile> {
+  const response = await raw(path, { search, user }, endpoint)
   if (response.status === 404) return { found: false }
   return { found: true, body: new Uint8Array(await response.arrayBuffer()), contentType: response.headers.get('content-type') ?? 'application/octet-stream' }
 }

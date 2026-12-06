@@ -15,10 +15,18 @@ import { artifactsQuery } from '#/data/resources'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { formatNumber } from '#/lib/format'
+import { useIsAdmin } from '#/lib/session'
 
 type Load = { state: 'loading' } | { state: 'failed'; error: string } | { state: 'ready'; rows: ArtifactRow[] }
 
+/** A run's files are administrators' only (APIARY#3976, dash#546): for a
+ * viewer nothing is listed and nothing is fetched. */
 export function ArtifactList({ kind, artifactKey }: { kind: 'ghidra' | 'sandbox'; artifactKey: string }) {
+  const isAdmin = useIsAdmin()
+  return isAdmin ? <ArtifactTable kind={kind} artifactKey={artifactKey} /> : null
+}
+
+function ArtifactTable({ kind, artifactKey }: { kind: 'ghidra' | 'sandbox'; artifactKey: string }) {
   // Through the cache: reopening the tab shows the list at once.
   const { data, error, refetch } = useQuery(artifactsQuery(kind, artifactKey))
   const load: Load = error ? { state: 'failed', error: describeError(error) } : data === undefined ? { state: 'loading' } : { state: 'ready', rows: data ?? [] }

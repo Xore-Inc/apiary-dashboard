@@ -8,7 +8,7 @@
 // — so every backend failure asserts a status, and the empty assertions here
 // are about bodies the endpoints really send.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { artifactFile, blackholeExport, canarytokenFile, exportFile, payloadFile, rawReport, recordingFile, reportPdf, serveDownload } from './downloads'
+import { artifactFile, blackholeExport, canarytokenFile, exportFile, payloadFile, rawReport, recordingFile, reportPdf, runZipFile, serveDownload } from './downloads'
 import type { Caller } from './backend'
 import type { Builder } from './downloads'
 
@@ -69,7 +69,7 @@ afterEach(() => {
 describe('the file routes reach the backend when it is configured', () => {
   it('serves an artifact from artifacts.rs::download', async () => {
     const calls = stub({ '/api/v1/artifacts/ghidra/': bytes('/* decompiled */\n', 'text/x-c') })
-    const response = await serve('http://dashboard.test/api/artifact/ghidra/abc123/decompiled.c', artifactFile('ghidra', 'abc123', 'decompiled.c'))
+    const response = await asUser(artifactFile('ghidra', 'abc123', 'decompiled.c'), operator)
     expect(response.status).toBe(200)
     expect(await response.text()).toBe('/* decompiled */\n')
     expect(response.headers.get('content-type')).toBe('text/x-c')
@@ -120,7 +120,7 @@ describe('the file routes reach the backend when it is configured', () => {
 
   it('sends the service token as a header on a download, never in a URL', async () => {
     const calls = stub({ '/api/v1/artifacts/': bytes('x', 'text/plain') })
-    await serve('http://dashboard.test/api/artifact/ghidra/abc123/decompiled.c', artifactFile('ghidra', 'abc123', 'decompiled.c'))
+    await asUser(artifactFile('ghidra', 'abc123', 'decompiled.c'), operator)
     expect(calls[0]).not.toContain('test-token')
     expect(vi.mocked(globalThis.fetch).mock.calls[0][1]?.headers).toMatchObject({ 'x-service-token': 'test-token' })
   })
@@ -147,7 +147,7 @@ describe('a name or an id the backend does not know is an honest error', () => {
 
   it('404s an artifact the backend does not have', async () => {
     stub({ '/api/v1/artifacts/': bytes('no such artifact', 'text/plain', 404) })
-    const response = await serve('http://dashboard.test/api/artifact/ghidra/abc123/gone.c', artifactFile('ghidra', 'abc123', 'gone.c'))
+    const response = await asUser(artifactFile('ghidra', 'abc123', 'gone.c'), operator)
     expect(response.status).toBe(404)
     expect(await response.text()).toBe('artifact unavailable')
   })
@@ -220,6 +220,93 @@ describe('the payload download stays admin-only', () => {
     const response = await asUser(payloadFile('not-a-hash'), operator)
     expect(response.status).toBe(400)
     expect(calls).toEqual([])
+  })
+})
+
+describe('run artifacts are admin-only, and every download carries its user (dash#546)', () => {
+  const viewer = { name: 'Analyst', email: 'a@example.test', roles: ['viewer'] }
+  const job = 'linux-20261129T090448Z-cbe0b83cb4a0'
+  const headersOf = (n = 0) => (vi.mocked(globalThis.fetch).mock.calls[n][1]?.headers ?? {}) as Record<string, string>
+
+  it('refuses a viewer a run artifact before any call', async () => {
+    const calls = stub({})
+    for (const filename of [`${job}.host.pcap`, `${job}.diagnostics.zip`]) {
+      const response = await asUser(artifactFile('sandbox', job, filename), viewer)
+      expect(response.status, filename).toBe(403)
+      expect(await response.text()).toBe('administrator role required')
+    }
+    // A Ghidra run's files are run artifacts too (backend ADMIN_READ_ROUTES).
+    expect((await asUser(artifactFile('ghidra', 'abc123', 'call-graph.svg'), viewer)).status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  it('refuses a caller with no user (no session, a share-link visitor) before any call', async () => {
+    const calls = stub({})
+    expect((await asUser(artifactFile('sandbox', job, `${job}.host.pcap`), undefined)).status).toBe(403)
+    expect((await asUser(artifactFile('sandbox', job, `${job}.host.pcap`), null)).status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  it('answers 401 for a run artifact without a session, through the route runner', async () => {
+    const calls = stub({})
+    const response = await serveDownload(new Request(`http://dashboard.test/api/artifact/sandbox/${job}/${job}.host.pcap?code=123456`), artifactFile('sandbox', job, `${job}.host.pcap`))
+    expect(response.status).toBe(401)
+    expect(calls).toEqual([])
+  })
+
+  it("fetches an administrator's artifact as that administrator, so the backend checks the role too", async () => {
+    stub({ '/api/v1/artifacts/': bytes('pcap', 'application/vnd.tcpdump.pcap') })
+    const response = await asUser(artifactFile('sandbox', job, `${job}.host.pcap`), operator)
+    expect(response.status).toBe(200)
+    expect(headersOf()).toMatchObject({ 'x-actor-username': 'Operator', 'x-actor-role': 'admin' })
+  })
+
+  it("passes the backend's own refusal through as its status", async () => {
+    // The backend's ADMIN_READ_ROUTES refuses a verified non-admin: if the
+    // role check here were ever lost, the download still fails closed.
+    stub({ '/api/v1/artifacts/': bytes('administrator role required for this read', 'text/plain', 403) })
+    const response = await serveDownload(new Request('http://dashboard.test/api/artifact/sandbox/x/y'), async (search) => artifactFile('sandbox', 'x', 'y')(search, { user: operator }), { session: false })
+    expect(response.status).toBe(403)
+  })
+
+  it('sends the signed-in user on every download a viewer may make', async () => {
+    const sha = 'b'.repeat(64)
+    const cases: Array<[string, () => Promise<Response>]> = [
+      ['/api/v1/export/', () => asUser(exportFile('commands.csv'), viewer)],
+      ['/api/v1/export/history.json', () => asUser(exportFile('history.json'), viewer)],
+      ['/api/v1/recordings/', () => asUser(recordingFile('ab12cd34'.repeat(4), 'cast'), viewer)],
+      ['/api/v1/reports/', () => asUser(reportPdf('rpt-1'), viewer)],
+      ['/api/v1/cape/', () => asUser(rawReport('cape', sha), viewer)],
+      ['/api/v1/github-analysis/', () => asUser(rawReport('github-analysis', sha), viewer)],
+      ['/api/v1/canarytokens/', () => asUser(canarytokenFile('canarytoken-abc123'), viewer)],
+    ]
+    for (const [prefix, run] of cases) {
+      vi.unstubAllGlobals()
+      stub({ '/api/v1/config': config(5000), [prefix]: bytes('x\n', 'text/plain') })
+      expect((await run()).status, prefix).toBe(200)
+      const call = vi.mocked(globalThis.fetch).mock.calls.findIndex((c) => new URL(String(c[0])).pathname.startsWith(prefix))
+      expect(headersOf(call), prefix).toMatchObject({ 'x-actor-username': 'Analyst', 'x-actor-role': 'viewer' })
+    }
+  })
+
+  it('sends no actor on the firewall blocklist, which checks its own token and is one list for everyone', async () => {
+    stub({ '/api/v1/ip-block-export': bytes('192.0.2.1\n', 'text/plain') })
+    expect((await asUser(blackholeExport(), viewer)).status).toBe(200)
+    expect(headersOf()['x-actor-username']).toBeUndefined()
+  })
+
+  it("reads a viewer's run zip as that viewer, and never their captures", async () => {
+    const id = job
+    const calls = stub({ '/api/v1/sandbox/': bytes('{"sandbox":{}}', 'application/json') })
+    await asUser(runZipFile('sandbox', id), viewer).catch(() => undefined)
+    const raws = vi.mocked(globalThis.fetch).mock.calls.filter((c) => new URL(String(c[0])).pathname.startsWith('/api/v1/sandbox/'))
+    expect(raws.length).toBeGreaterThan(0)
+    // The raw report read (getRaw) names the viewer; the model read is a
+    // query, which runs in the request's scope and is signed from it.
+    const headers = raws.map((c) => (c[1]?.headers ?? {}) as Record<string, string>)
+    expect(headers.some((h) => h['x-actor-username'] === 'Analyst' && h['x-actor-role'] === 'viewer')).toBe(true)
+    for (const h of headers) expect(h['x-actor-role'] === 'viewer' || 'x-request-id' in h).toBe(true)
+    expect(calls.some((u) => u.includes('/api/v1/artifacts/'))).toBe(false)
   })
 })
 

@@ -5,7 +5,15 @@
 // through `getRaw` (src/data/api.ts), for the request's signed-in user.
 //
 // A captured payload is live malware: it is served as the bytes the backend
-// holds, as an attachment, and only to administrators.
+// holds, as an attachment, and only to administrators. Run artifacts
+// (captures, TLS keys, screenshots, diagnostics) are administrators' only too
+// (APIARY#3976).
+//
+// Every backend call here carries the user the download is for (dash#546):
+// the backend then applies its own rules to that user (a viewer is refused
+// its admin-only reads, and gets the redacted view), on top of the role
+// checks below. Before, the calls went out as the trusted internal caller,
+// so a viewer reached a run's captures through /api/artifact.
 import { asApiError } from './errors'
 import { admissionGate, envInt } from '#/server/admission'
 import type { Holder } from '#/server/admission'
@@ -84,9 +92,19 @@ type Reach = { user: Caller }
  * files the client bundle also loads. */
 const seam = () => import('./api')
 
-/** The real backend's answer for one download. */
-async function live(path: string, search: Record<string, string | number | undefined> = {}): Promise<RawFile> {
-  return (await seam()).getRaw('serveDownload', path, search)
+/** The real backend's answer for one download, fetched for `user`: their
+ * actor and signed assertion ride on the call, so the backend's own rules
+ * apply to them. `undefined` is only for a route that checks its own token
+ * (the firewall's blocklist), never for a signed-in user's download. */
+async function live(path: string, user: Caller, search: Record<string, string | number | undefined> = {}): Promise<RawFile> {
+  return (await seam()).getRaw('serveDownload', path, user, search)
+}
+
+/** Refused to anyone but an administrator, before any backend call, on this
+ * process's own session read: a download cannot become a way around the
+ * role. Undefined when the caller is an administrator. */
+function adminOnly(reach: Reach): Response | undefined {
+  return reach.user?.roles.includes('admin') ? undefined : text(403, 'administrator role required')
 }
 
 // ---- Exports ---------------------------------------------------------------
@@ -157,34 +175,34 @@ function truncatedCsv(body: Uint8Array, rows: number): string {
  * backend is the contract made visible (every key here is a route the
  * backend registers, lib.rs:531-536), so it is a 502 here, never an empty
  * file. */
-const EXPORTS: Partial<Record<string, (search: URLSearchParams, shape: () => Promise<(body: Uint8Array) => string>) => Promise<Response>>> = {
-  'events.csv': async (search, shape) => {
+const EXPORTS: Partial<Record<string, (search: URLSearchParams, shape: () => Promise<(body: Uint8Array) => string>, user: Caller) => Promise<Response>>> = {
+  'events.csv': async (search, shape, user) => {
     const filters: Record<string, string> = {}
     for (const key of EVENT_FILTERS) {
       const value = search.get(key)
       if (value) filters[key] = value
     }
-    const upstream = await live('/api/v1/export/events.csv', filters)
+    const upstream = await live('/api/v1/export/events.csv', user, filters)
     return upstream.found ? file((await shape())(upstream.body), upstream.contentType, 'events.csv') : text(502, 'export unavailable')
   },
-  'commands.csv': async (_search, shape) => {
-    const upstream = await live('/api/v1/export/commands.csv')
+  'commands.csv': async (_search, shape, user) => {
+    const upstream = await live('/api/v1/export/commands.csv', user)
     return upstream.found ? file((await shape())(upstream.body), upstream.contentType, 'commands.csv') : text(502, 'export unavailable')
   },
-  'ips.csv': async (_search, shape) => {
-    const upstream = await live('/api/v1/export/ips.csv')
+  'ips.csv': async (_search, shape, user) => {
+    const upstream = await live('/api/v1/export/ips.csv', user)
     return upstream.found ? file((await shape())(upstream.body), upstream.contentType, 'ips.csv') : text(502, 'export unavailable')
   },
-  'campaigns.csv': async (_search, shape) => {
-    const upstream = await live('/api/v1/export/campaigns.csv')
+  'campaigns.csv': async (_search, shape, user) => {
+    const upstream = await live('/api/v1/export/campaigns.csv', user)
     return upstream.found ? file((await shape())(upstream.body), upstream.contentType, 'campaigns.csv') : text(502, 'export unavailable')
   },
-  'clusters.csv': async (search, shape) => {
-    const upstream = await live('/api/v1/export/clusters.csv', { kind: search.get('kind') ?? undefined })
+  'clusters.csv': async (search, shape, user) => {
+    const upstream = await live('/api/v1/export/clusters.csv', user, { kind: search.get('kind') ?? undefined })
     return upstream.found ? file((await shape())(upstream.body), upstream.contentType, 'clusters.csv') : text(502, 'export unavailable')
   },
-  'history.json': async (search) => {
-    const upstream = await live('/api/v1/export/history.json', { q: search.get('q') ?? undefined })
+  'history.json': async (search, _shape, user) => {
+    const upstream = await live('/api/v1/export/history.json', user, { q: search.get('q') ?? undefined })
     return upstream.found ? file(upstream.body, upstream.contentType, 'history.json') : text(502, 'export unavailable')
   },
 }
@@ -202,12 +220,12 @@ async function exportCap(name: string): Promise<(body: Uint8Array) => string> {
   return (body) => truncatedCsv(body, rows)
 }
 
-export const exportFile = (name: string) => async (search: URLSearchParams) => {
+export const exportFile = (name: string) => async (search: URLSearchParams, reach: Reach) => {
   const builder = EXPORTS[name]
   // The allowlist is a contract: a name that is not on it is a 404 here,
   // before any call.
   if (!builder) return text(404, 'unknown export')
-  return builder(search, () => exportCap(name))
+  return builder(search, () => exportCap(name), reach.user)
 }
 
 // ---- Payloads, recordings --------------------------------------------------
@@ -215,34 +233,35 @@ export const exportFile = (name: string) => async (search: URLSearchParams) => {
 export const payloadFile = (hash: string) => async (_search: URLSearchParams, reach: Reach) => {
   // Admin-gated before anything else, on this process's own session read,
   // not a backend call, so the download cannot become a way around it.
-  if (!reach.user?.roles.includes('admin')) return text(403, 'administrator role required')
+  const refused = adminOnly(reach)
+  if (refused) return refused
   if (!HASH.test(hash)) return text(400, 'invalid payload id')
   // payload_detail.rs's own `raw` is the bytes, and it sets nosniff and an
   // attachment disposition itself (payload_detail.rs:194) because the sample
   // is live malware.
-  const upstream = await live(`/api/v1/payloads/${encodeURIComponent(hash)}/raw`)
+  const upstream = await live(`/api/v1/payloads/${encodeURIComponent(hash)}/raw`, reach.user)
   return upstream.found ? file(upstream.body, upstream.contentType, `${hash}.bin`) : text(404, 'payload unavailable')
 }
 
-export const recordingFile = (shasum: string, format: string) => async () => {
+export const recordingFile = (shasum: string, format: string) => async (_search: URLSearchParams, reach: Reach) => {
   if (!HASH.test(shasum)) return text(400, 'invalid recording id')
   if (format !== 'cast' && format !== 'raw') return text(404, 'unknown recording format')
   // replay.rs serves both under one route with the format as the last path
   // segment (replay_cast at :186, replay_raw at :216), and both come back
   // as attachments.
-  const upstream = await live(`/api/v1/recordings/${encodeURIComponent(shasum)}/${format}`)
+  const upstream = await live(`/api/v1/recordings/${encodeURIComponent(shasum)}/${format}`, reach.user)
   return upstream.found ? file(upstream.body, upstream.contentType, `${shasum}.${format}`) : text(404, 'recording unavailable')
 }
 
 // ---- Reports ---------------------------------------------------------------
 
-export const reportPdf = (id: string) => async () => {
+export const reportPdf = (id: string) => async (_search: URLSearchParams, reach: Reach) => {
   // reports.rs::pdf serves the stored `pdf_base64` and answers INLINE, so
   // the browser shows the report instead of downloading it (reports.rs:51).
   // A payload report's id (`rpt-payload-<sha256>-…`, `reportPdf.ts`) names a
   // document with no backend endpoint yet: say so rather than build one.
   if (payloadOfReport(id)) return text(502, 'report not available on live backend')
-  const upstream = await live(`/api/v1/reports/${encodeURIComponent(id)}/pdf`)
+  const upstream = await live(`/api/v1/reports/${encodeURIComponent(id)}/pdf`, reach.user)
   return upstream.found ? file(upstream.body, upstream.contentType, `${id}.pdf`, 'inline') : text(404, 'report unavailable')
 }
 
@@ -265,10 +284,10 @@ const RAW_REPORT_UPSTREAM: Partial<Record<string, (sha: string) => string>> = {
   'github-analysis': (sha) => `/api/v1/github-analysis/${encodeURIComponent(sha)}`,
 }
 
-export const rawReport = (kind: string, sha: string) => async () => {
+export const rawReport = (kind: string, sha: string) => async (_search: URLSearchParams, reach: Reach) => {
   const upstream = RAW_REPORT_UPSTREAM[kind]
   if (!upstream) return text(404, 'unknown report kind')
-  const answer = await live(upstream(sha))
+  const answer = await live(upstream(sha), reach.user)
   // A refused fetch is the ApiError `serveDownload` maps to its status; a
   // 404 is this route's own "raw report unavailable", never an empty JSON
   // document that would parse as a report with no fields.
@@ -291,27 +310,35 @@ export const rawReport = (kind: string, sha: string) => async () => {
  * sort identically is how a puller silently drops a rule. A failure is a
  * 502, never an empty 200. */
 export const blackholeExport = () => async () => {
-  const upstream = await live('/api/v1/ip-block-export')
+  // The route checks its caller itself (an export token or a session allowed
+  // `getBlockedIps`) and serves one fleet-wide list, so the call carries no
+  // user: it reads the same list for everyone.
+  const upstream = await live('/api/v1/ip-block-export', undefined)
   if (!upstream.found) return text(502, 'manual blackhole export unavailable')
   return new Response(upstream.body as BodyInit, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
 }
 
 // ---- Artifacts, canarytokens -----------------------------------------------
 
-export const artifactFile = (kind: string, key: string, filename: string) => async () => {
+export const artifactFile = (kind: string, key: string, filename: string) => async (_search: URLSearchParams, reach: Reach) => {
+  // Run artifacts are administrators' only (APIARY#3976): refused here first,
+  // and the call below carries the user, so the backend's ADMIN_READ_ROUTES
+  // refuses a viewer too (dash#546).
+  const refused = adminOnly(reach)
+  if (refused) return refused
   // artifacts.rs::download reassembles a chunked artifact and serves it with
   // the stored content_type; a kind outside {ghidra, sandbox} is a 404
   // (artifacts.rs:101), which the { found: false } arm passes through.
-  const upstream = await live(`/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/${encodeURIComponent(filename)}`)
+  const upstream = await live(`/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/${encodeURIComponent(filename)}`, reach.user)
   return upstream.found ? file(upstream.body, upstream.contentType, filename) : text(404, 'artifact unavailable')
 }
 
-export const canarytokenFile = (id: string) => async () => {
+export const canarytokenFile = (id: string) => async (_search: URLSearchParams, reach: Reach) => {
   // canarytokens.rs::download fetches the artifact from the platform itself
   // and serves it with the type that platform mints for the token type
   // (canarytokens.rs:391); a `web_image` has none and is a 400 there
   // (canarytokens.rs:367), which passes through as a 404.
-  const upstream = await live(`/api/v1/canarytokens/${encodeURIComponent(id)}/download`)
+  const upstream = await live(`/api/v1/canarytokens/${encodeURIComponent(id)}/download`, reach.user)
   return upstream.found ? file(upstream.body, upstream.contentType, `canarytoken-${id.slice(0, 12)}`) : text(404, 'artifact unavailable')
 }
 
@@ -338,8 +365,10 @@ export const runZipFile = (kind: string, id: string) => async (search: URLSearch
   }
   const api = await seam()
   const query = <T>(name: string) => api.liveQuery(name, user) as (...args: unknown[]) => Promise<T>
+  // Every read carries the user, so the backend applies its own rules to
+  // them as well as `buildRunZip`'s plan (dash#546).
   const bytesOf = async (path: string): Promise<Uint8Array | null> => {
-    const answer = await api.getRaw('runZip', path)
+    const answer = await api.getRaw('runZip', path, user)
     return answer.found ? answer.body : null
   }
   const { textReport, jsonSummary } = await import('#/lib/runExports')

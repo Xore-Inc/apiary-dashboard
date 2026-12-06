@@ -1,7 +1,8 @@
-// Artifact downloads, as an administrator and as a viewer: the Ghidra report
-// and the callgraph of one payload open from the BFF's own download route, with
-// the right type and a real body. A download the user asked for must answer,
-// not be shed or refused (the download lane, and the backend's artifact reader).
+// Artifact downloads: the Ghidra report and the callgraph of one payload open
+// for an administrator from the BFF's own download route, with the right type
+// and a real body. A download the administrator asked for must answer, not be
+// shed or refused (the download lane, and the backend's artifact reader). Run
+// artifacts are admin only (APIARY#3976, dash#546): the viewer gets 403.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/downloads.ts
 import { adminSignedIn, adminStatePath, base, check, done, info, launch, signedIn } from './lib'
@@ -24,6 +25,10 @@ for (const { role, context } of roles) {
   for (const artifact of ARTIFACTS) {
     const response = await context.request.get(`${base}${artifact.path}`, { timeout: 120_000 })
     const body = await response.text()
+    if (role === 'viewer') {
+      check(response.status() === 403, `viewer: the ${artifact.name} is refused 403`, `HTTP ${response.status()}`)
+      continue
+    }
     const type = response.headers()['content-type'] ?? ''
     check(response.status() === 200, `${role}: the ${artifact.name} opens`, `HTTP ${response.status()}: ${body.slice(0, 120)}`)
     check(type.startsWith(artifact.type), `${role}: the ${artifact.name} is ${artifact.type}`, type)

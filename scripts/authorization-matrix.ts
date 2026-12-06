@@ -51,6 +51,10 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   // APIARY#4220: recordings are admin only. The live view's session check is
   // called in-process by server.ts only; from outside it does not exist.
   if (route === '/api/run-recording/$runId/$analyzerId') return 'admin-handler'
+  // APIARY#3976, dash#546: run artifacts (captures, TLS keys, screenshots,
+  // diagnostics, a Ghidra run's files) are admin only, on both file routes.
+  if (route === '/api/artifact/$kind/$key/$filename') return 'admin-handler'
+  if (route === '/api/run-artifact/$runId/$analyzerId/$kind') return 'admin-handler'
   if (route === '/api/live-view/authorize') return 'internal'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
