@@ -147,9 +147,12 @@ function ProcessTree({ run }: { run: SandboxRun }) {
 
 /** The host's screenshots of a Windows run, one contact sheet (APIARY#4227). */
 function Screenshots({ run }: { run: SandboxRun }) {
+  const isAdmin = useIsAdmin()
   const shots = run.screenshots
   if (!shots) return null
   if (!shots.count || !shots.file) return <Panel title="Screenshots"><Text type="supporting">The host took no screenshot of this run.</Text></Panel>
+  // The contact sheet and the frames are run artifacts, administrators' only (dash#546).
+  if (!isAdmin) return <Panel title={`Screenshots (${shots.count})`}><Text type="supporting">Screenshots are run artifacts, for administrators only.</Text></Panel>
   const href = apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file)}`)
   const first = shots.frames[0]?.at
   const last = shots.frames[shots.frames.length - 1]?.at ?? first
@@ -490,13 +493,15 @@ function Diagnostics({ run }: { run: SandboxRun }) {
 }
 
 function Raw({ run }: { run: SandboxRun }) {
+  // The files are run artifacts, administrators' only (dash#546): a viewer sees what was exported, without a link.
+  const isAdmin = useIsAdmin()
   return (
     <VStack gap={4}>
       <Panel title="Exported artifacts">
         <Table
           data={run.exported.map((a) => ({ ...a, id: a.name }))}
           columns={[
-            { key: 'name', header: 'File', width: proportional(2), renderCell: (row) => <Link href={apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(row.name)}`)}>{row.name}</Link> },
+            { key: 'name', header: 'File', width: proportional(2), renderCell: (row) => (isAdmin ? <Link href={apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(row.name)}`)}>{row.name}</Link> : <Text type="code">{row.name}</Text>) },
             { key: 'size', header: 'Size', width: pixel(96), align: 'end', renderCell: (row) => bytes(row.size) },
             { key: 'sha256', header: 'SHA-256', width: proportional(3), renderCell: (row) => <Text type="code">{row.sha256}</Text> },
           ]}

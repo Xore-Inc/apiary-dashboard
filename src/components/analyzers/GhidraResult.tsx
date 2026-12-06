@@ -203,9 +203,11 @@ function FunctionDetail({ f, onSelect }: { f: GhidraFunction; onSelect: (name: s
 
 function Code({ g, fn, onSelect }: { g: GhidraAnalysis; fn?: string; onSelect: (name?: string) => void }) {
   const selected = g.functions.find((f) => f.name === fn)
+  // The SVG file is a run artifact, administrators' only (dash#546); the graph itself is drawn for everyone.
+  const isAdmin = useIsAdmin()
   return (
     <VStack gap={4}>
-      <Panel title="Call graph" action={<Button label="SVG" size="sm" variant="ghost" tooltip="The graph as a standalone file, no script" href={apiHref(`/api/artifact/ghidra/${g.hash}/call-graph.svg`)} />}>
+      <Panel title="Call graph" action={isAdmin ? <Button label="SVG" size="sm" variant="ghost" tooltip="The graph as a standalone file, no script" href={apiHref(`/api/artifact/ghidra/${g.hash}/call-graph.svg`)} /> : undefined}>
         <CallGraph functions={g.functions} selected={selected?.name} onSelect={(name) => onSelect(name === selected?.name ? undefined : name)} />
       </Panel>
       <Grid columns={{ minWidth: 380, repeat: 'fit' }} gap={4}>

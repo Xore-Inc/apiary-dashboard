@@ -10,7 +10,8 @@
 // 2. As the signed-in viewer: every admin-only server function (every write,
 //    and the admin-only reads) is refused with 403, each call carrying the
 //    CSRF header, so the refusal is the role's and not the same-origin rule's.
-//    The admin page sends a viewer home; a payload download is 403.
+//    The admin page sends a viewer home; a payload download is 403, and so is
+//    every run artifact (dash#546), which an administrator still opens.
 // 3. CSRF: a captured write replayed without the header, or from another
 //    origin, is refused by the same-origin rule before the handler runs.
 // 4. Open redirect: a crafted `return_to=//…` never leaves this dashboard or
@@ -209,6 +210,42 @@ const status = async (ctx: APIRequestContext, path: string, headers: Record<stri
     check(d.code === 403, `viewer payload download refused 403 (${hash === ZERO_HASH ? 'unknown hash' : 'a real payload'})`, String(d.code))
   }
   if (!hashes.length) info('no payload linked from /payloads: only the unknown hash was tried')
+}
+
+// Run artifacts are admin only (APIARY#3976, dash#546): the viewer is refused
+// every file route, a visitor without a session (with or without a share
+// link's code) gets 401, and the administrator still gets the file. The files
+// are real ones, so a 403 is the role's refusal and not a missing file.
+{
+  const job = process.env.AUTHZ_ARTIFACT_JOB?.trim() || 'linux-20261129T090448Z-cbe0b83cb4a0'
+  const sha = process.env.AUTHZ_GHIDRA_SHA?.trim() || 'ca076102fad87da50fd422d479fd2c8f0ed5ec8466b6d4282a36c99b236b7354'
+  const files = [
+    { name: 'sandbox host PCAP', path: `/api/artifact/sandbox/${job}/${job}.host.pcap` },
+    { name: 'sandbox diagnostics', path: `/api/artifact/sandbox/${job}/${job}.diagnostics.zip` },
+    { name: 'ghidra report', path: `/api/artifact/ghidra/${sha}/${sha}_ghidra_report.html` },
+  ]
+  // The streamed child files (APIARY#4338): refused on the role before the id is looked up.
+  const streamed = ['pcap', 'sslkeys', 'feed', 'shot-00'].map((kind) => ({ name: `run-artifact ${kind}`, path: `/api/run-artifact/run_00000000/linux-sandbox/${kind}` }))
+  const recording = { name: 'run recording', path: '/api/run-recording/run_00000000/linux-sandbox' }
+  for (const f of [...files, ...streamed, recording]) {
+    const v = await status(req, f.path)
+    check(v.code === 403, `viewer ${f.name} refused 403`, String(v.code))
+  }
+  const strangerCtx = await anonymous(browser)
+  for (const f of [...files, ...streamed, recording]) {
+    const a = await status(strangerCtx.request, f.path)
+    const shared = await status(strangerCtx.request, `${f.path}?code=000000&token=live-check`)
+    check(a.code === 401 && shared.code === 401, `anonymous ${f.name} refused 401 (also with a share code)`, `${a.code} / ${shared.code}`)
+  }
+  await strangerCtx.close()
+  if (adminStatePath) {
+    const admin = await adminSignedIn(browser)
+    for (const f of files) {
+      const r = await status(admin.request, f.path)
+      check(r.code === 200, `admin ${f.name} answers 200`, String(r.code))
+    }
+    await admin.close()
+  } else info('run artifacts: the administrator probe is SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE)')
 }
 
 // ---- 3. CSRF ---------------------------------------------------------------
