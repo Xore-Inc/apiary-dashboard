@@ -16,14 +16,20 @@ const sameOrigin = createMiddleware({ type: 'function' }).server(async ({ next }
 })
 
 // APIARY#4422: no identity is ever read from a browser's headers. Anything
-// that looks like one (the backend's actor and service headers, auth-proxy
-// user headers) is removed in place before any other middleware or handler
-// sees the request; the names, never the values, are logged. server.ts does
-// the same at the outermost edge in production; this covers every other
-// entry (vite dev, tests).
+// that looks like one (the backend's actor headers, auth-proxy user headers)
+// is removed in place before any other middleware or handler sees the
+// request (page, server function or server route); the names, never the
+// values, are logged as `identity_headers_stripped`. Headers that cannot be
+// changed fail closed with a 400 rather than reaching a handler.
 const identityHeaders = createMiddleware({ type: 'request' }).server(async ({ next, request, pathname }) => {
-  const { logStrippedIdentityHeaders, stripIdentityHeaders } = await import('./server/stripIdentityHeaders')
-  logStrippedIdentityHeaders(stripIdentityHeaders(request.headers), pathname)
+  const [{ stripIdentityHeaders, strippedEventFields }, { recordNamedEvent }] = await Promise.all([import('./server/stripIdentityHeaders'), import('./server/obs')])
+  let stripped: string[]
+  try {
+    stripped = stripIdentityHeaders(request.headers)
+  } catch {
+    throw new Response('bad request', { status: 400 })
+  }
+  if (stripped.length > 0) recordNamedEvent('identity_headers_stripped', strippedEventFields(stripped, pathname))
   return next()
 })
 

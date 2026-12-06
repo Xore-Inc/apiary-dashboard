@@ -70,7 +70,6 @@ import { FOLDED_TAB_ROUTES, foldedTabRedirect } from './src/server/foldedTabs'
 import { randomUUID } from 'node:crypto'
 import { drainLive, LIVE_PATH, liveWebSocket, upgradeLive } from './src/server/liveRelay'
 import type { LiveAuth } from './src/server/liveRelay'
-import { logStrippedIdentityHeaders, withoutIdentityHeaders } from './src/server/stripIdentityHeaders'
 
 // Configuration
 const SERVER_PORT = Number(process.env.PORT ?? 3000)
@@ -575,11 +574,7 @@ async function initializeServer() {
       // Fallback to TanStack Start handler for all other routes
       '/*': (req: Request) => {
         try {
-          // APIARY#4422: identity headers a browser sent are removed before
-          // the app sees the request (names logged, never values).
-          const { request, stripped } = withoutIdentityHeaders(req)
-          logStrippedIdentityHeaders(stripped, new URL(request.url).pathname)
-          return handler.fetch(request)
+          return handler.fetch(req)
         } catch (error) {
           log.error(`Server handler error: ${String(error)}`)
           return new Response('Internal Server Error', { status: 500 })

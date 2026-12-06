@@ -124,7 +124,7 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
     expect(first.jti).not.toBe(second.jti)
   })
 
-  it('sends the backend only headers the BFF made itself, never a browser header (APIARY#4422)', async () => {
+  it('builds every backend header itself: only service token, actor, assertion, request id and transport headers (APIARY#4422)', async () => {
     stubFetch(200, { ok: true })
     await liveQuery('abortGpuJob', alice)!('gj-1')
     await liveQuery('getArtifactFile', alice)!('malware', 'k', 'f.bin').catch(() => undefined)

@@ -9,29 +9,44 @@
 // dashboard sets. The names are logged (a forged one is an attack worth
 // seeing), never the values.
 //
-// Not stripped, on purpose: `x-export-token` (the VPS blocklist pull's own
-// credential, checked by its one route), `x-live-internal` (a per-process
+// Not stripped, on purpose: `x-service-token` and `x-export-token` (secrets
+// compared in constant time by /metrics and the VPS blocklist route; neither
+// is ever forwarded to the backend), `x-live-internal` (a per-process
 // random value only server.ts's in-process call knows), `x-forwarded-for`
 // (Traefik appends the peer; loginLimits reads only its last hop, never as an
 // identity) and `cookie` (the session).
 
 /** Exact header names stripped from every browser request. */
 export const STRIPPED_IDENTITY_HEADERS: readonly string[] = [
-  'x-service-token',
   'x-service-assertion',
   'x-user',
+  'x-auth-user',
+  'x-webauth-user',
   'x-remote-user',
+  'x-remote-email',
+  'x-remote-groups',
   'remote-user',
   'x-forwarded-user',
   'x-forwarded-email',
   'x-forwarded-groups',
   'x-forwarded-preferred-username',
+  'x-forwarded-access-token',
   'x-internal',
   'x-apiary-internal',
 ]
 
-/** Header name prefixes stripped from every browser request. */
-export const STRIPPED_IDENTITY_PREFIXES: readonly string[] = ['x-actor-', 'x-auth-request-']
+/** Header name prefixes stripped from every browser request: the backend's
+ * actor headers and the user headers of common auth proxies (oauth2-proxy,
+ * Authentik, Cloudflare Access, AWS ALB, Azure App Service, Google IAP). */
+export const STRIPPED_IDENTITY_PREFIXES: readonly string[] = [
+  'x-actor-',
+  'x-auth-request-',
+  'x-authentik-',
+  'cf-access-',
+  'x-amzn-oidc-',
+  'x-ms-client-principal',
+  'x-goog-authenticated-user-',
+]
 
 const isIdentityHeader = (name: string): boolean => {
   const lower = name.toLowerCase()
@@ -49,23 +64,10 @@ export function stripIdentityHeaders(headers: Headers): string[] {
   return [...found].sort()
 }
 
-/** The request with its identity headers removed, and the names removed. A
- * request whose headers cannot be changed in place (an immutable guard) is
- * copied with clean headers instead. */
-export function withoutIdentityHeaders(request: Request): { request: Request; stripped: string[] } {
-  try {
-    return { request, stripped: stripIdentityHeaders(request.headers) }
-  } catch {
-    const headers = new Headers(request.headers)
-    const stripped = stripIdentityHeaders(headers)
-    return { request: new Request(request, { headers }), stripped }
-  }
-}
-
-/** One JSON line naming what was stripped and where, never a value. Written
- * to stdout like the BFF's other named events when no sink is configured;
- * self-contained, because server.ts loads this file outside the bundle. */
-export function logStrippedIdentityHeaders(stripped: readonly string[], path: string): void {
-  if (stripped.length === 0) return
-  console.warn(JSON.stringify({ '@timestamp': new Date().toISOString(), 'event.category': 'dashboard_app', service: 'dashboard-bff', level: 'warn', 'event.action': 'identity_headers_stripped', 'http.request.headers': stripped, 'url.path': path.slice(0, 512) }))
+/** What a log line may say about one stripped request: at most 20 names of
+ * at most 64 characters each (the names are attacker-chosen text), and the
+ * path with a share link's token cut off. */
+export function strippedEventFields(stripped: readonly string[], path: string): Record<string, unknown> {
+  const safePath = path.startsWith('/shared/') ? '/shared/[token]' : path.slice(0, 256)
+  return { 'http.request.headers': stripped.slice(0, 20).map((name) => name.slice(0, 64)), 'http.request.headers_count': stripped.length, 'url.path': safePath }
 }
