@@ -6,9 +6,11 @@
 // What each one is, and where it comes from (the dashboard's own server
 // functions, read with the administrator's session when there is one):
 //
-//   SAMPLE_ELF             a Linux ELF executable in the payload inventory; the one
-//                          with a completed Linux sandbox run and a completed Ghidra
-//                          run when there is one (ANALYSIS_LINUX_SHA256)
+//   SAMPLE_ELF             a Linux ELF executable in the payload inventory that the
+//                          catalog does not classify as truncated (the run dialog offers
+//                          no Linux sandbox for one); the one with a completed Linux
+//                          sandbox run and a completed Ghidra run when there is one
+//                          (ANALYSIS_LINUX_SHA256)
 //   SAMPLE_PE              a Windows PE in the inventory; the one with completed Ghidra
 //                          and CAPE runs when there is one (ANALYSIS_DLL_SHA256)
 //   SAMPLE_TRUNCATED       an ELF the analyzer catalog classifies as truncated
@@ -95,6 +97,12 @@ export function pickRuns(runs: Run[], now = Date.now()): Partial<Record<SampleNa
   return out
 }
 
+/** The first runnable candidate: the catalog classifies a truncated ELF as not
+ * runnable on the Linux sandbox, so it never serves as SAMPLE_ELF (#540). */
+export function pickElf(candidates: Array<string | undefined>, truncated: ReadonlySet<string>): string | undefined {
+  return candidates.find((hash): hash is string => !!hash && HASH.test(hash) && !truncated.has(hash))
+}
+
 /** Runs made with TLS interception (guarded mode, Decrypt HTTPS), for the run
  * report's interception steps: a CAPE run's payload, and a Linux sandbox run's
  * job (its own row in the merged run list, the same payload, the closest time). */
@@ -158,15 +166,32 @@ export async function resolveSamples(page: Page, env: NodeJS.ProcessEnv, log: (l
   }
   // A payload hash, not a secret: the inventory search for it lists it when the file is stored.
   const inInventory = async (hash: string | undefined) => !!hash && new Set((await read<PayloadPage>('getPayloads', hash)).payloads.map((p) => p.hash)).has(hash)
+  // The catalog's classification of an ELF, read once per hash.
+  const truncatedBy = new Map<string, boolean>()
+  const isTruncated = async (hash: string) => {
+    if (!truncatedBy.has(hash)) {
+      const catalog = await read<{ classification?: { truncated?: boolean } } | null>('getAnalyzerCatalog', hash).catch(() => null)
+      truncatedBy.set(hash, catalog?.classification?.truncated === true)
+    }
+    return truncatedBy.get(hash)!
+  }
   // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.
-  out.SAMPLE_ELF = (await inInventory(out.ANALYSIS_LINUX_SHA256)) ? out.ANALYSIS_LINUX_SHA256 : elfs[0]?.hash
+  // Nor does a truncated ELF, which the dialog offers no Linux sandbox for (#540): the analysed sample first,
+  // then the inventory's ELFs, the first one the catalog does not call truncated.
+  const elfCandidates = [...(out.ANALYSIS_LINUX_SHA256 && (await inInventory(out.ANALYSIS_LINUX_SHA256)) ? [out.ANALYSIS_LINUX_SHA256] : []), ...elfs.map((p) => p.hash)]
+  const truncated = new Set<string>()
+  for (const hash of elfCandidates) {
+    if (!(await isTruncated(hash))) break
+    truncated.add(hash)
+    log(`skipping ${hash} as SAMPLE_ELF: the catalog classifies it as truncated`)
+  }
+  out.SAMPLE_ELF = pickElf(elfCandidates, truncated)
   out.SAMPLE_PE = (await inInventory(out.ANALYSIS_DLL_SHA256)) ? out.ANALYSIS_DLL_SHA256 : pes[0]?.hash
   out.SAMPLE = out.SAMPLE_ELF
   out.CANARY_PAYLOAD_SHA256 = [...elfs].sort((a, b) => a.sizeBytes - b.sizeBytes)[0]?.hash
   // A truncated ELF: the catalog's classification says so (the dialog's Auto picks static only for one).
   for (const elf of elfs) {
-    const catalog = await read<{ classification?: { truncated?: boolean } } | null>('getAnalyzerCatalog', elf.hash).catch(() => null)
-    if (catalog?.classification?.truncated) {
+    if (await isTruncated(elf.hash)) {
       out.SAMPLE_TRUNCATED = elf.hash
       break
     }
