@@ -21,13 +21,14 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { SkeletonLines } from '#/components/EntityBlocks'
+import { SuricataAlertDialog } from '#/components/SuricataAlertDialog'
 import { attackTechniquesQuery, liveStreamQuery } from '#/data/resources'
 import { useBody, useRecordedStream } from '#/data/runArtifacts'
 import type { LiveStream } from '#/data/types'
 import { hexDump, printableView } from '#/lib/capturedBytes'
 import { formatBytes, formatNumber } from '#/lib/format'
 import { bytesOf, CONTENT_COLOR, contentKind, fileTechniques, flagOf, indicatorsOf, procRows, protoLabel, registryTechniques, sha256Of, sliceStream, startOf, statusColor, techniquesOf, timeshift } from '#/lib/liveWorkspace'
-import type { Conn, FileRow, GuestDnsRow, GuestNetRow, HttpRow, ProcRow, RegRow, SysmonRow, WorkspaceState } from '#/lib/liveWorkspace'
+import type { AlertRow, Conn, FileRow, GuestDnsRow, GuestNetRow, HttpRow, ProcRow, RegRow, SysmonRow, WorkspaceState } from '#/lib/liveWorkspace'
 import { usePageQuery } from '#/lib/query'
 import type { WebPages, WebRequest } from '#/lib/webPages'
 import { INDICATOR_COLOR, INDICATOR_LABEL } from './WorkspaceSide'
@@ -35,7 +36,7 @@ import { INDICATOR_COLOR, INDICATOR_LABEL } from './WorkspaceSide'
 type Pair = { name: string; value: string }
 
 /** APIARY#4370: one Windows guest event opened from a row. */
-export type GuestEvent = { kind: 'reg'; row: RegRow } | { kind: 'gsys'; row: SysmonRow } | { kind: 'gnet'; row: GuestNetRow } | { kind: 'gdns'; row: GuestDnsRow }
+export type GuestEvent = { kind: 'reg'; row: RegRow } | { kind: 'gsys'; row: SysmonRow } | { kind: 'gnet'; row: GuestNetRow } | { kind: 'gdns'; row: GuestDnsRow } | { kind: 'alert'; row: AlertRow }
 
 const SOURCE_LABEL: Record<string, string> = {
   guest: 'Live, over the guest\'s telemetry line (Sysmon)',
@@ -463,11 +464,25 @@ export function FileDetails({ file, s, onClose }: { file: FileRow | null; s: Wor
   )
 }
 
+/** An alert from a bridge that predates the full record: the fields the feed carried, in EVE's shape. */
+function alertFallback(a: AlertRow): Record<string, unknown> {
+  const split = (hp: string) => {
+    const at = hp.lastIndexOf(':')
+    return at > 0 ? [hp.slice(0, at), Number(hp.slice(at + 1)) || hp.slice(at + 1)] : [hp, '']
+  }
+  const [srcIp, srcPort] = split(a.src)
+  const [dstIp, dstPort] = split(a.dst)
+  return { timestamp: typeof a.t === 'string' ? a.t : '', src_ip: srcIp, src_port: srcPort, dest_ip: dstIp, dest_port: dstPort, proto: a.proto, app_proto: a.app_proto,
+    alert: { signature: a.signature, signature_id: a.sid, category: a.category, severity: a.severity } }
+}
+
 const REG_OP: Record<string, string> = { set: 'Value set', create: 'Key created', delete: 'Key deleted', delete_value: 'Value deleted', rename: 'Renamed' }
 
 /** APIARY#4370: a registry change, connection, DNS query or other Sysmon event of the Windows guest, every field readable and raw. */
 export function EventDetails({ event, s, onClose }: { event: GuestEvent | null; s: WorkspaceState; onClose: () => void }) {
   if (!event) return null
+  // APIARY#4369: a Suricata alert opens its whole EVE record.
+  if (event.kind === 'alert') return <SuricataAlertDialog raw={event.row.raw ?? alertFallback(event.row)} when={timeshift(event.row.t, startOf(s))} onClose={onClose} />
   const r = event.row
   const when = timeshift(r.t, startOf(s))
   const title = { reg: 'Registry change', gsys: 'System event', gnet: 'Connection (guest view)', gdns: 'DNS query (guest view)' }[event.kind]

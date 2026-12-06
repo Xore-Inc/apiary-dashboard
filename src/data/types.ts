@@ -2070,6 +2070,28 @@ export interface SandboxRun {
   screenshots?: { count: number; file: string; frames: Array<{ index: number; at: string }> }
   /** APIARY#4220: the guest screen recording of a run started with live video. */
   recording?: SandboxRecording
+  /** APIARY#4369: the run's Suricata pass over its own capture. Absent on runs from before it. */
+  ids?: IdsRecord
+}
+
+/** APIARY#4369: one run's Suricata pass (sandbox/ids/sbx_ids.py), for the report's
+ * Network threats tab: which engine and ruleset release produced the alerts, how
+ * the pass ran, and every alert as Suricata wrote it. */
+export interface IdsRecord {
+  /** ok, failed, no-capture, no-ruleset or off. */
+  status: string
+  /** live (read while the guest ran), offline, or offline-after-live (the live pass failed). */
+  mode: string
+  error: string
+  engine: { name: string; version: string; image: string }
+  ruleset: { version: string; sha256: string; rules: number; builtAt: string; sources: string[] } | null
+  capture: { file: string; bytes: number }
+  homeNet: string
+  readySeconds: number | null
+  startOverheadMs: number | null
+  alertsTotal: number
+  alertsTruncated: boolean
+  alerts: Array<Record<string, unknown>>
 }
 
 /** A live view token for one running sandbox child (backend live_view.rs, APIARY#4220).

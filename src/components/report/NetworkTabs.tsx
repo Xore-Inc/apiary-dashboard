@@ -21,6 +21,8 @@ import { bodyPreview, matchesFilter, parseRequest, urlOf } from '#/lib/runNetwor
 import type { BodyPreview, ConnectionRow, DnsRow, HttpRow, NetworkView, ThreatRow } from '#/lib/runNetwork'
 import type { MitmBody } from '#/data/types'
 import { ActionLink } from '#/components/ActionLink'
+import { ALERT_LEVEL_COLOR, SuricataAlertDialog } from '#/components/SuricataAlertDialog'
+import { useRowActivation } from '#/components/useRowActivation'
 
 type NetTab = 'http' | 'connections' | 'dns' | 'threats'
 
@@ -28,6 +30,7 @@ export function NetworkTabs({ network }: { network: NetworkView }) {
   const [tab, setTab] = useState<NetTab>('http')
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<HttpRow | null>(null)
+  const [alert, setAlert] = useState<ThreatRow | null>(null)
   const counts = { http: network.http.length, connections: network.connections.length, dns: network.dns.length, threats: network.threats.length }
   return (
     <Panel title="Network">
@@ -52,10 +55,11 @@ export function NetworkTabs({ network }: { network: NetworkView }) {
         {tab === 'http' && <HttpTable rows={network.http.filter((r) => matchesFilter([r.host, r.uri, r.method, r.userAgent, r.status, r.contentType, r.flag, r.error], filter))} onOpen={setPicked} />}
         {tab === 'connections' && <ConnectionTable rows={network.connections.filter((r) => matchesFilter([r.src, r.dst, r.dport, r.proto], filter))} />}
         {tab === 'dns' && <DnsTable rows={network.dns.filter((r) => matchesFilter([r.query, r.answers], filter))} />}
-        {tab === 'threats' && <ThreatTable rows={network.threats.filter((r) => matchesFilter([r.signature, r.description], filter))} />}
+        {tab === 'threats' && <ThreatTable rows={network.threats.filter((r) => matchesFilter([r.signature, r.description, r.flow, r.sid], filter))} onOpen={setAlert} />}
         <Downloads network={network} />
       </VStack>
       <RequestDialog row={picked} onClose={() => setPicked(null)} />
+      <SuricataAlertDialog raw={alert?.raw ?? null} when={alert?.offset} onClose={() => setAlert(null)} />
     </Panel>
   )
 }
@@ -139,18 +143,40 @@ function DnsTable({ rows }: { rows: DnsRow[] }) {
   )
 }
 
-function ThreatTable({ rows }: { rows: ThreatRow[] }) {
+/** APIARY#4369: the run's Suricata alerts (each opens its full EVE record) and, on CAPE, its network signatures. */
+function ThreatTable({ rows, onOpen }: { rows: ThreatRow[]; onOpen: (row: ThreatRow) => void }) {
+  const activation = useRowActivation<ThreatRow>({ onActivate: (row) => row.raw && onOpen(row) })
   if (rows.length === 0) return <Text type="supporting">No network threats match.</Text>
   return (
     <Table
       data={rows}
       idKey="id"
       density="compact"
+      hasHover
+      plugins={{ activation }}
       columns={[
-        { key: 'severity', header: 'Severity', width: pixel(88), renderCell: (row) => <Token size="sm" color={row.severity >= 3 ? 'red' : 'orange'} label={String(row.severity)} /> },
-        { key: 'signature', header: 'Signature', width: proportional(2), renderCell: (row) => <Text type="code">{row.signature}</Text> },
-        { key: 'description', header: 'Description', width: proportional(3), renderCell: (row) => <Text>{row.description}</Text> },
-        { key: 'categories', header: 'Categories', width: proportional(1), renderCell: (row) => <Text type="supporting">{row.categories}</Text> },
+        { key: 'offset', header: 'Time', width: pixel(96), renderCell: (row) => <Text type="code">{row.offset ?? '—'}</Text> },
+        {
+          key: 'severity',
+          header: 'Severity',
+          width: pixel(96),
+          renderCell: (row) =>
+            row.source === 'suricata' ? (
+              <Token size="sm" color={ALERT_LEVEL_COLOR[row.level ?? 'low'] ?? 'gray'} label={row.level ?? 'low'} />
+            ) : (
+              <Token size="sm" color={row.severity >= 3 ? 'red' : 'orange'} label={String(row.severity)} />
+            ),
+        },
+        { key: 'source', header: 'Source', width: pixel(88), renderCell: (row) => <Token size="sm" color="gray" label={row.source === 'cape' ? 'CAPE' : 'Suricata'} /> },
+        { key: 'signature', header: 'Signature', width: proportional(3), renderCell: (row) => <Text type="code">{row.signature}</Text> },
+        { key: 'flow', header: 'Flow', width: proportional(2), renderCell: (row) => <Text type="code">{row.flow ?? '—'}</Text> },
+        { key: 'description', header: 'Class', width: proportional(2), renderCell: (row) => <Text type="supporting">{row.source === 'suricata' ? row.description : row.categories}</Text> },
+        {
+          key: 'details',
+          header: '',
+          width: pixel(96),
+          renderCell: (row) => (row.raw ? <Button label={`Full record of ${row.signature}`} size="sm" variant="secondary" onClick={() => onOpen(row)}>Record</Button> : <Text type="supporting">{row.description}</Text>),
+        },
       ]}
     />
   )
