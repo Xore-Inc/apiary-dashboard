@@ -33,7 +33,7 @@ The checks that run on a particular payload or analysis run never skip for want 
 
 | Variable | What the runner picks | Used by |
 |---|---|---|
-| `SAMPLE_ELF` | a Linux ELF executable in the payload inventory; the one with a completed Linux sandbox run and a completed Ghidra run when there is one | `run-dialog-redesign.ts` |
+| `SAMPLE_ELF` | a Linux ELF executable in the payload inventory that the catalog does not classify as truncated (the run dialog offers no Linux sandbox for one); the one with a completed Linux sandbox run and a completed Ghidra run when there is one | `run-dialog-redesign.ts` |
 | `SAMPLE_PE` | a Windows PE in the inventory; the one with completed Ghidra and CAPE runs when there is one | `run-dialog-redesign.ts` |
 | `SAMPLE_TRUNCATED` | an ELF the analyzer catalog classifies as truncated (the step says so when the inventory has none) | `run-dialog-redesign.ts` |
 | `SAMPLE` | `SAMPLE_ELF` | `run-dialog.ts`, `run-options.ts` |

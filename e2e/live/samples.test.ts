@@ -1,6 +1,6 @@
 // The sample picks the live runner makes from the results page's run list.
 import { describe, expect, it } from 'vitest'
-import { hourAround, pickInterceptionRuns, pickRuns } from './samples'
+import { hourAround, pickElf, pickInterceptionRuns, pickRuns } from './samples'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
@@ -30,6 +30,20 @@ describe('pickRuns', () => {
 
   it('picks nothing it cannot back with a completed run', () => {
     expect(pickRuns([run('cape', C, '2026-12-01T16:00:00Z'), run('ghidra', C, '2026-12-01T12:00:00Z', 'failed')], NOW)).toEqual({})
+  })
+})
+
+describe('pickElf', () => {
+  it('takes the first candidate the catalog does not call truncated', () => {
+    expect(pickElf([A, B, C], new Set())).toBe(A)
+    expect(pickElf([A, B, C], new Set([A]))).toBe(B)
+    expect(pickElf([A, B, C], new Set([A, B]))).toBe(C)
+  })
+
+  it('takes nothing when every candidate is truncated or none is a hash', () => {
+    expect(pickElf([A, B], new Set([A, B]))).toBeUndefined()
+    expect(pickElf([undefined, 'nope'], new Set())).toBeUndefined()
+    expect(pickElf([], new Set())).toBeUndefined()
   })
 })
 
