@@ -56,8 +56,9 @@ async function checkRecord(label: string): Promise<void> {
   await drawer.getByText(/^Suricata alert/).first().waitFor({ timeout: 15_000 })
   await drawer.getByText(expected).first().waitFor({ timeout: 5_000 })
   for (const text of [/^Rule metadata \(\d+\)$/, /^Payload$/, /^All fields \(\d+\)$/]) await drawer.getByText(text).first().waitFor({ timeout: 5_000 })
-  await drawer.getByText(/^All fields \(\d+\)$/).first().click()
-  await drawer.getByText('alert.signature_id', { exact: true }).first().waitFor({ timeout: 5_000 })
+  const fieldRow = drawer.getByText('alert.signature_id', { exact: true }).first()
+  if (!(await fieldRow.isVisible().catch(() => false))) await drawer.getByText(/^All fields \(\d+\)$/).first().click({ force: true })
+  await fieldRow.waitFor({ timeout: 5_000 })
   const fields = /All fields \((\d+)\)/.exec(await drawer.innerText())?.[1] ?? '0'
   info(`${label}: the record has ${fields} fields`)
   await page.screenshot({ path: shot(`${label}-record`), fullPage: true })
@@ -82,6 +83,8 @@ for (const entry of liveRuns) {
       await page.waitForTimeout(3000)
     }
     await tab.click()
+    // A Windows run has hundreds of alerts: the filter narrows the table to the expected one.
+    await page.getByPlaceholder(/^Filter by PID, name or URL/).first().fill(expected)
     const row = page.getByRole('row').filter({ hasText: expected }).first()
     await row.waitFor({ timeout: 30_000 })
     info(`live alerts: ${count}`)
@@ -94,13 +97,19 @@ for (const entry of liveRuns) {
 for (const entry of reports) {
   const [kind, id] = entry.split(':')
   await step(`${kind} ${id}: report's Network threats tab names the ruleset and opens the record`, async () => {
-    await page.goto(`${base}/reports/${kind}/${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded' })
+    // The report's network area: its tabs are plain labels, not ARIA tabs.
+    await page.goto(`${base}/reports/${kind}/${encodeURIComponent(id)}/area/network`, { waitUntil: 'domcontentloaded' })
     stopOnSignIn()
-    const tab = page.getByRole('tab', { name: /^Network threats \([\d,]+\)$/ }).or(page.getByRole('button', { name: /^Network threats \([\d,]+\)$/ })).first()
+    const tab = page.getByText(/^Network threats \([\d,]+\)$/).first()
     await tab.waitFor({ timeout: 60_000 })
-    await tab.click()
     const note = page.getByText(/^Suricata \d+\.\d+\.\d+ with ruleset \d{8}T\d{6}Z-[0-9a-f]{12} /).first()
+    // A click before hydration is lost: click until the tab's note shows.
+    for (let i = 0; i < 10 && !(await note.isVisible().catch(() => false)); i++) {
+      await tab.click()
+      await page.waitForTimeout(1500)
+    }
     await note.waitFor({ timeout: 15_000 })
+    await page.getByPlaceholder(/^Filter by PID, name or URL/).first().fill(expected)
     info((await note.textContent())?.slice(0, 220) ?? '')
     const count = Number(/\(([\d,]+)\)/.exec((await tab.textContent()) ?? '')?.[1]?.replace(/,/g, '') ?? '0')
     if (count === 0) throw new Error('no network threat rows')
