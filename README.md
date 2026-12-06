@@ -143,6 +143,7 @@ The server refuses to boot in an environment that would open it:
 | `OIDC_LOGIN_RATE_EXEMPT` | Addresses or CIDRs, comma separated, whose sign-in starts are not counted (the pending cap still applies), e.g. the operators' own connection. Default: none. |
 | `TRUSTED_EDGE_CIDRS` | The proxies whose `CF-Connecting-IP` is believed: only when the last `X-Forwarded-For` hop is one of these is that header taken as the client's address; otherwise the last hop is (dash#458). Default: Cloudflare's published ranges. |
 | `LIVE_MAX_STREAMS_PER_SESSION`, `LIVE_MAX_STREAMS_PER_IP`, `DOWNLOADS_MAX_PER_SESSION`, `DOWNLOADS_MAX_PER_IP`, `DOWNLOAD_MAX_CONCURRENT` | Per-client caps on the shared stream and download slots (defaults 8, 32, 3, 12, 64). Over a cap the request is shed with `503` and `Retry-After: 1`. |
+| `RUN_ZIP_MAX_BYTES` | The most a run report's "Download all data" zip may hold before compression (APIARY#4146; default 268435456, 256 MiB). Over it the download answers `413`. The zip is built in memory; the one with the sample is AES-256 encrypted with a password made for that download and shown once. |
 | `OIDC_ALLOW_INSECURE` | Exactly `1`: a plain-HTTP issuer, for a local Keycloak only. |
 | `OIDC_SESSION_REDIS_URL` | Redis for sessions and pending sign-ins. Default `redis://127.0.0.1:6379/0`. |
 | `EXTERNAL_URL` | The public origin, when a proxy in front changes the Host the server sees (same-origin check, Keycloak redirect URIs). |

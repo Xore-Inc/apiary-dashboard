@@ -31,6 +31,7 @@ import {
   exploits,
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
+import { runReportLlm, runReportLlmJob } from './adapters/reportLlm'
 import { DEFAULT_RANGE, eventWindow, presetRange } from '#/lib/range'
 import {
   mlAckBody,
@@ -217,6 +218,8 @@ import type {
   GhidraSubmitWire,
   GpuAbortWire,
   GpuQueueWire,
+  RunReportLlmWire,
+  RunReportLlmRequestWire,
   PayloadDetailWire,
   PayloadPageWire,
   RevDeckRunPageWire,
@@ -2504,6 +2507,26 @@ const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
   return wire.abort_requested
 }
 
+/** APIARY#4146: GET /api/v1/run-reports/{kind}/{id}/llm (run_report_llm.rs), any signed-in reader. */
+const getRunReportLlm: Backend['getRunReportLlm'] = async (kind, id) =>
+  runReportLlm(await get<RunReportLlmWire>('getRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm`, {}, { user: callerOf() }))
+
+/** APIARY#4146: POST /api/v1/run-reports/{kind}/{id}/llm/{task}. A job already queued or running is the answer. */
+const requestRunReportLlm: Backend['requestRunReportLlm'] = async (kind, id, task) => {
+  const wire = await post<RunReportLlmRequestWire>('requestRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm/${encodeURIComponent(task)}`, {}, { user: callerOf() })
+  return runReportLlmJob(wire.job)
+}
+
+/** APIARY#4146: a one-time grant for the zip with the sample (server/runZip.ts). Nothing reaches the backend. */
+const prepareRunZip: Backend['prepareRunZip'] = async (kind, id) => {
+  const { grantSampleZip, validRun } = await import('#/server/runZip')
+  const user = callerOf()
+  if (!user) throw new ApiError('expired', 'prepareRunZip')
+  if (!validRun(kind, id)) throw new ApiError('invalid', 'prepareRunZip', { detail: 'no such run' })
+  const grant = grantSampleZip(kind, id, user)
+  return { href: `/api/run-zip/${encodeURIComponent(kind)}/${encodeURIComponent(id)}?token=${grant.token}`, password: grant.password, expiresAt: grant.expiresAt }
+}
+
 /** GET /api/v1/payloads. Without `text` this is the payload page's list:
  * `aggs=sources` is not optional there, because stores.rs #2179 appends the
  * per-source census (`source_buckets`) ONLY for that value, so without it the
@@ -3567,6 +3590,9 @@ const LIVE: Backend = {
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,
+  getRunReportLlm,
+  requestRunReportLlm,
+  prepareRunZip,
   getSandboxRun,
   getCapeRaw,
   getSandboxLiveStatus,

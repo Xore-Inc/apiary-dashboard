@@ -9,6 +9,7 @@
 // about a body the backend really sends, never about a failed call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './errors'
+import type { RunReportLlm, RunReportLlmJob, RunZipGrant, SessionUser } from './types'
 import { getRaw, isLiveBackend, liveQuery, liveQueryNames } from './api'
 import { configSetFields, configSectionBody, dashboardConfig } from './adapters/settings'
 import { commandsQuery, eventsQuery, recordingSourceIpQuery } from './adapters/explorer'
@@ -16,7 +17,6 @@ import type { EventPageWire, FilterValuesWire, RecordingsPageWire, ReplayWire, S
 import type { EventRow } from './contracts/events'
 import type { CorrelationWire, IpProfileWire, SourcesPageWire } from './contracts/sources'
 import type { Backend } from './backend'
-import type { SessionUser } from './types'
 import { rememberActor } from '#/server/actorAssertion'
 import { signShareToken } from '#/server/runShare'
 
@@ -151,6 +151,10 @@ describe('which queries the real backend answers', () => {
         'validateConfig',
         // evidence & analysis (#78)
         'abortGpuJob',
+        // the run report's local-LLM jobs and zip (APIARY#4146)
+        'getRunReportLlm',
+        'requestRunReportLlm',
+        'prepareRunZip',
         'getAnalysisResults',
         'getAnalyzerCatalog',
         'getArtifacts',
@@ -3504,5 +3508,65 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
     expect(await open(null)(`${token()}x`, 'ABCD234567')).toEqual({ ok: false, reason: 'signature' })
     expect(calls).toEqual([])
+  })
+})
+
+describe("the run report's local-LLM jobs (APIARY#4146)", () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const viewer = { name: 'V', email: 'v@example.test', roles: ['viewer'] }
+  const summaryJob = {
+    job_id: 'sandbox-report-summary-sandbox-linux-1', job_type: 'sandbox-report-summary', ref: 'linux-1', model: 'apiary/orcasaq-2-27b:64k',
+    estimated_vram_mib: 18600, status: 'completed', requested_at: '2026-12-06T03:00:00Z', started_at: '2026-12-06T03:00:10Z', finished_at: '2026-12-06T03:01:40Z',
+    abort_requested: false, error: null, attempts: 1,
+    result: { summary: '## Verdict\nBenign.', cut_by_token_limit: false, evidence_cut: true, seconds: 88.2, output_tokens: 900 },
+  }
+  const sigmaJob = {
+    ...summaryJob, job_id: 'sandbox-report-sigma-sandbox-linux-1', job_type: 'sandbox-report-sigma', model: 'apiary/agentic-27b-v2:iq4_xs',
+    result: {
+      rules: [{ title: 'Run key', level: 'medium', logsource: { product: 'windows', category: 'registry_set' }, tags: ['attack.persistence'], rule: 'title: Run key\n', query: ['TargetObject:*Run*'], warnings: [] }],
+      rejected: [{ title: 'Broken', errors: ["Unknown modifier 'containz'"] }],
+      linter: { tool: 'pySigma', pysigma: '2.2.0', validators: ['a', 'b'], attack_data: 'enterprise-attack-20.1.json' },
+      attempts: [{ seconds: 40 }, { seconds: 2.5 }],
+    },
+  }
+
+  it('reads both jobs with their whole results, for a viewer too', async () => {
+    const calls = stub({ '/api/v1/run-reports/sandbox/linux-1/llm': { kind: 'sandbox', id: 'linux-1', summary: summaryJob, sigma: { ...sigmaJob, status: 'queued', result: null, queue_ahead: 2 } } })
+    const llm = (await liveQuery('getRunReportLlm', viewer)!('sandbox', 'linux-1')) as RunReportLlm
+    expect(new URL(calls[0]).pathname).toBe('/api/v1/run-reports/sandbox/linux-1/llm')
+    expect(llm.summary?.summary).toEqual({ text: '## Verdict\nBenign.', cutByTokenLimit: false, evidenceCut: true, seconds: 88.2, outputTokens: 900 })
+    expect(llm.sigma?.status).toBe('queued')
+    expect(llm.sigma?.queueAhead).toBe(2)
+    expect(llm.sigma?.sigma).toBeNull()
+  })
+
+  it('keeps every offered rule and only the reasons of a rejected one', async () => {
+    stub({ '/api/v1/run-reports/cape/': { kind: 'cape', id: 'a'.repeat(64), summary: null, sigma: sigmaJob } })
+    const llm = (await liveQuery('getRunReportLlm', admin)!('cape', 'a'.repeat(64))) as RunReportLlm
+    expect(llm.summary).toBeNull()
+    expect(llm.sigma?.sigma?.rules[0]).toMatchObject({ title: 'Run key', rule: 'title: Run key\n', query: ['TargetObject:*Run*'] })
+    expect(llm.sigma?.sigma?.rejected).toEqual([{ title: 'Broken', errors: ["Unknown modifier 'containz'"] }])
+    expect(llm.sigma?.sigma?.linter).toEqual({ tool: 'pySigma', pysigma: '2.2.0', attackData: 'enterprise-attack-20.1.json', validators: 2 })
+    expect(llm.sigma?.sigma?.seconds).toBe(42.5)
+  })
+
+  it('queues a job for an admin and refuses a viewer before any fetch', async () => {
+    const calls = stub({ '/api/v1/run-reports/sandbox/linux-1/llm/summary': { reused: false, job: { ...summaryJob, status: 'queued', result: null } } })
+    const job = (await liveQuery('requestRunReportLlm', admin)!('sandbox', 'linux-1', 'summary')) as RunReportLlmJob
+    expect(job.status).toBe('queued')
+    expect(new URL(calls[0]).pathname).toBe('/api/v1/run-reports/sandbox/linux-1/llm/summary')
+    vi.mocked(fetch).mockClear()
+    await expect(liveQuery('requestRunReportLlm', viewer)!('sandbox', 'linux-1', 'sigma')).rejects.toThrow(ApiError)
+    await expect(liveQuery('prepareRunZip', viewer)!('sandbox', 'linux-1')).rejects.toThrow(ApiError)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('hands an admin a one-time zip link and its password, without a backend call', async () => {
+    stub({})
+    const grant = (await liveQuery('prepareRunZip', admin)!('sandbox', 'linux-1')) as RunZipGrant
+    expect(grant.href).toMatch(/^\/api\/run-zip\/sandbox\/linux-1\?token=[0-9a-f]{48}$/)
+    expect(grant.password).toHaveLength(24)
+    expect(fetch).not.toHaveBeenCalled()
+    await expect(liveQuery('prepareRunZip', admin)!('sandbox', '../etc')).rejects.toThrow(ApiError)
   })
 })

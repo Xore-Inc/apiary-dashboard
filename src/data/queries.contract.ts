@@ -107,7 +107,7 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare, Exploits, DomainIntel } from './types'
+  CredentialPair, QueuedShare, Exploits, DomainIntel, RunReportKind, RunReportLlm, RunReportLlmJob, RunReportTask, RunZipGrant } from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -239,6 +239,12 @@ export interface Queries {
   saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>
   deleteAutomationProfile: (id: string) => Promise<{ deleted: string }>
   abortGpuJob: (jobId: string) => Promise<boolean>
+  /** APIARY#4146: the run report's local-LLM summary and Sigma rule jobs, with their results. Any signed-in reader. */
+  getRunReportLlm: (kind: RunReportKind, id: string) => Promise<RunReportLlm>
+  /** APIARY#4146: queue the summary or the Sigma rules on the GPU queue. Administrators (viewers are read-only). */
+  requestRunReportLlm: (kind: RunReportKind, id: string, task: RunReportTask) => Promise<RunReportLlmJob>
+  /** APIARY#4146: a one-time link to the run's data with the sample, and the password of that encrypted zip (shown once). Administrators. */
+  prepareRunZip: (kind: RunReportKind, id: string) => Promise<RunZipGrant>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>
   getIpProfile: (ip: string) => Promise<IpProfile | null>

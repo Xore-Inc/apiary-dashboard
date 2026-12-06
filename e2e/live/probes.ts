@@ -50,6 +50,9 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   saveAutomationProfile: () => [{ id: 'profile_00000000000000000000000000000000', name: 'live authorization probe', description: '', actions: { clickDialogs: false, extraLabels: [], moveMouse: false, scroll: false, typeText: false, openDocuments: false, enableMacros: false, browseUrls: [] }, timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500 }, analyzersAfter: [], defaultsFor: [] }],
   deleteAutomationProfile: () => ['profile_00000000000000000000000000000000'],
   abortGpuJob: () => [NONE],
+  // APIARY#4146: a run that does not exist; the backend refuses before anything is queued, and a zip grant is only kept in memory.
+  requestRunReportLlm: () => ['sandbox', NONE, 'summary'],
+  prepareRunZip: () => ['sandbox', NONE],
   setIpBlocked: () => ['192.0.2.1', false],
   setProblemStatus: () => [NONE, 'open'],
   savePreferences: (prefs) => [prefs],

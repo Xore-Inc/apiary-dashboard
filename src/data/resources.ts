@@ -79,6 +79,7 @@ import {
   getRevDeckRuns,
   getSandboxLiveStatus,
   getSandboxRun,
+  getRunReportLlm,
   getCapeRaw,
   getSensorCatalog,
   getSensorDetail,
@@ -227,6 +228,8 @@ export const revDeckOutputQuery = resource('getRevDeckOutput', getRevDeckOutput,
 export const githubAnalysisQuery = resource('getGithubAnalysis', getGithubAnalysis, 'slow')
 export const ghidraAnalysisQuery = resource('getGhidraAnalysis', getGhidraAnalysis, 'slow')
 export const sandboxRunQuery = resource('getSandboxRun', getSandboxRun, 'slow')
+/** APIARY#4146: the run report's local-LLM jobs; the panel refetches it while a job waits or runs. */
+export const runReportLlmQuery = resource('getRunReportLlm', getRunReportLlm, 'live')
 export const capeRawQuery = resource('getCapeRaw', getCapeRaw, 'slow')
 export const artifactsQuery = resource('getArtifacts', getArtifacts, 'slow')
 export const analyzerCatalogQuery = resource('getAnalyzerCatalog', getAnalyzerCatalog, 'slow')

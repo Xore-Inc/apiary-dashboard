@@ -198,6 +198,7 @@ import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report
 import { Route as ApiRecordingShasumFormatRouteImport } from './routes/api.recording.$shasum.$format'
 import { Route as ApiReportIdPdfRouteImport } from './routes/api.report.$id.pdf'
 import { Route as ApiRunRecordingRunIdAnalyzerIdRouteImport } from './routes/api.run-recording.$runId.$analyzerId'
+import { Route as ApiRunZipKindIdRouteImport } from './routes/api.run-zip.$kind.$id'
 import { Route as LayoutAnalysisWebRunIdPageRouteImport } from './routes/_layout/analysis.web.$runId.$page'
 import { Route as LayoutClustersKindValueIndexRouteImport } from './routes/_layout/clusters.$kind.$value.index'
 import { Route as LayoutClustersKindValueBreakdownRouteImport } from './routes/_layout/clusters.$kind.$value.breakdown'
@@ -1231,6 +1232,11 @@ const ApiRunRecordingRunIdAnalyzerIdRoute =
     path: '/api/run-recording/$runId/$analyzerId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiRunZipKindIdRoute = ApiRunZipKindIdRouteImport.update({
+  id: '/api/run-zip/$kind/$id',
+  path: '/api/run-zip/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutAnalysisWebRunIdPageRoute =
   LayoutAnalysisWebRunIdPageRouteImport.update({
     id: '/analysis/web/$runId/$page',
@@ -1520,6 +1526,7 @@ export interface FileRoutesByFullPath {
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
+  '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
   '/alerts/$key/': typeof LayoutAlertsKeyIndexRoute
   '/asn/$asn/': typeof LayoutAsnAsnIndexRoute
@@ -1713,6 +1720,7 @@ export interface FileRoutesByTo {
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
+  '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdIndexRoute
   '/alerts/$key': typeof LayoutAlertsKeyIndexRoute
   '/asn/$asn': typeof LayoutAsnAsnIndexRoute
@@ -1924,6 +1932,7 @@ export interface FileRoutesById {
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
+  '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/_layout/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
   '/_layout/alerts/$key/': typeof LayoutAlertsKeyIndexRoute
   '/_layout/asn/$asn/': typeof LayoutAsnAsnIndexRoute
@@ -2135,6 +2144,7 @@ export interface FileRouteTypes {
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
     | '/api/run-recording/$runId/$analyzerId'
+    | '/api/run-zip/$kind/$id'
     | '/agent-campaigns/$id/'
     | '/alerts/$key/'
     | '/asn/$asn/'
@@ -2328,6 +2338,7 @@ export interface FileRouteTypes {
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
     | '/api/run-recording/$runId/$analyzerId'
+    | '/api/run-zip/$kind/$id'
     | '/agent-campaigns/$id'
     | '/alerts/$key'
     | '/asn/$asn'
@@ -2538,6 +2549,7 @@ export interface FileRouteTypes {
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
     | '/api/run-recording/$runId/$analyzerId'
+    | '/api/run-zip/$kind/$id'
     | '/_layout/agent-campaigns/$id/'
     | '/_layout/alerts/$key/'
     | '/_layout/asn/$asn/'
@@ -2596,6 +2608,7 @@ export interface RootRouteChildren {
   ApiRecordingShasumFormatRoute: typeof ApiRecordingShasumFormatRoute
   ApiReportIdPdfRoute: typeof ApiReportIdPdfRoute
   ApiRunRecordingRunIdAnalyzerIdRoute: typeof ApiRunRecordingRunIdAnalyzerIdRoute
+  ApiRunZipKindIdRoute: typeof ApiRunZipKindIdRoute
   ApiArtifactKindKeyFilenameRoute: typeof ApiArtifactKindKeyFilenameRoute
   ApiRunArtifactRunIdAnalyzerIdKindRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
 }
@@ -3925,6 +3938,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunRecordingRunIdAnalyzerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/run-zip/$kind/$id': {
+      id: '/api/run-zip/$kind/$id'
+      path: '/api/run-zip/$kind/$id'
+      fullPath: '/api/run-zip/$kind/$id'
+      preLoaderRoute: typeof ApiRunZipKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_layout/analysis/web/$runId/$page': {
       id: '/_layout/analysis/web/$runId/$page'
       path: '/analysis/web/$runId/$page'
@@ -4621,6 +4641,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRecordingShasumFormatRoute: ApiRecordingShasumFormatRoute,
   ApiReportIdPdfRoute: ApiReportIdPdfRoute,
   ApiRunRecordingRunIdAnalyzerIdRoute: ApiRunRecordingRunIdAnalyzerIdRoute,
+  ApiRunZipKindIdRoute: ApiRunZipKindIdRoute,
   ApiArtifactKindKeyFilenameRoute: ApiArtifactKindKeyFilenameRoute,
   ApiRunArtifactRunIdAnalyzerIdKindRoute:
     ApiRunArtifactRunIdAnalyzerIdKindRoute,
