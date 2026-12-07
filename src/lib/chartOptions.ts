@@ -317,7 +317,7 @@ export function campaignTimelineOption(rows: KillChainData['timeline'], t: Chart
           const lane = api.value(0)
           const start = api.coord([api.value(1), lane])
           const end = api.coord([api.value(2), lane])
-          const h = (api.size?.([0, 1]) as number[])[1] * 0.7
+          const h = ((api.size?.([0, 1]) as number[] | undefined)?.[1] ?? 0) * 0.7
           const sys = params.coordSys as unknown as { x: number; width: number }
           const x0 = Math.max(start[0], sys.x)
           const x1 = Math.min(Math.max(end[0], start[0] + 4), sys.x + sys.width)
