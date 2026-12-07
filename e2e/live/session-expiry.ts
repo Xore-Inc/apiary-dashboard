@@ -1,3 +1,5 @@
+import type { StateCookie } from './session-probe.ts'
+
 // When a Playwright storage state's dashboard session ends. Reads only the
 // cookie's expiry (never a value), so it is safe to log what it returns.
 /** The dashboard's session cookie (src/server/session.ts); the dev build's
@@ -27,3 +29,16 @@ export async function sessionExpiry(path: string): Promise<number | null> {
 
 export const isoSeconds = (epochSeconds: number): string =>
   new Date(epochSeconds * 1000).toISOString().replace(/\.\d+Z$/, 'Z')
+
+/** A storage state's cookies for the server-side probe (session-probe.ts);
+ * an unreadable file gives none, which the probe reports as no session. */
+export async function stateCookies(path: string): Promise<StateCookie[]> {
+  try {
+    const state = (await Bun.file(path).json()) as {
+      cookies?: StateCookie[]
+    }
+    return state.cookies ?? []
+  } catch {
+    return []
+  }
+}

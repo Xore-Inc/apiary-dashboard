@@ -15,7 +15,8 @@
 import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { isoSeconds, sessionExpiry } from './session-expiry.ts'
+import { isoSeconds, sessionExpiry, stateCookies } from './session-expiry.ts'
+import { probeSession } from './session-probe.ts'
 
 /** In order: the crawl writes the samples the skeleton check reads. */
 const CHECKS = ['authorization', 'viewer-readonly', 'standard', 'webkit-first-load', 'crawl', 'skeletons', 'features', 'a11y', 'responsive', 'perf', 'identity-indicators', 'layout', 'contextmenu', 'd3', 'event-page', 'records', 'all-fields', 'workbench', 'results', 'time-range', 'time-range-all', 'downloads', 'results-tabs', 'gpu-queue', 'analysis-paths', 'run-report', 'ghidra-page', 'revdeck-chat', 'run-dialog', 'palette', 'payload-filters', 'ranges', 'attack-vectors', 'admin-runs', 'run-options', 'run-dialog-redesign', 'share-link', 'viewer-credentials', 'live-view', 'dialog-options', 'correlation', 'workspace', 'feeds', 'linux-desktop', 'behaviour-tags', 'report-llm', 'sandbox-ids', 'report-title', 'linux-guests'] as const
@@ -46,6 +47,14 @@ if (process.env.SESSION_PREFLIGHT !== '0') {
     const ends = await sessionExpiry(path)
     if (ends === null) stale.push(`${name} holds no dashboard session`)
     else if (ends - Date.now() / 1000 < margin) stale.push(`${name} ${ends * 1000 < Date.now() ? 'ended' : 'ends'} ${isoSeconds(ends)}`)
+    else {
+      // dash#565: the cookie can outlive the session (memory-only store
+      // recreated). One authenticated read tells; an inconclusive probe is
+      // reported but does not stop the run.
+      const probe = await probeSession(process.env.BETA_URL!.trim(), await stateCookies(path))
+      if (probe.state === 'gone') stale.push(`${name}: session no longer valid on the dashboard (${probe.reason})`)
+      else if (probe.state === 'unknown') console.log(`session pre-flight: ${name} server probe inconclusive (${probe.reason}); going on by the cookie`)
+    }
   }
   if (stale.length) {
     console.log(`session pre-flight failed: ${stale.join('; ')}`)
