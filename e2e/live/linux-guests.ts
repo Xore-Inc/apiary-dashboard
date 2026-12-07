@@ -8,7 +8,8 @@
 // 2. The Operating system picker offers "Debian 13 server · ARM64" and
 //    "Android 14 · 64-bit" (enabled while the host reports the image ready), and
 //    choosing OS keeps the Linux sandbox picked.
-// PROOF=1 queues the run in the isolated mode on that guest and waits for its
+// PROOF=1 queues the run in the isolated mode on that guest (FRESH=1: a new run even
+//    when an identical one exists) and waits for its
 //    report on the payload's Sandbox tab (up to 20 minutes; the arm64 guest is
 //    emulated). RUN_ID=<run id> skips queueing and only checks the report.
 import { createHash } from 'node:crypto'
@@ -118,6 +119,13 @@ if (!runId) {
       async () => {
         const isolated = dialog.getByRole('radiogroup', { name: 'Network mode' }).getByRole('radio', { name: /Isolated/ }).first()
         if (await isolated.count()) await isolated.check()
+        // A run's id is a digest of the sample and its options: FRESH=1 shortens the
+        // duration by a few steps so the proof is a new run, not the earlier one again.
+        if (process.env.FRESH === '1') {
+          const slider = dialog.getByRole('slider', { name: 'Duration' }).first()
+          await slider.focus()
+          for (let i = 0; i < (Date.now() % 7) + 1; i += 1) await page.keyboard.press('ArrowLeft')
+        }
         await page.screenshot({ path: shot('before-run') })
         await dialog.getByRole('button', { name: 'Run analysis' }).click()
         const banner = page.getByText(/Run run_[0-9a-f]{64} queued|An identical run is already in flight|An identical run already exists/).first()
