@@ -1,7 +1,12 @@
 //  @ts-check
 
 import { tanstackConfig } from '@tanstack/eslint-config'
+import oxlint from 'eslint-plugin-oxlint'
 
+// oxlint runs first (`bun run lint`) and owns every rule it implements, with
+// the same options. The last entry below switches those rules off here, so
+// ESLint only runs the rules oxlint lacks: see docs/LINTING.md for the
+// rule-by-rule mapping. Drop ESLint once oxlint covers the rest.
 export default [
   ...tanstackConfig,
   {
@@ -31,4 +36,5 @@ export default [
       '.grit/**',
     ],
   },
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
 ]

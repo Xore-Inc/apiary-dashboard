@@ -18,7 +18,7 @@ Current stage: every query the pages make is answered by the APIARY backend thro
 bun install
 bun run dev          # vite dev server on 0.0.0.0:3009, usable from the LAN (needs a backend, below)
 bunx tsc --noEmit    # typecheck
-bun run lint
+bun run lint         # oxlint, then ESLint for the rules oxlint lacks (docs/linting.md)
 bun run test
 bun run build        # production build into dist/
 bun run start        # Bun production server (server.ts), configured by the environment

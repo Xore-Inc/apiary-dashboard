@@ -23,9 +23,9 @@
     "theme:check": "JITI_TRY_NATIVE=0 bunx --bun astryx theme build --family src/themes/neutral/neutralTheme.ts src/themes/neutral/variants/*.ts --family-key neutral-family --icons-specifier ./icons.tsx --check && JITI_TRY_NATIVE=0 bunx --bun astryx theme build src/themes/astryx/*/*Theme.ts --icons-specifier ./icons.tsx --check",
     "server-checks": "scripts/server-checks.sh",
     "live": "bun e2e/live/run.ts",
-    "lint": "eslint",
+    "lint": "oxlint && eslint",
     "format": "prettier",
-    "check": "prettier --write . && eslint --fix",
+    "check": "prettier --write . && oxlint --fix && eslint --fix",
     "contract:sync": "bun scripts/sync-backend-contract.ts"
   },
   "dependencies": {
@@ -82,7 +82,9 @@
     "@vitejs/plugin-react": "^6.3.0",
     "axe-core": "^4.14.1",
     "eslint": "^9.39.5",
+    "eslint-plugin-oxlint": "1.96.0",
     "jsdom": "^30.1.3",
+    "oxlint": "1.96.0",
     "playwright-core": "^1.65.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",

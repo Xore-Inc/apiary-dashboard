@@ -1029,7 +1029,7 @@ describe('the mutations', () => {
     const run = await liveQuery('startAnalysisRun', admin)!({ hash: 'a'.repeat(64), analyzers: ['static'], options: { static: { timeoutSeconds: 300, maxQueueAgeSeconds: 3600, retryLimit: 0 } } })
     expect(run).toMatchObject({ reused: false, run: { id: 'wr-1', hash: 'a'.repeat(64) } })
     expect(calls[0]).toMatch(/^http:\/\/backend-service-mounted\/api\/v1\/workbench\/runs$/)
-    const body = JSON.parse((vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit).body as string)
+    const body = JSON.parse((vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string)
     // The page's 'static' analyzer id goes out as the workbench's own name.
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
   })
@@ -1056,7 +1056,7 @@ describe('the mutations', () => {
     // The body field is `hash`, not `sha256`, on all three submit routes.
     for (const call of vi.mocked(fetch).mock.calls.slice(-3)) expect(JSON.parse((call[1] as RequestInit).body as string).hash).toBe('a'.repeat(64))
     // `confirm` is the backend's own required literal, not an assumption.
-    expect(JSON.parse((vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit).body as string).confirm).toBe('publish')
+    expect(JSON.parse((vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string).confirm).toBe('publish')
   })
 })
 
