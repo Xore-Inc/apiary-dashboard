@@ -10,6 +10,12 @@
 // or failure and the session's end. A failure exits 1 and leaves the old state
 // in place (the new one is written beside it and renamed over it).
 //
+// A state whose cookie is still valid is also probed against the dashboard
+// (session-probe.ts, dash#565): the session store is memory-only, so a store
+// recreate ends every session while the cookies still look valid. A session
+// the dashboard no longer knows is refreshed at once. A probe that cannot tell
+// (dashboard down, unexpected answer) keeps the cookie's verdict and says so.
+//
 //   BASE_URL                  required: the dashboard's address
 //   STATE_DIR                 default ~/.config/apiary
 //   VIEWER_ACCOUNT_FILE       default $STATE_DIR/uitest-account
@@ -22,7 +28,8 @@ import { chmodSync, existsSync, renameSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { isoSeconds, sessionExpiry } from './session-expiry.ts'
+import { isoSeconds, sessionExpiry, stateCookies } from './session-expiry.ts'
+import { probeSession } from './session-probe.ts'
 
 const env = (name: string, fallback = ''): string =>
   process.env[name]?.trim() || fallback
@@ -122,11 +129,25 @@ const now = Date.now() / 1000
 const due: typeof targets = []
 for (const target of targets) {
   const ends = existsSync(target.out) ? await sessionExpiry(target.out) : null
-  if (!force && ends !== null && ends - now > refreshBelow) {
+  if (force || ends === null || ends - now <= refreshBelow) {
+    due.push(target)
+    continue
+  }
+  const probe = await probeSession(base, await stateCookies(target.out))
+  if (probe.state === 'gone') {
     console.log(
-      `${target.label}: still valid until ${isoSeconds(ends)}, not refreshed`,
+      `${target.label}: cookie valid until ${isoSeconds(ends)} but the dashboard no longer knows the session (${probe.reason}), refreshing`,
     )
-  } else due.push(target)
+    due.push(target)
+  } else if (probe.state === 'unknown') {
+    console.log(
+      `${target.label}: still valid until ${isoSeconds(ends)} by its cookie; server probe inconclusive (${probe.reason}), not refreshed`,
+    )
+  } else {
+    console.log(
+      `${target.label}: still valid until ${isoSeconds(ends)} (server confirms), not refreshed`,
+    )
+  }
 }
 if (due.length) {
   const browser = await chromium
