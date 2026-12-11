@@ -35,7 +35,7 @@ export function TargetBlock({
   compact?: boolean
 }) {
   const { state, patch } = d
-  const loading = d.listing.isLoading && !d.payload
+  const loading = d.listing.isLoading
   return (
     <VStack gap={3}>
       <SegmentedControl
@@ -64,16 +64,7 @@ export function TargetBlock({
               label="Captured sample"
               isLabelHidden
               mode="single"
-              options={[
-                ...d.listed,
-                ...(d.payload &&
-                !d.listed.some((p) => p.hash === d.payload?.hash)
-                  ? [d.payload]
-                  : []),
-              ].map((p) => ({
-                value: p.hash,
-                label: `${p.hash.slice(0, 16)}… · ${p.kind} · ${p.platform}`,
-              }))}
+              options={d.targets?.options ?? []}
               value={state.hash ? [state.hash] : []}
               onChange={([hash]) =>
                 hash && patch({ hash, confirmPublish: false })
@@ -87,6 +78,7 @@ export function TargetBlock({
               onSearch={d.search}
             />
           </VStack>
+          {d.targets?.note && <Text type="supporting">{d.targets.note}</Text>}
           {d.payload && <SampleSummary d={d} compact={compact} />}
         </VStack>
       )}

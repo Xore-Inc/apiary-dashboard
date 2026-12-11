@@ -278,6 +278,8 @@ describe('which queries the real backend answers', () => {
         'getAnalysisRuns',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
+        'getRunTargets',
+        'getWorkbenchRecipes',
         'getAnalyzerCatalog',
         'getArtifacts',
         'getArtifactFile',
@@ -1802,6 +1804,44 @@ describe('getGpuQueuePage, the workbench GPU queue on the backend page (#578)', 
       vi.fn(async () => new Response('{}', { status: 404 })),
     )
     await expect(liveQuery('getGpuQueuePage', viewer)!({})).rejects.toThrow()
+  })
+})
+
+describe("the new-run dialog's reads (#578)", () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+
+  it('getRunTargets asks the backend once and hands its options on unchanged', async () => {
+    const answer = {
+      options: [
+        { value: 'a'.repeat(64), label: 'aaaaaaaaaaaaaaaa… · ELF · Linux' },
+      ],
+      total: 3782,
+      note: 'The newest 20 of 3,782 shown. Type to search.',
+    }
+    const calls = stub({ '/api/v1/workbench/targets': answer })
+    const data = await liveQuery('getRunTargets', admin)!({
+      q: ' elf ',
+      selected: 'b'.repeat(64),
+    })
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    const url = new URL(calls[0])
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: 'elf',
+      selected: 'b'.repeat(64),
+    })
+  })
+
+  it('getWorkbenchRecipes reads the recipes alone, on the mounted backend', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const calls = stub({ '/api/v1/workbench/recipes': { recipes: [] } })
+      expect(await liveQuery('getWorkbenchRecipes', admin)!()).toEqual([])
+      expect(calls).toHaveLength(1)
+      expect(new URL(calls[0]).origin).toBe('http://backend-service-mounted')
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
   })
 })
 

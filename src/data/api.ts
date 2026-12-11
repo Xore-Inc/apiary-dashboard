@@ -426,6 +426,7 @@ import type {
   FeedSource,
   AnalysisRunsPage,
   GpuQueuePage,
+  RunTargets,
   ShellSummary,
 } from './types'
 
@@ -4245,6 +4246,28 @@ const getRecentWorkbenchRuns: Backend['getRecentWorkbenchRuns'] = async (
   return { runs, total: wire.total ?? runs.length }
 }
 
+/** GET /api/v1/workbench/targets (#578): the new-run dialog's sample picker,
+ * as the backend lists and labels it. */
+const getRunTargets: Backend['getRunTargets'] = async (query) =>
+  (await request<RunTargets>('getRunTargets', '/api/v1/workbench/targets', {
+    method: 'GET',
+    search: { q: query.q?.trim() || undefined, selected: query.selected },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+/** GET /api/v1/workbench/recipes on the mounted instance: the saved recipes
+ * the caller can see, for the new-run dialog. */
+const getWorkbenchRecipes: Backend['getWorkbenchRecipes'] = async () =>
+  savedWorkbenchRecipes(
+    (await get<WorkbenchRecipeListWire>(
+      'getWorkbenchRecipes',
+      '/api/v1/workbench/recipes',
+      {},
+      { mounted: true, user: callerOf() },
+    )) ?? { recipes: [] },
+  )
+
 /** GET /api/v1/gpu-queue/page (#578): one page of the jobs waiting for,
  * holding or done with the GPU, as the backend pages, counts and formats it. */
 const getGpuQueuePage: Backend['getGpuQueuePage'] = async (query) =>
@@ -5717,6 +5740,8 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
+  getRunTargets,
+  getWorkbenchRecipes,
   getAnalyzerCatalog,
   startAnalysisRun,
   listRunPresets,

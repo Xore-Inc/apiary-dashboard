@@ -282,6 +282,16 @@ const getGpuQueuePageFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueuePage', data)) as Json)
 export const getGpuQueuePage = announced('getGpuQueuePage', getGpuQueuePageFn) as Queries['getGpuQueuePage']
 
+const getRunTargetsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTargets', data)) as Json)
+export const getRunTargets = announced('getRunTargets', getRunTargetsFn) as Queries['getRunTargets']
+
+const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getWorkbenchRecipes', data)) as Json)
+export const getWorkbenchRecipes = announced('getWorkbenchRecipes', getWorkbenchRecipesFn) as Queries['getWorkbenchRecipes']
+
 const getIdentityFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentity', data)) as Json)

@@ -1806,6 +1806,22 @@ export interface GpuQueuePage {
   empty_text: string
 }
 
+/** What the new-run dialog's sample picker asks for (#578): the operator's
+ * text, and the sample already selected (listed even when the text misses it). */
+export interface RunTargetsQuery {
+  q?: string
+  selected?: string
+}
+
+/** GET /api/v1/workbench/targets: the picker's options with their labels
+ * written out by the backend, how many samples match, and the line under
+ * the list. */
+export interface RunTargets {
+  options: Array<{ value: string; label: string }>
+  total: number
+  note: string
+}
+
 /** The workbench tab's own runs: the operator's newest, and how many they have. */
 export interface RecentWorkbenchRuns {
   runs: WorkbenchRun[]

@@ -10,11 +10,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
-  analysisResultsQuery,
   analyzerCatalogQuery,
   payloadAnalysisQuery,
-  payloadsQuery,
   runPresetsQuery,
+  runTargetsQuery,
+  workbenchRecipesQuery,
 } from '#/data/resources'
 import {
   queuePayloadActionWrite,
@@ -238,12 +238,18 @@ export function useRunDialog(
   // ---- The target ----------------------------------------------------------
   const [search, setSearch] = useState('')
   const text = useDebouncedValue(search, 250)
+  // The picker's options come from the backend, labels and all (#578): the
+  // newest matches of the text, and the selected sample even when the text
+  // misses it.
   const listing = useQuery({
-    ...(text ? payloadsQuery(text) : payloadsQuery()),
+    ...runTargetsQuery({
+      q: text || undefined,
+      selected: state.kind === 'sample' && state.hash ? state.hash : undefined,
+    }),
     enabled,
     placeholderData: keepPreviousData,
   })
-  const listed = listing.data?.payloads ?? []
+  const targets = listing.data
   // APIARY#4221: a URL (the Browser-only tab always takes one) has no hash.
   const urlTarget = state.tab === 'browser' || state.kind === 'url'
   const urlText = useDebouncedValue(state.url.trim(), 300)
@@ -255,19 +261,16 @@ export function useRunDialog(
       : state.kind === 'sample'
         ? state.hash
         : ''
-  const listedHit = new Map(listed.map((p) => [p.hash, p])).get(hash)
-  // A payload the list does not show (a deep link, or one outside the search) is read by its own call.
+  // The chosen sample is read by its own call: the picker's options carry
+  // only its label.
   const resolved = useQuery({
     ...payloadAnalysisQuery(hash),
     enabled:
       enabled &&
       Boolean(hash) &&
-      (state.kind === 'file' ? !state.upload : listing.isSuccess && !listedHit),
+      (state.kind === 'file' ? !state.upload : true),
   })
-  const payload: CapturedPayload | undefined =
-    state.kind === 'file'
-      ? resolved.data?.payload
-      : (listedHit ?? resolved.data?.payload)
+  const payload: CapturedPayload | undefined = resolved.data?.payload
   const fileUnknown =
     state.kind === 'file' &&
     !state.upload &&
@@ -334,7 +337,7 @@ export function useRunDialog(
   const scoped = scopedSpec(specs, routes)
   const dynamic = hasDynamic(picks)
   const recipes: WorkbenchRecipe[] =
-    useQuery({ ...analysisResultsQuery(), enabled }).data?.recipes ?? []
+    useQuery({ ...workbenchRecipesQuery(), enabled }).data ?? []
 
   /** The options one route runs with: what the operator set, else Auto's, else the route's defaults. */
   const valueOf = (route: RunOptionRoute): SandboxRunOptions => {
@@ -833,7 +836,7 @@ export function useRunDialog(
     // target
     search: setSearch,
     listing,
-    listed,
+    targets,
     hash,
     payload,
     fileUnknown,

@@ -16,6 +16,8 @@ import {
   getAnalysisResults,
   getAnalysisRuns,
   getGpuQueuePage,
+  getRunTargets,
+  getWorkbenchRecipes,
   getRecentWorkbenchRuns,
   getAnalyzerCatalog,
   listRunPresets,
@@ -303,6 +305,19 @@ export const recentWorkbenchRunsQuery = resource(
   'getRecentWorkbenchRuns',
   getRecentWorkbenchRuns,
   'live',
+)
+/** The new-run dialog's sample picker (#578): the backend's options for the
+ * operator's text. */
+export const runTargetsQuery = resource(
+  'getRunTargets',
+  getRunTargets,
+  'normal',
+)
+/** The saved recipes the new-run dialog offers. */
+export const workbenchRecipesQuery = resource(
+  'getWorkbenchRecipes',
+  getWorkbenchRecipes,
+  'normal',
 )
 /** One page of the GPU queue (#578): the backend pages, counts and formats it. */
 export const gpuQueuePageQuery = resource(

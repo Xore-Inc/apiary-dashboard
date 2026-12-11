@@ -46,6 +46,9 @@ import type {
   AnalysisRunsQuery,
   GpuQueuePage,
   GpuQueuePageQuery,
+  RunTargets,
+  RunTargetsQuery,
+  WorkbenchRecipe,
   RecentWorkbenchRuns,
   ShellSummary,
   AnalysisRunConfig,
@@ -303,6 +306,8 @@ export interface Queries {
   getRecentWorkbenchRuns: (range?: string) => Promise<RecentWorkbenchRuns>
   /** The GPU queue: the jobs waiting for, holding or done with the GPU. */
   getGpuQueuePage: (query: GpuQueuePageQuery) => Promise<GpuQueuePage>
+  getRunTargets: (query: RunTargetsQuery) => Promise<RunTargets>
+  getWorkbenchRecipes: () => Promise<WorkbenchRecipe[]>
   getAnalyzerCatalog: (
     hash: string,
     url?: string,
