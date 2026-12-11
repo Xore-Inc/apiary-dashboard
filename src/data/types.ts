@@ -452,6 +452,104 @@ export interface SourceProfile extends Record<string, unknown> {
   rep?: RepBadge
 }
 
+/** GET /api/v1/attackers/page (#578): one page of attacker identities,
+ * busiest first, every value written out by the backend. */
+export interface AttackersPageQuery {
+  page?: number
+  size?: number
+  tz?: string
+}
+
+export interface AttackerRow extends Record<string, unknown> {
+  id: string
+  id_short: string
+  ip_count: number
+  ip_count_display: string
+  events: number
+  events_display: string
+  sensors: string[]
+  sensors_shown: string[]
+  sensors_more: string | null
+  last: string
+  last_display: string
+  verdict: boolean
+  scan: 'horizontal' | 'vertical' | null
+}
+
+export interface AttackersPage {
+  rows: AttackerRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  /** What a pager may reach (Elasticsearch's 10,000-row window). */
+  pageable: number
+  offset: number
+  total_text: string
+  merged: number
+  merged_text: string
+  range_text: string
+  capped_text: string | null
+}
+
+/** GET /api/v1/sources/page (#578): the attack sources list, filtered,
+ * totalled and paged by the backend, with the map's pins. */
+export interface SourcesPageQuery {
+  q?: string
+  page?: number
+  size?: number
+  tz?: string
+}
+
+export interface SourceRow extends Record<string, unknown> {
+  ip: string
+  href: string
+  country: string
+  org: string
+  events: number
+  events_display: string
+  logins: number
+  logins_display: string
+  sessions: number
+  sessions_display: string
+  sensors: string[]
+  sensors_display: string
+  first: string
+  last: string
+  last_display: string
+  rep?: RepBadge | null
+}
+
+export interface SourcesListPage {
+  rows: SourceRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  offset: number
+  range_text: string
+  filters: { q: string }
+  stats: {
+    unique: number
+    unique_display: string
+    countries: number
+    countries_display: string
+    sessions: number
+    sessions_display: string
+    logins: number
+    logins_display: string
+  }
+  by_country: Array<{
+    country: string
+    events: number
+    events_display: string
+    href: string
+  }>
+  map_points: MapPoint[]
+  listed_note: string | null
+  empty_text: string
+}
+
 export interface MapPoint {
   country: string
   lat: number

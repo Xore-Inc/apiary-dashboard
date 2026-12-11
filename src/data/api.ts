@@ -89,7 +89,6 @@ import {
   savedReportDefinition,
 } from './adapters/reports'
 import {
-  attackers,
   attackCoverage,
   campaignTimeline,
   correlationGroup,
@@ -101,7 +100,6 @@ import {
   killChainFlow,
   activeBlockIps,
   attacker,
-  mapPoints,
   MEMBER_LIMIT,
   membersGroup,
   networkCampaign,
@@ -379,7 +377,6 @@ import type {
   SessionSummaryWire,
   SourceNetworkWire,
   SourceSessionsWire,
-  MapPointsWire,
   SankeyWire,
   SourcesPageWire,
 } from './contracts/sources'
@@ -427,6 +424,8 @@ import type {
   AnalysisRunsPage,
   GpuQueuePage,
   RunTargets,
+  AttackersPage,
+  SourcesListPage,
   ShellSummary,
 } from './types'
 
@@ -1830,47 +1829,30 @@ export const liveRow = pageEvent
  *
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
-const getSourceProfiles: Backend['getSourceProfiles'] = async () => {
-  const [sources, points] = await Promise.all([
-    get<SourcesPageWire>('getSourceProfiles', '/api/v1/sources', {
-      offset: 0,
-      size: 1000,
-    }),
-    getDashboardSlice('getSourceProfiles', 'map_points'),
-  ])
-  return {
-    sources: sourceProfiles(
-      sources ?? { total_unique: 0, truncated: false, rows: [] },
-    ),
-    mapPoints: points,
-  }
-}
+/** GET /api/v1/sources/page (#578): the Attack sources page, filtered,
+ * totalled and paged by the backend with the map's pins in the same answer. */
+const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
+  (await request<SourcesListPage>('getSourcesPage', '/api/v1/sources/page', {
+    method: 'GET',
+    search: {
+      q: query.q?.trim() || undefined,
+      page: query.page,
+      size: query.size,
+      tz: query.tz,
+    },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
 
-/** GET /api/v1/overview/dashboard?parts=map_points — the world map's pins.
- *
- * The one helper both this slice's map and the Monitor slice's overview
- * read, so the path is registered ONCE: `?parts=` is the endpoint's own
- * selector (dashboard.rs `allowed_aggs`, L88), not a second route. A
- * second registration of the path would be the same request with the same
- * body, which is exactly what a shared seam entry prevents. */
-const getDashboardSlice = async (endpoint: string, part: string) =>
-  mapPoints(
-    (await get<MapPointsWire>(endpoint, '/api/v1/overview/dashboard', {
-      parts: part,
-    })) ?? ({ map_points: [] } as unknown as MapPointsWire),
-  )
-
-/** GET /api/v1/attackers?offset&size — the attacker-entity store, one page
- * per the page's own loader. `size` is capped at 100 by
- * `store_search_body` (stores.rs L124) whatever is asked for, so the ask
- * is the cap rather than a number the handler will silently reduce. */
-const getAttackers: Backend['getAttackers'] = async () =>
-  attackers(
-    (await get<AttackerPageWire>('getAttackers', '/api/v1/attackers', {
-      offset: 0,
-      size: 100,
-    })) ?? { total: 0, rows: [] },
-  )
+/** GET /api/v1/attackers/page (#578): one page of attacker identities with
+ * the store's real totals, every value written out by the backend. */
+const getAttackersPage: Backend['getAttackersPage'] = async (query) =>
+  (await request<AttackersPage>('getAttackersPage', '/api/v1/attackers/page', {
+    method: 'GET',
+    search: { page: query.page, size: query.size, tz: query.tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
 
 /** GET /api/v1/campaigns and GET /api/v1/cred-reuse — the campaign list and
  * the credential-reuse edges, joined because the page reads one loader.
@@ -5800,14 +5782,14 @@ const LIVE: Backend = {
   getServiceLogs,
   purgeDeadLetters,
   // Sources and correlation (#76)
-  getSourceProfiles,
+  getSourcesPage,
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,
   getSourceTimeline,
   getSourceNetwork,
   getSourceIdentity,
-  getAttackers,
+  getAttackersPage,
   getNetworkCampaigns,
   getInfraClusters,
   getKillChain,

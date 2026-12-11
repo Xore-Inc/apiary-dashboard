@@ -25,9 +25,9 @@ describe('freshness by data class', () => {
   })
   it('lists and aggregates are reused for 30 s', () => {
     for (const read of [
-      resources.sourceProfilesQuery,
+      resources.sourcesPageQuery,
       resources.networkCampaignsQuery,
-      resources.attackersQuery,
+      resources.attackersPageQuery,
       resources.overviewQuery,
       resources.overviewViewsQuery,
       resources.attackVectorsQuery,

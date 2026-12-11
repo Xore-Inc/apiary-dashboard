@@ -1,4 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { browserTimeZone } from '#/lib/browserZone'
 import { useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -139,12 +140,10 @@ function validateResultsSearch(search: Record<string, unknown>): ResultsSearch {
   }
 }
 
-/** The browser's time zone, for an operator whose preference is "browser";
- * none on the server, where the backend falls back to UTC. */
-const browserZone = (): string | undefined =>
-  typeof window === 'undefined'
-    ? undefined
-    : Intl.DateTimeFormat().resolvedOptions().timeZone
+/** The browser's time zone, for an operator whose preference is "browser":
+ * the same on the server (from the cookie the browser left) as in the
+ * browser, so both read the same cache entry. */
+const browserZone = (): string => browserTimeZone()
 
 /** What the page asks the backend for: the range, the tab's paths (every
  * path on the workbench tab), the filters and the page. */

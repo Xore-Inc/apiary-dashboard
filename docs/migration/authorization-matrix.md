@@ -249,7 +249,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAsn` | 401 | allow | allow |
 | `getAttackTechniques` | 401 | allow | allow |
 | `getAttackVectors` | 401 | allow | allow |
-| `getAttackers` | 401 | allow | allow |
+| `getAttackersPage` | 401 | allow | allow |
 | `getAuthEvents` | 401 | allow | allow |
 | `getAutomationProfiles` | 401 | allow | allow |
 | `getBlockedIps` | 401 | allow | allow |
@@ -328,9 +328,9 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourceHealth` | 401 | allow | allow |
 | `getSourceIdentity` | 401 | allow | allow |
 | `getSourceNetwork` | 401 | allow | allow |
-| `getSourceProfiles` | 401 | allow | allow |
 | `getSourceSessions` | 401 | allow | allow |
 | `getSourceTimeline` | 401 | allow | allow |
+| `getSourcesPage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `getWorkbenchRecipes` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |

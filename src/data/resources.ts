@@ -29,7 +29,7 @@ import {
   getAnomaly,
   getArtifacts,
   getAsn,
-  getAttackers,
+  getAttackersPage,
   getAuthEvents,
   getCampaign,
   getCanarytokens,
@@ -97,7 +97,7 @@ import {
   getSourceHealth,
   getSourceIdentity,
   getSourceNetwork,
-  getSourceProfiles,
+  getSourcesPage,
   getSourceSessions,
   getSourceTimeline,
   getTopology,
@@ -204,9 +204,10 @@ export const attackVectorsQuery = resource(
   getAttackVectors,
   'normal',
 )
-export const sourceProfilesQuery = resource(
-  'getSourceProfiles',
-  getSourceProfiles,
+/** The Attack sources page (#578): one backend page, filtered and totalled there. */
+export const sourcesPageQuery = resource(
+  'getSourcesPage',
+  getSourcesPage,
   'normal',
 )
 export const networkCampaignsQuery = resource(
@@ -214,7 +215,12 @@ export const networkCampaignsQuery = resource(
   getNetworkCampaigns,
   'normal',
 )
-export const attackersQuery = resource('getAttackers', getAttackers, 'normal')
+/** The Attacker identities page (#578): one backend page with the real totals. */
+export const attackersPageQuery = resource(
+  'getAttackersPage',
+  getAttackersPage,
+  'normal',
+)
 export const infraClustersQuery = resource(
   'getInfraClusters',
   getInfraClusters,

@@ -313,7 +313,7 @@ describe('which queries the real backend answers', () => {
         'saveAutomationProfile',
         'deleteAutomationProfile',
         // sources & correlation (#76)
-        'getAttackers',
+        'getAttackersPage',
         'getAsn',
         'getBlockedIps',
         'getCampaign',
@@ -336,7 +336,7 @@ describe('which queries the real backend answers', () => {
         'getSourceEvents',
         'getSourceIdentity',
         'getSourceNetwork',
-        'getSourceProfiles',
+        'getSourcesPage',
         'getSourceSessions',
         'getSessionSummary',
         'getSourceTimeline',
@@ -6610,73 +6610,64 @@ const sourcesFixtures = (over: Record<string, unknown> = {}) => ({
 })
 
 describe('the sources slice reads the endpoints the Rust tier actually serves', () => {
-  it('builds the attack-sources page from the two documents it needs', async () => {
-    const calls = stub(sourcesFixtures())
-    const out = await live('getSourceProfiles')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/overview/dashboard',
-      '/api/v1/sources',
-    ])
-    expect(out.sources).toHaveLength(1)
-    expect(out.mapPoints).toEqual([
-      { country: 'NL', lat: 52.37, lon: 4.9, events: 812, ips: 14 },
-    ])
-    // The sources handler caps a page at `min(offset + size, 1000)`; asking
-    // for its ceiling is what makes the list the whole 1000-bucket answer.
-    expect(new URL(calls[0]).searchParams.get('size')).toBe('1000')
-  })
-
-  it('registers /overview/dashboard once — ?parts= is the endpoint selector, not a second route', async () => {
-    // The Monitor slice reads the same path for its own slice. Two entries
-    // would be the same request twice; one helper serves both.
-    const calls = stub(sourcesFixtures())
-    await live('getSourceProfiles')()
-    const dashboards = calls.filter(
-      (url) => new URL(url).pathname === '/api/v1/overview/dashboard',
-    )
-    expect(dashboards).toHaveLength(1)
-    expect(new URL(dashboards[0]).searchParams.get('parts')).toBe('map_points')
-  })
-
-  it('GAP 1: SourceProfile.org stays empty — the sources row has no organization field', async () => {
-    // The row is a terms aggregation over `source.ip` with country, event
-    // counts and an activity window; it never asks for an organization, so
-    // none is synthesised. Same for total_unique and truncated, which the
-    // page type has no field for: the header counts the rows it was given.
-    stub(sourcesFixtures())
-    const { sources } = await live('getSourceProfiles')()
-    expect(sources[0]).toMatchObject({
-      ip,
-      country: 'NL',
-      org: '',
-      events: 812,
-      logins: 96,
-      sessions: 31,
+  it('getSourcesPage asks the backend once and hands its page on unchanged (#578)', async () => {
+    const answer = {
+      rows: [],
+      page: 2,
+      pages: 3,
+      size: 25,
+      total: 61,
+      offset: 25,
+      range_text: '26–50 of 61',
+      filters: { q: 'nl' },
+      stats: {},
+      by_country: [],
+      map_points: [],
+      listed_note: null,
+      empty_text: '',
+    }
+    const calls = stub({ '/api/v1/sources/page': answer })
+    expect(
+      await live('getSourcesPage')({
+        q: ' nl ',
+        page: 2,
+        size: 25,
+        tz: 'Europe/Berlin',
+      }),
+    ).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      q: 'nl',
+      page: '2',
+      size: '25',
+      tz: 'Europe/Berlin',
     })
   })
 
-  it('GAP 2: MapPoint drops the wire city and url', async () => {
-    // `city` has no page field and `url` is the backend's own drill-down
-    // link; the map is pinned by country, which the page can link.
-    stub(sourcesFixtures())
-    const { mapPoints: pins } = await live('getSourceProfiles')()
-    expect(pins[0]).not.toHaveProperty('city')
-    expect(pins[0]).not.toHaveProperty('url')
-    expect(pins[0].ips).toBe(14)
+  it('getAttackersPage asks the backend once and hands its page on unchanged (#578)', async () => {
+    const answer = {
+      rows: [],
+      page: 1,
+      pages: 400,
+      size: 25,
+      total: 77180,
+      pageable: 10000,
+      offset: 0,
+      total_text: '77,180 identities',
+      merged: 91,
+      merged_text: '91 merged across >1 IP',
+      range_text: '1–25 of 77,180',
+      capped_text: null,
+    }
+    const calls = stub({ '/api/v1/attackers/page': answer })
+    expect(await live('getAttackersPage')({ page: 1, size: 25 })).toEqual(
+      answer,
+    )
+    expect(calls).toHaveLength(1)
+    expect(new URL(calls[0]).pathname).toBe('/api/v1/attackers/page')
   })
 
-  it('reads the three store pages and the bare cred-reuse array', async () => {
-    const attackersCalls = stub(sourcesFixtures())
-    expect(await live('getAttackers')()).toMatchObject([
-      {
-        id: 'att_9f21c4',
-        ips: [ip, '198.51.100.7'],
-        destIps: 240,
-        portsTouched: 18,
-      },
-    ])
-    expect(new URL(attackersCalls[0]).searchParams.get('size')).toBe('100')
-
+  it('reads the store pages and the bare cred-reuse array', async () => {
     const campaignCalls = stub(sourcesFixtures())
     const { campaigns, credReuse } = await liveAs(
       'getNetworkCampaigns',
@@ -7128,14 +7119,14 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       [string, () => Promise<unknown>, Record<string, unknown>]
     > = [
       [
-        'getSourceProfiles',
-        () => live('getSourceProfiles')(),
-        { '/api/v1/sources': fail(502) },
+        'getSourcesPage',
+        () => live('getSourcesPage')({}),
+        { '/api/v1/sources/page': fail(502) },
       ],
       [
-        'getAttackers',
-        () => live('getAttackers')(),
-        { '/api/v1/attackers': fail(502) },
+        'getAttackersPage',
+        () => live('getAttackersPage')({}),
+        { '/api/v1/attackers/page': fail(502) },
       ],
       [
         'getNetworkCampaigns',

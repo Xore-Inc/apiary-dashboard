@@ -48,6 +48,10 @@ import type {
   GpuQueuePageQuery,
   RunTargets,
   RunTargetsQuery,
+  AttackersPage,
+  AttackersPageQuery,
+  SourcesListPage,
+  SourcesPageQuery,
   WorkbenchRecipe,
   RecentWorkbenchRuns,
   ShellSummary,
@@ -75,12 +79,10 @@ import type {
   FilterValues,
   InfraCluster,
   KillChainData,
-  MapPoint,
   NetworkCampaign,
   Recording,
   SensorDetail,
   SensorSummary,
-  SourceProfile,
   AuthEventsData,
   CountRow,
   FacetOption,
@@ -189,16 +191,13 @@ export interface Queries {
   getAuthEvents: () => Promise<AuthEventsData>
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
-  getSourceProfiles: () => Promise<{
-    sources: SourceProfile[]
-    mapPoints: MapPoint[]
-  }>
+  getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
   }>
   getInfraClusters: () => Promise<InfraCluster[]>
-  getAttackers: () => Promise<AttackerEntity[]>
+  getAttackersPage: (query: AttackersPageQuery) => Promise<AttackersPage>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
   getKillChain: (since?: string) => Promise<KillChainData>
   /** APIARY#4076: every validated CVE and the observed ATT&CK techniques, with

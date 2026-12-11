@@ -75,7 +75,7 @@ import {
   settingsQuery,
   shellConfigQuery,
   sourceHealthQuery,
-  sourceProfilesQuery,
+  sourcesPageQuery,
 } from './resources'
 import type { AlertDetail } from './queries'
 import type { AlertGroup, AlertPageData, Preferences } from './types'
@@ -190,7 +190,7 @@ export const setAnomalyDispositionWrite = () =>
 export const setIpBlockedWrite = () =>
   plain(setIpBlocked, ([ip]) => [
     ipProfileQuery(ip).queryKey,
-    sourceProfilesQuery.key,
+    sourcesPageQuery.key,
   ])
 
 export const purgeDeadLettersWrite = () =>

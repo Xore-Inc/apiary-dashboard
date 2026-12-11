@@ -142,10 +142,10 @@ const getAttackVectorsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackVectors', data)) as Json)
 export const getAttackVectors = announced('getAttackVectors', getAttackVectorsFn) as Queries['getAttackVectors']
 
-const getAttackersFn = createServerFn({ method: 'GET' })
+const getAttackersPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackers', data)) as Json)
-export const getAttackers = announced('getAttackers', getAttackersFn) as Queries['getAttackers']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackersPage', data)) as Json)
+export const getAttackersPage = announced('getAttackersPage', getAttackersPageFn) as Queries['getAttackersPage']
 
 const getAuthEventsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -542,10 +542,10 @@ const getSourceNetworkFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceNetwork', data)) as Json)
 export const getSourceNetwork = announced('getSourceNetwork', getSourceNetworkFn) as Queries['getSourceNetwork']
 
-const getSourceProfilesFn = createServerFn({ method: 'GET' })
+const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceProfiles', data)) as Json)
-export const getSourceProfiles = announced('getSourceProfiles', getSourceProfilesFn) as Queries['getSourceProfiles']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesPage', data)) as Json)
+export const getSourcesPage = announced('getSourcesPage', getSourcesPageFn) as Queries['getSourcesPage']
 
 const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
