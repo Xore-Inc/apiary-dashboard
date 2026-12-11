@@ -2,6 +2,7 @@
 // route that shows it and the event-explorer filter behind "events with
 // this". Links, the value menu, breadcrumbs, and prev/next all read from
 // here, so a route rename is a one-line change (epic #25).
+import type { ClusterKind } from '#/data/types'
 
 export type IocKind =
   | 'domain'
@@ -113,9 +114,16 @@ export const ENTITIES: Record<EntityKind, EntityDef> = {
 /** An indicator's page; a payload hash is its payload. */
 export const iocHref = (kind: string, value: string) => (kind === 'hash' ? `/payloads/${value}` : `/ioc/${kind}/${q(value)}`)
 
+/** The kinds an infrastructure cluster can have (`ClusterKind`). */
+const CLUSTER_KINDS: readonly ClusterKind[] = ['fingerprint', 'payload', 'asn', 'provider', 'credential']
+export const isClusterKind = (kind: unknown): kind is ClusterKind => typeof kind === 'string' && (CLUSTER_KINDS as readonly string[]).includes(kind)
+
 /** Infrastructure clusters live at /clusters/$kind/$value; an ASN cluster is
- * just the ASN's own page. */
-export const clusterHref = (kind: string, value: string) => (kind === 'asn' ? (asHref(value) ?? `/clusters/${kind}/${q(value)}`) : `/clusters/${kind}/${q(value)}`)
+ * just the ASN's own page. Both segments are encoded: /investigate/cluster
+ * answers a 301 to this from its own query string, and an unencoded kind
+ * such as `../../auth/logout?` would make that a redirect to another path
+ * of the dashboard (APIARY#4460 triage). */
+export const clusterHref = (kind: string, value: string) => (kind === 'asn' ? (asHref(value) ?? `/clusters/asn/${q(value)}`) : `/clusters/${q(kind)}/${q(value)}`)
 
 /** `/asn/AS<n>` for any label that starts with an AS number. */
 export function asHref(label: string): string | undefined {

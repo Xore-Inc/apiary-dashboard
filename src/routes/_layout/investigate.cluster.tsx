@@ -1,11 +1,14 @@
 import { textParam } from '#/lib/searchParams'
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
-import { clusterHref } from '#/lib/entities'
+import { clusterHref, isClusterKind } from '#/lib/entities'
+import type { ClusterKind } from '#/data/types'
 
 // Moved to the cluster (or ASN) entity page (epic #25).
 export const Route = createFileRoute('/_layout/investigate/cluster')({
-  validateSearch: (search: Record<string, unknown>): { kind?: string; value?: string } => ({
-    kind: typeof search.kind === 'string' ? search.kind : undefined,
+  // Only a known kind is redirected: the target is built from this query
+  // string, so anything else would be a 301 to a path the caller chose.
+  validateSearch: (search: Record<string, unknown>): { kind?: ClusterKind; value?: string } => ({
+    kind: isClusterKind(search.kind) ? search.kind : undefined,
     value: textParam(search.value),
   }),
   beforeLoad: ({ search }) => {
