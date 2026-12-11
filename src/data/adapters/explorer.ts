@@ -58,12 +58,19 @@ export type ExplorerEvent = Omit<HoneypotEvent, EventRowGap>
 /** An aggregation bucket. The page's CountRow carries an explicit `id` the
  * wire has no field for; the key is both, as every other adapter in this
  * tree does. */
-const counts = (rows: KvWire[]): CountRow[] => rows.map((row) => ({ id: row.key, label: row.key, count: row.count }))
+const counts = (rows: KvWire[]): CountRow[] =>
+  rows.map((row) => ({ id: row.key, label: row.key, count: row.count }))
 
 /** session.rs `Technique` → the page Technique. `domain` is the ATT&CK
  * tactic; `evidence` and `url` are the backend's annotation and the
  * mitre.org link, and the page type has no field for either. */
-const techniques = (rows: TechniqueWire[]): Technique[] => rows.map((row) => ({ id: row.id, name: row.name, tactic: row.domain, events: row.count }))
+const techniques = (rows: TechniqueWire[]): Technique[] =>
+  rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    tactic: row.domain,
+    events: row.count,
+  }))
 
 // ---- GET /api/v1/events -----------------------------------------------------
 
@@ -85,10 +92,17 @@ const techniques = (rows: TechniqueWire[]): Technique[] => rows.map((row) => ({ 
  * for the handler's default 25 rather than an unbounded page. */
 /** A custom span goes on the wire as absolute bounds; a preset, `all` or a
  * Go-style duration goes as `since`, as before. */
-function windowParams(value: string | undefined): Pick<EventsQueryWire, 'since' | 'from' | 'to'> {
+function windowParams(
+  value: string | undefined,
+): Pick<EventsQueryWire, 'since' | 'from' | 'to'> {
   const span = customSpan(value)
   // RFC 3339 with seconds: the backend refuses the minute form (2026-11-01T00:00Z).
-  return span ? { from: new Date(span.from).toISOString(), to: new Date(span.to).toISOString() } : { since: value }
+  return span
+    ? {
+        from: new Date(span.from).toISOString(),
+        to: new Date(span.to).toISOString(),
+      }
+    : { since: value }
 }
 
 export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
@@ -101,18 +115,26 @@ export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
     offset: 0,
     ...(filters.ip !== undefined ? { ip: first(filters.ip) } : {}),
     ...(filters.sensor !== undefined ? { sensor: first(filters.sensor) } : {}),
-    ...(filters.country !== undefined ? { country: first(filters.country) } : {}),
+    ...(filters.country !== undefined
+      ? { country: first(filters.country) }
+      : {}),
     ...(filters.city !== undefined ? { city: first(filters.city) } : {}),
     ...(filters.port !== undefined ? { port: first(filters.port) } : {}),
     ...(filters.proto !== undefined ? { proto: first(filters.proto) } : {}),
     ...(filters.kind !== undefined ? { kind: first(filters.kind) } : {}),
     ...(filters.since !== undefined ? windowParams(first(filters.since)) : {}),
-    ...(filters.persona !== undefined ? { persona: first(filters.persona) } : {}),
+    ...(filters.persona !== undefined
+      ? { persona: first(filters.persona) }
+      : {}),
     ...(filters.site !== undefined ? { site: first(filters.site) } : {}),
     ...(filters.asset !== undefined ? { asset: first(filters.asset) } : {}),
-    ...(filters.fingerprint !== undefined ? { fingerprint: first(filters.fingerprint) } : {}),
+    ...(filters.fingerprint !== undefined
+      ? { fingerprint: first(filters.fingerprint) }
+      : {}),
     ...(filters.org !== undefined ? { org: first(filters.org) } : {}),
-    ...(filters.provider !== undefined ? { provider: first(filters.provider) } : {}),
+    ...(filters.provider !== undefined
+      ? { provider: first(filters.provider) }
+      : {}),
     // The backend's names: `cred` is "account" or "account / password"; a bare account matches the user alone.
     // Exact values: whole, not split on commas (a command or a path may contain one).
     ...(filters.username !== undefined ? { cred: filters.username } : {}),
@@ -123,14 +145,23 @@ export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
   // A key whose filter was present but held only empty comma-list entries
   // must not go on the wire as `key=` — events.rs ignores an empty value,
   // but the URL would read as though a filter were set.
-  return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined))
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== undefined),
+  )
 }
 
 /** The same, plus the result window: `limit` is the page's page size and
  * `offset` its start. Always page with the offset the RESPONSE reports —
  * the handler clamps the requested one to the ES from+size window. */
-export function eventsQueryWindowed(filters: EventFilters, window: { offset?: number; limit?: number }): EventsQueryWire {
-  return { ...eventsQuery(filters), offset: window.offset ?? 0, ...(window.limit !== undefined ? { size: window.limit } : {}) }
+export function eventsQueryWindowed(
+  filters: EventFilters,
+  window: { offset?: number; limit?: number },
+): EventsQueryWire {
+  return {
+    ...eventsQuery(filters),
+    offset: window.offset ?? 0,
+    ...(window.limit !== undefined ? { size: window.limit } : {}),
+  }
 }
 
 /** The commands list's query: the same params pinned to the exact
@@ -139,27 +170,47 @@ export function eventsQueryWindowed(filters: EventFilters, window: { offset?: nu
  * different kind would be overridden by this one — the page is a list OF
  * commands, and narrowing it further is the caller's `cmd`/`session`
  * filter, which survives. */
-export const commandsQuery = (window: { offset?: number; limit?: number } = {}): EventsQueryWire => ({ kind: 'command', offset: window.offset ?? 0, size: window.limit ?? 25 })
+export const commandsQuery = (
+  window: { offset?: number; limit?: number } = {},
+): EventsQueryWire => ({
+  kind: 'command',
+  offset: window.offset ?? 0,
+  size: window.limit ?? 25,
+})
 
 /** GET /api/v1/events?kind=cowrie.log.closed&shasum=…&size=1&since=365d — the
  * attribution query behind a recording: the one close event whose shasum is
  * this recording's, from which the source address is read. `since` is
  * pinned to 365d because the handler's 10-day default would lose
  * attribution for any recording older than that. */
-export const recordingSourceIpQuery = (shasum: string): EventsQueryWire => ({ kind: 'cowrie.log.closed', shasum, offset: 0, size: 1, since: '365d' })
+export const recordingSourceIpQuery = (shasum: string): EventsQueryWire => ({
+  kind: 'cowrie.log.closed',
+  shasum,
+  offset: 0,
+  size: 1,
+  since: '365d',
+})
 
 /** GET /api/v1/events — the explorer list. The filter vocabularies are a
  * second endpoint with its own read (`filterValues`), so this returns the
  * paged rows the seam's own shape expects. `offset` is the handler's
  * clamped value, not the one requested. */
-export const eventRows = (wire: { total: number; offset: number; rows: EventRow[] }): Paged<ExplorerEvent> => ({
+export const eventRows = (wire: {
+  total: number
+  offset: number
+  rows: EventRow[]
+}): Paged<ExplorerEvent> => ({
   total: wire.total,
   offset: wire.offset,
   rows: wire.rows.map(toHoneypotEvent),
 })
 
 /** The same rows with the explorer's own envelope filled in. */
-export const eventsPage = (wire: { total: number; offset: number; rows: EventRow[] }): Omit<EventsPage, 'rows'> & { rows: ExplorerEvent[] } => ({
+export const eventsPage = (wire: {
+  total: number
+  offset: number
+  rows: EventRow[]
+}): Omit<EventsPage, 'rows'> & { rows: ExplorerEvent[] } => ({
   total: wire.total,
   offset: wire.offset,
   rows: wire.rows.map(toHoneypotEvent),
@@ -191,7 +242,9 @@ export const filterValues = (wire: FilterValuesWire): FilterValues => ({
  * behind them at all on this endpoint and are left empty — the sources
  * aggregator is /api/v1/sources and personas/providers are pivot params
  * with no terms vocabulary of their own. */
-export const filterFacets = (wire: FilterValuesWire): Pick<Facets, 'sensors' | 'countries' | 'protocols' | 'ports' | 'kinds'> => ({
+export const filterFacets = (
+  wire: FilterValuesWire,
+): Pick<Facets, 'sensors' | 'countries' | 'protocols' | 'ports' | 'kinds'> => ({
   sensors: wire.sensors.map(facet),
   countries: wire.countries.map(facet),
   protocols: wire.protos.map(facet),
@@ -218,7 +271,11 @@ const facet = (value: string): FacetValue => ({ value, count: 0 })
  * document is not expressible, so the caller pairs this detail call with the
  * row it already holds. Given such a row, everything the detail endpoint
  * adds above it is the relations and the hash list. */
-export function eventDetail(wire: EventPageWire, row: EventRow, reading: EventDetail['reading']): Omit<EventDetail, 'event'> & { event: ExplorerEvent } {
+export function eventDetail(
+  wire: EventPageWire,
+  row: EventRow,
+  reading: EventDetail['reading'],
+): Omit<EventDetail, 'event'> & { event: ExplorerEvent } {
   return {
     event: toHoneypotEvent(row),
     // The wire's relations are four-field samples, not HoneypotEvents: they
@@ -249,7 +306,8 @@ export const eventRelations = (wire: EventPageWire) => ({
 /** The event document behind the inspector pane, exactly as indexed (with
  * credentials redacted for the two decoy sensors, as everywhere else). The
  * page's HoneypotEvent.fields is that same document's `honeypot` object. */
-export const eventRecord = (wire: EventPageWire): Record<string, unknown> => wire.record
+export const eventRecord = (wire: EventPageWire): Record<string, unknown> =>
+  wire.record
 
 // ---- GET /api/v1/sessions/{id} ----------------------------------------------
 
@@ -264,7 +322,12 @@ export const eventRecord = (wire: EventPageWire): Record<string, unknown> => wir
  * 1000 by the handler; the page type has no total, so the cap is silent.
  * There is no recording reference on the wire at all: `recordingShasum` is
  * left undefined and the page has to get it from the recordings list. */
-export function sessionDetail(wire: SessionDetailWire): Omit<SessionDetail, 'recordingShasum' | 'events'> & { events: ExplorerEvent[] } {
+export function sessionDetail(wire: SessionDetailWire): Omit<
+  SessionDetail,
+  'recordingShasum' | 'events'
+> & {
+  events: ExplorerEvent[]
+} {
   return {
     id: wire.id,
     events: wire.events.map(toHoneypotEvent),
@@ -280,7 +343,13 @@ export function sessionDetail(wire: SessionDetailWire): Omit<SessionDetail, 'rec
     payloads: counts(wire.payloads),
     techniques: techniques(wire.techniques),
     keys: wire.keys ?? [wire.id],
-    flows: (wire.flows ?? []).map((flow) => ({ communityId: flow.community_id, first: flow.first, last: flow.last, events: flow.events, sensors: counts(flow.sensors) })),
+    flows: (wire.flows ?? []).map((flow) => ({
+      communityId: flow.community_id,
+      first: flow.first,
+      last: flow.last,
+      events: flow.events,
+      sensors: counts(flow.sensors),
+    })),
     cves: counts(wire.cves ?? []),
   }
 }
@@ -311,7 +380,9 @@ export function exploits(wire: ExploitsWire): Exploits {
       cvssVersion: row.cvss_version,
       cvssVector: row.cvss_vector,
       ...(row.epss_score == null ? {} : { epssScore: row.epss_score }),
-      ...(row.epss_percentile == null ? {} : { epssPercentile: row.epss_percentile }),
+      ...(row.epss_percentile == null
+        ? {}
+        : { epssPercentile: row.epss_percentile }),
     })),
     cvesTotal: wire.cves_total,
     cvesTruncated: wire.cves_truncated,
@@ -372,7 +443,8 @@ export const recording = (wire: RecordingWire): Recording => ({
 })
 
 /** GET /api/v1/recordings?offset&size[&ip]. */
-export const recordingRows = (wire: RecordingsPageWire): Recording[] => wire.rows.map(recording)
+export const recordingRows = (wire: RecordingsPageWire): Recording[] =>
+  wire.rows.map(recording)
 
 /** GET /api/v1/recordings/{shasum} → the page Replay. `size_bytes` and
  * `imported_at` have no page field; `ttylog_base64`, the original timed
@@ -380,7 +452,13 @@ export const recordingRows = (wire: RecordingsPageWire): Recording[] => wire.row
  * the 404 the handler returns, passed through as the page's own "no such
  * recording". */
 export const replay = (wire: ReplayWire | null): Replay | null =>
-  wire && { shasum: wire.shasum, frames: wire.frames, durationSeconds: wire.duration_seconds, transcript: wire.transcript, ...(wire.ttylog_base64 ? { ttylog: wire.ttylog_base64 } : {}) }
+  wire && {
+    shasum: wire.shasum,
+    frames: wire.frames,
+    durationSeconds: wire.duration_seconds,
+    transcript: wire.transcript,
+    ...(wire.ttylog_base64 ? { ttylog: wire.ttylog_base64 } : {}),
+  }
 
 /** The ReplayDetail the recordings page renders: the replay itself plus the
  * sessions it covers. The attacker block behind it needs an address profile
@@ -388,7 +466,10 @@ export const replay = (wire: ReplayWire | null): Replay | null =>
  * /api/v1/investigate/ip/{ip}, whose wire shape is in ../contracts/sources
  * and whose adapter is ./sources, so it is left to the caller rather than
  * half-built here. */
-export const replayDetail = (wire: ReplayWire | null, sessions: Recording[]): ReplayDetail | null => {
+export const replayDetail = (
+  wire: ReplayWire | null,
+  sessions: Recording[],
+): ReplayDetail | null => {
   const decoded = replay(wire)
   return decoded && { replay: decoded, sessions, attacker: null }
 }
@@ -413,9 +494,16 @@ export const replayDetail = (wire: ReplayWire | null, sessions: Recording[]): Re
  * best hit matches, which is a ranking this endpoint cannot supply. */
 export const searchGroups = (wire: SearchResultWire): SearchGroup[] =>
   wire.groups.map((group) => ({
-    id: group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    id: group.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, ''),
     title: group.title,
     total: group.hits.length,
-    items: group.hits.map((hit) => ({ label: hit.label, detail: String(hit.count), href: hit.url })),
+    items: group.hits.map((hit) => ({
+      label: hit.label,
+      detail: String(hit.count),
+      href: hit.url,
+    })),
     ...(group.more > 0 ? { moreHref: group.more_url } : {}),
   }))

@@ -14,21 +14,34 @@ import { actorOf } from '#/server/actorAssertion'
 import { sidFrom } from '#/server/session'
 import { livePayloadOf } from '#/server/liveRelay'
 
-const deny = (status: number, reason: string) => Response.json({ ok: false, reason }, { status })
+const deny = (status: number, reason: string) =>
+  Response.json({ ok: false, reason }, { status })
 
 export async function authorizeLive(request: Request): Promise<Response> {
   const internal = process.env.LIVE_RELAY_INTERNAL
-  if (!internal || request.headers.get('x-live-internal') !== internal) return new Response('Not Found', { status: 404 })
+  if (!internal || request.headers.get('x-live-internal') !== internal)
+    return new Response('Not Found', { status: 404 })
   const user = await resolveUser(request)
   if (!user) return deny(401, 'sign in to watch a run live')
   if (!isAdmin(user)) return deny(403, 'viewers have no live view access')
   const payload = livePayloadOf(request.headers.get('x-live-token') ?? '')
   if (!payload) return deny(400, 'malformed live view token')
   const username = actorOf(user)?.username ?? user.name
-  if (payload.actor !== username) return deny(403, 'this live view token was issued to another user')
-  if (payload.exp + 30 < Date.now() / 1000) return deny(403, 'the live view token has expired; open the view again')
-  const session = createHash('sha256').update(sidFrom(request) ?? `user:${username}`).digest('hex').slice(0, 16)
-  return Response.json({ ok: true, session, run: payload.run, route: payload.route, mode: payload.mode })
+  if (payload.actor !== username)
+    return deny(403, 'this live view token was issued to another user')
+  if (payload.exp + 30 < Date.now() / 1000)
+    return deny(403, 'the live view token has expired; open the view again')
+  const session = createHash('sha256')
+    .update(sidFrom(request) ?? `user:${username}`)
+    .digest('hex')
+    .slice(0, 16)
+  return Response.json({
+    ok: true,
+    session,
+    run: payload.run,
+    route: payload.route,
+    mode: payload.mode,
+  })
 }
 
 export const Route = createFileRoute('/api/live-view/authorize')({

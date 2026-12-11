@@ -11,7 +11,8 @@ import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
 
 /** The report the page is about, from the list's read. */
-const pick = (data: ResourceData<typeof problemReportsQuery>, id: string) => data.find((r) => r.id === id)
+const pick = (data: ResourceData<typeof problemReportsQuery>, id: string) =>
+  data.find((r) => r.id === id)
 
 export const Route = createFileRoute('/_layout/problem-reports/$id')({
   ssr: pageSsr,

@@ -25,13 +25,25 @@ type Row = ReportTemplate & Record<string, unknown>
 /** The starting points: what each template includes, and a way to use it. */
 function TemplatesPage() {
   const data = usePageQuery(reportsQuery())
-  const label = (id: string) => data?.elements.find((e) => e.id === id)?.label ?? id
-  const inUse = (id: string) => data?.definitions.filter((d) => d.template === id).length ?? 0
+  const label = (id: string) =>
+    data?.elements.find((e) => e.id === id)?.label ?? id
+  const inUse = (id: string) =>
+    data?.definitions.filter((d) => d.template === id).length ?? 0
   const use = (id: string) => `/reports/generate?template=${id}`
 
   const columns: TableColumn<Row>[] = [
-    { key: 'name', header: 'Template', width: pixel(200), renderCell: (row) => <Text weight="semibold">{row.name}</Text> },
-    { key: 'description', header: 'For', width: proportional(2), renderCell: (row) => <Text type="supporting">{row.description}</Text> },
+    {
+      key: 'name',
+      header: 'Template',
+      width: pixel(200),
+      renderCell: (row) => <Text weight="semibold">{row.name}</Text>,
+    },
+    {
+      key: 'description',
+      header: 'For',
+      width: proportional(2),
+      renderCell: (row) => <Text type="supporting">{row.description}</Text>,
+    },
     {
       key: 'elements',
       header: 'Sections',
@@ -44,8 +56,26 @@ function TemplatesPage() {
         </HStack>
       ),
     },
-    { key: 'id', header: 'Definitions', width: pixel(104), align: 'end', renderCell: (row) => inUse(row.id) },
-    { key: 'use', header: '', width: pixel(128), renderCell: (row) => <Button label="Use template" size="sm" variant="secondary" href={use(row.id)} /> },
+    {
+      key: 'id',
+      header: 'Definitions',
+      width: pixel(104),
+      align: 'end',
+      renderCell: (row) => inUse(row.id),
+    },
+    {
+      key: 'use',
+      header: '',
+      width: pixel(128),
+      renderCell: (row) => (
+        <Button
+          label="Use template"
+          size="sm"
+          variant="secondary"
+          href={use(row.id)}
+        />
+      ),
+    },
   ]
 
   return (
@@ -56,7 +86,10 @@ function TemplatesPage() {
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => use(row.id)}
-      emptyState={{ title: 'No templates', description: 'Templates ship with the reports backend.' }}
+      emptyState={{
+        title: 'No templates',
+        description: 'Templates ship with the reports backend.',
+      }}
     />
   )
 }

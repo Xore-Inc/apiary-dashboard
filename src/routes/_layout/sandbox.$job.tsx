@@ -8,6 +8,9 @@ export const Route = createFileRoute('/_layout/sandbox/$job')({
   beforeLoad: async ({ params, context }) => {
     const run = await ensure(context, sandboxRunQuery(params.job))
     if (!run?.hash) throw notFound()
-    throw redirect({ href: `/payloads/${encodeURIComponent(run.hash)}/sandbox`, statusCode: 301 })
+    throw redirect({
+      href: `/payloads/${encodeURIComponent(run.hash)}/sandbox`,
+      statusCode: 301,
+    })
   },
 })

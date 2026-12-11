@@ -5,16 +5,35 @@ import type { GraphModel } from '#/lib/graphModels'
 import type { ReportProcess } from '#/lib/runReport'
 import { flattenProcesses } from '#/lib/runReport'
 
-const short = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
+const short = (text: string, n: number) =>
+  text.length > n ? `${text.slice(0, n - 1)}…` : text
 
 export function processGraphModel(roots: ReportProcess[]): GraphModel {
   const all = flattenProcesses(roots)
   return {
     elements: [
-      ...all.map((p) => ({ data: { id: `p:${p.key}`, name: p.name, label: short(`${p.name} ${p.pid}`, 22) } })),
-      ...all.flatMap((p) => p.children.map((c) => ({ data: { id: `e:${p.key}->${c.key}`, source: `p:${p.key}`, target: `p:${c.key}` } }))),
+      ...all.map((p) => ({
+        data: {
+          id: `p:${p.key}`,
+          name: p.name,
+          label: short(`${p.name} ${p.pid}`, 22),
+        },
+      })),
+      ...all.flatMap((p) =>
+        p.children.map((c) => ({
+          data: {
+            id: `e:${p.key}->${c.key}`,
+            source: `p:${p.key}`,
+            target: `p:${c.key}`,
+          },
+        })),
+      ),
     ],
-    links: all.map((p) => ({ id: `p:${p.key}`, label: `Process ${p.name}, pid ${p.pid}, ${p.verdict}`, href: undefined })),
+    links: all.map((p) => ({
+      id: `p:${p.key}`,
+      label: `Process ${p.name}, pid ${p.pid}, ${p.verdict}`,
+      href: undefined,
+    })),
     layout: {
       name: 'breadthfirst',
       directed: true,

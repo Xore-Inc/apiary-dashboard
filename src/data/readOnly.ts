@@ -5,6 +5,12 @@
 
 /** Writes read-only mode still allows: turning it off, and one's own
  * preferences and problem reports. */
-export const READ_ONLY_EXEMPT: ReadonlySet<string> = new Set(['saveConfigSection', 'rollbackConfig', 'savePreferences', 'submitProblemReport'])
+export const READ_ONLY_EXEMPT: ReadonlySet<string> = new Set([
+  'saveConfigSection',
+  'rollbackConfig',
+  'savePreferences',
+  'submitProblemReport',
+])
 
-export const isRead = (name: string) => /^(get|search|semanticSearch|preview|resolve|validate)/.test(name)
+export const isRead = (name: string) =>
+  /^(get|search|semanticSearch|preview|resolve|validate)/.test(name)

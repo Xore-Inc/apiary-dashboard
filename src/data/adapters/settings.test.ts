@@ -1,7 +1,13 @@
 // Settings, preferences and shell adapters: one realistic wire fixture per
 // endpoint, mapped to the page types the settings page already renders.
 import { describe, expect, it } from 'vitest'
-import type { ConfigWire, MailWire, PreferencesDocWire, PreferencesPatchWire, ProblemReportBody } from '../contracts/settings'
+import type {
+  ConfigWire,
+  MailWire,
+  PreferencesDocWire,
+  PreferencesPatchWire,
+  ProblemReportBody,
+} from '../contracts/settings'
 import {
   attackVectors,
   auditEntries,
@@ -105,7 +111,12 @@ const config: ConfigWire = {
       yara_max_bytes: 67_108_864,
       payload_dedupe_interval_seconds: 900,
     },
-    report_presets: { executive: { name: 'Board briefing', description: 'One page for the monthly review.' } },
+    report_presets: {
+      executive: {
+        name: 'Board briefing',
+        description: 'One page for the monthly review.',
+      },
+    },
   },
 }
 
@@ -153,20 +164,45 @@ describe('preferences adapters', () => {
   })
 
   it('falls back when a document predates an enum the page now offers', () => {
-    const prefs = preferences({ ...doc, theme: 'sepia', clock: 'h36', density: 'roomy' })
-    expect([prefs.theme, prefs.clock, prefs.density]).toEqual(['system', 'h24', 'comfortable'])
+    const prefs = preferences({
+      ...doc,
+      theme: 'sepia',
+      clock: 'h36',
+      density: 'roomy',
+    })
+    expect([prefs.theme, prefs.clock, prefs.density]).toEqual([
+      'system',
+      'h24',
+      'comfortable',
+    ])
   })
 
   it('builds the query and the write/reset bodies', () => {
-    expect(preferencesQuery('oidc|1', { username: 'operator', role: 'admin', timezone: 'UTC' })).toEqual({
+    expect(
+      preferencesQuery('oidc|1', {
+        username: 'operator',
+        role: 'admin',
+        timezone: 'UTC',
+      }),
+    ).toEqual({
       subject: 'oidc|1',
       username: 'operator',
       role: 'admin',
       timezone: 'UTC',
     })
     expect(preferencesQuery('oidc|1')).toEqual({ subject: 'oidc|1' })
-    expect(preferencesWriteBody('oidc|1', { theme: 'dark' }, 'operator')).toEqual({ subject: 'oidc|1', username: 'operator', patch: { theme: 'dark' } })
-    expect(preferencesResetBody('oidc|1', 'operator', 'UTC')).toEqual({ subject: 'oidc|1', username: 'operator', timezone: 'UTC' })
+    expect(
+      preferencesWriteBody('oidc|1', { theme: 'dark' }, 'operator'),
+    ).toEqual({
+      subject: 'oidc|1',
+      username: 'operator',
+      patch: { theme: 'dark' },
+    })
+    expect(preferencesResetBody('oidc|1', 'operator', 'UTC')).toEqual({
+      subject: 'oidc|1',
+      username: 'operator',
+      timezone: 'UTC',
+    })
   })
 
   it('sends only the fields a partial setter changed', () => {
@@ -176,8 +212,12 @@ describe('preferences adapters', () => {
     // wrong shape — `changed` is what the caller edited.
     const page = preferences(doc)
     expect(preferencesPatch({ theme: 'light' })).toEqual({ theme: 'light' })
-    expect(preferencesPatch({ liveToasts: false })).toEqual({ live_toasts: false })
-    expect(preferencesPatch({ mapClustering: false, mapAnimation: false })).toEqual({ map_clustering: false, map_animation: false })
+    expect(preferencesPatch({ liveToasts: false })).toEqual({
+      live_toasts: false,
+    })
+    expect(
+      preferencesPatch({ mapClustering: false, mapAnimation: false }),
+    ).toEqual({ map_clustering: false, map_animation: false })
     expect(preferencesPatch({})).toEqual({})
     // A caller that hands over the whole object gets the whole patch, which
     // is exactly why the seam's partial setters must not.
@@ -199,10 +239,30 @@ describe('config adapters', () => {
   it('maps GET /config', () => {
     expect(dashboardConfig(config)).toMatchObject({
       revision: 14,
-      presentation: { appName: 'APIARY', titleFormat: '{page} — {app}', bannerSeverity: 'warning', bannerExpires: '2026-10-06T02:00:00Z' },
-      behavior: { defaultLanding: '/', rowsPerPageOptions: [25, 50, 100], sourceStaleMinutes: 15, mapProvider: 'osm', showProblemReportButton: true },
-      honeypot: { alertCooldown: '30m', mlAlertThreshold: 0.85, yaraMaxBytes: 67_108_864 },
-      reportPresets: { executive: { name: 'Board briefing', description: 'One page for the monthly review.' } },
+      presentation: {
+        appName: 'APIARY',
+        titleFormat: '{page} — {app}',
+        bannerSeverity: 'warning',
+        bannerExpires: '2026-10-06T02:00:00Z',
+      },
+      behavior: {
+        defaultLanding: '/',
+        rowsPerPageOptions: [25, 50, 100],
+        sourceStaleMinutes: 15,
+        mapProvider: 'osm',
+        showProblemReportButton: true,
+      },
+      honeypot: {
+        alertCooldown: '30m',
+        mlAlertThreshold: 0.85,
+        yaraMaxBytes: 67_108_864,
+      },
+      reportPresets: {
+        executive: {
+          name: 'Board briefing',
+          description: 'One page for the monthly review.',
+        },
+      },
     })
   })
 
@@ -215,7 +275,9 @@ describe('config adapters', () => {
   })
 
   it('keeps the shell links the config document does not carry', () => {
-    expect(shellConfig(config, { kibana: 'https://kibana.example.test' })).toMatchObject({
+    expect(
+      shellConfig(config, { kibana: 'https://kibana.example.test' }),
+    ).toMatchObject({
       presentation: { appName: 'APIARY' },
       behavior: { defaultLanding: '/' },
       links: { kibana: 'https://kibana.example.test' },
@@ -225,44 +287,80 @@ describe('config adapters', () => {
   it('keeps a stored brand_prefix through a presentation save', () => {
     const loaded = dashboardConfig(config)
     expect(loaded.presentation.brandPrefix).toBe('APIARY')
-    expect(configSectionBody('presentation', loaded.presentation)).toMatchObject({ brand_prefix: 'APIARY' })
+    expect(
+      configSectionBody('presentation', loaded.presentation),
+    ).toMatchObject({ brand_prefix: 'APIARY' })
     // The page never edits it, so a save of an edited page still carries the loaded value.
-    expect(configSectionBody('presentation', { ...loaded.presentation, appName: 'Renamed' })).toMatchObject({ app_name: 'Renamed', brand_prefix: 'APIARY' })
+    expect(
+      configSectionBody('presentation', {
+        ...loaded.presentation,
+        appName: 'Renamed',
+      }),
+    ).toMatchObject({ app_name: 'Renamed', brand_prefix: 'APIARY' })
   })
 
   it('leaves an absent or empty brand_prefix absent from the presentation save', () => {
-    const absent = dashboardConfig({ revision: 3, payload: { presentation: { app_name: 'APIARY' } } })
+    const absent = dashboardConfig({
+      revision: 3,
+      payload: { presentation: { app_name: 'APIARY' } },
+    })
     expect(absent.presentation.brandPrefix).toBeUndefined()
-    expect(configSectionBody('presentation', absent.presentation)).not.toHaveProperty('brand_prefix')
-    const empty = dashboardConfig({ revision: 3, payload: { presentation: { app_name: 'APIARY', brand_prefix: '' } } })
+    expect(
+      configSectionBody('presentation', absent.presentation),
+    ).not.toHaveProperty('brand_prefix')
+    const empty = dashboardConfig({
+      revision: 3,
+      payload: { presentation: { app_name: 'APIARY', brand_prefix: '' } },
+    })
     expect(empty.presentation.brandPrefix).toBeUndefined()
-    expect(configSectionBody('presentation', empty.presentation)).not.toHaveProperty('brand_prefix')
+    expect(
+      configSectionBody('presentation', empty.presentation),
+    ).not.toHaveProperty('brand_prefix')
   })
 
   it('routes each section to the path the backend accepts', () => {
-    expect([configSectionPath('presentation'), configSectionPath('behavior'), configSectionPath('honeypot'), configSectionPath('reportPresets')]).toEqual([
-      'presentation',
-      'behavior',
-      'honeypot',
-      'report-presets',
-    ])
+    expect([
+      configSectionPath('presentation'),
+      configSectionPath('behavior'),
+      configSectionPath('honeypot'),
+      configSectionPath('reportPresets'),
+    ]).toEqual(['presentation', 'behavior', 'honeypot', 'report-presets'])
   })
 
   it('builds whole-section bodies, since both handlers replace their block', () => {
     const page = dashboardConfig(config)
-    expect(configSectionBody('behavior', page.behavior)).toMatchObject({ default_time_window: '24h', rows_per_page_options: [25, 50, 100], map_provider: 'osm' })
-    expect(configSectionBody('reportPresets', page.reportPresets)).toEqual({ executive: { name: 'Board briefing', description: 'One page for the monthly review.' } })
+    expect(configSectionBody('behavior', page.behavior)).toMatchObject({
+      default_time_window: '24h',
+      rows_per_page_options: [25, 50, 100],
+      map_provider: 'osm',
+    })
+    expect(configSectionBody('reportPresets', page.reportPresets)).toEqual({
+      executive: {
+        name: 'Board briefing',
+        description: 'One page for the monthly review.',
+      },
+    })
     // A preset with only a name must not send `description: undefined`.
-    expect(configSectionBody('reportPresets', { executive: { name: 'Ops digest' } })).toEqual({ executive: { name: 'Ops digest', description: '' } })
-    expect(configValidateBody('honeypot', page.honeypot)).toEqual({ honeypot: configSectionBody('honeypot', page.honeypot) })
-    expect(Object.keys(configValidateBody('reportPresets', page.reportPresets))).toEqual(['report_presets'])
+    expect(
+      configSectionBody('reportPresets', { executive: { name: 'Ops digest' } }),
+    ).toEqual({ executive: { name: 'Ops digest', description: '' } })
+    expect(configValidateBody('honeypot', page.honeypot)).toEqual({
+      honeypot: configSectionBody('honeypot', page.honeypot),
+    })
+    expect(
+      Object.keys(configValidateBody('reportPresets', page.reportPresets)),
+    ).toEqual(['report_presets'])
   })
 
   it('keys the validator prose into the page field map', () => {
     expect(
       configProblems({
         ok: false,
-        problems: ['presentation.app_name must not be empty', 'behavior.max_export_rows must be an integer between 100 and 100000', 'honeypot.alert_cooldown must be a duration between 5m and 168h'],
+        problems: [
+          'presentation.app_name must not be empty',
+          'behavior.max_export_rows must be an integer between 100 and 100000',
+          'honeypot.alert_cooldown must be a duration between 5m and 168h',
+        ],
       }),
     ).toEqual({
       'presentation.app_name': 'must not be empty',
@@ -272,7 +370,14 @@ describe('config adapters', () => {
   })
 
   it('keeps a message that names no field, and reads a clean answer as no problems', () => {
-    expect(configProblems({ ok: false, problems: ['unknown config section "mystery"'] })).toEqual({ 'unknown config section "mystery"': 'unknown config section "mystery"' })
+    expect(
+      configProblems({
+        ok: false,
+        problems: ['unknown config section "mystery"'],
+      }),
+    ).toEqual({
+      'unknown config section "mystery"': 'unknown config section "mystery"',
+    })
     expect(configProblems({ ok: true, problems: [] })).toEqual({})
   })
 })
@@ -281,13 +386,39 @@ describe('history, rollback, audit and users', () => {
   it('maps history rows, whose identity is the integer revision', () => {
     const history = configHistory({
       entries: [
-        { revision: 41, time: '2026-10-04T08:00:00Z', actor_subject: 'oidc|1', actor_username: 'operator', action: 'update', fields: ['behavior'] },
-        { revision: 40, time: '2026-10-03T08:00:00Z', actor_subject: 'oidc|1', actor_username: 'operator', action: 'rollback', fields: ['*'] },
+        {
+          revision: 41,
+          time: '2026-10-04T08:00:00Z',
+          actor_subject: 'oidc|1',
+          actor_username: 'operator',
+          action: 'update',
+          fields: ['behavior'],
+        },
+        {
+          revision: 40,
+          time: '2026-10-03T08:00:00Z',
+          actor_subject: 'oidc|1',
+          actor_username: 'operator',
+          action: 'rollback',
+          fields: ['*'],
+        },
       ],
     })
     expect(history).toEqual([
-      { id: '41', at: '2026-10-04T08:00:00Z', actor: 'operator', section: 'behavior', summary: 'Changed behavior' },
-      { id: '40', at: '2026-10-03T08:00:00Z', actor: 'operator', section: '*', summary: 'Rolled back a past revision' },
+      {
+        id: '41',
+        at: '2026-10-04T08:00:00Z',
+        actor: 'operator',
+        section: 'behavior',
+        summary: 'Changed behavior',
+      },
+      {
+        id: '40',
+        at: '2026-10-03T08:00:00Z',
+        actor: 'operator',
+        section: '*',
+        summary: 'Rolled back a past revision',
+      },
     ])
   })
 
@@ -301,13 +432,41 @@ describe('history, rollback, audit and users', () => {
     expect(
       auditEntries({
         events: [
-          { actor_subject: 'oidc|1', actor_username: 'operator', action: 'config.update', fields: ['behavior'], revision: 41, result: 'success', time: '2026-10-04T08:00:00Z' },
-          { actor_subject: 'oidc|2', actor_username: 'analyst', action: 'preferences.update', revision: 12, result: 'conflict' },
+          {
+            actor_subject: 'oidc|1',
+            actor_username: 'operator',
+            action: 'config.update',
+            fields: ['behavior'],
+            revision: 41,
+            result: 'success',
+            time: '2026-10-04T08:00:00Z',
+          },
+          {
+            actor_subject: 'oidc|2',
+            actor_username: 'analyst',
+            action: 'preferences.update',
+            revision: 12,
+            result: 'conflict',
+          },
         ],
       }),
     ).toEqual([
-      { id: 'audit-0', at: '2026-10-04T08:00:00Z', actor: 'operator', action: 'config.update', fields: ['behavior'], result: 'ok' },
-      { id: 'audit-1', at: '', actor: 'analyst', action: 'preferences.update', fields: [], result: 'rejected' },
+      {
+        id: 'audit-0',
+        at: '2026-10-04T08:00:00Z',
+        actor: 'operator',
+        action: 'config.update',
+        fields: ['behavior'],
+        result: 'ok',
+      },
+      {
+        id: 'audit-1',
+        at: '',
+        actor: 'analyst',
+        action: 'preferences.update',
+        fields: [],
+        result: 'rejected',
+      },
     ])
   })
 
@@ -315,13 +474,39 @@ describe('history, rollback, audit and users', () => {
     expect(
       dashboardOperators({
         users: [
-          { subject: 'oidc|1', username: 'operator', role: 'admin', first_seen_at: '2026-06-01T00:00:00Z', last_seen_at: '2026-10-04T08:00:00Z' },
-          { subject: 'oidc|2', username: 'analyst', role: 'something-else', first_seen_at: '2026-09-01T00:00:00Z', last_seen_at: '2026-10-04T07:00:00Z' },
+          {
+            subject: 'oidc|1',
+            username: 'operator',
+            role: 'admin',
+            first_seen_at: '2026-06-01T00:00:00Z',
+            last_seen_at: '2026-10-04T08:00:00Z',
+          },
+          {
+            subject: 'oidc|2',
+            username: 'analyst',
+            role: 'something-else',
+            first_seen_at: '2026-09-01T00:00:00Z',
+            last_seen_at: '2026-10-04T07:00:00Z',
+          },
         ],
       }),
     ).toEqual([
-      { subject: 'oidc|1', username: 'operator', name: 'operator', role: 'admin', firstSeenAt: '2026-06-01T00:00:00Z', lastSeenAt: '2026-10-04T08:00:00Z' },
-      { subject: 'oidc|2', username: 'analyst', name: 'analyst', role: 'admin', firstSeenAt: '2026-09-01T00:00:00Z', lastSeenAt: '2026-10-04T07:00:00Z' },
+      {
+        subject: 'oidc|1',
+        username: 'operator',
+        name: 'operator',
+        role: 'admin',
+        firstSeenAt: '2026-06-01T00:00:00Z',
+        lastSeenAt: '2026-10-04T08:00:00Z',
+      },
+      {
+        subject: 'oidc|2',
+        username: 'analyst',
+        name: 'analyst',
+        role: 'admin',
+        firstSeenAt: '2026-09-01T00:00:00Z',
+        lastSeenAt: '2026-10-04T07:00:00Z',
+      },
     ])
   })
 })
@@ -332,21 +517,52 @@ describe('services, reporter and storage', () => {
       services({
         available: true,
         services: [
-          { name: 'hp-tanner', state: 'running', exit_code: null, started_at: '2026-10-04T08:00:00Z', restart_count: 0 },
-          { name: 'hp-cowrie', state: 'paused', exit_code: 137, started_at: '2026-10-03T08:00:00Z', restart_count: 4, health: 'unhealthy' },
+          {
+            name: 'hp-tanner',
+            state: 'running',
+            exit_code: null,
+            started_at: '2026-10-04T08:00:00Z',
+            restart_count: 0,
+          },
+          {
+            name: 'hp-cowrie',
+            state: 'paused',
+            exit_code: 137,
+            started_at: '2026-10-03T08:00:00Z',
+            restart_count: 4,
+            health: 'unhealthy',
+          },
         ],
       }),
     ).toEqual({
       available: true,
       services: [
-        { name: 'hp-tanner', stack: '', state: 'running', uptime: '', image: '' },
-        { name: 'hp-cowrie', stack: '', state: 'unknown', uptime: '', image: '' },
+        {
+          name: 'hp-tanner',
+          stack: '',
+          state: 'running',
+          uptime: '',
+          image: '',
+        },
+        {
+          name: 'hp-cowrie',
+          stack: '',
+          state: 'unknown',
+          uptime: '',
+          image: '',
+        },
       ],
     })
   })
 
   it('keeps the adapter-down answer rather than rendering it as no services', () => {
-    expect(services({ available: false, services: [], reason: 'services adapter is not configured' })).toEqual({
+    expect(
+      services({
+        available: false,
+        services: [],
+        reason: 'services adapter is not configured',
+      }),
+    ).toEqual({
       available: false,
       services: [],
       reason: 'services adapter is not configured',
@@ -354,31 +570,82 @@ describe('services, reporter and storage', () => {
   })
 
   it('splits the log blob on newlines, keeping the clamped line count', () => {
-    expect(serviceLogs({ name: 'hp-tanner', lines: 200, log: 'a\nb\nc\n' })).toEqual({ name: 'hp-tanner', lines: 200, text: ['a', 'b', 'c'] })
-    expect(serviceLogs({ name: 'hp-cowrie', lines: 1000, log: '' }).text).toEqual([])
+    expect(
+      serviceLogs({ name: 'hp-tanner', lines: 200, log: 'a\nb\nc\n' }),
+    ).toEqual({ name: 'hp-tanner', lines: 200, text: ['a', 'b', 'c'] })
+    expect(
+      serviceLogs({ name: 'hp-cowrie', lines: 1000, log: '' }).text,
+    ).toEqual([])
   })
 
   it('reads reporter stats only when the reporter answered', () => {
-    expect(reporterStats({ available: true, stats: { attempted: 1842, sent: 1206, suppressed_cooldown: 598, dry_run: 0, failed: 38, updated_at: '2026-10-04T08:56:00Z' } })).toEqual({
+    expect(
+      reporterStats({
+        available: true,
+        stats: {
+          attempted: 1842,
+          sent: 1206,
+          suppressed_cooldown: 598,
+          dry_run: 0,
+          failed: 38,
+          updated_at: '2026-10-04T08:56:00Z',
+        },
+      }),
+    ).toEqual({
       available: true,
-      stats: { attempted: 1842, sent: 1206, suppressedCooldown: 598, dryRun: 0, failed: 38, updatedAt: '2026-10-04T08:56:00Z' },
+      stats: {
+        attempted: 1842,
+        sent: 1206,
+        suppressedCooldown: 598,
+        dryRun: 0,
+        failed: 38,
+        updatedAt: '2026-10-04T08:56:00Z',
+      },
     })
-    expect(reporterStats({ available: false, reason: 'no reporter metrics indexed yet' })).toEqual({ available: false, reason: 'no reporter metrics indexed yet' })
+    expect(
+      reporterStats({
+        available: false,
+        reason: 'no reporter metrics indexed yet',
+      }),
+    ).toEqual({ available: false, reason: 'no reporter metrics indexed yet' })
   })
 
   it('fills reporter counters a partial metrics document omits', () => {
-    expect(reporterStats({ available: true, stats: { sent: 12 } }).stats).toEqual({ attempted: 0, sent: 12, suppressedCooldown: 0, dryRun: 0, failed: 0, updatedAt: '' })
+    expect(
+      reporterStats({ available: true, stats: { sent: 12 } }).stats,
+    ).toEqual({
+      attempted: 0,
+      sent: 12,
+      suppressedCooldown: 0,
+      dryRun: 0,
+      failed: 0,
+      updatedAt: '',
+    })
   })
 
   it('maps storage, whose endpoint carries no per-family breakdown', () => {
-    expect(esStorage({ cluster_status: 'yellow', index_count: 991, doc_count: 1_958_402_117, store_bytes: 6_337_816_832 })).toEqual({
+    expect(
+      esStorage({
+        cluster_status: 'yellow',
+        index_count: 991,
+        doc_count: 1_958_402_117,
+        store_bytes: 6_337_816_832,
+      }),
+    ).toEqual({
       clusterStatus: 'yellow',
       indexCount: 991,
       docCount: 1_958_402_117,
       storeBytes: 6_337_816_832,
       families: [],
     })
-    expect(esStorage({ cluster_status: 'unreachable', index_count: 0, doc_count: 0, store_bytes: 0 }).clusterStatus).toBe('red')
+    expect(
+      esStorage({
+        cluster_status: 'unreachable',
+        index_count: 0,
+        doc_count: 0,
+        store_bytes: 0,
+      }).clusterStatus,
+    ).toBe('red')
   })
 })
 
@@ -391,7 +658,13 @@ describe('problem reports and captured mail', () => {
       actionTrail: ['clicked Save'],
       consoleErrors: ['TypeError: x is not a function'],
       networkFailures: ['PUT /api/v1/config/behavior 409'],
-      apiCalls: [{ method: 'PUT', path: '/api/v1/config/behavior?actor_subject=oidc|1', status: 409 }],
+      apiCalls: [
+        {
+          method: 'PUT',
+          path: '/api/v1/config/behavior?actor_subject=oidc|1',
+          status: 409,
+        },
+      ],
       domSnapshot: '<html></html>',
       userAgent: 'Mozilla/5.0',
     })
@@ -402,14 +675,34 @@ describe('problem reports and captured mail', () => {
       action_trail: [{ at: '', kind: '', detail: 'clicked Save' }],
       console_errors: ['TypeError: x is not a function'],
       network_failures: ['PUT /api/v1/config/behavior 409'],
-      api_calls: [{ at: '', method: 'PUT', url: '/api/v1/config/behavior?actor_subject=oidc|1', status: 409, request_body: '', response_body: '' }],
+      api_calls: [
+        {
+          at: '',
+          method: 'PUT',
+          url: '/api/v1/config/behavior?actor_subject=oidc|1',
+          status: 409,
+          request_body: '',
+          response_body: '',
+        },
+      ],
       dom_snapshot: '<html></html>',
       user_agent: 'Mozilla/5.0',
     } satisfies ProblemReportBody)
   })
 
   it('omits an absent DOM snapshot rather than sending an empty one', () => {
-    expect(problemReportBody({ page: '/', expected: 'x', actual: 'y', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], userAgent: 'UA' }).dom_snapshot).toBe('')
+    expect(
+      problemReportBody({
+        page: '/',
+        expected: 'x',
+        actual: 'y',
+        actionTrail: [],
+        consoleErrors: [],
+        networkFailures: [],
+        apiCalls: [],
+        userAgent: 'UA',
+      }).dom_snapshot,
+    ).toBe('')
   })
 
   const mail: MailWire = {
@@ -423,7 +716,15 @@ describe('problem reports and captured mail', () => {
     date: '2026-08-18T10:00:00+00:00',
     message_id: '<abc123@evil.example>',
     body_text: 'see attached',
-    attachments: [{ filename: 'payload.bin', content_type: 'application/octet-stream', size_bytes: 5, sha256: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824' }],
+    attachments: [
+      {
+        filename: 'payload.bin',
+        content_type: 'application/octet-stream',
+        size_bytes: 5,
+        sha256:
+          '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+      },
+    ],
     eml_base64: 'RnJvbTogQXR0YWNrZXI=',
   }
 
@@ -439,7 +740,15 @@ describe('problem reports and captured mail', () => {
       messageId: '<abc123@evil.example>',
       bodyText: 'see attached',
       fromHtml: false,
-      attachments: [{ filename: 'payload.bin', contentType: 'application/octet-stream', sizeBytes: 5, sha256: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824' }],
+      attachments: [
+        {
+          filename: 'payload.bin',
+          contentType: 'application/octet-stream',
+          sizeBytes: 5,
+          sha256:
+            '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+        },
+      ],
     })
   })
 
@@ -455,35 +764,107 @@ describe('attack vectors and the assembled settings page', () => {
     expect(
       attackVectors({
         sensor: 'cowrie',
-        ports: [{ key: '22', count: 812, link: '/events?sensor=cowrie&port=22' }],
-        protocols: [{ key: 'ssh', count: 812, link: '/events?sensor=cowrie&proto=ssh' }],
+        ports: [
+          { key: '22', count: 812, link: '/events?sensor=cowrie&port=22' },
+        ],
+        protocols: [
+          { key: 'ssh', count: 812, link: '/events?sensor=cowrie&proto=ssh' },
+        ],
       }),
-    ).toEqual({ ports: [{ id: '22', label: '22', count: 812 }], protocols: [{ id: 'ssh', label: 'ssh', count: 812 }] })
+    ).toEqual({
+      ports: [{ id: '22', label: '22', count: 812 }],
+      protocols: [{ id: 'ssh', label: 'ssh', count: 812 }],
+    })
   })
 
   it('reads an empty panel as no rows, not as a broken one', () => {
-    expect(attackVectors({ sensor: 'cowrie', ports: [], protocols: [] })).toEqual({ ports: [], protocols: [] })
+    expect(
+      attackVectors({ sensor: 'cowrie', ports: [], protocols: [] }),
+    ).toEqual({ ports: [], protocols: [] })
   })
 
   it('assembles the settings page from the seven documents it reads', () => {
     const page = settingsData({
-      user: { name: 'Operator', email: 'operator@example.test', roles: ['admin'] },
+      user: {
+        name: 'Operator',
+        email: 'operator@example.test',
+        roles: ['admin'],
+      },
       config,
-      templates: [{ id: 'executive', name: 'Executive', description: 'One-page brief', elements: ['summary'] }],
-      users: { users: [{ subject: 'oidc|1', username: 'operator', role: 'admin', first_seen_at: '2026-06-01T00:00:00Z', last_seen_at: '2026-10-04T08:00:00Z' }] },
+      templates: [
+        {
+          id: 'executive',
+          name: 'Executive',
+          description: 'One-page brief',
+          elements: ['summary'],
+        },
+      ],
+      users: {
+        users: [
+          {
+            subject: 'oidc|1',
+            username: 'operator',
+            role: 'admin',
+            first_seen_at: '2026-06-01T00:00:00Z',
+            last_seen_at: '2026-10-04T08:00:00Z',
+          },
+        ],
+      },
       preferences: doc,
-      services: { available: true, services: [{ name: 'hp-tanner', state: 'running', exit_code: null, started_at: '2026-10-04T08:00:00Z', restart_count: 0 }] },
-      history: { entries: [{ revision: 41, time: '2026-10-04T08:00:00Z', actor_subject: 'oidc|1', actor_username: 'operator', action: 'update', fields: ['behavior'] }] },
-      audit: { events: [{ actor_subject: 'oidc|1', actor_username: 'operator', action: 'config.update', fields: ['behavior'], revision: 41, result: 'success', time: '2026-10-04T08:00:00Z' }] },
+      services: {
+        available: true,
+        services: [
+          {
+            name: 'hp-tanner',
+            state: 'running',
+            exit_code: null,
+            started_at: '2026-10-04T08:00:00Z',
+            restart_count: 0,
+          },
+        ],
+      },
+      history: {
+        entries: [
+          {
+            revision: 41,
+            time: '2026-10-04T08:00:00Z',
+            actor_subject: 'oidc|1',
+            actor_username: 'operator',
+            action: 'update',
+            fields: ['behavior'],
+          },
+        ],
+      },
+      audit: {
+        events: [
+          {
+            actor_subject: 'oidc|1',
+            actor_username: 'operator',
+            action: 'config.update',
+            fields: ['behavior'],
+            revision: 41,
+            result: 'success',
+            time: '2026-10-04T08:00:00Z',
+          },
+        ],
+      },
       reporter: { available: false, reason: 'no reporter metrics indexed yet' },
-      storage: { cluster_status: 'green', index_count: 42, doc_count: 1_000, store_bytes: 2_048 },
+      storage: {
+        cluster_status: 'green',
+        index_count: 42,
+        doc_count: 1_000,
+        store_bytes: 2_048,
+      },
     })
     expect(page.users).toHaveLength(1)
     expect(page.services).toHaveLength(1)
     expect(page.history[0]?.id).toBe('41')
     expect(page.audit[0]?.result).toBe('ok')
     expect(page.config.revision).toBe(14)
-    expect(page.reporter).toEqual({ available: false, reason: 'no reporter metrics indexed yet' })
+    expect(page.reporter).toEqual({
+      available: false,
+      reason: 'no reporter metrics indexed yet',
+    })
     expect(page.storage.clusterStatus).toBe('green')
     expect(page.reportTemplates).toHaveLength(1)
     expect(page.preferences.theme).toBe('dark')

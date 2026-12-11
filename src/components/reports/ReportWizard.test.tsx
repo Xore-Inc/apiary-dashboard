@@ -23,8 +23,21 @@ const draft: ReportDefinition = {
   template: 'weekly',
   theme: 'dark',
   elements: ['summary', 'sources'],
-  scope: { window: '7d', ip: ['203.0.113.7'], sensor: [], port: [], signature: [] },
-  branding: { title: 'Weekly briefing', author: '', headerLeft: 'APIARY', headerRight: '', footerLeft: '', classification: 'TLP:AMBER' },
+  scope: {
+    window: '7d',
+    ip: ['203.0.113.7'],
+    sensor: [],
+    port: [],
+    signature: [],
+  },
+  branding: {
+    title: 'Weekly briefing',
+    author: '',
+    headerLeft: 'APIARY',
+    headerRight: '',
+    footerLeft: '',
+    classification: 'TLP:AMBER',
+  },
   schedule: null,
   appendixLimit: 120,
   created: '',
@@ -36,8 +49,22 @@ const preview: ReportPreview = {
   sensors: 3,
   sessions: 78,
   sections: [
-    { id: 'summary', label: 'Summary', rows: 6, pages: 1, columns: ['Measure', 'Value'], sample: [['Events', '1,234']] },
-    { id: 'sources', label: 'Sources', rows: 56, pages: 2, columns: ['Source', 'Events'], sample: [['203.0.113.7', '99']] },
+    {
+      id: 'summary',
+      label: 'Summary',
+      rows: 6,
+      pages: 1,
+      columns: ['Measure', 'Value'],
+      sample: [['Events', '1,234']],
+    },
+    {
+      id: 'sources',
+      label: 'Sources',
+      rows: 56,
+      pages: 2,
+      columns: ['Source', 'Events'],
+      sample: [['203.0.113.7', '99']],
+    },
   ],
   pages: 4,
   period: { from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z' },
@@ -50,7 +77,11 @@ describe('automaticChecks', () => {
     expect(checks[5].map((c) => c.id)).toEqual(['scope', 'sections'])
     expect(labels).not.toMatch(/Counting|Filtering/)
     expect(checks[6].map((c) => c.label).join(' | ')).not.toMatch(/row/)
-    expect(checks[6].map((c) => c.label)).toEqual(['Rendering summary', 'Rendering sources', expect.stringMatching(/^Assembling the dark PDF/)])
+    expect(checks[6].map((c) => c.label)).toEqual([
+      'Rendering summary',
+      'Rendering sources',
+      expect.stringMatching(/^Assembling the dark PDF/),
+    ])
   })
 
   it('keeps the counted checks, including the empty-filter check, when there is a preview', () => {
@@ -64,12 +95,23 @@ describe('ReportPreviewPages without a preview', () => {
   it('draws the structure from the draft, with no counts and one note', () => {
     render(
       <Theme theme={neutralTheme}>
-        <ReportPreviewPages draft={draft} preview={null} templateName="Weekly" elements={ELEMENTS} />
+        <ReportPreviewPages
+          draft={draft}
+          preview={null}
+          templateName="Weekly"
+          elements={ELEMENTS}
+        />
       </Theme>,
     )
     expect(screen.getByText('Weekly briefing')).toBeTruthy()
     expect(screen.getByText('Summary, Sources')).toBeTruthy()
-    expect(screen.getAllByText('Row counts and samples appear in the generated report.')).toHaveLength(1)
-    expect(document.body.textContent).not.toMatch(/\d+ (events|rows|pages?|sources|sessions)|p\.\d|1,234/i)
+    expect(
+      screen.getAllByText(
+        'Row counts and samples appear in the generated report.',
+      ),
+    ).toHaveLength(1)
+    expect(document.body.textContent).not.toMatch(
+      /\d+ (events|rows|pages?|sources|sessions)|p\.\d|1,234/i,
+    )
   })
 })

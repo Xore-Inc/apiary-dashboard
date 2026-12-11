@@ -11,7 +11,8 @@ import type { ReportArea } from '#/components/report/RunReport'
 export const Route = createFileRoute('/_layout/reports/cape/$sha_/area/$area')({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
-    if (!(REPORT_AREAS as readonly string[]).includes(params.area)) throw notFound()
+    if (!(REPORT_AREAS as readonly string[]).includes(params.area))
+      throw notFound()
     const raw = await ensure(context, capeRawQuery(params.sha))
     if (!raw) throw notFound()
     return raw
@@ -24,5 +25,10 @@ function CapeReportArea() {
   const { sha, area } = Route.useParams()
   const raw = usePageQuery(capeRawQuery(sha))
   if (!raw) return null
-  return <RunReportArea model={capeReportModel(raw, sha)} area={area as ReportArea} />
+  return (
+    <RunReportArea
+      model={capeReportModel(raw, sha)}
+      area={area as ReportArea}
+    />
+  )
 }

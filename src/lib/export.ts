@@ -11,13 +11,25 @@ function download(filename: string, type: string, body: string) {
 }
 
 function csvCell(value: unknown): string {
-  const text = Array.isArray(value) ? value.join(' ') : value === undefined || value === null ? '' : String(value)
+  const text = Array.isArray(value)
+    ? value.join(' ')
+    : value === undefined || value === null
+      ? ''
+      : String(value)
   return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 /** Rows as CSV, one column per key, quoted where a value needs it. */
-export function toCsv<T extends Record<string, unknown>>(rows: T[], columns: Array<keyof T & string>): string {
-  const lines = [columns.join(','), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(','))]
+export function toCsv<T extends Record<string, unknown>>(
+  rows: T[],
+  columns: Array<keyof T & string>,
+): string {
+  const lines = [
+    columns.join(','),
+    ...rows.map((row) =>
+      columns.map((column) => csvCell(row[column])).join(','),
+    ),
+  ]
   return `${lines.join('\n')}\n`
 }
 

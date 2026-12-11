@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { admissionGate } from './admission'
 import type { Holder } from './admission'
 
-const session = (sid: string, limit = 2): Holder => ({ key: `session:${sid}`, limit, reason: 'stream-per-session' })
-const address = (ip: string, limit = 3): Holder => ({ key: `ip:${ip}`, limit, reason: 'stream-per-ip' })
+const session = (sid: string, limit = 2): Holder => ({
+  key: `session:${sid}`,
+  limit,
+  reason: 'stream-per-session',
+})
+const address = (ip: string, limit = 3): Holder => ({
+  key: `ip:${ip}`,
+  limit,
+  reason: 'stream-per-ip',
+})
 
 describe('admission gate with per-client caps', () => {
   it('sheds one session past its own cap, and leaves other sessions admitted', () => {
@@ -19,9 +27,16 @@ describe('admission gate with per-client caps', () => {
 
   it('sheds one address past its cap across sessions', () => {
     const gate = admissionGate(100)
-    for (const sid of ['a', 'b', 'c']) expect(gate.admit([session(sid), address('198.51.100.7')])).toBeTypeOf('function')
-    expect(gate.admit([session('d'), address('198.51.100.7')])).toBeInstanceOf(Response)
-    expect(gate.admit([session('d'), address('198.51.100.8')])).toBeTypeOf('function')
+    for (const sid of ['a', 'b', 'c'])
+      expect(gate.admit([session(sid), address('198.51.100.7')])).toBeTypeOf(
+        'function',
+      )
+    expect(gate.admit([session('d'), address('198.51.100.7')])).toBeInstanceOf(
+      Response,
+    )
+    expect(gate.admit([session('d'), address('198.51.100.8')])).toBeTypeOf(
+      'function',
+    )
   })
 
   it('frees a session slot when its stream releases, once and only once', () => {
@@ -44,7 +59,10 @@ describe('admission gate with per-client caps', () => {
 
   it('does not hold a key after every stream on it has released', () => {
     const gate = admissionGate(10)
-    const releases = [gate.admit([session('z')]), gate.admit([session('z')])] as Array<() => void>
+    const releases = [
+      gate.admit([session('z')]),
+      gate.admit([session('z')]),
+    ] as Array<() => void>
     for (const release of releases) release()
     expect(gate.held('session:z')).toBe(0)
   })

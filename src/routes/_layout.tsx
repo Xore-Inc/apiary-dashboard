@@ -1,12 +1,24 @@
 import { useEffect } from 'react'
-import { Outlet, createFileRoute, redirect, retainSearchParams, useLocation, useMatches, useNavigate } from '@tanstack/react-router'
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  retainSearchParams,
+  useLocation,
+  useMatches,
+  useNavigate,
+} from '@tanstack/react-router'
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { usePreferences } from '#/lib/prefs'
 import type { RangeId } from '#/lib/range'
 import { PANE_IDS } from '#/components/SettingsDialog'
 import type { PaneId } from '#/components/SettingsDialog'
 import { ShellAppShell } from '#/components/ShellAppShell'
-import { preferencesQuery, sessionUserQuery, shellConfigQuery } from '#/data/resources'
+import {
+  preferencesQuery,
+  sessionUserQuery,
+  shellConfigQuery,
+} from '#/data/resources'
 import { ensure } from '#/lib/query'
 import { isNarrowViewport } from '#/lib/viewport'
 import { pageFor, sectionFor } from '#/lib/nav'
@@ -15,31 +27,54 @@ import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
 export const Route = createFileRoute('/_layout')({
   // `?settings=<pane>` opens the settings modal over any page; `?range=` is
   // the app-wide time range, kept on every navigation.
-  validateSearch: (search: Record<string, unknown>): { settings?: PaneId; range?: RangeId } => ({
-    settings: PANE_IDS.includes(search.settings as PaneId) ? (search.settings as PaneId) : undefined,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { settings?: PaneId; range?: RangeId } => ({
+    settings: PANE_IDS.includes(search.settings as PaneId)
+      ? (search.settings as PaneId)
+      : undefined,
     // Kept even when it is the app's default: a page whose default differs (the results, All time) must still be able to show 24 hours.
     range: isRange(search.range) ? search.range : undefined,
   }),
   search: { middlewares: [retainSearchParams(['range'])] },
   // Before any loader below runs: the session, then the landing and
   // default-range redirects.
-  beforeLoad: async ({ search, location, preload, context: { queryClient } }) => {
+  beforeLoad: async ({
+    search,
+    location,
+    preload,
+    context: { queryClient },
+  }) => {
     // The navigation guard: no session, no page. Sign-in brings the operator
     // back here. Answered from the cache when it has the session (asked again
     // in the background after 30 s, lib/query.ts), so a navigation never
     // waits on it behind a slow page's requests.
-    const [user, prefs] = await Promise.all([ensure(queryClient, sessionUserQuery()), ensure(queryClient, preferencesQuery())])
-    if (!user) throw redirect({ href: `/auth/login?return_to=${encodeURIComponent(location.href)}` })
+    const [user, prefs] = await Promise.all([
+      ensure(queryClient, sessionUserQuery()),
+      ensure(queryClient, preferencesQuery()),
+    ])
+    if (!user)
+      throw redirect({
+        href: `/auth/login?return_to=${encodeURIComponent(location.href)}`,
+      })
     // A fresh page load: every server render is one; in the browser only
     // the very first navigation (hydration of that same page) is.
     const fresh = typeof window === 'undefined' || firstClientLoad
     firstClientLoad = false
     const bare = location.searchStr === '' || location.searchStr === '?'
-    // nosemgrep: AIK_ts_express_open_redirect -- landing_page is validated by the backend on write as a same-site path (preferences.rs landing_path)
-    if (fresh && bare && location.pathname === '/' && prefs.landing !== '/') throw redirect({ href: prefs.landing })
-    if (fresh && search.range === undefined && prefs.defaultWindow !== DEFAULT_RANGE && isRange(prefs.defaultWindow)) {
+    if (fresh && bare && location.pathname === '/' && prefs.landing !== '/')
+      // nosemgrep: AIK_ts_express_open_redirect -- landing_page is validated by the backend on write as a same-site path (preferences.rs landing_path)
+      throw redirect({ href: prefs.landing })
+    if (
+      fresh &&
+      search.range === undefined &&
+      prefs.defaultWindow !== DEFAULT_RANGE &&
+      isRange(prefs.defaultWindow)
+    ) {
       // nosemgrep: AIK_ts_express_open_redirect -- same path, only the query changes; @tanstack/history collapses protocol-relative prefixes and defaultWindow passed isRange
-      throw redirect({ href: `${location.pathname}${bare ? '?' : `${location.searchStr}&`}range=${prefs.defaultWindow}` })
+      throw redirect({
+        href: `${location.pathname}${bare ? '?' : `${location.searchStr}&`}range=${prefs.defaultWindow}`,
+      })
     }
     // "Remember filters": a list opened without any comes back as it was left.
     if (!fresh && bare && prefs.rememberFilters) {
@@ -61,7 +96,20 @@ export const Route = createFileRoute('/_layout')({
     // Index routes match with a trailing slash; the nav metadata has none.
     const pathname = (matches.at(-1)?.pathname ?? '/').replace(/(.)\/$/, '$1')
     const presentation = loaderData?.config.presentation
-    return { meta: [{ title: formatTitle(presentation?.titleFormat ?? DEFAULT_TITLE_FORMAT, { page: pageFor(pathname), app: presentation?.appName || 'APIARY', section: sectionFor(pathname) }) }] }
+    return {
+      meta: [
+        {
+          title: formatTitle(
+            presentation?.titleFormat ?? DEFAULT_TITLE_FORMAT,
+            {
+              page: pageFor(pathname),
+              app: presentation?.appName || 'APIARY',
+              section: sectionFor(pathname),
+            },
+          ),
+        },
+      ],
+    }
   },
   component: LayoutComponent,
 })
@@ -90,14 +138,20 @@ function rememberedSearch(path: string): string | null {
 function LayoutComponent() {
   const { user, config, narrow } = Route.useLoaderData()
   const prefs = usePreferences()
-  const location = useLocation({ select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }) })
+  const location = useLocation({
+    select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }),
+  })
   // Keep each page's last filters for "remember filters" (this tab only).
   useEffect(() => {
     if (!prefs?.rememberFilters) return
     const kept = new URLSearchParams(location.searchStr)
     for (const key of ['settings', 'range']) kept.delete(key)
     try {
-      if ([...kept].length) sessionStorage.setItem(REMEMBER_KEY(location.pathname), `?${kept.toString()}`)
+      if ([...kept].length)
+        sessionStorage.setItem(
+          REMEMBER_KEY(location.pathname),
+          `?${kept.toString()}`,
+        )
       else sessionStorage.removeItem(REMEMBER_KEY(location.pathname))
     } catch {
       /* storage unavailable: nothing is remembered */
@@ -107,9 +161,22 @@ function LayoutComponent() {
   // Router-level navigate: '.' is the current page, so the modal opens over
   // it (the route-bound one would resolve '.' to this layout's '/').
   const navigate = useNavigate()
-  const focused = useMatches({ select: (matches) => matches.some((m) => m.staticData.focused === true) })
+  const focused = useMatches({
+    select: (matches) => matches.some((m) => m.staticData.focused === true),
+  })
   const setSettings = (pane: PaneId | undefined) =>
-    void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, settings: pane }) })
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, settings: pane }),
+    })
   if (focused) return <Outlet />
-  return <ShellAppShell user={user} config={config} narrow={narrow} settingsPane={settings} onSettingsPane={setSettings} />
+  return (
+    <ShellAppShell
+      user={user}
+      config={config}
+      narrow={narrow}
+      settingsPane={settings}
+      onSettingsPane={setSettings}
+    />
+  )
 }

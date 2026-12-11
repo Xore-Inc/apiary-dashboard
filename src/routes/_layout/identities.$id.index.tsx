@@ -18,11 +18,11 @@ const parent = getRouteApi('/_layout/identities/$id')
 export const Route = createFileRoute('/_layout/identities/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) => startQuery(context, relatedQuery('identity', params.id)),
+  loader: ({ params, context }) =>
+    startQuery(context, relatedQuery('identity', params.id)),
   component: IdentityOverview,
   pendingComponent: IdentityOverview,
 })
-
 
 function IdentityOverview() {
   const loaded = usePageQuery(identityQuery(parent.useParams().id))
@@ -39,21 +39,39 @@ function IdentityOverview() {
           </MetadataListItem>
           {a.scan && (
             <MetadataListItem label="Scan shape">
-              {a.scan === 'horizontal' ? `horizontal: ${a.destIps} distinct destinations` : `vertical: ${a.portsTouched} ports across ${a.destIps} hosts`}
+              {a.scan === 'horizontal'
+                ? `horizontal: ${a.destIps} distinct destinations`
+                : `vertical: ${a.portsTouched} ports across ${a.destIps} hosts`}
             </MetadataListItem>
           )}
         </MetadataList>
         {a.techniques.length > 0 && (
           <HStack gap={1} wrap="wrap">
             {a.techniques.map((t) => (
-              <Token key={t} size="sm" color="blue" label={t} href={attckUrl(t)} />
+              <Token
+                key={t}
+                size="sm"
+                color="blue"
+                label={t}
+                href={attckUrl(t)}
+              />
             ))}
           </HStack>
         )}
-        {a.ips.length > 0 && <ActionLink href={`/recordings?ip=${encodeURIComponent(a.ips[0])}`}>Session recordings</ActionLink>}
+        {a.ips.length > 0 && (
+          <ActionLink href={`/recordings?ip=${encodeURIComponent(a.ips[0])}`}>
+            Session recordings
+          </ActionLink>
+        )}
       </Panel>
-      <GroupOverview group={group} base={`/identities/${a.id}`} sourcesTab="members" />
-      <Deferred query={related}>{(groups) => <RelatedPanel center={a.id.slice(0, 8)} groups={groups} />}</Deferred>
+      <GroupOverview
+        group={group}
+        base={`/identities/${a.id}`}
+        sourcesTab="members"
+      />
+      <Deferred query={related}>
+        {(groups) => <RelatedPanel center={a.id.slice(0, 8)} groups={groups} />}
+      </Deferred>
     </VStack>
   )
 }

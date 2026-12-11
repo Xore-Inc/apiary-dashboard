@@ -37,7 +37,10 @@ export function LiveToasts() {
     void queryClient
       .query(settingsQuery())
       .then((s) => {
-        prefs.current = { enabled: s.preferences.liveToasts, seconds: s.preferences.liveToastSeconds }
+        prefs.current = {
+          enabled: s.preferences.liveToasts,
+          seconds: s.preferences.liveToastSeconds,
+        }
       })
       .catch(() => {})
   }, [queryClient])
@@ -64,7 +67,10 @@ export function LiveToasts() {
     try {
       // Through the cache, so an open source-health page shows the same
       // read, and an answer seconds old (that page just loaded it) is reused.
-      health = await queryClient.query({ ...sourceHealthQuery(), staleTime: 5_000 })
+      health = await queryClient.query({
+        ...sourceHealthQuery(),
+        staleTime: 5_000,
+      })
     } catch {
       // The dashboard's own backend failing is the page's to show, not a
       // toast per blip.
@@ -72,18 +78,23 @@ export function LiveToasts() {
     }
     // An error response can resolve to nothing at all rather than throw;
     // treat it like the failure above, not as an empty fleet.
-    if (!Array.isArray((health as Partial<SourceHealth> | undefined)?.feeds)) return
+    if (!Array.isArray((health as Partial<SourceHealth> | undefined)?.feeds))
+      return
     const current = conditionsFrom(health)
     const { raised, cleared } = transitions(known.current, current)
     if (primed.current) {
-      for (const condition of raised) show(condition, condition.message, condition.severity)
-      for (const condition of cleared) show(condition, `Resolved: ${condition.message}`, 'success')
+      for (const condition of raised)
+        show(condition, condition.message, condition.severity)
+      for (const condition of cleared)
+        show(condition, `Resolved: ${condition.message}`, 'success')
     }
     primed.current = true
     known.current = new Map(current.map((c) => [c.key, c]))
   }, [show, queryClient])
 
-  useLiveInterval(poll, Math.max(MIN_POLL_MS, prefs.current.seconds * 1000), { leading: true })
+  useLiveInterval(poll, Math.max(MIN_POLL_MS, prefs.current.seconds * 1000), {
+    leading: true,
+  })
 
   return null
 }

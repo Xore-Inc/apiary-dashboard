@@ -9,7 +9,11 @@ import { serveDownload } from '#/data/downloads'
 import { ApiError } from '#/data/errors'
 import { liveTopologyFlow } from '#/data/api'
 
-const plain = (status: number, message: string) => new Response(message, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+const plain = (status: number, message: string) =>
+  new Response(message, {
+    status,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  })
 
 export const Route = createFileRoute('/api/topology/flow')({
   server: {
@@ -19,11 +23,14 @@ export const Route = createFileRoute('/api/topology/flow')({
           try {
             const flow = await liveTopologyFlow()
             if (flow === null) return plain(502, 'topology unavailable')
-            return Response.json(flow, { headers: { 'cache-control': 'no-store' } })
+            return Response.json(flow, {
+              headers: { 'cache-control': 'no-store' },
+            })
           } catch (error) {
             // One answer for every refusal, as canonical's topology proxy
             // makes it and as the chart route does.
-            if (error instanceof ApiError) return plain(502, 'topology unavailable')
+            if (error instanceof ApiError)
+              return plain(502, 'topology unavailable')
             throw error
           }
         }),

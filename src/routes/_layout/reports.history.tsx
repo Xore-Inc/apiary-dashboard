@@ -25,8 +25,14 @@ import { reportsQuery } from '#/data/resources'
 export const Route = createFileRoute('/_layout/reports/history')({
   ssr: pageSsr,
   staticData: { viewTabs: reportTabs },
-  validateSearch: (search: Record<string, unknown>): { origin?: string; template?: string } => ({
-    origin: toParam(listParam(search.origin).filter((o) => o === 'manual' || o === 'schedule')),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { origin?: string; template?: string } => ({
+    origin: toParam(
+      listParam(search.origin).filter(
+        (o) => o === 'manual' || o === 'schedule',
+      ),
+    ),
     template: toParam(listParam(search.template)),
   }),
   loader: ({ context }) => ensure(context, reportsQuery()),
@@ -41,32 +47,99 @@ function HistoryPage() {
   const navigate = Route.useNavigate()
   const origins = listParam(origin)
   const templates = listParam(template)
-  const setFilter = (patch: { origin?: string; template?: string }) => void navigate({ search: (prev) => ({ ...prev, ...patch }) })
+  const setFilter = (patch: { origin?: string; template?: string }) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch }) })
   const deleteReport = useDataMutation(deleteGeneratedReportWrite())
   const [confirm, setConfirm] = useState<GeneratedReport | null>(null)
   const [busy, setBusy] = useState(false)
   const { error, guard } = useGuardedAction()
-  const templateName = (id: string) => data?.templates.find((t) => t.id === id)?.name ?? id
-  const definitionName = (id: string) => data?.definitions.find((d) => d.id === id)?.name
-  const rows = data?.generated.filter((r) => (!origins.length || origins.includes(r.origin)) && (!templates.length || templates.includes(r.template)))
-  const count = (of: (r: GeneratedReport) => string, value: string) => data?.generated.filter((r) => of(r) === value).length
+  const templateName = (id: string) =>
+    data?.templates.find((t) => t.id === id)?.name ?? id
+  const definitionName = (id: string) =>
+    data?.definitions.find((d) => d.id === id)?.name
+  const rows = data?.generated.filter(
+    (r) =>
+      (!origins.length || origins.includes(r.origin)) &&
+      (!templates.length || templates.includes(r.template)),
+  )
+  const count = (of: (r: GeneratedReport) => string, value: string) =>
+    data?.generated.filter((r) => of(r) === value).length
 
   const isAdmin = useIsAdmin()
   const columns: TableColumn<GeneratedReport>[] = [
-    { key: 'createdAt', header: 'Generated', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.createdAt)}</Text> },
-    { key: 'title', header: 'Title', width: proportional(2), renderCell: (row) => <Text weight="semibold">{row.title}</Text> },
-    { key: 'template', header: 'Template', width: pixel(168), renderCell: (row) => templateName(row.template) },
-    { key: 'definitionId', header: 'From', width: proportional(1), renderCell: (row) => <Text type="supporting">{definitionName(row.definitionId) ?? (row.definitionId ? 'deleted definition' : 'one-off')}</Text> },
-    { key: 'origin', header: 'Origin', width: pixel(96), renderCell: (row) => <Token size="sm" label={row.origin} color={row.origin === 'schedule' ? 'blue' : 'gray'} /> },
-    { key: 'sizeBytes', header: 'Size', width: pixel(80), align: 'end', renderCell: (row) => `${Math.round(row.sizeBytes / 1024)} KB` },
+    {
+      key: 'createdAt',
+      header: 'Generated',
+      width: pixel(184),
+      renderCell: (row) => (
+        <Text type="supporting">{formatDateTime(row.createdAt)}</Text>
+      ),
+    },
+    {
+      key: 'title',
+      header: 'Title',
+      width: proportional(2),
+      renderCell: (row) => <Text weight="semibold">{row.title}</Text>,
+    },
+    {
+      key: 'template',
+      header: 'Template',
+      width: pixel(168),
+      renderCell: (row) => templateName(row.template),
+    },
+    {
+      key: 'definitionId',
+      header: 'From',
+      width: proportional(1),
+      renderCell: (row) => (
+        <Text type="supporting">
+          {definitionName(row.definitionId) ??
+            (row.definitionId ? 'deleted definition' : 'one-off')}
+        </Text>
+      ),
+    },
+    {
+      key: 'origin',
+      header: 'Origin',
+      width: pixel(96),
+      renderCell: (row) => (
+        <Token
+          size="sm"
+          label={row.origin}
+          color={row.origin === 'schedule' ? 'blue' : 'gray'}
+        />
+      ),
+    },
+    {
+      key: 'sizeBytes',
+      header: 'Size',
+      width: pixel(80),
+      align: 'end',
+      renderCell: (row) => `${Math.round(row.sizeBytes / 1024)} KB`,
+    },
     {
       key: 'id',
       header: '',
       width: pixel(160),
       renderCell: (row) => (
         <HStack gap={1}>
-          <Button label="PDF" size="sm" variant="ghost" tooltip="Open the PDF in a new tab" href={reportPdfHref(row)} target="_blank" rel="noopener noreferrer" />
-          {isAdmin && <Button label="Delete" size="sm" variant="ghost" onClick={() => setConfirm(row)} />}
+          <Button
+            label="PDF"
+            size="sm"
+            variant="ghost"
+            tooltip="Open the PDF in a new tab"
+            href={reportPdfHref(row)}
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+          {isAdmin && (
+            <Button
+              label="Delete"
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirm(row)}
+            />
+          )}
         </HStack>
       ),
     },
@@ -79,8 +152,14 @@ function HistoryPage() {
         description="Every PDF the studio produced, by hand or on a schedule."
         actions={
           <HStack gap={2} vAlign="center">
-            {error && <FieldStatus type="error" variant="detached" message={error} />}
-            <Button label="Generate a report" size="sm" href="/reports/generate" />
+            {error && (
+              <FieldStatus type="error" variant="detached" message={error} />
+            )}
+            <Button
+              label="Generate a report"
+              size="sm"
+              href="/reports/generate"
+            />
           </HStack>
         }
         toolbar={
@@ -92,8 +171,16 @@ function HistoryPage() {
               width={180}
               placeholder="Manual and scheduled"
               options={[
-                { value: 'manual', label: 'Manual', count: count((r) => r.origin, 'manual') },
-                { value: 'schedule', label: 'Scheduled', count: count((r) => r.origin, 'schedule') },
+                {
+                  value: 'manual',
+                  label: 'Manual',
+                  count: count((r) => r.origin, 'manual'),
+                },
+                {
+                  value: 'schedule',
+                  label: 'Scheduled',
+                  count: count((r) => r.origin, 'schedule'),
+                },
               ]}
               value={origins}
               onChange={(values) => setFilter({ origin: toParam(values) })}
@@ -104,7 +191,11 @@ function HistoryPage() {
               size="sm"
               width={200}
               placeholder="Any template"
-              options={(data?.templates ?? []).map((t) => ({ value: t.id, label: t.name, count: count((r) => r.template, t.id) }))}
+              options={(data?.templates ?? []).map((t) => ({
+                value: t.id,
+                label: t.name,
+                count: count((r) => r.template, t.id),
+              }))}
               value={templates}
               onChange={(values) => setFilter({ template: toParam(values) })}
             />
@@ -114,7 +205,11 @@ function HistoryPage() {
         columns={columns}
         getId={(row) => row.id}
         getHref={(row) => `/reports/generated/${row.id}`}
-        emptyState={{ title: 'No reports yet', description: 'Generate one, or wait for a scheduled definition to run.' }}
+        emptyState={{
+          title: 'No reports yet',
+          description:
+            'Generate one, or wait for a scheduled definition to run.',
+        }}
       />
       <ConfirmDialog
         isOpen={confirm !== null}

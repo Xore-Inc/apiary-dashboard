@@ -13,14 +13,24 @@ import { formatNumber } from '#/lib/format'
 import { FINDING_CLASSES } from '#/lib/runFindings'
 import type { FindingClass, FindingItem, FindingRow } from '#/lib/runFindings'
 
-const CLASS_COLOR: Record<FindingClass, 'red' | 'orange' | 'gray'> = { malicious: 'red', suspicious: 'orange', key: 'gray' }
-const CLASS_LABEL: Record<FindingClass, string> = { malicious: 'Malicious', suspicious: 'Suspicious', key: 'Key' }
+const CLASS_COLOR: Record<FindingClass, 'red' | 'orange' | 'gray'> = {
+  malicious: 'red',
+  suspicious: 'orange',
+  key: 'gray',
+}
+const CLASS_LABEL: Record<FindingClass, string> = {
+  malicious: 'Malicious',
+  suspicious: 'Suspicious',
+  key: 'Key',
+}
 
 type Picked = { row: FindingRow['id']; cls: FindingClass } | null
 
 export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
   const [picked, setPicked] = useState<Picked>(null)
-  const active = picked ? matrix.find((row) => row.id === picked.row) : undefined
+  const active = picked
+    ? matrix.find((row) => row.id === picked.row)
+    : undefined
   const items: FindingItem[] = active && picked ? active.cells[picked.cls] : []
   return (
     <Panel title="Key findings">
@@ -30,7 +40,12 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
           idKey="id"
           density="compact"
           columns={[
-            { key: 'label', header: 'Category', width: proportional(2), renderCell: (row) => <Text weight="semibold">{row.label}</Text> },
+            {
+              key: 'label',
+              header: 'Category',
+              width: proportional(2),
+              renderCell: (row) => <Text weight="semibold">{row.label}</Text>,
+            },
             ...FINDING_CLASSES.map((cls) => ({
               key: cls,
               header: CLASS_LABEL[cls],
@@ -43,8 +58,18 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
                   <Button
                     label={`${CLASS_LABEL[cls]} ${row.label}: ${count} item(s)`}
                     size="sm"
-                    variant={picked?.row === row.id && picked.cls === cls ? 'primary' : 'secondary'}
-                    onClick={() => setPicked(picked?.row === row.id && picked.cls === cls ? null : { row: row.id, cls })}
+                    variant={
+                      picked?.row === row.id && picked.cls === cls
+                        ? 'primary'
+                        : 'secondary'
+                    }
+                    onClick={() =>
+                      setPicked(
+                        picked?.row === row.id && picked.cls === cls
+                          ? null
+                          : { row: row.id, cls },
+                      )
+                    }
                   >
                     {formatNumber(count)}
                   </Button>
@@ -53,11 +78,22 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
             })),
           ]}
         />
-        {matrix.map((row) => (row.note ? <Text key={row.id} type="supporting">{`${row.label}: ${row.note}`}</Text> : null))}
+        {matrix.map((row) =>
+          row.note ? (
+            <Text
+              key={row.id}
+              type="supporting"
+            >{`${row.label}: ${row.note}`}</Text>
+          ) : null,
+        )}
         {active && picked && (
           <VStack gap={2}>
             <HStack gap={2} wrap="wrap" vAlign="center">
-              <Token size="sm" color={CLASS_COLOR[picked.cls]} label={CLASS_LABEL[picked.cls]} />
+              <Token
+                size="sm"
+                color={CLASS_COLOR[picked.cls]}
+                label={CLASS_LABEL[picked.cls]}
+              />
               <Text weight="semibold">{`${active.label}: ${items.length} item(s)`}</Text>
             </HStack>
             {items.length === 0 ? (
@@ -68,8 +104,25 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
                 idKey="id"
                 density="compact"
                 columns={[
-                  { key: 'label', header: 'Item', width: proportional(2), renderCell: (item) => (item.href ? <ActionLink href={item.href}>{item.label}</ActionLink> : <Text type="code">{item.label}</Text>) },
-                  { key: 'detail', header: 'Detail', width: proportional(3), renderCell: (item) => <Text type="code">{item.detail || '—'}</Text> },
+                  {
+                    key: 'label',
+                    header: 'Item',
+                    width: proportional(2),
+                    renderCell: (item) =>
+                      item.href ? (
+                        <ActionLink href={item.href}>{item.label}</ActionLink>
+                      ) : (
+                        <Text type="code">{item.label}</Text>
+                      ),
+                  },
+                  {
+                    key: 'detail',
+                    header: 'Detail',
+                    width: proportional(3),
+                    renderCell: (item) => (
+                      <Text type="code">{item.detail || '—'}</Text>
+                    ),
+                  },
                 ]}
               />
             )}

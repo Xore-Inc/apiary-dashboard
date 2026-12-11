@@ -25,7 +25,12 @@ if (typeof document !== 'undefined') {
       const el = event.target instanceof HTMLElement ? event.target : null
       if (!el || el.closest('dialog')) return
       const menu = el.closest('[role="menu"]')
-      lastOpener = (menu?.id && document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(menu.id)}"]`)) || el
+      lastOpener =
+        (menu?.id &&
+          document.querySelector<HTMLElement>(
+            `[aria-controls="${CSS.escape(menu.id)}"]`,
+          )) ||
+        el
     },
     true,
   )
@@ -36,14 +41,24 @@ if (typeof document !== 'undefined') {
 const RequestClose = createContext<() => void>(() => {})
 
 /** A dialog's header, whose close button closes through the dialog's guard. */
-export function AppDialogHeader(props: Omit<ComponentProps<typeof DialogHeader>, 'onOpenChange'>) {
+export function AppDialogHeader(
+  props: Omit<ComponentProps<typeof DialogHeader>, 'onOpenChange'>,
+) {
   const requestClose = useContext(RequestClose)
-  return <DialogHeader {...props} onOpenChange={(open) => !open && requestClose()} />
+  return (
+    <DialogHeader {...props} onOpenChange={(open) => !open && requestClose()} />
+  )
 }
 
 export type DialogKind = 'confirm' | 'form' | 'wizard' | 'large' | 'drawer'
 
-export const DIALOG_WIDTH: Record<DialogKind, number> = { confirm: 440, form: 560, wizard: 640, large: 960, drawer: 760 }
+export const DIALOG_WIDTH: Record<DialogKind, number> = {
+  confirm: 440,
+  form: 560,
+  wizard: 640,
+  large: 960,
+  drawer: 760,
+}
 
 type AppDialogProps = {
   isOpen: boolean
@@ -55,17 +70,34 @@ type AppDialogProps = {
   /** Unsaved input: closing asks "Discard changes?" first. */
   isDirty?: boolean
   children: ReactNode
-} & Pick<ComponentProps<typeof Dialog>, 'maxHeight' | 'padding' | 'aria-labelledby' | 'aria-label'>
+} & Pick<
+  ComponentProps<typeof Dialog>,
+  'maxHeight' | 'padding' | 'aria-labelledby' | 'aria-label'
+>
 
-export function AppDialog({ isOpen, onClose, kind = 'form', width, isDirty = false, children, ...rest }: AppDialogProps) {
+export function AppDialog({
+  isOpen,
+  onClose,
+  kind = 'form',
+  width,
+  isDirty = false,
+  children,
+  ...rest
+}: AppDialogProps) {
   const phone = useMediaQuery('(max-width: 640px)')
   const [asking, setAsking] = useState(false)
   // Focus goes back to what opened the dialog (see lastOpener).
   useLayoutEffect(() => {
     if (!isOpen) return
     // By now the dialog may already hold focus (it opens itself first).
-    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const opener = active && active !== document.body && !active.closest('dialog') ? active : lastOpener
+    const active =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    const opener =
+      active && active !== document.body && !active.closest('dialog')
+        ? active
+        : lastOpener
     return () => {
       if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
     }
@@ -80,10 +112,14 @@ export function AppDialog({ isOpen, onClose, kind = 'form', width, isDirty = fal
         variant={phone ? 'fullscreen' : 'standard'}
         width={width ?? DIALOG_WIDTH[kind]}
         // A drawer (details of a row, APIARY#4338) sits at the end edge, full height, over the page it details.
-        {...(kind === 'drawer' && !phone ? { position: { top: 0, end: 0 }, maxHeight: '100dvh' } : {})}
+        {...(kind === 'drawer' && !phone
+          ? { position: { top: 0, end: 0 }, maxHeight: '100dvh' }
+          : {})}
         {...rest}
       >
-        <RequestClose.Provider value={requestClose}>{children}</RequestClose.Provider>
+        <RequestClose.Provider value={requestClose}>
+          {children}
+        </RequestClose.Provider>
       </Dialog>
       {/* Only a dialog that can hold input has the question (a confirm
           never does, which is also what keeps this from nesting). */}
@@ -121,20 +157,48 @@ type ConfirmDialogProps = {
 
 /** A confirmation, with AlertDialog's props, that closes like every other
  * dialog: the scrim, Escape and the close button cancel, never act. */
-export function ConfirmDialog({ isOpen, onOpenChange, title, description, cancelLabel = 'Cancel', actionLabel, actionVariant = 'primary', isActionLoading, onAction, width }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  isOpen,
+  onOpenChange,
+  title,
+  description,
+  cancelLabel = 'Cancel',
+  actionLabel,
+  actionVariant = 'primary',
+  isActionLoading,
+  onAction,
+  width,
+}: ConfirmDialogProps) {
   const cancel = () => void onOpenChange(false)
   return (
     <AppDialog isOpen={isOpen} onClose={cancel} kind="confirm" width={width}>
       <Layout
         padding={4}
         header={<AppDialogHeader title={title} hasDivider={false} />}
-        content={<LayoutContent>{typeof description === 'string' ? <Text>{description}</Text> : description}</LayoutContent>}
+        content={
+          <LayoutContent>
+            {typeof description === 'string' ? (
+              <Text>{description}</Text>
+            ) : (
+              description
+            )}
+          </LayoutContent>
+        }
         footer={
           <LayoutFooter hasDivider={false}>
             <HStack gap={2} vAlign="center">
               <StackItem size="fill" />
-              <Button label={cancelLabel} variant="secondary" onClick={cancel} />
-              <Button label={actionLabel} variant={actionVariant} isLoading={isActionLoading} onClick={() => void onAction()} />
+              <Button
+                label={cancelLabel}
+                variant="secondary"
+                onClick={cancel}
+              />
+              <Button
+                label={actionLabel}
+                variant={actionVariant}
+                isLoading={isActionLoading}
+                onClick={() => void onAction()}
+              />
             </HStack>
           </LayoutFooter>
         }

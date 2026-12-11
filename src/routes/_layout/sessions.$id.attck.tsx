@@ -14,6 +14,8 @@ export const Route = createFileRoute('/_layout/sessions/$id/attck')({
 })
 
 function TabView() {
-  const rec = usePageQuery(sessionDetailQuery(parent.useParams().id))?.techniques
+  const rec = usePageQuery(
+    sessionDetailQuery(parent.useParams().id),
+  )?.techniques
   return rec ? <TechniquesPanel techniques={rec} /> : <SkeletonPanels />
 }

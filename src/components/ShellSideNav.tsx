@@ -22,9 +22,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { preferencesQuery } from '#/data/resources'
 import { savePreferencesWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import { hrefForRecent, labelForRecent, useRecentInvestigations } from '#/lib/recent'
+import {
+  hrefForRecent,
+  labelForRecent,
+  useRecentInvestigations,
+} from '#/lib/recent'
 
-function AccountMenu({ user, onOpenSettings }: { user: SessionUser; onOpenSettings: () => void }) {
+function AccountMenu({
+  user,
+  onOpenSettings,
+}: {
+  user: SessionUser
+  onOpenSettings: () => void
+}) {
   // A collapsed sidebar has room for the icon only; the name stays the label.
   const { isCollapsed } = useSideNavCollapse()
 
@@ -43,12 +53,26 @@ function AccountMenu({ user, onOpenSettings }: { user: SessionUser; onOpenSettin
         icon={Cog6ToothIcon}
         onClick={onOpenSettings}
       />
-      <DropdownMenuItem label="Sign out" icon={ArrowRightStartOnRectangleIcon} onClick={() => window.location.assign('/auth/logout')} />
+      <DropdownMenuItem
+        label="Sign out"
+        icon={ArrowRightStartOnRectangleIcon}
+        onClick={() => window.location.assign('/auth/logout')}
+      />
     </DropdownMenu>
   )
 }
 
-export function ShellSideNav({ user, config, onOpenSettings, actions }: { user: SessionUser; config: ShellConfig; onOpenSettings: () => void; actions?: ReactNode }) {
+export function ShellSideNav({
+  user,
+  config,
+  onOpenSettings,
+  actions,
+}: {
+  user: SessionUser
+  config: ShellConfig
+  onOpenSettings: () => void
+  actions?: ReactNode
+}) {
   const prefs = usePreferences()
   const queryClient = useQueryClient()
   const savePrefs = useDataMutation(savePreferencesWrite())
@@ -69,12 +93,22 @@ export function ShellSideNav({ user, config, onOpenSettings, actions }: { user: 
     <SideNav
       // Collapsing is remembered: it is the same preference as Settings'
       // "Start with the sidebar collapsed".
-      collapsible={{ defaultIsCollapsed: prefs?.collapsedSidebar ?? false, onCollapsedChange: collapse }}
+      collapsible={{
+        defaultIsCollapsed: prefs?.collapsedSidebar ?? false,
+        onCollapsedChange: collapse,
+      }}
       resizable={{ defaultWidth: 260, minWidth: 220, maxWidth: 360 }}
       footer={
         <SideNavSection title="Account" isHeaderHidden>
           {/* What affects everyone: admins only, beside the account. */}
-          {isAdmin && <SideNavItem label="Administration" icon={AdjustmentsHorizontalIcon} href="/admin" isSelected={pathname === '/admin'} />}
+          {isAdmin && (
+            <SideNavItem
+              label="Administration"
+              icon={AdjustmentsHorizontalIcon}
+              href="/admin"
+              isSelected={pathname === '/admin'}
+            />
+          )}
           <AccountMenu user={user} onOpenSettings={onOpenSettings} />
         </SideNavSection>
       }
@@ -83,21 +117,31 @@ export function ShellSideNav({ user, config, onOpenSettings, actions }: { user: 
       {NAV_SECTIONS.map((section) => (
         <SideNavSection key={section.label} title={section.label}>
           {/* ML pages hide with the ML panels switch. */}
-          {section.items.filter((item) => config.behavior.showMlPanels || item.to !== '/ml-anomalies').map((item) => (
-            <SideNavItem
-              key={item.to}
-              label={item.label}
-              icon={item.icon}
-              href={item.to}
-              isSelected={item.to === activeHref}
-            />
-          ))}
+          {section.items
+            .filter(
+              (item) =>
+                config.behavior.showMlPanels || item.to !== '/ml-anomalies',
+            )
+            .map((item) => (
+              <SideNavItem
+                key={item.to}
+                label={item.label}
+                icon={item.icon}
+                href={item.to}
+                isSelected={item.to === activeHref}
+              />
+            ))}
         </SideNavSection>
       ))}
       {recent.length > 0 && (
         <SideNavSection title="Recent">
           {recent.map((entry) => (
-            <SideNavItem key={`${entry.kind}:${entry.value}`} label={labelForRecent(entry)} icon={ClockIcon} href={hrefForRecent(entry)!} />
+            <SideNavItem
+              key={`${entry.kind}:${entry.value}`}
+              label={labelForRecent(entry)}
+              icon={ClockIcon}
+              href={hrefForRecent(entry)!}
+            />
           ))}
         </SideNavSection>
       )}

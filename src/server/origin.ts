@@ -9,7 +9,11 @@ export const CSRF_HEADER = 'x-csrf-token'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
-export const crossOriginResponse = () => Response.json({ ok: false, error: 'Cross-origin request rejected.' }, { status: 403 })
+export const crossOriginResponse = () =>
+  Response.json(
+    { ok: false, error: 'Cross-origin request rejected.' },
+    { status: 403 },
+  )
 
 export function hasSameOriginHeader(request: Request): boolean {
   const header = request.headers.get('origin') ?? request.headers.get('referer')
@@ -24,4 +28,6 @@ export function hasSameOriginHeader(request: Request): boolean {
   }
 }
 
-export const isSameOriginRequest = (request: Request) => SAFE_METHODS.has(request.method) || (hasSameOriginHeader(request) && request.headers.has(CSRF_HEADER))
+export const isSameOriginRequest = (request: Request) =>
+  SAFE_METHODS.has(request.method) ||
+  (hasSameOriginHeader(request) && request.headers.has(CSRF_HEADER))

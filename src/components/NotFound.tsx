@@ -14,7 +14,10 @@ type NotFoundProps = {
 
 /** Shown for unknown routes and for detail pages whose record does not
  * exist (aged out of the index, mistyped id). */
-export function NotFound({ title = 'Page not found', description = 'Nothing lives at this address.' }: NotFoundProps) {
+export function NotFound({
+  title = 'Page not found',
+  description = 'Nothing lives at this address.',
+}: NotFoundProps) {
   return (
     <PageFrame title={title}>
       <EmptyState
@@ -23,7 +26,11 @@ export function NotFound({ title = 'Page not found', description = 'Nothing live
         description={typeof description === 'string' ? description : undefined}
         actions={
           <HStack gap={3} vAlign="center">
-            <Button label="Go back" variant="secondary" onClick={() => window.history.back()} />
+            <Button
+              label="Go back"
+              variant="secondary"
+              onClick={() => window.history.back()}
+            />
             <ActionLink href="/">Overview</ActionLink>
           </HStack>
         }

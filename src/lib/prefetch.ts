@@ -58,9 +58,10 @@ export function usePredictivePrefetch() {
     let cancelled = false
     const run = () => {
       if (cancelled) return
-      for (const href of targets) router.preloadRoute({ to: href as '/' }).catch(() => {
-        /* a missed prediction costs nothing */
-      })
+      for (const href of targets)
+        router.preloadRoute({ to: href as '/' }).catch(() => {
+          /* a missed prediction costs nothing */
+        })
     }
     const idle = whenIdle(run)
     return () => {

@@ -11,8 +11,8 @@
  * Uses Manufacturing Consent for headings and Fustat for body text.
  */
 
-import {defineTheme, defineSyntaxTheme} from '@astryxdesign/core/theme';
-import {gothicIconRegistry} from './icons';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import { gothicIconRegistry } from './icons'
 
 /**
  * Gothic syntax palette — atmospheric tones drawn from the gothic
@@ -39,7 +39,7 @@ const gothicSyntax = defineSyntaxTheme({
     punctuation: '#7a8290', // Mid neutral
     background: '#101314',
   },
-});
+})
 
 export const gothicTheme = defineTheme({
   name: 'gothic',
@@ -47,7 +47,7 @@ export const gothicTheme = defineTheme({
   typography: {
     // base 16 / ratio 1.25 — larger scale so the (optically small) blackletter
     // display sizes read large enough to carry the theme.
-    scale: {base: 16, ratio: 1.25},
+    scale: { base: 16, ratio: 1.25 },
     body: {
       family: 'Fustat',
       fallbacks:
@@ -59,7 +59,7 @@ export const gothicTheme = defineTheme({
       family: 'Fustat',
       fallbacks:
         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-      weights: {3: 'bold', 4: 'bold'},
+      weights: { 3: 'bold', 4: 'bold' },
     },
     code: {
       family: 'JetBrains Mono',
@@ -68,7 +68,7 @@ export const gothicTheme = defineTheme({
   },
 
   // Slower, theatrical motion — gothic doesn't rush.
-  motion: {fast: 150, medium: 350, slow: 800, ratio: 0.75},
+  motion: { fast: 150, medium: 350, slow: 800, ratio: 0.75 },
 
   syntax: gothicSyntax,
 
@@ -384,7 +384,7 @@ export const gothicTheme = defineTheme({
   },
 
   icons: gothicIconRegistry,
-});
+})
 
 /**
  * Raw tonal palettes — every color at every tone step (0–100 in 5s).
@@ -655,4 +655,4 @@ export const gothicPalettes = {
     95: '#f7f1e3',
     100: '#ffffff',
   },
-} as const;
+} as const

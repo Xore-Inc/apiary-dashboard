@@ -24,7 +24,13 @@ export type EventType =
   | 'protocol.request'
 
 /** One value in a sensor's own fields: JSON, as the sensor wrote it. */
-export type FieldValue = string | number | boolean | null | FieldValue[] | { [key: string]: FieldValue }
+export type FieldValue =
+  | string
+  | number
+  | boolean
+  | null
+  | FieldValue[]
+  | { [key: string]: FieldValue }
 export type SensorFields = Record<string, FieldValue>
 
 export type SensorStatus = 'online' | 'degraded' | 'offline'
@@ -114,7 +120,12 @@ export interface HoneypotEvent extends Record<string, unknown> {
 }
 
 /** How the source network is classified (`source.as.type`). */
-export type ProviderClass = 'network' | 'hosting' | 'cloud' | 'scanner' | 'blocklist:spamhaus'
+export type ProviderClass =
+  | 'network'
+  | 'hosting'
+  | 'cloud'
+  | 'scanner'
+  | 'blocklist:spamhaus'
 
 export interface AttackSource extends Record<string, unknown> {
   ip: string
@@ -206,7 +217,11 @@ export interface OverviewData {
 
 // ---- Monitor: ML anomalies -------------------------------------------------
 
-export const DISPOSITIONS = ['false_positive', 'true_positive', 'benign_known'] as const
+export const DISPOSITIONS = [
+  'false_positive',
+  'true_positive',
+  'benign_known',
+] as const
 export type Disposition = (typeof DISPOSITIONS)[number]
 export type AnomalyStatus = 'open' | 'acknowledged' | Disposition
 
@@ -293,7 +308,9 @@ export interface SemanticHit extends Record<string, unknown> {
   sessionId?: string
 }
 
-export type SemanticSearchResult = { available: true; hits: SemanticHit[] } | { available: false; reason: string }
+export type SemanticSearchResult =
+  | { available: true; hits: SemanticHit[] }
+  | { available: false; reason: string }
 
 // ---- Monitor: agent campaigns ----------------------------------------------
 
@@ -358,7 +375,15 @@ export interface AuthEventsData {
 
 // ---- Investigate -----------------------------------------------------------
 
-export type EventKind = 'connection' | 'login' | 'login-success' | 'command' | 'download' | 'http' | 'protocol' | 'alert'
+export type EventKind =
+  | 'connection'
+  | 'login'
+  | 'login-success'
+  | 'command'
+  | 'download'
+  | 'http'
+  | 'protocol'
+  | 'alert'
 
 /** Each filter is a comma list (?sensor=a,b) and matches any of its values. */
 export interface EventFilters {
@@ -468,7 +493,12 @@ export interface CredEdge extends Record<string, unknown> {
   last: string
 }
 
-export type ClusterKind = 'fingerprint' | 'payload' | 'asn' | 'provider' | 'credential'
+export type ClusterKind =
+  | 'fingerprint'
+  | 'payload'
+  | 'asn'
+  | 'provider'
+  | 'credential'
 
 export interface InfraCluster extends Record<string, unknown> {
   id: string
@@ -502,7 +532,11 @@ export interface AttackerEntity extends Record<string, unknown> {
 }
 
 /** The four indicator lists of an attacker identity. */
-export type IndicatorKind = 'fingerprints' | 'payloads' | 'credentials' | 'sensors'
+export type IndicatorKind =
+  | 'fingerprints'
+  | 'payloads'
+  | 'credentials'
+  | 'sensors'
 
 /** One page of an identity's indicator list, after the search filter. */
 export interface IdentityIndicatorPage {
@@ -513,9 +547,17 @@ export interface IdentityIndicatorPage {
 }
 
 export interface KillChainData {
-  flow: { nodes: Array<{ name: string }>; links: Array<{ source: number; target: number; value: number }> }
+  flow: {
+    nodes: Array<{ name: string }>
+    links: Array<{ source: number; target: number; value: number }>
+  }
   timeline: Array<{ cidr: string; first: string; last: string; events: number }>
-  coverage: Array<{ tactic: string; technique: string; name: string; events: number }>
+  coverage: Array<{
+    tactic: string
+    technique: string
+    name: string
+    events: number
+  }>
   tactics: string[]
 }
 
@@ -539,7 +581,12 @@ export interface SensorMeasure {
  * and the artefact worth running the sensor for. */
 export interface SensorReading {
   what: string
-  columns: Array<{ header: string; field: string | string[]; mono?: boolean; badge?: 'danger' | 'warning' | 'success' | 'muted' | 'info' }>
+  columns: Array<{
+    header: string
+    field: string | string[]
+    mono?: boolean
+    badge?: 'danger' | 'warning' | 'success' | 'muted' | 'info'
+  }>
   artefacts: Array<{ label: string; field: string | string[] }>
 }
 
@@ -647,10 +694,29 @@ export interface SourceHealth {
   clusterStatus: 'green' | 'yellow' | 'red'
   indexedDocuments: number
   feeds: SensorFeed[]
-  ingest: { state: FeedState; lastIngest: string; ageSeconds: number; recentDeadLetters: number }
-  yara: { enabled: boolean; lastScan: string; rulesSha256: string; samples: number; matched: number; errors: number }
+  ingest: {
+    state: FeedState
+    lastIngest: string
+    ageSeconds: number
+    recentDeadLetters: number
+  }
+  yara: {
+    enabled: boolean
+    lastScan: string
+    rulesSha256: string
+    samples: number
+    matched: number
+    errors: number
+  }
   runtime: { uptimeSeconds: number; rssBytes: number; vmBytes: number }
-  pipeline: { state: 'running' | 'degraded' | 'stopped'; acked: number; failed: number; dropped: number; active: number; decodeFailures: number }
+  pipeline: {
+    state: 'running' | 'degraded' | 'stopped'
+    acked: number
+    failed: number
+    dropped: number
+    active: number
+    decodeFailures: number
+  }
   deadLetters: number
   /** Events in the last 24 h that arrived over the WireGuard tunnel with no
    * recoverable client address: in every total, attributed to no source. */
@@ -667,14 +733,29 @@ export interface SourceHealth {
   /** Workbench runs whose open steps are past their limit: the reconcile
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
-  workbench: { checked: boolean; stuckRuns: number; stuckChildren: number; oldestStuckMinutes: number }
+  workbench: {
+    checked: boolean
+    stuckRuns: number
+    stuckChildren: number
+    oldestStuckMinutes: number
+  }
   /** The shared GPU queue: Ghidra jobs waiting for the GPU. `stalled` counts those waiting over an hour. */
-  gpuQueue: { checked: boolean; queued: number; stalled: number; oldestQueuedMinutes: number }
+  gpuQueue: {
+    checked: boolean
+    queued: number
+    stalled: number
+    oldestQueuedMinutes: number
+  }
   /** Host isolation of each detonation bridge (APIARY#4047). An alert means
    * the host dropped sandbox packets that should never have reached it; the
    * analyzer stays unavailable until an operator resets it. `checked` is
    * false when the readiness probe has never reported. */
-  sandboxIsolation: { checked: boolean; stale: boolean; probedAt: string; bridges: SandboxBridgeIsolation[] }
+  sandboxIsolation: {
+    checked: boolean
+    stale: boolean
+    probedAt: string
+    bridges: SandboxBridgeIsolation[]
+  }
 }
 
 export interface SandboxBridgeIsolation {
@@ -700,11 +781,21 @@ export interface TopologySensor extends Record<string, unknown> {
 export type ContainerState = 'running' | 'restarting' | 'exited' | 'unknown'
 
 export interface Topology {
-  flow: { nodes: Array<{ name: string }>; links: Array<{ source: number; target: number; value: number }> }
+  flow: {
+    nodes: Array<{ name: string }>
+    links: Array<{ source: number; target: number; value: number }>
+  }
   sensors: TopologySensor[]
   /** `unknown`: outside the services adapter's allowlist, so no live state
    * is reported. `exitCode` on an exited container. */
-  stacks: Array<{ stack: string; containers: Array<{ name: string; state: ContainerState; exitCode?: number }> }>
+  stacks: Array<{
+    stack: string
+    containers: Array<{
+      name: string
+      state: ContainerState
+      exitCode?: number
+    }>
+  }>
 }
 
 // ---- Reports ---------------------------------------------------------------
@@ -718,11 +809,32 @@ export interface ReportDefinition extends Record<string, unknown> {
   theme: 'dark' | 'light'
   elements: string[]
   /** Each filter matches any of its values; an empty list means no filter. */
-  scope: { window: string; ip: string[]; sensor: string[]; port: string[]; signature: string[] }
-  branding: { title: string; author: string; headerLeft: string; headerRight: string; footerLeft: string; classification: string }
+  scope: {
+    window: string
+    ip: string[]
+    sensor: string[]
+    port: string[]
+    signature: string[]
+  }
+  branding: {
+    title: string
+    author: string
+    headerLeft: string
+    headerRight: string
+    footerLeft: string
+    classification: string
+  }
   /** When it runs by itself, and (kept by the scheduler) when it last ran
    * and runs next. */
-  schedule: { frequency: ReportFrequency; hour: number; minute: number; weekday: number; monthDay: number; lastRunAt?: string; nextRunAt?: string } | null
+  schedule: {
+    frequency: ReportFrequency
+    hour: number
+    minute: number
+    weekday: number
+    monthDay: number
+    lastRunAt?: string
+    nextRunAt?: string
+  } | null
   /** At most this many rows in each table of the appendix. */
   appendixLimit: number
   created: string
@@ -768,7 +880,18 @@ export interface Facets {
 
 /** The scope fields a report preview names as matching nothing
  * (reports_data.rs `PreviewEmptyFilter`). */
-export type PreviewFilterField = 'window' | 'ip' | 'network' | 'sensor' | 'port' | 'signature' | 'country' | 'asn' | 'type' | 'session' | 'text'
+export type PreviewFilterField =
+  | 'window'
+  | 'ip'
+  | 'network'
+  | 'sensor'
+  | 'port'
+  | 'signature'
+  | 'country'
+  | 'asn'
+  | 'type'
+  | 'session'
+  | 'text'
 
 /** What a draft definition would cover, checked before rendering. */
 export interface ReportPreview {
@@ -867,7 +990,15 @@ export interface CapturedPayload extends Record<string, unknown> {
   verdict?: { label: 'malicious' | 'suspicious' | 'clean'; family?: string }
 }
 
-export type AnalyzerTab = 'workbench' | 'static' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
+export type AnalyzerTab =
+  | 'workbench'
+  | 'static'
+  | 'yara'
+  | 'sandbox'
+  | 'ghidra'
+  | 'cape'
+  | 'revdeck'
+  | 'github'
 
 /** One run of one analysis path on one payload, whatever produced it: a workbench
  * child, a GPU job, or a document in a result index (analysisPaths.ts). */
@@ -971,7 +1102,12 @@ export interface RunReportLlmJob {
     rules: RunReportSigmaRule[]
     /** Rules the linter rejected: only their titles and why. */
     rejected: Array<{ title: string; errors: string[] }>
-    linter: { tool: string; pysigma: string; attackData: string; validators: number }
+    linter: {
+      tool: string
+      pysigma: string
+      attackData: string
+      validators: number
+    }
     evidenceCut: boolean
     seconds: number | null
   } | null
@@ -990,7 +1126,16 @@ export interface RunZipGrant {
   expiresAt: string
 }
 
-export type AnalyzerId = 'static' | 'yara' | 'sandbox' | 'cape' | 'ghidra' | 'revdeck' | 'github' | 'browser' | 'statictools'
+export type AnalyzerId =
+  | 'static'
+  | 'yara'
+  | 'sandbox'
+  | 'cape'
+  | 'ghidra'
+  | 'revdeck'
+  | 'github'
+  | 'browser'
+  | 'statictools'
 
 /** The whole option set one analyzer takes (workbench_domain.rs `WorkbenchOptions`). */
 export interface AnalyzerOptions {
@@ -1151,7 +1296,14 @@ export interface RunShareAccess {
   lockedAt: string
   hasCode: boolean
   /** Newest first: who opened (a signed-in user, or a code holder), from which network, how it went. */
-  entries: Array<{ at: string; via: 'user' | 'code'; user: string; outcome: 'ok' | 'bad_code' | 'locked'; client: string; userAgent: string }>
+  entries: Array<{
+    at: string
+    via: 'user' | 'code'
+    user: string
+    outcome: 'ok' | 'bad_code' | 'locked'
+    client: string
+    userAgent: string
+  }>
 }
 
 /** The redacted report a share link shows (#4102): no owner, no links, no samples. */
@@ -1162,12 +1314,29 @@ export interface SharedRunView {
     state: RunState
     createdAt: string
     updatedAt: string
-    children: Array<{ analyzerId: string; displayName: string; state: RunState; summary: string }>
+    children: Array<{
+      analyzerId: string
+      displayName: string
+      state: RunState
+      summary: string
+    }>
   }
   share: { id: string; expiresAt: string }
 }
 
-export type SharedRunResult = { ok: true; view: SharedRunView } | { ok: false; reason: 'malformed' | 'signature' | 'expired' | 'unavailable' | 'code' | 'locked' | 'rate' }
+export type SharedRunResult =
+  | { ok: true; view: SharedRunView }
+  | {
+      ok: false
+      reason:
+        | 'malformed'
+        | 'signature'
+        | 'expired'
+        | 'unavailable'
+        | 'code'
+        | 'locked'
+        | 'rate'
+    }
 
 export interface WorkbenchRun extends Record<string, unknown> {
   id: string
@@ -1287,7 +1456,13 @@ export interface PayloadUpload {
     format: string
     subject: string
     from: string
-    attachments: Array<{ sha256: string; name: string; size: number; kind: string; error?: string }>
+    attachments: Array<{
+      sha256: string
+      name: string
+      size: number
+      kind: string
+      error?: string
+    }>
     urls: string[]
     skipped: string[]
   }
@@ -1356,7 +1531,12 @@ export type AutomationProfile = {
     /** APIARY#4370: reboot the guest once (Windows guests; the run resumes). */
     reboot: boolean
   }
-  timing: { startDelaySeconds: number; intervalMinMs: number; intervalMaxMs: number; rebootAfterSeconds: number }
+  timing: {
+    startDelaySeconds: number
+    intervalMinMs: number
+    intervalMaxMs: number
+    rebootAfterSeconds: number
+  }
   analyzersAfter: string[]
   defaultsFor: string[]
   updatedAt: string
@@ -1462,7 +1642,16 @@ export interface AnalysisRunConfig {
 
 /** A source the results page reads: the GPU queue, the operator's workbench,
  * its saved recipes, the YARA store and the four result indices. */
-export type AnalysisSource = 'gpu-queue' | 'workbench' | 'recipes' | 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
+export type AnalysisSource =
+  | 'gpu-queue'
+  | 'workbench'
+  | 'recipes'
+  | 'yara'
+  | 'sandbox'
+  | 'ghidra'
+  | 'cape'
+  | 'revdeck'
+  | 'github'
 
 /** A source the page could not read this time: the rest of the page still
  * shows, and the banner names this source and why it is missing. */
@@ -1490,11 +1679,19 @@ export interface AnalysisResultsData {
 }
 
 /** The result stores that page by cursor, newest first, within the range. */
-export type ResultsPagedSource = 'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github'
+export type ResultsPagedSource =
+  | 'yara'
+  | 'sandbox'
+  | 'ghidra'
+  | 'cape'
+  | 'revdeck'
+  | 'github'
 /** Where each paged store's next page starts. A store with no older runs is absent. */
 /** A store's next cursor. `workbench` has no cursor: it is set ('capped') when
  * the run list came back full, so the page says some runs are not shown. */
-export type ResultsCursors = Partial<Record<ResultsPagedSource | 'workbench', string>>
+export type ResultsCursors = Partial<
+  Record<ResultsPagedSource | 'workbench', string>
+>
 
 // ---- Detail pages ----------------------------------------------------------
 
@@ -1639,7 +1836,12 @@ export interface BlockRecord {
 
 export interface IpProfile {
   /** `asn` is `AS<number>`, '' when the number is unknown; `org` is the AS organization. */
-  source: SourceProfile & { asn: string; asNumber: number | null; riskScore: number; tags: string[] }
+  source: SourceProfile & {
+    asn: string
+    asNumber: number | null
+    riskScore: number
+    tags: string[]
+  }
   blocked: boolean
   block?: BlockRecord
   /** A sandbox detonation of a sample that references this address
@@ -1657,7 +1859,12 @@ export interface IpProfile {
   payloads: CountRow[]
   alerts: CountRow[]
   techniques: Technique[]
-  correlation: { totalMatches: number; tunnelConnections: number; distinctSensors: number; tunnelOsGuesses: string[] }
+  correlation: {
+    totalMatches: number
+    tunnelConnections: number
+    distinctSensors: number
+    tunnelOsGuesses: string[]
+  }
   attackerId?: string
 }
 
@@ -1673,7 +1880,15 @@ export interface Correlation {
 export interface ReplayDetail {
   replay: Replay
   sessions: Recording[]
-  attacker: { ip: string; events: number; sessions: number; commands: CountRow[]; credentials: CountRow[]; sensors: CountRow[]; sessionIds: CountRow[] } | null
+  attacker: {
+    ip: string
+    events: number
+    sessions: number
+    commands: CountRow[]
+    credentials: CountRow[]
+    sensors: CountRow[]
+    sessionIds: CountRow[]
+  } | null
 }
 
 export interface SearchGroup {
@@ -1733,7 +1948,12 @@ export interface CapturedMail {
   bodyText: string
   /** True when the message had only an HTML part, decoded to text here. */
   fromHtml: boolean
-  attachments: Array<{ filename: string; contentType: string; sizeBytes: number; sha256: string }>
+  attachments: Array<{
+    filename: string
+    contentType: string
+    sizeBytes: number
+    sha256: string
+  }>
 }
 
 export interface MailAddress {
@@ -1780,10 +2000,27 @@ export interface Preferences {
 }
 
 /** One of APIARY's nine palette themes, or one of Astryx's own themes. */
-export type Palette = 'claude' | 'slate' | 'sage' | 'lavender' | 'lime' | 'amber' | 'ocean' | 'rose' | 'neon' | AstryxTheme
+export type Palette =
+  | 'claude'
+  | 'slate'
+  | 'sage'
+  | 'lavender'
+  | 'lime'
+  | 'amber'
+  | 'ocean'
+  | 'rose'
+  | 'neon'
+  | AstryxTheme
 
 /** The themes Astryx ships (`astryx theme list`), whole designs of their own. */
-export type AstryxTheme = 'neutral' | 'butter' | 'chocolate' | 'gothic' | 'matcha' | 'stone' | 'y2k'
+export type AstryxTheme =
+  | 'neutral'
+  | 'butter'
+  | 'chocolate'
+  | 'gothic'
+  | 'matcha'
+  | 'stone'
+  | 'y2k'
 
 /** Dashboard configuration, by section, as the config store keeps it.
  * Every write is validated first and recorded as a revision. */
@@ -1835,7 +2072,9 @@ export interface DashboardConfig {
     payloadDedupeIntervalSeconds: number
   }
   /** Name and description overrides per report template id. */
-  reportPresets: Partial<Record<string, { name?: string; description?: string }>>
+  reportPresets: Partial<
+    Record<string, { name?: string; description?: string }>
+  >
 }
 
 export type ConfigSection = Exclude<keyof DashboardConfig, 'revision'>
@@ -1874,7 +2113,10 @@ export interface MapTiles {
 /** What the shell itself needs of the configuration: labels, the banner,
  * notices, and the switches that change every page; where the deployment's
  * other tools are; and the map's tile provider. */
-export type ShellConfig = Pick<DashboardConfig, 'presentation' | 'behavior'> & { links: DeploymentLinks; map?: MapTiles }
+export type ShellConfig = Pick<DashboardConfig, 'presentation' | 'behavior'> & {
+  links: DeploymentLinks
+  map?: MapTiles
+}
 
 /** What validation found wrong, field name → message. Empty when valid. */
 export type ConfigProblems = Record<string, string>
@@ -1883,7 +2125,14 @@ export type ConfigProblems = Record<string, string>
 export interface ReporterStats {
   available: boolean
   reason?: string
-  stats?: { attempted: number; sent: number; suppressedCooldown: number; dryRun: number; failed: number; updatedAt: string }
+  stats?: {
+    attempted: number
+    sent: number
+    suppressedCooldown: number
+    dryRun: number
+    failed: number
+    updatedAt: string
+  }
 }
 
 /** Elasticsearch storage at a glance. */
@@ -1893,7 +2142,12 @@ export interface EsStorage {
   docCount: number
   storeBytes: number
   /** The biggest index families, for where the space goes. */
-  families: Array<{ family: string; indices: number; docs: number; bytes: number }>
+  families: Array<{
+    family: string
+    indices: number
+    docs: number
+    bytes: number
+  }>
 }
 
 export interface ServiceStatus extends Record<string, unknown> {
@@ -1973,7 +2227,13 @@ export interface PayloadAnalysis {
   workbench?: PayloadWorkbenchAnalysis
   staticRisk: number
   packingLikelihood: number
-  hashes: { md5: string; sha1: string; sha256: string; ssdeep: string; tlsh: string }
+  hashes: {
+    md5: string
+    sha1: string
+    sha256: string
+    ssdeep: string
+    tlsh: string
+  }
   fileType: string
   entryPoint?: string
   classification?: string
@@ -2028,7 +2288,12 @@ export interface SandboxRun {
   socketsAdded: string[]
   output: string
   dns: string[]
-  connections: Array<{ proto: string; dst: string; port: number; bytes: number }>
+  connections: Array<{
+    proto: string
+    dst: string
+    port: number
+    bytes: number
+  }>
   iocsStatic: string[]
   iocsDynamic: string[]
   techniques: Technique[]
@@ -2047,18 +2312,40 @@ export interface SandboxRun {
     remoteIps: string[]
     hostEvents: string[]
     attempts: string[]
-    guest: { packets: number; pcapBytes: number; protocols: CountRow[]; events: string[] }
+    guest: {
+      packets: number
+      pcapBytes: number
+      protocols: CountRow[]
+      events: string[]
+    }
   }
   /** Indicators the static pass found, for the runtime to confirm or not. */
-  staticIocs: { remoteIps: string[]; uncPaths: string[]; downloadUrls: string[]; downloadCradles: number }
+  staticIocs: {
+    remoteIps: string[]
+    uncPaths: string[]
+    downloadUrls: string[]
+    downloadCradles: number
+  }
   /** PE forensics, for Windows samples only. */
   windows?: WindowsForensics
   /** The run's own logs, for when the run itself went wrong. */
-  logs: { kernel: string; hostTcpdump: string; guestTcpdump: string; serialConsole: string; qemu: string; domainState: string; classifierError?: string; peParserError?: string }
+  logs: {
+    kernel: string
+    hostTcpdump: string
+    guestTcpdump: string
+    serialConsole: string
+    qemu: string
+    domainState: string
+    classifierError?: string
+    peParserError?: string
+  }
   /** Files the run exported, downloadable from the run page. */
   exported: Array<{ name: string; size: number; sha256: string }>
   /** The options the run was asked for and the ones the host applied (#4102). Absent on runs from before run options. */
-  runOptions?: { requested: Record<string, unknown>; applied: Record<string, unknown> | null }
+  runOptions?: {
+    requested: Record<string, unknown>
+    applied: Record<string, unknown> | null
+  }
   /** The network gateway's record (#4102 phase 3). Absent on runs from before network modes. */
   netgw?: NetGw
   /** Windows runs (APIARY#4227): the guest image the run used. */
@@ -2066,7 +2353,12 @@ export interface SandboxRun {
   /** Windows runs: the sample's process tree and what else started, from the guest's Sysmon log. */
   processTree?: SandboxProcess[]
   /** Windows runs: files created or deleted during the run. */
-  filesWritten?: Array<{ path: string; process: string; at: string; op: string }>
+  filesWritten?: Array<{
+    path: string
+    process: string
+    at: string
+    op: string
+  }>
   /** Windows runs: registry values set or deleted during the run. */
   registryChanges?: string[]
   /** APIARY#4370: the Windows guest's live telemetry record, as the runner wrote it (the raw view shows it whole). */
@@ -2076,7 +2368,11 @@ export interface SandboxRun {
   /** Packets of the sandbox subnet seen anywhere but on the bridge: 0 means nothing left (-1 when unknown). */
   offBridgePackets?: number
   /** Windows runs: the screenshots the host took, as one contact sheet. */
-  screenshots?: { count: number; file: string; frames: Array<{ index: number; at: string }> }
+  screenshots?: {
+    count: number
+    file: string
+    frames: Array<{ index: number; at: string }>
+  }
   /** APIARY#4220: the guest screen recording of a run started with live video. */
   recording?: SandboxRecording
   /** APIARY#4369: the run's Suricata pass over its own capture. Absent on runs from before it. */
@@ -2101,7 +2397,13 @@ export interface IdsRecord {
   mode: string
   error: string
   engine: { name: string; version: string; image: string }
-  ruleset: { version: string; sha256: string; rules: number; builtAt: string; sources: string[] } | null
+  ruleset: {
+    version: string
+    sha256: string
+    rules: number
+    builtAt: string
+    sources: string[]
+  } | null
   capture: { file: string; bytes: number }
   homeNet: string
   readySeconds: number | null
@@ -2198,8 +2500,15 @@ export interface NetGw {
   tlsIntercept: boolean
   torExitCountry: string
   egress: { verdict: string; summary: Record<string, unknown> }
-  guard: { gatewayDrops: Record<string, number>; hostGuardDrops: Record<string, number> }
-  mitm: { flowCount: number; flows: MitmFlow[]; sslKeys: { file: string; bytes: number } | null } | null
+  guard: {
+    gatewayDrops: Record<string, number>
+    hostGuardDrops: Record<string, number>
+  }
+  mitm: {
+    flowCount: number
+    flows: MitmFlow[]
+    sslKeys: { file: string; bytes: number } | null
+  } | null
 }
 
 export interface WindowsForensics {
@@ -2214,7 +2523,13 @@ export interface WindowsForensics {
   signaturePresent: boolean
   authenticode: string
   suspiciousImports: Array<{ name: string; library: string; why: string }>
-  sections: Array<{ name: string; virtualSize: number; rawSize: number; entropy: number; characteristics: string }>
+  sections: Array<{
+    name: string
+    virtualSize: number
+    rawSize: number
+    entropy: number
+    characteristics: string
+  }>
   imports: Array<{ library: string; symbols: string[] }>
   exports: string[]
   warnings: string[]
@@ -2252,7 +2567,13 @@ export interface GhidraAnalysis {
   hash: string
   at: string
   arch: string
-  run: { requestedAt: string; startedAt: string; completedAt: string; exitStatus: 'ok' | 'error'; error?: string }
+  run: {
+    requestedAt: string
+    startedAt: string
+    completedAt: string
+    exitStatus: 'ok' | 'error'
+    error?: string
+  }
   /** Functions Ghidra found; only the deepened ones are listed. */
   functionsTotal: number
   functions: GhidraFunction[]
@@ -2260,19 +2581,90 @@ export interface GhidraAnalysis {
   strings: string[]
   cryptoConstants: Array<{ name: string; address: string; algorithm: string }>
   fuzzy: { ssdeep: string; tlsh: string; imphash: string }
-  lief: { format: 'ELF' | 'PE'; architecture: string; entrypoint: string; isPie: boolean; stripped: boolean; isDll: boolean | null; compileTimestamp: string | null; sectionCount: number; libraries: string[] }
-  capa: Array<{ capability: string; namespace: string; matches: number; attck?: string }>
+  lief: {
+    format: 'ELF' | 'PE'
+    architecture: string
+    entrypoint: string
+    isPie: boolean
+    stripped: boolean
+    isDll: boolean | null
+    compileTimestamp: string | null
+    sectionCount: number
+    libraries: string[]
+  }
+  capa: Array<{
+    capability: string
+    namespace: string
+    matches: number
+    attck?: string
+  }>
   capaAttack: Array<{ id: string; tactic: string; technique: string }>
   capaMbc: Array<{ id: string; objective: string; behavior: string }>
-  floss: { decoded: string[]; stack: string[]; tight: string[]; static: string[]; totals: { decoded: number; stack: number; tight: number; static: number }; truncated: boolean }
-  iocCorrelation: { hasSandboxRun: boolean; ips: IocEvidence; domains: IocEvidence; urls: IocEvidence; uncPaths: IocEvidence }
-  aiTriage: { summary: string; model: string; confidence: 'low' | 'medium' | 'high'; familyGuess: string; behaviors: string[] }
-  types: Array<{ name: string; kind: 'struct' | 'enum' | 'typedef'; size: number; fields: Array<{ name: string; type: string; offset: number; size: number }> }>
+  floss: {
+    decoded: string[]
+    stack: string[]
+    tight: string[]
+    static: string[]
+    totals: { decoded: number; stack: number; tight: number; static: number }
+    truncated: boolean
+  }
+  iocCorrelation: {
+    hasSandboxRun: boolean
+    ips: IocEvidence
+    domains: IocEvidence
+    urls: IocEvidence
+    uncPaths: IocEvidence
+  }
+  aiTriage: {
+    summary: string
+    model: string
+    confidence: 'low' | 'medium' | 'high'
+    familyGuess: string
+    behaviors: string[]
+  }
+  types: Array<{
+    name: string
+    kind: 'struct' | 'enum' | 'typedef'
+    size: number
+    fields: Array<{ name: string; type: string; offset: number; size: number }>
+  }>
   globals: Array<{ address: string; name: string; type: string; size: number }>
-  annotations: { revision: number; entries: Array<{ address: string; displayName: string; comment: string; tags: string[] }> }
-  memoryMap: Array<{ name: string; start: string; end: string; size: number; permissions: string; hex: string; ascii: string }>
-  chat: { threads: Array<{ id: string; title: string; messageCount: number }>; messages: Array<{ role: 'user' | 'assistant' | 'tool'; content: string; tool?: string }> }
-  symbolRecovery: { matched: number; total: number; candidates: Array<{ address: string; recovered: string; confidence: number; source: string }> }
+  annotations: {
+    revision: number
+    entries: Array<{
+      address: string
+      displayName: string
+      comment: string
+      tags: string[]
+    }>
+  }
+  memoryMap: Array<{
+    name: string
+    start: string
+    end: string
+    size: number
+    permissions: string
+    hex: string
+    ascii: string
+  }>
+  chat: {
+    threads: Array<{ id: string; title: string; messageCount: number }>
+    messages: Array<{
+      role: 'user' | 'assistant' | 'tool'
+      content: string
+      tool?: string
+    }>
+  }
+  symbolRecovery: {
+    matched: number
+    total: number
+    candidates: Array<{
+      address: string
+      recovered: string
+      confidence: number
+      source: string
+    }>
+  }
 }
 
 /** One turn of RevDeck's model loop, as the run records it: the workflow's
@@ -2291,7 +2683,12 @@ export interface RevDeckMessage {
   final?: boolean
   nextSteps?: RevDeckStep[]
   /** Set on the request that opened an automatic follow-up turn. */
-  followup?: { index: number; kind: 'step' | 'synthesis'; step?: RevDeckStep; resolvedFunction?: string }
+  followup?: {
+    index: number
+    kind: 'step' | 'synthesis'
+    step?: RevDeckStep
+    resolvedFunction?: string
+  }
   /** The text was cut here; the whole of it is in the transcript artifact under this key. */
   textRef?: string
 }
@@ -2331,16 +2728,54 @@ export type RevDeckAction =
   | { action: 'approve' | 'skip'; step: RevDeckStep }
   | { action: 'continue' | 'finish' | 'stop' }
   | { action: 'mode'; mode: RevDeckFollowupMode }
-  | { action: 'budget'; budget: { turns?: number; seconds?: number; tokens_estimated?: number; step_budget?: number } }
+  | {
+      action: 'budget'
+      budget: {
+        turns?: number
+        seconds?: number
+        tokens_estimated?: number
+        step_budget?: number
+      }
+    }
 
 export interface RevDeckFollowups {
-  status: 'pending' | 'queued' | 'running' | 'awaiting' | 'done' | 'stopped' | 'none' | 'disabled' | 'unknown'
-  budget: { turns: number; tokens: number; seconds: number; stepBudget?: number }
+  status:
+    | 'pending'
+    | 'queued'
+    | 'running'
+    | 'awaiting'
+    | 'done'
+    | 'stopped'
+    | 'none'
+    | 'disabled'
+    | 'unknown'
+  budget: {
+    turns: number
+    tokens: number
+    seconds: number
+    stepBudget?: number
+  }
   used: { turns: number; tokens: number; seconds: number }
-  steps: Array<{ index: number; kind: 'step' | 'synthesis' | 'question'; step: RevDeckStep; resolvedFunction?: string; status: 'completed' | 'failed'; finding: string; toolCalls: number; seconds: number }>
+  steps: Array<{
+    index: number
+    kind: 'step' | 'synthesis' | 'question'
+    step: RevDeckStep
+    resolvedFunction?: string
+    status: 'completed' | 'failed'
+    finding: string
+    toolCalls: number
+    seconds: number
+  }>
   mode: RevDeckFollowupMode
   finishRequested?: boolean
-  analystActions: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
+  analystActions: Array<{
+    action: string
+    at?: string
+    actor?: string
+    text?: string
+    mode?: string
+    ignored?: string
+  }>
   pending: RevDeckStep[]
   notRun: RevDeckStep[]
   stopReason?: string
@@ -2402,7 +2837,11 @@ export interface CapeRun extends Record<string, unknown> {
   package?: string
 }
 
-export type GithubStatus = 'published' | 'dry_run' | 'denylist_blocked' | 'quota_exceeded'
+export type GithubStatus =
+  | 'published'
+  | 'dry_run'
+  | 'denylist_blocked'
+  | 'quota_exceeded'
 
 export interface GithubAnalysis extends Record<string, unknown> {
   sha: string
@@ -2413,7 +2852,12 @@ export interface GithubAnalysis extends Record<string, unknown> {
   risk: 'high' | 'medium' | 'low'
   family?: string
   /** Each scanner's verdict, and its own report page when it gives one. */
-  results: Array<{ engine: string; verdict: 'malicious' | 'suspicious' | 'undetected'; label?: string; permalink?: string }>
+  results: Array<{
+    engine: string
+    verdict: 'malicious' | 'suspicious' | 'undetected'
+    label?: string
+    permalink?: string
+  }>
   yaraRules: string[]
   repoPath: string
   /** The commit that published the sample, and the Actions run that scanned it. */
@@ -2511,7 +2955,14 @@ export interface OverviewViews {
 
 // ---- Entity pages ----------------------------------------------------------
 
-export type TimelineKind = 'event' | 'capture' | 'anomaly' | 'llm' | 'canary' | 'auth' | 'alert'
+export type TimelineKind =
+  | 'event'
+  | 'capture'
+  | 'anomaly'
+  | 'llm'
+  | 'canary'
+  | 'auth'
+  | 'alert'
 
 export interface TimelineItem extends Record<string, unknown> {
   id: string
@@ -2628,7 +3079,18 @@ export interface IdentityEntity {
 
 // ---- IOCs (epic #25, Phase E) ------------------------------------------------
 
-export type IocHubKind = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'technique' | 'signature' | 'username' | 'password'
+export type IocHubKind =
+  | 'hash'
+  | 'domain'
+  | 'url'
+  | 'credential'
+  | 'command'
+  | 'fingerprint'
+  | 'cve'
+  | 'technique'
+  | 'signature'
+  | 'username'
+  | 'password'
 
 export interface IocRow extends Record<string, unknown> {
   id: string
@@ -2661,7 +3123,16 @@ export interface IocEntity {
 }
 
 /** Which entity a timeline belongs to. */
-export type TimelineEntity = 'source' | 'session' | 'network' | 'asn' | 'campaign' | 'cluster' | 'identity' | 'payload' | 'ioc'
+export type TimelineEntity =
+  | 'source'
+  | 'session'
+  | 'network'
+  | 'asn'
+  | 'campaign'
+  | 'cluster'
+  | 'identity'
+  | 'payload'
+  | 'ioc'
 
 /** Entities related to the one on screen, grouped by kind. `kind` is an
  * entity-registry kind (src/lib/entities.ts). */
@@ -2822,7 +3293,6 @@ export interface DetectionFilter {
   size?: number
 }
 
-
 /** A domain's registration facts from its registry's RDAP service (APIARY#4338 addendum 2, backend domain_intel.rs). */
 export interface DomainIntel {
   available: boolean
@@ -2840,4 +3310,3 @@ export interface DomainIntel {
   /** Why there are no facts (no RDAP for the TLD, not registered, budget spent). */
   reason: string
 }
-

@@ -10,9 +10,23 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { ShieldCheckIcon } from '@heroicons/react/24/outline'
 
-export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+export function AuthFrame({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
   return (
-    <main style={{ minHeight: 'calc(100dvh / var(--ui-zoom, 1))', display: 'grid', placeItems: 'center', padding: 16, background: 'var(--color-background-body)' }}>
+    <main
+      style={{
+        minHeight: 'calc(100dvh / var(--ui-zoom, 1))',
+        display: 'grid',
+        placeItems: 'center',
+        padding: 16,
+        background: 'var(--color-background-body)',
+      }}
+    >
       <VStack gap={4} style={{ width: '100%', maxWidth: 440 }}>
         <HStack gap={2} vAlign="center" hAlign="center">
           <NavIcon icon={<Icon icon={ShieldCheckIcon} size="sm" />} />
@@ -30,13 +44,25 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
 }
 
 /** A sign-in that failed: what happened, and a way to start again. */
-export function AuthProblem({ heading, detail, retryHref }: { heading: string; detail: string; retryHref?: string }) {
+export function AuthProblem({
+  heading,
+  detail,
+  retryHref,
+}: {
+  heading: string
+  detail: string
+  retryHref?: string
+}) {
   return (
     <AuthFrame title={heading}>
       <Text>{detail}</Text>
       {retryHref && (
         <HStack>
-          <Button label="Try signing in again" variant="primary" href={retryHref} />
+          <Button
+            label="Try signing in again"
+            variant="primary"
+            href={retryHref}
+          />
         </HStack>
       )}
     </AuthFrame>

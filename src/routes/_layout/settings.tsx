@@ -6,7 +6,9 @@ import type { PaneId } from '#/components/SettingsDialog'
 // (/settings?pane=services) and opens it over the Overview.
 export const Route = createFileRoute('/_layout/settings')({
   validateSearch: (search: Record<string, unknown>): { pane?: PaneId } => ({
-    pane: PANE_IDS.includes(search.pane as PaneId) ? (search.pane as PaneId) : undefined,
+    pane: PANE_IDS.includes(search.pane as PaneId)
+      ? (search.pane as PaneId)
+      : undefined,
   }),
   beforeLoad: ({ search }) => {
     throw redirect({ to: '/', search: { settings: search.pane ?? 'account' } })

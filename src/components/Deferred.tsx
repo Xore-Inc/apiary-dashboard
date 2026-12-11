@@ -13,7 +13,13 @@ import type { ResourceOptions } from '#/lib/query'
 
 type Render<TData> = (data: TData | BackendGap | undefined) => ReactNode
 
-export function Deferred<TData>({ query, children }: { query: ResourceOptions<TData>; children: Render<TData> }) {
+export function Deferred<TData>({
+  query,
+  children,
+}: {
+  query: ResourceOptions<TData>
+  children: Render<TData>
+}) {
   return (
     <PanelError key={JSON.stringify(query.queryKey)} render={children}>
       <Suspense fallback={children(undefined)}>
@@ -23,18 +29,29 @@ export function Deferred<TData>({ query, children }: { query: ResourceOptions<TD
   )
 }
 
-function Read<TData>({ query, render }: { query: ResourceOptions<TData>; render: Render<TData> }) {
+function Read<TData>({
+  query,
+  render,
+}: {
+  query: ResourceOptions<TData>
+  render: Render<TData>
+}) {
   // The page's own pending rules apply ("Loading forever", the first render
   // after hydration).
   return render(orPending(useSuspenseQuery(query).data))
 }
 
-class PanelError<TData> extends Component<{ render: Render<TData>; children: ReactNode }, { error?: unknown }> {
+class PanelError<TData> extends Component<
+  { render: Render<TData>; children: ReactNode },
+  { error?: unknown }
+> {
   state: { error?: unknown } = {}
   static getDerivedStateFromError(error: unknown) {
     return { error }
   }
   render() {
-    return this.state.error === undefined ? this.props.children : this.props.render({ gap: describeError(this.state.error) })
+    return this.state.error === undefined
+      ? this.props.children
+      : this.props.render({ gap: describeError(this.state.error) })
   }
 }

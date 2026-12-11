@@ -17,7 +17,17 @@ import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { APIRequestContext } from 'playwright-core'
 import { routeEntries, routePolicy } from '../../scripts/authorization-matrix'
-import { base, check, done, fail, info, launch, origin, shots, signedIn } from './lib'
+import {
+  base,
+  check,
+  done,
+  fail,
+  info,
+  launch,
+  origin,
+  shots,
+  signedIn,
+} from './lib'
 
 const maxPerShape = Number(process.argv[2] ?? 2)
 const browser = await launch()
@@ -25,8 +35,18 @@ const context = await signedIn(browser)
 const http: APIRequestContext = context.request
 
 const get = async (path: string) => {
-  const r = await http.get(base + path, { maxRedirects: 0, timeout: 90_000 }).catch((e: Error) => ({ status: () => -1, headers: (): Record<string, string> => ({}), text: async () => e.message }))
-  return { status: r.status(), location: r.headers()['location'] ?? '', text: () => r.text() }
+  const r = await http
+    .get(base + path, { maxRedirects: 0, timeout: 90_000 })
+    .catch((e: Error) => ({
+      status: () => -1,
+      headers: (): Record<string, string> => ({}),
+      text: async () => e.message,
+    }))
+  return {
+    status: r.status(),
+    location: r.headers()['location'] ?? '',
+    text: () => r.text(),
+  }
 }
 
 {
@@ -71,17 +91,24 @@ const FIXED: Array<[string, number | number[]]> = [
     const ok = Array.isArray(want) ? want.includes(status) : status === want
     if (!ok) findings.push(`${status} ${path} (want ${want})`)
   }
-  check(findings.length === 0, `${FIXED.length} fixed answers`, findings.join('; '))
+  check(
+    findings.length === 0,
+    `${FIXED.length} fixed answers`,
+    findings.join('; '),
+  )
 }
 
 // ---- 2 ----------------------------------------------------------------------
 // "<prefix>|<param count>" → tab segments, from src/routes/_layout.
 const tabs = new Map<string, string[]>()
-for (const file of readdirSync(join(import.meta.dirname, '../../src/routes/_layout'))) {
+for (const file of readdirSync(
+  join(import.meta.dirname, '../../src/routes/_layout'),
+)) {
   const parts = file.replace(/\.tsx$/, '').split('.')
   const params = parts.filter((p) => p.startsWith('$')).length
   const last = parts.at(-1)!
-  if (!params || last.startsWith('$') || last === 'index' || parts.length < 3) continue
+  if (!params || last.startsWith('$') || last === 'index' || parts.length < 3)
+    continue
   const key = `${parts[0]}|${params}`
   tabs.set(key, [...(tabs.get(key) ?? []), last])
 }
@@ -90,24 +117,47 @@ for (const file of readdirSync(join(import.meta.dirname, '../../src/routes/_layo
  * address that only redirects with its search (checked in FIXED) is not. */
 const LEGACY = new Set(['/investigate/cluster', '/investigate/lookup'])
 const seeds = routeEntries()
-  .filter(({ path, type }) => !path.includes('$') && routePolicy(path, type) === 'page' && !LEGACY.has(path))
+  .filter(
+    ({ path, type }) =>
+      !path.includes('$') &&
+      routePolicy(path, type) === 'page' &&
+      !LEGACY.has(path),
+  )
   .map(({ path }) => (path.length > 1 ? path.replace(/\/$/, '') : path))
 
 /** Collapses ids so a few instances of each route pattern are visited. */
 const shape = (path: string) =>
   path
     .split('?')[0]
-    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':uuid')
+    .replace(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+      ':uuid',
+    )
     .replace(/[0-9a-f]{10,}/g, ':h')
     .replace(/\d+\.\d+\.\d+\.\d+(%2F\d+)?/g, ':ip')
     .replace(/[0-9a-f:]{6,}(%2F\d+)?/gi, (m) => (m.includes(':') ? ':ip6' : m))
-    .replace(/\/(ioc\/[^/]+|alerts|clusters\/[^/]+|sensors|asn|identities|sessions|events)\/[^/]+/, '/$1/:v')
+    .replace(
+      /\/(ioc\/[^/]+|alerts|clusters\/[^/]+|sensors|asn|identities|sessions|events)\/[^/]+/,
+      '/$1/:v',
+    )
 
 // A viewer's refusals and the live stream are proven by authorization.ts.
 // `/cdn-cgi/` is the CDN's own (its e-mail obfuscation), not the dashboard's.
-const NOT_CRAWLED = [/^\/api\/payload\/[^/]+\/download/, /^\/api\/live/, /^\/auth\//, /^\/export\//, /^\/admin(\/|$|\?)/, /^\/cdn-cgi\//]
+const NOT_CRAWLED = [
+  /^\/api\/payload\/[^/]+\/download/,
+  /^\/api\/live/,
+  /^\/auth\//,
+  /^\/export\//,
+  /^\/admin(\/|$|\?)/,
+  /^\/cdn-cgi\//,
+]
 // The error boundary's titles (DefaultCatchBoundary), by failure kind.
-const BOUNDARY = { unavailable: 'The backend did not answer', overloaded: 'The backend is busy', expired: 'Your session expired', crash: 'This page failed to load' } as const
+const BOUNDARY = {
+  unavailable: 'The backend did not answer',
+  overloaded: 'The backend is busy',
+  expired: 'Your session expired',
+  crash: 'This page failed to load',
+} as const
 const FORBIDDEN = 'Not available to your role'
 
 const seen = new Set<string>()
@@ -130,14 +180,19 @@ async function visit(path: string) {
   if (res.status >= 500 || res.status < 0) {
     await new Promise((resolve) => setTimeout(resolve, 5000))
     const again = await get(path)
-    if (again.status < 500 && again.status >= 0) transient.push(`${res.status} ${path}`)
+    if (again.status < 500 && again.status >= 0)
+      transient.push(`${res.status} ${path}`)
     res = again
   }
   const ms = Date.now() - t
   fetched++
   if (ms > slowest.ms) slowest = { ms, path }
-  if (process.env.CRAWL_VERBOSE) console.log(`     ${res.status} ${ms} ms ${path}`)
-  else if (fetched % 50 === 0) info(`${fetched} fetched, ${queue.length} queued, ${Math.round((Date.now() - started) / 1000)} s`)
+  if (process.env.CRAWL_VERBOSE)
+    console.log(`     ${res.status} ${ms} ms ${path}`)
+  else if (fetched % 50 === 0)
+    info(
+      `${fetched} fetched, ${queue.length} queued, ${Math.round((Date.now() - started) / 1000)} s`,
+    )
   if (res.status < 0 || res.status >= 400) {
     broken.push(`${res.status} ${path}`)
     return
@@ -154,17 +209,23 @@ async function visit(path: string) {
   if (path.startsWith('/api/')) return
   const html = await res.text()
   const key = shape(path)
-  for (const [kind, title] of Object.entries(BOUNDARY)) if (html.includes(title)) broken.push(`${path}: renders the ${kind} state`)
+  for (const [kind, title] of Object.entries(BOUNDARY))
+    if (html.includes(title)) broken.push(`${path}: renders the ${kind} state`)
   if (html.includes(FORBIDDEN)) refusedForViewer.push(path)
   if (!samples.has(key)) samples.set(key, path)
   for (const match of html.matchAll(/href="(\/[^"#]*)"/g)) {
     const href = match[1].replaceAll('&amp;', '&')
-    if (/^\/(assets|@[\w-]+|node_modules|src)\//.test(href) || /\.(css|svg|ico|png|webmanifest|woff2?)$/.test(href.split('?')[0])) continue
+    if (
+      /^\/(assets|@[\w-]+|node_modules|src)\//.test(href) ||
+      /\.(css|svg|ico|png|webmanifest|woff2?)$/.test(href.split('?')[0])
+    )
+      continue
     queue.push(href)
   }
   const segments = path.split('?')[0].split('/').filter(Boolean)
   const entityTabs = tabs.get(`${segments[0]}|${segments.length - 1}`)
-  if (entityTabs) for (const tab of entityTabs) queue.push(`${path.split('?')[0]}/${tab}`)
+  if (entityTabs)
+    for (const tab of entityTabs) queue.push(`${path.split('?')[0]}/${tab}`)
 }
 /** The next address worth fetching: not seen, not excluded, its shape not full. */
 function next(): string | undefined {
@@ -200,12 +261,32 @@ await Promise.all(
   }),
 )
 info(`slowest page: ${slowest.ms} ms (${shape(slowest.path)})`)
-if (transient.length) info(`failed once, answered on a second try (${transient.length}): ${transient.slice(0, 10).join('; ')}`)
-info(`crawled ${fetched} pages across ${perShape.size} route shapes from ${seeds.length} seeds`)
-if (refusedForViewer.length) info(`pages that show the viewer "${FORBIDDEN}" (an admin-only part): ${refusedForViewer.slice(0, 10).join(', ')}`)
-check(fetched > seeds.length, 'the crawl followed links beyond its seeds', `${fetched} fetched`)
-check(broken.length === 0, 'no broken link and no error state', broken.slice(0, 25).join('; ') + (broken.length > 25 ? ` … +${broken.length - 25}` : ''))
+if (transient.length)
+  info(
+    `failed once, answered on a second try (${transient.length}): ${transient.slice(0, 10).join('; ')}`,
+  )
+info(
+  `crawled ${fetched} pages across ${perShape.size} route shapes from ${seeds.length} seeds`,
+)
+if (refusedForViewer.length)
+  info(
+    `pages that show the viewer "${FORBIDDEN}" (an admin-only part): ${refusedForViewer.slice(0, 10).join(', ')}`,
+  )
+check(
+  fetched > seeds.length,
+  'the crawl followed links beyond its seeds',
+  `${fetched} fetched`,
+)
+check(
+  broken.length === 0,
+  'no broken link and no error state',
+  broken.slice(0, 25).join('; ') +
+    (broken.length > 25 ? ` … +${broken.length - 25}` : ''),
+)
 if (!samples.size) fail('samples', 'no page rendered')
-writeFileSync(join(shots, 'samples.json'), JSON.stringify([...samples.values()], null, 2))
+writeFileSync(
+  join(shots, 'samples.json'),
+  JSON.stringify([...samples.values()], null, 2),
+)
 info(`${samples.size} samples written to ${join(shots, 'samples.json')}`)
 await done(browser)

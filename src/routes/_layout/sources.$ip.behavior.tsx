@@ -17,8 +17,14 @@ export const Route = createFileRoute('/_layout/sources/$ip/behavior')({
 function TabView() {
   return (
     <VStack gap={2}>
-      <TechniquesPanel techniques={usePageQuery(ipProfileQuery(parent.useParams().ip))?.techniques} />
-      <Text type="supporting">Behavior context only, never actor attribution.</Text>
+      <TechniquesPanel
+        techniques={
+          usePageQuery(ipProfileQuery(parent.useParams().ip))?.techniques
+        }
+      />
+      <Text type="supporting">
+        Behavior context only, never actor attribution.
+      </Text>
     </VStack>
   )
 }

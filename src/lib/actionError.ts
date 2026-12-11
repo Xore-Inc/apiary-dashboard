@@ -6,13 +6,23 @@ import { asApiError } from '#/data/errors'
  * JSON body when it has one. Anything else (a proxy's 404 page, HTML, a body
  * cut at 200 characters) is returned as it came only with `raw`, else
  * undefined, so a caller falls back to its own sentence. */
-export function backendWords(detail: string | undefined, raw = false): string | undefined {
+export function backendWords(
+  detail: string | undefined,
+  raw = false,
+): string | undefined {
   const text = detail?.trim()
   if (!text) return undefined
   if (text.startsWith('{')) {
     try {
       const parsed = JSON.parse(text) as unknown
-      if (parsed && typeof parsed === 'object' && 'error' in parsed && typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error.trim()
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        'error' in parsed &&
+        typeof parsed.error === 'string' &&
+        parsed.error.trim()
+      )
+        return parsed.error.trim()
     } catch {
       // Not JSON (cut short): treated like any other text below.
     }
@@ -23,7 +33,9 @@ export function backendWords(detail: string | undefined, raw = false): string | 
 /** The words as a sentence: a plain lower-case first word capitalised (never
  * a field name such as `expires_in_days`), and a closing full stop. */
 const sentence = (words: string): string => {
-  const first = /^[a-z]+(\s|$)/.test(words) ? words.charAt(0).toUpperCase() + words.slice(1) : words
+  const first = /^[a-z]+(\s|$)/.test(words)
+    ? words.charAt(0).toUpperCase() + words.slice(1)
+    : words
   return /[.!?]$/.test(first) ? first : `${first}.`
 }
 

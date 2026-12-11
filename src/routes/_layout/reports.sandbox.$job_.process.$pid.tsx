@@ -8,7 +8,9 @@ import { flattenProcesses } from '#/lib/runReport'
 import { ProcessPage } from '#/components/report/ProcessPage'
 import { Text } from '@astryxdesign/core/Text'
 
-export const Route = createFileRoute('/_layout/reports/sandbox/$job_/process/$pid')({
+export const Route = createFileRoute(
+  '/_layout/reports/sandbox/$job_/process/$pid',
+)({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
     const run = await ensure(context, sandboxRunQuery(params.job))
@@ -24,7 +26,10 @@ function SandboxProcessRoute() {
   const run = usePageQuery(sandboxRunQuery(job))
   if (!run) return null
   const model = sandboxReportModel(run)
-  const process = flattenProcesses(model.processes).find((p) => String(p.pid) === pid)
-  if (!process) return <Text type="supporting">This run has no process with that pid.</Text>
+  const process = flattenProcesses(model.processes).find(
+    (p) => String(p.pid) === pid,
+  )
+  if (!process)
+    return <Text type="supporting">This run has no process with that pid.</Text>
   return <ProcessPage model={model} process={process} />
 }

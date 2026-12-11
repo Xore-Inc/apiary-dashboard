@@ -13,7 +13,14 @@ import type * as Leaflet from 'leaflet'
 import type { Map as LeafletMap } from 'leaflet'
 import type { MapPoint, MapTileProvider } from '#/data/types'
 import { DEFAULT_MAP_TILES } from '#/data/mapTiles'
-import { busiest, clusterMarkers, isCluster as merged, markerHref, markerLabel, worldZoom } from '#/lib/mapMarkers'
+import {
+  busiest,
+  clusterMarkers,
+  isCluster as merged,
+  markerHref,
+  markerLabel,
+  worldZoom,
+} from '#/lib/mapMarkers'
 import { usePreferences } from '#/lib/prefs'
 import { useShellConfig } from '#/lib/session'
 import { DATA_INK } from '#/lib/chartTheme'
@@ -36,7 +43,11 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
   // The basemap preference has one value today ("osm"), which follows the theme.
   const provider: MapTileProvider = mode === 'dark' ? tiles.dark : tiles.light
   const boxRef = useRef<HTMLDivElement>(null)
-  const [map, setMap] = useState<{ L: typeof Leaflet; map: LeafletMap; animate: boolean } | null>(null)
+  const [map, setMap] = useState<{
+    L: typeof Leaflet
+    map: LeafletMap
+    animate: boolean
+  } | null>(null)
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
 
@@ -76,13 +87,20 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
       m.on('dragstart', () => (touched = true))
       const fit = () => {
         m.invalidateSize({ animate: false })
-        if (!touched) m.setView([25, 10], worldZoom(box.clientWidth), { animate: false })
+        if (!touched)
+          m.setView([25, 10], worldZoom(box.clientWidth), { animate: false })
       }
       fit()
       m.on('zoomstart', (e) => {
-        if ((e as unknown as { originalEvent?: unknown }).originalEvent !== undefined) touched = true
+        if (
+          (e as unknown as { originalEvent?: unknown }).originalEvent !==
+          undefined
+        )
+          touched = true
       })
-      m.getContainer().addEventListener('wheel', () => (touched = true), { passive: true })
+      m.getContainer().addEventListener('wheel', () => (touched = true), {
+        passive: true,
+      })
       observer = new ResizeObserver(fit)
       observer.observe(box)
       setMap({ L, map: m, animate })
@@ -117,7 +135,14 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
     return () => {
       layer.remove()
     }
-  }, [map, provider.url, provider.attribution, provider.subdomains, provider.apiKey, provider.filter])
+  }, [
+    map,
+    provider.url,
+    provider.attribution,
+    provider.subdomains,
+    provider.apiKey,
+    provider.filter,
+  ])
 
   // The markers: redrawn for new data, the clustering preference, and each
   // zoom (clusters are measured on screen).
@@ -142,7 +167,14 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
         const label = markerLabel(marker)
         const isCluster = merged(marker)
         if (pulsing.has(marker.key)) {
-          const ring = L.circleMarker([marker.lat, marker.lon], { radius: marker.radius, color: DATA_INK, weight: 2, fill: false, interactive: false, opacity: 0.6 })
+          const ring = L.circleMarker([marker.lat, marker.lon], {
+            radius: marker.radius,
+            color: DATA_INK,
+            weight: 2,
+            fill: false,
+            interactive: false,
+            opacity: 0.6,
+          })
           ring.addTo(layer)
           rings.push({ ring, r: marker.radius })
         }
@@ -153,10 +185,21 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
           fillColor: DATA_INK,
           fillOpacity: isCluster ? 0.75 : 0.55,
         })
-        circle.bindTooltip(isCluster ? `${label}. Click to zoom in.` : label, { direction: 'top', offset: [0, -marker.radius] })
+        circle.bindTooltip(isCluster ? `${label}. Click to zoom in.` : label, {
+          direction: 'top',
+          offset: [0, -marker.radius],
+        })
         const go = () => {
           if (isCluster) {
-            m.fitBounds(L.latLngBounds(marker.points.map((p) => [p.lat, p.lon] as [number, number])).pad(0.5), { maxZoom: Math.min(m.getMaxZoom(), m.getZoom() + 3), animate: built })
+            m.fitBounds(
+              L.latLngBounds(
+                marker.points.map((p) => [p.lat, p.lon] as [number, number]),
+              ).pad(0.5),
+              {
+                maxZoom: Math.min(m.getMaxZoom(), m.getZoom() + 3),
+                animate: built,
+              },
+            )
           } else void navigateRef.current({ href: markerHref(marker) })
         }
         circle.on('click', go)
@@ -203,8 +246,21 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
   }, [map, points, clustering])
 
   return (
-    <div style={{ position: 'relative', height: HEIGHT, borderRadius: 8, overflow: 'hidden', isolation: 'isolate' }}>
-      <div ref={boxRef} role="region" aria-label="Map of attack origins by country. Markers are links to their events." style={{ height: HEIGHT, background: 'var(--color-background-muted)' }} />
+    <div
+      style={{
+        position: 'relative',
+        height: HEIGHT,
+        borderRadius: 8,
+        overflow: 'hidden',
+        isolation: 'isolate',
+      }}
+    >
+      <div
+        ref={boxRef}
+        role="region"
+        aria-label="Map of attack origins by country. Markers are links to their events."
+        style={{ height: HEIGHT, background: 'var(--color-background-muted)' }}
+      />
     </div>
   )
 }

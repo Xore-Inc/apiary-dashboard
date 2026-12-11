@@ -8,7 +8,9 @@ import { neutralTheme } from '#/themes/neutral/neutral-family'
 import type { CapeRun } from '#/data/types'
 import { CapeResult } from './CapeResult'
 
-vi.mock('../EntityLink', () => ({ EntityLink: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+vi.mock('../EntityLink', () => ({
+  EntityLink: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
 
 const base: CapeRun = {
   sha: 'a'.repeat(64),
@@ -28,7 +30,9 @@ const base: CapeRun = {
   debugErrors: [],
 }
 
-const wrap = (node: React.ReactNode) => <Theme theme={neutralTheme}>{node}</Theme>
+const wrap = (node: React.ReactNode) => (
+  <Theme theme={neutralTheme}>{node}</Theme>
+)
 
 afterEach(cleanup)
 
@@ -40,7 +44,21 @@ describe('CapeResult', () => {
   })
 
   it('names the CAPE task and status when CAPE accepted the sample', () => {
-    render(wrap(<CapeResult run={{ ...base, status: 'completed', log: '', taskId: 8812, capeStatus: 'reported', malscore: 9.1, malstatus: 'Malicious' }} />))
+    render(
+      wrap(
+        <CapeResult
+          run={{
+            ...base,
+            status: 'completed',
+            log: '',
+            taskId: 8812,
+            capeStatus: 'reported',
+            malscore: 9.1,
+            malstatus: 'Malicious',
+          }}
+        />,
+      ),
+    )
     expect(screen.getByText(/task 8812/)).toBeTruthy()
     expect(screen.getByText(/CAPE status reported/)).toBeTruthy()
   })

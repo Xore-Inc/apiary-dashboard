@@ -13,13 +13,19 @@ export const Route = createFileRoute('/_layout/recordings/$shasum/sessions')({
 })
 
 function SessionsTab() {
-  const sessions = usePageQuery(replayDetailQuery(parent.useParams().shasum))?.sessions
+  const sessions = usePageQuery(
+    replayDetailQuery(parent.useParams().shasum),
+  )?.sessions
   return (
     <MiniTable
       title="Sessions that produced this recording"
       header="Session"
       countHeader="Seconds"
-      rows={sessions?.map((r) => ({ id: r.session, label: r.session, count: Math.round(r.durationMs / 1000) }))}
+      rows={sessions?.map((r) => ({
+        id: r.session,
+        label: r.session,
+        count: Math.round(r.durationMs / 1000),
+      }))}
       entity="session"
     />
   )

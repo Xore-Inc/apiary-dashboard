@@ -24,7 +24,12 @@ import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import type { SharedRunView } from '#/data/types'
 
 export const Route = createFileRoute('/shared/$token')({
-  head: () => ({ meta: [{ title: 'Shared analysis report · APIARY' }, { name: 'robots', content: 'noindex' }] }),
+  head: () => ({
+    meta: [
+      { title: 'Shared analysis report · APIARY' },
+      { name: 'robots', content: 'noindex' },
+    ],
+  }),
   component: SharedRunPage,
 })
 
@@ -33,7 +38,8 @@ const REFUSED: Record<string, string> = {
   malformed: 'This link is not valid.',
   signature: 'This link is not valid.',
   unavailable: 'This link has been revoked or is no longer available.',
-  locked: 'This link is locked after repeated wrong access codes. Ask the person who shared it for a new link.',
+  locked:
+    'This link is locked after repeated wrong access codes. Ask the person who shared it for a new link.',
   rate: 'Too many access code attempts from this network. Try again in a few minutes.',
 }
 
@@ -43,13 +49,34 @@ function SharedRunPage() {
   // opens without one).
   const [code, setCode] = useState('')
   const [typed, setTyped] = useState('')
-  const shared = useQuery({ queryKey: ['openSharedRun', token, code], queryFn: () => openSharedRun(token, code), retry: false, staleTime: Infinity, refetchOnWindowFocus: false })
+  const shared = useQuery({
+    queryKey: ['openSharedRun', token, code],
+    queryFn: () => openSharedRun(token, code),
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  })
 
-  if (shared.isPending) return <Text type="supporting">Loading the shared report…</Text>
-  if (shared.isError) return <Banner status="error" title="Report unavailable" description="The report could not be loaded. Try again later." />
+  if (shared.isPending)
+    return <Text type="supporting">Loading the shared report…</Text>
+  if (shared.isError)
+    return (
+      <Banner
+        status="error"
+        title="Report unavailable"
+        description="The report could not be loaded. Try again later."
+      />
+    )
   const result = shared.data
   if (result.ok) return <SharedReport view={result.view} />
-  if (result.reason !== 'code') return <Banner status="warning" title="Report unavailable" description={REFUSED[result.reason] ?? 'This link is not available.'} />
+  if (result.reason !== 'code')
+    return (
+      <Banner
+        status="warning"
+        title="Report unavailable"
+        description={REFUSED[result.reason] ?? 'This link is not available.'}
+      />
+    )
   return (
     <form
       onSubmit={(event) => {
@@ -62,10 +89,31 @@ function SharedRunPage() {
           Shared analysis report
         </Heading>
         <Text>Enter the access code that came with this link, or sign in.</Text>
-        {code && <Banner status="error" title="Wrong access code" description="The code does not match this link. After five wrong codes the link is locked." />}
-        <TextInput label="Access code" value={typed} onChange={setTyped} autoComplete="off" width="100%" />
-        <Button label="Open the report" type="submit" variant="primary" isDisabled={!typed.trim()} />
-        <Button label="Sign in instead" variant="ghost" href={`/auth/login?return_to=${encodeURIComponent(`/shared/${token}`)}`} />
+        {code && (
+          <Banner
+            status="error"
+            title="Wrong access code"
+            description="The code does not match this link. After five wrong codes the link is locked."
+          />
+        )}
+        <TextInput
+          label="Access code"
+          value={typed}
+          onChange={setTyped}
+          autoComplete="off"
+          width="100%"
+        />
+        <Button
+          label="Open the report"
+          type="submit"
+          variant="primary"
+          isDisabled={!typed.trim()}
+        />
+        <Button
+          label="Sign in instead"
+          variant="ghost"
+          href={`/auth/login?return_to=${encodeURIComponent(`/shared/${token}`)}`}
+        />
       </VStack>
     </form>
   )
@@ -86,9 +134,15 @@ function SharedReport({ view }: { view: SharedRunView }) {
             <MetadataListItem label="Status">
               <RunStateToken state={run.state} />
             </MetadataListItem>
-            <MetadataListItem label="Started">{formatDateTime(run.createdAt)}</MetadataListItem>
-            <MetadataListItem label="Last update">{formatDateTime(run.updatedAt)}</MetadataListItem>
-            <MetadataListItem label="Link expires">{formatDateTime(share.expiresAt)}</MetadataListItem>
+            <MetadataListItem label="Started">
+              {formatDateTime(run.createdAt)}
+            </MetadataListItem>
+            <MetadataListItem label="Last update">
+              {formatDateTime(run.updatedAt)}
+            </MetadataListItem>
+            <MetadataListItem label="Link expires">
+              {formatDateTime(share.expiresAt)}
+            </MetadataListItem>
           </MetadataList>
         </Card>
         <List density="compact" hasDividers>
@@ -101,7 +155,9 @@ function SharedReport({ view }: { view: SharedRunView }) {
                   <RunStateToken state={child.state} />
                 </VStack>
               }
-              description={<Text type="supporting">{child.summary || 'No summary.'}</Text>}
+              description={
+                <Text type="supporting">{child.summary || 'No summary.'}</Text>
+              }
             />
           ))}
         </List>

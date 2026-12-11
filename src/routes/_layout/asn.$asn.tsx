@@ -11,13 +11,24 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 
 export const Route = createFileRoute('/_layout/asn/$asn')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Autonomous system views', basePath: (params) => `/asn/${encodeURIComponent(params.asn)}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Autonomous system views',
+      basePath: (params) => `/asn/${encodeURIComponent(params.asn)}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const asn = await ensure(context, asnQuery(params.asn))
     if (!asn) throw notFound()
     return asn
   },
-  notFoundComponent: () => <NotFound title="Autonomous system" description="No source from this autonomous system was seen." />,
+  notFoundComponent: () => (
+    <NotFound
+      title="Autonomous system"
+      description="No source from this autonomous system was seen."
+    />
+  ),
   component: AsnLayout,
   pendingComponent: AsnLayout,
 })
@@ -32,11 +43,23 @@ function AsnLayout() {
       description={a?.orgs.join(', ')}
       basePath={`/asn/${encodeURIComponent(asn)}`}
       facts={[
-        { label: 'Source IPs', value: a && (formatNumber(a.group.members.length))},
-        { label: 'Networks', value: a && (formatNumber(a.group.networks.length))},
-        { label: 'Events', value: a && (formatNumber(a.group.events.length))},
-        { label: 'First seen', value: a && (a.group.first ? formatDateTime(a.group.first) : '—')},
-        { label: 'Last seen', value: a && (a.group.last ? formatDateTime(a.group.last) : '—')},
+        {
+          label: 'Source IPs',
+          value: a && formatNumber(a.group.members.length),
+        },
+        {
+          label: 'Networks',
+          value: a && formatNumber(a.group.networks.length),
+        },
+        { label: 'Events', value: a && formatNumber(a.group.events.length) },
+        {
+          label: 'First seen',
+          value: a && (a.group.first ? formatDateTime(a.group.first) : '—'),
+        },
+        {
+          label: 'Last seen',
+          value: a && (a.group.last ? formatDateTime(a.group.last) : '—'),
+        },
       ]}
     >
       <Outlet />
@@ -46,7 +69,15 @@ function AsnLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'breakdown', label: 'Breakdown' }, { id: 'sources', label: 'Sources' }, { id: 'networks', label: 'Networks' }, { id: 'events', label: 'Events' }, { id: 'timeline', label: 'Timeline' }]
+  if (!loaded)
+    return [
+      { id: 'overview', label: 'Overview' },
+      { id: 'breakdown', label: 'Breakdown' },
+      { id: 'sources', label: 'Sources' },
+      { id: 'networks', label: 'Networks' },
+      { id: 'events', label: 'Events' },
+      { id: 'timeline', label: 'Timeline' },
+    ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const a = data
   return [

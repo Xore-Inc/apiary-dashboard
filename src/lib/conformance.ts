@@ -3,12 +3,24 @@
 // Suricata's `app_proto`, and buckets events with none as `(none)`.
 import type { SeriesPoint } from '#/data/types'
 
-const LABELS: Record<string, string> = { '(none)': 'No app protocol', http: 'HTTP', smb: 'SMB', sip: 'SIP', tls: 'TLS', dns: 'DNS', ftp: 'FTP', smtp: 'SMTP', ssh: 'SSH' }
+const LABELS: Record<string, string> = {
+  '(none)': 'No app protocol',
+  http: 'HTTP',
+  smb: 'SMB',
+  sip: 'SIP',
+  tls: 'TLS',
+  dns: 'DNS',
+  ftp: 'FTP',
+  smtp: 'SMTP',
+  ssh: 'SSH',
+}
 
 /** At most this many lines; the chart has room for a handful. */
 const MAX_LINES = 6
 
-export function conformanceSeries(points: SeriesPoint[]): Array<{ key: string; label: string }> {
+export function conformanceSeries(
+  points: SeriesPoint[],
+): Array<{ key: string; label: string }> {
   const totals = new Map<string, number>()
   for (const point of points) {
     for (const [key, value] of Object.entries(point)) {

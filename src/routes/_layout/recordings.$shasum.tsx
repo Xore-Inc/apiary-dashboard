@@ -12,7 +12,13 @@ import { replayDetailQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/recordings/$shasum')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Session recording views', basePath: (params) => `/recordings/${params.shasum}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Session recording views',
+      basePath: (params) => `/recordings/${params.shasum}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const detail = await ensure(context, replayDetailQuery(params.shasum))
     if (!detail) throw notFound()
@@ -41,22 +47,27 @@ function RecordingLayout() {
       kind="Session recording"
       title={`${shasum.slice(0, 16)}…`}
       basePath={`/recordings/${shasum}`}
-      actions={
-        <RecordingDownloads shasum={shasum} />
-      }
+      actions={<RecordingDownloads shasum={shasum} />}
       facts={[
         {
           label: 'Duration',
-          value: replay && (`${formatNumber(replay.durationSeconds)} s`),
+          value: replay && `${formatNumber(replay.durationSeconds)} s`,
         },
         { label: 'Sessions', value: sessions && formatNumber(sessions.length) },
         {
           label: 'First closed',
-          value: sessions && (sessions[0] ? formatDateTime(sessions[0].when) : '—'),
+          value:
+            sessions && (sessions[0] ? formatDateTime(sessions[0].when) : '—'),
         },
         {
           label: 'Source',
-          value: loaded && (attacker ? <EntityLink kind="source" id={attacker.ip} /> : 'unattributed'),
+          value:
+            loaded &&
+            (attacker ? (
+              <EntityLink kind="source" id={attacker.ip} />
+            ) : (
+              'unattributed'
+            )),
         },
       ]}
     >
@@ -67,7 +78,12 @@ function RecordingLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'playback', label: 'Playback' }, { id: 'sessions', label: 'Sessions' }, { id: 'attacker', label: 'Attacker' }]
+  if (!loaded)
+    return [
+      { id: 'playback', label: 'Playback' },
+      { id: 'sessions', label: 'Sessions' },
+      { id: 'attacker', label: 'Attacker' },
+    ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { sessions } = data
   return [

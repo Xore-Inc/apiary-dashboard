@@ -90,7 +90,11 @@ export function preferences(wire: PreferencesDocWire): Preferences {
     mapBasemap: 'osm',
     mapClustering: wire.map_clustering,
     mapAnimation: wire.map_animation,
-    notifySeverity: asOneOf(wire.notify_severity, ['low', 'medium', 'high', 'critical', 'info'], 'high'),
+    notifySeverity: asOneOf(
+      wire.notify_severity,
+      ['low', 'medium', 'high', 'critical', 'info'],
+      'high',
+    ),
     notifySound: wire.notify_sound,
     notifyDesktop: wire.notify_desktop,
     notifyCanary: false,
@@ -98,7 +102,11 @@ export function preferences(wire: PreferencesDocWire): Preferences {
   }
 }
 
-function asOneOf<const T extends readonly string[]>(value: string, allowed: T, fallback: T[number]): T[number] {
+function asOneOf<const T extends readonly string[]>(
+  value: string,
+  allowed: T,
+  fallback: T[number],
+): T[number] {
   return allowed.includes(value) ? value : fallback
 }
 
@@ -107,7 +115,8 @@ function asOneOf<const T extends readonly string[]>(value: string, allowed: T, f
  * appearance, toast and map settings all read the same page type and pick
  * their own fields out of it. `revision` (the subject's own
  * preferences_revision) has no page field. */
-export const preferencesDocument = (wire: PreferencesWire): Preferences => preferences(wire.preferences)
+export const preferencesDocument = (wire: PreferencesWire): Preferences =>
+  preferences(wire.preferences)
 
 /** GET /api/v1/preferences?subject=…&username=…&role=…&timezone=…
  * — `subject` is required and an empty one is a 400. `timezone` only
@@ -119,7 +128,10 @@ export interface PreferencesQueryWire {
   timezone?: string
 }
 
-export const preferencesQuery = (subject: string, identity: { username?: string; role?: string; timezone?: string } = {}): PreferencesQueryWire => ({
+export const preferencesQuery = (
+  subject: string,
+  identity: { username?: string; role?: string; timezone?: string } = {},
+): PreferencesQueryWire => ({
   subject,
   ...(identity.username ? { username: identity.username } : {}),
   ...(identity.role ? { role: identity.role } : {}),
@@ -139,9 +151,14 @@ export const preferencesQuery = (subject: string, identity: { username?: string;
  * `mapBasemap` and `notifyCanary` have no wire field and are not sent;
  * `map_basemap` is "osm" on the wire whatever the page says, and
  * `notify_canary` is not a key the backend accepts. */
-export function preferencesPatch(changed: Partial<Preferences>): PreferencesPatchWire {
+export function preferencesPatch(
+  changed: Partial<Preferences>,
+): PreferencesPatchWire {
   const patch: PreferencesPatchWire = {}
-  const set = <TPatch extends keyof PreferencesPatchWire>(key: TPatch, value: PreferencesPatchWire[TPatch]) => {
+  const set = <TPatch extends keyof PreferencesPatchWire>(
+    key: TPatch,
+    value: PreferencesPatchWire[TPatch],
+  ) => {
     if (value !== undefined) patch[key] = value
   }
   set('theme', changed.theme)
@@ -173,12 +190,24 @@ export function preferencesPatch(changed: Partial<Preferences>): PreferencesPatc
 }
 
 /** The PUT body around a patch. */
-export const preferencesWriteBody = (subject: string, patch: PreferencesPatchWire, username?: string) => ({ subject, ...(username ? { username } : {}), patch })
+export const preferencesWriteBody = (
+  subject: string,
+  patch: PreferencesPatchWire,
+  username?: string,
+) => ({ subject, ...(username ? { username } : {}), patch })
 
 /** POST /api/v1/preferences/reset body. `timezone` seeds the restored
  * document's timezone (preferences.rs `default_preferences`), so pass the
  * deployment default rather than the operator's. */
-export const preferencesResetBody = (subject: string, username?: string, timezone?: string) => ({ subject, ...(username ? { username } : {}), ...(timezone ? { timezone } : {}) })
+export const preferencesResetBody = (
+  subject: string,
+  username?: string,
+  timezone?: string,
+) => ({
+  subject,
+  ...(username ? { username } : {}),
+  ...(timezone ? { timezone } : {}),
+})
 
 /** preferences.rs `default_preferences` — the document a subject starts
  * from, and the one `POST /api/v1/preferences/reset` restores. Mirrored here
@@ -249,7 +278,11 @@ export function dashboardConfig(wire: ConfigWire): DashboardConfig {
       helpLinkLabel: text(p.help_link_label),
       helpLinkUrl: text(p.help_link_url),
       bannerText: text(p.banner_text),
-      bannerSeverity: asOneOf(text(p.banner_severity), ['', 'info', 'success', 'warning', 'danger'] as const, '' as const),
+      bannerSeverity: asOneOf(
+        text(p.banner_severity),
+        ['', 'info', 'success', 'warning', 'danger'] as const,
+        '' as const,
+      ),
       bannerExpires: text(p.banner_expires),
       footerText: text(p.footer_text),
       aiDisclaimer: text(p.ai_disclaimer),
@@ -287,18 +320,27 @@ export function dashboardConfig(wire: ConfigWire): DashboardConfig {
  * tools live — is NOT on `GET /api/v1/config`: it comes from the
  * deployment's environment, and no endpoint serves it. Documented gap; the
  * caller supplies it. */
-export const shellConfig = (wire: ConfigWire, links: ShellConfig['links']): ShellConfig => ({ ...dashboardConfig(wire), links })
+export const shellConfig = (
+  wire: ConfigWire,
+  links: ShellConfig['links'],
+): ShellConfig => ({ ...dashboardConfig(wire), links })
 
 /** The wire's own name for each page section. `presentation` is NOT here:
  * it has its own route, and PUT /api/v1/config/presentation as a section is
  * a 404 (config.rs `config_section_key`). */
-const SECTION_PATH: Record<Exclude<ConfigSection, 'presentation'>, 'honeypot' | 'behavior' | 'report-presets'> = {
+const SECTION_PATH: Record<
+  Exclude<ConfigSection, 'presentation'>,
+  'honeypot' | 'behavior' | 'report-presets'
+> = {
   honeypot: 'honeypot',
   behavior: 'behavior',
   reportPresets: 'report-presets',
 }
 
-export const configSectionPath = (section: ConfigSection): 'presentation' | 'honeypot' | 'behavior' | 'report-presets' => (section === 'presentation' ? 'presentation' : SECTION_PATH[section])
+export const configSectionPath = (
+  section: ConfigSection,
+): 'presentation' | 'honeypot' | 'behavior' | 'report-presets' =>
+  section === 'presentation' ? 'presentation' : SECTION_PATH[section]
 
 /** Page → wire body for `PUT /api/v1/config/{section}` and
  * `PUT /api/v1/config/presentation`.
@@ -317,31 +359,64 @@ export const configSectionPath = (section: ConfigSection): 'presentation' | 'hon
 /** Page field → wire key, per section whose fields map one to one. */
 const CONFIG_WIRE_KEYS = {
   presentation: {
-    appName: 'app_name', titleFormat: 'title_format', productLabel: 'product_label', dashboardTitle: 'dashboard_title', dashboardSubtitle: 'dashboard_subtitle',
-    orgName: 'org_name', overviewIntro: 'overview_intro', helpLinkLabel: 'help_link_label', helpLinkUrl: 'help_link_url', bannerText: 'banner_text',
-    bannerSeverity: 'banner_severity', bannerExpires: 'banner_expires', footerText: 'footer_text', aiDisclaimer: 'ai_disclaimer', privacyNotice: 'privacy_notice',
+    appName: 'app_name',
+    titleFormat: 'title_format',
+    productLabel: 'product_label',
+    dashboardTitle: 'dashboard_title',
+    dashboardSubtitle: 'dashboard_subtitle',
+    orgName: 'org_name',
+    overviewIntro: 'overview_intro',
+    helpLinkLabel: 'help_link_label',
+    helpLinkUrl: 'help_link_url',
+    bannerText: 'banner_text',
+    bannerSeverity: 'banner_severity',
+    bannerExpires: 'banner_expires',
+    footerText: 'footer_text',
+    aiDisclaimer: 'ai_disclaimer',
+    privacyNotice: 'privacy_notice',
     brandPrefix: 'brand_prefix',
   },
   behavior: {
-    defaultLanding: 'default_landing', defaultTimeWindow: 'default_time_window', rowsPerPageOptions: 'rows_per_page_options', maxExportRows: 'max_export_rows',
-    refreshIntervalOptions: 'refresh_interval_seconds_options', sourceStaleMinutes: 'source_stale_minutes', mapProvider: 'map_provider', defaultTimezone: 'default_timezone',
-    showMlPanels: 'show_ml_panels', maintenanceMode: 'maintenance_mode', readOnly: 'read_only', showProblemReportButton: 'show_problem_report_button',
+    defaultLanding: 'default_landing',
+    defaultTimeWindow: 'default_time_window',
+    rowsPerPageOptions: 'rows_per_page_options',
+    maxExportRows: 'max_export_rows',
+    refreshIntervalOptions: 'refresh_interval_seconds_options',
+    sourceStaleMinutes: 'source_stale_minutes',
+    mapProvider: 'map_provider',
+    defaultTimezone: 'default_timezone',
+    showMlPanels: 'show_ml_panels',
+    maintenanceMode: 'maintenance_mode',
+    readOnly: 'read_only',
+    showProblemReportButton: 'show_problem_report_button',
   },
   honeypot: {
-    alertCooldown: 'alert_cooldown', alertCampaignScore: 'alert_campaign_score', sandboxAlertRiskScore: 'sandbox_alert_risk_score', mlAlertThreshold: 'ml_alert_threshold',
-    yaraScanIntervalSeconds: 'yara_scan_interval_seconds', yaraMaxBytes: 'yara_max_bytes', payloadDedupeIntervalSeconds: 'payload_dedupe_interval_seconds',
+    alertCooldown: 'alert_cooldown',
+    alertCampaignScore: 'alert_campaign_score',
+    sandboxAlertRiskScore: 'sandbox_alert_risk_score',
+    mlAlertThreshold: 'ml_alert_threshold',
+    yaraScanIntervalSeconds: 'yara_scan_interval_seconds',
+    yaraMaxBytes: 'yara_max_bytes',
+    payloadDedupeIntervalSeconds: 'payload_dedupe_interval_seconds',
   },
-} as const satisfies Record<Exclude<ConfigSection, 'reportPresets'>, Record<string, string>>
+} as const satisfies Record<
+  Exclude<ConfigSection, 'reportPresets'>,
+  Record<string, string>
+>
 
 /** The page fields each stored config section sets. `GET /api/v1/config`
  * serves only what operators saved (on a fresh deployment, `payload: {}`):
  * the defaults belong to the consuming services, so a field the document
  * leaves out is at its default, not empty or zero. */
-export function configSetFields(wire: ConfigWire): Partial<Record<ConfigSection, string[]>> {
+export function configSetFields(
+  wire: ConfigWire,
+): Partial<Record<ConfigSection, string[]>> {
   const out: Partial<Record<ConfigSection, string[]>> = {}
   for (const section of ['presentation', 'behavior', 'honeypot'] as const) {
     const stored = (wire.payload[section] ?? {}) as Record<string, unknown>
-    out[section] = Object.entries(CONFIG_WIRE_KEYS[section]).filter(([, key]) => key in stored).map(([field]) => field)
+    out[section] = Object.entries(CONFIG_WIRE_KEYS[section])
+      .filter(([, key]) => key in stored)
+      .map(([field]) => field)
   }
   out.reportPresets = Object.keys(wire.payload.report_presets ?? {})
   return out
@@ -350,14 +425,29 @@ export function configSetFields(wire: ConfigWire): Partial<Record<ConfigSection,
 /** Page → wire body, keeping only the given page fields (a section's report
  * presets are a map of overrides and always go whole). Without `fields`
  * every field is sent: the whole section. */
-export function configSectionBody(section: ConfigSection, value: DashboardConfig[ConfigSection], fields?: readonly string[]): Record<string, unknown> {
+export function configSectionBody(
+  section: ConfigSection,
+  value: DashboardConfig[ConfigSection],
+  fields?: readonly string[],
+): Record<string, unknown> {
   const body = fullConfigSectionBody(section, value)
   if (!fields || section === 'reportPresets') return body
-  const keep = new Set(fields.map((field) => (CONFIG_WIRE_KEYS[section] as Record<string, string>)[field]).filter(Boolean))
-  return Object.fromEntries(Object.entries(body).filter(([key]) => keep.has(key)))
+  const keep = new Set(
+    fields
+      .map(
+        (field) => (CONFIG_WIRE_KEYS[section] as Record<string, string>)[field],
+      )
+      .filter(Boolean),
+  )
+  return Object.fromEntries(
+    Object.entries(body).filter(([key]) => keep.has(key)),
+  )
 }
 
-function fullConfigSectionBody(section: ConfigSection, value: DashboardConfig[ConfigSection]): Record<string, unknown> {
+function fullConfigSectionBody(
+  section: ConfigSection,
+  value: DashboardConfig[ConfigSection],
+): Record<string, unknown> {
   if (section === 'presentation') {
     const p = value as DashboardConfig['presentation']
     return {
@@ -409,14 +499,32 @@ function fullConfigSectionBody(section: ConfigSection, value: DashboardConfig[Co
       payload_dedupe_interval_seconds: h.payloadDedupeIntervalSeconds,
     }
   }
-  return Object.fromEntries(Object.entries(value as DashboardConfig['reportPresets']).map(([id, override_]) => [id, { name: override_?.name ?? '', description: override_?.description ?? '' }]))
+  return Object.fromEntries(
+    Object.entries(value as DashboardConfig['reportPresets']).map(
+      ([id, override_]) => [
+        id,
+        {
+          name: override_?.name ?? '',
+          description: override_?.description ?? '',
+        },
+      ],
+    ),
+  )
 }
 
 /** POST /api/v1/config/validate body. The preview is section-scoped: only
  * the sections submitted are checked, and within one only the fields
  * present — so send the section under test, not the whole document. */
-export const configValidateBody = (section: ConfigSection, value: DashboardConfig[ConfigSection], fields?: readonly string[]): Record<string, unknown> => ({
-  [section === 'reportPresets' ? 'report_presets' : section]: configSectionBody(section, value, fields),
+export const configValidateBody = (
+  section: ConfigSection,
+  value: DashboardConfig[ConfigSection],
+  fields?: readonly string[],
+): Record<string, unknown> => ({
+  [section === 'reportPresets' ? 'report_presets' : section]: configSectionBody(
+    section,
+    value,
+    fields,
+  ),
 })
 
 /** POST /api/v1/config/validate response → the page's `ConfigProblems`.
@@ -435,7 +543,8 @@ export function configProblems(wire: ConfigValidateWire): ConfigProblems {
     // "presentation.app_name" names the field; "unknown config section
     // \"mystery\"" does not, and keeps its whole sentence as the key so the
     // problem is shown rather than dropped.
-    if (field.includes('.')) problems[field] = split > 0 ? message.slice(split + 1) : message
+    if (field.includes('.'))
+      problems[field] = split > 0 ? message.slice(split + 1) : message
     else problems[message] = message
   }
   return problems
@@ -456,15 +565,21 @@ export const configHistory = (wire: ConfigHistoryWire): ConfigRevision[] =>
     id: String(entry.revision),
     at: entry.time,
     actor: entry.actor_username,
-    section: entry.action === 'rollback' ? '*' : (entry.fields ?? []).join(', '),
-    summary: entry.action === 'rollback' ? 'Rolled back a past revision' : `Changed ${(entry.fields ?? []).join(', ') || 'nothing'}`,
+    section:
+      entry.action === 'rollback' ? '*' : (entry.fields ?? []).join(', '),
+    summary:
+      entry.action === 'rollback'
+        ? 'Rolled back a past revision'
+        : `Changed ${(entry.fields ?? []).join(', ') || 'nothing'}`,
   }))
 
 /** POST /api/v1/config/rollback takes the integer from a history row.
  * `rollbackConfig(revisionId)` on the seam is handed the page's string id,
  * which is that number rendered — parse it, and refuse anything else rather
  * than sending a NaN revision the backend would reject as negative. */
-export function configRollbackBody(revisionId: string): { revision: number } | null {
+export function configRollbackBody(
+  revisionId: string,
+): { revision: number } | null {
   const revision = Number(revisionId.replace(/^rev-/, ''))
   return Number.isInteger(revision) && revision >= 0 ? { revision } : null
 }
@@ -514,12 +629,16 @@ const CONTAINER_STATES = ['running', 'restarting', 'exited', 'unknown'] as const
  * documented gap, not an invented one). A page `unknown` stands for every
  * state the deployment's nine names that the page's four do not (paused,
  * created, removing, dead, not_found). */
-export const services = (wire: ServicesWire): { available: boolean; services: ServiceStatus[]; reason?: string } => ({
+export const services = (
+  wire: ServicesWire,
+): { available: boolean; services: ServiceStatus[]; reason?: string } => ({
   available: wire.available,
   services: wire.services.map((service) => ({
     name: service.name,
     stack: '',
-    state: (CONTAINER_STATES as readonly string[]).includes(service.state) ? (service.state as ContainerState) : 'unknown',
+    state: (CONTAINER_STATES as readonly string[]).includes(service.state)
+      ? (service.state as ContainerState)
+      : 'unknown',
     uptime: '',
     image: '',
   })),
@@ -530,7 +649,9 @@ export const services = (wire: ServicesWire): { available: boolean; services: Se
  * plain-text blob with no level per line, so the page splits it on
  * newlines; `lines` is the count actually used after the backend's clamp to
  * 1000. */
-export const serviceLogs = (wire: ServiceLogsWire): { name: string; lines: number; text: string[] } => ({
+export const serviceLogs = (
+  wire: ServiceLogsWire,
+): { name: string; lines: number; text: string[] } => ({
   name: wire.name,
   lines: wire.lines,
   text: wire.log.length === 0 ? [] : wire.log.replace(/\n$/, '').split('\n'),
@@ -568,7 +689,10 @@ export const reporterStats = (wire: ReporterStatsWire): ReporterStats => ({
  * rather than a colour when ES could not be asked, which the page's
  * three-colour union does not carry, so it reads as unknown. */
 export const esStorage = (wire: StorageWire): EsStorage => ({
-  clusterStatus: (['green', 'yellow', 'red'] as const).find((c) => c === wire.cluster_status) ?? 'red',
+  clusterStatus:
+    (['green', 'yellow', 'red'] as const).find(
+      (c) => c === wire.cluster_status,
+    ) ?? 'red',
   indexCount: wire.index_count,
   docCount: wire.doc_count,
   storeBytes: wire.store_bytes,
@@ -590,13 +714,20 @@ export const problemReport = (wire: ProblemReportRowWire): ProblemReport => ({
   id: wire.id,
   submittedAt: wire.submitted_at,
   submittedBy: wire.submitted_by_name || wire.submitted_by,
-  status: (['open', 'triaged', 'fixed', 'wontfix'] as const).find((s) => s === wire.status) ?? 'open',
+  status:
+    (['open', 'triaged', 'fixed', 'wontfix'] as const).find(
+      (s) => s === wire.status,
+    ) ?? 'open',
   page: wire.page,
   expected: wire.expected,
   actual: wire.actual,
   consoleErrors: wire.console_errors ?? [],
   networkFailures: wire.network_failures ?? [],
-  apiCalls: (wire.api_calls ?? []).map((call) => ({ method: call.method, path: call.url, status: call.status })),
+  apiCalls: (wire.api_calls ?? []).map((call) => ({
+    method: call.method,
+    path: call.url,
+    status: call.status,
+  })),
   actionTrail: (wire.action_trail ?? []).map((entry) => entry.detail),
   userAgent: wire.user_agent ?? '',
   hasSnapshot: wire.dom_snapshot === undefined,
@@ -604,7 +735,8 @@ export const problemReport = (wire: ProblemReportRowWire): ProblemReport => ({
 
 /** GET /api/v1/store/problem-reports. The envelope's `rows` is required —
  * a 200 with no rows array is not an answer this handler produces. */
-export const problemReports = (wire: ProblemReportsPageWire): ProblemReport[] => wire.rows.map(problemReport)
+export const problemReports = (wire: ProblemReportsPageWire): ProblemReport[] =>
+  wire.rows.map(problemReport)
 
 /** PATCH /api/v1/problem-reports/{id} body.
  *
@@ -613,7 +745,11 @@ export const problemReports = (wire: ProblemReportsPageWire): ProblemReport[] =>
  * holds, so both land there. Sent verbatim they would be a 400 on a status
  * the store has no room for, and the page's own two terminal choices would
  * be unreachable against a real backend. */
-export const problemStatusPatch = (status: ProblemStatus): ProblemStatusPatchWire => ({ status: status === 'fixed' || status === 'wontfix' ? 'closed' : status })
+export const problemStatusPatch = (
+  status: ProblemStatus,
+): ProblemStatusPatchWire => ({
+  status: status === 'fixed' || status === 'wontfix' ? 'closed' : status,
+})
 
 /** Page → POST /api/v1/problem-reports body, plus the actor this process
  * attributes it to.
@@ -631,21 +767,37 @@ export const problemStatusPatch = (status: ProblemStatus): ProblemStatusPatchWir
  * not mixed in here. `actor_display_name` has no page source and is left
  * off: the server falls back to `actor_username` when it is empty, which is
  * what the stored `submitted_by_name` would have said anyway. */
-export const problemReportBody = (input: ProblemReportInput): ProblemReportBody => ({
+export const problemReportBody = (
+  input: ProblemReportInput,
+): ProblemReportBody => ({
   page: input.page,
   expected: input.expected,
   actual: input.actual,
-  action_trail: input.actionTrail.map((detail) => ({ at: '', kind: '', detail })),
+  action_trail: input.actionTrail.map((detail) => ({
+    at: '',
+    kind: '',
+    detail,
+  })),
   console_errors: input.consoleErrors,
   network_failures: input.networkFailures,
-  api_calls: input.apiCalls.map((call) => ({ at: '', method: call.method, url: call.path, status: call.status, request_body: '', response_body: '' })),
+  api_calls: input.apiCalls.map((call) => ({
+    at: '',
+    method: call.method,
+    url: call.path,
+    status: call.status,
+    request_body: '',
+    response_body: '',
+  })),
   dom_snapshot: input.domSnapshot ?? '',
   user_agent: input.userAgent,
 })
 
 // ---- captured mail ---------------------------------------------------------
 
-const mailAddress = (wire: { name: string; address: string }): MailAddress => ({ name: wire.name, address: wire.address })
+const mailAddress = (wire: { name: string; address: string }): MailAddress => ({
+  name: wire.name,
+  address: wire.address,
+})
 
 /** GET /api/v1/mail/{session_id}. One document serves both the summary and
  * the detailed read — the seam's `getMail` and the component's detailed
@@ -665,17 +817,28 @@ export const capturedMail = (wire: MailWire): CapturedMail => ({
   messageId: wire.message_id,
   bodyText: wire.body_text,
   fromHtml: false,
-  attachments: wire.attachments.map((a) => ({ filename: a.filename, contentType: a.content_type, sizeBytes: a.size_bytes, sha256: a.sha256 })),
+  attachments: wire.attachments.map((a) => ({
+    filename: a.filename,
+    contentType: a.content_type,
+    sizeBytes: a.size_bytes,
+    sha256: a.sha256,
+  })),
 })
 
 // ---- attack vectors --------------------------------------------------------
 
-const vectorRows = (rows: AttackVectorsWire['ports']): CountRow[] => rows.map((row) => ({ id: row.key, label: row.key, count: row.count }))
+const vectorRows = (rows: AttackVectorsWire['ports']): CountRow[] =>
+  rows.map((row) => ({ id: row.key, label: row.key, count: row.count }))
 
 /** GET /api/v1/attack-vectors?sensor= — the overview heatmap's per-sensor
  * panel. The server-built `link` on each bucket has no page field; the page
  * builds its own drill-down from the key. */
-export const attackVectors = (wire: AttackVectorsWire): { ports: CountRow[]; protocols: CountRow[] } => ({ ports: vectorRows(wire.ports), protocols: vectorRows(wire.protocols) })
+export const attackVectors = (
+  wire: AttackVectorsWire,
+): { ports: CountRow[]; protocols: CountRow[] } => ({
+  ports: vectorRows(wire.ports),
+  protocols: vectorRows(wire.protocols),
+})
 
 // ---- the whole settings page ------------------------------------------------
 

@@ -13,6 +13,13 @@ export const Route = createFileRoute('/_layout/asn/$asn/networks')({
 })
 
 function TabView() {
-    const a = usePageQuery(asnQuery(parent.useParams().asn))
-    return <MiniTable title="Networks (/26) by events" header="Prefix" rows={a?.group.networks} entity="network" />
-  }
+  const a = usePageQuery(asnQuery(parent.useParams().asn))
+  return (
+    <MiniTable
+      title="Networks (/26) by events"
+      header="Prefix"
+      rows={a?.group.networks}
+      entity="network"
+    />
+  )
+}

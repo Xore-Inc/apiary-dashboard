@@ -46,7 +46,8 @@ export function ReviewStep({
     draft.scope.ip.length > 0 && `IP ${draft.scope.ip.join(', ')}`,
     draft.scope.sensor.length > 0 && `sensor ${draft.scope.sensor.join(', ')}`,
     draft.scope.port.length > 0 && `port ${draft.scope.port.join(', ')}`,
-    draft.scope.signature.length > 0 && `signature ${draft.scope.signature.map((s) => `“${s}”`).join(', ')}`,
+    draft.scope.signature.length > 0 &&
+      `signature ${draft.scope.signature.map((s) => `“${s}”`).join(', ')}`,
   ].filter(Boolean)
   return (
     <MetadataList label={{ position: 'start', width: 136 }}>

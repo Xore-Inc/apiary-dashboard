@@ -2,7 +2,12 @@
 // storage until the backend has user preferences; every access is guarded so
 // a blocked or private-mode store only costs the pins.
 
-export type Pin = { href: string; kind: string; title: string; pinnedAt: string }
+export type Pin = {
+  href: string
+  kind: string
+  title: string
+  pinnedAt: string
+}
 
 const KEY = 'apiary.watchlist'
 const listeners = new Set<() => void>()
@@ -49,7 +54,12 @@ export const getServerPins = () => EMPTY
 
 export function togglePin(pin: Omit<Pin, 'pinnedAt'>) {
   const pins = read()
-  write(pins.some((p) => p.href === pin.href) ? pins.filter((p) => p.href !== pin.href) : [{ ...pin, pinnedAt: new Date().toISOString() }, ...pins])
+  write(
+    pins.some((p) => p.href === pin.href)
+      ? pins.filter((p) => p.href !== pin.href)
+      : [{ ...pin, pinnedAt: new Date().toISOString() }, ...pins],
+  )
 }
 
-export const unpin = (href: string) => write(read().filter((p) => p.href !== href))
+export const unpin = (href: string) =>
+  write(read().filter((p) => p.href !== href))

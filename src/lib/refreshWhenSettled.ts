@@ -21,12 +21,16 @@ type SettlingRouter = {
 
 const deferred = new WeakSet<object>()
 
-const busy = (router: SettlingRouter) => router.state.isLoading || router.state.status === 'pending'
+const busy = (router: SettlingRouter) =>
+  router.state.isLoading || router.state.status === 'pending'
 
 /** Invalidate now if the router is idle, else once its current load
  * resolves. `options.filter` limits it to some routes (the first-visit time
  * zone re-runs only the root's loader, not every page read). */
-export function refreshWhenSettled(router: SettlingRouter, options?: Invalidation): void {
+export function refreshWhenSettled(
+  router: SettlingRouter,
+  options?: Invalidation,
+): void {
   if (!busy(router)) {
     void router.invalidate(options)
     return

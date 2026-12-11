@@ -157,7 +157,10 @@ export interface HoneypotWire {
  * template id. An arbitrary object on the wire; config.rs
  * `validate_report_presets` checks each key against the live template
  * catalog. */
-export type ReportPresetsWire = Record<string, { name?: string; description?: string }>
+export type ReportPresetsWire = Record<
+  string,
+  { name?: string; description?: string }
+>
 
 /** The four `payload.*` blocks, under the wire's own snake_case name. */
 export interface ConfigPayloadWire {

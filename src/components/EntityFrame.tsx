@@ -4,7 +4,11 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
+import {
+  BookmarkIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from '@heroicons/react/24/outline'
 import { BookmarkIcon as BookmarkSolidIcon } from '@heroicons/react/24/solid'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { basePathOf, readListContext } from '#/lib/listContext'
@@ -44,26 +48,43 @@ type EntityFrameProps = {
 function useListPosition(basePath: string, tab: string) {
   const [context, setContext] = useState<ListContext | null>(null)
   useEffect(() => setContext(readListContext()), [basePath])
-  const index = context ? context.hrefs.findIndex((href) => basePathOf(href, basePath)) : -1
+  const index = context
+    ? context.hrefs.findIndex((href) => basePathOf(href, basePath))
+    : -1
   const onTab = (href: string | undefined) => {
     if (!href || !tab) return href
     const [path, query] = href.split('?')
     return `${path}/${tab}${query ? `?${query}` : ''}`
   }
-  const prev = onTab(context && index > 0 ? context.hrefs[index - 1] : undefined)
-  const next = onTab(context && index >= 0 && index < context.hrefs.length - 1 ? context.hrefs[index + 1] : undefined)
+  const prev = onTab(
+    context && index > 0 ? context.hrefs[index - 1] : undefined,
+  )
+  const next = onTab(
+    context && index >= 0 && index < context.hrefs.length - 1
+      ? context.hrefs[index + 1]
+      : undefined,
+  )
   return index < 0 || !context ? null : { context, index, prev, next }
 }
 
 /** Prev/next through that list (J/K), in the page's trail after the way
  * back to it. */
-function ListStepper({ position }: { position: NonNullable<ReturnType<typeof useListPosition>> }) {
+function ListStepper({
+  position,
+}: {
+  position: NonNullable<ReturnType<typeof useListPosition>>
+}) {
   const navigate = useNavigate()
   const { context, index, prev, next } = position
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
-      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+      if (
+        target &&
+        (target.isContentEditable ||
+          ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      )
+        return
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === 'j' && next) void navigate({ href: next })
       if (event.key === 'k' && prev) void navigate({ href: prev })
@@ -73,17 +94,41 @@ function ListStepper({ position }: { position: NonNullable<ReturnType<typeof use
   }, [next, prev, navigate])
   return (
     <HStack gap={1} vAlign="center">
-      <Button label="Previous (K)" isIconOnly size="sm" variant="ghost" icon={<Icon icon={ChevronLeftIcon} size="sm" />} isDisabled={!prev} href={prev ?? undefined} />
+      <Button
+        label="Previous (K)"
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        icon={<Icon icon={ChevronLeftIcon} size="sm" />}
+        isDisabled={!prev}
+        href={prev ?? undefined}
+      />
       <Text type="supporting">
         {formatNumber(index + 1)} of {formatNumber(context.hrefs.length)}
       </Text>
-      <Button label="Next (J)" isIconOnly size="sm" variant="ghost" icon={<Icon icon={ChevronRightIcon} size="sm" />} isDisabled={!next} href={next ?? undefined} />
+      <Button
+        label="Next (J)"
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        icon={<Icon icon={ChevronRightIcon} size="sm" />}
+        isDisabled={!next}
+        href={next ?? undefined}
+      />
     </HStack>
   )
 }
 
 /** Pin this entity to the watchlist, or unpin it. */
-function PinButton({ href, kind, title }: { href: string; kind: string; title: string }) {
+function PinButton({
+  href,
+  kind,
+  title,
+}: {
+  href: string
+  kind: string
+  title: string
+}) {
   const pins = useSyncExternalStore(subscribe, getPins, getServerPins)
   const pinned = pins.some((p) => p.href === href)
   return (
@@ -103,11 +148,24 @@ function PinButton({ href, kind, title }: { href: string; kind: string; title: s
  * goes back to the list it was opened from (with its filters) and steps
  * through it. Tabs are route segments shown in the top bar. Its panels are
  * sections of one record, not cards. */
-export function EntityFrame({ kind, title, description, tokens, facts, actions, basePath, children }: EntityFrameProps) {
+export function EntityFrame({
+  kind,
+  title,
+  description,
+  tokens,
+  facts,
+  actions,
+  basePath,
+  children,
+}: EntityFrameProps) {
   // The router may hand back a partly decoded pathname, so compare both sides decoded.
-  const pathname = safeDecode(useLocation({ select: (location) => location.pathname }))
+  const pathname = safeDecode(
+    useLocation({ select: (location) => location.pathname }),
+  )
   const base = safeDecode(basePath)
-  const tab = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1).split('/')[0] : ''
+  const tab = pathname.startsWith(`${base}/`)
+    ? pathname.slice(base.length + 1).split('/')[0]
+    : ''
   const position = useListPosition(basePath, tab)
 
   return (
@@ -120,10 +178,30 @@ export function EntityFrame({ kind, title, description, tokens, facts, actions, 
       actions={
         <>
           {actions}
-          <PinButton href={basePath} kind={kind} title={typeof title === 'string' ? title : safeDecode(basePath.split('/').pop() ?? basePath)} />
+          <PinButton
+            href={basePath}
+            kind={kind}
+            title={
+              typeof title === 'string'
+                ? title
+                : safeDecode(basePath.split('/').pop() ?? basePath)
+            }
+          />
         </>
       }
-      trail={<PageTrail parent={position ? { href: position.context.listHref, title: position.context.listTitle } : undefined} end={position && <ListStepper position={position} />} />}
+      trail={
+        <PageTrail
+          parent={
+            position
+              ? {
+                  href: position.context.listHref,
+                  title: position.context.listTitle,
+                }
+              : undefined
+          }
+          end={position && <ListStepper position={position} />}
+        />
+      }
     >
       <DetailContext.Provider value>{children}</DetailContext.Provider>
     </PageFrame>

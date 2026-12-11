@@ -14,7 +14,11 @@ import { useSensorPage } from '#/data/pageData'
 
 const parent = getRouteApi('/_layout/sensors/$sensor')
 
-export const Route = createFileRoute('/_layout/sensors/$sensor/')({ ssr: pageSsr, component: SensorOverview, pendingComponent: SensorOverview })
+export const Route = createFileRoute('/_layout/sensors/$sensor/')({
+  ssr: pageSsr,
+  component: SensorOverview,
+  pendingComponent: SensorOverview,
+})
 
 function SensorOverview() {
   const loaded = useSensorPage(parent.useParams().sensor)
@@ -24,7 +28,12 @@ function SensorOverview() {
   return (
     <VStack gap={5}>
       <Panel title="What this sensor did">
-        <Text color="secondary">{sensorSummary(detail.reading.what, 'The quantities this sensor exists to produce, not an event count, which says the same thing about every sensor.')}</Text>
+        <Text color="secondary">
+          {sensorSummary(
+            detail.reading.what,
+            'The quantities this sensor exists to produce, not an event count, which says the same thing about every sensor.',
+          )}
+        </Text>
         <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={3}>
           {detail.measures.map((m) => (
             <Card key={m.label} variant="muted">
@@ -39,12 +48,24 @@ function SensorOverview() {
           ))}
         </Grid>
       </Panel>
-      <Panel title="Activity" action={<ActionLink href={`/events?sensor=${sensor.id}`}>All events</ActionLink>}>
+      <Panel
+        title="Activity"
+        action={
+          <ActionLink href={`/events?sensor=${sensor.id}`}>
+            All events
+          </ActionLink>
+        }
+      >
         <Text type="supporting">{`Events per hour over the last ${detail.window ?? '24 h'}. First seen ${formatDateTime(detail.firstSeen)}.`}</Text>
         <ProtocolTimeline buckets={detail.timeline} />
       </Panel>
       <Panel title="Event types">
-        <CountTable header="Type" rows={detail.byType} countHeader="Events" linkTo={(t) => `/events?sensor=${sensor.id}&kind=${t}`} />
+        <CountTable
+          header="Type"
+          rows={detail.byType}
+          countHeader="Events"
+          linkTo={(t) => `/events?sensor=${sensor.id}&kind=${t}`}
+        />
       </Panel>
     </VStack>
   )

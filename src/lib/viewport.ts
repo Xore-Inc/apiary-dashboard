@@ -14,7 +14,9 @@ const MOBILE_UA = /Mobi|Android|iPhone|iPad|iPod/i
 export const isNarrowViewport = createIsomorphicFn()
   .server(() => {
     const width = Number(getCookie(WIDTH_COOKIE))
-    return width > 0 ? width < NARROW_BELOW : MOBILE_UA.test(getRequestHeader('user-agent') ?? '')
+    return width > 0
+      ? width < NARROW_BELOW
+      : MOBILE_UA.test(getRequestHeader('user-agent') ?? '')
   })
   .client(() => window.innerWidth < NARROW_BELOW)
 

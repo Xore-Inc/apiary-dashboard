@@ -11,7 +11,11 @@ import { usePayloadPage } from '#/data/pageData'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
-export const Route = createFileRoute('/_layout/payloads/$hash/indicators')({ ssr: pageSsr, component: PayloadIndicators, pendingComponent: PayloadIndicators })
+export const Route = createFileRoute('/_layout/payloads/$hash/indicators')({
+  ssr: pageSsr,
+  component: PayloadIndicators,
+  pendingComponent: PayloadIndicators,
+})
 
 function PayloadIndicators() {
   const a = usePayloadPage(parent.useParams().hash)?.analysis
@@ -29,7 +33,12 @@ function PayloadIndicators() {
         )}
       </Panel>
       <Panel title="Extracted indicators">
-        <Table data={a?.iocs} columns={iocColumns} idKey="id" density="compact" />
+        <Table
+          data={a?.iocs}
+          columns={iocColumns}
+          idKey="id"
+          density="compact"
+        />
       </Panel>
     </Grid>
   )

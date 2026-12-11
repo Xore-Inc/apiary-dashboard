@@ -56,7 +56,9 @@ export function TokenInspector({
             label="Download artifact"
             size="sm"
             variant="secondary"
-            href={apiHref(`/api/canarytoken/${encodeURIComponent(token.id)}/download`)}
+            href={apiHref(
+              `/api/canarytoken/${encodeURIComponent(token.id)}/download`,
+            )}
           />
         )}
       </HStack>
@@ -83,7 +85,14 @@ export function TriggerInspector({ trigger }: { trigger: CanaryTrigger }) {
       </MetadataList>
       {trigger.manageUrl && (
         <HStack>
-          <Button label="Manage token" size="sm" variant="secondary" href={trigger.manageUrl} target="_blank" rel="noopener noreferrer" />
+          <Button
+            label="Manage token"
+            size="sm"
+            variant="secondary"
+            href={trigger.manageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          />
         </HStack>
       )}
     </VStack>

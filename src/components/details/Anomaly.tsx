@@ -7,7 +7,10 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { SeverityToken } from '#/components/SeverityToken'
-import { acknowledgeAnomaliesWrite, setAnomalyDispositionWrite } from '#/data/writes'
+import {
+  acknowledgeAnomaliesWrite,
+  setAnomalyDispositionWrite,
+} from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import { DISPOSITIONS } from '#/data/types'
 import { Panel } from '#/components/DashboardBlocks'
@@ -163,7 +166,9 @@ export function AnomalyTriage({ anomaly }: { anomaly: MlAnomaly }) {
             onClick={() => run(() => dispose.mutateAsync([ids, 'open', '']))}
           />
         )}
-        {error && <FieldStatus type="error" variant="detached" message={error} />}
+        {error && (
+          <FieldStatus type="error" variant="detached" message={error} />
+        )}
       </HStack>
     </Panel>
   )

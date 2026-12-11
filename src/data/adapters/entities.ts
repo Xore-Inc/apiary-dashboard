@@ -14,19 +14,46 @@ import type {
   ReputationWire,
 } from '../contracts/entities'
 import type { EventRow } from '../contracts/events'
-import type { Facets, FacetValue, IocHubKind, IocRow, PreviewFilterField, RelatedGroup, RepEntry, ReportPreview, Reputation, TimelineEntity, TimelineItem } from '../types'
+import type {
+  Facets,
+  FacetValue,
+  IocHubKind,
+  IocRow,
+  PreviewFilterField,
+  RelatedGroup,
+  RepEntry,
+  ReportPreview,
+  Reputation,
+  TimelineEntity,
+  TimelineItem,
+} from '../types'
 
-export const IOC_KINDS: readonly IocHubKind[] = ['hash', 'domain', 'url', 'credential', 'command', 'fingerprint', 'cve', 'technique', 'signature', 'username', 'password']
+export const IOC_KINDS: readonly IocHubKind[] = [
+  'hash',
+  'domain',
+  'url',
+  'credential',
+  'command',
+  'fingerprint',
+  'cve',
+  'technique',
+  'signature',
+  'username',
+  'password',
+]
 
 /** A page range → the entity endpoints' `range`. They take 1h…30d only: All
  * time and a custom span read the widest window the backend serves (30d). */
-export const entityRange = (range?: string): { range: string } => ({ range: presetRange(range) })
+export const entityRange = (range?: string): { range: string } => ({
+  range: presetRange(range),
+})
 
 /** The AS number at the start of an AS label: `AS9541`, `9541` and
  * `AS9541 Cyber Internet Services` all read 9541. Older documents carry the
  * organisation in `asn` (APIARY#3696), so a label can be an org name with no
  * number at all; that is `null`. */
-export const asNumberOf = (label: string): string | null => /^\s*(?:AS)?(\d+)(?!\d)/i.exec(label)?.[1] ?? null
+export const asNumberOf = (label: string): string | null =>
+  /^\s*(?:AS)?(\d+)(?!\d)/i.exec(label)?.[1] ?? null
 
 /** The page's entity (kind, id) → the backend's `kind:value` entity id
  * (entity_details.rs `parse_entity`). An AS is sent as its bare number,
@@ -47,7 +74,8 @@ export function entityId(kind: TimelineEntity, id: string): string {
       return `asn:${asNumberOf(id) ?? id.trim()}`
     case 'cluster': {
       const at = id.indexOf(':')
-      const [clusterKind, value] = at < 0 ? [id, ''] : [id.slice(0, at), id.slice(at + 1)]
+      const [clusterKind, value] =
+        at < 0 ? [id, ''] : [id.slice(0, at), id.slice(at + 1)]
       if (clusterKind === 'payload') return `payload:${value}`
       if (clusterKind === 'asn') return entityId('asn', value)
       return `cluster:${id}`
@@ -61,22 +89,30 @@ export function entityId(kind: TimelineEntity, id: string): string {
 
 /** GET /api/v1/ioc/catalog → the hub's rows per kind. Every kind is present
  * on the wire; a kind it lacks (a future backend dropping one) is empty. */
-export const iocCatalog = (wire: IocCatalogWire): Record<IocHubKind, IocRow[]> =>
+export const iocCatalog = (
+  wire: IocCatalogWire,
+): Record<IocHubKind, IocRow[]> =>
   Object.fromEntries(
     IOC_KINDS.map((kind) => [
       kind,
-      (wire.kinds[kind] ?? []).map(
-        (row): IocRow => ({
-          id: row.id,
-          kind,
-          value: row.value,
-          events: row.events,
-          sources: row.sources,
-          sessions: row.sessions,
-          ...(row.last_seen ? { last: row.last_seen } : {}),
-          ...(row.rep ? { rep: { level: row.rep.level, flagged: row.rep.flagged, names: row.rep.names } } : {}),
-        }),
-      ),
+      (wire.kinds[kind] ?? []).map((row): IocRow => ({
+        id: row.id,
+        kind,
+        value: row.value,
+        events: row.events,
+        sources: row.sources,
+        sessions: row.sessions,
+        ...(row.last_seen ? { last: row.last_seen } : {}),
+        ...(row.rep
+          ? {
+              rep: {
+                level: row.rep.level,
+                flagged: row.rep.flagged,
+                names: row.rep.names,
+              },
+            }
+          : {}),
+      })),
     ]),
   ) as Record<IocHubKind, IocRow[]>
 
@@ -88,30 +124,44 @@ export const reputation = (wire: ReputationWire): Record<string, Reputation> =>
       {
         level: rep.level,
         flagged: rep.flagged,
-        sources: rep.sources.map(
-          (s): RepEntry => ({
-            source: s.source,
-            kind: s.kind,
-            verdict: s.verdict,
-            score: s.score,
-            summary: s.summary,
-            version: s.version,
-            lookedUpAt: s.looked_up_at,
-            reference: s.reference,
-            malware: s.malware,
-            tags: s.tags,
-            pulses: s.pulses.map((p) => ({ id: p.id, name: p.name, url: p.url })),
-            ports: s.ports,
-            cves: s.cves,
-          }),
-        ),
+        sources: rep.sources.map((s): RepEntry => ({
+          source: s.source,
+          kind: s.kind,
+          verdict: s.verdict,
+          score: s.score,
+          summary: s.summary,
+          version: s.version,
+          lookedUpAt: s.looked_up_at,
+          reference: s.reference,
+          malware: s.malware,
+          tags: s.tags,
+          pulses: s.pulses.map((p) => ({ id: p.id, name: p.name, url: p.url })),
+          ports: s.ports,
+          cves: s.cves,
+        })),
       },
     ]),
   )
 
 const NO_PIVOTS: EventRow['pivots'] = {
-  persona: '', site: '', asset: '', fingerprint: '', fingerprint_kind: '', command: '', user: '', pass: '', path: '', shasum: '',
-  asn: '', org: '', provider: '', alert: '', category: '', payload_class: '', tty_replay: '', ics_severity: '',
+  persona: '',
+  site: '',
+  asset: '',
+  fingerprint: '',
+  fingerprint_kind: '',
+  command: '',
+  user: '',
+  pass: '',
+  path: '',
+  shasum: '',
+  asn: '',
+  org: '',
+  provider: '',
+  alert: '',
+  category: '',
+  payload_class: '',
+  tty_replay: '',
+  ics_severity: '',
 }
 
 /** An indicator page's event summary (entity_details.rs `event_summary`) as
@@ -157,12 +207,19 @@ export const entityRelated = (wire: EntityRelatedWire): RelatedGroup[] =>
         .filter((item) => item.id !== '')
         .map((item) => {
           const note = item.note ?? item.reason
-          return { id: item.id, ...(item.label ? { label: item.label } : {}), ...(note ? { note } : {}) }
+          return {
+            id: item.id,
+            ...(item.label ? { label: item.label } : {}),
+            ...(note ? { note } : {}),
+          }
         }),
     }))
     .filter((group) => group.items.length > 0)
 
-const facetValues = (rows: FacetValueWire[] | undefined): FacetValue[] => (rows ?? []).filter((row) => row.value !== '').map((row) => ({ value: row.value, count: row.count }))
+const facetValues = (rows: FacetValueWire[] | undefined): FacetValue[] =>
+  (rows ?? [])
+    .filter((row) => row.value !== '')
+    .map((row) => ({ value: row.value, count: row.count }))
 
 /** GET /api/v1/facets/events → the pickers' value lists. */
 export const facets = (wire: FacetsWire): Facets => ({
@@ -187,5 +244,12 @@ export const reportPreview = (wire: ReportPreviewWire): ReportPreview => ({
   sections: wire.sections,
   pages: wire.pages,
   period: wire.period,
-  ...(wire.empty_filter ? { emptyFilter: { field: wire.empty_filter.field as PreviewFilterField, message: wire.empty_filter.message } } : {}),
+  ...(wire.empty_filter
+    ? {
+        emptyFilter: {
+          field: wire.empty_filter.field as PreviewFilterField,
+          message: wire.empty_filter.message,
+        },
+      }
+    : {}),
 })

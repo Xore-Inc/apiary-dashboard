@@ -17,7 +17,8 @@ describe('where the service token may go', () => {
       'http://192.168.1.10:8081',
       'http://[::1]:8081',
       'http://[fd00::5]:8081',
-    ]) expect(backendUrlRefusal('BACKEND_URL', url)).toBeUndefined()
+    ])
+      expect(backendUrlRefusal('BACKEND_URL', url)).toBeUndefined()
   })
 
   it('refuses plain http to a public name or address, and non-http schemes', () => {
@@ -33,16 +34,32 @@ describe('where the service token may go', () => {
       'ftp://backend-service',
       'backend:8080',
       'not a url',
-    ]) expect(backendUrlRefusal('BACKEND_URL', url)).toBeTypeOf('string')
-    expect(backendUrlRefusal('BACKEND_URL', 'http://backend.example.test')).toContain('plain http to backend.example.test')
+    ])
+      expect(backendUrlRefusal('BACKEND_URL', url)).toBeTypeOf('string')
+    expect(
+      backendUrlRefusal('BACKEND_URL', 'http://backend.example.test'),
+    ).toContain('plain http to backend.example.test')
     expect(isInternalBackendHost('')).toBe(false)
   })
 
   it('refuses to boot on either URL', () => {
-    expect(backendUrlPolicy({ BACKEND_URL: 'http://backend-service:8081', BACKEND_MOUNTED_URL: 'http://backend-service-mounted:8082' }).kind).toBe('backend')
-    const mounted = backendUrlPolicy({ BACKEND_URL: 'http://backend-service:8081', BACKEND_MOUNTED_URL: 'http://backend.example.test:8082' })
+    expect(
+      backendUrlPolicy({
+        BACKEND_URL: 'http://backend-service:8081',
+        BACKEND_MOUNTED_URL: 'http://backend-service-mounted:8082',
+      }).kind,
+    ).toBe('backend')
+    const mounted = backendUrlPolicy({
+      BACKEND_URL: 'http://backend-service:8081',
+      BACKEND_MOUNTED_URL: 'http://backend.example.test:8082',
+    })
     expect(mounted.kind).toBe('refuse')
-    expect(mounted.kind === 'refuse' && mounted.message).toContain('[E-BACKEND-URL] refusing to start: BACKEND_MOUNTED_URL sends the service token over plain http')
-    expect(backendUrlPolicy({ BACKEND_URL: 'http://backend.example.test:8081' }).kind).toBe('refuse')
+    expect(mounted.kind === 'refuse' && mounted.message).toContain(
+      '[E-BACKEND-URL] refusing to start: BACKEND_MOUNTED_URL sends the service token over plain http',
+    )
+    expect(
+      backendUrlPolicy({ BACKEND_URL: 'http://backend.example.test:8081' })
+        .kind,
+    ).toBe('refuse')
   })
 })

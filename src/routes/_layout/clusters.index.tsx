@@ -27,7 +27,12 @@ export const Route = createFileRoute('/_layout/clusters/')({
 const rowHref = (row: InfraCluster) => clusterHref(row.kind, row.value)
 
 const columns: TableColumn<InfraCluster>[] = [
-  { key: 'kind', header: 'Cluster type', width: pixel(120), renderCell: (row) => <Token label={row.kind} size="sm" /> },
+  {
+    key: 'kind',
+    header: 'Cluster type',
+    width: pixel(120),
+    renderCell: (row) => <Token label={row.kind} size="sm" />,
+  },
   {
     key: 'value',
     header: 'Shared value',
@@ -39,10 +44,21 @@ const columns: TableColumn<InfraCluster>[] = [
     ),
   },
   { key: 'sources', header: 'Source IPs', width: pixel(96), align: 'end' },
-  { key: 'events', header: 'Events', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.events) },
-  { key: 'sensors', header: 'Sensors', width: pixel(96), align: 'end', renderCell: (row) => row.sensors.length },
+  {
+    key: 'events',
+    header: 'Events',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.events),
+  },
+  {
+    key: 'sensors',
+    header: 'Sensors',
+    width: pixel(96),
+    align: 'end',
+    renderCell: (row) => row.sensors.length,
+  },
 ]
-
 
 function ClustersPage() {
   const clusters = usePageQuery(infraClustersQuery())
@@ -52,7 +68,9 @@ function ClustersPage() {
       description="Fingerprints, payloads, autonomous systems, and providers shared by multiple source IPs."
       actions={
         <>
-          <Text type="supporting"><Pending>{clusters && `${clusters.length} shared pivots`}</Pending></Text>
+          <Text type="supporting">
+            <Pending>{clusters && `${clusters.length} shared pivots`}</Pending>
+          </Text>
           <Button
             label="CSV"
             size="sm"
@@ -68,7 +86,8 @@ function ClustersPage() {
       getId={(row) => row.id}
       emptyState={{
         title: 'No shared pivots in the current window',
-        description: 'Clusters appear once two or more source IPs share a strong signal.',
+        description:
+          'Clusters appear once two or more source IPs share a strong signal.',
       }}
     />
   )

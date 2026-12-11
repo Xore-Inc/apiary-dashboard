@@ -19,7 +19,11 @@ const LAG_SHED_MS = envInt('BFF_EVENT_LOOP_SHED_MS', 250)
 export type Holder = { key: string; limit: number; reason: Shed }
 
 /** The shed labels a per-client cap can answer with (the counter's reasons). */
-export type Shed = 'stream-per-session' | 'stream-per-ip' | 'download-per-session' | 'download-per-ip'
+export type Shed =
+  | 'stream-per-session'
+  | 'stream-per-ip'
+  | 'download-per-session'
+  | 'download-per-ip'
 
 export function admissionGate(slots: number) {
   let active = 0
@@ -30,12 +34,29 @@ export function admissionGate(slots: number) {
   return {
     /** A release function once admitted, or the 503 to send instead. */
     admit(holders: readonly Holder[] = []): (() => void) | Response {
-      const capped = holders.find((holder) => countOf(holder.key) >= holder.limit)
-      const reason = eventLoopLagMs() > LAG_SHED_MS ? 'event-loop-lag' : active >= slots ? 'queue-full' : capped ? capped.reason : null
+      const capped = holders.find(
+        (holder) => countOf(holder.key) >= holder.limit,
+      )
+      const reason =
+        eventLoopLagMs() > LAG_SHED_MS
+          ? 'event-loop-lag'
+          : active >= slots
+            ? 'queue-full'
+            : capped
+              ? capped.reason
+              : null
       if (reason) {
         recordShed(reason)
-        const text = reason === 'event-loop-lag' ? 'bff overloaded' : reason === 'queue-full' ? 'bff at capacity' : 'too many requests for this client'
-        return new Response(text, { status: 503, headers: { 'retry-after': '1' } })
+        const text =
+          reason === 'event-loop-lag'
+            ? 'bff overloaded'
+            : reason === 'queue-full'
+              ? 'bff at capacity'
+              : 'too many requests for this client'
+        return new Response(text, {
+          status: 503,
+          headers: { 'retry-after': '1' },
+        })
       }
       active++
       const keys = holders.map((holder) => holder.key)

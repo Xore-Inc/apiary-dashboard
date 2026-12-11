@@ -22,14 +22,28 @@ import { WizardDialog, statusOf } from '../WizardDialog'
 async function base64Of(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   let binary = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(binary)
 }
 
 /** A size for the operator: KiB under a MiB, MiB above. */
-const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KiB` : `${(bytes / (1024 * 1024)).toFixed(1)} MiB`)
+const sizeOf = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KiB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
 
-export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { types: CanaryTokenType[]; isOpen: boolean; onOpenChange: (open: boolean) => void; onCreated: (token: CanaryToken) => void }) {
+export function CanaryTokenDialog({
+  types,
+  isOpen,
+  onOpenChange,
+  onCreated,
+}: {
+  types: CanaryTokenType[]
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
+  onCreated: (token: CanaryToken) => void
+}) {
   // Minting invalidates the token and credential reads (data/writes.ts).
   const create = useDataMutation(createCanarytokenWrite())
   const [type, setType] = useState(types[0].type)
@@ -37,7 +51,9 @@ export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { 
   const [snippet, setSnippet] = useState('')
   const [image, setImage] = useState<File | null>(null)
   const selected = types.find((t) => t.type === type) ?? types[0]
-  const imageProblem = !image ? 'Choose the image the token serves.' : canaryImageProblem(image)
+  const imageProblem = !image
+    ? 'Choose the image the token serves.'
+    : canaryImageProblem(image)
 
   const reset = (open: boolean) => {
     if (!open) {
@@ -57,12 +73,24 @@ export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { 
       finishLabel="Create token"
       onFinish={async () =>
         onCreated(
-          await create.mutateAsync([{
-            type,
-            memo: memo.trim(),
-            ...(selected.supportsSnippet && snippet.trim() ? { snippet: snippet.trim() } : {}),
-            ...(selected.requiresUpload && image ? { image: { name: image.name, contentType: image.type, base64: await base64Of(image) } } : {}),
-          }]),
+          await create.mutateAsync([
+            {
+              type,
+              memo: memo.trim(),
+              ...(selected.supportsSnippet && snippet.trim()
+                ? { snippet: snippet.trim() }
+                : {}),
+              ...(selected.requiresUpload && image
+                ? {
+                    image: {
+                      name: image.name,
+                      contentType: image.type,
+                      base64: await base64Of(image),
+                    },
+                  }
+                : {}),
+            },
+          ]),
         )
       }
       steps={[
@@ -70,9 +98,19 @@ export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { 
           label: 'Type',
           errors: {},
           render: () => (
-            <RadioList label="What kind of token" description="Each phones home a different way; plant it where an intruder would touch it." value={type} onChange={setType}>
+            <RadioList
+              label="What kind of token"
+              description="Each phones home a different way; plant it where an intruder would touch it."
+              value={type}
+              onChange={setType}
+            >
               {types.map((t) => (
-                <RadioListItem key={t.type} value={t.type} label={t.label} description={t.description} />
+                <RadioListItem
+                  key={t.type}
+                  value={t.type}
+                  label={t.label}
+                  description={t.description}
+                />
               ))}
             </RadioList>
           ),
@@ -80,17 +118,45 @@ export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { 
         {
           label: 'Details',
           errors: {
-            ...(memo.trim() ? {} : { memo: 'Say where you will plant it; the alert shows this.' }),
-            ...(selected.requiresUpload && imageProblem ? { image: imageProblem } : {}),
+            ...(memo.trim()
+              ? {}
+              : { memo: 'Say where you will plant it; the alert shows this.' }),
+            ...(selected.requiresUpload && imageProblem
+              ? { image: imageProblem }
+              : {}),
           },
           render: (shown) => (
             <FormLayout defaultOptionality="optional">
-              <TextInput label="Memo" isRequired value={memo} onChange={setMemo} placeholder="Salaries.docx on the SMB share of fileserver01" description="What the alert says when the token fires, so name the place and the host." status={statusOf(shown, 'memo')} />
+              <TextInput
+                label="Memo"
+                isRequired
+                value={memo}
+                onChange={setMemo}
+                placeholder="Salaries.docx on the SMB share of fileserver01"
+                description="What the alert says when the token fires, so name the place and the host."
+                status={statusOf(shown, 'memo')}
+              />
               {selected.requiresUpload && (
-                <FileInput label="Image" isRequired accept="image/png,image/jpeg,image/gif" value={image} onChange={(file) => setImage(Array.isArray(file) ? (file[0] ?? null) : file)} description="The picture the token serves; loading it fires the alert." status={statusOf(shown, 'image')} />
+                <FileInput
+                  label="Image"
+                  isRequired
+                  accept="image/png,image/jpeg,image/gif"
+                  value={image}
+                  onChange={(file) =>
+                    setImage(Array.isArray(file) ? (file[0] ?? null) : file)
+                  }
+                  description="The picture the token serves; loading it fires the alert."
+                  status={statusOf(shown, 'image')}
+                />
               )}
               {selected.supportsSnippet && (
-                <TextInput label="Text snippet" value={snippet} onChange={setSnippet} placeholder="Q3 salary adjustments, final" description="A line of text inside the document, so it looks lived-in when opened." />
+                <TextInput
+                  label="Text snippet"
+                  value={snippet}
+                  onChange={setSnippet}
+                  placeholder="Q3 salary adjustments, final"
+                  description="A line of text inside the document, so it looks lived-in when opened."
+                />
               )}
             </FormLayout>
           ),
@@ -102,13 +168,27 @@ export function CanaryTokenDialog({ types, isOpen, onOpenChange, onCreated }: { 
             <FormLayout>
               <Card variant="muted" padding={3}>
                 <MetadataList orientation="vertical">
-                  <MetadataListItem label="Type">{selected.label}</MetadataListItem>
-                  <MetadataListItem label="Memo">{memo.trim()}</MetadataListItem>
-                  {selected.requiresUpload && image && <MetadataListItem label="Image">{`${image.name} (${sizeOf(image.size)})`}</MetadataListItem>}
-                  {selected.supportsSnippet && snippet.trim() && <MetadataListItem label="Text snippet">{snippet.trim()}</MetadataListItem>}
+                  <MetadataListItem label="Type">
+                    {selected.label}
+                  </MetadataListItem>
+                  <MetadataListItem label="Memo">
+                    {memo.trim()}
+                  </MetadataListItem>
+                  {selected.requiresUpload && image && (
+                    <MetadataListItem label="Image">{`${image.name} (${sizeOf(image.size)})`}</MetadataListItem>
+                  )}
+                  {selected.supportsSnippet && snippet.trim() && (
+                    <MetadataListItem label="Text snippet">
+                      {snippet.trim()}
+                    </MetadataListItem>
+                  )}
                 </MetadataList>
               </Card>
-              <Banner status="info" title="The token is live as soon as it is created" description="Its URL and any file to plant appear on the page once this closes." />
+              <Banner
+                status="info"
+                title="The token is live as soon as it is created"
+                description="Its URL and any file to plant appear on the page once this closes."
+              />
             </FormLayout>
           ),
         },

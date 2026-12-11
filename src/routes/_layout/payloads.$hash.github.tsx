@@ -13,6 +13,10 @@ export const Route = createFileRoute('/_layout/payloads/$hash/github')({
 })
 
 function TabView() {
-    const g = usePayloadPage(parent.useParams().hash)?.github
-    return g ? <GithubResult g={g} /> : <Text type="supporting">This sample has not been published to GitHub.</Text>
-  }
+  const g = usePayloadPage(parent.useParams().hash)?.github
+  return g ? (
+    <GithubResult g={g} />
+  ) : (
+    <Text type="supporting">This sample has not been published to GitHub.</Text>
+  )
+}

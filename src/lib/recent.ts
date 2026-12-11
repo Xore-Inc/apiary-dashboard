@@ -39,7 +39,13 @@ export function labelForRecent(entry: RecentEntry): string {
 
 function safeEntry(entry: unknown): entry is RecentEntry {
   const candidate = entry as RecentEntry | null
-  return !!candidate && typeof candidate.value === 'string' && candidate.value.length > 0 && candidate.value.length <= 128 && hrefForRecent(candidate) !== null
+  return (
+    !!candidate &&
+    typeof candidate.value === 'string' &&
+    candidate.value.length > 0 &&
+    candidate.value.length <= 128 &&
+    hrefForRecent(candidate) !== null
+  )
 }
 
 function read(): RecentEntry[] {
@@ -54,7 +60,9 @@ function read(): RecentEntry[] {
 }
 
 function write(list: RecentEntry[]) {
-  cache = list.slice(0, MAX).map((entry) => ({ kind: entry.kind, value: entry.value }))
+  cache = list
+    .slice(0, MAX)
+    .map((entry) => ({ kind: entry.kind, value: entry.value }))
   try {
     localStorage.setItem(KEY, JSON.stringify(cache))
   } catch {
@@ -85,7 +93,12 @@ export function recordRecentFromLocation(pathname: string, search: string) {
   }
   if (!entry || !safeEntry(entry)) return
   const current = entry
-  write([current, ...read().filter((item) => item.kind !== current.kind || item.value !== current.value)])
+  write([
+    current,
+    ...read().filter(
+      (item) => item.kind !== current.kind || item.value !== current.value,
+    ),
+  ])
 }
 
 const EMPTY: RecentEntry[] = []

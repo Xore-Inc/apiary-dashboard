@@ -6,7 +6,12 @@ import type { EventType, SensorFields, SensorReading } from '#/data/types'
 /** A field, or the first of several names different versions use for it. */
 export type FieldRef = string | string[]
 
-export type SensorColumn = { header: string; field: FieldRef; mono?: boolean; badge?: 'danger' | 'warning' | 'success' | 'muted' | 'info' }
+export type SensorColumn = {
+  header: string
+  field: FieldRef
+  mono?: boolean
+  badge?: 'danger' | 'warning' | 'success' | 'muted' | 'info'
+}
 
 /** The static part of a sensor: everything the dashboard can say about its type without any traffic. */
 export type SensorCatalogEntry = {
@@ -25,12 +30,19 @@ export type SensorCatalogEntry = {
   /** Leaderboards over its own fields. */
   tops: Array<{ label: string; field: FieldRef }>
   /** The quantities it exists to produce. */
-  measures: Array<{ label: string; match: (fields: SensorFields, type: EventType) => boolean }>
+  measures: Array<{
+    label: string
+    match: (fields: SensorFields, type: EventType) => boolean
+  }>
 }
 
 const is = (type: EventType, ...types: EventType[]) => types.includes(type)
-const has = (field: string) => (fields: SensorFields) => field in fields && fields[field] !== ''
-const eq = (field: string, ...values: string[]) => (fields: SensorFields) => values.includes(String(fields[field]))
+const has = (field: string) => (fields: SensorFields) =>
+  field in fields && fields[field] !== ''
+const eq =
+  (field: string, ...values: string[]) =>
+  (fields: SensorFields) =>
+    values.includes(String(fields[field]))
 
 const CONPOT_SPEC = {
   kind: 'Conpot',
@@ -78,7 +90,10 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
       { label: 'client versions', field: 'version' },
     ],
     measures: [
-      { label: 'login attempts', match: (_, t) => is(t, 'login.failed', 'login.success') },
+      {
+        label: 'login attempts',
+        match: (_, t) => is(t, 'login.failed', 'login.success'),
+      },
       { label: 'successful logins', match: (_, t) => t === 'login.success' },
       { label: 'commands run', match: (_, t) => t === 'command.input' },
       { label: 'files downloaded', match: (_, t) => t === 'file.download' },
@@ -134,14 +149,24 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
       { header: 'what', field: 'origin', mono: true },
       { header: 'protocol', field: ['connection.protocol'], badge: 'info' },
     ],
-    artefacts: [{ label: 'Captured exchange', field: ['ftp', 'credentials', 'file', 'connection'] }],
+    artefacts: [
+      {
+        label: 'Captured exchange',
+        field: ['ftp', 'credentials', 'file', 'connection'],
+      },
+    ],
     tops: [
       { label: 'services', field: 'connection.protocol' },
       { label: 'usernames', field: 'canonical_user' },
       { label: 'events', field: 'origin' },
     ],
     measures: [
-      { label: 'SMB sessions', match: (f) => (f.connection as { protocol?: string } | undefined)?.protocol === 'smbd' },
+      {
+        label: 'SMB sessions',
+        match: (f) =>
+          (f.connection as { protocol?: string } | undefined)?.protocol ===
+          'smbd',
+      },
       { label: 'logins tried', match: has('credentials') },
       { label: 'binaries captured', match: (_, t) => t === 'file.download' },
     ],
@@ -161,7 +186,10 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
       { header: 'event', field: 'event', mono: true },
       { header: 'user agent', field: 'user_agent' },
     ],
-    artefacts: [{ label: 'Request body', field: 'data' }, { label: 'Headers', field: 'headers' }],
+    artefacts: [
+      { label: 'Request body', field: 'data' },
+      { label: 'Headers', field: 'headers' },
+    ],
     tops: [
       { label: 'paths', field: 'path' },
       { label: 'user agents', field: 'user_agent' },
@@ -393,7 +421,11 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ],
     measures: [
       { label: 'requests', match: has('path') },
-      { label: 'attacks detected', match: (f) => (f.detection as { name?: string } | undefined)?.name !== 'index' },
+      {
+        label: 'attacks detected',
+        match: (f) =>
+          (f.detection as { name?: string } | undefined)?.name !== 'index',
+      },
     ],
   },
   {
@@ -415,7 +447,10 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ],
     measures: [
       { label: 'requests', match: has('path') },
-      { label: 'CVE-2019-19781 scans', match: (f) => String(f.path).includes('/vpns/') },
+      {
+        label: 'CVE-2019-19781 scans',
+        match: (f) => String(f.path).includes('/vpns/'),
+      },
     ],
   },
   {
@@ -438,7 +473,10 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ],
     measures: [
       { label: 'API calls', match: has('path') },
-      { label: 'unauthorized (401/403)', match: (f) => f.status === 401 || f.status === 403 },
+      {
+        label: 'unauthorized (401/403)',
+        match: (f) => f.status === 401 || f.status === 403,
+      },
     ],
   },
   {
@@ -461,7 +499,10 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     measures: [
       { label: 'frames', match: eq('event', 'frame') },
       { label: 'malformed frames', match: eq('event', 'malformed_frame') },
-      { label: 'operate commands', match: (f) => String(f.app_function ?? '').includes('operate') },
+      {
+        label: 'operate commands',
+        match: (f) => String(f.app_function ?? '').includes('operate'),
+      },
     ],
   },
   {
@@ -521,7 +562,11 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     columns: [
       { header: 'event', field: 'event', mono: true },
       { header: 'AUTH login', field: 'auth_user', mono: true },
-      { header: 'command or message', field: ['command', 'body_preview'], mono: true },
+      {
+        header: 'command or message',
+        field: ['command', 'body_preview'],
+        mono: true,
+      },
       { header: 'size', field: 'body_size' },
     ],
     artefacts: [{ label: 'SMTP exchange', field: ['command', 'body_preview'] }],
@@ -571,7 +616,11 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ingress: ['portbridge'],
     columns: [
       { header: 'request', field: 'path', mono: true },
-      { header: 'source', field: 'responseMetadata.generationSource', badge: 'info' },
+      {
+        header: 'source',
+        field: 'responseMetadata.generationSource',
+        badge: 'info',
+      },
       { header: 'user agent', field: 'user_agent' },
     ],
     artefacts: [
@@ -583,8 +632,18 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
       { label: 'response source', field: 'responseMetadata.generationSource' },
     ],
     measures: [
-      { label: 'responses generated', match: (f) => (f.responseMetadata as { generationSource?: string } | undefined)?.generationSource === 'llm' },
-      { label: 'served from cache', match: (f) => (f.responseMetadata as { generationSource?: string } | undefined)?.generationSource === 'cache' },
+      {
+        label: 'responses generated',
+        match: (f) =>
+          (f.responseMetadata as { generationSource?: string } | undefined)
+            ?.generationSource === 'llm',
+      },
+      {
+        label: 'served from cache',
+        match: (f) =>
+          (f.responseMetadata as { generationSource?: string } | undefined)
+            ?.generationSource === 'cache',
+      },
     ],
   },
   {
@@ -625,16 +684,25 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ],
     measures: [
       { label: 'alerts', match: has('alert') },
-      { label: 'exploit signatures', match: (f) => String((f.alert as { signature?: string } | undefined)?.signature ?? '').startsWith('ET EXPLOIT') },
+      {
+        label: 'exploit signatures',
+        match: (f) =>
+          String(
+            (f.alert as { signature?: string } | undefined)?.signature ?? '',
+          ).startsWith('ET EXPLOIT'),
+      },
     ],
   },
 ]
 
 /** The catalog entry for one sensor, by its id. */
-export const specOf = (sensor: string): SensorCatalogEntry | undefined => SENSOR_SPECS.find((s) => s.id === sensor)
+export const specOf = (sensor: string): SensorCatalogEntry | undefined =>
+  SENSOR_SPECS.find((s) => s.id === sensor)
 
 /** How to read one sensor's own fields, for pages that show a single event. */
 export function readingOf(sensor: string): SensorReading {
   const spec = specOf(sensor)
-  return spec ? { what: spec.what, columns: spec.columns, artefacts: spec.artefacts } : { what: '', columns: [], artefacts: [] }
+  return spec
+    ? { what: spec.what, columns: spec.columns, artefacts: spec.artefacts }
+    : { what: '', columns: [], artefacts: [] }
 }

@@ -5,7 +5,10 @@
 import { timingSafeEqual } from 'node:crypto'
 import { secretValue } from './secret'
 
-export function hasServiceToken(request: Request, env: Record<string, string | undefined> = process.env): boolean {
+export function hasServiceToken(
+  request: Request,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
   const expected = secretValue('SERVICE_TOKEN', env)
   if (!expected) return false
   const given = Buffer.from(request.headers.get('x-service-token') ?? '')

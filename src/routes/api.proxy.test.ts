@@ -28,7 +28,10 @@ import type * as ObsModule from '#/server/obs'
 // The gate also sheds when the event loop lags (the host's CPU). A loaded test
 // run starves the loop, so these tests read no lag: they assert the slot and
 // session limits, not the host's scheduling.
-vi.mock('#/server/obs', async (importOriginal) => ({ ...(await importOriginal<typeof ObsModule>()), eventLoopLagMs: () => 0 }))
+vi.mock('#/server/obs', async (importOriginal) => ({
+  ...(await importOriginal<typeof ObsModule>()),
+  eventLoopLagMs: () => 0,
+}))
 
 /** A route's GET handler, reached the way the server reaches it. `params` is
  * optional because two of the three routes have none — /api/live and
@@ -36,17 +39,34 @@ vi.mock('#/server/obs', async (importOriginal) => ({ ...(await importOriginal<ty
 type Ctx = { request: Request; params?: Record<string, string> }
 type Handler = (ctx: Ctx) => Promise<Response> | Response
 
-const handler = (route: unknown): Handler => (route as { options: { server: { handlers: { GET: Handler } } } }).options.server.handlers.GET
+const handler = (route: unknown): Handler =>
+  (route as { options: { server: { handlers: { GET: Handler } } } }).options
+    .server.handlers.GET
 
 /** A signed-in operator's request, and the viewer role the routes tell apart. */
-const viewer = { sub: 'v', username: 'v', displayName: 'Viewer', email: 'viewer@example.test', role: 'viewer' as const }
+const viewer = {
+  sub: 'v',
+  username: 'v',
+  displayName: 'Viewer',
+  email: 'viewer@example.test',
+  role: 'viewer' as const,
+}
 
-const account = { sub: 'admin', username: 'admin', displayName: 'Admin', email: 'admin@example.test', role: 'admin' as const }
+const account = {
+  sub: 'admin',
+  username: 'admin',
+  displayName: 'Admin',
+  email: 'admin@example.test',
+  role: 'admin' as const,
+}
 
 let sid = ''
 /** `cookie` is empty for the no-session cases, which is a request with no
  * session cookie at all rather than one with an empty one. */
-const asUser = (url: string, cookie: string = sid) => new Request(`http://dashboard.example.test${url}`, { headers: cookie === '' ? {} : { cookie: `${SESSION_COOKIE}=${cookie}` } })
+const asUser = (url: string, cookie: string = sid) =>
+  new Request(`http://dashboard.example.test${url}`, {
+    headers: cookie === '' ? {} : { cookie: `${SESSION_COOKIE}=${cookie}` },
+  })
 
 /** One endpoint per path, recording what was asked. Unstubbed paths throw,
  * so a request reaching an endpoint this file did not expect is a failure
@@ -67,20 +87,51 @@ function backend(responses: Record<string, () => Response>) {
   return calls
 }
 
-const json = (body: unknown, status = 200) => () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const json =
+  (body: unknown, status = 200) =>
+  () =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    })
 const fails = (status: number) => () => new Response('nope', { status })
 
 /** The tier's `row_from_hit` output — the same builder /api/v1/events uses
  * (live.rs:115), and the shape the wire's stream carries. */
 const row: EventRow = {
-  id: 'ev_9f2c1a', time: '2026-10-04T20:41:03Z', sensor: 'cowrie', src_ip: '203.0.113.42',
-  country: 'NL', port: '22', proto: 'ssh', detail: 'command.input: uname -a', session: 'sess-77a1',
+  id: 'ev_9f2c1a',
+  time: '2026-10-04T20:41:03Z',
+  sensor: 'cowrie',
+  src_ip: '203.0.113.42',
+  country: 'NL',
+  port: '22',
+  proto: 'ssh',
+  detail: 'command.input: uname -a',
+  session: 'sess-77a1',
   pivots: {
-    persona: 'researcher', site: '', asset: '', fingerprint: 'curl/8.5.0', fingerprint_kind: 'User-Agent',
-    command: 'uname -a', user: 'root', pass: 'toor', path: '', shasum: '', asn: 'AS64496', org: 'Example Transit',
-    provider: 'hosting', alert: '', category: '', payload_class: '', tty_replay: '', ics_severity: '',
+    persona: 'researcher',
+    site: '',
+    asset: '',
+    fingerprint: 'curl/8.5.0',
+    fingerprint_kind: 'User-Agent',
+    command: 'uname -a',
+    user: 'root',
+    pass: 'toor',
+    path: '',
+    shasum: '',
+    asn: 'AS64496',
+    org: 'Example Transit',
+    provider: 'hosting',
+    alert: '',
+    category: '',
+    payload_class: '',
+    tty_replay: '',
+    ics_severity: '',
   },
-  record: { honeypot: { eventid: 'cowrie.command.input', input: 'uname -a' }, network: { protocol: 'ssh' } },
+  record: {
+    honeypot: { eventid: 'cowrie.command.input', input: 'uname -a' },
+    network: { protocol: 'ssh' },
+  },
 }
 
 beforeEach(async () => {
@@ -101,18 +152,28 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
   const get = handler(ChartRoute)
 
   it('reaches the Rust tier for an allowlisted chart, with the token as a header', async () => {
-    const calls = backend({ '/api/v1/charts/os-distribution': json([{ name: 'Linux', value: 12 }]) })
-    const response = await get({ request: asUser('/api/chart/os-distribution'), params: { name: 'os-distribution' } })
+    const calls = backend({
+      '/api/v1/charts/os-distribution': json([{ name: 'Linux', value: 12 }]),
+    })
+    const response = await get({
+      request: asUser('/api/chart/os-distribution'),
+      params: { name: 'os-distribution' },
+    })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([{ name: 'Linux', value: 12 }])
-    expect(calls).toEqual(['http://backend-service/api/v1/charts/os-distribution'])
+    expect(calls).toEqual([
+      'http://backend-service/api/v1/charts/os-distribution',
+    ])
   })
 
   it('answers 404 for a name outside the allowlist WITHOUT calling the backend', async () => {
     // The gate is the point: an unlisted name must not become a probe of
     // the Rust router, and must never reach a handler as some other chart.
     const calls = backend({})
-    const response = await get({ request: asUser('/api/chart/../config'), params: { name: '../config' } })
+    const response = await get({
+      request: asUser('/api/chart/../config'),
+      params: { name: '../config' },
+    })
     expect(response.status).toBe(404)
     expect(calls).toEqual([])
   })
@@ -129,8 +190,14 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
     // tier will not give it to us" — not a status per upstream fault.
     for (const status of [404, 422, 500, 502, 503]) {
       backend({ '/api/v1/charts/ml-backlog': fails(status) })
-      const response = await get({ request: asUser('/api/chart/ml-backlog'), params: { name: 'ml-backlog' } })
-      expect({ upstream: status, status: response.status }).toEqual({ upstream: status, status: 502 })
+      const response = await get({
+        request: asUser('/api/chart/ml-backlog'),
+        params: { name: 'ml-backlog' },
+      })
+      expect({ upstream: status, status: response.status }).toEqual({
+        upstream: status,
+        status: 502,
+      })
       expect(await response.text()).not.toContain('points')
     }
   })
@@ -142,7 +209,10 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
         throw new TypeError('ECONNREFUSED')
       }),
     )
-    const response = await get({ request: asUser('/api/chart/ml-backlog'), params: { name: 'ml-backlog' } })
+    const response = await get({
+      request: asUser('/api/chart/ml-backlog'),
+      params: { name: 'ml-backlog' },
+    })
     expect(response.status).toBe(502)
   })
 
@@ -152,21 +222,32 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
     // would 404 every fusion chart: without ?id= there is no payload.
     const fusion = { categories: ['HASSH'], values: [3], ips: ['203.0.113.42'] }
     const calls = backend({ '/api/v1/charts/attacker-fusion': json(fusion) })
-    const response = await get({ request: asUser('/api/chart/attacker-fusion?id=attr-9f2c'), params: { name: 'attacker-fusion' } })
+    const response = await get({
+      request: asUser('/api/chart/attacker-fusion?id=attr-9f2c'),
+      params: { name: 'attacker-fusion' },
+    })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(fusion)
-    expect(calls[0]).toBe('http://backend-service/api/v1/charts/attacker-fusion?id=attr-9f2c')
+    expect(calls[0]).toBe(
+      'http://backend-service/api/v1/charts/attacker-fusion?id=attr-9f2c',
+    )
   })
 
   it('502s attacker-fusion with no id, as the tier does', async () => {
     backend({ '/api/v1/charts/attacker-fusion': fails(422) })
-    const response = await get({ request: asUser('/api/chart/attacker-fusion'), params: { name: 'attacker-fusion' } })
+    const response = await get({
+      request: asUser('/api/chart/attacker-fusion'),
+      params: { name: 'attacker-fusion' },
+    })
     expect(response.status).toBe(502)
   })
 
   it('refuses a caller with no session, before the backend is reached', async () => {
     const calls = backend({ '/api/v1/charts/os-distribution': json([]) })
-    const response = await get({ request: asUser('/api/chart/os-distribution', ''), params: { name: 'os-distribution' } })
+    const response = await get({
+      request: asUser('/api/chart/os-distribution', ''),
+      params: { name: 'os-distribution' },
+    })
     expect(response.status).toBe(401)
     expect(calls).toEqual([])
   })
@@ -175,8 +256,13 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
     // Canonical's chart route has no role check — session only, and this
     // route is no stricter.
     const v = await sessions.create({ ...viewer, sub: 'viewer' })
-    const calls = backend({ '/api/v1/charts/os-distribution': json([{ name: 'Linux', value: 1 }]) })
-    const response = await get({ request: asUser('/api/chart/os-distribution', v), params: { name: 'os-distribution' } })
+    const calls = backend({
+      '/api/v1/charts/os-distribution': json([{ name: 'Linux', value: 1 }]),
+    })
+    const response = await get({
+      request: asUser('/api/chart/os-distribution', v),
+      params: { name: 'os-distribution' },
+    })
     expect(response.status).toBe(200)
     expect(calls).toHaveLength(1)
   })
@@ -197,16 +283,24 @@ describe('/api/chart/$name — the allowlist is the contract', () => {
   })
 })
 
-describe('/api/topology/flow — one slice of the tier\'s document', () => {
+describe("/api/topology/flow — one slice of the tier's document", () => {
   const get = handler(FlowRoute)
 
   it('reaches /api/v1/topology and serves only its flow slice', async () => {
     // topology.rs:644 TopologyResponse { generated_at, sensors, flow, stacks };
     // canonical serves `data.flow` and drops the rest, and so does this —
     // the path's name promises a flow graph, not the fleet's hostnames.
-    const flow = { nodes: [{ name: 'Traefik', layer: 0 }], links: [{ source: 'Traefik', target: 'cowrie' }] }
+    const flow = {
+      nodes: [{ name: 'Traefik', layer: 0 }],
+      links: [{ source: 'Traefik', target: 'cowrie' }],
+    }
     const calls = backend({
-      '/api/v1/topology': json({ generatedAt: '2026-10-04T20:41:03Z', sensors: [{ sensor: 'cowrie' }], flow, stacks: [] }),
+      '/api/v1/topology': json({
+        generatedAt: '2026-10-04T20:41:03Z',
+        sensors: [{ sensor: 'cowrie' }],
+        flow,
+        stacks: [],
+      }),
     })
     const response = await get({ request: asUser('/api/topology/flow') })
     expect(response.status).toBe(200)
@@ -215,7 +309,13 @@ describe('/api/topology/flow — one slice of the tier\'s document', () => {
   })
 
   it('502s when the document comes back without the flow slice', async () => {
-    backend({ '/api/v1/topology': json({ generatedAt: '2026-10-04T20:41:03Z', sensors: [], stacks: [] }) })
+    backend({
+      '/api/v1/topology': json({
+        generatedAt: '2026-10-04T20:41:03Z',
+        sensors: [],
+        stacks: [],
+      }),
+    })
     const response = await get({ request: asUser('/api/topology/flow') })
     expect(response.status).toBe(502)
   })
@@ -223,12 +323,16 @@ describe('/api/topology/flow — one slice of the tier\'s document', () => {
   it('502s when the tier refuses or fails', async () => {
     for (const status of [404, 500, 502]) {
       backend({ '/api/v1/topology': fails(status) })
-      expect((await get({ request: asUser('/api/topology/flow') })).status).toBe(502)
+      expect(
+        (await get({ request: asUser('/api/topology/flow') })).status,
+      ).toBe(502)
     }
   })
 
   it('refuses a caller with no session, before the backend is reached', async () => {
-    const calls = backend({ '/api/v1/topology': json({ flow: { nodes: [], links: [] } }) })
+    const calls = backend({
+      '/api/v1/topology': json({ flow: { nodes: [], links: [] } }),
+    })
     const response = await get({ request: asUser('/api/topology/flow', '') })
     expect(response.status).toBe(401)
     expect(calls).toEqual([])
@@ -251,10 +355,15 @@ describe('/api/live — the gate covers the real stream', () => {
       { status: 200, headers: { 'content-type': 'text/event-stream' } },
     )
 
-  const read = async (response: Response) => await new Response(response.body).text()
+  const read = async (response: Response) =>
+    await new Response(response.body).text()
 
-  it('relays the tier\'s frames and maps a wire row into the page\'s event shape', async () => {
-    backend({ '/api/v1/live': upstream([`event: event\ndata: ${JSON.stringify(row)}\n\n`]) })
+  it("relays the tier's frames and maps a wire row into the page's event shape", async () => {
+    backend({
+      '/api/v1/live': upstream([
+        `event: event\ndata: ${JSON.stringify(row)}\n\n`,
+      ]),
+    })
     const response = await get({ request: asUser('/api/live') })
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('text/event-stream')
@@ -279,7 +388,13 @@ describe('/api/live — the gate covers the real stream', () => {
     // A comment has no payload to map, and `health` is this tier's own event
     // name, not the Rust tier's — rewriting either would break the browser
     // client for no gain.
-    backend({ '/api/v1/live': upstream([': keep-alive\n\n', 'retry: 3000\n\n', 'event: health\ndata: {}\n\n']) })
+    backend({
+      '/api/v1/live': upstream([
+        ': keep-alive\n\n',
+        'retry: 3000\n\n',
+        'event: health\ndata: {}\n\n',
+      ]),
+    })
     const body = await read(await get({ request: asUser('/api/live') }))
     expect(body).toContain(': keep-alive')
     expect(body).toContain('retry: 3000')
@@ -309,16 +424,20 @@ describe('/api/live — the gate covers the real stream', () => {
     // branch, so it covers the upstream arm — and the counter still moves.
     // Each stream here is one that never ends, so each holds its slot for
     // the life of the test.
-    const endless = () =>
-      () =>
-        new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    const endless = () => () =>
+      new Response(new ReadableStream<Uint8Array>({ cancel() {} }), {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      })
     backend({ '/api/v1/live': endless() })
 
     // One session per stream: the per-session cap (#353) is its own test
     // below, and this one is about the global slot count.
     const opened: Response[] = []
     for (let i = 0; i < 500; i++) {
-      const response = await get({ request: asUser('/api/live', await sessions.create(account)) })
+      const response = await get({
+        request: asUser('/api/live', await sessions.create(account)),
+      })
       if (response.status !== 200) break
       opened.push(response)
     }
@@ -333,29 +452,49 @@ describe('/api/live — the gate covers the real stream', () => {
     expect(shed.status).toBe(503)
     expect(shed.headers.get('retry-after')).toBe('1')
     expect(calls).toEqual([])
-    expect(renderMetrics()).toMatch(/bff_sheds_total\{reason="queue-full"\} [1-9]\d*/)
+    expect(renderMetrics()).toMatch(
+      /bff_sheds_total\{reason="queue-full"\} [1-9]\d*/,
+    )
 
     for (const response of opened) await response.body?.cancel()
   })
 
   it('sheds one session past its own stream cap, and admits another session (#353)', async () => {
-    const endless = () => () => new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    const endless = () => () =>
+      new Response(new ReadableStream<Uint8Array>({ cancel() {} }), {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      })
     backend({ '/api/v1/live': endless() })
     const opened: Response[] = []
-    for (let i = 0; i < 8; i++) opened.push(await get({ request: asUser('/api/live') }))
+    for (let i = 0; i < 8; i++)
+      opened.push(await get({ request: asUser('/api/live') }))
     expect(opened.every((r) => r.status === 200)).toBe(true)
     const shed = await get({ request: asUser('/api/live') })
     expect(shed.status).toBe(503)
-    expect(renderMetrics()).toMatch(/bff_sheds_total\{reason="stream-per-session"\} [1-9]\d*/)
-    const other = await get({ request: asUser('/api/live', await sessions.create(account)) })
+    expect(renderMetrics()).toMatch(
+      /bff_sheds_total\{reason="stream-per-session"\} [1-9]\d*/,
+    )
+    const other = await get({
+      request: asUser('/api/live', await sessions.create(account)),
+    })
     expect(other.status).toBe(200)
     for (const response of [...opened, other]) await response.body?.cancel()
   })
 
   it('frees a session slot the moment the browser aborts, not when the upstream notices', async () => {
-    backend({ '/api/v1/live': () => new Response(new ReadableStream<Uint8Array>({ cancel() {} }), { status: 200, headers: { 'content-type': 'text/event-stream' } }) })
+    backend({
+      '/api/v1/live': () =>
+        new Response(new ReadableStream<Uint8Array>({ cancel() {} }), {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        }),
+    })
     const controller = new AbortController()
-    const request = new Request('http://dashboard.example.test/api/live', { headers: { cookie: `${SESSION_COOKIE}=${sid}` }, signal: controller.signal })
+    const request = new Request('http://dashboard.example.test/api/live', {
+      headers: { cookie: `${SESSION_COOKIE}=${sid}` },
+      signal: controller.signal,
+    })
     const first = await get({ request })
     expect(first.status).toBe(200)
     for (let i = 1; i < 8; i++) await get({ request: asUser('/api/live') })
@@ -365,7 +504,7 @@ describe('/api/live — the gate covers the real stream', () => {
     expect((await get({ request: asUser('/api/live') })).status).toBe(200)
   })
 
-  it('holds the gate\'s slot for the life of the stream and releases it when the client goes', async () => {
+  it("holds the gate's slot for the life of the stream and releases it when the client goes", async () => {
     // A slot leaked on any exit would shrink the fleet's real stream
     // capacity a little on every stream, so this asserts the release on the
     // client-disconnect path specifically.
@@ -387,7 +526,11 @@ describe('/api/live — the gate covers the real stream', () => {
   })
 
   it('releases the slot when the upstream ends by itself', async () => {
-    backend({ '/api/v1/live': upstream([`event: event\ndata: ${JSON.stringify(row)}\n\n`]) })
+    backend({
+      '/api/v1/live': upstream([
+        `event: event\ndata: ${JSON.stringify(row)}\n\n`,
+      ]),
+    })
     const response = await get({ request: asUser('/api/live') })
     expect(await read(response)).toContain('data: ')
     // With the slot back, the next stream opens rather than shedding.

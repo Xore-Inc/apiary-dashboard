@@ -29,69 +29,113 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
     >
       <VStack gap={5}>
         <HStack gap={3} wrap="wrap">
-          <EntityLink kind="payload" id={run.sha}><Text type="code">{`${run.sha.slice(0, 24)}…`}</Text></EntityLink>
+          <EntityLink kind="payload" id={run.sha}>
+            <Text type="code">{`${run.sha.slice(0, 24)}…`}</Text>
+          </EntityLink>
           <ActionLink href={`/ghidra/${run.sha}`}>Ghidra result</ActionLink>
           <Text type="supporting">{`${formatDateTime(run.at)} · workflow ${run.workflow} · ${run.toolCalls ?? run.steps.length} tool calls`}</Text>
           {run.profile && (
             <span title={run.profile.reasons.join('; ')}>
-              <Token size="sm" color="blue" label={`Profile: ${run.profile.title}${run.profile.auto ? '' : ' (chosen by an analyst)'}`} />
+              <Token
+                size="sm"
+                color="blue"
+                label={`Profile: ${run.profile.title}${run.profile.auto ? '' : ' (chosen by an analyst)'}`}
+              />
             </span>
           )}
         </HStack>
         {run.status === 'failed' ? (
-          <Banner status="error" title="This run did not complete" description={run.error} />
+          <Banner
+            status="error"
+            title="This run did not complete"
+            description={run.error}
+          />
         ) : (
           <>
-          {run.status === 'partial' && <Banner status="warning" title="The step budget ran out" description="RevDeck wrote a forced best-effort answer after its last step. Read it as partial." />}
-          <Panel title="Workflow verdict" action={<AiGenerated />}>
-            <VStack gap={2}>
-              <HStack gap={2} wrap="wrap">
-                {run.verdict && <Text weight="semibold">{run.verdict}</Text>}
-                {run.initialAnswer && run.followups && (
-                  <Text type="supporting">{`Consolidated after ${run.followups.steps.filter((s) => s.kind === 'step').length} automatic follow-up steps`}</Text>
+            {run.status === 'partial' && (
+              <Banner
+                status="warning"
+                title="The step budget ran out"
+                description="RevDeck wrote a forced best-effort answer after its last step. Read it as partial."
+              />
+            )}
+            <Panel title="Workflow verdict" action={<AiGenerated />}>
+              <VStack gap={2}>
+                <HStack gap={2} wrap="wrap">
+                  {run.verdict && <Text weight="semibold">{run.verdict}</Text>}
+                  {run.initialAnswer && run.followups && (
+                    <Text type="supporting">{`Consolidated after ${run.followups.steps.filter((s) => s.kind === 'step').length} automatic follow-up steps`}</Text>
+                  )}
+                </HStack>
+                <SafeMarkdown headingLevelStart={3}>{run.summary}</SafeMarkdown>
+                {run.initialAnswer && (
+                  <Collapsible
+                    trigger={
+                      <Text type="supporting" weight="semibold">
+                        First answer, before the follow-ups
+                      </Text>
+                    }
+                    defaultIsOpen={false}
+                  >
+                    <SafeMarkdown>{run.initialAnswer}</SafeMarkdown>
+                  </Collapsible>
                 )}
-              </HStack>
-              <SafeMarkdown headingLevelStart={3}>{run.summary}</SafeMarkdown>
-              {run.initialAnswer && (
-                <Collapsible trigger={<Text type="supporting" weight="semibold">First answer, before the follow-ups</Text>} defaultIsOpen={false}>
-                  <SafeMarkdown>{run.initialAnswer}</SafeMarkdown>
-                </Collapsible>
-              )}
-            </VStack>
-          </Panel>
-          {run.followups && run.followups.status !== 'none' && (
-            <Panel title="Next steps">
-              <RevDeckFollowupsSummary followups={run.followups} />
+              </VStack>
             </Panel>
-          )}
-          {isAdmin && run.status !== 'running' && run.status !== 'queued' && (
-            <Panel title="Steer this run">
-              <RevDeckControls run={run} />
-            </Panel>
-          )}
+            {run.followups && run.followups.status !== 'none' && (
+              <Panel title="Next steps">
+                <RevDeckFollowupsSummary followups={run.followups} />
+              </Panel>
+            )}
+            {isAdmin && run.status !== 'running' && run.status !== 'queued' && (
+              <Panel title="Steer this run">
+                <RevDeckControls run={run} />
+              </Panel>
+            )}
           </>
         )}
-        <Panel title="Conversation" action={<Text type="supporting">{`${run.transcript.length} messages · ${run.transcript.reduce((n, m) => n + (m.toolCalls?.length ?? 0), 0)} tool calls`}</Text>}>
+        <Panel
+          title="Conversation"
+          action={
+            <Text type="supporting">{`${run.transcript.length} messages · ${run.transcript.reduce((n, m) => n + (m.toolCalls?.length ?? 0), 0)} tool calls`}</Text>
+          }
+        >
           <RevDeckConversation run={run} />
         </Panel>
         {run.status !== 'failed' && (
           <Panel title="Citations">
             <HStack gap={1} wrap="wrap">
-              {run.citations.valid.map((c) => <Token key={c} size="sm" color="green" label={c} />)}
+              {run.citations.valid.map((c) => (
+                <Token key={c} size="sm" color="green" label={c} />
+              ))}
             </HStack>
             {run.citations.invalid.length > 0 && (
               <VStack gap={1}>
-                <Text type="supporting">Cited by the model but not found in the analysis:</Text>
+                <Text type="supporting">
+                  Cited by the model but not found in the analysis:
+                </Text>
                 <HStack gap={1} wrap="wrap">
-                  {run.citations.invalid.map((c) => <Token key={c} size="sm" color="red" label={c} />)}
+                  {run.citations.invalid.map((c) => (
+                    <Token key={c} size="sm" color="red" label={c} />
+                  ))}
                 </HStack>
               </VStack>
             )}
           </Panel>
         )}
         <Panel title="Raw record">
-          <Collapsible trigger={<Text type="supporting">The run as the dashboard read it</Text>} defaultIsOpen={false}>
-            <CodeBlock isWrapped code={JSON.stringify(run, null, 2)} language="json" maxHeight={360} />
+          <Collapsible
+            trigger={
+              <Text type="supporting">The run as the dashboard read it</Text>
+            }
+            defaultIsOpen={false}
+          >
+            <CodeBlock
+              isWrapped
+              code={JSON.stringify(run, null, 2)}
+              language="json"
+              maxHeight={360}
+            />
           </Collapsible>
         </Panel>
       </VStack>

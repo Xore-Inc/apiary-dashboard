@@ -13,5 +13,16 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/payloads')({
 })
 
 function TabView() {
-  return <MiniTable title="Payloads downloaded in the same sessions" header="SHA-256" rows={usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))?.payloads} entity="payload" />
+  return (
+    <MiniTable
+      title="Payloads downloaded in the same sessions"
+      header="SHA-256"
+      rows={
+        usePageQuery(
+          iocQuery(parent.useParams().kind, parent.useParams().value),
+        )?.payloads
+      }
+      entity="payload"
+    />
+  )
 }

@@ -1,9 +1,13 @@
 // APIARY#4422: a browser cannot hand the BFF an identity through its headers.
 import { describe, expect, it } from 'vitest'
-import { stripIdentityHeaders, strippedEventFields } from './stripIdentityHeaders'
+import {
+  stripIdentityHeaders,
+  strippedEventFields,
+} from './stripIdentityHeaders'
 
 // An unsigned alg-none assertion claiming admin, built at run time.
-const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+const b64 = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString('base64url')
 const unsigned = `${b64({ alg: 'none' })}.${b64({ role: 'admin' })}.`
 const forged = {
   'X-Actor-Assertion': unsigned,
@@ -49,9 +53,15 @@ describe('stripIdentityHeaders', () => {
   it('removes every identity header, whatever its case, and keeps the rest', () => {
     const headers = new Headers({ ...forged, ...kept })
     const stripped = stripIdentityHeaders(headers)
-    expect(stripped).toEqual(Object.keys(forged).map((name) => name.toLowerCase()).sort())
-    for (const name of Object.keys(forged)) expect(headers.has(name)).toBe(false)
-    for (const [name, value] of Object.entries(kept)) expect(headers.get(name)).toBe(value)
+    expect(stripped).toEqual(
+      Object.keys(forged)
+        .map((name) => name.toLowerCase())
+        .sort(),
+    )
+    for (const name of Object.keys(forged))
+      expect(headers.has(name)).toBe(false)
+    for (const [name, value] of Object.entries(kept))
+      expect(headers.get(name)).toBe(value)
   })
 
   it('reports nothing for a clean request', () => {
@@ -59,7 +69,10 @@ describe('stripIdentityHeaders', () => {
   })
 
   it('cleans an incoming request in place, so every later reader sees it clean', () => {
-    const request = new Request('http://dashboard.invalid/api/artifact/sandbox/j/j.pcap', { headers: { ...forged, ...kept } })
+    const request = new Request(
+      'http://dashboard.invalid/api/artifact/sandbox/j/j.pcap',
+      { headers: { ...forged, ...kept } },
+    )
     stripIdentityHeaders(request.headers)
     expect(request.headers.get('x-actor-role')).toBeNull()
     expect(request.headers.get('cookie')).toBe('session=abc')
@@ -69,7 +82,10 @@ describe('stripIdentityHeaders', () => {
     const immutable = new Response('', { headers: { 'x-actor-role': 'admin' } })
     const frozen = new Proxy(immutable.headers, {
       get(target, prop) {
-        if (prop === 'delete') return () => { throw new TypeError('immutable') }
+        if (prop === 'delete')
+          return () => {
+            throw new TypeError('immutable')
+          }
         const value = Reflect.get(target, prop, target)
         return typeof value === 'function' ? value.bind(target) : value
       },
@@ -80,17 +96,35 @@ describe('stripIdentityHeaders', () => {
 
 describe('strippedEventFields', () => {
   it('names at most 20 headers of at most 64 characters, never a value', () => {
-    const names = Array.from({ length: 30 }, (_, i) => `x-actor-${'j'.repeat(200)}${i}`)
+    const names = Array.from(
+      { length: 30 },
+      (_, i) => `x-actor-${'j'.repeat(200)}${i}`,
+    )
     const fields = strippedEventFields(names, '/api/export/history.json')
     expect(fields['http.request.headers']).toHaveLength(20)
-    for (const name of fields['http.request.headers'] as string[]) expect(name.length).toBeLessThanOrEqual(64)
+    for (const name of fields['http.request.headers'] as string[])
+      expect(name.length).toBeLessThanOrEqual(64)
     expect(fields['http.request.headers_count']).toBe(30)
-    const line = JSON.stringify(strippedEventFields(stripIdentityHeaders(new Headers(forged)), '/x'))
-    for (const value of ['forged.service.assertion', unsigned.slice(0, 12), 'sub-root', 'apiary-admin', 'admin@example.test', '"root"']) expect(line).not.toContain(value)
+    const line = JSON.stringify(
+      strippedEventFields(stripIdentityHeaders(new Headers(forged)), '/x'),
+    )
+    for (const value of [
+      'forged.service.assertion',
+      unsigned.slice(0, 12),
+      'sub-root',
+      'apiary-admin',
+      'admin@example.test',
+      '"root"',
+    ])
+      expect(line).not.toContain(value)
   })
 
   it('never logs a share link token', () => {
-    expect(strippedEventFields(['x-user'], '/shared/abc.def')['url.path']).toBe('/shared/[token]')
-    expect(strippedEventFields(['x-user'], '/a'.repeat(400))['url.path']).toHaveLength(256)
+    expect(strippedEventFields(['x-user'], '/shared/abc.def')['url.path']).toBe(
+      '/shared/[token]',
+    )
+    expect(
+      strippedEventFields(['x-user'], '/a'.repeat(400))['url.path'],
+    ).toHaveLength(256)
   })
 })

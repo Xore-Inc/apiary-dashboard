@@ -12,7 +12,10 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
 import { FileInput } from '@astryxdesign/core/FileInput'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -24,12 +27,23 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { FILE_LIMIT_BYTES, validUrl } from './useRunDialog'
 import type { RunDialog, TargetKind, UrlMode } from './useRunDialog'
 
-export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: boolean }) {
+export function TargetBlock({
+  d,
+  compact = false,
+}: {
+  d: RunDialog
+  compact?: boolean
+}) {
   const { state, patch } = d
   const loading = d.listing.isLoading && !d.payload
   return (
     <VStack gap={3}>
-      <SegmentedControl label="Target type" value={state.kind} layout="fill" onChange={(v) => patch({ kind: v as TargetKind })}>
+      <SegmentedControl
+        label="Target type"
+        value={state.kind}
+        layout="fill"
+        onChange={(v) => patch({ kind: v as TargetKind })}
+      >
         <SegmentedControlItem value="sample" label="Sample" />
         <SegmentedControlItem value="url" label="URL" />
         <SegmentedControlItem value="file" label="File or email" />
@@ -40,15 +54,35 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
           {/* The visible label sits outside the control, and the control's own name carries its value (WCAG 2.5.3, label in name). */}
           <VStack gap={1}>
             <Text type="label">Captured sample</Text>
-            {!compact && <Text type="supporting">Every captured sample. Type part of its hash, or its kind, platform, MIME type or source.</Text>}
+            {!compact && (
+              <Text type="supporting">
+                Every captured sample. Type part of its hash, or its kind,
+                platform, MIME type or source.
+              </Text>
+            )}
             <FilterSelect
               label="Captured sample"
               isLabelHidden
               mode="single"
-              options={[...d.listed, ...(d.payload && !d.listed.some((p) => p.hash === d.payload?.hash) ? [d.payload] : [])].map((p) => ({ value: p.hash, label: `${p.hash.slice(0, 16)}… · ${p.kind} · ${p.platform}` }))}
+              options={[
+                ...d.listed,
+                ...(d.payload &&
+                !d.listed.some((p) => p.hash === d.payload?.hash)
+                  ? [d.payload]
+                  : []),
+              ].map((p) => ({
+                value: p.hash,
+                label: `${p.hash.slice(0, 16)}… · ${p.kind} · ${p.platform}`,
+              }))}
               value={state.hash ? [state.hash] : []}
-              onChange={([hash]) => hash && patch({ hash, confirmPublish: false })}
-              placeholder={loading ? 'Loading captured payloads…' : 'Pick a captured sample'}
+              onChange={([hash]) =>
+                hash && patch({ hash, confirmPublish: false })
+              }
+              placeholder={
+                loading
+                  ? 'Loading captured payloads…'
+                  : 'Pick a captured sample'
+              }
               searchHint="Hash prefix, kind, platform, MIME type, source…"
               onSearch={d.search}
             />
@@ -64,12 +98,34 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
             value={state.url}
             onChange={(url) => patch({ url })}
             placeholder="https://example.test/page"
-            description={compact ? undefined : 'Any public http or https link. Only the sandbox guest opens it, behind the run’s network mode; this server never fetches it.'}
-            status={state.url && !validUrl(state.url) ? { type: 'error', message: 'Enter an address that starts with http:// or https://.' } : d.urlTarget && validUrl(state.url) && d.catalogError ? { type: 'error', message: d.catalogError } : undefined}
+            description={
+              compact
+                ? undefined
+                : 'Any public http or https link. Only the sandbox guest opens it, behind the run’s network mode; this server never fetches it.'
+            }
+            status={
+              state.url && !validUrl(state.url)
+                ? {
+                    type: 'error',
+                    message:
+                      'Enter an address that starts with http:// or https://.',
+                  }
+                : d.urlTarget && validUrl(state.url) && d.catalogError
+                  ? { type: 'error', message: d.catalogError }
+                  : undefined
+            }
           />
-          <SegmentedControl label="What to do with the link" value={state.urlMode} layout="fill" onChange={(v) => patch({ urlMode: v as UrlMode })}>
+          <SegmentedControl
+            label="What to do with the link"
+            value={state.urlMode}
+            layout="fill"
+            onChange={(v) => patch({ urlMode: v as UrlMode })}
+          >
             <SegmentedControlItem value="browser" label="Open in browser" />
-            <SegmentedControlItem value="download" label="Download file and start" />
+            <SegmentedControlItem
+              value="download"
+              label="Download file and start"
+            />
           </SegmentedControl>
         </VStack>
       )}
@@ -79,7 +135,13 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
           <FileInput
             label="File or email"
             value={state.file}
-            onChange={(f) => patch({ file: f as File | null, fileHash: '', fileState: f ? 'hashing' : 'idle' })}
+            onChange={(f) =>
+              patch({
+                file: f as File | null,
+                fileHash: '',
+                fileState: f ? 'hashing' : 'idle',
+              })
+            }
             mode="dropzone"
             maxSize={FILE_LIMIT_BYTES}
             placeholder="Drop a file or an email (.eml, .msg), or choose one"
@@ -91,18 +153,40 @@ export function TargetBlock({ d, compact = false }: { d: RunDialog; compact?: bo
               <Text type="supporting">Reading the file…</Text>
             </HStack>
           )}
-          {state.fileState === 'failed' && <Banner status="error" title="The file could not be read" description="Choose it again." />}
+          {state.fileState === 'failed' && (
+            <Banner
+              status="error"
+              title="The file could not be read"
+              description="Choose it again."
+            />
+          )}
           {d.fileUnknown && (
             <Banner
               status="info"
               title="Not among the captured samples"
               description="Upload it to analyze it. It is stored under its SHA-256 as an uploaded payload; an email’s attachments become payloads and its links URL targets. Nothing runs on the server."
-              endContent={<Button label="Upload and analyze" variant="primary" size="sm" isLoading={state.uploadState === 'uploading'} onClick={() => void d.uploadDropped()} />}
+              endContent={
+                <Button
+                  label="Upload and analyze"
+                  variant="primary"
+                  size="sm"
+                  isLoading={state.uploadState === 'uploading'}
+                  onClick={() => void d.uploadDropped()}
+                />
+              }
             />
           )}
-          {state.uploadState === 'failed' && <Banner status="error" title="The upload was refused" description={state.uploadError} />}
+          {state.uploadState === 'failed' && (
+            <Banner
+              status="error"
+              title="The upload was refused"
+              description={state.uploadError}
+            />
+          )}
           {state.upload && <UploadSummary d={d} />}
-          {d.payload && state.fileState === 'hashed' && !state.upload && <SampleSummary d={d} compact={compact} />}
+          {d.payload && state.fileState === 'hashed' && !state.upload && (
+            <SampleSummary d={d} compact={compact} />
+          )}
         </VStack>
       )}
     </VStack>
@@ -123,8 +207,16 @@ function SampleSummary({ d, compact }: { d: RunDialog; compact: boolean }) {
           </MetadataListItem>
         )}
         <MetadataListItem label="File">{`${p.kind} · ${p.platform} · ${formatBytes(p.sizeBytes)}`}</MetadataListItem>
-        {!compact && <MetadataListItem label="Captured by">{p.sources.join(', ') || '—'}</MetadataListItem>}
-        <MetadataListItem label="Classified as">{d.catalog ? `${d.catalog.classification.label}${d.catalog.classification.truncated ? ' (truncated)' : ''}` : '…'}</MetadataListItem>
+        {!compact && (
+          <MetadataListItem label="Captured by">
+            {p.sources.join(', ') || '—'}
+          </MetadataListItem>
+        )}
+        <MetadataListItem label="Classified as">
+          {d.catalog
+            ? `${d.catalog.classification.label}${d.catalog.classification.truncated ? ' (truncated)' : ''}`
+            : '…'}
+        </MetadataListItem>
       </MetadataList>
     </Card>
   )
@@ -134,7 +226,20 @@ function SampleSummary({ d, compact }: { d: RunDialog; compact: boolean }) {
 function UploadSummary({ d }: { d: RunDialog }) {
   const u = d.state.upload
   if (!u) return null
-  const parts = u.email ? [...u.email.attachments.filter((a) => a.sha256).map((a) => ({ value: `a:${a.sha256}`, label: `Attachment ${a.name} · ${a.kind} · ${formatBytes(a.size)}` })), ...u.email.urls.map((url) => ({ value: `u:${url}`, label: `Link ${url}` }))] : []
+  const parts = u.email
+    ? [
+        ...u.email.attachments
+          .filter((a) => a.sha256)
+          .map((a) => ({
+            value: `a:${a.sha256}`,
+            label: `Attachment ${a.name} · ${a.kind} · ${formatBytes(a.size)}`,
+          })),
+        ...u.email.urls.map((url) => ({
+          value: `u:${url}`,
+          label: `Link ${url}`,
+        })),
+      ]
+    : []
   return (
     <Card variant="muted" padding={3}>
       <VStack gap={3}>
@@ -145,7 +250,9 @@ function UploadSummary({ d }: { d: RunDialog }) {
               {u.sha256}
             </Text>
           </MetadataListItem>
-          {u.email && <MetadataListItem label="Email">{`${u.email.format.toUpperCase()} · “${u.email.subject || 'no subject'}” from ${u.email.from || 'unknown'} · ${u.email.attachments.length} attachment(s), ${u.email.urls.length} link(s)`}</MetadataListItem>}
+          {u.email && (
+            <MetadataListItem label="Email">{`${u.email.format.toUpperCase()} · “${u.email.subject || 'no subject'}” from ${u.email.from || 'unknown'} · ${u.email.attachments.length} attachment(s), ${u.email.urls.length} link(s)`}</MetadataListItem>
+          )}
         </MetadataList>
         {u.email && parts.length > 0 && (
           <Selector
@@ -153,10 +260,16 @@ function UploadSummary({ d }: { d: RunDialog }) {
             placeholder="Pick an attachment or a link"
             options={parts}
             value={undefined}
-            onChange={(v: string) => (v.startsWith('a:') ? d.useEmailPart({ kind: 'attachment', sha256: v.slice(2) }) : d.useEmailPart({ kind: 'url', url: v.slice(2) }))}
+            onChange={(v: string) =>
+              v.startsWith('a:')
+                ? d.useEmailPart({ kind: 'attachment', sha256: v.slice(2) })
+                : d.useEmailPart({ kind: 'url', url: v.slice(2) })
+            }
           />
         )}
-        {u.email && u.email.skipped.length > 0 && <Text type="supporting">{`Not extracted: ${u.email.skipped.join('; ')}`}</Text>}
+        {u.email && u.email.skipped.length > 0 && (
+          <Text type="supporting">{`Not extracted: ${u.email.skipped.join('; ')}`}</Text>
+        )}
       </VStack>
     </Card>
   )

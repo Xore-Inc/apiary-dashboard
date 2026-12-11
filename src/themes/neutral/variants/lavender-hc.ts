@@ -1,3 +1,3 @@
-import {paletteHighContrastTheme} from '../neutralVariants';
+import { paletteHighContrastTheme } from '../neutralVariants'
 
-export const neutralLavenderHcTheme = paletteHighContrastTheme('lavender');
+export const neutralLavenderHcTheme = paletteHighContrastTheme('lavender')

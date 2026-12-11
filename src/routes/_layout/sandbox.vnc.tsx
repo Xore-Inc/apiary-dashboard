@@ -4,7 +4,10 @@ import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { ComputerDesktopIcon, LockClosedIcon } from '@heroicons/react/24/outline'
+import {
+  ComputerDesktopIcon,
+  LockClosedIcon,
+} from '@heroicons/react/24/outline'
 import { createFileRoute } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { PageFrame } from '#/components/PageFrame'
@@ -26,7 +29,8 @@ export const Route = createFileRoute('/_layout/sandbox/vnc')({
   // viewer's page asks nothing and shows the admin-only state.
   loader: async ({ context }) => {
     const user = await ensure(context, sessionUserQuery())
-    if (user?.roles.includes('admin')) await ensure(context, sandboxLiveStatusQuery())
+    if (user?.roles.includes('admin'))
+      await ensure(context, sandboxLiveStatusQuery())
   },
   component: SandboxLivePage,
   pendingComponent: SandboxLivePage,
@@ -35,7 +39,9 @@ export const Route = createFileRoute('/_layout/sandbox/vnc')({
 /** The bridge to watch, asked once a detonation is known to be running (an
  * admin's page only: the page asks for nothing else). */
 function useVncBridge(running: boolean) {
-  const [bridge, setBridge] = useState<{ job: string; bridge: string } | null | 'failed'>(null)
+  const [bridge, setBridge] = useState<
+    { job: string; bridge: string } | null | 'failed'
+  >(null)
   useEffect(() => {
     if (!running) return
     let cancelled = false
@@ -57,13 +63,23 @@ function SandboxLivePage() {
   const { bridge } = useVncBridge(!!status?.running)
   if (!isAdmin) {
     return (
-      <PageFrame title="Sandbox live view" description="A read-only view of the isolated Windows guest while a captured sample detonates. Admin only.">
-        <EmptyState icon={<Icon icon={LockClosedIcon} size="lg" />} title="Not available to your role" description="Watching a live detonation needs the admin role. Ask an admin, or open a page your role can see." />
+      <PageFrame
+        title="Sandbox live view"
+        description="A read-only view of the isolated Windows guest while a captured sample detonates. Admin only."
+      >
+        <EmptyState
+          icon={<Icon icon={LockClosedIcon} size="lg" />}
+          title="Not available to your role"
+          description="Watching a live detonation needs the admin role. Ask an admin, or open a page your role can see."
+        />
       </PageFrame>
     )
   }
   return (
-    <PageFrame title="Sandbox live view" description="A read-only view of the isolated Windows guest while a captured sample detonates. Admin only.">
+    <PageFrame
+      title="Sandbox live view"
+      description="A read-only view of the isolated Windows guest while a captured sample detonates. Admin only."
+    >
       <VStack gap={4}>
         {!status ? (
           <Panel title={<Skeleton width={200} height={18} />}>
@@ -72,11 +88,20 @@ function SandboxLivePage() {
         ) : status.running ? (
           <Panel title={`Detonating ${status.job ?? ''}`}>
             <VStack gap={3}>
-              <Text>Started {status.since ? formatDateTime(status.since) : 'just now'}. The guest display appears here, view only.</Text>
+              <Text>
+                Started{' '}
+                {status.since ? formatDateTime(status.since) : 'just now'}. The
+                guest display appears here, view only.
+              </Text>
               {bridge === 'failed' ? (
-                <Text type="supporting">The bridge address could not be read from the backend.</Text>
+                <Text type="supporting">
+                  The bridge address could not be read from the backend.
+                </Text>
               ) : bridge ? (
-                <VncViewer bridge={bridge.bridge} label={`Screen of the sandbox guest detonating ${bridge.job}, view only`} />
+                <VncViewer
+                  bridge={bridge.bridge}
+                  label={`Screen of the sandbox guest detonating ${bridge.job}, view only`}
+                />
               ) : (
                 <SkeletonLines count={1} />
               )}
@@ -87,10 +112,17 @@ function SandboxLivePage() {
             icon={<Icon icon={ComputerDesktopIcon} size="lg" />}
             title="No detonation is running"
             description="The view opens automatically when the Windows sandbox starts a sample."
-            actions={<ActionLink href="/payload-workbench/results?tab=sandbox">Sandbox results</ActionLink>}
+            actions={
+              <ActionLink href="/payload-workbench/results?tab=sandbox">
+                Sandbox results
+              </ActionLink>
+            }
           />
         )}
-        <Text type="supporting">This page never controls the guest. Keyboard and mouse input are not forwarded.</Text>
+        <Text type="supporting">
+          This page never controls the guest. Keyboard and mouse input are not
+          forwarded.
+        </Text>
       </VStack>
     </PageFrame>
   )

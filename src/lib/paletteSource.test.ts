@@ -6,8 +6,14 @@ describe('palette settings rows', () => {
     const viewer = settingsItems(false)
     const admin = settingsItems(true)
     expect(viewer.length).toBeGreaterThan(0)
-    expect(viewer.every((s) => s.auxiliaryData?.href.startsWith('settings:'))).toBe(true)
+    expect(
+      viewer.every((s) => s.auxiliaryData?.href.startsWith('settings:')),
+    ).toBe(true)
     expect(admin.length).toBeGreaterThan(viewer.length)
-    expect(admin.filter((s) => s.auxiliaryData?.group === 'Administration').every((s) => s.auxiliaryData?.href.startsWith('/admin?pane='))).toBe(true)
+    expect(
+      admin
+        .filter((s) => s.auxiliaryData?.group === 'Administration')
+        .every((s) => s.auxiliaryData?.href.startsWith('/admin?pane=')),
+    ).toBe(true)
   })
 })

@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import type { GpuJobWire } from '../contracts/evidence'
 import { gpuQueue } from './evidence'
 
-const job = (status: string, overrides: Partial<GpuJobWire> = {}): GpuJobWire => ({
+const job = (
+  status: string,
+  overrides: Partial<GpuJobWire> = {},
+): GpuJobWire => ({
   job_id: `gj-${status}`,
   job_type: 'ghidra-triage',
   ref: '7'.repeat(64),
@@ -22,9 +25,12 @@ const job = (status: string, overrides: Partial<GpuJobWire> = {}): GpuJobWire =>
 })
 
 describe('gpuQueue status mapping', () => {
-  it.each(['queued', 'running', 'completed', 'failed', 'aborted'])('keeps the drainer word %s', (word) => {
-    expect(gpuQueue([job(word)])[0].status).toBe(word)
-  })
+  it.each(['queued', 'running', 'completed', 'failed', 'aborted'])(
+    'keeps the drainer word %s',
+    (word) => {
+      expect(gpuQueue([job(word)])[0].status).toBe(word)
+    },
+  )
 
   it('shows a finished job as completed, not queued (the reported bug)', () => {
     const [row] = gpuQueue([job('completed')])
@@ -37,6 +43,13 @@ describe('gpuQueue status mapping', () => {
   })
 
   it('keeps a failed job its reason', () => {
-    expect(gpuQueue([job('failed', { error: 'model produced no usable answer' })])[0]).toMatchObject({ status: 'failed', error: 'model produced no usable answer' })
+    expect(
+      gpuQueue([
+        job('failed', { error: 'model produced no usable answer' }),
+      ])[0],
+    ).toMatchObject({
+      status: 'failed',
+      error: 'model produced no usable answer',
+    })
   })
 })

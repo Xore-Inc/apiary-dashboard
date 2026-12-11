@@ -8,9 +8,20 @@ import { useNavigate } from '@tanstack/react-router'
 import { attackerGraph, attackerStyle } from '#/lib/graphModels'
 import { CytoscapeGraph } from './CytoscapeGraph'
 
-export function AttackerGraph({ id, ips, membersHref }: { id: string; ips: string[]; membersHref: string }) {
+export function AttackerGraph({
+  id,
+  ips,
+  membersHref,
+}: {
+  id: string
+  ips: string[]
+  membersHref: string
+}) {
   const navigate = useNavigate()
-  const model = useMemo(() => attackerGraph(id, ips, membersHref), [id, ips, membersHref])
+  const model = useMemo(
+    () => attackerGraph(id, ips, membersHref),
+    [id, ips, membersHref],
+  )
   const overflow = model.links.some((l) => l.id === 'overflow')
   return (
     <div>
@@ -23,7 +34,10 @@ export function AttackerGraph({ id, ips, membersHref }: { id: string; ips: strin
           const href = model.links.find((l) => l.id === nodeId)?.href
           if (!href) return
           // The member list is on this page: scroll to it.
-          if (href.startsWith('#')) document.getElementById(href.slice(1))?.scrollIntoView({ block: 'start' })
+          if (href.startsWith('#'))
+            document
+              .getElementById(href.slice(1))
+              ?.scrollIntoView({ block: 'start' })
           else void navigate({ href })
         }}
       />

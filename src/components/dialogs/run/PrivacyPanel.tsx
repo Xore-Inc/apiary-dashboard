@@ -18,15 +18,57 @@ import type { RunDialog } from './useRunDialog'
 
 type Choice = 'only_me' | 'team' | 'link' | 'public'
 
-export function PrivacyRadio({ d, orientation }: { d: RunDialog; orientation: 'horizontal' | 'vertical' }) {
+export function PrivacyRadio({
+  d,
+  orientation,
+}: {
+  d: RunDialog
+  orientation: 'horizontal' | 'vertical'
+}) {
   const privacy = d.state.privacy
   const row = orientation === 'horizontal'
   return (
-    <RadioList label="Who can see this run" value={privacy.visibility} orientation={orientation} onChange={(v) => d.setPrivacy({ visibility: v === 'team' ? 'team' : v === 'link' ? 'link' : 'only_me' })}>
-      <RadioListItem value="only_me" label="Only me" description={row ? undefined : 'You and admins.'} />
-      <RadioListItem value="team" label="Team" description={row ? undefined : 'The operators. Viewers see their own runs only.'} />
-      <RadioListItem value={'link' satisfies Choice} label="Link" description={row ? undefined : 'Only you and admins, plus share links made now: each with its own label, expiry and access code, shown once.'} />
-      <RadioListItem value={'public' satisfies Choice} label="Public" isDisabled description={row ? undefined : 'Not offered: nobody gets in without signing in or holding a share link with its code.'} />
+    <RadioList
+      label="Who can see this run"
+      value={privacy.visibility}
+      orientation={orientation}
+      onChange={(v) =>
+        d.setPrivacy({
+          visibility: v === 'team' ? 'team' : v === 'link' ? 'link' : 'only_me',
+        })
+      }
+    >
+      <RadioListItem
+        value="only_me"
+        label="Only me"
+        description={row ? undefined : 'You and admins.'}
+      />
+      <RadioListItem
+        value="team"
+        label="Team"
+        description={
+          row ? undefined : 'The operators. Viewers see their own runs only.'
+        }
+      />
+      <RadioListItem
+        value={'link' satisfies Choice}
+        label="Link"
+        description={
+          row
+            ? undefined
+            : 'Only you and admins, plus share links made now: each with its own label, expiry and access code, shown once.'
+        }
+      />
+      <RadioListItem
+        value={'public' satisfies Choice}
+        label="Public"
+        isDisabled
+        description={
+          row
+            ? undefined
+            : 'Not offered: nobody gets in without signing in or holding a share link with its code.'
+        }
+      />
     </RadioList>
   )
 }
@@ -37,13 +79,24 @@ export function PublishNotice({ d }: { d: RunDialog }) {
   if (!n.publishes) return null
   return (
     <VStack gap={3}>
-      <Banner status="warning" title="GitHub analysis makes the sample's results public" description={n.effect} />
+      <Banner
+        status="warning"
+        title="GitHub analysis makes the sample's results public"
+        description={n.effect}
+      />
       <CheckboxInput
         label="Publish this sample and its results to the public repository"
         description={n.conflict}
         value={d.state.confirmPublish}
         onChange={(v) => d.patch({ confirmPublish: v })}
-        status={d.state.confirmPublish ? undefined : { type: 'warning', message: 'Confirm to continue, or untick GitHub analysis.' }}
+        status={
+          d.state.confirmPublish
+            ? undefined
+            : {
+                type: 'warning',
+                message: 'Confirm to continue, or untick GitHub analysis.',
+              }
+        }
       />
     </VStack>
   )
@@ -59,25 +112,67 @@ export function ShareLinksEditor({ d }: { d: RunDialog }) {
   return (
     <VStack gap={2}>
       <Text type="label">Share links</Text>
-      <Text type="supporting">Each link opens the run’s summary report only, to someone signed in or holding that link’s code. Codes are shown once after Run; five wrong codes lock a link. Revoke a link on the report.</Text>
+      <Text type="supporting">
+        Each link opens the run’s summary report only, to someone signed in or
+        holding that link’s code. Codes are shown once after Run; five wrong
+        codes lock a link. Revoke a link on the report.
+      </Text>
       {links.map((link, i) => (
         <HStack key={i} gap={2} vAlign="end" wrap="wrap">
           <StackItem size="fill">
-            <TextInput label={`Label for link ${i + 1}`} value={link.label} onChange={(label) => set(links.map((l, j) => (j === i ? { ...l, label } : l)))} placeholder="Who it is for" />
+            <TextInput
+              label={`Label for link ${i + 1}`}
+              value={link.label}
+              onChange={(label) =>
+                set(links.map((l, j) => (j === i ? { ...l, label } : l)))
+              }
+              placeholder="Who it is for"
+            />
           </StackItem>
-          <NumberInput label="Expires after (days)" value={link.expiresInDays} onChange={(n) => set(links.map((l, j) => (j === i ? { ...l, expiresInDays: n } : l)))} isIntegerOnly min={1} max={30} />
-          <Button label={`Remove link ${i + 1}`} variant="ghost" size="sm" isDisabled={links.length === 1} onClick={() => set(links.filter((_, j) => j !== i))} />
+          <NumberInput
+            label="Expires after (days)"
+            value={link.expiresInDays}
+            onChange={(n) =>
+              set(
+                links.map((l, j) => (j === i ? { ...l, expiresInDays: n } : l)),
+              )
+            }
+            isIntegerOnly
+            min={1}
+            max={30}
+          />
+          <Button
+            label={`Remove link ${i + 1}`}
+            variant="ghost"
+            size="sm"
+            isDisabled={links.length === 1}
+            onClick={() => set(links.filter((_, j) => j !== i))}
+          />
         </HStack>
       ))}
       <HStack gap={2} vAlign="center">
-        <Button label="Add a link" variant="secondary" size="sm" isDisabled={links.length >= MAX_QUEUE_LINKS} onClick={() => set([...links, { label: '', expiresInDays: 7 }])} />
-        {problem && <FieldStatus type="error" variant="detached" message={problem} />}
+        <Button
+          label="Add a link"
+          variant="secondary"
+          size="sm"
+          isDisabled={links.length >= MAX_QUEUE_LINKS}
+          onClick={() => set([...links, { label: '', expiresInDays: 7 }])}
+        />
+        {problem && (
+          <FieldStatus type="error" variant="detached" message={problem} />
+        )}
       </HStack>
     </VStack>
   )
 }
 
-export function PrivacyPanel({ d, shown }: { d: RunDialog; shown: Record<string, string> }) {
+export function PrivacyPanel({
+  d,
+  shown,
+}: {
+  d: RunDialog
+  shown: Record<string, string>
+}) {
   const problem = shown.autoDelete || d.fieldProblems.autoDelete
   return (
     <VStack gap={3}>

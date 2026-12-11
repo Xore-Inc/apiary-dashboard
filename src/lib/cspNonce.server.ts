@@ -21,18 +21,27 @@ const storage = new AsyncLocalStorage<string>()
 /** What router.tsx reads through globalThis. */
 export type CspRuntime = { readonly current?: () => string | undefined }
 
-const globalScope = globalThis as typeof globalThis & { __APIARY_CSP__?: CspRuntime }
+const globalScope = globalThis as typeof globalThis & {
+  __APIARY_CSP__?: CspRuntime
+}
 // Assigned, not ??=: a reloaded module (dev) must publish its own store.
 globalScope.__APIARY_CSP__ = { current: () => storage.getStore() }
 
 export function buildCsp(nonce: string): string {
-  return [`script-src 'self' 'nonce-${nonce}'`, "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'"].join('; ')
+  return [
+    `script-src 'self' 'nonce-${nonce}'`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+  ].join('; ')
 }
 
 /** Once per HTTP request, before anything renders: the header, then the
  * rest of the pipeline inside the nonce's scope (run(), not enterWith(), so
  * everything `next` spawns sees it). */
-export async function withCspScope<T>(restOfPipeline: () => T): Promise<Awaited<T>> {
+export async function withCspScope<T>(
+  restOfPipeline: () => T,
+): Promise<Awaited<T>> {
   const { setResponseHeader } = await import('@tanstack/react-start/server')
   const nonce = randomBytes(16).toString('base64')
   setResponseHeader('content-security-policy', buildCsp(nonce))

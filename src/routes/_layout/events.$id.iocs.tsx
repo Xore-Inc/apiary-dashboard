@@ -7,7 +7,11 @@ import { eventDetailQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/events/$id')
 
-export const Route = createFileRoute('/_layout/events/$id/iocs')({ ssr: pageSsr, component: EventIocs, pendingComponent: EventIocs })
+export const Route = createFileRoute('/_layout/events/$id/iocs')({
+  ssr: pageSsr,
+  component: EventIocs,
+  pendingComponent: EventIocs,
+})
 
 /** Every value in this event you can pivot on. */
 function EventIocs() {
@@ -21,8 +25,16 @@ function EventIocs() {
       <ValueList title="Source IP" kind="source" values={[event.srcIp]} />
       <ValueList title="Autonomous system" kind="asn" values={opt(event.asn)} />
       <ValueList title="Country" kind="country" values={opt(event.country)} />
-      <ValueList title="Username" kind="username" values={opt(event.username)} />
-      <ValueList title="Password" kind="password" values={opt(event.password)} />
+      <ValueList
+        title="Username"
+        kind="username"
+        values={opt(event.username)}
+      />
+      <ValueList
+        title="Password"
+        kind="password"
+        values={opt(event.password)}
+      />
       <ValueList title="Command" kind="command" values={opt(event.command)} />
       <ValueList title="Hashes" kind="payload" values={hashes} />
     </Grid>

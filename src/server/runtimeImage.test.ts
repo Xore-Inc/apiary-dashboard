@@ -7,7 +7,11 @@ import { describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '../..')
 const localImports = (file: string): string[] =>
-  [...readFileSync(join(root, file), 'utf8').matchAll(/^import [^'"]*['"](\.{1,2}\/[^'"]+)['"]/gm)].map((m) => {
+  [
+    ...readFileSync(join(root, file), 'utf8').matchAll(
+      /^import [^'"]*['"](\.{1,2}\/[^'"]+)['"]/gm,
+    ),
+  ].map((m) => {
     const base = normalize(join(dirname(file), m[1]))
     return existsSync(join(root, `${base}.ts`)) ? `${base}.ts` : base
   })

@@ -19,10 +19,14 @@ describe('formatBody: the cisco-asa request body (XML)', () => {
     const lines = body.formatted.split('\n')
     expect(lines).toHaveLength(15)
     expect(lines[0]).toBe('<?xml version="1.0" encoding="UTF-8"?>')
-    expect(lines[1]).toBe('<config-auth client="vpn" type="init" aggregate-auth-version="2">')
+    expect(lines[1]).toBe(
+      '<config-auth client="vpn" type="init" aggregate-auth-version="2">',
+    )
     expect(lines[2]).toBe('  <version who="vpn">5-1-7-80</version>')
     expect(lines[4]).toBe('  <mac-address-list>')
-    expect(lines[5]).toBe('    <mac-address public-interface="true">2E-CE-FB-41-27-EB</mac-address>')
+    expect(lines[5]).toBe(
+      '    <mac-address public-interface="true">2E-CE-FB-41-27-EB</mac-address>',
+    )
     expect(lines[8]).toBe('  <capabilities>')
     expect(lines[9]).toBe('    <auth-method>[redacted]</auth-method>')
     expect(lines[14]).toBe('</config-auth>')
@@ -31,7 +35,9 @@ describe('formatBody: the cisco-asa request body (XML)', () => {
   it('keeps the exact raw bytes, and changes nothing in the values', () => {
     expect(body.raw).toBe(CISCO_BODY)
     expect(body.changed).toBe(true)
-    expect(body.formatted.replace(/\s+/g, '')).toBe(CISCO_BODY.replace(/\s+/g, ''))
+    expect(body.formatted.replace(/\s+/g, '')).toBe(
+      CISCO_BODY.replace(/\s+/g, ''),
+    )
   })
 })
 
@@ -40,12 +46,17 @@ describe('formatBody: other shapes', () => {
     const d = formatBody('{"a":1,"b":[true,null]}', 'application/json')
     expect(d.format).toBe('json')
     expect(d.language).toBe('json')
-    expect(d.formatted).toBe('{\n  "a": 1,\n  "b": [\n    true,\n    null\n  ]\n}')
+    expect(d.formatted).toBe(
+      '{\n  "a": 1,\n  "b": [\n    true,\n    null\n  ]\n}',
+    )
     expect(d.note).toBeUndefined()
   })
 
   it('lists a form body or query string as decoded key = value rows', () => {
-    const d = formatBody('redirect_to=/wp-admin&user=a+b&q=%2Bx', 'application/x-www-form-urlencoded')
+    const d = formatBody(
+      'redirect_to=/wp-admin&user=a+b&q=%2Bx',
+      'application/x-www-form-urlencoded',
+    )
     expect(d.format).toBe('form')
     expect(d.formatted).toBe('redirect_to = /wp-admin\nuser = a b\nq = +x')
   })
@@ -86,7 +97,9 @@ describe('formatXml', () => {
     expect(formatXml('<a><b>x</b></a>')).toBe('<a>\n  <b>x</b>\n</a>')
   })
   it('keeps CDATA and comments whole', () => {
-    expect(formatXml('<a><![CDATA[1 < 2]]><!-- note --></a>')).toBe('<a>\n  <![CDATA[1 < 2]]>\n  <!-- note -->\n</a>')
+    expect(formatXml('<a><![CDATA[1 < 2]]><!-- note --></a>')).toBe(
+      '<a>\n  <![CDATA[1 < 2]]>\n  <!-- note -->\n</a>',
+    )
   })
 })
 

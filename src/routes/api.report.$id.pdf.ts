@@ -3,5 +3,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { reportPdf, serveDownload } from '#/data/downloads'
 
 export const Route = createFileRoute('/api/report/$id/pdf')({
-  server: { handlers: { GET: ({ request, params }) => serveDownload(request, reportPdf(params.id)) } },
+  server: {
+    handlers: {
+      GET: ({ request, params }) =>
+        serveDownload(request, reportPdf(params.id)),
+    },
+  },
 })

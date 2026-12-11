@@ -44,7 +44,11 @@ services:
     # The stack's Valkey uses endpoint_mode dnsrr (no VIP, so no IPVS idle
     # cutoff on the pooled connection); socat resolves the name per
     # connection, so a new task is found on the next reconnect.
-    command: ['TCP4-LISTEN:6379,fork,reuseaddr', 'TCP4:dashboard-sessions_valkey:6379,connect-timeout=5']
+    command:
+      [
+        'TCP4-LISTEN:6379,fork,reuseaddr',
+        'TCP4:dashboard-sessions_valkey:6379,connect-timeout=5',
+      ]
     networks:
       oidc-session:
         aliases: [oidc-sessions]
@@ -54,7 +58,14 @@ services:
     cap_drop: [ALL]
     healthcheck:
       # busybox nc in this image has no -z; socat probes its own listener.
-      test: ['CMD', 'socat', '-u', '/dev/null', 'TCP4:127.0.0.1:6379,connect-timeout=2']
+      test:
+        [
+          'CMD',
+          'socat',
+          '-u',
+          '/dev/null',
+          'TCP4:127.0.0.1:6379,connect-timeout=2',
+        ]
       interval: 30s
       timeout: 5s
       retries: 3

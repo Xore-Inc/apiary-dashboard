@@ -7,13 +7,27 @@ describe('ApiError', () => {
   it('survives being reduced to its message', () => {
     const original = new ApiError('overloaded', 'getEvents', { retryAfter: 30 })
     const rebuilt = asApiError(new Error(original.message))
-    expect(rebuilt).toMatchObject({ kind: 'overloaded', endpoint: 'getEvents', status: 503, retryAfter: 30 })
+    expect(rebuilt).toMatchObject({
+      kind: 'overloaded',
+      endpoint: 'getEvents',
+      status: 503,
+      retryAfter: 30,
+    })
     expect(asApiError(new Error('something else'))).toBeUndefined()
   })
 
   it('keeps each kind and its status through the round trip', () => {
-    for (const [kind, status] of [['unavailable', 502], ['expired', 401], ['forbidden', 403], ['locked', 423], ['missing', 404]] as const) {
-      expect(asApiError(new Error(new ApiError(kind, 'getAlerts').message)), kind).toMatchObject({ kind, endpoint: 'getAlerts', status })
+    for (const [kind, status] of [
+      ['unavailable', 502],
+      ['expired', 401],
+      ['forbidden', 403],
+      ['locked', 423],
+      ['missing', 404],
+    ] as const) {
+      expect(
+        asApiError(new Error(new ApiError(kind, 'getAlerts').message)),
+        kind,
+      ).toMatchObject({ kind, endpoint: 'getAlerts', status })
     }
   })
 })

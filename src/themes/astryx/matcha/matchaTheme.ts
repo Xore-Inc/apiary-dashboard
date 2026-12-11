@@ -6,8 +6,8 @@
  * Uses Playwrite US Trad for headings and DM Sans for body text.
  */
 
-import {defineTheme, defineSyntaxTheme} from '@astryxdesign/core/theme';
-import {matchaIconRegistry} from './icons';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import { matchaIconRegistry } from './icons'
 
 /** Matcha syntax palette — earthy greens and warm tones. */
 const matchaSyntax = defineSyntaxTheme({
@@ -30,14 +30,14 @@ const matchaSyntax = defineSyntaxTheme({
     punctuation: ['#566a39', '#92af6a'], // 5.19:1 / 7.02:1
     background: ['#F0F0E0', '#1a1c14'],
   },
-});
+})
 
 export const matchaTheme = defineTheme({
   name: 'matcha',
 
   typography: {
     // base 16 / ratio 1.25 — aligned with the other themes' geometric scale.
-    scale: {base: 16, ratio: 1.25},
+    scale: { base: 16, ratio: 1.25 },
     body: {
       family: 'DM Sans',
       fallbacks:
@@ -53,7 +53,7 @@ export const matchaTheme = defineTheme({
     },
   },
 
-  motion: {fast: 125, medium: 300, slow: 700, ratio: 0.75},
+  motion: { fast: 125, medium: 300, slow: 700, ratio: 0.75 },
 
   syntax: matchaSyntax,
 
@@ -244,4 +244,4 @@ export const matchaTheme = defineTheme({
   },
 
   icons: matchaIconRegistry,
-});
+})

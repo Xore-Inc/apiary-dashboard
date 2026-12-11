@@ -14,7 +14,9 @@ export const Route = createFileRoute('/_layout/sessions/$id/recording')({
   loader: async ({ params, context }) => {
     const session = await ensure(context, sessionDetailQuery(params.id))
     const shasum = session?.recordingShasum
-    return shasum ? { shasum, detail: await ensure(context, replayDetailQuery(shasum)) } : null
+    return shasum
+      ? { shasum, detail: await ensure(context, replayDetailQuery(shasum)) }
+      : null
   },
   component: SessionRecording,
   pendingComponent: SessionRecording,
@@ -39,7 +41,9 @@ function SessionRecording() {
       action={
         <HStack gap={3} vAlign="center">
           <RecordingDownloads shasum={recording.shasum} />
-          <ActionLink href={`/recordings/${recording.shasum}`}>Open recording</ActionLink>
+          <ActionLink href={`/recordings/${recording.shasum}`}>
+            Open recording
+          </ActionLink>
         </HStack>
       }
     >

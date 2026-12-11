@@ -1,57 +1,56 @@
-
-@import "tailwindcss";
-@import "@astryxdesign/core/reset.css";
-@import "@astryxdesign/core/astryx.css";
-@import "./themes/neutral/neutral-family.css";
-@import "./themes/astryx/butter/butter.css";
-@import "./themes/astryx/chocolate/chocolate.css";
-@import "./themes/astryx/gothic/gothic.css";
-@import "./themes/astryx/matcha/matcha.css";
-@import "./themes/astryx/stone/stone.css";
-@import "./themes/astryx/y2k/y2k.css";
+@import 'tailwindcss';
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import './themes/neutral/neutral-family.css';
+@import './themes/astryx/butter/butter.css';
+@import './themes/astryx/chocolate/chocolate.css';
+@import './themes/astryx/gothic/gothic.css';
+@import './themes/astryx/matcha/matcha.css';
+@import './themes/astryx/stone/stone.css';
+@import './themes/astryx/y2k/y2k.css';
 /* Self-hosted fonts (Latin) for every theme Settings offers; a face downloads
    only when a theme on screen uses it. */
-@import "@fontsource/figtree/latin-400.css";
-@import "@fontsource/figtree/latin-500.css";
-@import "@fontsource/figtree/latin-600.css";
-@import "@fontsource/figtree/latin-700.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
-@import "@fontsource/jetbrains-mono/latin-500.css";
-@import "@fontsource/jetbrains-mono/latin-600.css";
-@import "@fontsource/jetbrains-mono/latin-700.css";
-@import "@fontsource/outfit/latin-400.css";
-@import "@fontsource/outfit/latin-500.css";
-@import "@fontsource/outfit/latin-600.css";
-@import "@fontsource/outfit/latin-700.css";
-@import "@fontsource/sarina/latin-400.css";
-@import "@fontsource/albert-sans/latin-400.css";
-@import "@fontsource/albert-sans/latin-500.css";
-@import "@fontsource/albert-sans/latin-600.css";
-@import "@fontsource/albert-sans/latin-700.css";
-@import "@fontsource/fraunces/latin-400.css";
-@import "@fontsource/fraunces/latin-500.css";
-@import "@fontsource/fraunces/latin-600.css";
-@import "@fontsource/fraunces/latin-700.css";
-@import "@fontsource/fustat/latin-400.css";
-@import "@fontsource/fustat/latin-500.css";
-@import "@fontsource/fustat/latin-600.css";
-@import "@fontsource/fustat/latin-700.css";
-@import "@fontsource/dm-sans/latin-400.css";
-@import "@fontsource/dm-sans/latin-500.css";
-@import "@fontsource/dm-sans/latin-600.css";
-@import "@fontsource/dm-sans/latin-700.css";
-@import "@fontsource/playwrite-us-trad/latin-400.css";
-@import "@fontsource/montserrat/latin-400.css";
-@import "@fontsource/montserrat/latin-500.css";
-@import "@fontsource/montserrat/latin-600.css";
-@import "@fontsource/montserrat/latin-700.css";
-@import "@fontsource/poppins/latin-400.css";
-@import "@fontsource/poppins/latin-500.css";
-@import "@fontsource/poppins/latin-600.css";
-@import "@fontsource/poppins/latin-700.css";
-@import "@fontsource/crimson-text/latin-400.css";
-@import "@fontsource/crimson-text/latin-600.css";
-@import "@fontsource/crimson-text/latin-700.css";
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-500.css';
+@import '@fontsource/figtree/latin-600.css';
+@import '@fontsource/figtree/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+@import '@fontsource/outfit/latin-400.css';
+@import '@fontsource/outfit/latin-500.css';
+@import '@fontsource/outfit/latin-600.css';
+@import '@fontsource/outfit/latin-700.css';
+@import '@fontsource/sarina/latin-400.css';
+@import '@fontsource/albert-sans/latin-400.css';
+@import '@fontsource/albert-sans/latin-500.css';
+@import '@fontsource/albert-sans/latin-600.css';
+@import '@fontsource/albert-sans/latin-700.css';
+@import '@fontsource/fraunces/latin-400.css';
+@import '@fontsource/fraunces/latin-500.css';
+@import '@fontsource/fraunces/latin-600.css';
+@import '@fontsource/fraunces/latin-700.css';
+@import '@fontsource/fustat/latin-400.css';
+@import '@fontsource/fustat/latin-500.css';
+@import '@fontsource/fustat/latin-600.css';
+@import '@fontsource/fustat/latin-700.css';
+@import '@fontsource/dm-sans/latin-400.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-600.css';
+@import '@fontsource/dm-sans/latin-700.css';
+@import '@fontsource/playwrite-us-trad/latin-400.css';
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/crimson-text/latin-400.css';
+@import '@fontsource/crimson-text/latin-600.css';
+@import '@fontsource/crimson-text/latin-700.css';
 
 * {
   box-sizing: border-box;
@@ -75,14 +74,14 @@ body {
  */
 
 /* Larger evidence text: payloads, commands and raw records in monospace. */
-html[data-evidence="large"] {
+html[data-evidence='large'] {
   --text-code-size: calc(var(--font-size-base) * 1.15);
 }
 
 /* Reduced motion, when the operator asks for it regardless of the OS. */
-html[data-motion="reduced"] *,
-html[data-motion="reduced"] *::before,
-html[data-motion="reduced"] *::after {
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
@@ -95,29 +94,45 @@ html[data-motion="reduced"] *::after {
    scale in the OS (the usual 200 % on 4K) report a normal width and are
    unaffected; so does 4K at 150 %, which reports exactly 2560. */
 @media (min-width: 2561px) {
-  :root { --ui-zoom: 1.1; }
+  :root {
+    --ui-zoom: 1.1;
+  }
 }
 @media (min-width: 3200px) {
-  :root { --ui-zoom: 1.25; }
+  :root {
+    --ui-zoom: 1.25;
+  }
 }
 @media (min-width: 2561px) {
-  html { zoom: var(--ui-zoom); }
+  html {
+    zoom: var(--ui-zoom);
+  }
   /* Viewport units are zoomed too, so the shell (sized to the viewport)
      divides them back out; everything inside sizes from it. */
-  .astryx-app-shell { height: calc(100dvh / var(--ui-zoom)) !important; }
+  .astryx-app-shell {
+    height: calc(100dvh / var(--ui-zoom)) !important;
+  }
 }
 
 /* Below the drawer breakpoint the top bar is the compact one. A first visit
    the server could not size renders the desktop bar until hydration; hide
    its tabs and breadcrumb from the first paint so they never pile up. */
 @media (max-width: 1279px) {
-  .apiary-desktop-start { display: none !important; }
+  .apiary-desktop-start {
+    display: none !important;
+  }
 }
 
 /* Phones (below 640 px): the page's views and the range leave the top bar
    for a row of their own under it. */
-.apiary-phone-only { display: none !important; }
+.apiary-phone-only {
+  display: none !important;
+}
 @media (max-width: 639px) {
-  .apiary-phone-only { display: flex !important; }
-  .apiary-not-phone { display: none !important; }
+  .apiary-phone-only {
+    display: flex !important;
+  }
+  .apiary-not-phone {
+    display: none !important;
+  }
 }

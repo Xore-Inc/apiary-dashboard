@@ -8,32 +8,44 @@
 // APIARY's contrast-checked theme.css). Typography, shape, motion, chart
 // series and component anatomy stay the neutral ones. `bun run theme:build`
 // compiles neutralTheme and every member into neutral-family.css / .js / .d.ts.
-import {defineSyntaxTheme, defineTheme} from '@astryxdesign/core/theme';
-import type {DefinedTheme, TokenValue} from '@astryxdesign/core/theme';
-import {APIARY_PALETTES} from './apiaryPalettes.generated';
-import type {ApiaryPalette} from './apiaryPalettes.generated';
-import {neutralTheme} from './neutralTheme';
+import { defineSyntaxTheme, defineTheme } from '@astryxdesign/core/theme'
+import type { DefinedTheme, TokenValue } from '@astryxdesign/core/theme'
+import { APIARY_PALETTES } from './apiaryPalettes.generated'
+import type { ApiaryPalette } from './apiaryPalettes.generated'
+import { neutralTheme } from './neutralTheme'
 
-type Tokens = Record<string, TokenValue>;
-type Role = keyof (typeof APIARY_PALETTES)['claude']['light'];
+type Tokens = Record<string, TokenValue>
+type Role = keyof (typeof APIARY_PALETTES)['claude']['light']
 
 /** One APIARY role as an Astryx light/dark pair. */
-const role = (palette: ApiaryPalette, name: Role): TokenValue => [APIARY_PALETTES[palette].light[name], APIARY_PALETTES[palette].dark[name]];
+const role = (palette: ApiaryPalette, name: Role): TokenValue => [
+  APIARY_PALETTES[palette].light[name],
+  APIARY_PALETTES[palette].dark[name],
+]
 
 /** Between two roles, for the steps APIARY has no token of its own for. */
-const mix = (palette: ApiaryPalette, a: Role, b: Role, share: number): TokenValue => {
-  const {light, dark} = APIARY_PALETTES[palette];
-  return [`color-mix(in oklab, ${light[a]} ${share}%, ${light[b]})`, `color-mix(in oklab, ${dark[a]} ${share}%, ${dark[b]})`];
-};
+const mix = (
+  palette: ApiaryPalette,
+  a: Role,
+  b: Role,
+  share: number,
+): TokenValue => {
+  const { light, dark } = APIARY_PALETTES[palette]
+  return [
+    `color-mix(in oklab, ${light[a]} ${share}%, ${light[b]})`,
+    `color-mix(in oklab, ${dark[a]} ${share}%, ${dark[b]})`,
+  ]
+}
 
 /** A palette's ink as a translucent fill, for the neutral controls that stack
  * on the chrome (a keyboard hint inside a button). Kept light enough that
  * secondary text on two layers of it still reads at 4.5:1 in every palette. */
 const inkFill = (palette: ApiaryPalette): TokenValue => {
-  const rgba = (hex: string, alpha: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${alpha})`;
-  const {light, dark} = APIARY_PALETTES[palette];
-  return [rgba(light['text-000'], 0.04), rgba(dark['text-000'], 0.06)];
-};
+  const rgba = (hex: string, alpha: number) =>
+    `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${alpha})`
+  const { light, dark } = APIARY_PALETTES[palette]
+  return [rgba(light['text-000'], 0.04), rgba(dark['text-000'], 0.06)]
+}
 
 /** Every colour role a palette owns, mapped onto Astryx's tokens. The app's
  * chrome (sidebar, top bar) is the body; the page it frames is the surface. */
@@ -82,14 +94,14 @@ function paletteTokens(p: ApiaryPalette): Tokens {
 
     '--color-overlay': role(p, 'overlay-bg'),
     '--color-shadow': role(p, 'shadow-raised-far'),
-  };
+  }
 }
 
 /** High contrast on top of a palette: secondary text and icons move most of
  * the way to primary, hairlines become solid rules, and the accent takes its
  * deeper (light) or brighter (dark) step. */
 function highContrastTokens(p: ApiaryPalette): Tokens {
-  const {light, dark} = APIARY_PALETTES[p];
+  const { light, dark } = APIARY_PALETTES[p]
   return {
     '--color-text-secondary': mix(p, 'text-000', 'text-100', 70),
     '--color-text-disabled': mix(p, 'text-100', 'text-300', 60),
@@ -103,7 +115,7 @@ function highContrastTokens(p: ApiaryPalette): Tokens {
     '--color-on-accent': [light['text-on-status'], dark['text-on-accent']],
     '--color-data-ink': [light['accent-pressed'], dark['accent-hover']],
     '--color-text-accent': role(p, 'text-link-hover'),
-  };
+  }
 }
 
 /** Code colours from the palette's own roles, so a code block belongs to its
@@ -112,8 +124,8 @@ function highContrastTokens(p: ApiaryPalette): Tokens {
  * text-on-soft tones to read on tinted grounds, which keeps every token at
  * 4.5:1 or better on that surface (appTheme.test.ts checks it). */
 export function paletteSyntax(p: ApiaryPalette) {
-  const {light, dark} = APIARY_PALETTES[p];
-  const tone = (name: Role): [string, string] => [light[name], dark[name]];
+  const { light, dark } = APIARY_PALETTES[p]
+  const tone = (name: Role): [string, string] => [light[name], dark[name]]
   return defineSyntaxTheme({
     name: `apiary-${p}`,
     tokens: {
@@ -132,7 +144,7 @@ export function paletteSyntax(p: ApiaryPalette) {
       punctuation: tone('text-100'),
       background: tone('bg-200'),
     },
-  });
+  })
 }
 
 /** Where the app shows "you are here": the selected side-nav and top-nav
@@ -150,7 +162,7 @@ const accentSelection = {
       color: 'var(--color-text-accent)',
     },
   },
-};
+}
 
 export function paletteTheme(palette: ApiaryPalette): DefinedTheme {
   return defineTheme({
@@ -159,7 +171,7 @@ export function paletteTheme(palette: ApiaryPalette): DefinedTheme {
     syntax: paletteSyntax(palette),
     tokens: paletteTokens(palette),
     components: accentSelection,
-  });
+  })
 }
 
 export function paletteHighContrastTheme(palette: ApiaryPalette): DefinedTheme {
@@ -167,7 +179,7 @@ export function paletteHighContrastTheme(palette: ApiaryPalette): DefinedTheme {
     name: `neutral-${palette}-hc`,
     extends: neutralTheme,
     syntax: paletteSyntax(palette),
-    tokens: {...paletteTokens(palette), ...highContrastTokens(palette)},
+    tokens: { ...paletteTokens(palette), ...highContrastTokens(palette) },
     components: accentSelection,
-  });
+  })
 }

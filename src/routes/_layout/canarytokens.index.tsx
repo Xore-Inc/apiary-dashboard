@@ -22,7 +22,21 @@ type View = 'deployed' | 'fired'
 
 export const Route = createFileRoute('/_layout/canarytokens/')({
   ssr: pageSsr,
-  staticData: { viewTabs: searchTabs({ label: 'Canarytoken views', param: 'view', tabs: (loaded) => { const d = loaded as { tokens: unknown[]; triggers: unknown[] } | undefined; return [{ id: 'deployed', label: 'Deployed', count: d?.tokens.length }, { id: 'fired', label: 'Fired', count: d?.triggers.length }] } }) },
+  staticData: {
+    viewTabs: searchTabs({
+      label: 'Canarytoken views',
+      param: 'view',
+      tabs: (loaded) => {
+        const d = loaded as
+          | { tokens: unknown[]; triggers: unknown[] }
+          | undefined
+        return [
+          { id: 'deployed', label: 'Deployed', count: d?.tokens.length },
+          { id: 'fired', label: 'Fired', count: d?.triggers.length },
+        ]
+      },
+    }),
+  },
   validateSearch: (search: Record<string, unknown>): { view?: View } => ({
     view: search.view === 'fired' ? 'fired' : undefined,
   }),
@@ -32,9 +46,26 @@ export const Route = createFileRoute('/_layout/canarytokens/')({
 })
 
 const tokenColumns: TableColumn<CanaryToken>[] = [
-  { key: 'createdAt', header: 'Created', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.createdAt)}</Text> },
-  { key: 'type', header: 'Type', width: pixel(120), renderCell: (row) => <Token size="sm" label={row.type} /> },
-  { key: 'memo', header: 'Memo', width: proportional(3), renderCell: (row) => row.memo || <Text type="supporting">(no memo)</Text> },
+  {
+    key: 'createdAt',
+    header: 'Created',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.createdAt)}</Text>
+    ),
+  },
+  {
+    key: 'type',
+    header: 'Type',
+    width: pixel(120),
+    renderCell: (row) => <Token size="sm" label={row.type} />,
+  },
+  {
+    key: 'memo',
+    header: 'Memo',
+    width: proportional(3),
+    renderCell: (row) => row.memo || <Text type="supporting">(no memo)</Text>,
+  },
   {
     key: 'url',
     header: 'Token URL',
@@ -48,10 +79,27 @@ const tokenColumns: TableColumn<CanaryToken>[] = [
 ]
 
 const triggerColumns: TableColumn<CanaryTrigger>[] = [
-  { key: 'triggeredAt', header: 'Fired', width: pixel(112), renderCell: (row) => <Text type="supporting">{formatTime(row.triggeredAt)}</Text> },
-  { key: 'type', header: 'Type', width: pixel(120), renderCell: (row) => <Token size="sm" color="red" label={row.type} /> },
+  {
+    key: 'triggeredAt',
+    header: 'Fired',
+    width: pixel(112),
+    renderCell: (row) => (
+      <Text type="supporting">{formatTime(row.triggeredAt)}</Text>
+    ),
+  },
+  {
+    key: 'type',
+    header: 'Type',
+    width: pixel(120),
+    renderCell: (row) => <Token size="sm" color="red" label={row.type} />,
+  },
   { key: 'memo', header: 'Token', width: proportional(3) },
-  { key: 'srcIp', header: 'Source', width: pixel(136), renderCell: (row) => <EntityLink kind="source" id={row.srcIp} /> },
+  {
+    key: 'srcIp',
+    header: 'Source',
+    width: pixel(136),
+    renderCell: (row) => <EntityLink kind="source" id={row.srcIp} />,
+  },
   { key: 'location', header: 'Location', width: pixel(144) },
 ]
 
@@ -65,17 +113,23 @@ function CanarytokensPage() {
   // Planting a token is a write: an admin's alone (APIARY#3857).
   const create = isAdmin && (
     <>
-      <Button label="Create token" size="sm" onClick={() => setCreating(true)} />
+      <Button
+        label="Create token"
+        size="sm"
+        onClick={() => setCreating(true)}
+      />
       {/* The kinds come with the data; the dialog opens once they are here. */}
-      {data && <CanaryTokenDialog
-        types={types}
-        isOpen={creating}
-        onOpenChange={setCreating}
-        onCreated={(token) => {
-          // The dialog's write invalidated the tokens read (data/writes.ts).
-          setMinted(token)
-        }}
-      />}
+      {data && (
+        <CanaryTokenDialog
+          types={types}
+          isOpen={creating}
+          onOpenChange={setCreating}
+          onCreated={(token) => {
+            // The dialog's write invalidated the tokens read (data/writes.ts).
+            setMinted(token)
+          }}
+        />
+      )}
     </>
   )
 
@@ -86,14 +140,32 @@ function CanarytokensPage() {
       actions={create}
       summary={
         minted && (
-          <Banner status="success" title={`Token created: ${minted.memo}`} description={minted.url} isDismissable onDismiss={() => setMinted(null)} endContent={<ActionLink href={`/canarytokens/${encodeURIComponent(minted.id)}`}>Open token</ActionLink>} />
+          <Banner
+            status="success"
+            title={`Token created: ${minted.memo}`}
+            description={minted.url}
+            isDismissable
+            onDismiss={() => setMinted(null)}
+            endContent={
+              <ActionLink
+                href={`/canarytokens/${encodeURIComponent(minted.id)}`}
+              >
+                Open token
+              </ActionLink>
+            }
+          />
         )
       }
       rows={data?.tokens}
       columns={tokenColumns}
       getId={(row) => row.id}
       getHref={(row) => `/canarytokens/${encodeURIComponent(row.id)}`}
-      emptyState={{ title: 'No tokens deployed yet', description: isAdmin ? 'Use Create token to plant your first one.' : 'An admin plants them.' }}
+      emptyState={{
+        title: 'No tokens deployed yet',
+        description: isAdmin
+          ? 'Use Create token to plant your first one.'
+          : 'An admin plants them.',
+      }}
     />
   ) : (
     <RecordList
@@ -104,7 +176,10 @@ function CanarytokensPage() {
       columns={triggerColumns}
       getId={(row) => row.id}
       getHref={(row) => `/canarytokens/triggers/${encodeURIComponent(row.id)}`}
-      emptyState={{ title: 'Nothing has fired', description: 'No planted token has been touched yet.' }}
+      emptyState={{
+        title: 'Nothing has fired',
+        description: 'No planted token has been touched yet.',
+      }}
     />
   )
 }

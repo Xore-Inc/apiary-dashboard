@@ -14,7 +14,13 @@ import { llmAnalysisQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/llm-analysis/$id')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'LLM analysis views', basePath: (params) => `/llm-analysis/${encodeURIComponent(params.id)}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'LLM analysis views',
+      basePath: (params) => `/llm-analysis/${encodeURIComponent(params.id)}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const detail = await ensure(context, llmAnalysisQuery(params.id))
     if (!detail) throw notFound()
@@ -33,18 +39,22 @@ function LlmLayout() {
   const a = loaded?.analysis
   return (
     <EntityFrame
-      kind={a ? `LLM analysis · ${a.docType}` : "LLM analysis"}
+      kind={a ? `LLM analysis · ${a.docType}` : 'LLM analysis'}
       title={<Pending width={320}>{a && a.intent}</Pending>}
       basePath={`/llm-analysis/${encodeURIComponent(id)}`}
-      tokens={a && (<>
-          <SeverityToken severity={a.severity} />
-          <Token label="AI-generated" size="sm" />
-        </>)}
+      tokens={
+        a && (
+          <>
+            <SeverityToken severity={a.severity} />
+            <Token label="AI-generated" size="sm" />
+          </>
+        )
+      }
       facts={[
-        { label: 'Analyzed', value: a && (formatDateTime(a.timestamp))},
-        { label: 'Confidence', value: a && (a.confidence ?? '—')},
-        { label: 'Evidence', value: a && (<EvidenceLink row={a} />)},
-        { label: 'Model', value: a && (a.model)},
+        { label: 'Analyzed', value: a && formatDateTime(a.timestamp) },
+        { label: 'Confidence', value: a && (a.confidence ?? '—') },
+        { label: 'Evidence', value: a && <EvidenceLink row={a} /> },
+        { label: 'Model', value: a && a.model },
       ]}
     >
       <Outlet />
@@ -54,7 +64,13 @@ function LlmLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'summary', label: 'Summary' }, { id: 'evidence', label: 'Evidence' }, { id: 'behaviors', label: 'Behaviors' }, { id: 'raw', label: 'Raw' }]
+  if (!loaded)
+    return [
+      { id: 'summary', label: 'Summary' },
+      { id: 'evidence', label: 'Evidence' },
+      { id: 'behaviors', label: 'Behaviors' },
+      { id: 'raw', label: 'Raw' },
+    ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { analysis: a, events } = data
   return [

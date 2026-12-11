@@ -71,7 +71,14 @@ export interface PayloadPageWire {
 export interface StaticAnalysisDocWire {
   Fingerprint: string
   Analysis?: {
-    Classification?: { code: string; label: string; platform: string; category: string; analysis_path: string; dynamic: boolean } | null
+    Classification?: {
+      code: string
+      label: string
+      platform: string
+      category: string
+      analysis_path: string
+      dynamic: boolean
+    } | null
     Magic?: string
     /** `Entropy` is the display string, `EntropyValue` the float (mapping). */
     Entropy?: string
@@ -146,7 +153,13 @@ export interface WorkbenchStaticWire {
   /** The deterministic result the run kept (null for runs from before). */
   result?: WorkbenchDeterministicWire | null
   /** The payload's deterministic runs, newest first, this one included. */
-  history?: Array<{ run_id: string; state: string; summary: string; created_at: string; has_result: boolean }>
+  history?: Array<{
+    run_id: string
+    state: string
+    summary: string
+    created_at: string
+    has_result: boolean
+  }>
 }
 
 /** POST /api/v1/payloads/{hash}/report, 201 (reports_api
@@ -214,19 +227,43 @@ export interface SandboxRunWire {
   windows_forensics?: unknown
   artifacts?: Record<string, string | string[]>
   /** run_options.rs `RunOptions` as the run stored them: what was asked and what was applied (#4102). */
-  run_options?: { requested?: Record<string, unknown>; applied?: { applied?: Record<string, unknown>; version?: number }; hide_source?: boolean; version?: number }
+  run_options?: {
+    requested?: Record<string, unknown>
+    applied?: { applied?: Record<string, unknown>; version?: number }
+    hide_source?: boolean
+    version?: number
+  }
   techniques?: Array<{ id: string; name: string; evidence: string }>
   /** The network gateway's record (#4102 phase 3); absent before it. */
   netgw?: NetGwWire
   truncated?: boolean
   /** APIARY#4227 (Windows runner): the guest image, the Sysmon-derived behaviour and the screenshots. */
   guest_image?: string
-  process_tree?: Array<{ pid?: number; ppid?: number; image?: string; command_line?: string; user?: string; integrity?: string; started_at?: string; parent_image?: string; origin?: string }>
-  files_written?: Array<{ path?: string; process?: string; at?: string; op?: string }>
+  process_tree?: Array<{
+    pid?: number
+    ppid?: number
+    image?: string
+    command_line?: string
+    user?: string
+    integrity?: string
+    started_at?: string
+    parent_image?: string
+    origin?: string
+  }>
+  files_written?: Array<{
+    path?: string
+    process?: string
+    at?: string
+    op?: string
+  }>
   registry_changes?: string[]
   /** APIARY#4370: the live telemetry channel's record (run_sample.py telemetry_summary). */
   telemetry?: TelemetryWire
-  screenshots?: { count?: number; file?: string; frames?: Array<{ index?: number; at?: string }> }
+  screenshots?: {
+    count?: number
+    file?: string
+    frames?: Array<{ index?: number; at?: string }>
+  }
   /** APIARY#4220: the screen recording's facts (recorder.py); the video is a file beside the result. */
   recording?: RecordingWire | null
   /** APIARY#4369: the run's Suricata pass over its own capture (sandbox/ids/sbx_ids.py). */
@@ -252,7 +289,13 @@ export interface IdsWire {
   route?: string
   home_net?: string
   engine?: { name?: string; version?: string; image?: string }
-  ruleset?: { version?: string; sha256?: string; rules?: number; built_at?: string; sources?: string[] }
+  ruleset?: {
+    version?: string
+    sha256?: string
+    rules?: number
+    built_at?: string
+    sources?: string[]
+  }
   capture?: { file?: string; bytes?: number }
   started_at?: string
   finished_at?: string
@@ -261,7 +304,13 @@ export interface IdsWire {
   alerts_total?: number
   alerts_truncated?: boolean
   alerts?: Array<Record<string, unknown>>
-  signatures?: Array<{ sid?: number; signature?: string; category?: string; severity?: number; count?: number }>
+  signatures?: Array<{
+    sid?: number
+    signature?: string
+    category?: string
+    severity?: number
+    count?: number
+  }>
 }
 
 /** APIARY#4370: guest_telemetry.py's cross-check of the live channel against the end-of-run Sysmon export. */
@@ -284,10 +333,29 @@ export interface TelemetryWire {
     /** APIARY#4370: live events Sysmon logged after the export was taken (collection, shutdown). */
     live_after_export?: number
     collector_own_not_sent?: number
-    latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
-    live_latency_seconds?: { p50?: number | null; p95?: number | null; max?: number | null }
-    boots?: Record<string, { events?: number; backfilled_at_start?: number; latency_seconds?: { p50?: number | null; p95?: number | null } }>
-    pump?: { received?: number; written?: number; dropped?: Record<string, number> }
+    latency_seconds?: {
+      p50?: number | null
+      p95?: number | null
+      max?: number | null
+    }
+    live_latency_seconds?: {
+      p50?: number | null
+      p95?: number | null
+      max?: number | null
+    }
+    boots?: Record<
+      string,
+      {
+        events?: number
+        backfilled_at_start?: number
+        latency_seconds?: { p50?: number | null; p95?: number | null }
+      }
+    >
+    pump?: {
+      received?: number
+      written?: number
+      dropped?: Record<string, number>
+    }
   }
 }
 
@@ -349,8 +417,15 @@ export interface NetGwWire {
   tls_intercept: boolean
   tor_exit_country: string
   egress: { verdict: string; summary: Record<string, unknown> }
-  guard: { gateway_drops: Record<string, number>; host_guard_drops: Record<string, number> }
-  mitm: { flow_count: number; flows: NetGwFlowWire[]; ssl_keys: { file: string; bytes: number } | null } | null
+  guard: {
+    gateway_drops: Record<string, number>
+    host_guard_drops: Record<string, number>
+  }
+  mitm: {
+    flow_count: number
+    flows: NetGwFlowWire[]
+    ssl_keys: { file: string; bytes: number } | null
+  } | null
 }
 
 /** export-result.py's `network_summary`: tcpdump-derived counts and
@@ -421,8 +496,21 @@ export interface SandboxSubmitWire {
  * address, each value `{display_name, comment, tags, confidence}`; an empty job has `{}`. Older documents
  * and fixtures carry a list of `{address, displayName, comment, tags}`. */
 export type GhidraAnnotationEntriesWire =
-  | Record<string, { display_name?: string; comment?: string; tags?: string[]; confidence?: string }>
-  | Array<{ address: string; displayName: string; comment: string; tags: string[] }>
+  | Record<
+      string,
+      {
+        display_name?: string
+        comment?: string
+        tags?: string[]
+        confidence?: string
+      }
+    >
+  | Array<{
+      address: string
+      displayName: string
+      comment: string
+      tags: string[]
+    }>
 
 export interface GhidraRunWire {
   version?: number
@@ -442,13 +530,45 @@ export interface GhidraRunWire {
   imports?: Array<{ name: string; count?: number } | string>
   findcrypt?: Array<{ name: string; address: string; algorithm?: string }>
   call_graph_svg?: string | null
-  types?: Array<{ name: string; kind: string; size: number; fields?: Array<{ name: string; type: string; offset: number; size: number }>; values?: Record<string, number> }>
+  types?: Array<{
+    name: string
+    kind: string
+    size: number
+    fields?: Array<{ name: string; type: string; offset: number; size: number }>
+    values?: Record<string, number>
+  }>
   /** The service writes `addr`; `address` is what older documents and fixtures carry. */
-  globals?: Array<{ addr?: string; address?: string; name: string; type: string; size: number }>
-  annotations?: { revision?: number; entries?: GhidraAnnotationEntriesWire } | null
+  globals?: Array<{
+    addr?: string
+    address?: string
+    name: string
+    type: string
+    size: number
+  }>
+  annotations?: {
+    revision?: number
+    entries?: GhidraAnnotationEntriesWire
+  } | null
   /** The worker writes a bounded `hexdump_preview` and no permissions; `hex`/`ascii`/`permissions` are what older documents and fixtures carry. */
-  memory_map?: Array<{ name: string; start: string; end: string; size: number; permissions?: string; hex?: string; ascii?: string; hexdump_preview?: { hex?: string; ascii?: string } }>
-  ai_triage?: { summary?: string; model?: string; confidence?: string; family_guess?: string; behaviors?: string[]; risk_level?: string; workflow?: string } | null
+  memory_map?: Array<{
+    name: string
+    start: string
+    end: string
+    size: number
+    permissions?: string
+    hex?: string
+    ascii?: string
+    hexdump_preview?: { hex?: string; ascii?: string }
+  }>
+  ai_triage?: {
+    summary?: string
+    model?: string
+    confidence?: string
+    family_guess?: string
+    behaviors?: string[]
+    risk_level?: string
+    workflow?: string
+  } | null
   fuzzy_hashes?: { ssdeep?: string; tlsh?: string; imphash?: string } | null
   lief?: {
     format?: string
@@ -461,13 +581,32 @@ export interface GhidraRunWire {
     section_count?: number
     libraries?: string[]
   } | null
-  capa?: { capabilities?: Array<{ name: string; namespace: string; matches: number; attck?: string[] }>; attack?: Array<{ id: string; tactic: string; technique: string }>; mbc?: Array<{ id: string; objective: string; behavior: string }> } | null
-  floss?: { strings?: Record<string, string[] | undefined>; total?: number; truncated?: boolean } | null
+  capa?: {
+    capabilities?: Array<{
+      name: string
+      namespace: string
+      matches: number
+      attck?: string[]
+    }>
+    attack?: Array<{ id: string; tactic: string; technique: string }>
+    mbc?: Array<{ id: string; objective: string; behavior: string }>
+  } | null
+  floss?: {
+    strings?: Record<string, string[] | undefined>
+    total?: number
+    truncated?: boolean
+  } | null
   revdeck?: RevDeckRunWire | null
   /** APIARY#4338 part C: upstream YARA matches, the embedded payload digest, and where this sample was extracted from. */
   yara?: string[] | null
   embedded?: { children?: EmbeddedPayloadWire[]; truncated?: boolean } | null
-  embedded_from?: Array<{ sha256: string; offset?: number; source?: string; kind?: string; depth?: number }> | null
+  embedded_from?: Array<{
+    sha256: string
+    offset?: number
+    source?: string
+    kind?: string
+    depth?: number
+  }> | null
   revdeck_chat_threads?: unknown
   revdeck_recovery?: unknown
   report_pdf?: string | null
@@ -547,7 +686,9 @@ export interface GhidraSubmitWire {
  * the `revdeck` source label, and detail.rs `revdeck_run` serves that same
  * nested field alone — so `sha`/`at` are not on the wire for this endpoint
  * and the adapter takes the subject sha. */
-export type RevDeckCitationWire = string | { kind?: string; raw: string; valid?: boolean; value?: string }
+export type RevDeckCitationWire =
+  | string
+  | { kind?: string; raw: string; valid?: boolean; value?: string }
 
 export interface RevDeckRunWire {
   workflow: string
@@ -557,7 +698,10 @@ export interface RevDeckRunWire {
   steps?: Array<{ tool: string; input: string; output: string }> | number | null
   tool_calls?: number
   /** Strings on older documents; the worker writes `{kind, raw, valid, value}` for each. */
-  citations?: { valid: RevDeckCitationWire[]; invalid: RevDeckCitationWire[] } | null
+  citations?: {
+    valid: RevDeckCitationWire[]
+    invalid: RevDeckCitationWire[]
+  } | null
   warnings?: string[]
   error?: string
   /** APIARY#4173: the whole conversation. Absent on runs recorded before it. */
@@ -572,7 +716,12 @@ export interface RevDeckRunWire {
   initial_answer?: string
   verdict_source?: 'synthesis' | 'followups' | string
   /** APIARY#4338 part C: the analysis profile the run was given, and why. */
-  profile?: { id: string; title?: string; auto?: boolean; reasons?: string[] } | null
+  profile?: {
+    id: string
+    title?: string
+    auto?: boolean
+    reasons?: string[]
+  } | null
 }
 
 /** One recommended step (ghidra-worker.py revdeck_followup.normalize_step).
@@ -616,7 +765,12 @@ export interface RevDeckMessageWire {
   tool_calls?: RevDeckToolCallWire[]
   final?: boolean
   next_steps?: RevDeckStepWire[]
-  followup?: { index: number; kind: 'step' | 'synthesis' | string; step?: RevDeckStepWire; resolved_function?: string | null } | null
+  followup?: {
+    index: number
+    kind: 'step' | 'synthesis' | string
+    step?: RevDeckStepWire
+    resolved_function?: string | null
+  } | null
 }
 
 export interface RevDeckTranscriptWire {
@@ -642,8 +796,21 @@ export interface RevDeckFollowupDoneWire {
 }
 
 export interface RevDeckFollowupsWire {
-  status: 'pending' | 'queued' | 'running' | 'done' | 'stopped' | 'none' | 'disabled' | string
-  budget?: { turns: number; tokens_estimated: number; seconds: number; step_budget?: number }
+  status:
+    | 'pending'
+    | 'queued'
+    | 'running'
+    | 'done'
+    | 'stopped'
+    | 'none'
+    | 'disabled'
+    | string
+  budget?: {
+    turns: number
+    tokens_estimated: number
+    seconds: number
+    step_budget?: number
+  }
   used?: { turns: number; tokens_estimated: number; seconds: number }
   pending?: RevDeckStepWire[]
   done?: RevDeckFollowupDoneWire[]
@@ -653,7 +820,14 @@ export interface RevDeckFollowupsWire {
   /** APIARY#4338 part C: auto / manual / hybrid, the verdict asked for, and the analyst's actions. */
   mode?: 'auto' | 'manual' | 'hybrid' | string
   finish_requested?: boolean
-  analyst_actions?: Array<{ action: string; at?: string; actor?: string; text?: string; mode?: string; ignored?: string }>
+  analyst_actions?: Array<{
+    action: string
+    at?: string
+    actor?: string
+    text?: string
+    mode?: string
+    ignored?: string
+  }>
 }
 
 /** GET /api/v1/store/revdeck?offset&size: raw `_source` rows. The importer's
@@ -691,7 +865,11 @@ export interface CapeRunWire {
   route?: string
   score?: number | null
   category?: string | null
-  signatures: Array<{ name: string; description: string; severity: number | null }>
+  signatures: Array<{
+    name: string
+    description: string
+    severity: number | null
+  }>
   error?: string
   report_summary?: {
     machine?: unknown
@@ -703,7 +881,14 @@ export interface CapeRunWire {
     malstatus?: string
     summary?: Record<string, unknown>
     summary_keys?: string[]
-    processes?: Array<{ process_id: number; process_name: string; parent_id: number; module_path: string; first_seen: string; call_count: number }>
+    processes?: Array<{
+      process_id: number
+      process_name: string
+      parent_id: number
+      module_path: string
+      first_seen: string
+      call_count: number
+    }>
     total_calls?: number
     payloads?: unknown[]
     configs?: unknown
@@ -736,9 +921,22 @@ export interface GithubAnalysisWire {
   run_url?: string
   sample_path?: string
   family?: string
-  verdict?: { malicious: number; suspicious: number; total: number; level: 'clean' | 'low' | 'medium' | 'high' }
+  verdict?: {
+    malicious: number
+    suspicious: number
+    total: number
+    level: 'clean' | 'low' | 'medium' | 'high'
+  }
   /** Absent on a progress document of the on-demand analysis. */
-  scanners?: Array<{ source: string; ok: boolean; positives: number; total: number; suspicious: boolean; permalink: string; error: string }>
+  scanners?: Array<{
+    source: string
+    ok: boolean
+    positives: number
+    total: number
+    suspicious: boolean
+    permalink: string
+    error: string
+  }>
   yara_auto_rules?: string[]
   report_pdf?: string | null
   error?: string
@@ -753,7 +951,11 @@ export interface GithubAnalysisWire {
  * no sha to link. */
 export interface GithubAnalysisPageWire {
   total: number
-  rows: Array<{ github_analysis?: Partial<GithubAnalysisWire>; _doc_id: string; file?: { hash?: { sha256?: string } } }>
+  rows: Array<{
+    github_analysis?: Partial<GithubAnalysisWire>
+    _doc_id: string
+    file?: { hash?: { sha256?: string } }
+  }>
 }
 
 /** POST /api/v1/github-analysis/submit body (SubmitBody). `confirm` must
@@ -860,7 +1062,14 @@ export interface RouteRunSpecWire {
   /** APIARY#4224: each guest image's build-time inventory, by image id. */
   inventory?: Record<string, ImageInventoryWire>
   /** APIARY#4338: control modes and bounds; absent before it. */
-  control?: { control_modes: RunChoiceWire[]; extend_max_seconds: number; idle_fallback_default_seconds: number; reboot_reason?: string; fixed_end_reason?: string; automation_reason?: string }
+  control?: {
+    control_modes: RunChoiceWire[]
+    extend_max_seconds: number
+    idle_fallback_default_seconds: number
+    reboot_reason?: string
+    fixed_end_reason?: string
+    automation_reason?: string
+  }
 }
 
 /** analyzer_readiness.rs `ImageInventory` (APIARY#4224). */
@@ -918,8 +1127,23 @@ export interface AutomationProfileWire {
   description: string
   builtin: boolean
   editable?: boolean
-  actions: { click_dialogs: boolean; extra_labels?: string[]; move_mouse: boolean; scroll: boolean; type_text: boolean; open_documents: boolean; enable_macros: boolean; browse_urls?: string[]; reboot?: boolean }
-  timing: { start_delay_seconds: number; interval_min_ms: number; interval_max_ms: number; reboot_after_seconds?: number }
+  actions: {
+    click_dialogs: boolean
+    extra_labels?: string[]
+    move_mouse: boolean
+    scroll: boolean
+    type_text: boolean
+    open_documents: boolean
+    enable_macros: boolean
+    browse_urls?: string[]
+    reboot?: boolean
+  }
+  timing: {
+    start_delay_seconds: number
+    interval_min_ms: number
+    interval_max_ms: number
+    reboot_after_seconds?: number
+  }
   analyzers_after?: string[]
   defaults_for?: string[]
   updated_at: string
@@ -1088,7 +1312,12 @@ export interface SharedRunViewWire {
     state: string
     created_at: string
     updated_at: string
-    children: Array<{ analyzer_id: string; display_name: string; state: string; summary: string }>
+    children: Array<{
+      analyzer_id: string
+      display_name: string
+      state: string
+      summary: string
+    }>
   }
   share: { id: string; expires_at: string }
 }
@@ -1112,7 +1341,14 @@ export interface RunShareAccessWire {
   failed_attempts: number
   locked_at: string
   has_code: boolean
-  entries: Array<{ at: string; via: string; user: string; outcome: string; client: string; user_agent: string }>
+  entries: Array<{
+    at: string
+    via: string
+    user: string
+    outcome: string
+    client: string
+    user_agent: string
+  }>
 }
 
 export interface WorkbenchRunWire {
@@ -1178,7 +1414,12 @@ export interface CreateWorkbenchRunWire {
   run: WorkbenchRunWire
   reused: boolean
   /** APIARY#4228: the queue-time share links, each with its code once (or the reason it failed). */
-  shares?: Array<{ share?: RunShareWire; code?: string | null; label?: string; error?: string }>
+  shares?: Array<{
+    share?: RunShareWire
+    code?: string | null
+    label?: string
+    error?: string
+  }>
 }
 
 /** run_tools.rs `ToolRef` (APIARY#4223). */
@@ -1191,12 +1432,25 @@ export interface RunToolWire {
 
 /** POST /api/v1/payloads/upload (APIARY#4222). */
 export interface PayloadUploadWire {
-  payload: { sha256: string; size: number; name: string; origin: string; new: boolean; classification: PayloadClassificationWire }
+  payload: {
+    sha256: string
+    size: number
+    name: string
+    origin: string
+    new: boolean
+    classification: PayloadClassificationWire
+  }
   email: null | {
     format: string
     subject: string
     from: string
-    attachments: Array<{ sha256?: string; name: string; size?: number; classification?: PayloadClassificationWire; error?: string }>
+    attachments: Array<{
+      sha256?: string
+      name: string
+      size?: number
+      classification?: PayloadClassificationWire
+      error?: string
+    }>
     urls: string[]
     skipped: string[]
   }
@@ -1349,8 +1603,15 @@ export interface EmbeddedPayloadWire {
   offset?: number
   source?: string
   depth?: number
-  ai_triage?: { risk_level?: string; family_guess?: string; summary?: string } | null
+  ai_triage?: {
+    risk_level?: string
+    family_guess?: string
+    summary?: string
+  } | null
   yara?: string[]
-  archive?: { entries?: Array<{ name: string; size?: number; encrypted?: boolean }>; entries_total?: number } | null
+  archive?: {
+    entries?: Array<{ name: string; size?: number; encrypted?: boolean }>
+    entries_total?: number
+  } | null
   children?: EmbeddedPayloadWire[]
 }

@@ -6,7 +6,10 @@
 import { readFileSync } from 'node:fs'
 
 type Env = Record<string, string | undefined>
-export type SecretResult = { kind: 'unset' } | { kind: 'value'; value: string; source: string } | { kind: 'refuse'; message: string }
+export type SecretResult =
+  | { kind: 'unset' }
+  | { kind: 'value'; value: string; source: string }
+  | { kind: 'refuse'; message: string }
 
 // A file secret is a deployed value, replaced by a redeploy, never at
 // runtime: read once per path. Refusals are not cached, so the boot check
@@ -20,14 +23,26 @@ const fileCache = new Map<string, string>()
  * `fresh` reads the file every time and caches nothing (a file an operator
  * edits at runtime, such as the export identity registry, APIARY#4432);
  * `allowEmpty` accepts a file with no content (an empty denylist). */
-export function readSecret(name: string, env: Env = process.env, gateCode?: string, options: { fresh?: boolean; allowEmpty?: boolean } = {}): SecretResult {
+export function readSecret(
+  name: string,
+  env: Env = process.env,
+  gateCode?: string,
+  options: { fresh?: boolean; allowEmpty?: boolean } = {},
+): SecretResult {
   const lead = gateCode ? `[${gateCode}] refusing to start: ` : ''
-  const refuse = (detail: string): SecretResult => ({ kind: 'refuse', message: `${lead}${detail}` })
+  const refuse = (detail: string): SecretResult => ({
+    kind: 'refuse',
+    message: `${lead}${detail}`,
+  })
   const inline = env[name]
   const path = env[`${name}_FILE`]?.trim()
   const hasInline = inline !== undefined && inline.trim() !== ''
-  if (hasInline && path) return refuse(`both ${name} and ${name}_FILE are set. Set exactly one.`)
-  if (!path) return hasInline ? { kind: 'value', value: inline, source: name } : { kind: 'unset' }
+  if (hasInline && path)
+    return refuse(`both ${name} and ${name}_FILE are set. Set exactly one.`)
+  if (!path)
+    return hasInline
+      ? { kind: 'value', value: inline, source: name }
+      : { kind: 'unset' }
   let value = options.fresh ? undefined : fileCache.get(path)
   if (value === undefined) {
     let text: string
@@ -37,7 +52,8 @@ export function readSecret(name: string, env: Env = process.env, gateCode?: stri
       return refuse(`${name}_FILE (${path}) cannot be read.`)
     }
     value = text.replace(/[\r\n]+$/, '')
-    if (value.trim() === '' && !options.allowEmpty) return refuse(`${name}_FILE (${path}) is empty.`)
+    if (value.trim() === '' && !options.allowEmpty)
+      return refuse(`${name}_FILE (${path}) is empty.`)
     if (!options.fresh) fileCache.set(path, value)
   }
   return { kind: 'value', value, source: `${name}_FILE` }

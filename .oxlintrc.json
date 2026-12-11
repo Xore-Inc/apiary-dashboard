@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "eslint",
-    "typescript",
-    "import"
-  ],
+  "plugins": ["eslint", "typescript", "import"],
   "categories": {
     "correctness": "off"
   },
@@ -45,10 +41,7 @@
         "prefer": "type-imports"
       }
     ],
-    "typescript/method-signature-style": [
-      "error",
-      "property"
-    ],
+    "typescript/method-signature-style": ["error", "property"],
     "typescript/no-duplicate-enum-values": "error",
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-inferrable-types": [
@@ -66,10 +59,7 @@
     "typescript/prefer-for-of": "warn",
     "typescript/triple-slash-reference": "error",
     "for-direction": "error",
-    "import/consistent-type-specifier-style": [
-      "error",
-      "prefer-top-level"
-    ],
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/first": "error",
     "import/newline-after-import": "error",
     "import/no-commonjs": "error",
@@ -78,10 +68,7 @@
     "no-case-declarations": "error",
     "no-class-assign": "error",
     "no-compare-neg-zero": "error",
-    "no-cond-assign": [
-      "error",
-      "except-parens"
-    ],
+    "no-cond-assign": ["error", "except-parens"],
     "no-constant-binary-expression": "error",
     "no-constant-condition": [
       "error",

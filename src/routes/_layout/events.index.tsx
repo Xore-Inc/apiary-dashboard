@@ -20,9 +20,21 @@ import { RecordList } from '#/components/RecordList'
 import { SeverityToken } from '#/components/SeverityToken'
 import { eventsQuery, facetsQuery, filterValuesQuery } from '#/data/resources'
 import { isBackendGap } from '#/lib/backendGap'
-import { FilterSelect, listParam, toNumericParam, toParam } from '#/components/FilterSelect'
+import {
+  FilterSelect,
+  listParam,
+  toNumericParam,
+  toParam,
+} from '#/components/FilterSelect'
 import type { FilterOption } from '#/components/FilterSelect'
-import type { EventFilters, EventKind, EventsPage, Facets, FilterValues, HoneypotEvent } from '#/data/types'
+import type {
+  EventFilters,
+  EventKind,
+  EventsPage,
+  Facets,
+  FilterValues,
+  HoneypotEvent,
+} from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 import { downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
@@ -35,18 +47,79 @@ import { useShellConfig } from '#/lib/session'
 import { eventToolLinks } from '#/lib/toolLinks'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
-const KINDS: EventKind[] = ['connection', 'login', 'login-success', 'command', 'download', 'http', 'protocol', 'alert']
-const FILTER_KEYS = ['ip', 'sensor', 'persona', 'provider', 'country', 'proto', 'port', 'kind', 'site', 'asset', 'fingerprint', 'org', 'city', 'username', 'command', 'path', 'signature'] as const
+const KINDS: EventKind[] = [
+  'connection',
+  'login',
+  'login-success',
+  'command',
+  'download',
+  'http',
+  'protocol',
+  'alert',
+]
+const FILTER_KEYS = [
+  'ip',
+  'sensor',
+  'persona',
+  'provider',
+  'country',
+  'proto',
+  'port',
+  'kind',
+  'site',
+  'asset',
+  'fingerprint',
+  'org',
+  'city',
+  'username',
+  'command',
+  'path',
+  'signature',
+] as const
 
 /** Chip labels for filters that arrive by link rather than a control. */
-const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = { site: 'decoy site', asset: 'decoy asset', fingerprint: 'fingerprint', org: 'network', city: 'city', username: 'account', command: 'command', path: 'HTTP path', signature: 'signature' }
+const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = {
+  site: 'decoy site',
+  asset: 'decoy asset',
+  fingerprint: 'fingerprint',
+  org: 'network',
+  city: 'city',
+  username: 'account',
+  command: 'command',
+  path: 'HTTP path',
+  signature: 'signature',
+}
 
 // Each value filter lists every value seen, with counts, under the field.
-const FILTERS: Array<{ key: 'ip' | 'sensor' | 'persona' | 'provider' | 'country' | 'city' | 'proto' | 'port' | 'kind'; label: string; width: number; options: (f: Facets) => FilterOption[] }> = [
+const FILTERS: Array<{
+  key:
+    | 'ip'
+    | 'sensor'
+    | 'persona'
+    | 'provider'
+    | 'country'
+    | 'city'
+    | 'proto'
+    | 'port'
+    | 'kind'
+  label: string
+  width: number
+  options: (f: Facets) => FilterOption[]
+}> = [
   { key: 'ip', label: 'Source IP', width: 170, options: (f) => f.sources },
   { key: 'sensor', label: 'Sensor', width: 170, options: (f) => f.sensors },
-  { key: 'persona', label: 'Decoy persona', width: 190, options: (f) => f.personas },
-  { key: 'provider', label: 'Provider', width: 130, options: (f) => f.providers },
+  {
+    key: 'persona',
+    label: 'Decoy persona',
+    width: 190,
+    options: (f) => f.personas,
+  },
+  {
+    key: 'provider',
+    label: 'Provider',
+    width: 130,
+    options: (f) => f.providers,
+  },
   { key: 'country', label: 'Country', width: 130, options: (f) => f.countries },
   { key: 'city', label: 'City', width: 140, options: (f) => f.cities },
   { key: 'proto', label: 'Protocol', width: 130, options: (f) => f.protocols },
@@ -55,13 +128,16 @@ const FILTERS: Array<{ key: 'ip' | 'sensor' | 'persona' | 'provider' | 'country'
 ]
 
 /** The search keys the events read takes. */
-const filtersOf = (search: EventFilters): EventFilters => Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]))
+const filtersOf = (search: EventFilters): EventFilters =>
+  Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]))
 
 export const Route = createFileRoute('/_layout/events/')({
   ssr: pageSsr,
   // Deep links from other pages arrive here pre-scoped, e.g.
   // /events?ip=…, ?kind=login, ?country=CN, ?since=24h.
-  validateSearch: (search: Record<string, unknown>): EventFilters & { page?: number } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): EventFilters & { page?: number } => {
     // Comma lists, so ?sensor=a,b picks several and ?port=22 still works.
     const list = (key: string) => toParam(listParam(search[key]))
     return {
@@ -83,7 +159,9 @@ export const Route = createFileRoute('/_layout/events/')({
       country: list('country'),
       proto: list('proto'),
       port: toNumericParam(listParam(search.port)),
-      kind: toParam(listParam(search.kind).filter((k) => KINDS.includes(k as EventKind))),
+      kind: toParam(
+        listParam(search.kind).filter((k) => KINDS.includes(k as EventKind)),
+      ),
       // A deep link's window (?since=24h, ?since=all, a custom span); the app-wide range is the control.
       since: isRange(search.since) ? search.since : undefined,
       page: pageParam(search.page),
@@ -92,13 +170,22 @@ export const Route = createFileRoute('/_layout/events/')({
   // Only what the read takes: the filters, the window and the page. An explicit
   // ?since= wins; otherwise the app-wide range applies, and the default is the
   // picker's own default. (Not the whole search: the settings modal would refetch the events.)
-  loaderDeps: ({ search }) => ({ ...filtersOf(search), since: search.since ?? search.range ?? DEFAULT_RANGE, page: search.page }),
+  loaderDeps: ({ search }) => ({
+    ...filtersOf(search),
+    since: search.since ?? search.range ?? DEFAULT_RANGE,
+    page: search.page,
+  }),
   // One page at a time: the query filters and pages, as the real API does.
   // The counted facets are unavailable until the backend serves them
   // (#3524); the explorer still runs without them, on the vocabulary the
   // rows carry (facetsQuery answers a gap).
   loader: async ({ deps: { page, ...filters }, context }) => {
-    const [events, facets] = await Promise.all([pageRequest(context, page).then((request) => ensure(context, eventsQuery({ ...filters, ...request }))), ensure(context, facetsQuery())])
+    const [events, facets] = await Promise.all([
+      pageRequest(context, page).then((request) =>
+        ensure(context, eventsQuery({ ...filters, ...request })),
+      ),
+      ensure(context, facetsQuery()),
+    ])
     // Only without the counted facets does a picker need the vocabulary,
     // and that read is `slow`: a revisit does not ask for it again.
     if (isBackendGap(facets)) await ensure(context, filterValuesQuery())
@@ -112,10 +199,15 @@ export const Route = createFileRoute('/_layout/events/')({
  * them, the filter-values vocabulary: keys, no counts, for the four filters
  * it covers. The rest offer no list, and the two that take any value still
  * accept a typed one. */
-function optionsOf(key: (typeof FILTERS)[number]['key'], data: (EventsPage & { facets: Facets | { gap: string } }) | undefined, values: FilterValues | undefined): FilterOption[] {
+function optionsOf(
+  key: (typeof FILTERS)[number]['key'],
+  data: (EventsPage & { facets: Facets | { gap: string } }) | undefined,
+  values: FilterValues | undefined,
+): FilterOption[] {
   if (!data) return []
   const facets = data.facets
-  if (!isBackendGap(facets)) return FILTERS.find((f) => f.key === key)!.options(facets)
+  if (!isBackendGap(facets))
+    return FILTERS.find((f) => f.key === key)!.options(facets)
   if (!values) return []
   switch (key) {
     case 'sensor':
@@ -132,8 +224,20 @@ function optionsOf(key: (typeof FILTERS)[number]['key'], data: (EventsPage & { f
 }
 
 const columns: TableColumn<HoneypotEvent>[] = [
-  { key: 'timestamp', header: <ZoneHeader label="Time" />, width: pixel(128), renderCell: (row) => <Text type="supporting">{formatClock(row.timestamp)}</Text> },
-  { key: 'severity', header: 'Severity', width: pixel(96), renderCell: (row) => <SeverityToken severity={row.severity} /> },
+  {
+    key: 'timestamp',
+    header: <ZoneHeader label="Time" />,
+    width: pixel(128),
+    renderCell: (row) => (
+      <Text type="supporting">{formatClock(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'severity',
+    header: 'Severity',
+    width: pixel(96),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
   {
     key: 'sensor',
     header: 'Sensor',
@@ -158,7 +262,13 @@ const columns: TableColumn<HoneypotEvent>[] = [
       </HStack>
     ),
   },
-  { key: 'dstPort', header: 'Port', width: pixel(120), renderCell: (row) => (row.protocol ? `${row.dstPort}/${row.protocol}` : `${row.dstPort}`) },
+  {
+    key: 'dstPort',
+    header: 'Port',
+    width: pixel(120),
+    renderCell: (row) =>
+      row.protocol ? `${row.dstPort}/${row.protocol}` : `${row.dstPort}`,
+  },
   {
     key: 'summary',
     header: 'Detail',
@@ -171,20 +281,31 @@ const columns: TableColumn<HoneypotEvent>[] = [
       </VStack>
     ),
   },
-  { key: 'openIn', header: <VisuallyHidden>Open in</VisuallyHidden>, width: pixel(96), align: 'end', renderCell: (row) => <EventOpenIn event={row} /> },
+  {
+    key: 'openIn',
+    header: <VisuallyHidden>Open in</VisuallyHidden>,
+    width: pixel(96),
+    align: 'end',
+    renderCell: (row) => <EventOpenIn event={row} />,
+  },
 ]
 
 function EventOpenIn({ event }: { event: HoneypotEvent }) {
-  return <OpenInMenu compact links={eventToolLinks(event, useShellConfig().links)} />
+  return (
+    <OpenInMenu compact links={eventToolLinks(event, useShellConfig().links)} />
+  )
 }
-
 
 function EventsPage() {
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
-  const events = usePageQuery(request && eventsQuery({ ...filters, ...request }))
+  const events = usePageQuery(
+    request && eventsQuery({ ...filters, ...request }),
+  )
   const facets = usePageQuery(facetsQuery())
-  const vocabulary = usePageQuery(facets && isBackendGap(facets) ? filterValuesQuery() : undefined)
+  const vocabulary = usePageQuery(
+    facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
+  )
   const data = events && facets && { ...events, facets }
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -192,7 +313,10 @@ function EventsPage() {
   const arrived = useLiveRefresh(3000)
 
   // A new filter starts again at the first page.
-  const setFilter = (patch: EventFilters) => void navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }) })
+  const setFilter = (patch: EventFilters) =>
+    void navigate({
+      search: (prev) => ({ ...prev, ...patch, page: undefined }),
+    })
   const active = FILTER_KEYS.filter((key) => search[key] !== undefined)
 
   return (
@@ -201,14 +325,22 @@ function EventsPage() {
       description="Every normalized honeypot event, newest first. Filter by source, sensor, service, or time window."
       actions={
         <>
-          <Text type="supporting"><Pending>{data && `${formatNumber(data.total)} events${arrived ? ` · ${formatNumber(arrived)} arrived live` : ''}`}</Pending></Text>
+          <Text type="supporting">
+            <Pending>
+              {data &&
+                `${formatNumber(data.total)} events${arrived ? ` · ${formatNumber(arrived)} arrived live` : ''}`}
+            </Pending>
+          </Text>
           <Button
             label="CSV"
             size="sm"
             variant="secondary"
             icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
             tooltip="Every event matching the filters, not only the rows loaded here"
-            href={apiHref('/api/export/events.csv', Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])))}
+            href={apiHref(
+              '/api/export/events.csv',
+              Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])),
+            )}
           />
           <Button
             label="JSON"
@@ -235,7 +367,14 @@ function EventsPage() {
                 options={optionsOf(f.key, data, vocabulary)}
                 allowCustom={f.key === 'ip' || f.key === 'port'}
                 value={listParam(search[f.key])}
-                onChange={(values) => setFilter({ [f.key]: f.key === 'port' ? toNumericParam(values) : toParam(values) })}
+                onChange={(values) =>
+                  setFilter({
+                    [f.key]:
+                      f.key === 'port'
+                        ? toNumericParam(values)
+                        : toParam(values),
+                  })
+                }
               />
             ))}
           </HStack>
@@ -265,7 +404,10 @@ function EventsPage() {
       columns={columns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
-      emptyState={{ title: 'No events match these filters', description: 'Remove a filter or widen the time window.' }}
+      emptyState={{
+        title: 'No events match these filters',
+        description: 'Remove a filter or widen the time window.',
+      }}
     />
   )
 }

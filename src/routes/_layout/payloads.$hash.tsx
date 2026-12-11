@@ -3,7 +3,10 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Token } from '@astryxdesign/core/Token'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
-import { PayloadOperatorMenu, VERDICT_COLOR } from '#/components/analyzers/PayloadBlocks'
+import {
+  PayloadOperatorMenu,
+  VERDICT_COLOR,
+} from '#/components/analyzers/PayloadBlocks'
 import { EntityFrame } from '#/components/EntityFrame'
 import { OpenInMenu } from '#/components/OpenInMenu'
 import { PayloadReportButton } from '#/components/analyzers/PayloadReportButton'
@@ -20,13 +23,24 @@ const LINUX_SANDBOX = SANDBOX_SECTIONS.filter((s) => s.id !== 'file')
 
 export const Route = createFileRoute('/_layout/payloads/$hash')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Payload views', basePath: (params) => `/payloads/${params.hash}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Payload views',
+      basePath: (params) => `/payloads/${params.hash}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const page = await loadPayloadPage(context, params.hash)
     if (!page) throw notFound()
     return page
   },
-  notFoundComponent: () => <NotFound title="Payload" description="No captured payload has this hash." />,
+  notFoundComponent: () => (
+    <NotFound
+      title="Payload"
+      description="No captured payload has this hash."
+    />
+  ),
   component: PayloadLayout,
   pendingComponent: PayloadLayout,
 })
@@ -49,7 +63,13 @@ function PayloadLayout() {
     <EntityFrame
       kind="Payload"
       title={`${hash.slice(0, 16)}…`}
-      description={a && p ? (absent ? 'Sample file not in the store' : `${a.fileType} · ${p.platform}`) : undefined}
+      description={
+        a && p
+          ? absent
+            ? 'Sample file not in the store'
+            : `${a.fileType} · ${p.platform}`
+          : undefined
+      }
       basePath={`/payloads/${hash}`}
       actions={
         <>
@@ -61,8 +81,16 @@ function PayloadLayout() {
       tokens={
         p && (
           <>
-            {p.verdict && <Token size="sm" color={VERDICT_COLOR[p.verdict.label]} label={p.verdict.label} />}
-            {p.verdict?.family && <Token size="sm" color="purple" label={p.verdict.family} />}
+            {p.verdict && (
+              <Token
+                size="sm"
+                color={VERDICT_COLOR[p.verdict.label]}
+                label={p.verdict.label}
+              />
+            )}
+            {p.verdict?.family && (
+              <Token size="sm" color="purple" label={p.verdict.family} />
+            )}
             {p.sources.map((s) => (
               <Token key={s} size="sm" label={s} />
             ))}
@@ -70,13 +98,34 @@ function PayloadLayout() {
         )
       }
       facts={[
-        { label: 'Size', value: p && (absent ? 'Not in the store' : `${formatNumber(p.sizeBytes)} bytes`) },
-        { label: 'First captured', value: p && (absent ? 'Not recorded' : formatDateTime(p.capturedAt)) },
-        { label: 'Copies', value: p && (absent ? 'Not recorded' : formatNumber(p.copies)) },
+        {
+          label: 'Size',
+          value:
+            p &&
+            (absent
+              ? 'Not in the store'
+              : `${formatNumber(p.sizeBytes)} bytes`),
+        },
+        {
+          label: 'First captured',
+          value: p && (absent ? 'Not recorded' : formatDateTime(p.capturedAt)),
+        },
+        {
+          label: 'Copies',
+          value: p && (absent ? 'Not recorded' : formatNumber(p.copies)),
+        },
         latest
-          ? { label: 'Risk (latest analysis)', value: `${latest.riskScore} / 100` }
+          ? {
+              label: 'Risk (latest analysis)',
+              value: `${latest.riskScore} / 100`,
+            }
           : { label: 'Static risk', value: a && `${a.staticRisk} / 100` },
-        { label: 'Delivered by', value: delivery && `${formatNumber(delivery.sources.length)} ${delivery.sources.length === 1 ? 'address' : 'addresses'}` },
+        {
+          label: 'Delivered by',
+          value:
+            delivery &&
+            `${formatNumber(delivery.sources.length)} ${delivery.sources.length === 1 ? 'address' : 'addresses'}`,
+        },
       ]}
     >
       <VStack gap={3}>
@@ -95,20 +144,45 @@ function PayloadLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'static', label: 'Static' }, { id: 'indicators', label: 'Indicators' }, { id: 'sandbox', label: 'Sandbox', sections: LINUX_SANDBOX }, { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS }, { id: 'cape', label: 'CAPE' }, { id: 'revdeck', label: 'RevDeck' }, { id: 'github', label: 'GitHub' }, { id: 'delivered-by', label: 'Delivered by' }, { id: 'sessions', label: 'Sessions' }, { id: 'timeline', label: 'Timeline' }]
+  if (!loaded)
+    return [
+      { id: 'overview', label: 'Overview' },
+      { id: 'static', label: 'Static' },
+      { id: 'indicators', label: 'Indicators' },
+      { id: 'sandbox', label: 'Sandbox', sections: LINUX_SANDBOX },
+      { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS },
+      { id: 'cape', label: 'CAPE' },
+      { id: 'revdeck', label: 'RevDeck' },
+      { id: 'github', label: 'GitHub' },
+      { id: 'delivered-by', label: 'Delivered by' },
+      { id: 'sessions', label: 'Sessions' },
+      { id: 'timeline', label: 'Timeline' },
+    ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { analysis: a, delivery } = data
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'static', label: 'Static' },
-    { id: 'indicators', label: 'Indicators', count: a?.iocs.length + a?.yara.length },
+    {
+      id: 'indicators',
+      label: 'Indicators',
+      count: a?.iocs.length + a?.yara.length,
+    },
     // File forensics reads a Windows PE; other samples have nothing there.
-    { id: 'sandbox', label: 'Sandbox', sections: a?.payload.kind === 'PE32' ? SANDBOX_SECTIONS : LINUX_SANDBOX },
+    {
+      id: 'sandbox',
+      label: 'Sandbox',
+      sections: a?.payload.kind === 'PE32' ? SANDBOX_SECTIONS : LINUX_SANDBOX,
+    },
     { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS },
     { id: 'cape', label: 'CAPE' },
     { id: 'revdeck', label: 'RevDeck' },
     { id: 'github', label: 'GitHub' },
-    { id: 'delivered-by', label: 'Delivered by', count: delivery?.sources.length },
+    {
+      id: 'delivered-by',
+      label: 'Delivered by',
+      count: delivery?.sources.length,
+    },
     { id: 'sessions', label: 'Sessions', count: delivery?.sessions.length },
     { id: 'timeline', label: 'Timeline' },
   ]

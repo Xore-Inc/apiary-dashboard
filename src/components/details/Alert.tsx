@@ -35,7 +35,11 @@ export function AckButton({ group }: { group: AlertGroup }) {
       size="sm"
       variant="secondary"
       isLoading={acknowledge.isPending}
-      onClick={() => void guard(() => acknowledge.mutateAsync({ keys, acknowledged: !group.acknowledged }))}
+      onClick={() =>
+        void guard(() =>
+          acknowledge.mutateAsync({ keys, acknowledged: !group.acknowledged }),
+        )
+      }
     />
   )
   return error ? (
@@ -70,7 +74,9 @@ export function AlertOverview({ group }: { group: AlertGroup }) {
           </MetadataListItem>
         )}
       </MetadataList>
-      {link && <ActionLink href={link}>Show the events behind this alert</ActionLink>}
+      {link && (
+        <ActionLink href={link}>Show the events behind this alert</ActionLink>
+      )}
     </Panel>
   )
 }

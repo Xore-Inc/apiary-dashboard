@@ -7,9 +7,26 @@ import { eventDetailQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/events/$id')
 
-export const Route = createFileRoute('/_layout/events/$id/source')({ ssr: pageSsr, component: Tab, pendingComponent: Tab })
+export const Route = createFileRoute('/_layout/events/$id/source')({
+  ssr: pageSsr,
+  component: Tab,
+  pendingComponent: Tab,
+})
 
 function Tab() {
   const d = usePageQuery(eventDetailQuery(parent.useParams().id))
-  return <EventsPanel title="What else this source did" events={d?.source} action={d && <EntityLink kind="source" id={d.event.srcIp}>Open source IP</EntityLink>} empty="Nothing else from this address." />
+  return (
+    <EventsPanel
+      title="What else this source did"
+      events={d?.source}
+      action={
+        d && (
+          <EntityLink kind="source" id={d.event.srcIp}>
+            Open source IP
+          </EntityLink>
+        )
+      }
+      empty="Nothing else from this address."
+    />
+  )
 }

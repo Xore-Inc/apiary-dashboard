@@ -21,7 +21,11 @@ import { Token } from '@astryxdesign/core/Token'
 import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { MiniTable, Panel, StatTile } from '../DashboardBlocks'
 import { TechniquesPanel } from '../DetailBlocks'
-import type { GoldenImageStatus, SandboxRun, WindowsForensics } from '#/data/types'
+import type {
+  GoldenImageStatus,
+  SandboxRun,
+  WindowsForensics,
+} from '#/data/types'
 import { AnalyzerSection } from './AnalyzerSection'
 import { queuePayloadActionWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
@@ -32,7 +36,11 @@ import { EntityLink } from '../EntityLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 
-const VERDICT_COLOR = { malicious: 'red', suspicious: 'orange', benign: 'green' } as const
+const VERDICT_COLOR = {
+  malicious: 'red',
+  suspicious: 'orange',
+  benign: 'green',
+} as const
 
 /** The sections of the Sandbox tab; File forensics only for Windows runs. */
 export const SANDBOX_SECTIONS = [
@@ -45,7 +53,13 @@ export const SANDBOX_SECTIONS = [
 ] as const
 export type SandboxSection = (typeof SANDBOX_SECTIONS)[number]['id']
 
-function List({ items, empty = 'Nothing recorded.' }: { items: string[]; empty?: string }) {
+function List({
+  items,
+  empty = 'Nothing recorded.',
+}: {
+  items: string[]
+  empty?: string
+}) {
   return items.length ? (
     <VStack gap={1}>
       {items.map((item) => (
@@ -61,15 +75,32 @@ function List({ items, empty = 'Nothing recorded.' }: { items: string[]; empty?:
 }
 
 /** A log or dump, folded until asked for; an empty one says so. */
-function Evidence({ title, body, open = false }: { title: string; body: string; open?: boolean }) {
+function Evidence({
+  title,
+  body,
+  open = false,
+}: {
+  title: string
+  body: string
+  open?: boolean
+}) {
   return (
     <Collapsible trigger={title} defaultIsOpen={open}>
-      {body.trim() ? <CodeBlock isWrapped code={body} language="text" maxHeight={320} /> : <Text type="supporting">Empty for this run.</Text>}
+      {body.trim() ? (
+        <CodeBlock isWrapped code={body} language="text" maxHeight={320} />
+      ) : (
+        <Text type="supporting">Empty for this run.</Text>
+      )}
     </Collapsible>
   )
 }
 
-const bytes = (n: number) => (n >= 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(1)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`)
+const bytes = (n: number) =>
+  n >= 1024 ** 2
+    ? `${(n / 1024 ** 2).toFixed(1)} MiB`
+    : n >= 1024
+      ? `${(n / 1024).toFixed(1)} KiB`
+      : `${n} B`
 
 // ---- Sections ------------------------------------------------------------------------
 
@@ -80,7 +111,11 @@ function Verdict({ run }: { run: SandboxRun }) {
         <Panel title="What this run concluded">
           <MetadataList label={{ position: 'start', width: 120 }}>
             <MetadataListItem label="Verdict">
-              <Token size="sm" color={VERDICT_COLOR[run.verdict]} label={run.verdict} />
+              <Token
+                size="sm"
+                color={VERDICT_COLOR[run.verdict]}
+                label={run.verdict}
+              />
             </MetadataListItem>
             <MetadataListItem label="Dynamic risk">{`${run.risk} / 100`}</MetadataListItem>
             <MetadataListItem label="Platform">{run.platform}</MetadataListItem>
@@ -91,11 +126,16 @@ function Verdict({ run }: { run: SandboxRun }) {
             <MetadataListItem label="Route">
               <Token size="sm" label={run.route.name} />
             </MetadataListItem>
-            <MetadataListItem label="Guest">{[run.route.vm, run.route.snapshot].filter(Boolean).join(' · ') || 'Not recorded'}</MetadataListItem>
+            <MetadataListItem label="Guest">
+              {[run.route.vm, run.route.snapshot].filter(Boolean).join(' · ') ||
+                'Not recorded'}
+            </MetadataListItem>
             <MetadataListItem label="Job">
               <Text type="code">{run.job.slice(0, 24)}</Text>
             </MetadataListItem>
-            <MetadataListItem label="Detonated">{formatDateTime(run.at)}</MetadataListItem>
+            <MetadataListItem label="Detonated">
+              {formatDateTime(run.at)}
+            </MetadataListItem>
           </MetadataList>
         </Panel>
       </Grid>
@@ -126,16 +166,46 @@ function ProcessTree({ run }: { run: SandboxRun }) {
   return (
     <Panel title={`Process tree (${procs.length})`}>
       {procs.length === 0 ? (
-        <Text type="supporting">Sysmon recorded no process creation during the run.</Text>
+        <Text type="supporting">
+          Sysmon recorded no process creation during the run.
+        </Text>
       ) : (
         <Table
           data={procs.map((p, i) => ({ ...p, id: `${p.pid}-${i}` }))}
           columns={[
-            { key: 'image', header: 'Process', width: proportional(2), renderCell: (row) => <Text type="code">{`${'\u00a0\u00a0'.repeat(depth(row.pid))}${exe(row.image)} (${row.pid})`}</Text> },
-            { key: 'commandLine', header: 'Command line', width: proportional(4), renderCell: (row) => <div style={{ overflowWrap: 'anywhere' }}><Text type="code">{row.commandLine}</Text></div> },
+            {
+              key: 'image',
+              header: 'Process',
+              width: proportional(2),
+              renderCell: (row) => (
+                <Text type="code">{`${'\u00a0\u00a0'.repeat(depth(row.pid))}${exe(row.image)} (${row.pid})`}</Text>
+              ),
+            },
+            {
+              key: 'commandLine',
+              header: 'Command line',
+              width: proportional(4),
+              renderCell: (row) => (
+                <div style={{ overflowWrap: 'anywhere' }}>
+                  <Text type="code">{row.commandLine}</Text>
+                </div>
+              ),
+            },
             { key: 'integrity', header: 'Integrity', width: pixel(96) },
-            { key: 'parentImage', header: 'Parent', width: proportional(1), renderCell: (row) => <Text type="code">{`${exe(row.parentImage)} (${row.ppid})`}</Text> },
-            { key: 'startedAt', header: 'Started', width: pixel(170), renderCell: (row) => formatDateTime(row.startedAt) },
+            {
+              key: 'parentImage',
+              header: 'Parent',
+              width: proportional(1),
+              renderCell: (row) => (
+                <Text type="code">{`${exe(row.parentImage)} (${row.ppid})`}</Text>
+              ),
+            },
+            {
+              key: 'startedAt',
+              header: 'Started',
+              width: pixel(170),
+              renderCell: (row) => formatDateTime(row.startedAt),
+            },
           ]}
           idKey="id"
           density="compact"
@@ -150,44 +220,79 @@ function Screenshots({ run }: { run: SandboxRun }) {
   const isAdmin = useIsAdmin()
   const shots = run.screenshots
   if (!shots) return null
-  if (!shots.count || !shots.file) return <Panel title="Screenshots"><Text type="supporting">The host took no screenshot of this run.</Text></Panel>
+  if (!shots.count || !shots.file)
+    return (
+      <Panel title="Screenshots">
+        <Text type="supporting">The host took no screenshot of this run.</Text>
+      </Panel>
+    )
   // The contact sheet and the frames are run artifacts, administrators' only (dash#546).
-  if (!isAdmin) return <Panel title={`Screenshots (${shots.count})`}><Text type="supporting">Screenshots are run artifacts, for administrators only.</Text></Panel>
-  const href = apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file)}`)
+  if (!isAdmin)
+    return (
+      <Panel title={`Screenshots (${shots.count})`}>
+        <Text type="supporting">
+          Screenshots are run artifacts, for administrators only.
+        </Text>
+      </Panel>
+    )
+  const href = apiHref(
+    `/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file)}`,
+  )
   const first = shots.frames[0]?.at
   const last = shots.frames[shots.frames.length - 1]?.at ?? first
   return (
     <Panel title={`Screenshots (${shots.count})`}>
       <Text type="supporting">{`Taken by the host with virsh while the guest ran${first ? `, ${formatDateTime(first)} to ${formatDateTime(last)}` : ''}, left to right and top to bottom.`}</Text>
       <a href={href} target="_blank" rel="noreferrer">
-        <img src={href} alt={`Screenshots of run ${run.job}`} style={{ maxWidth: '100%', height: 'auto' }} />
+        <img
+          src={href}
+          alt={`Screenshots of run ${run.job}`}
+          style={{ maxWidth: '100%', height: 'auto' }}
+        />
       </a>
-      <Link href={apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file.replace(/\.png$/, '.zip'))}`)}>Download the frames (zip)</Link>
+      <Link
+        href={apiHref(
+          `/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(shots.file.replace(/\.png$/, '.zip'))}`,
+        )}
+      >
+        Download the frames (zip)
+      </Link>
     </Panel>
   )
 }
 
 /** The guest screen recording of a run started with live video (APIARY#4220). */
 export function Recording({ run }: { run: SandboxRun }) {
-  const analyzer = run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox'
+  const analyzer =
+    run.route.name === 'windows-kvm' ? 'windows-sandbox' : 'linux-sandbox'
   const view = run.recording ? recordingView(run.recording, analyzer) : null
   if (!view) return null
   const runId = run.recording?.runId ?? ''
   return (
     <VStack gap={2}>
-      <RecordingPanel view={view} label={`Screen recording of run ${run.job}`} />
+      <RecordingPanel
+        view={view}
+        label={`Screen recording of run ${run.job}`}
+      />
       {runId && (
         // APIARY#4338 addendum 2: the replay (the workspace with everything synced to the video) and the web-page analysis have their own pages.
         <HStack gap={3} wrap="wrap">
-          <ActionLink href={`/live/${encodeURIComponent(runId)}/${analyzer}`}>Replay in the workspace</ActionLink>
-          {analyzer === 'windows-sandbox' && <ActionLink href={`/analysis/web/${encodeURIComponent(runId)}/1`}>Web-page analysis</ActionLink>}
+          <ActionLink href={`/live/${encodeURIComponent(runId)}/${analyzer}`}>
+            Replay in the workspace
+          </ActionLink>
+          {analyzer === 'windows-sandbox' && (
+            <ActionLink href={`/analysis/web/${encodeURIComponent(runId)}/1`}>
+              Web-page analysis
+            </ActionLink>
+          )}
         </HStack>
       )}
     </VStack>
   )
 }
 
-const seconds = (v: number | null | undefined) => (typeof v === 'number' ? `${v.toFixed(1)} s` : '—')
+const seconds = (v: number | null | undefined) =>
+  typeof v === 'number' ? `${v.toFixed(1)} s` : '—'
 
 /** APIARY#4370: what the Windows guest's live telemetry line delivered, checked against the end-of-run Sysmon export. */
 function LiveTelemetry({ run }: { run: SandboxRun }) {
@@ -198,15 +303,30 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
   return (
     <Panel title="Live telemetry from the guest">
       {!t.enabled || !t.delivered ? (
-        <Text type="supporting">{t.reason || (t.enabled ? 'The channel was set up but delivered nothing.' : 'This run had no live telemetry channel.')}</Text>
+        <Text type="supporting">
+          {t.reason ||
+            (t.enabled
+              ? 'The channel was set up but delivered nothing.'
+              : 'This run had no live telemetry channel.')}
+        </Text>
       ) : (
         <VStack gap={3}>
-          <Text type="supporting">The guest's Sysmon log, sent over its one-way serial line while the run went. The end-of-run Sysmon export is the authoritative record; this compares the two by record id.</Text>
+          <Text type="supporting">
+            The guest's Sysmon log, sent over its one-way serial line while the
+            run went. The end-of-run Sysmon export is the authoritative record;
+            this compares the two by record id.
+          </Text>
           <MetadataList orientation="vertical">
             <MetadataListItem label="Arrived live">{`${formatNumber(c.matched ?? 0)} of ${formatNumber(c.export_events ?? 0)} exported events`}</MetadataListItem>
             <MetadataListItem label="Missed live">
               {c.missing_live
-                ? `${formatNumber(c.missing_live)} (${Object.entries(c.missing_by_kind ?? {}).map(([k, n]) => `${n} ${k}`).join(', ')})${c.missing_after_last_live ? `, ${formatNumber(c.missing_after_last_live)} of them after the last live event` : ''}; the replay adds them from the export`
+                ? `${formatNumber(c.missing_live)} (${Object.entries(
+                    c.missing_by_kind ?? {},
+                  )
+                    .map(([k, n]) => `${n} ${k}`)
+                    .join(
+                      ', ',
+                    )})${c.missing_after_last_live ? `, ${formatNumber(c.missing_after_last_live)} of them after the last live event` : ''}; the replay adds them from the export`
                 : 'none'}
             </MetadataListItem>
             <MetadataListItem label="Seen live, not in the export">
@@ -218,8 +338,12 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
                   ? `${formatNumber(c.live_not_in_export)} (within the export's records: written to the port by something other than the collector)`
                   : 'none'}
             </MetadataListItem>
-            {c.live_after_export !== undefined && <MetadataListItem label="Logged after the export">{`${formatNumber(c.live_after_export)} (the collection and shutdown, after the export was taken)`}</MetadataListItem>}
-            {Boolean(c.collector_own_not_sent) && <MetadataListItem label="The collector's own events">{`${formatNumber(c.collector_own_not_sent ?? 0)} not sent (by design)`}</MetadataListItem>}
+            {c.live_after_export !== undefined && (
+              <MetadataListItem label="Logged after the export">{`${formatNumber(c.live_after_export)} (the collection and shutdown, after the export was taken)`}</MetadataListItem>
+            )}
+            {Boolean(c.collector_own_not_sent) && (
+              <MetadataListItem label="The collector's own events">{`${formatNumber(c.collector_own_not_sent ?? 0)} not sent (by design)`}</MetadataListItem>
+            )}
             <MetadataListItem label="Delay behind the guest">{`median ${seconds(c.live_latency_seconds?.p50 ?? c.latency_seconds?.p50)}, 95% within ${seconds(c.live_latency_seconds?.p95 ?? c.latency_seconds?.p95)}`}</MetadataListItem>
             <MetadataListItem label="Boots">
               {(t.boots ?? []).length
@@ -232,11 +356,29 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
                     .join(' · ')
                 : '—'}
             </MetadataListItem>
-            <MetadataListItem label="Dropped by the host's parser">{dropped.length ? dropped.map(([why, n]) => `${formatNumber(n)} ${why.replace('_', ' ')}`).join(', ') : 'nothing'}</MetadataListItem>
+            <MetadataListItem label="Dropped by the host's parser">
+              {dropped.length
+                ? dropped
+                    .map(
+                      ([why, n]) =>
+                        `${formatNumber(n)} ${why.replace('_', ' ')}`,
+                    )
+                    .join(', ')
+                : 'nothing'}
+            </MetadataListItem>
           </MetadataList>
           {(t.orchestrator_boot_lines ?? []).length > 0 && (
-            <Collapsible trigger={<Text weight="semibold">Reboot and resume (orchestrator log)</Text>}>
-              <CodeBlock code={(t.orchestrator_boot_lines ?? []).join('\n')} language="text" />
+            <Collapsible
+              trigger={
+                <Text weight="semibold">
+                  Reboot and resume (orchestrator log)
+                </Text>
+              }
+            >
+              <CodeBlock
+                code={(t.orchestrator_boot_lines ?? []).join('\n')}
+                language="text"
+              />
             </Collapsible>
           )}
           {t.collector_log && (
@@ -245,7 +387,11 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
             </Collapsible>
           )}
           <Collapsible trigger={<Text weight="semibold">Raw record</Text>}>
-            <CodeBlock code={JSON.stringify(t, null, 2)} language="json" hasCopyButton />
+            <CodeBlock
+              code={JSON.stringify(t, null, 2)}
+              language="json"
+              hasCopyButton
+            />
           </Collapsible>
         </VStack>
       )}
@@ -254,17 +400,31 @@ function LiveTelemetry({ run }: { run: SandboxRun }) {
 }
 
 function WindowsBehavior({ run }: { run: SandboxRun }) {
-  if (!run.processTree && !run.filesWritten && !run.screenshots && !run.telemetry) return null
+  if (
+    !run.processTree &&
+    !run.filesWritten &&
+    !run.screenshots &&
+    !run.telemetry
+  )
+    return null
   return (
     <VStack gap={4}>
       <LiveTelemetry run={run} />
       <ProcessTree run={run} />
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title={`Files written (${run.filesWritten?.length ?? 0})`}>
-          <List items={(run.filesWritten ?? []).map((f) => `${f.op} ${f.path}  (${f.process.split('\\').pop()})`)} empty="No file created or deleted." />
+          <List
+            items={(run.filesWritten ?? []).map(
+              (f) => `${f.op} ${f.path}  (${f.process.split('\\').pop()})`,
+            )}
+            empty="No file created or deleted."
+          />
         </Panel>
         <Panel title={`Registry changes (${run.registryChanges?.length ?? 0})`}>
-          <List items={run.registryChanges ?? []} empty="No registry value set or deleted." />
+          <List
+            items={run.registryChanges ?? []}
+            empty="No registry value set or deleted."
+          />
         </Panel>
       </Grid>
       <Screenshots run={run} />
@@ -274,13 +434,20 @@ function WindowsBehavior({ run }: { run: SandboxRun }) {
 
 function Behavior({ run }: { run: SandboxRun }) {
   const added = run.sockets.after.filter((s) => !run.sockets.before.includes(s))
-  const removed = run.sockets.before.filter((s) => !run.sockets.after.includes(s))
+  const removed = run.sockets.before.filter(
+    (s) => !run.sockets.after.includes(s),
+  )
   return (
     <VStack gap={4}>
       <Recording run={run} />
       <WindowsBehavior run={run} />
       <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-        <MiniTable title="Top system calls" header="Syscall" rows={run.syscalls} isCode />
+        <MiniTable
+          title="Top system calls"
+          header="Syscall"
+          rows={run.syscalls}
+          isCode
+        />
         <Panel title="Created or changed paths">
           <List items={run.changedPaths} />
         </Panel>
@@ -295,8 +462,14 @@ function Behavior({ run }: { run: SandboxRun }) {
           <List items={added} empty="No new sockets." />
           <Text type="label">{`Removed (${removed.length})`}</Text>
           <List items={removed} empty="Nothing closed." />
-          <Evidence title="Sockets before detonation" body={run.sockets.before.join('\n')} />
-          <Evidence title="Sockets after detonation" body={run.sockets.after.join('\n')} />
+          <Evidence
+            title="Sockets before detonation"
+            body={run.sockets.before.join('\n')}
+          />
+          <Evidence
+            title="Sockets after detonation"
+            body={run.sockets.after.join('\n')}
+          />
         </Panel>
       </Grid>
       <Panel title="Process output">
@@ -310,8 +483,13 @@ function Behavior({ run }: { run: SandboxRun }) {
 function Network({ run }: { run: SandboxRun }) {
   const n = run.network
   const s = run.staticIocs
-  const confirmed = (value: string) => run.iocsDynamic.some((d) => d.includes(value))
-  const staticRows = [...s.remoteIps.map((v) => ['remote IP', v] as const), ...s.downloadUrls.map((v) => ['download URL', v] as const), ...s.uncPaths.map((v) => ['UNC path', v] as const)]
+  const confirmed = (value: string) =>
+    run.iocsDynamic.some((d) => d.includes(value))
+  const staticRows = [
+    ...s.remoteIps.map((v) => ['remote IP', v] as const),
+    ...s.downloadUrls.map((v) => ['download URL', v] as const),
+    ...s.uncPaths.map((v) => ['UNC path', v] as const),
+  ]
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
@@ -319,7 +497,12 @@ function Network({ run }: { run: SandboxRun }) {
         <StatTile label="Host bytes" value={n.bytes} />
         <StatTile label="Guest packets" value={n.guest.packets} />
         <StatTile label="Download cradles" value={s.downloadCradles} />
-        {run.offBridgePackets !== undefined && <StatTile label="Packets off the bridge" value={run.offBridgePackets} />}
+        {run.offBridgePackets !== undefined && (
+          <StatTile
+            label="Packets off the bridge"
+            value={run.offBridgePackets}
+          />
+        )}
       </Grid>
       {run.flows && (
         <Panel title={`What the guest sent (${run.flows.length} destinations)`}>
@@ -327,8 +510,19 @@ function Network({ run }: { run: SandboxRun }) {
             data={run.flows.map((f, i) => ({ ...f, id: String(i) }))}
             columns={[
               { key: 'proto', header: 'Proto', width: pixel(72) },
-              { key: 'dst', header: 'Destination', width: proportional(2), renderCell: (row) => <Text type="code">{row.dst}</Text> },
-              { key: 'packets', header: 'Packets', width: pixel(96), align: 'end', renderCell: (row) => formatNumber(row.packets) },
+              {
+                key: 'dst',
+                header: 'Destination',
+                width: proportional(2),
+                renderCell: (row) => <Text type="code">{row.dst}</Text>,
+              },
+              {
+                key: 'packets',
+                header: 'Packets',
+                width: pixel(96),
+                align: 'end',
+                renderCell: (row) => formatNumber(row.packets),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -341,8 +535,21 @@ function Network({ run }: { run: SandboxRun }) {
             data={run.connections.map((c, i) => ({ ...c, id: String(i) }))}
             columns={[
               { key: 'proto', header: 'Proto', width: pixel(72) },
-              { key: 'dst', header: 'Destination', width: proportional(2), renderCell: (row) => <Text type="code">{`${row.dst}:${row.port}`}</Text> },
-              { key: 'bytes', header: 'Bytes', width: pixel(96), align: 'end', renderCell: (row) => formatNumber(row.bytes) },
+              {
+                key: 'dst',
+                header: 'Destination',
+                width: proportional(2),
+                renderCell: (row) => (
+                  <Text type="code">{`${row.dst}:${row.port}`}</Text>
+                ),
+              },
+              {
+                key: 'bytes',
+                header: 'Bytes',
+                width: pixel(96),
+                align: 'end',
+                renderCell: (row) => formatNumber(row.bytes),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -352,7 +559,11 @@ function Network({ run }: { run: SandboxRun }) {
         </Panel>
         <Panel title="DNS">
           <List items={run.dns} empty="No DNS queries." />
-          <MiniTable title="Protocols on the host bridge" header="Protocol" rows={n.protocols} />
+          <MiniTable
+            title="Protocols on the host bridge"
+            header="Protocol"
+            rows={n.protocols}
+          />
         </Panel>
       </Grid>
       <Panel title="Host bridge capture">
@@ -366,14 +577,35 @@ function Network({ run }: { run: SandboxRun }) {
       </Panel>
       <Panel title="IOCs: static versus dynamic">
         {staticRows.length === 0 ? (
-          <Text type="supporting">The static pass found no network indicators.</Text>
+          <Text type="supporting">
+            The static pass found no network indicators.
+          </Text>
         ) : (
           <Table
-            data={staticRows.map(([kind, value]) => ({ id: `${kind}:${value}`, kind, value }))}
+            data={staticRows.map(([kind, value]) => ({
+              id: `${kind}:${value}`,
+              kind,
+              value,
+            }))}
             columns={[
               { key: 'kind', header: 'Found statically', width: pixel(140) },
-              { key: 'value', header: 'Value', width: proportional(3), renderCell: (row) => <Text type="code">{row.value}</Text> },
-              { key: 'id', header: 'At runtime', width: pixel(160), renderCell: (row) => (confirmed(row.value) ? <Token size="sm" color="red" label="confirmed" /> : <Token size="sm" label="not seen" />) },
+              {
+                key: 'value',
+                header: 'Value',
+                width: proportional(3),
+                renderCell: (row) => <Text type="code">{row.value}</Text>,
+              },
+              {
+                key: 'id',
+                header: 'At runtime',
+                width: pixel(160),
+                renderCell: (row) =>
+                  confirmed(row.value) ? (
+                    <Token size="sm" color="red" label="confirmed" />
+                  ) : (
+                    <Token size="sm" label="not seen" />
+                  ),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -398,19 +630,43 @@ function FileForensics({ w }: { w: WindowsForensics }) {
             <MetadataListItem label="Entry point">
               <Text type="code">{w.entryPoint}</Text>
             </MetadataListItem>
-            <MetadataListItem label="Compiled">{formatDateTime(w.compileTimestamp)}</MetadataListItem>
+            <MetadataListItem label="Compiled">
+              {formatDateTime(w.compileTimestamp)}
+            </MetadataListItem>
             <MetadataListItem label="imphash">
               <Text type="code">{w.imphash}</Text>
             </MetadataListItem>
-            <MetadataListItem label="Signature">{w.signaturePresent ? <Token size="sm" color="orange" label="present, check the chain" /> : <Token size="sm" label="unsigned" />}</MetadataListItem>
+            <MetadataListItem label="Signature">
+              {w.signaturePresent ? (
+                <Token
+                  size="sm"
+                  color="orange"
+                  label="present, check the chain"
+                />
+              ) : (
+                <Token size="sm" label="unsigned" />
+              )}
+            </MetadataListItem>
           </MetadataList>
         </Panel>
         <Panel title="Suspicious Windows API imports">
           <Table
             data={w.suspiciousImports.map((i) => ({ ...i, id: i.name }))}
             columns={[
-              { key: 'name', header: 'Import', width: proportional(2), renderCell: (row) => <Text type="code">{row.name}</Text> },
-              { key: 'library', header: 'Library', width: pixel(120), renderCell: (row) => <Text type="supporting">{row.library}</Text> },
+              {
+                key: 'name',
+                header: 'Import',
+                width: proportional(2),
+                renderCell: (row) => <Text type="code">{row.name}</Text>,
+              },
+              {
+                key: 'library',
+                header: 'Library',
+                width: pixel(120),
+                renderCell: (row) => (
+                  <Text type="supporting">{row.library}</Text>
+                ),
+              },
               { key: 'why', header: 'Why it matters', width: proportional(3) },
             ]}
             idKey="id"
@@ -422,11 +678,50 @@ function FileForensics({ w }: { w: WindowsForensics }) {
         <Table
           data={w.sections.map((s) => ({ ...s, id: s.name }))}
           columns={[
-            { key: 'name', header: 'Section', width: pixel(96), renderCell: (row) => <Text type="code">{row.name}</Text> },
-            { key: 'virtualSize', header: 'Virtual', width: pixel(96), align: 'end', renderCell: (row) => formatNumber(row.virtualSize) },
-            { key: 'rawSize', header: 'Raw', width: pixel(96), align: 'end', renderCell: (row) => formatNumber(row.rawSize) },
-            { key: 'entropy', header: 'Entropy', width: pixel(144), align: 'end', renderCell: (row) => (row.entropy >= 7.2 ? <Token size="sm" color="orange" label={`${row.entropy.toFixed(2)} packed?`} /> : row.entropy.toFixed(2)) },
-            { key: 'characteristics', header: 'Characteristics', width: proportional(3), renderCell: (row) => <Text type="supporting">{row.characteristics}</Text> },
+            {
+              key: 'name',
+              header: 'Section',
+              width: pixel(96),
+              renderCell: (row) => <Text type="code">{row.name}</Text>,
+            },
+            {
+              key: 'virtualSize',
+              header: 'Virtual',
+              width: pixel(96),
+              align: 'end',
+              renderCell: (row) => formatNumber(row.virtualSize),
+            },
+            {
+              key: 'rawSize',
+              header: 'Raw',
+              width: pixel(96),
+              align: 'end',
+              renderCell: (row) => formatNumber(row.rawSize),
+            },
+            {
+              key: 'entropy',
+              header: 'Entropy',
+              width: pixel(144),
+              align: 'end',
+              renderCell: (row) =>
+                row.entropy >= 7.2 ? (
+                  <Token
+                    size="sm"
+                    color="orange"
+                    label={`${row.entropy.toFixed(2)} packed?`}
+                  />
+                ) : (
+                  row.entropy.toFixed(2)
+                ),
+            },
+            {
+              key: 'characteristics',
+              header: 'Characteristics',
+              width: proportional(3),
+              renderCell: (row) => (
+                <Text type="supporting">{row.characteristics}</Text>
+              ),
+            },
           ]}
           idKey="id"
           density="compact"
@@ -465,7 +760,13 @@ function Diagnostics({ run }: { run: SandboxRun }) {
   return (
     <VStack gap={4}>
       {(l.classifierError || l.peParserError) && (
-        <Banner status="warning" title="Part of the analysis did not complete" description={[l.classifierError, l.peParserError].filter(Boolean).join(' · ')} />
+        <Banner
+          status="warning"
+          title="Part of the analysis did not complete"
+          description={[l.classifierError, l.peParserError]
+            .filter(Boolean)
+            .join(' · ')}
+        />
       )}
       <Panel title="How the run itself went">
         <MetadataList label={{ position: 'start', width: 136 }}>
@@ -480,8 +781,12 @@ function Diagnostics({ run }: { run: SandboxRun }) {
         <Evidence title="Guest kernel" body={l.kernel} />
         <Evidence title="Host tcpdump log" body={l.hostTcpdump} />
         <Evidence title="Guest tcpdump log" body={l.guestTcpdump} />
-        {l.classifierError && <Evidence title="Classifier error" body={l.classifierError} />}
-        {l.peParserError && <Evidence title="PE parser error" body={l.peParserError} />}
+        {l.classifierError && (
+          <Evidence title="Classifier error" body={l.classifierError} />
+        )}
+        {l.peParserError && (
+          <Evidence title="PE parser error" body={l.peParserError} />
+        )}
       </Panel>
       <Panel title="Sandbox infrastructure">
         <Evidence title="Guest serial console" body={l.serialConsole} />
@@ -501,16 +806,48 @@ function Raw({ run }: { run: SandboxRun }) {
         <Table
           data={run.exported.map((a) => ({ ...a, id: a.name }))}
           columns={[
-            { key: 'name', header: 'File', width: proportional(2), renderCell: (row) => (isAdmin ? <Link href={apiHref(`/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(row.name)}`)}>{row.name}</Link> : <Text type="code">{row.name}</Text>) },
-            { key: 'size', header: 'Size', width: pixel(96), align: 'end', renderCell: (row) => bytes(row.size) },
-            { key: 'sha256', header: 'SHA-256', width: proportional(3), renderCell: (row) => <Text type="code">{row.sha256}</Text> },
+            {
+              key: 'name',
+              header: 'File',
+              width: proportional(2),
+              renderCell: (row) =>
+                isAdmin ? (
+                  <Link
+                    href={apiHref(
+                      `/api/artifact/sandbox/${encodeURIComponent(run.job)}/${encodeURIComponent(row.name)}`,
+                    )}
+                  >
+                    {row.name}
+                  </Link>
+                ) : (
+                  <Text type="code">{row.name}</Text>
+                ),
+            },
+            {
+              key: 'size',
+              header: 'Size',
+              width: pixel(96),
+              align: 'end',
+              renderCell: (row) => bytes(row.size),
+            },
+            {
+              key: 'sha256',
+              header: 'SHA-256',
+              width: proportional(3),
+              renderCell: (row) => <Text type="code">{row.sha256}</Text>,
+            },
           ]}
           idKey="id"
           density="compact"
         />
       </Panel>
       <Panel title="Behavior record">
-        <CodeBlock isWrapped code={JSON.stringify(run, null, 2)} language="json" maxHeight={560} />
+        <CodeBlock
+          isWrapped
+          code={JSON.stringify(run, null, 2)}
+          language="json"
+          maxHeight={560}
+        />
       </Panel>
     </VStack>
   )
@@ -521,11 +858,32 @@ function Raw({ run }: { run: SandboxRun }) {
 /** What the Windows golden image means for the next detonation: nothing
  * when it is fine (no news), otherwise why a rerun may come back thin. It
  * never blocks the rerun. */
-function goldenImageNote(g: GoldenImageStatus): { color: 'red' | 'orange' | 'default'; label: string; detail: string } | null {
-  if (g.error) return { color: 'red', label: 'Golden image missing', detail: g.error }
-  if (g.staleIsoEval) return { color: 'red', label: `Golden image ${g.ageDays} d old`, detail: 'The evaluation ISO it was built from has likely expired (90-day limit): a full rebuild is due.' }
-  if (g.staleMonthly) return { color: 'orange', label: `Golden image ${g.ageDays} d old`, detail: `Past the monthly rebuild cadence. Built ${formatDateTime(g.builtAt)}, checked ${formatDateTime(g.checkedAt)}.` }
-  if (g.checksumWritten && !g.checksumVerified) return { color: 'default', label: 'Checksum unverified', detail: 'Not yet verified against a live clone this build.' }
+function goldenImageNote(g: GoldenImageStatus): {
+  color: 'red' | 'orange' | 'default'
+  label: string
+  detail: string
+} | null {
+  if (g.error)
+    return { color: 'red', label: 'Golden image missing', detail: g.error }
+  if (g.staleIsoEval)
+    return {
+      color: 'red',
+      label: `Golden image ${g.ageDays} d old`,
+      detail:
+        'The evaluation ISO it was built from has likely expired (90-day limit): a full rebuild is due.',
+    }
+  if (g.staleMonthly)
+    return {
+      color: 'orange',
+      label: `Golden image ${g.ageDays} d old`,
+      detail: `Past the monthly rebuild cadence. Built ${formatDateTime(g.builtAt)}, checked ${formatDateTime(g.checkedAt)}.`,
+    }
+  if (g.checksumWritten && !g.checksumVerified)
+    return {
+      color: 'default',
+      label: 'Checksum unverified',
+      detail: 'Not yet verified against a live clone this build.',
+    }
   return null
 }
 
@@ -539,7 +897,13 @@ function GoldenImageNote({ image }: { image: GoldenImageStatus }) {
   )
 }
 
-export function SandboxResult({ run, section }: { run: SandboxRun; section: SandboxSection }) {
+export function SandboxResult({
+  run,
+  section,
+}: {
+  run: SandboxRun
+  section: SandboxSection
+}) {
   // Queuing invalidates the payload's analysis reads (data/writes.ts).
   const queue = useDataMutation(queuePayloadActionWrite())
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -555,9 +919,20 @@ export function SandboxResult({ run, section }: { run: SandboxRun; section: Sand
       description="One detonation's full behavior record: verdict, platform, and every exported artifact."
       actions={
         <HStack gap={2} vAlign="center">
-          <Token size="sm" color={VERDICT_COLOR[run.verdict]} label={run.verdict} />
+          <Token
+            size="sm"
+            color={VERDICT_COLOR[run.verdict]}
+            label={run.verdict}
+          />
           {run.goldenImage && <GoldenImageNote image={run.goldenImage} />}
-          {isAdmin && <Button label="Re-analyze" size="sm" variant="secondary" onClick={() => setConfirmOpen(true)} />}
+          {isAdmin && (
+            <Button
+              label="Re-analyze"
+              size="sm"
+              variant="secondary"
+              onClick={() => setConfirmOpen(true)}
+            />
+          )}
         </HStack>
       }
     >
@@ -568,7 +943,14 @@ export function SandboxResult({ run, section }: { run: SandboxRun; section: Sand
           </EntityLink>
           <Text type="supporting">{`detonated ${formatDateTime(run.at)} · ${run.route.name} · ${run.durationSeconds} s`}</Text>
         </HStack>
-        {queued && <Banner status="success" title={queued} isDismissable onDismiss={() => setQueued(null)} />}
+        {queued && (
+          <Banner
+            status="success"
+            title={queued}
+            isDismissable
+            onDismiss={() => setQueued(null)}
+          />
+        )}
         {shown === 'verdict' && <Verdict run={run} />}
         {shown === 'behavior' && <Behavior run={run} />}
         {shown === 'network' && <Network run={run} />}
@@ -576,7 +958,15 @@ export function SandboxResult({ run, section }: { run: SandboxRun; section: Sand
         {shown === 'diagnostics' && <Diagnostics run={run} />}
         {shown === 'raw' && <Raw run={run} />}
       </VStack>
-      {error && <Banner status="error" title="Not queued" description={error} isDismissable onDismiss={clearError} />}
+      {error && (
+        <Banner
+          status="error"
+          title="Not queued"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
+        />
+      )}
       <ConfirmDialog
         isOpen={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -586,7 +976,10 @@ export function SandboxResult({ run, section }: { run: SandboxRun; section: Sand
         actionVariant="primary"
         onAction={async () => {
           setConfirmOpen(false)
-          setQueued((await guard(() => queue.mutateAsync([run.hash, 'sandbox']))) ?? null)
+          setQueued(
+            (await guard(() => queue.mutateAsync([run.hash, 'sandbox']))) ??
+              null,
+          )
         }}
       />
     </AnalyzerSection>

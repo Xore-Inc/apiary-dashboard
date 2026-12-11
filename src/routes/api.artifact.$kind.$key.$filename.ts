@@ -3,5 +3,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { artifactFile, serveDownload } from '#/data/downloads'
 
 export const Route = createFileRoute('/api/artifact/$kind/$key/$filename')({
-  server: { handlers: { GET: ({ request, params }) => serveDownload(request, artifactFile(params.kind, params.key, params.filename)) } },
+  server: {
+    handlers: {
+      GET: ({ request, params }) =>
+        serveDownload(
+          request,
+          artifactFile(params.kind, params.key, params.filename),
+        ),
+    },
+  },
 })

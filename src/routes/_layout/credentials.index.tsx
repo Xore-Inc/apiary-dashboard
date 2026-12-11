@@ -25,19 +25,51 @@ export const Route = createFileRoute('/_layout/credentials/')({
 function CredentialsPage() {
   const isAdmin = useIsAdmin()
   const data = usePageQuery(credentialsQuery())
-  const tokenLabel = (id?: string) => data?.tokens.find((t) => t.id === id)?.memo
+  const tokenLabel = (id?: string) =>
+    data?.tokens.find((t) => t.id === id)?.memo
   const [creating, setCreating] = useState(false)
 
   const columns: TableColumn<BaitCredential>[] = [
-    { key: 'createdAt', header: 'Created', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.createdAt)}</Text> },
-    { key: 'path', header: 'Path', width: proportional(3), renderCell: (row) => <Text type="code">{row.path}</Text> },
-    { key: 'username', header: 'Username', width: pixel(168), renderCell: (row) => <Text type="code" maxLines={1}>{row.username}</Text> },
+    {
+      key: 'createdAt',
+      header: 'Created',
+      width: pixel(184),
+      renderCell: (row) => (
+        <Text type="supporting">{formatDateTime(row.createdAt)}</Text>
+      ),
+    },
+    {
+      key: 'path',
+      header: 'Path',
+      width: proportional(3),
+      renderCell: (row) => <Text type="code">{row.path}</Text>,
+    },
+    {
+      key: 'username',
+      header: 'Username',
+      width: pixel(168),
+      renderCell: (row) => (
+        <Text type="code" maxLines={1}>
+          {row.username}
+        </Text>
+      ),
+    },
     { key: 'memo', header: 'Memo', width: proportional(2) },
     {
       key: 'linkedTokenId',
       header: 'Linked token',
       width: pixel(128),
-      renderCell: (row) => (row.linkedTokenId ? <Token size="sm" color="blue" label="linked" description={tokenLabel(row.linkedTokenId)} /> : <Text type="supporting">—</Text>),
+      renderCell: (row) =>
+        row.linkedTokenId ? (
+          <Token
+            size="sm"
+            color="blue"
+            label="linked"
+            description={tokenLabel(row.linkedTokenId)}
+          />
+        ) : (
+          <Text type="supporting">—</Text>
+        ),
     },
   ]
 
@@ -47,8 +79,16 @@ function CredentialsPage() {
       description="Bait usernames and passwords planted live into honeypot filesystems. Provision, rotate, and optionally link one to a canarytoken."
       actions={
         <>
-          <Text type="supporting"><Pending>{data && `${data.credentials.length} planted`}</Pending></Text>
-          {isAdmin && <Button label="Plant bait credential" size="sm" onClick={() => setCreating(true)} />}
+          <Text type="supporting">
+            <Pending>{data && `${data.credentials.length} planted`}</Pending>
+          </Text>
+          {isAdmin && (
+            <Button
+              label="Plant bait credential"
+              size="sm"
+              onClick={() => setCreating(true)}
+            />
+          )}
           <BaitCredentialDialog
             targets={data?.targets ?? []}
             isOpen={creating}
@@ -61,7 +101,10 @@ function CredentialsPage() {
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => `/credentials/${encodeURIComponent(row.id)}`}
-      emptyState={{ title: 'No bait credentials yet', description: 'Use Plant bait credential to put one into a honeypot.' }}
+      emptyState={{
+        title: 'No bait credentials yet',
+        description: 'Use Plant bait credential to put one into a honeypot.',
+      }}
     />
   )
 }

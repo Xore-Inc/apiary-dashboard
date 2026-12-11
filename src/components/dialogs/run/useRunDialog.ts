@@ -9,18 +9,65 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { analysisResultsQuery, analyzerCatalogQuery, payloadAnalysisQuery, payloadsQuery, runPresetsQuery } from '#/data/resources'
-import { queuePayloadActionWrite, saveRunPresetWrite, setRunPresetPrefsWrite, startAnalysisRunWrite } from '#/data/writes'
+import {
+  analysisResultsQuery,
+  analyzerCatalogQuery,
+  payloadAnalysisQuery,
+  payloadsQuery,
+  runPresetsQuery,
+} from '#/data/resources'
+import {
+  queuePayloadActionWrite,
+  saveRunPresetWrite,
+  setRunPresetPrefsWrite,
+  startAnalysisRunWrite,
+} from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { networkProblems } from '#/lib/networkModes'
-import type { AnalyzerId, AnalyzerInfo, AnalyzerOptions, CapturedPayload, PayloadUpload, QueuedShare, RouteRunSpec, RunPreset, RunPrivacy, RunTool, SandboxRunOptions, WorkbenchRecipe, WorkbenchRun } from '#/data/types'
+import type {
+  AnalyzerId,
+  AnalyzerInfo,
+  AnalyzerOptions,
+  CapturedPayload,
+  PayloadUpload,
+  QueuedShare,
+  RouteRunSpec,
+  RunPreset,
+  RunPrivacy,
+  RunTool,
+  SandboxRunOptions,
+  WorkbenchRecipe,
+  WorkbenchRun,
+} from '#/data/types'
 import { uploadSample, uploadTool } from '#/lib/upload'
-import { autoPlan, GUEST_IMAGE_OF_OS, hasDynamic, optionRoutes, osOfPicks, osOptions, pickerRows, picksOfWire, privacyNotice, rowOf, sanitizePicks, scopedSpec, selectable, toWorkbench, withOs, wireIdsOf, RUN_OPTION_ROUTES } from '#/lib/runPlan'
+import {
+  autoPlan,
+  GUEST_IMAGE_OF_OS,
+  hasDynamic,
+  optionRoutes,
+  osOfPicks,
+  osOptions,
+  pickerRows,
+  picksOfWire,
+  privacyNotice,
+  rowOf,
+  sanitizePicks,
+  scopedSpec,
+  selectable,
+  toWorkbench,
+  withOs,
+  wireIdsOf,
+  RUN_OPTION_ROUTES,
+} from '#/lib/runPlan'
 import type { AutoPlan, OsId, PickerId, RunOptionRoute } from '#/lib/runPlan'
-import { commandLineProblem, defaultRunOptions, emptyRunSpec } from '#/lib/runOptions'
+import {
+  commandLineProblem,
+  defaultRunOptions,
+  emptyRunSpec,
+} from '#/lib/runOptions'
 
 export type RunTab = 'deep' | 'browser'
 export type UiMode = 'simple' | 'pro'
@@ -48,7 +95,10 @@ export const validUrl = (value: string) => {
 }
 
 /** Private until the operator says otherwise: only the owner and admins. */
-export const DEFAULT_PRIVACY: RunPrivacy = { visibility: 'only_me', autoDeleteDays: 0 }
+export const DEFAULT_PRIVACY: RunPrivacy = {
+  visibility: 'only_me',
+  autoDeleteDays: 0,
+}
 
 export interface RunDialogInit {
   hash?: string
@@ -119,27 +169,67 @@ const initialState = (init: RunDialogInit): State => ({
 
 async function sha256Hex(file: File): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
 }
 
-const inRange = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max
+const inRange = (n: number, min: number, max: number) =>
+  Number.isInteger(n) && n >= min && n <= max
 
 /** The messages for an analyzer's own limits (timeout, queue wait, retries), keyed by field. */
-function limitProblems(id: AnalyzerId, own: AnalyzerOptions, info: AnalyzerInfo): Record<string, string> {
+function limitProblems(
+  id: AnalyzerId,
+  own: AnalyzerOptions,
+  info: AnalyzerInfo,
+): Record<string, string> {
   const s = info.optionSchema
   const problems: Record<string, string> = {}
-  if (!inRange(own.timeoutSeconds, s.timeoutMinSeconds, s.timeoutMaxSeconds)) problems[`${id}.timeout`] = `Enter a whole number from ${formatNumber(s.timeoutMinSeconds)} to ${formatNumber(s.timeoutMaxSeconds)}.`
-  if (!inRange(own.maxQueueAgeSeconds, s.queueAgeMinSeconds, s.queueAgeMaxSeconds)) problems[`${id}.queueAge`] = `Enter a whole number from ${formatNumber(s.queueAgeMinSeconds)} to ${formatNumber(s.queueAgeMaxSeconds)}.`
-  if (!inRange(own.retryLimit, 0, s.retryLimitMax)) problems[`${id}.retry`] = `Enter a whole number from 0 to ${s.retryLimitMax}.`
+  if (!inRange(own.timeoutSeconds, s.timeoutMinSeconds, s.timeoutMaxSeconds))
+    problems[`${id}.timeout`] =
+      `Enter a whole number from ${formatNumber(s.timeoutMinSeconds)} to ${formatNumber(s.timeoutMaxSeconds)}.`
+  if (
+    !inRange(own.maxQueueAgeSeconds, s.queueAgeMinSeconds, s.queueAgeMaxSeconds)
+  )
+    problems[`${id}.queueAge`] =
+      `Enter a whole number from ${formatNumber(s.queueAgeMinSeconds)} to ${formatNumber(s.queueAgeMaxSeconds)}.`
+  if (!inRange(own.retryLimit, 0, s.retryLimitMax))
+    problems[`${id}.retry`] =
+      `Enter a whole number from 0 to ${s.retryLimitMax}.`
   return problems
 }
 
 /** The dashboard's analyzer id for a picker row. */
-const analyzerIdOf = (id: PickerId): AnalyzerId | undefined => (id === 'static' ? 'static' : id === 'ghidra' ? 'ghidra' : id === 'revdeck' ? 'revdeck' : id === 'cape' ? 'cape' : id === 'linux' || id === 'windows' ? 'sandbox' : id === 'browser' ? 'browser' : id === 'statictools' ? 'statictools' : undefined)
+const analyzerIdOf = (id: PickerId): AnalyzerId | undefined =>
+  id === 'static'
+    ? 'static'
+    : id === 'ghidra'
+      ? 'ghidra'
+      : id === 'revdeck'
+        ? 'revdeck'
+        : id === 'cape'
+          ? 'cape'
+          : id === 'linux' || id === 'windows'
+            ? 'sandbox'
+            : id === 'browser'
+              ? 'browser'
+              : id === 'statictools'
+                ? 'statictools'
+                : undefined
 
-export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (queued: { run: WorkbenchRun | null; reused: boolean; github: boolean; shares: QueuedShare[] }) => void) {
+export function useRunDialog(
+  init: RunDialogInit,
+  enabled: boolean,
+  onQueued?: (queued: {
+    run: WorkbenchRun | null
+    reused: boolean
+    github: boolean
+    shares: QueuedShare[]
+  }) => void,
+) {
   const [state, setState] = useState<State>(() => initialState(init))
-  const patch = (next: Partial<State>) => setState((cur) => ({ ...cur, ...next }))
+  const patch = (next: Partial<State>) =>
+    setState((cur) => ({ ...cur, ...next }))
   const startRun = useDataMutation(startAnalysisRunWrite())
   const queueAction = useDataMutation(queuePayloadActionWrite())
   const savePreset = useDataMutation(saveRunPresetWrite())
@@ -148,18 +238,42 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
   // ---- The target ----------------------------------------------------------
   const [search, setSearch] = useState('')
   const text = useDebouncedValue(search, 250)
-  const listing = useQuery({ ...(text ? payloadsQuery(text) : payloadsQuery()), enabled, placeholderData: keepPreviousData })
+  const listing = useQuery({
+    ...(text ? payloadsQuery(text) : payloadsQuery()),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
   const listed = listing.data?.payloads ?? []
   // APIARY#4221: a URL (the Browser-only tab always takes one) has no hash.
   const urlTarget = state.tab === 'browser' || state.kind === 'url'
   const urlText = useDebouncedValue(state.url.trim(), 300)
   const url = urlTarget && validUrl(urlText) ? urlText : ''
-  const hash = urlTarget ? '' : state.kind === 'file' ? (state.upload?.sha256 ?? state.fileHash) : state.kind === 'sample' ? state.hash : ''
+  const hash = urlTarget
+    ? ''
+    : state.kind === 'file'
+      ? (state.upload?.sha256 ?? state.fileHash)
+      : state.kind === 'sample'
+        ? state.hash
+        : ''
   const listedHit = new Map(listed.map((p) => [p.hash, p])).get(hash)
   // A payload the list does not show (a deep link, or one outside the search) is read by its own call.
-  const resolved = useQuery({ ...payloadAnalysisQuery(hash), enabled: enabled && Boolean(hash) && (state.kind === 'file' ? !state.upload : listing.isSuccess && !listedHit) })
-  const payload: CapturedPayload | undefined = (state.kind === 'file' ? resolved.data?.payload : (listedHit ?? resolved.data?.payload))
-  const fileUnknown = state.kind === 'file' && !state.upload && state.fileState === 'hashed' && resolved.isSuccess && !resolved.data
+  const resolved = useQuery({
+    ...payloadAnalysisQuery(hash),
+    enabled:
+      enabled &&
+      Boolean(hash) &&
+      (state.kind === 'file' ? !state.upload : listing.isSuccess && !listedHit),
+  })
+  const payload: CapturedPayload | undefined =
+    state.kind === 'file'
+      ? resolved.data?.payload
+      : (listedHit ?? resolved.data?.payload)
+  const fileUnknown =
+    state.kind === 'file' &&
+    !state.upload &&
+    state.fileState === 'hashed' &&
+    resolved.isSuccess &&
+    !resolved.data
 
   // A dropped file is hashed here, and matched against the captured samples by that hash.
   const hashing = useRef<File | null>(null)
@@ -167,22 +281,43 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     const file = state.file
     if (!file || hashing.current === file) return
     hashing.current = file
-    setState((cur) => (cur.file === file ? { ...cur, fileState: 'hashing', fileHash: '' } : cur))
+    setState((cur) =>
+      cur.file === file ? { ...cur, fileState: 'hashing', fileHash: '' } : cur,
+    )
     sha256Hex(file).then(
-      (fileHash) => setState((cur) => (cur.file === file ? { ...cur, fileHash, fileState: 'hashed' } : cur)),
-      () => setState((cur) => (cur.file === file ? { ...cur, fileState: 'failed' } : cur)),
+      (fileHash) =>
+        setState((cur) =>
+          cur.file === file ? { ...cur, fileHash, fileState: 'hashed' } : cur,
+        ),
+      () =>
+        setState((cur) =>
+          cur.file === file ? { ...cur, fileState: 'failed' } : cur,
+        ),
     )
   }, [state.file])
 
   // ---- Analyzers -----------------------------------------------------------
-  const sample = useQuery({ ...analyzerCatalogQuery(hash, url || undefined), enabled: enabled && Boolean(hash || url) })
+  const sample = useQuery({
+    ...analyzerCatalogQuery(hash, url || undefined),
+    enabled: enabled && Boolean(hash || url),
+  })
   const catalog = hash || url ? (sample.data ?? null) : null
   /** The backend answered, and has no file for this sample: its bytes left the sensor hosts (#4141). */
   const catalogMissing = Boolean(hash) && sample.isSuccess && !sample.data
   const rows = useMemo(() => pickerRows(catalog), [catalog])
-  const plan: AutoPlan = useMemo(() => autoPlan(rows, catalog ? catalog.classification : null), [rows, catalog])
+  const plan: AutoPlan = useMemo(
+    () => autoPlan(rows, catalog ? catalog.classification : null),
+    [rows, catalog],
+  )
   // The Browser-only tab runs the Browser-only check and nothing else.
-  const picks = state.tab === 'browser' ? (selectable(rowOf(rows, 'browser')) ? (['browser'] as PickerId[]) : []) : state.auto ? plan.picks : sanitizePicks(state.picks, rows)
+  const picks =
+    state.tab === 'browser'
+      ? selectable(rowOf(rows, 'browser'))
+        ? (['browser'] as PickerId[])
+        : []
+      : state.auto
+        ? plan.picks
+        : sanitizePicks(state.picks, rows)
   const routes = optionRoutes(picks)
   const specs = useMemo(() => {
     const out: Partial<Record<RunOptionRoute, RouteRunSpec>> = {}
@@ -198,7 +333,8 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
   }, [rows])
   const scoped = scopedSpec(specs, routes)
   const dynamic = hasDynamic(picks)
-  const recipes: WorkbenchRecipe[] = useQuery({ ...analysisResultsQuery(), enabled }).data?.recipes ?? []
+  const recipes: WorkbenchRecipe[] =
+    useQuery({ ...analysisResultsQuery(), enabled }).data?.recipes ?? []
 
   /** The options one route runs with: what the operator set, else Auto's, else the route's defaults. */
   const valueOf = (route: RunOptionRoute): SandboxRunOptions => {
@@ -207,28 +343,59 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     const spec = specs[route] ?? emptyRunSpec(route)
     // A URL run names a browser: "default" is the guest image's first one (the backend resolves it from the inventory).
     // The Browser-only check runs in the guarded network by default, as the backend does, when the host offers it.
-    const guarded = route === 'browser-check' && spec.networkModes.some((m) => m.id === 'guarded' && m.supported)
-    return { ...defaultRunOptions(spec), ...(url ? { browser: 'default' } : {}), ...(guarded ? { networkMode: 'guarded' } : {}), ...(state.auto ? plan.options[route] : {}) }
+    const guarded =
+      route === 'browser-check' &&
+      spec.networkModes.some((m) => m.id === 'guarded' && m.supported)
+    return {
+      ...defaultRunOptions(spec),
+      ...(url ? { browser: 'default' } : {}),
+      ...(guarded ? { networkMode: 'guarded' } : {}),
+      ...(state.auto ? plan.options[route] : {}),
+    }
   }
-  const shared: SandboxRunOptions | undefined = routes.length ? valueOf(routes[0]) : undefined
+  const shared: SandboxRunOptions | undefined = routes.length
+    ? valueOf(routes[0])
+    : undefined
 
   /** The analyzer and option values Auto holds become the operator's own the moment one is changed. */
   const materialize = (cur: State): State => {
     if (!cur.auto) return cur
     const runOptions = { ...cur.runOptions }
-    for (const route of RUN_OPTION_ROUTES) if (!runOptions[route] && specs[route]) runOptions[route] = { ...defaultRunOptions(specs[route]), ...plan.options[route] }
+    for (const route of RUN_OPTION_ROUTES)
+      if (!runOptions[route] && specs[route])
+        runOptions[route] = {
+          ...defaultRunOptions(specs[route]),
+          ...plan.options[route],
+        }
     return { ...cur, auto: false, picks: plan.picks, runOptions }
   }
-  const change = (fn: (cur: State) => State) => setState((cur) => ({ ...fn(materialize(cur)), edited: true }))
+  const change = (fn: (cur: State) => State) =>
+    setState((cur) => ({ ...fn(materialize(cur)), edited: true }))
 
-  const setPicks = (next: PickerId[]) => change((cur) => ({ ...cur, usePreset: false, picks: sanitizePicks(next, rows), confirmPublish: next.includes('github') ? cur.confirmPublish : false }))
+  const setPicks = (next: PickerId[]) =>
+    change((cur) => ({
+      ...cur,
+      usePreset: false,
+      picks: sanitizePicks(next, rows),
+      confirmPublish: next.includes('github') ? cur.confirmPublish : false,
+    }))
   const togglePick = (id: PickerId, on: boolean) =>
     change((cur) => {
       const base = cur.picks.filter((p) => p !== id)
       const next = on ? [...base, id] : base
       // A sandbox family is chosen one at a time.
-      const exclusive = on && (id === 'linux' || id === 'windows') ? next.filter((p) => p === id || (p !== 'linux' && p !== 'windows')) : next
-      return { ...cur, usePreset: false, picks: sanitizePicks(exclusive, rows), confirmPublish: exclusive.includes('github') ? cur.confirmPublish : false }
+      const exclusive =
+        on && (id === 'linux' || id === 'windows')
+          ? next.filter((p) => p === id || (p !== 'linux' && p !== 'windows'))
+          : next
+      return {
+        ...cur,
+        usePreset: false,
+        picks: sanitizePicks(exclusive, rows),
+        confirmPublish: exclusive.includes('github')
+          ? cur.confirmPublish
+          : false,
+      }
     })
   const setOs = (os: OsId) =>
     change((cur) => {
@@ -237,33 +404,77 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
       // The Browser-only check keeps its pick and runs the chosen Windows image.
       if (cur.tab === 'browser' && image) {
         const route = 'browser-check' as const
-        return { ...cur, runOptions: { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? valueOf(route)), guestImage: image } } }
+        return {
+          ...cur,
+          runOptions: {
+            ...cur.runOptions,
+            [route]: {
+              ...(cur.runOptions[route] ?? valueOf(route)),
+              guestImage: image,
+            },
+          },
+        }
       }
       // The Linux sandbox runs the chosen Linux guest (Ubuntu desktop, Debian ARM, Android; APIARY#4182).
       if (picks.includes('linux')) {
         const route = 'linux-sandbox' as const
-        const runOptions = { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? defaultRunOptions(specs[route] ?? emptyRunSpec(route))), guestImage: image ?? 'default' } }
+        const runOptions = {
+          ...cur.runOptions,
+          [route]: {
+            ...(cur.runOptions[route] ??
+              defaultRunOptions(specs[route] ?? emptyRunSpec(route))),
+            guestImage: image ?? 'default',
+          },
+        }
         return { ...cur, usePreset: false, picks, runOptions }
       }
       // The Windows sandbox runs the chosen Windows as its guest image (APIARY#4227).
-      if (!image || !picks.includes('windows')) return { ...cur, usePreset: false, picks }
+      if (!image || !picks.includes('windows'))
+        return { ...cur, usePreset: false, picks }
       const route = 'windows-sandbox' as const
-      const runOptions = { ...cur.runOptions, [route]: { ...(cur.runOptions[route] ?? defaultRunOptions(specs[route] ?? emptyRunSpec(route))), guestImage: image } }
+      const runOptions = {
+        ...cur.runOptions,
+        [route]: {
+          ...(cur.runOptions[route] ??
+            defaultRunOptions(specs[route] ?? emptyRunSpec(route))),
+          guestImage: image,
+        },
+      }
       return { ...cur, usePreset: false, picks, runOptions }
     })
   const setRun = (patchValue: Partial<SandboxRunOptions>) =>
     change((cur) => {
       const runOptions = { ...cur.runOptions }
-      for (const route of optionRoutes(cur.tab === 'browser' ? ['browser'] : cur.picks)) runOptions[route] = { ...(runOptions[route] ?? valueOf(route)), ...patchValue }
+      for (const route of optionRoutes(
+        cur.tab === 'browser' ? ['browser'] : cur.picks,
+      ))
+        runOptions[route] = {
+          ...(runOptions[route] ?? valueOf(route)),
+          ...patchValue,
+        }
       return { ...cur, runOptions }
     })
-  const setLimit = (id: AnalyzerId, patchValue: Partial<AnalyzerOptions>, info: AnalyzerInfo) =>
-    change((cur) => ({ ...cur, analyzerOptions: { ...cur.analyzerOptions, [id]: { ...(cur.analyzerOptions[id] ?? info.defaultOptions), ...patchValue } } }))
+  const setLimit = (
+    id: AnalyzerId,
+    patchValue: Partial<AnalyzerOptions>,
+    info: AnalyzerInfo,
+  ) =>
+    change((cur) => ({
+      ...cur,
+      analyzerOptions: {
+        ...cur.analyzerOptions,
+        [id]: {
+          ...(cur.analyzerOptions[id] ?? info.defaultOptions),
+          ...patchValue,
+        },
+      },
+    }))
   const setPrivacy = (next: Partial<RunPrivacy>) =>
     change((cur) => {
       const privacy = { ...cur.privacy, ...next }
       // Link starts with one link to fill in (APIARY#4228).
-      if (privacy.visibility === 'link' && !(privacy.shareLinks?.length)) privacy.shareLinks = [{ label: '', expiresInDays: 7 }]
+      if (privacy.visibility === 'link' && !privacy.shareLinks?.length)
+        privacy.shareLinks = [{ label: '', expiresInDays: 7 }]
       return { ...cur, privacy }
     })
 
@@ -274,16 +485,30 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     patch({ uploadState: 'uploading', uploadError: '' })
     try {
       const upload = await uploadSample(file)
-      setState((cur) => (cur.file === file ? { ...cur, upload, uploadState: 'done', edited: true } : cur))
+      setState((cur) =>
+        cur.file === file
+          ? { ...cur, upload, uploadState: 'done', edited: true }
+          : cur,
+      )
       // The catalog for this hash was read before the upload, when no stored file matched; read it again.
       void sample.refetch()
     } catch (e) {
-      setState((cur) => (cur.file === file ? { ...cur, uploadState: 'failed', uploadError: describeError(e) } : cur))
+      setState((cur) =>
+        cur.file === file
+          ? { ...cur, uploadState: 'failed', uploadError: describeError(e) }
+          : cur,
+      )
     }
   }
   /** An email's part as the target: an attachment (by hash) or a link. */
-  const useEmailPart = (part: { kind: 'attachment'; sha256: string } | { kind: 'url'; url: string }) =>
-    change((cur) => (part.kind === 'url' ? { ...cur, kind: 'url', url: part.url } : { ...cur, kind: 'sample', hash: part.sha256 }))
+  const useEmailPart = (
+    part: { kind: 'attachment'; sha256: string } | { kind: 'url'; url: string },
+  ) =>
+    change((cur) =>
+      part.kind === 'url'
+        ? { ...cur, kind: 'url', url: part.url }
+        : { ...cur, kind: 'sample', hash: part.sha256 },
+    )
   const addTools = async (files: File[]) => {
     const room = MAX_TOOLS - state.tools.length
     const take = files.slice(0, Math.max(0, room))
@@ -302,55 +527,143 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
         failed = `${file.name}: ${describeError(e)}`
       }
     }
-    setState((cur) => ({ ...cur, edited: true, toolsBusy: false, toolsError: failed, tools: [...cur.tools, ...added.filter((t) => !cur.tools.some((o) => o.name.toLowerCase() === t.name.toLowerCase()))].slice(0, MAX_TOOLS) }))
+    setState((cur) => ({
+      ...cur,
+      edited: true,
+      toolsBusy: false,
+      toolsError: failed,
+      tools: [
+        ...cur.tools,
+        ...added.filter(
+          (t) =>
+            !cur.tools.some(
+              (o) => o.name.toLowerCase() === t.name.toLowerCase(),
+            ),
+        ),
+      ].slice(0, MAX_TOOLS),
+    }))
   }
-  const removeTool = (sha256: string, name: string) => setState((cur) => ({ ...cur, edited: true, tools: cur.tools.filter((t) => !(t.sha256 === sha256 && t.name === name)) }))
-  const applyAuto = () => patch({ auto: true, usePreset: false, runOptions: {}, confirmPublish: false })
+  const removeTool = (sha256: string, name: string) =>
+    setState((cur) => ({
+      ...cur,
+      edited: true,
+      tools: cur.tools.filter((t) => !(t.sha256 === sha256 && t.name === name)),
+    }))
+  const applyAuto = () =>
+    patch({
+      auto: true,
+      usePreset: false,
+      runOptions: {},
+      confirmPublish: false,
+    })
   const applyRecipe = (recipe: WorkbenchRecipe) =>
     change((cur) => {
-      const wanted: PickerId[] = recipe.analyzers.flatMap((a): PickerId[] => (a.analyzerId === 'static' ? ['static'] : a.analyzerId === 'sandbox' ? [selectable(rowOf(rows, 'linux')) ? 'linux' : 'windows'] : a.analyzerId === 'ghidra' || a.analyzerId === 'revdeck' || a.analyzerId === 'cape' ? [a.analyzerId] : []))
-      const analyzerOptions = { ...cur.analyzerOptions, ...Object.fromEntries(recipe.analyzers.map((a) => [a.analyzerId, a.options])) }
-      return { ...cur, usePreset: false, picks: sanitizePicks(wanted, rows), analyzerOptions }
+      const wanted: PickerId[] = recipe.analyzers.flatMap((a): PickerId[] =>
+        a.analyzerId === 'static'
+          ? ['static']
+          : a.analyzerId === 'sandbox'
+            ? [selectable(rowOf(rows, 'linux')) ? 'linux' : 'windows']
+            : a.analyzerId === 'ghidra' ||
+                a.analyzerId === 'revdeck' ||
+                a.analyzerId === 'cape'
+              ? [a.analyzerId]
+              : [],
+      )
+      const analyzerOptions = {
+        ...cur.analyzerOptions,
+        ...Object.fromEntries(
+          recipe.analyzers.map((a) => [a.analyzerId, a.options]),
+        ),
+      }
+      return {
+        ...cur,
+        usePreset: false,
+        picks: sanitizePicks(wanted, rows),
+        analyzerOptions,
+      }
     })
 
-  const limitOf = (id: AnalyzerId, info: AnalyzerInfo | undefined): AnalyzerOptions | undefined => state.analyzerOptions[id] ?? info?.defaultOptions
-  const infoOf = (id: PickerId): AnalyzerInfo | undefined => rowOf(rows, id)?.info
+  const limitOf = (
+    id: AnalyzerId,
+    info: AnalyzerInfo | undefined,
+  ): AnalyzerOptions | undefined =>
+    state.analyzerOptions[id] ?? info?.defaultOptions
+  const infoOf = (id: PickerId): AnalyzerInfo | undefined =>
+    rowOf(rows, id)?.info
 
   // ---- Presets -------------------------------------------------------------
   const presetsListing = useQuery({ ...runPresetsQuery(), enabled })
   const presets: RunPreset[] = presetsListing.data?.presets ?? []
-  const prefs = presetsListing.data?.prefs ?? { autosave: false, selectedPreset: '' }
+  const prefs = presetsListing.data?.prefs ?? {
+    autosave: false,
+    selectedPreset: '',
+  }
   const selectedPreset = presets.find((p) => p.id === prefs.selectedPreset)
-  const presetRouteOptions = (): Record<string, SandboxRunOptions> => Object.fromEntries(RUN_OPTION_ROUTES.filter((r) => specs[r]).map((r) => [r, valueOf(r)]))
-  const presetBody = (name: string, id?: string) => ({ ...(id ? { id } : {}), name, routeOptions: presetRouteOptions(), analyzers: wireIdsOf(picks), privacy: state.privacy })
+  const presetRouteOptions = (): Record<string, SandboxRunOptions> =>
+    Object.fromEntries(
+      RUN_OPTION_ROUTES.filter((r) => specs[r]).map((r) => [r, valueOf(r)]),
+    )
+  const presetBody = (name: string, id?: string) => ({
+    ...(id ? { id } : {}),
+    name,
+    routeOptions: presetRouteOptions(),
+    analyzers: wireIdsOf(picks),
+    privacy: state.privacy,
+  })
   const applyPreset = async (id: string) => {
     const preset = presets.find((p) => p.id === id)
     if (preset) {
       setState((cur) => {
-        const routeOptions = Object.fromEntries(Object.entries(preset.routeOptions).filter(([route]) => (RUN_OPTION_ROUTES as readonly string[]).includes(route)))
+        const routeOptions = Object.fromEntries(
+          Object.entries(preset.routeOptions).filter(([route]) =>
+            (RUN_OPTION_ROUTES as readonly string[]).includes(route),
+          ),
+        )
         const stored = picksOfWire(preset.analyzers)
         const base = materialize(cur)
-        return { ...base, usePreset: preset.analyzers.length > 0, auto: preset.analyzers.length === 0 ? cur.auto : false, picks: preset.analyzers.length ? sanitizePicks(stored, rows) : base.picks, runOptions: { ...base.runOptions, ...routeOptions }, privacy: preset.privacy, edited: false }
+        return {
+          ...base,
+          usePreset: preset.analyzers.length > 0,
+          auto: preset.analyzers.length === 0 ? cur.auto : false,
+          picks: preset.analyzers.length
+            ? sanitizePicks(stored, rows)
+            : base.picks,
+          runOptions: { ...base.runOptions, ...routeOptions },
+          privacy: preset.privacy,
+          edited: false,
+        }
       })
     } else setState((cur) => ({ ...cur, edited: false }))
-    await setPrefs.mutateAsync([{ autosave: preset ? prefs.autosave : false, selectedPreset: preset ? id : '' }])
+    await setPrefs.mutateAsync([
+      {
+        autosave: preset ? prefs.autosave : false,
+        selectedPreset: preset ? id : '',
+      },
+    ])
   }
   // Autosave writes the selected preset after the operator edits, never on opening.
   const signature = JSON.stringify([picks, state.runOptions, state.privacy])
   useEffect(() => {
     if (!enabled || !state.edited || !prefs.autosave || !selectedPreset) return
     const handle = window.setTimeout(() => {
-      savePreset.mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)]).catch(() => undefined)
+      savePreset
+        .mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)])
+        .catch(() => undefined)
     }, 800)
     return () => window.clearTimeout(handle)
   }, [signature, state.edited, prefs.autosave, prefs.selectedPreset])
   const saveNewPreset = async () => {
     const created = await savePreset.mutateAsync([presetBody(state.presetName)])
-    await setPrefs.mutateAsync([{ autosave: prefs.autosave, selectedPreset: created.id }])
+    await setPrefs.mutateAsync([
+      { autosave: prefs.autosave, selectedPreset: created.id },
+    ])
     patch({ presetName: '', edited: false })
   }
   const updatePreset = () => {
-    if (selectedPreset) void savePreset.mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)]).then(() => patch({ edited: false }))
+    if (selectedPreset)
+      void savePreset
+        .mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)])
+        .then(() => patch({ edited: false }))
   }
 
   // ---- What blocks the run -------------------------------------------------
@@ -361,43 +674,94 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     const spec = specs[route] ?? emptyRunSpec(route)
     const cl = commandLineProblem(own.commandLine, route)
     if (cl) fieldProblems.commandLine = cl
-    for (const [field, message] of Object.entries(networkProblems(own, spec))) fieldProblems[field] = message
+    for (const [field, message] of Object.entries(networkProblems(own, spec)))
+      fieldProblems[field] = message
   }
   for (const id of picks) {
     const analyzer = analyzerIdOf(id)
     const info = infoOf(id)
     const own = analyzer ? limitOf(analyzer, info) : undefined
-    if (analyzer && info && own) Object.assign(fieldProblems, limitProblems(analyzer, own, info))
+    if (analyzer && info && own)
+      Object.assign(fieldProblems, limitProblems(analyzer, own, info))
   }
-  if (!(Number.isInteger(state.privacy.autoDeleteDays) && state.privacy.autoDeleteDays >= 0 && state.privacy.autoDeleteDays <= 365)) fieldProblems.autoDelete = 'Enter a whole number from 0 to 365.'
+  if (!(
+    Number.isInteger(state.privacy.autoDeleteDays) &&
+    state.privacy.autoDeleteDays >= 0 &&
+    state.privacy.autoDeleteDays <= 365
+  ))
+    fieldProblems.autoDelete = 'Enter a whole number from 0 to 365.'
 
   /** Reasons the Run button is off, first one shown. Each names what to do or the issue that brings the capability. */
   const blockers: string[] = []
   if (urlTarget) {
     if (!state.url.trim()) blockers.push('Type the address to analyze.')
-    else if (!validUrl(state.url)) blockers.push('Enter an address that starts with http:// or https://.')
+    else if (!validUrl(state.url))
+      blockers.push('Enter an address that starts with http:// or https://.')
     else if (sample.isError) blockers.push(describeError(sample.error))
     else if (!catalog) blockers.push('Checking the address.')
-  } else if (state.kind === 'file' && !state.file) blockers.push('Drop a file to analyze.')
-  else if (state.kind === 'file' && state.fileState === 'hashing') blockers.push('Reading the file.')
-  else if (state.uploadState === 'uploading') blockers.push('Uploading the file.')
-  else if (fileUnknown) blockers.push('This file is not among the captured samples. Upload it to analyze it.')
+  } else if (state.kind === 'file' && !state.file)
+    blockers.push('Drop a file to analyze.')
+  else if (state.kind === 'file' && state.fileState === 'hashing')
+    blockers.push('Reading the file.')
+  else if (state.uploadState === 'uploading')
+    blockers.push('Uploading the file.')
+  else if (fileUnknown)
+    blockers.push(
+      'This file is not among the captured samples. Upload it to analyze it.',
+    )
   else if (!hash) blockers.push('Pick a captured sample to analyze.')
   else if (!payload && !state.upload) blockers.push('Reading the sample.')
-  if (state.tab === 'browser' && catalog && !selectable(rowOf(rows, 'browser'))) blockers.push(rowOf(rows, 'browser')?.reason || 'The Browser-only check is not available on this host.')
-  if (state.tools.length && routes.length === 0) blockers.push('A tools collection needs the Windows or the Linux sandbox; remove the tools or pick one.')
+  if (state.tab === 'browser' && catalog && !selectable(rowOf(rows, 'browser')))
+    blockers.push(
+      rowOf(rows, 'browser')?.reason ||
+        'The Browser-only check is not available on this host.',
+    )
+  if (state.tools.length && routes.length === 0)
+    blockers.push(
+      'A tools collection needs the Windows or the Linux sandbox; remove the tools or pick one.',
+    )
   if (state.privacy.visibility === 'link') {
     const links = state.privacy.shareLinks ?? []
-    if (links.length === 0) fieldProblems.shareLinks = 'Add at least one share link.'
-    else if (links.some((l) => !Number.isInteger(l.expiresInDays) || l.expiresInDays < 1 || l.expiresInDays > 30)) fieldProblems.shareLinks = 'Each link expires after 1 to 30 days.'
-    else if (links.some((l) => l.label.length > 80)) fieldProblems.shareLinks = 'Keep each label to 80 characters.'
-  }
-  else if (catalogMissing) blockers.push('The analyzers cannot be offered: this sample’s file is no longer in the sensor store.')
-  else if (!catalog) blockers.push(sample.isError ? 'The analyzers for this sample could not be read. Pick it again.' : 'Reading the analyzers for this sample.')
-  if (catalog && picks.length === 0 && state.tab !== 'browser') blockers.push(state.auto ? 'Auto found nothing to run for this sample.' : 'Pick at least one analyzer.')
-  if (notice.publishes && !state.confirmPublish) blockers.push('Confirm the public upload to GitHub, or untick GitHub analysis.')
+    if (links.length === 0)
+      fieldProblems.shareLinks = 'Add at least one share link.'
+    else if (
+      links.some(
+        (l) =>
+          !Number.isInteger(l.expiresInDays) ||
+          l.expiresInDays < 1 ||
+          l.expiresInDays > 30,
+      )
+    )
+      fieldProblems.shareLinks = 'Each link expires after 1 to 30 days.'
+    else if (links.some((l) => l.label.length > 80))
+      fieldProblems.shareLinks = 'Keep each label to 80 characters.'
+  } else if (catalogMissing)
+    blockers.push(
+      'The analyzers cannot be offered: this sample’s file is no longer in the sensor store.',
+    )
+  else if (!catalog)
+    blockers.push(
+      sample.isError
+        ? 'The analyzers for this sample could not be read. Pick it again.'
+        : 'Reading the analyzers for this sample.',
+    )
+  if (catalog && picks.length === 0 && state.tab !== 'browser')
+    blockers.push(
+      state.auto
+        ? 'Auto found nothing to run for this sample.'
+        : 'Pick at least one analyzer.',
+    )
+  if (notice.publishes && !state.confirmPublish)
+    blockers.push(
+      'Confirm the public upload to GitHub, or untick GitHub analysis.',
+    )
   const problemCount = Object.keys(fieldProblems).length
-  if (problemCount > 0) blockers.push(problemCount === 1 ? 'One option needs fixing.' : `${problemCount} options need fixing.`)
+  if (problemCount > 0)
+    blockers.push(
+      problemCount === 1
+        ? 'One option needs fixing.'
+        : `${problemCount} options need fixing.`,
+    )
 
   const queue = async () => {
     const wb = toWorkbench(picks)
@@ -405,22 +769,60 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     for (const id of picks) {
       const analyzer = analyzerIdOf(id)
       const own = analyzer ? limitOf(analyzer, infoOf(id)) : undefined
-      if (analyzer && own && wb.analyzers.includes(analyzer)) options[analyzer] = own
+      if (analyzer && own && wb.analyzers.includes(analyzer))
+        options[analyzer] = own
     }
-    const runOptions = Object.fromEntries(routes.map((route) => [route, valueOf(route)]))
-    let queued: { run: WorkbenchRun; reused: boolean; shares?: QueuedShare[] } | null = null
-    const target = url ? { url, mode: state.urlMode === 'download' ? ('download' as const) : ('open' as const) } : undefined
-    const privacy = state.privacy.visibility === 'link' ? state.privacy : { ...state.privacy, shareLinks: undefined }
-    if (wb.analyzers.length) queued = (await startRun.mutateAsync([{ hash, analyzers: wb.analyzers, options, runOptions, privacy, wireRoutes: wb.wireRoutes, ...(target ? { target } : {}), ...(state.tools.length ? { tools: state.tools } : {}) }])) ?? null
+    const runOptions = Object.fromEntries(
+      routes.map((route) => [route, valueOf(route)]),
+    )
+    let queued: {
+      run: WorkbenchRun
+      reused: boolean
+      shares?: QueuedShare[]
+    } | null = null
+    const target = url
+      ? {
+          url,
+          mode:
+            state.urlMode === 'download'
+              ? ('download' as const)
+              : ('open' as const),
+        }
+      : undefined
+    const privacy =
+      state.privacy.visibility === 'link'
+        ? state.privacy
+        : { ...state.privacy, shareLinks: undefined }
+    if (wb.analyzers.length)
+      queued =
+        (await startRun.mutateAsync([
+          {
+            hash,
+            analyzers: wb.analyzers,
+            options,
+            runOptions,
+            privacy,
+            wireRoutes: wb.wireRoutes,
+            ...(target ? { target } : {}),
+            ...(state.tools.length ? { tools: state.tools } : {}),
+          },
+        ])) ?? null
     if (wb.github) {
       try {
         await queueAction.mutateAsync([hash, 'github'])
       } catch (e) {
-        throw new Error(`${queued ? `The run was queued (${queued.run.id}), but the` : 'The'} GitHub analysis was not queued: ${describeError(e)}`)
+        throw new Error(
+          `${queued ? `The run was queued (${queued.run.id}), but the` : 'The'} GitHub analysis was not queued: ${describeError(e)}`,
+        )
       }
     }
     const shares = queued?.shares ?? []
-    onQueued?.({ run: queued?.run ?? null, reused: queued?.reused ?? false, github: wb.github, shares })
+    onQueued?.({
+      run: queued?.run ?? null,
+      reused: queued?.reused ?? false,
+      github: wb.github,
+      shares,
+    })
     return shares
   }
 
@@ -453,7 +855,13 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     specs,
     scoped,
     dynamic,
-    os: osOfPicks(picks, picks.includes('windows') ? valueOf('windows-sandbox').guestImage : undefined, picks.includes('linux') ? valueOf('linux-sandbox').guestImage : undefined),
+    os: osOfPicks(
+      picks,
+      picks.includes('windows')
+        ? valueOf('windows-sandbox').guestImage
+        : undefined,
+      picks.includes('linux') ? valueOf('linux-sandbox').guestImage : undefined,
+    ),
     osOptions: osOptions(rows),
     recipes,
     togglePick,
@@ -483,7 +891,11 @@ export function useRunDialog(init: RunDialogInit, enabled: boolean, onQueued?: (
     queue,
     busy: startRun.isPending || queueAction.isPending,
     /** Changes the operator has made, so closing asks first. */
-    dirty: state.edited || Boolean(state.url) || Boolean(state.file) || (state.kind === 'sample' && state.hash !== (init.hash ?? '')),
+    dirty:
+      state.edited ||
+      Boolean(state.url) ||
+      Boolean(state.file) ||
+      (state.kind === 'sample' && state.hash !== (init.hash ?? '')),
   }
 }
 

@@ -16,12 +16,34 @@
 //   bun e2e/live/attack-vectors.ts
 import { readFileSync } from 'node:fs'
 import type { Page } from 'playwright-core'
-import { base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
+import {
+  base,
+  check,
+  done,
+  info,
+  launch,
+  requireSession,
+  settle,
+  shot,
+  signedIn,
+} from './lib'
 
 type Split = { sensor: string; count: number }
 type Row = { id: string; label: string; count: number; bySensor: Split[] }
-type Read = { sensors: string[]; selected: string[]; vectors: { ports: Row[]; protocols: Row[]; total: number | null } | null }
-type Truth = Partial<Record<string, { ports: Partial<Record<string, number>>; protocols: Partial<Record<string, number>> }>>
+type Read = {
+  sensors: string[]
+  selected: string[]
+  vectors: { ports: Row[]; protocols: Row[]; total: number | null } | null
+}
+type Truth = Partial<
+  Record<
+    string,
+    {
+      ports: Partial<Record<string, number>>
+      protocols: Partial<Record<string, number>>
+    }
+  >
+>
 
 /** The day that ended at the last whole hour but one: a closed window, so the counts hold still. */
 function defaultSpan(): string {
@@ -33,13 +55,21 @@ function defaultSpan(): string {
   return `${iso(start)}..${iso(end)}`
 }
 
-const sensors = (process.env.VECTOR_SENSORS?.trim() || 'cowrie,dionaea').split(',').filter(Boolean)
+const sensors = (process.env.VECTOR_SENSORS?.trim() || 'cowrie,dionaea')
+  .split(',')
+  .filter(Boolean)
 const span = process.env.VECTOR_SPAN?.trim() || defaultSpan()
-const truth = process.env.VECTOR_TRUTH?.trim() ? (JSON.parse(readFileSync(process.env.VECTOR_TRUTH.trim(), 'utf8')) as Truth) : null
-info(`sensors ${sensors.join(', ')}; span ${span}${truth ? '; held against Elasticsearch' : ''}`)
+const truth = process.env.VECTOR_TRUTH?.trim()
+  ? (JSON.parse(readFileSync(process.env.VECTOR_TRUTH.trim(), 'utf8')) as Truth)
+  : null
+info(
+  `sensors ${sensors.join(', ')}; span ${span}${truth ? '; held against Elasticsearch' : ''}`,
+)
 
 const browser = await launch()
-const context = await signedIn(browser, { viewport: { width: 1440, height: 1000 } })
+const context = await signedIn(browser, {
+  viewport: { width: 1440, height: 1000 },
+})
 const page = await context.newPage()
 
 const open = async (search: string) => {
@@ -49,56 +79,144 @@ const open = async (search: string) => {
 }
 
 /** The attack-vectors read the panel made, from the page's query cache, once it answered. */
-async function vectorsRead(p: Page, selection: string | null): Promise<Read | null> {
-  await p.waitForFunction(() => (window as unknown as { __TSR_ROUTER__?: unknown }).__TSR_ROUTER__ !== undefined, undefined, { timeout: 30_000 }).catch(() => {})
+async function vectorsRead(
+  p: Page,
+  selection: string | null,
+): Promise<Read | null> {
+  await p
+    .waitForFunction(
+      () =>
+        (window as unknown as { __TSR_ROUTER__?: unknown }).__TSR_ROUTER__ !==
+        undefined,
+      undefined,
+      { timeout: 30_000 },
+    )
+    .catch(() => {})
   const read = () =>
     p.evaluate(
       ([sel, range]) => {
-        const client = (window as unknown as { __TSR_ROUTER__: { options: { context: { queryClient: { getQueryData: (key: unknown[]) => unknown } } } } }).__TSR_ROUTER__.options.context.queryClient
+        const client = (
+          window as unknown as {
+            __TSR_ROUTER__: {
+              options: {
+                context: {
+                  queryClient: { getQueryData: (key: unknown[]) => unknown }
+                }
+              }
+            }
+          }
+        ).__TSR_ROUTER__.options.context.queryClient
         return client.getQueryData(['getAttackVectors', sel, range]) ?? null
       },
       [selection, span] as const,
     )
   for (let i = 0; i < 60; i++) {
-    const data = await read() as Read | null
+    const data = (await read()) as Read | null
     if (data) return data
     await p.waitForTimeout(500)
   }
   return null
 }
 
-const panel = () => page.getByRole('heading', { name: 'Attack vectors', exact: true }).locator('xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]')
+const panel = () =>
+  page
+    .getByRole('heading', { name: 'Attack vectors', exact: true })
+    .locator(
+      'xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]',
+    )
 const byKey = (rows: Row[]) => new Map(rows.map((row) => [row.label, row]))
 
 // 1. Two sensors by URL: one read, the selection named as chips.
-await open(`range=${encodeURIComponent(span)}&vectorSensors=${sensors.join(',')}`)
+await open(
+  `range=${encodeURIComponent(span)}&vectorSensors=${sensors.join(',')}`,
+)
 const both = await vectorsRead(page, sensors.join(','))
-check(both !== null && both.vectors !== null, 'the panel reads the two sensors', both ? `${both.selected.join(',')}` : 'no read')
-check(both !== null && sensors.every((s) => both.selected.includes(s)) && both.selected.length === sensors.length, 'the read covers exactly the sensors in the URL', both?.selected.join(',') ?? '')
-const chipText = await panel().innerText().catch(() => '')
-check(sensors.every((s) => chipText.includes(s)), 'each selected sensor is shown in the panel', '')
-await panel().screenshot({ path: shot('attack-vectors-two-sensors') }).catch(() => {})
+check(
+  both !== null && both.vectors !== null,
+  'the panel reads the two sensors',
+  both ? `${both.selected.join(',')}` : 'no read',
+)
+check(
+  both !== null &&
+    sensors.every((s) => both.selected.includes(s)) &&
+    both.selected.length === sensors.length,
+  'the read covers exactly the sensors in the URL',
+  both?.selected.join(',') ?? '',
+)
+const chipText = await panel()
+  .innerText()
+  .catch(() => '')
+check(
+  sensors.every((s) => chipText.includes(s)),
+  'each selected sensor is shown in the panel',
+  '',
+)
+await panel()
+  .screenshot({ path: shot('attack-vectors-two-sensors') })
+  .catch(() => {})
 
 if (both?.vectors) {
   const { ports, protocols, total } = both.vectors
-  info(`total ${total}; top ports ${ports.slice(0, 5).map((r) => `${r.label}=${r.count}`).join(' ')}; top protocols ${protocols.slice(0, 5).map((r) => `${r.label}=${r.count}`).join(' ')}`)
+  info(
+    `total ${total}; top ports ${ports
+      .slice(0, 5)
+      .map((r) => `${r.label}=${r.count}`)
+      .join(' ')}; top protocols ${protocols
+      .slice(0, 5)
+      .map((r) => `${r.label}=${r.count}`)
+      .join(' ')}`,
+  )
   // 2. Each row's count is the sum of its per-sensor split, over selected sensors only.
-  for (const [name, rows] of [['ports', ports], ['protocols', protocols]] as const) {
-    const bad = rows.filter((row) => row.bySensor.reduce((sum, split) => sum + split.count, 0) !== row.count || row.bySensor.some((split) => !sensors.includes(split.sensor)))
-    check(rows.length > 0 && bad.length === 0, `every ${name} row is the sum of its selected sensors' counts`, bad.map((r) => r.label).join(',') || `${rows.length} rows`)
+  for (const [name, rows] of [
+    ['ports', ports],
+    ['protocols', protocols],
+  ] as const) {
+    const bad = rows.filter(
+      (row) =>
+        row.bySensor.reduce((sum, split) => sum + split.count, 0) !==
+          row.count ||
+        row.bySensor.some((split) => !sensors.includes(split.sensor)),
+    )
+    check(
+      rows.length > 0 && bad.length === 0,
+      `every ${name} row is the sum of its selected sensors' counts`,
+      bad.map((r) => r.label).join(',') || `${rows.length} rows`,
+    )
   }
   // 3. The table shows the counts, and the first row opens to its split.
   const firstPort = ports.at(0)
   if (firstPort) {
     const table = page.getByRole('table', { name: /^Targeted ports/ }).first()
     const text = await table.innerText().catch(() => '')
-    check(text.includes(firstPort.count.toLocaleString('en-US')), 'the ports table shows the top port\'s combined count', `${firstPort.label} ${firstPort.count}`)
-    await table.getByRole('row').nth(1).click({ position: { x: 200, y: 10 } }).catch(() => {})
-    const split = page.getByRole('table', { name: new RegExp(`${firstPort.label}, by sensor$`) }).first()
+    check(
+      text.includes(firstPort.count.toLocaleString('en-US')),
+      "the ports table shows the top port's combined count",
+      `${firstPort.label} ${firstPort.count}`,
+    )
+    await table
+      .getByRole('row')
+      .nth(1)
+      .click({ position: { x: 200, y: 10 } })
+      .catch(() => {})
+    const split = page
+      .getByRole('table', {
+        name: new RegExp(`${firstPort.label}, by sensor$`),
+      })
+      .first()
     await split.waitFor({ timeout: 10_000 }).catch(() => {})
     const splitText = await split.innerText().catch(() => '')
-    check(firstPort.bySensor.every((s) => splitText.includes(s.sensor) && splitText.includes(s.count.toLocaleString('en-US'))), 'the top port opens to each sensor\'s count', firstPort.bySensor.map((s) => `${s.sensor}=${s.count}`).join(' '))
-    await panel().screenshot({ path: shot('attack-vectors-row-open') }).catch(() => {})
+    check(
+      firstPort.bySensor.every(
+        (s) =>
+          splitText.includes(s.sensor) &&
+          splitText.includes(s.count.toLocaleString('en-US')),
+      ),
+      "the top port opens to each sensor's count",
+      firstPort.bySensor.map((s) => `${s.sensor}=${s.count}`).join(' '),
+    )
+    await panel()
+      .screenshot({ path: shot('attack-vectors-row-open') })
+      .catch(() => {})
   }
 
   // 4. Each sensor alone: its own count of a port is what the combined row says it contributed.
@@ -107,7 +225,10 @@ if (both?.vectors) {
     await open(`range=${encodeURIComponent(span)}&vectorSensors=${sensor}`)
     singles.set(sensor, await vectorsRead(page, sensor))
   }
-  for (const [name, rows] of [['ports', ports], ['protocols', protocols]] as const) {
+  for (const [name, rows] of [
+    ['ports', ports],
+    ['protocols', protocols],
+  ] as const) {
     let compared = 0
     const mismatches: string[] = []
     for (const row of rows) {
@@ -122,57 +243,121 @@ if (both?.vectors) {
       if (own.some((count) => count === undefined)) continue
       compared++
       const summed = own.reduce<number>((sum, count) => sum + (count ?? 0), 0)
-      if (summed !== row.count) mismatches.push(`${row.label}: ${row.count} vs ${summed}`)
+      if (summed !== row.count)
+        mismatches.push(`${row.label}: ${row.count} vs ${summed}`)
     }
-    check(compared > 0 && mismatches.length === 0, `the two sensors' own ${name} counts add up to the combined count`, mismatches.join('; ') || `${compared} keys compared`)
+    check(
+      compared > 0 && mismatches.length === 0,
+      `the two sensors' own ${name} counts add up to the combined count`,
+      mismatches.join('; ') || `${compared} keys compared`,
+    )
   }
 
   // 5. Elasticsearch, when given: every combined row and its split.
   if (truth) {
-    for (const [name, rows] of [['ports', ports], ['protocols', protocols]] as const) {
+    for (const [name, rows] of [
+      ['ports', ports],
+      ['protocols', protocols],
+    ] as const) {
       const mismatches: string[] = []
       for (const row of rows) {
-        const expected = sensors.reduce((sum, s) => sum + (truth[s]?.[name][row.label] ?? 0), 0)
-        if (expected !== row.count) mismatches.push(`${row.label}: panel ${row.count}, ES ${expected}`)
+        const expected = sensors.reduce(
+          (sum, s) => sum + (truth[s]?.[name][row.label] ?? 0),
+          0,
+        )
+        if (expected !== row.count)
+          mismatches.push(`${row.label}: panel ${row.count}, ES ${expected}`)
         for (const split of row.bySensor) {
           const es = truth[split.sensor]?.[name][row.label] ?? 0
-          if (es !== split.count) mismatches.push(`${row.label}/${split.sensor}: panel ${split.count}, ES ${es}`)
+          if (es !== split.count)
+            mismatches.push(
+              `${row.label}/${split.sensor}: panel ${split.count}, ES ${es}`,
+            )
         }
       }
-      check(mismatches.length === 0, `the combined ${name} counts and splits match Elasticsearch`, mismatches.slice(0, 6).join('; ') || `${rows.length} rows`)
+      check(
+        mismatches.length === 0,
+        `the combined ${name} counts and splits match Elasticsearch`,
+        mismatches.slice(0, 6).join('; ') || `${rows.length} rows`,
+      )
     }
   }
 }
 
 // 6. Select none and Select all write the URL; a reload keeps the selection.
-await open(`range=${encodeURIComponent(span)}&vectorSensors=${sensors.join(',')}`)
+await open(
+  `range=${encodeURIComponent(span)}&vectorSensors=${sensors.join(',')}`,
+)
 await vectorsRead(page, sensors.join(','))
-await panel().getByRole('button', { name: /^Sensors:/ }).click()
+await panel()
+  .getByRole('button', { name: /^Sensors:/ })
+  .click()
 await page.getByRole('button', { name: 'Select none' }).click()
 await page.keyboard.press('Escape')
 await page.waitForTimeout(1000)
-check(new URL(page.url()).searchParams.get('vectorSensors') === '', 'Select none writes an empty selection to the URL', page.url().split('?')[1] ?? '')
-check((await panel().innerText()).includes('Select one or more sensors'), 'with nothing selected the panel asks for a selection', '')
+check(
+  new URL(page.url()).searchParams.get('vectorSensors') === '',
+  'Select none writes an empty selection to the URL',
+  page.url().split('?')[1] ?? '',
+)
+check(
+  (await panel().innerText()).includes('Select one or more sensors'),
+  'with nothing selected the panel asks for a selection',
+  '',
+)
 // The panel's own Select all, beside "No sensor selected".
 await panel().getByRole('button', { name: 'Select all' }).click()
 await page.waitForTimeout(1000)
-check(!new URL(page.url()).searchParams.has('vectorSensors'), 'Select all leaves the default (every sensor) out of the URL', page.url().split('?')[1] ?? '')
+check(
+  !new URL(page.url()).searchParams.has('vectorSensors'),
+  'Select all leaves the default (every sensor) out of the URL',
+  page.url().split('?')[1] ?? '',
+)
 const all = await vectorsRead(page, null)
-check(all !== null && all.selected.length === all.sensors.length && all.sensors.length >= sensors.length, 'every sensor that reported in the span is selected', all ? `${all.selected.length} of ${all.sensors.length}` : 'no read')
+check(
+  all !== null &&
+    all.selected.length === all.sensors.length &&
+    all.sensors.length >= sensors.length,
+  'every sensor that reported in the span is selected',
+  all ? `${all.selected.length} of ${all.sensors.length}` : 'no read',
+)
 
 // 7. The other sensor-scoped panels: the Activity heatmap and the Sensor feeds table.
 await open(`activitySensors=${sensors.join(',')}`)
 await page.waitForTimeout(3000)
-const activity = page.getByRole('heading', { name: 'Activity, last 24h', exact: true }).locator('xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]')
+const activity = page
+  .getByRole('heading', { name: 'Activity, last 24h', exact: true })
+  .locator(
+    'xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]',
+  )
 const activityText = await activity.innerText().catch(() => '')
-check(sensors.every((s) => activityText.includes(s)), 'the Activity panel names the selected sensors', '')
-await activity.screenshot({ path: shot('activity-two-sensors') }).catch(() => {})
+check(
+  sensors.every((s) => activityText.includes(s)),
+  'the Activity panel names the selected sensors',
+  '',
+)
+await activity
+  .screenshot({ path: shot('activity-two-sensors') })
+  .catch(() => {})
 await open(`view=health&feedSensors=${sensors.join(',')}`)
 await page.waitForTimeout(3000)
-const feeds = page.getByRole('heading', { name: 'Sensor feeds', exact: true }).locator('xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]')
-const feedRows = await feeds.getByRole('table').first().getByRole('row').count().catch(() => 0)
+const feeds = page
+  .getByRole('heading', { name: 'Sensor feeds', exact: true })
+  .locator(
+    'xpath=ancestor::*[contains(@class, "card") or contains(@class, "Card")][1]',
+  )
+const feedRows = await feeds
+  .getByRole('table')
+  .first()
+  .getByRole('row')
+  .count()
+  .catch(() => 0)
 // The header row and one row per selected sensor that has a feed.
-check(feedRows >= 2 && feedRows <= sensors.length + 1, 'the Sensor feeds table shows only the selected sensors', `${feedRows - 1} rows`)
+check(
+  feedRows >= 2 && feedRows <= sensors.length + 1,
+  'the Sensor feeds table shows only the selected sensors',
+  `${feedRows - 1} rows`,
+)
 await feeds.screenshot({ path: shot('feeds-two-sensors') }).catch(() => {})
 
 await done(browser)

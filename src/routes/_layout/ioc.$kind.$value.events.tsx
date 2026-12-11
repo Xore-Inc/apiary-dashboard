@@ -13,6 +13,8 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/events')({
 })
 
 function TabView() {
-  const rec = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))?.events
+  const rec = usePageQuery(
+    iocQuery(parent.useParams().kind, parent.useParams().value),
+  )?.events
   return rec ? <RangeEvents events={rec} /> : <SkeletonPanels />
 }

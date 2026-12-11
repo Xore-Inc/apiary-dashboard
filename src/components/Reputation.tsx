@@ -26,14 +26,33 @@ const LEVEL_COLOR: Record<RepLevel, 'red' | 'orange' | 'green' | 'gray'> = {
   unknown: 'gray',
 }
 
-const LEVEL_LABEL: Record<RepLevel, string> = { malicious: 'malicious', suspicious: 'suspicious', benign: 'clean', unknown: 'unknown' }
+const LEVEL_LABEL: Record<RepLevel, string> = {
+  malicious: 'malicious',
+  suspicious: 'suspicious',
+  benign: 'clean',
+  unknown: 'unknown',
+}
 
 /** The worst verdict as one token: how many sources flagged it, or "clean". */
 export function RepToken({ rep }: { rep?: RepBadge }) {
-  if (!rep || rep.level === 'unknown') return <Text type="supporting" color="secondary">–</Text>
-  const label = rep.flagged > 0 ? `${LEVEL_LABEL[rep.level]} · ${rep.flagged}` : LEVEL_LABEL[rep.level]
+  if (!rep || rep.level === 'unknown')
+    return (
+      <Text type="supporting" color="secondary">
+        –
+      </Text>
+    )
+  const label =
+    rep.flagged > 0
+      ? `${LEVEL_LABEL[rep.level]} · ${rep.flagged}`
+      : LEVEL_LABEL[rep.level]
   return (
-    <span title={rep.names.length ? `Flagged by ${rep.names.join(', ')}` : 'No source flagged it'}>
+    <span
+      title={
+        rep.names.length
+          ? `Flagged by ${rep.names.join(', ')}`
+          : 'No source flagged it'
+      }
+    >
       <Token size="sm" color={LEVEL_COLOR[rep.level]} label={label} />
     </span>
   )
@@ -41,7 +60,13 @@ export function RepToken({ rep }: { rep?: RepBadge }) {
 
 /** Verdict of one source. */
 export function VerdictToken({ verdict }: { verdict: RepLevel }) {
-  return <Token size="sm" color={LEVEL_COLOR[verdict]} label={LEVEL_LABEL[verdict]} />
+  return (
+    <Token
+      size="sm"
+      color={LEVEL_COLOR[verdict]}
+      label={LEVEL_LABEL[verdict]}
+    />
+  )
 }
 
 const columns: TableColumn<RepEntry>[] = [
@@ -64,7 +89,12 @@ const columns: TableColumn<RepEntry>[] = [
       </VStack>
     ),
   },
-  { key: 'verdict', header: 'Verdict', width: pixel(112), renderCell: (row) => <VerdictToken verdict={row.verdict} /> },
+  {
+    key: 'verdict',
+    header: 'Verdict',
+    width: pixel(112),
+    renderCell: (row) => <VerdictToken verdict={row.verdict} />,
+  },
   {
     key: 'detail',
     header: 'What it says',
@@ -82,8 +112,14 @@ const columns: TableColumn<RepEntry>[] = [
             ))}
           </HStack>
         )}
-        {row.ports.length > 0 && <Text type="supporting">Open ports {row.ports.slice(0, 12).join(', ')}</Text>}
-        {row.cves.length > 0 && <Text type="supporting">{`${row.cves.length} CVE${row.cves.length === 1 ? '' : 's'}: ${row.cves.slice(0, 4).join(', ')}`}</Text>}
+        {row.ports.length > 0 && (
+          <Text type="supporting">
+            Open ports {row.ports.slice(0, 12).join(', ')}
+          </Text>
+        )}
+        {row.cves.length > 0 && (
+          <Text type="supporting">{`${row.cves.length} CVE${row.cves.length === 1 ? '' : 's'}: ${row.cves.slice(0, 4).join(', ')}`}</Text>
+        )}
       </VStack>
     ),
   },
@@ -93,7 +129,9 @@ const columns: TableColumn<RepEntry>[] = [
     width: proportional(2, { minWidth: 180 }),
     renderCell: (row) =>
       row.pulses.length === 0 ? (
-        <Text type="supporting" color="secondary">–</Text>
+        <Text type="supporting" color="secondary">
+          –
+        </Text>
       ) : (
         <VStack gap={0.5}>
           {row.pulses.slice(0, 4).map((p) =>
@@ -102,28 +140,56 @@ const columns: TableColumn<RepEntry>[] = [
                 {p.name || p.id}
               </Link>
             ) : (
-              <Text key={p.id} maxLines={2}>{p.name || p.id}</Text>
+              <Text key={p.id} maxLines={2}>
+                {p.name || p.id}
+              </Text>
             ),
           )}
-          {row.pulses.length > 4 && <Text type="supporting">{`+${row.pulses.length - 4} more`}</Text>}
+          {row.pulses.length > 4 && (
+            <Text type="supporting">{`+${row.pulses.length - 4} more`}</Text>
+          )}
         </VStack>
       ),
   },
-  { key: 'version', header: 'Version', width: pixel(132), renderCell: (row) => <Text type="code" maxLines={1} wordBreak="break-all">{row.version || '–'}</Text> },
+  {
+    key: 'version',
+    header: 'Version',
+    width: pixel(132),
+    renderCell: (row) => (
+      <Text type="code" maxLines={1} wordBreak="break-all">
+        {row.version || '–'}
+      </Text>
+    ),
+  },
   {
     key: 'checked',
     header: 'Looked up',
     width: pixel(152),
-    renderCell: (row) => <Text type="supporting">{row.lookedUpAt ? formatDateTime(row.lookedUpAt) : 'with the feed'}</Text>,
+    renderCell: (row) => (
+      <Text type="supporting">
+        {row.lookedUpAt ? formatDateTime(row.lookedUpAt) : 'with the feed'}
+      </Text>
+    ),
   },
 ]
 
 /** One indicator's answer; none when no source knows it. */
-const repOf = (data: Record<string, Reputation>, indicator: string): Reputation | undefined => data[indicator]
+const repOf = (
+  data: Record<string, Reputation>,
+  indicator: string,
+): Reputation | undefined => data[indicator]
 
 /** The per-source reputation of one indicator. `rep` undefined = still
  * loading; absent = no source knows it. */
-export function ReputationPanel({ what, data, indicator }: { what: string; data: Record<string, Reputation> | BackendGap | undefined; indicator: string }) {
+export function ReputationPanel({
+  what,
+  data,
+  indicator,
+}: {
+  what: string
+  data: Record<string, Reputation> | BackendGap | undefined
+  indicator: string
+}) {
   const prefs = usePreferences()
   const title = 'Reputation'
   if (isBackendGap(data)) {
@@ -144,10 +210,31 @@ export function ReputationPanel({ what, data, indicator }: { what: string; data:
   return (
     <Panel
       title={title}
-      action={rep ? <RepToken rep={{ level: rep.level, flagged: rep.flagged, names: rep.sources.filter((s) => s.verdict === 'malicious' || s.verdict === 'suspicious').map((s) => s.source) }} /> : undefined}
+      action={
+        rep ? (
+          <RepToken
+            rep={{
+              level: rep.level,
+              flagged: rep.flagged,
+              names: rep.sources
+                .filter(
+                  (s) =>
+                    s.verdict === 'malicious' || s.verdict === 'suspicious',
+                )
+                .map((s) => s.source),
+            }}
+          />
+        ) : undefined
+      }
     >
       {rep && rep.sources.length > 0 ? (
-        <Table data={rep.sources.map((s) => ({ ...s, id: `${s.kind}:${s.source}` }))} columns={columns} idKey="id" density={tableDensity(prefs)} aria-label={`Reputation of this ${what}, source by source`} />
+        <Table
+          data={rep.sources.map((s) => ({ ...s, id: `${s.kind}:${s.source}` }))}
+          columns={columns}
+          idKey="id"
+          density={tableDensity(prefs)}
+          aria-label={`Reputation of this ${what}, source by source`}
+        />
       ) : (
         <Text type="supporting">{`No upstream feed or lookup service has anything on this ${what} yet. Feeds are matched as they are indexed; lookup services are asked for the busiest addresses, payload hashes and domains within their quotas.`}</Text>
       )}

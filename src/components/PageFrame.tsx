@@ -42,7 +42,15 @@ export const DetailContext = createContext(false)
  * its filters, under that list's own title. `title` is the page's heading
  * beside the trail: when it is the page's own name, that crumb is dropped so
  * the name is said once. */
-export function PageTrail({ parent: from, end, title }: { parent?: { href: string; title: string }; end?: ReactNode; title?: string }) {
+export function PageTrail({
+  parent: from,
+  end,
+  title,
+}: {
+  parent?: { href: string; title: string }
+  end?: ReactNode
+  title?: string
+}) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const section = sectionFor(pathname)
   const parent = navItemFor(pathname)
@@ -50,9 +58,27 @@ export function PageTrail({ parent: from, end, title }: { parent?: { href: strin
   const current = pageFor(pathname)
   const showCurrent = title !== current
   const crumbs = [
-    section && <BreadcrumbItem key="section" isCurrent={false}>{section}</BreadcrumbItem>,
-    from ? <BreadcrumbItem key="from" href={from.href}>{from.title}</BreadcrumbItem> : isDrillDown && <BreadcrumbItem key="from" href={parent.to}>{parent.label}</BreadcrumbItem>,
-    showCurrent && <BreadcrumbItem key="current" isCurrent>{current}</BreadcrumbItem>,
+    section && (
+      <BreadcrumbItem key="section" isCurrent={false}>
+        {section}
+      </BreadcrumbItem>
+    ),
+    from ? (
+      <BreadcrumbItem key="from" href={from.href}>
+        {from.title}
+      </BreadcrumbItem>
+    ) : (
+      isDrillDown && (
+        <BreadcrumbItem key="from" href={parent.to}>
+          {parent.label}
+        </BreadcrumbItem>
+      )
+    ),
+    showCurrent && (
+      <BreadcrumbItem key="current" isCurrent>
+        {current}
+      </BreadcrumbItem>
+    ),
   ].filter(Boolean)
   // One height, whether the trail has one crumb or a stepper.
   return (
@@ -71,7 +97,18 @@ export function PageTrail({ parent: from, end, title }: { parent?: { href: strin
  * filters pinned at the top; the work scrolls under them, full width
  * unless a form caps it. Every page renders through it, so the title, the
  * way back and the actions are in the same place on every page. */
-export function PageFrame({ title, description, label, tokens, actions, facts, toolbar, trail, contentWidth, children }: PageFrameProps) {
+export function PageFrame({
+  title,
+  description,
+  label,
+  tokens,
+  actions,
+  facts,
+  toolbar,
+  trail,
+  contentWidth,
+  children,
+}: PageFrameProps) {
   return (
     <Layout
       height="fill"
@@ -81,7 +118,11 @@ export function PageFrame({ title, description, label, tokens, actions, facts, t
       header={
         <LayoutHeader>
           <VStack gap={2}>
-            {trail ?? <PageTrail title={typeof title === 'string' ? title : undefined} />}
+            {trail ?? (
+              <PageTrail
+                title={typeof title === 'string' ? title : undefined}
+              />
+            )}
             <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
               {/* The title, its tokens and its description on one line: the
                   description wraps under them only when the width runs out. */}
@@ -122,14 +163,21 @@ export function PageFrame({ title, description, label, tokens, actions, facts, t
         // The work scrolls on its own, and while it is still loading
         // (skeletons) nothing in it takes focus: a named, focusable region
         // lets the keyboard scroll it (WCAG 2.1.1).
-        <LayoutContent tabIndex={0} role="region" label={typeof title === 'string' ? title : 'Page content'}>
+        <LayoutContent
+          tabIndex={0}
+          role="region"
+          label={typeof title === 'string' ? title : 'Page content'}
+        >
           <VStack gap={5}>
             {toolbar && <div className="apiary-phone-only">{toolbar}</div>}
-            {contentWidth ? <VStack maxWidth={contentWidth}>{children}</VStack> : children}
+            {contentWidth ? (
+              <VStack maxWidth={contentWidth}>{children}</VStack>
+            ) : (
+              children
+            )}
           </VStack>
         </LayoutContent>
       }
     />
   )
 }
-

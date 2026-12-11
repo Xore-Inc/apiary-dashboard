@@ -23,8 +23,20 @@ let loading: Promise<void> | undefined
  * load is left to the render, which reports it as before. */
 export function loadEveryRouteChunk(router: AnyRouter): Promise<void> {
   loading ??= Promise.all(
-    Object.values(router.routesById as Record<string, Parameters<AnyRouter['loadRouteChunk']>[0]>).flatMap((route) =>
-      [undefined, 'errorComponent', 'notFoundComponent'].map((type) => Promise.resolve(router.loadRouteChunk(route, type as 'errorComponent' | 'notFoundComponent' | undefined)).catch(() => {})),
+    Object.values(
+      router.routesById as Record<
+        string,
+        Parameters<AnyRouter['loadRouteChunk']>[0]
+      >,
+    ).flatMap((route) =>
+      [undefined, 'errorComponent', 'notFoundComponent'].map((type) =>
+        Promise.resolve(
+          router.loadRouteChunk(
+            route,
+            type as 'errorComponent' | 'notFoundComponent' | undefined,
+          ),
+        ).catch(() => {}),
+      ),
     ),
   ).then(() => {})
   return loading

@@ -18,7 +18,14 @@ function SessionMail() {
   const mail = usePageQuery(mailQuery(Route.useParams().id))
   return (
     <Panel title="Captured message">
-      {mail ? <MailMessage mail={mail} /> : <Text type="supporting">No message body was captured for this session: the client stopped after the envelope.</Text>}
+      {mail ? (
+        <MailMessage mail={mail} />
+      ) : (
+        <Text type="supporting">
+          No message body was captured for this session: the client stopped
+          after the envelope.
+        </Text>
+      )}
     </Panel>
   )
 }

@@ -6,13 +6,17 @@ import { clusterQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/clusters/$kind/$value')
 
-export const Route = createFileRoute('/_layout/clusters/$kind/$value/breakdown')({
+export const Route = createFileRoute(
+  '/_layout/clusters/$kind/$value/breakdown',
+)({
   ssr: pageSsr,
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  const rec = usePageQuery(clusterQuery(parent.useParams().kind, parent.useParams().value))?.group
+  const rec = usePageQuery(
+    clusterQuery(parent.useParams().kind, parent.useParams().value),
+  )?.group
   return rec ? <GroupBreakdown group={rec} /> : <SkeletonPanels />
 }

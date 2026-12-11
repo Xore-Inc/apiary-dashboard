@@ -28,22 +28,39 @@ export const ACTOR_ASSERTION_ISSUER = 'apiary-dashboard'
 
 type Env = Record<string, string | undefined>
 export type ActorIdentity = { sub: string; username: string }
-export type KeyResult = { kind: 'unset' } | { kind: 'key'; key: KeyObject } | { kind: 'refuse'; message: string }
+export type KeyResult =
+  | { kind: 'unset' }
+  | { kind: 'key'; key: KeyObject }
+  | { kind: 'refuse'; message: string }
 
-const refuse = (detail: string): KeyResult => ({ kind: 'refuse', message: `[${ACTOR_ASSERTION_KEY_GATE_CODE}] refusing to start: ${detail}` })
+const refuse = (detail: string): KeyResult => ({
+  kind: 'refuse',
+  message: `[${ACTOR_ASSERTION_KEY_GATE_CODE}] refusing to start: ${detail}`,
+})
 
 /** Parses the configured key. Never echoes key material in a message. */
 export function readActorKey(env: Env = process.env): KeyResult {
-  const secret = readSecret('ACTOR_ASSERTION_PRIVATE_KEY', env, ACTOR_ASSERTION_KEY_GATE_CODE)
+  const secret = readSecret(
+    'ACTOR_ASSERTION_PRIVATE_KEY',
+    env,
+    ACTOR_ASSERTION_KEY_GATE_CODE,
+  )
   if (secret.kind !== 'value') return secret
-  const pem = secret.source.endsWith('_FILE') ? secret.value : secret.value.trim().replace(/\\n/g, '\n')
+  const pem = secret.source.endsWith('_FILE')
+    ? secret.value
+    : secret.value.trim().replace(/\\n/g, '\n')
   const source = secret.source
   try {
     const key = createPrivateKey(pem)
-    if (key.asymmetricKeyType !== 'ed25519') return refuse(`${source} is a ${key.asymmetricKeyType ?? 'unknown'} key; the backend verifies Ed25519 only.`)
+    if (key.asymmetricKeyType !== 'ed25519')
+      return refuse(
+        `${source} is a ${key.asymmetricKeyType ?? 'unknown'} key; the backend verifies Ed25519 only.`,
+      )
     return { kind: 'key', key }
   } catch {
-    return refuse(`${source} is not a parsable PEM private key. Generate one with: openssl genpkey -algorithm ed25519`)
+    return refuse(
+      `${source} is not a parsable PEM private key. Generate one with: openssl genpkey -algorithm ed25519`,
+    )
   }
 }
 
@@ -62,38 +79,54 @@ function activeKey(env: Env): KeyObject | undefined {
 }
 
 /** Whether this process signs at all. */
-export const signsActors = (env: Env = process.env): boolean => activeKey(env) !== undefined
+export const signsActors = (env: Env = process.env): boolean =>
+  activeKey(env) !== undefined
 
 // The OIDC subject and username behind a SessionUser, kept off the object
 // itself: SessionUser is serialised to the browser and these are not for it.
 // Keyed by identity, so only the object `userOf` built from the session
 // resolves; a copy (JSON, spread) does not.
 const identities = new WeakMap<SessionUser, ActorIdentity>()
-export const rememberActor = (user: SessionUser, identity: ActorIdentity): SessionUser => {
+export const rememberActor = (
+  user: SessionUser,
+  identity: ActorIdentity,
+): SessionUser => {
   identities.set(user, identity)
   return user
 }
-export const actorOf = (user: SessionUser | null | undefined): ActorIdentity | undefined => (user ? identities.get(user) : undefined)
+export const actorOf = (
+  user: SessionUser | null | undefined,
+): ActorIdentity | undefined => (user ? identities.get(user) : undefined)
 
-const b64 = (value: string | Buffer): string => Buffer.from(value).toString('base64url')
+const b64 = (value: string | Buffer): string =>
+  Buffer.from(value).toString('base64url')
 const HEADER = b64('{"alg":"EdDSA","typ":"JWT"}')
 
 /** The request path exactly as it goes on the wire: the caller's
  * `encodeURIComponent`-ed segments, dot segments resolved the way `fetch`
  * resolves them, no query. This is the `htu` the backend compares with
  * `request.uri().path()`. */
-export const htuOf = (path: string): string => new URL(path, 'http://backend.invalid').pathname
+export const htuOf = (path: string): string =>
+  new URL(path, 'http://backend.invalid').pathname
 
 /** The assertion for `user` calling `method` `path`, or undefined when no key
  * is configured, there is no caller, the caller is not a session user (no
  * subject/username known), or its role is not one the backend knows. The
  * backend then sees an unsigned request, which `off`/`log` accept and
  * `enforce` refuses for mutations, which is the correct outcome for each. */
-export function mintActorAssertion(user: SessionUser | null | undefined, method: string, path: string, nowMs: number = Date.now(), env: Env = process.env, aud: string = ACTOR_ASSERTION_AUDIENCE): string | undefined {
+export function mintActorAssertion(
+  user: SessionUser | null | undefined,
+  method: string,
+  path: string,
+  nowMs: number = Date.now(),
+  env: Env = process.env,
+  aud: string = ACTOR_ASSERTION_AUDIENCE,
+): string | undefined {
   const key = activeKey(env)
   const identity = actorOf(user)
   const role = user?.roles[0]
-  if (!key || !identity || (role !== 'admin' && role !== 'viewer')) return undefined
+  if (!key || !identity || (role !== 'admin' && role !== 'viewer'))
+    return undefined
   const iat = Math.floor(nowMs / 1000)
   // APIARY#4422: `iss`, `nbf` and a random 128-bit `jti`. The backend accepts
   // each `jti` once, so an assertion is never reused: every call mints anew.

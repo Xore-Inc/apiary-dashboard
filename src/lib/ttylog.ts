@@ -31,12 +31,17 @@ export function parseTtyLog(bytes: Uint8Array): TtyFrame[] {
     const op = view.getInt32(cursor, true)
     const length = view.getInt32(cursor + 8, true)
     const direction = view.getInt32(cursor + 12, true)
-    const time = view.getUint32(cursor + 16, true) + view.getUint32(cursor + 20, true) / 1_000_000
+    const time =
+      view.getUint32(cursor + 16, true) +
+      view.getUint32(cursor + 20, true) / 1_000_000
     cursor += HEADER
     if (length < 0 || cursor + length > bytes.length) break
     if (op === OP_WRITE && direction === DIR_OUTPUT) {
       start ??= time
-      frames.push({ at: time - start, data: bytes.slice(cursor, cursor + length) })
+      frames.push({
+        at: time - start,
+        data: bytes.slice(cursor, cursor + length),
+      })
     }
     cursor += length
   }
@@ -48,7 +53,11 @@ const encoder = new TextEncoder()
 /** The frames to play: the recording's own, or, when it carries no ttylog
  * (or one that decodes to nothing), the transcript a line at a time, spread
  * evenly over the recorded duration. */
-export function framesFor(replay: { ttylog?: string; transcript: string; durationSeconds: number }): TtyFrame[] {
+export function framesFor(replay: {
+  ttylog?: string
+  transcript: string
+  durationSeconds: number
+}): TtyFrame[] {
   if (replay.ttylog) {
     try {
       const frames = parseTtyLog(base64ToBytes(replay.ttylog))
@@ -58,7 +67,8 @@ export function framesFor(replay: { ttylog?: string; transcript: string; duratio
     }
   }
   const lines = replay.transcript.split(/(?<=\n)/).filter(Boolean)
-  const step = lines.length > 1 ? replay.durationSeconds / (lines.length - 1) : 0
+  const step =
+    lines.length > 1 ? replay.durationSeconds / (lines.length - 1) : 0
   return lines.map((line, i) => ({ at: i * step, data: encoder.encode(line) }))
 }
 
@@ -67,7 +77,10 @@ export function framesFor(replay: { ttylog?: string; transcript: string; duratio
  * chosen speed. */
 export function gapMs(frames: TtyFrame[], next: number, speed: number): number {
   if (next <= 0 || next >= frames.length) return 0
-  return (Math.min(Math.max(0, frames[next].at - frames[next - 1].at), 3) * 1000) / speed
+  return (
+    (Math.min(Math.max(0, frames[next].at - frames[next - 1].at), 3) * 1000) /
+    speed
+  )
 }
 
 /** The transcript as readable text: escape sequences and control bytes out. */

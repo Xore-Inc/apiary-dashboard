@@ -11,7 +11,11 @@ import { IocLookup } from '#/components/IocLookup'
 import { RepToken } from '#/components/Reputation'
 import { RecordList } from '#/components/RecordList'
 import { searchTabs } from '#/components/ViewTabs'
-import { iocCatalogQuery, networkCampaignsQuery, sourceProfilesQuery } from '#/data/resources'
+import {
+  iocCatalogQuery,
+  networkCampaignsQuery,
+  sourceProfilesQuery,
+} from '#/data/resources'
 import type { IocHubKind, IocRow } from '#/data/types'
 import { iocHref } from '#/lib/entities'
 import { IOC_KINDS, iocKindTab } from '#/lib/navFamilies'
@@ -27,42 +31,110 @@ const LEDES: Record<(typeof IOC_KINDS)[number]['id'], string> = {
   command: 'Shell commands attackers ran.',
   fingerprint: 'Client fingerprints (HASSH and the like) that join addresses.',
   cve: 'Vulnerabilities named by IDS rules, sensors and exploit patterns, each checked against the CVE Program list.',
-  technique: 'MITRE ATT&CK techniques the sensors and IDS rules observed, each checked against MITRE’s list.',
+  technique:
+    'MITRE ATT&CK techniques the sensors and IDS rules observed, each checked against MITRE’s list.',
   signature: 'IDS signatures that fired.',
 }
 const KINDS = IOC_KINDS.map((k) => ({ ...k, lede: LEDES[k.id] }))
-const isKind = (value: unknown): value is IocHubKind => KINDS.some((k) => k.id === value)
+const isKind = (value: unknown): value is IocHubKind =>
+  KINDS.some((k) => k.id === value)
 
-const reads = () => [iocCatalogQuery(), sourceProfilesQuery(), networkCampaignsQuery()] as const
+const reads = () =>
+  [iocCatalogQuery(), sourceProfilesQuery(), networkCampaignsQuery()] as const
 
 /** The catalog, and a few values to try from the fleet's own data. */
-const withExamples = ([catalog, { sources }, { campaigns }]: Awaited<ReturnType<typeof ensureAll<ReturnType<typeof reads>>>>) => ({
+const withExamples = ([catalog, { sources }, { campaigns }]: Awaited<
+  ReturnType<typeof ensureAll<ReturnType<typeof reads>>>
+>) => ({
   catalog,
-  examples: [sources[0]?.ip, campaigns[0]?.cidr, catalog.hash[0]?.value, catalog.cve[0]?.value, catalog.credential[0]?.value].filter((v): v is string => Boolean(v)),
+  examples: [
+    sources[0]?.ip,
+    campaigns[0]?.cidr,
+    catalog.hash[0]?.value,
+    catalog.cve[0]?.value,
+    catalog.credential[0]?.value,
+  ].filter((v): v is string => Boolean(v)),
 })
 
 export const Route = createFileRoute('/_layout/iocs')({
   ssr: pageSsr,
-  staticData: { viewTabs: searchTabs({ label: 'Indicator kinds', param: 'kind', tabs: (loaded) => IOC_KINDS.map((k) => iocKindTab(k, (loaded as { catalog?: Record<string, unknown[]> } | undefined)?.catalog?.[k.id].length)) }) },
+  staticData: {
+    viewTabs: searchTabs({
+      label: 'Indicator kinds',
+      param: 'kind',
+      tabs: (loaded) =>
+        IOC_KINDS.map((k) =>
+          iocKindTab(
+            k,
+            (loaded as { catalog?: Record<string, unknown[]> } | undefined)
+              ?.catalog?.[k.id].length,
+          ),
+        ),
+    }),
+  },
   validateSearch: (search: Record<string, unknown>): { kind?: IocHubKind } => ({
-    kind: isKind(search.kind) && search.kind !== 'hash' ? search.kind : undefined,
+    kind:
+      isKind(search.kind) && search.kind !== 'hash' ? search.kind : undefined,
   }),
-  loader: async ({ context }) => withExamples(await ensureAll(context, reads())),
+  loader: async ({ context }) =>
+    withExamples(await ensureAll(context, reads())),
   component: IocsPage,
   pendingComponent: IocsPage,
 })
 
 const columns: TableColumn<IocRow>[] = [
-  { key: 'value', header: 'Indicator', width: proportional(4), renderCell: (row) => (row.kind === 'command' ? <CommandValue raw={row.value} maxLines={1} /> : <Text type="code" maxLines={1}>{row.value}</Text>) },
-  { key: 'events', header: 'Events', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.events) },
-  { key: 'sources', header: 'Sources', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.sources) },
-  { key: 'sessions', header: 'Sessions', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.sessions) },
-  { key: 'last', header: 'Last seen', width: pixel(104), renderCell: (row) => <Text type="supporting">{row.last ? formatTime(row.last) : '—'}</Text> },
+  {
+    key: 'value',
+    header: 'Indicator',
+    width: proportional(4),
+    renderCell: (row) =>
+      row.kind === 'command' ? (
+        <CommandValue raw={row.value} maxLines={1} />
+      ) : (
+        <Text type="code" maxLines={1}>
+          {row.value}
+        </Text>
+      ),
+  },
+  {
+    key: 'events',
+    header: 'Events',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.events),
+  },
+  {
+    key: 'sources',
+    header: 'Sources',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.sources),
+  },
+  {
+    key: 'sessions',
+    header: 'Sessions',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.sessions),
+  },
+  {
+    key: 'last',
+    header: 'Last seen',
+    width: pixel(104),
+    renderCell: (row) => (
+      <Text type="supporting">{row.last ? formatTime(row.last) : '—'}</Text>
+    ),
+  },
 ]
 
 /** APIARY#4339: what the upstream feeds and lookup services say, for the kinds they know (payload hashes, domains). */
 const REP_KINDS: readonly IocHubKind[] = ['hash', 'domain']
-const repColumn: TableColumn<IocRow> = { key: 'rep', header: 'Rep', width: pixel(132), renderCell: (row) => <RepToken rep={row.rep} /> }
+const repColumn: TableColumn<IocRow> = {
+  key: 'rep',
+  header: 'Rep',
+  width: pixel(132),
+  renderCell: (row) => <RepToken rep={row.rep} />,
+}
 
 /** Every indicator in one place, by kind; each opens its own page. */
 function IocsPage() {
@@ -71,7 +143,9 @@ function IocsPage() {
   const [filter, setFilter] = useState('')
   const current = KINDS.find((k) => k.id === kind)!
   const needle = filter.trim().toLowerCase()
-  const rows = data?.catalog[kind].filter((row) => !needle || row.value.toLowerCase().includes(needle))
+  const rows = data?.catalog[kind].filter(
+    (row) => !needle || row.value.toLowerCase().includes(needle),
+  )
   // Credential pairs are admin-only (APIARY#3976): the backend sends a viewer none.
   const isAdmin = useIsAdmin()
   const adminOnly = kind === 'credential' && !isAdmin
@@ -83,18 +157,37 @@ function IocsPage() {
       summary={<IocLookup examples={data?.examples ?? []} />}
       toolbar={
         <HStack gap={3} vAlign="center" wrap="wrap">
-          <TextInput label={`Filter ${current.label.toLowerCase()}`} isLabelHidden size="sm" width={320} placeholder={`Filter ${current.label.toLowerCase()}`} value={filter} onChange={setFilter} />
+          <TextInput
+            label={`Filter ${current.label.toLowerCase()}`}
+            isLabelHidden
+            size="sm"
+            width={320}
+            placeholder={`Filter ${current.label.toLowerCase()}`}
+            value={filter}
+            onChange={setFilter}
+          />
           <Text type="supporting">{current.lede}</Text>
         </HStack>
       }
       rows={rows}
-      columns={REP_KINDS.includes(kind) ? [...columns.slice(0, 4), repColumn, ...columns.slice(4)] : columns}
+      columns={
+        REP_KINDS.includes(kind)
+          ? [...columns.slice(0, 4), repColumn, ...columns.slice(4)]
+          : columns
+      }
       getId={(row) => row.id}
       getHref={(row) => iocHref(row.kind, row.value)}
       emptyState={
         adminOnly
-          ? { title: 'Credential pairs are for administrators', description: 'Your role sees the accounts tried on event, session and identity pages, not the passwords.' }
-          : { title: `No ${current.label.toLowerCase()} seen`, description: 'Nothing of this kind has been captured yet.' }
+          ? {
+              title: 'Credential pairs are for administrators',
+              description:
+                'Your role sees the accounts tried on event, session and identity pages, not the passwords.',
+            }
+          : {
+              title: `No ${current.label.toLowerCase()} seen`,
+              description: 'Nothing of this kind has been captured yet.',
+            }
       }
     />
   )

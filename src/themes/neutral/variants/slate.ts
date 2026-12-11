@@ -1,3 +1,3 @@
-import {paletteTheme} from '../neutralVariants';
+import { paletteTheme } from '../neutralVariants'
 
-export const neutralSlateTheme = paletteTheme('slate');
+export const neutralSlateTheme = paletteTheme('slate')

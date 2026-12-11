@@ -107,7 +107,7 @@ import {
  * the refusal as "signed out" and uses `signedOut` instead. Any other failure
  * still throws. */
 const orSignedOut =
-  <T,>(read: () => Promise<T>, signedOut: () => T) =>
+  <T>(read: () => Promise<T>, signedOut: () => T) =>
   async (): Promise<T> => {
     try {
       return await read()
@@ -120,85 +120,237 @@ const orSignedOut =
 /** Who is signed in. Every data call still checks the session on the
  * server; this is the navigation guard's read, reused for 30 s. Signed out,
  * the server refuses it and the guard sends the browser to sign in. */
-export const sessionUserQuery = resource('getSessionUser', orSignedOut(getSessionUser, () => null), 'normal')
+export const sessionUserQuery = resource(
+  'getSessionUser',
+  orSignedOut(getSessionUser, () => null),
+  'normal',
+)
 /** The operator's preferences: shape the whole document. Signed out (the
  * sign-in pages), the built-in defaults: the server answers no one without a
  * session. */
-export const preferencesQuery = resource('getPreferences', orSignedOut(getPreferences, () => preferences(DEFAULT_PREFERENCES_WIRE)), 'normal')
+export const preferencesQuery = resource(
+  'getPreferences',
+  orSignedOut(getPreferences, () => preferences(DEFAULT_PREFERENCES_WIRE)),
+  'normal',
+)
 /** One share link's counts and access log, read when its panel opens (#4102). */
-export const runShareAccessQuery = resource('getRunShareAccess', getRunShareAccess, 'live')
+export const runShareAccessQuery = resource(
+  'getRunShareAccess',
+  getRunShareAccess,
+  'live',
+)
 /** Presentation, map tiles, feature switches: deployment configuration. */
-export const shellConfigQuery = resource('getShellConfig', getShellConfig, 'slow')
+export const shellConfigQuery = resource(
+  'getShellConfig',
+  getShellConfig,
+  'slow',
+)
 /** What the event filters offer (sensors, countries, protocols, ports): a
  * vocabulary that moves over days, so it is not asked again with every
  * visit to the live event list. */
-export const filterValuesQuery = resource('getFilterValues', getFilterValues, 'slow')
+export const filterValuesQuery = resource(
+  'getFilterValues',
+  getFilterValues,
+  'slow',
+)
 
 // ---- live: asked again on every visit, and on focus/reconnect ----------
 
 export const alertsQuery = resource('getAlerts', getAlerts, 'live')
 /** The event explorer and live feed: one entry per filter set and page. */
 export const eventsQuery = resource('getEvents', getEvents, 'live')
-export const sourceHealthQuery = resource('getSourceHealth', getSourceHealth, 'live')
-export const sandboxLiveStatusQuery = resource('getSandboxLiveStatus', getSandboxLiveStatus, 'live')
+export const sourceHealthQuery = resource(
+  'getSourceHealth',
+  getSourceHealth,
+  'live',
+)
+export const sandboxLiveStatusQuery = resource(
+  'getSandboxLiveStatus',
+  getSandboxLiveStatus,
+  'live',
+)
 
 // ---- normal: lists and aggregates, reused for 30 s --------------------------
 
 /** The top bar's bell: refreshed on its own minute and by acknowledging,
  * so a navigation reuses it for 30 s. */
-export const openAlertCountQuery = resource('getOpenAlertCount', getOpenAlertCount, 'normal')
+export const openAlertCountQuery = resource(
+  'getOpenAlertCount',
+  getOpenAlertCount,
+  'normal',
+)
 export const overviewQuery = resource('getOverview', getOverview, 'normal')
-export const overviewViewsQuery = resource('getOverviewViews', getOverviewViews, 'normal')
+export const overviewViewsQuery = resource(
+  'getOverviewViews',
+  getOverviewViews,
+  'normal',
+)
 /** The admin-only credential pairs (D4): read only by an administrator's overview. */
-export const credentialPairsQuery = resource('getCredentialPairs', getCredentialPairs, 'normal')
+export const credentialPairsQuery = resource(
+  'getCredentialPairs',
+  getCredentialPairs,
+  'normal',
+)
 /** The overview's attack-vectors panel: one aggregation per selection and
  * range (dash#525). A null selection is every sensor that reported. */
-export const attackVectorsQuery = resource('getAttackVectors', getAttackVectors, 'normal')
-export const sourceProfilesQuery = resource('getSourceProfiles', getSourceProfiles, 'normal')
-export const networkCampaignsQuery = resource('getNetworkCampaigns', getNetworkCampaigns, 'normal')
+export const attackVectorsQuery = resource(
+  'getAttackVectors',
+  getAttackVectors,
+  'normal',
+)
+export const sourceProfilesQuery = resource(
+  'getSourceProfiles',
+  getSourceProfiles,
+  'normal',
+)
+export const networkCampaignsQuery = resource(
+  'getNetworkCampaigns',
+  getNetworkCampaigns,
+  'normal',
+)
 export const attackersQuery = resource('getAttackers', getAttackers, 'normal')
-export const infraClustersQuery = resource('getInfraClusters', getInfraClusters, 'normal')
+export const infraClustersQuery = resource(
+  'getInfraClusters',
+  getInfraClusters,
+  'normal',
+)
 export const killChainQuery = resource('getKillChain', getKillChain, 'normal')
 export const exploitsQuery = resource('getExploits', getExploits, 'slow')
 /** APIARY#4339: upstream feed freshness and the Sigma detections. */
 export const feedsQuery = resource('getFeeds', getFeeds, 'normal')
-export const detectionsQuery = resource('getDetections', getDetections, 'normal')
+export const detectionsQuery = resource(
+  'getDetections',
+  getDetections,
+  'normal',
+)
 /** APIARY#4339 feeds-2: the per-source reputation of one address, hash or domain. */
 export const commandsQuery = resource('getCommands', getCommands, 'normal')
-export const recordingsQuery = resource('getRecordings', getRecordings, 'normal')
-export const authEventsQuery = resource('getAuthEvents', getAuthEvents, 'normal')
-export const credentialsQuery = resource('getCredentials', getCredentials, 'normal')
-export const canarytokensQuery = resource('getCanarytokens', getCanarytokens, 'normal')
+export const recordingsQuery = resource(
+  'getRecordings',
+  getRecordings,
+  'normal',
+)
+export const authEventsQuery = resource(
+  'getAuthEvents',
+  getAuthEvents,
+  'normal',
+)
+export const credentialsQuery = resource(
+  'getCredentials',
+  getCredentials,
+  'normal',
+)
+export const canarytokensQuery = resource(
+  'getCanarytokens',
+  getCanarytokens,
+  'normal',
+)
 export const payloadsQuery = resource('getPayloads', getPayloads, 'normal')
-export const deadLettersQuery = resource('getDeadLetters', getDeadLetters, 'normal')
-export const problemReportsQuery = resource('getProblemReports', getProblemReports, 'normal')
-export const mlAnomaliesQuery = resource('getMlAnomalies', getMlAnomalies, 'normal')
-export const llmAnalysesQuery = resource('getLlmAnalyses', getLlmAnalyses, 'normal')
-export const agentCampaignsQuery = resource('getAgentCampaigns', getAgentCampaigns, 'normal')
+export const deadLettersQuery = resource(
+  'getDeadLetters',
+  getDeadLetters,
+  'normal',
+)
+export const problemReportsQuery = resource(
+  'getProblemReports',
+  getProblemReports,
+  'normal',
+)
+export const mlAnomaliesQuery = resource(
+  'getMlAnomalies',
+  getMlAnomalies,
+  'normal',
+)
+export const llmAnalysesQuery = resource(
+  'getLlmAnalyses',
+  getLlmAnalyses,
+  'normal',
+)
+export const agentCampaignsQuery = resource(
+  'getAgentCampaigns',
+  getAgentCampaigns,
+  'normal',
+)
 export const capeRunsQuery = resource('getCapeRuns', getCapeRuns, 'normal')
-export const revDeckRunsQuery = resource('getRevDeckRuns', getRevDeckRuns, 'normal')
-export const githubAnalysesQuery = resource('getGithubAnalyses', getGithubAnalyses, 'normal')
-export const analysisResultsQuery = resource('getAnalysisResults', getAnalysisResults, 'normal')
-export const runPresetsQuery = resource('listRunPresets', listRunPresets, 'normal')
+export const revDeckRunsQuery = resource(
+  'getRevDeckRuns',
+  getRevDeckRuns,
+  'normal',
+)
+export const githubAnalysesQuery = resource(
+  'getGithubAnalyses',
+  getGithubAnalyses,
+  'normal',
+)
+export const analysisResultsQuery = resource(
+  'getAnalysisResults',
+  getAnalysisResults,
+  'normal',
+)
+export const runPresetsQuery = resource(
+  'listRunPresets',
+  listRunPresets,
+  'normal',
+)
 /** APIARY#4338: ATT&CK rows for technique ids. */
-export const attackTechniquesQuery = resource('getAttackTechniques', getAttackTechniques, 'normal')
-export const domainIntelQuery = resource('getDomainIntel', getDomainIntel, 'slow')
+export const attackTechniquesQuery = resource(
+  'getAttackTechniques',
+  getAttackTechniques,
+  'normal',
+)
+export const domainIntelQuery = resource(
+  'getDomainIntel',
+  getDomainIntel,
+  'slow',
+)
 export const reputationQuery = resource('getReputation', getReputation, 'slow')
 /** APIARY#4338: the team's automation profiles. */
-export const automationProfilesQuery = resource('getAutomationProfiles', getAutomationProfiles, 'normal')
+export const automationProfilesQuery = resource(
+  'getAutomationProfiles',
+  getAutomationProfiles,
+  'normal',
+)
 /** APIARY#4338: one live connection's stream (fetched when its row is opened). */
-export const liveStreamQuery = resource('getLiveStream', getLiveStream, 'normal')
+export const liveStreamQuery = resource(
+  'getLiveStream',
+  getLiveStream,
+  'normal',
+)
 export const topologyQuery = resource('getTopology', getTopology, 'normal')
-export const searchHistoryQuery = resource('searchHistory', searchHistory, 'normal')
+export const searchHistoryQuery = resource(
+  'searchHistory',
+  searchHistory,
+  'normal',
+)
 export const searchAllQuery = resource('searchAll', searchAll, 'normal')
 /** The counted facets: the explorer and the report pickers run without
  * them until the backend serves them (APIARY#3524), so a refusal is a gap. */
-export const facetsQuery = resource('getFacets', (...args: Parameters<typeof getFacets>) => backendGapOf(getFacets(...args)), 'normal')
+export const facetsQuery = resource(
+  'getFacets',
+  (...args: Parameters<typeof getFacets>) => backendGapOf(getFacets(...args)),
+  'normal',
+)
 /** A source's own events, sessions and timeline over the chosen range. */
-export const sourceEventsQuery = resource('getSourceEvents', getSourceEvents, 'normal')
-export const sourceSessionsQuery = resource('getSourceSessions', getSourceSessions, 'normal')
-export const sourceTimelineQuery = resource('getSourceTimeline', getSourceTimeline, 'normal')
-export const alertDetailQuery = resource('getAlertDetail', getAlertDetail, 'normal')
+export const sourceEventsQuery = resource(
+  'getSourceEvents',
+  getSourceEvents,
+  'normal',
+)
+export const sourceSessionsQuery = resource(
+  'getSourceSessions',
+  getSourceSessions,
+  'normal',
+)
+export const sourceTimelineQuery = resource(
+  'getSourceTimeline',
+  getSourceTimeline,
+  'normal',
+)
+export const alertDetailQuery = resource(
+  'getAlertDetail',
+  getAlertDetail,
+  'normal',
+)
 
 // ---- slow: detail pages, catalogs, configuration, reports: minutes ---------
 
@@ -208,40 +360,121 @@ export const campaignQuery = resource('getCampaign', getCampaign, 'slow')
 export const networkQuery = resource('getNetwork', getNetwork, 'slow')
 export const clusterQuery = resource('getCluster', getCluster, 'slow')
 export const identityQuery = resource('getIdentity', getIdentity, 'slow')
-export const identityIndicatorsQuery = resource('getIdentityIndicators', getIdentityIndicators, 'slow')
-export const identityFusionQuery = resource('getIdentityFusion', getIdentityFusion, 'slow')
+export const identityIndicatorsQuery = resource(
+  'getIdentityIndicators',
+  getIdentityIndicators,
+  'slow',
+)
+export const identityFusionQuery = resource(
+  'getIdentityFusion',
+  getIdentityFusion,
+  'slow',
+)
 export const iocQuery = resource('getIoc', getIoc, 'slow')
 export const iocCatalogQuery = resource('getIocCatalog', getIocCatalog, 'slow')
-export const eventDetailQuery = resource('getEventDetail', getEventDetail, 'slow')
-export const sessionDetailQuery = resource('getSessionDetail', getSessionDetail, 'slow')
-export const replayDetailQuery = resource('getReplayDetail', getReplayDetail, 'slow')
+export const eventDetailQuery = resource(
+  'getEventDetail',
+  getEventDetail,
+  'slow',
+)
+export const sessionDetailQuery = resource(
+  'getSessionDetail',
+  getSessionDetail,
+  'slow',
+)
+export const replayDetailQuery = resource(
+  'getReplayDetail',
+  getReplayDetail,
+  'slow',
+)
 export const mailQuery = resource('getMail', getMail, 'slow')
 export const anomalyQuery = resource('getAnomaly', getAnomaly, 'slow')
-export const llmAnalysisQuery = resource('getLlmAnalysis', getLlmAnalysis, 'slow')
-export const agentCampaignQuery = resource('getAgentCampaign', getAgentCampaign, 'slow')
+export const llmAnalysisQuery = resource(
+  'getLlmAnalysis',
+  getLlmAnalysis,
+  'slow',
+)
+export const agentCampaignQuery = resource(
+  'getAgentCampaign',
+  getAgentCampaign,
+  'slow',
+)
 export const deadLetterQuery = resource('getDeadLetter', getDeadLetter, 'slow')
-export const payloadAnalysisQuery = resource('getPayloadAnalysis', getPayloadAnalysis, 'slow')
-export const payloadDeliveryQuery = resource('getPayloadDelivery', getPayloadDelivery, 'slow')
+export const payloadAnalysisQuery = resource(
+  'getPayloadAnalysis',
+  getPayloadAnalysis,
+  'slow',
+)
+export const payloadDeliveryQuery = resource(
+  'getPayloadDelivery',
+  getPayloadDelivery,
+  'slow',
+)
 export const capeRunQuery = resource('getCapeRun', getCapeRun, 'slow')
 export const revDeckRunQuery = resource('getRevDeckRun', getRevDeckRun, 'slow')
-export const revDeckOutputQuery = resource('getRevDeckOutput', getRevDeckOutput, 'slow')
-export const githubAnalysisQuery = resource('getGithubAnalysis', getGithubAnalysis, 'slow')
-export const ghidraAnalysisQuery = resource('getGhidraAnalysis', getGhidraAnalysis, 'slow')
+export const revDeckOutputQuery = resource(
+  'getRevDeckOutput',
+  getRevDeckOutput,
+  'slow',
+)
+export const githubAnalysisQuery = resource(
+  'getGithubAnalysis',
+  getGithubAnalysis,
+  'slow',
+)
+export const ghidraAnalysisQuery = resource(
+  'getGhidraAnalysis',
+  getGhidraAnalysis,
+  'slow',
+)
 export const sandboxRunQuery = resource('getSandboxRun', getSandboxRun, 'slow')
 /** APIARY#4146: the run report's local-LLM jobs; the panel refetches it while a job waits or runs. */
-export const runReportLlmQuery = resource('getRunReportLlm', getRunReportLlm, 'live')
+export const runReportLlmQuery = resource(
+  'getRunReportLlm',
+  getRunReportLlm,
+  'live',
+)
 export const capeRawQuery = resource('getCapeRaw', getCapeRaw, 'slow')
 export const artifactsQuery = resource('getArtifacts', getArtifacts, 'slow')
-export const analyzerCatalogQuery = resource('getAnalyzerCatalog', getAnalyzerCatalog, 'slow')
-export const sourceIdentityQuery = resource('getSourceIdentity', getSourceIdentity, 'slow')
-export const sourceNetworkQuery = resource('getSourceNetwork', getSourceNetwork, 'slow')
-export const sensorDetailQuery = resource('getSensorDetail', getSensorDetail, 'slow')
-export const sensorCatalogQuery = resource('getSensorCatalog', getSensorCatalog, 'slow')
+export const analyzerCatalogQuery = resource(
+  'getAnalyzerCatalog',
+  getAnalyzerCatalog,
+  'slow',
+)
+export const sourceIdentityQuery = resource(
+  'getSourceIdentity',
+  getSourceIdentity,
+  'slow',
+)
+export const sourceNetworkQuery = resource(
+  'getSourceNetwork',
+  getSourceNetwork,
+  'slow',
+)
+export const sensorDetailQuery = resource(
+  'getSensorDetail',
+  getSensorDetail,
+  'slow',
+)
+export const sensorCatalogQuery = resource(
+  'getSensorCatalog',
+  getSensorCatalog,
+  'slow',
+)
 export const settingsQuery = resource('getSettings', getSettings, 'slow')
 export const reportsQuery = resource('getReports', getReports, 'slow')
 
 /** The related panel and entity timelines: slow aggregates (APIARY#3856,
  * up to 30 s on a heavy source), so kept for minutes once answered. A
  * backend gap is an answer the panel shows (lib/backendGap), never reused. */
-export const relatedQuery = resource('getRelated', (...args: Parameters<typeof getRelated>) => backendGapOf(getRelated(...args)), 'slow')
-export const entityTimelineQuery = resource('getEntityTimeline', (...args: Parameters<typeof getEntityTimeline>) => backendGapOf(getEntityTimeline(...args)), 'slow')
+export const relatedQuery = resource(
+  'getRelated',
+  (...args: Parameters<typeof getRelated>) => backendGapOf(getRelated(...args)),
+  'slow',
+)
+export const entityTimelineQuery = resource(
+  'getEntityTimeline',
+  (...args: Parameters<typeof getEntityTimeline>) =>
+    backendGapOf(getEntityTimeline(...args)),
+  'slow',
+)

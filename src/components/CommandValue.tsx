@@ -17,7 +17,8 @@ function linesOf(segments: DecodedSegment[]): DecodedSegment[][] {
   for (const segment of segments) {
     segment.text.split('\n').forEach((part, index) => {
       if (index > 0) lines.push([])
-      if (part !== '') lines[lines.length - 1].push({ text: part, decoded: segment.decoded })
+      if (part !== '')
+        lines[lines.length - 1].push({ text: part, decoded: segment.decoded })
     })
   }
   return lines
@@ -25,8 +26,19 @@ function linesOf(segments: DecodedSegment[]): DecodedSegment[][] {
 
 /** One line of text: the decoded runs are set in bold, so they are told apart
  * by weight as well as by the label above (not by colour alone). */
-function SegmentLine({ segments, maxLines }: { segments: DecodedSegment[]; maxLines: number }) {
-  if (segments.length === 0) return <Text type="code" color="inherit">{' '}</Text>
+function SegmentLine({
+  segments,
+  maxLines,
+}: {
+  segments: DecodedSegment[]
+  maxLines: number
+}) {
+  if (segments.length === 0)
+    return (
+      <Text type="code" color="inherit">
+        {' '}
+      </Text>
+    )
   return (
     <Text type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">
       {segments.map((segment, index) =>
@@ -50,11 +62,19 @@ function Lines({ text, maxLines }: { text: string; maxLines: number }) {
   return (
     <VStack gap={0}>
       {shown.map((line, index) => (
-        <Text key={index} type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">
+        <Text
+          key={index}
+          type="code"
+          color="inherit"
+          maxLines={maxLines}
+          wordBreak="break-all"
+        >
           {line === '' ? ' ' : line}
         </Text>
       ))}
-      {lines.length > SHOWN_LINES && <Text type="supporting">{`... ${lines.length - SHOWN_LINES} more lines`}</Text>}
+      {lines.length > SHOWN_LINES && (
+        <Text type="supporting">{`... ${lines.length - SHOWN_LINES} more lines`}</Text>
+      )}
     </VStack>
   )
 }
@@ -63,25 +83,45 @@ function Lines({ text, maxLines }: { text: string; maxLines: number }) {
  * captured, and beside it, when one exists, the decoded value labeled with its
  * encodings, the decoded runs set in bold (#382). Every command and IOC value
  * on the dashboard renders through this one component. */
-export function CommandValue({ raw, maxLines = 2, body = false }: { raw: string; maxLines?: number; body?: boolean }) {
+export function CommandValue({
+  raw,
+  maxLines = 2,
+  body = false,
+}: {
+  raw: string
+  maxLines?: number
+  body?: boolean
+}) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
   // A structured body (XML, JSON, a form) also gets the formatted view, with
   // the raw one a toggle away; the decoded view takes its place when there is one.
-  const structured = body && decoding.decoded === null && formatBody(raw).changed
+  const structured =
+    body && decoding.decoded === null && formatBody(raw).changed
   return (
     <VStack gap={1}>
-      <Text type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">{raw}</Text>
+      <Text
+        type="code"
+        color="inherit"
+        maxLines={maxLines}
+        wordBreak="break-all"
+      >
+        {raw}
+      </Text>
       {structured && <BodyView raw={raw} maxHeight={320} />}
       {decoding.decoded !== null && (
         <VStack gap={1}>
           <Text type="supporting">{decodedLabel(decoding)}</Text>
-          {linesOf(decoding.segments).slice(0, SHOWN_LINES).map((line, index) => (
-            <SegmentLine key={index} segments={line} maxLines={maxLines} />
-          ))}
+          {linesOf(decoding.segments)
+            .slice(0, SHOWN_LINES)
+            .map((line, index) => (
+              <SegmentLine key={index} segments={line} maxLines={maxLines} />
+            ))}
           {linesOf(decoding.segments).length > SHOWN_LINES && (
             <Text type="supporting">{`... ${linesOf(decoding.segments).length - SHOWN_LINES} more lines`}</Text>
           )}
-          {decoding.hexDump !== null && <Lines text={decoding.hexDump} maxLines={1} />}
+          {decoding.hexDump !== null && (
+            <Lines text={decoding.hexDump} maxLines={1} />
+          )}
         </VStack>
       )}
     </VStack>

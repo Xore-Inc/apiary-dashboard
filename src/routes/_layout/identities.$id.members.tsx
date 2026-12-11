@@ -16,17 +16,25 @@ export const Route = createFileRoute('/_layout/identities/$id/members')({
 })
 
 function TabView() {
-    const d = usePageQuery(identityQuery(parent.useParams().id))
-    return (
-      <VStack gap={4}>
-        <Panel title="The identity and its addresses">
-          {d ? <AttackerGraph id={d.identity.id} ips={d.identity.ips} membersHref="#member-addresses" /> : <SkeletonPanels count={1} lines={8} />}
+  const d = usePageQuery(identityQuery(parent.useParams().id))
+  return (
+    <VStack gap={4}>
+      <Panel title="The identity and its addresses">
+        {d ? (
+          <AttackerGraph
+            id={d.identity.id}
+            ips={d.identity.ips}
+            membersHref="#member-addresses"
+          />
+        ) : (
+          <SkeletonPanels count={1} lines={8} />
+        )}
+      </Panel>
+      <div id="member-addresses">
+        <Panel title="Member addresses">
+          <SourcesTable sources={d?.group.members} />
         </Panel>
-        <div id="member-addresses">
-          <Panel title="Member addresses">
-            <SourcesTable sources={d?.group.members} />
-          </Panel>
-        </div>
-      </VStack>
-    )
-  }
+      </div>
+    </VStack>
+  )
+}

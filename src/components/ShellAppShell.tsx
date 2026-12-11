@@ -39,13 +39,20 @@ const PAGES: PaletteItem[] = [
       auxiliaryData: { group: section.label, href: item.to },
     })),
   ),
-  ...UNLISTED.map((page) => ({ ...page, auxiliaryData: { group: 'More', href: page.id } })),
+  ...UNLISTED.map((page) => ({
+    ...page,
+    auxiliaryData: { group: 'More', href: page.id },
+  })),
 ]
 
 /** Whether a key press belongs to a field the operator is typing in. */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.closest('[role="combobox"],[role="textbox"]') !== null
+  return (
+    target.isContentEditable ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
+    target.closest('[role="combobox"],[role="textbox"]') !== null
+  )
 }
 
 /** The single application shell: one topbar, one sidebar, one content
@@ -61,19 +68,49 @@ type ShellProps = {
   onSettingsPane: (pane: PaneId | undefined) => void
 }
 
-export function ShellAppShell({ user, config, narrow = false, settingsPane, onSettingsPane }: ShellProps) {
+export function ShellAppShell({
+  user,
+  config,
+  narrow = false,
+  settingsPane,
+  onSettingsPane,
+}: ShellProps) {
   const navigate = useNavigate()
   const [isPaletteOpen, setIsPaletteOpen] = useState(false)
   const isAdmin = user.roles.includes('admin')
-  const searchSource = useMemo(() => paletteSource(isAdmin ? [...PAGES, { id: '/admin', label: 'Administration', auxiliaryData: { group: 'More', href: '/admin' } }] : PAGES, isAdmin), [isAdmin])
-  const location = useLocation({ select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }) })
+  const searchSource = useMemo(
+    () =>
+      paletteSource(
+        isAdmin
+          ? [
+              ...PAGES,
+              {
+                id: '/admin',
+                label: 'Administration',
+                auxiliaryData: { group: 'More', href: '/admin' },
+              },
+            ]
+          : PAGES,
+        isAdmin,
+      ),
+    [isAdmin],
+  )
+  const location = useLocation({
+    select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }),
+  })
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setIsPaletteOpen(true)
-      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
+      } else if (
+        e.key === '/' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTyping(e.target)
+      ) {
         e.preventDefault()
         setIsPaletteOpen(true)
       }
@@ -83,34 +120,64 @@ export function ShellAppShell({ user, config, narrow = false, settingsPane, onSe
   }, [])
 
   useEffect(() => rememberViewportWidth(), [])
-  useEffect(() => recordRecentFromLocation(location.pathname, location.searchStr), [location.pathname, location.searchStr])
+  useEffect(
+    () => recordRecentFromLocation(location.pathname, location.searchStr),
+    [location.pathname, location.searchStr],
+  )
   usePredictivePrefetch()
 
   const prefs = usePreferences()
   // Toasts only ever show in the browser, so the width is known by then.
   const phone = useMediaQuery('(max-width: 639px)')
-  const timeKey = prefs ? `${prefs.timezone}|${prefs.clock}|${prefs.timestamps}` : undefined
+  const timeKey = prefs
+    ? `${prefs.timezone}|${prefs.clock}|${prefs.timestamps}`
+    : undefined
 
   return (
     // Toasts top right, under the top bar (and a phone's views row): the
     // bottom left belongs to the account menu and the standing actions.
-    <ToastViewport position="topEnd" inset={{ top: phone ? 116 : 64, end: 16 }} maxVisible={4}>
+    <ToastViewport
+      position="topEnd"
+      inset={{ top: phone ? 116 : 64, end: 16 }}
+      maxVisible={4}
+    >
       <AppShell
         contentPadding={0}
         // Tablets and small laptops get the drawer too: a 260 px sidebar
         // leaves them too little (lib/viewport predicts it for the server).
         mobileNav={{ breakpoint: 'xl', defaultIsMobile: narrow }}
-        topNav={<ShellTopNav config={config} onOpenPalette={() => setIsPaletteOpen(true)} />}
+        topNav={
+          <ShellTopNav
+            config={config}
+            onOpenPalette={() => setIsPaletteOpen(true)}
+          />
+        }
         sideNav={
           <ShellSideNav
             user={user}
             config={config}
             onOpenSettings={() => onSettingsPane('account')}
-            actions={<ShellStandingActions config={config} problemReport={<ProblemReportButton enabled={config.behavior.showProblemReportButton && isAdmin} />} />}
+            actions={
+              <ShellStandingActions
+                config={config}
+                problemReport={
+                  <ProblemReportButton
+                    enabled={config.behavior.showProblemReportButton && isAdmin}
+                  />
+                }
+              />
+            }
           />
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
+            minHeight: 0,
+          }}
+        >
           <PhoneViewBar />
           <ShellBanners config={config} />
           {/* Times are formatted from module state, so a change to how they
@@ -122,7 +189,6 @@ export function ShellAppShell({ user, config, narrow = false, settingsPane, onSe
               <Outlet />
             </Suspense>
           </div>
-
         </div>
       </AppShell>
       <CommandPalette
@@ -138,13 +204,20 @@ export function ShellAppShell({ user, config, narrow = false, settingsPane, onSe
           if (!to) return
           // Settings opens as a modal over the current page.
           if (to === '/settings') onSettingsPane('account')
-          else if (to.startsWith('settings:')) onSettingsPane(to.slice('settings:'.length) as PaneId)
+          else if (to.startsWith('settings:'))
+            onSettingsPane(to.slice('settings:'.length) as PaneId)
           else void navigate({ to })
         }}
       />
       <LiveToasts />
       <EventNotifications />
-      {settingsPane && <SettingsDialog pane={settingsPane} onPane={onSettingsPane} onClose={() => onSettingsPane(undefined)} />}
+      {settingsPane && (
+        <SettingsDialog
+          pane={settingsPane}
+          onPane={onSettingsPane}
+          onClose={() => onSettingsPane(undefined)}
+        />
+      )}
     </ToastViewport>
   )
 }

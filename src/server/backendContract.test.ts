@@ -8,9 +8,24 @@ import { checkBackendContract, SUPPORTED_API_VERSIONS } from './backendContract'
 
 /** What a backend's public /healthz returns, as the pinned artifact's
  * version would publish it. */
-const pinnedVersion = (JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'contracts/backend/SOURCE.json'), 'utf8')) as { apiVersion: number }).apiVersion
-const supported = { live: true, built: 'now', revision: 'abc', api_version: pinnedVersion }
-const incompatible = { ...supported, api_version: Math.max(...SUPPORTED_API_VERSIONS) + 1 }
+const pinnedVersion = (
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '..', '..', 'contracts/backend/SOURCE.json'),
+      'utf8',
+    ),
+  ) as { apiVersion: number }
+).apiVersion
+const supported = {
+  live: true,
+  built: 'now',
+  revision: 'abc',
+  api_version: pinnedVersion,
+}
+const incompatible = {
+  ...supported,
+  api_version: Math.max(...SUPPORTED_API_VERSIONS) + 1,
+}
 const predating = { live: true, built: 'now', revision: 'abc' }
 
 /** A fetch that answers each base URL with its body (or status). */
@@ -19,59 +34,117 @@ const backends = (table: Record<string, unknown | number>): typeof fetch =>
     const base = Object.keys(table).find((b) => url.startsWith(b))
     if (!base) throw new TypeError('connection refused')
     const answer = table[base]
-    return typeof answer === 'number' ? new Response('no', { status: answer }) : Response.json(answer)
+    return typeof answer === 'number'
+      ? new Response('no', { status: answer })
+      : Response.json(answer)
   }) as unknown as typeof fetch
 
 describe('backend readiness', () => {
   it('accepts a backend that publishes a supported contract version', async () => {
-    const status = await checkBackendContract({ BACKEND_URL: 'http://b.test' }, backends({ 'http://b.test': supported }))
-    expect(status).toMatchObject({ ok: true, configured: true, listeners: [{ listener: 'standard', ok: true, apiVersion: pinnedVersion }] })
+    const status = await checkBackendContract(
+      { BACKEND_URL: 'http://b.test' },
+      backends({ 'http://b.test': supported }),
+    )
+    expect(status).toMatchObject({
+      ok: true,
+      configured: true,
+      listeners: [
+        { listener: 'standard', ok: true, apiVersion: pinnedVersion },
+      ],
+    })
   })
 
   it('rejects an incompatible version, naming it', async () => {
-    const status = await checkBackendContract({ BACKEND_URL: 'http://b.test' }, backends({ 'http://b.test': incompatible }))
+    const status = await checkBackendContract(
+      { BACKEND_URL: 'http://b.test' },
+      backends({ 'http://b.test': incompatible }),
+    )
     expect(status.ok).toBe(false)
-    expect(status.listeners[0].reason).toMatch(/^unsupported backend API: version \d+ \(supported: /)
+    expect(status.listeners[0].reason).toMatch(
+      /^unsupported backend API: version \d+ \(supported: /,
+    )
   })
 
   it('rejects a backend that predates the marker', async () => {
-    const status = await checkBackendContract({ BACKEND_URL: 'http://b.test' }, backends({ 'http://b.test': predating }))
+    const status = await checkBackendContract(
+      { BACKEND_URL: 'http://b.test' },
+      backends({ 'http://b.test': predating }),
+    )
     expect(status.ok).toBe(false)
-    expect(status.listeners[0].reason).toMatch(/^unsupported backend API: no api_version/)
+    expect(status.listeners[0].reason).toMatch(
+      /^unsupported backend API: no api_version/,
+    )
   })
 
   it('checks the mounted listener too, and fails when only it is incompatible', async () => {
-    const env = { BACKEND_URL: 'http://b.test', BACKEND_MOUNTED_URL: 'http://m.test/' }
-    const status = await checkBackendContract(env, backends({ 'http://b.test': supported, 'http://m.test': incompatible }))
+    const env = {
+      BACKEND_URL: 'http://b.test',
+      BACKEND_MOUNTED_URL: 'http://m.test/',
+    }
+    const status = await checkBackendContract(
+      env,
+      backends({ 'http://b.test': supported, 'http://m.test': incompatible }),
+    )
     expect(status.ok).toBe(false)
-    expect(status.listeners.map((l) => [l.listener, l.ok])).toEqual([['standard', true], ['mounted', false]])
+    expect(status.listeners.map((l) => [l.listener, l.ok])).toEqual([
+      ['standard', true],
+      ['mounted', false],
+    ])
     expect(JSON.stringify(status)).not.toContain('m.test')
   })
 
   it('probes once when the mounted URL is unset or the same instance', async () => {
     for (const mounted of [undefined, '', ' http://b.test/ ']) {
       const probe = vi.fn(backends({ 'http://b.test': supported }))
-      const status = await checkBackendContract({ BACKEND_URL: 'http://b.test', BACKEND_MOUNTED_URL: mounted }, probe)
+      const status = await checkBackendContract(
+        { BACKEND_URL: 'http://b.test', BACKEND_MOUNTED_URL: mounted },
+        probe,
+      )
       expect(status.ok).toBe(true)
       expect(probe).toHaveBeenCalledTimes(1)
     }
   })
 
   it('reports an unreachable or failing backend as not ready', async () => {
-    expect((await checkBackendContract({ BACKEND_URL: 'http://down.test' }, backends({}))).listeners[0].reason).toBe('backend unreachable')
-    expect((await checkBackendContract({ BACKEND_URL: 'http://b.test' }, backends({ 'http://b.test': 500 }))).ok).toBe(false)
+    expect(
+      (
+        await checkBackendContract(
+          { BACKEND_URL: 'http://down.test' },
+          backends({}),
+        )
+      ).listeners[0].reason,
+    ).toBe('backend unreachable')
+    expect(
+      (
+        await checkBackendContract(
+          { BACKEND_URL: 'http://b.test' },
+          backends({ 'http://b.test': 500 }),
+        )
+      ).ok,
+    ).toBe(false)
   })
 
   it('is not ready when no backend is configured', async () => {
-    expect(await checkBackendContract({}, backends({}))).toEqual({ ok: false, configured: false, listeners: [] })
+    expect(await checkBackendContract({}, backends({}))).toEqual({
+      ok: false,
+      configured: false,
+      listeners: [],
+    })
   })
 })
 
 describe('probe routes', () => {
   afterEach(() => vi.unstubAllGlobals())
   const handler = async (name: 'healthz' | 'readyz') => {
-    const { Route } = name === 'healthz' ? await import('../routes/healthz') : await import('../routes/readyz')
-    return (Route.options as unknown as { server: { handlers: { GET: () => Promise<Response> | Response } } }).server.handlers.GET
+    const { Route } =
+      name === 'healthz'
+        ? await import('../routes/healthz')
+        : await import('../routes/readyz')
+    return (
+      Route.options as unknown as {
+        server: { handlers: { GET: () => Promise<Response> | Response } }
+      }
+    ).server.handlers.GET
   }
 
   it('/readyz answers 200 for a supported backend and 503 for an incompatible one', async () => {
@@ -82,7 +155,9 @@ describe('probe routes', () => {
     vi.stubGlobal('fetch', backends({ 'http://b.test': incompatible }))
     const refused = await (await handler('readyz'))()
     expect(refused.status).toBe(503)
-    expect((await refused.json()).listeners[0].reason).toContain('unsupported backend API')
+    expect((await refused.json()).listeners[0].reason).toContain(
+      'unsupported backend API',
+    )
     vi.unstubAllEnvs()
   })
 

@@ -78,7 +78,7 @@
  * - /packages/core/src/theme/expandMotionScale.ts
  */
 
-import {defineTheme} from '@astryxdesign/core/theme';
+import { defineTheme } from '@astryxdesign/core/theme'
 // import {dracula} from '@astryxdesign/core/theme/syntax';
 // import {neutralTheme} from '@astryxdesign/theme-neutral';
 
@@ -131,7 +131,7 @@ export const myTheme = defineTheme({
    * Reference: `astryx docs color` for what each semantic role means,
    * `astryx docs tokens` for every colour token and its light/dark default.
    */
-  color: {accent: '#0064E0', neutralStyle: 'cool', contrast: 'standard'},
+  color: { accent: '#0064E0', neutralStyle: 'cool', contrast: 'standard' },
 
   /**
    * Type scale and the three font roles.
@@ -146,9 +146,12 @@ export const myTheme = defineTheme({
    * Reference: `astryx docs typography`.
    */
   typography: {
-    scale: {base: 16, ratio: 1.2},
-    body: {family: 'Inter', fallbacks: '-apple-system, system-ui, sans-serif'},
-    heading: {weight: 'semibold', weights: {1: 'bold', 2: 'bold'}},
+    scale: { base: 16, ratio: 1.2 },
+    body: {
+      family: 'Inter',
+      fallbacks: '-apple-system, system-ui, sans-serif',
+    },
+    heading: { weight: 'semibold', weights: { 1: 'bold', 2: 'bold' } },
     code: {
       family: 'Geist Mono',
       fallbacks: '"SF Mono", ui-monospace, monospace',
@@ -162,7 +165,7 @@ export const myTheme = defineTheme({
    *
    * Reference: `astryx docs shape`.
    */
-  radius: {base: 4, multiplier: 1},
+  radius: { base: 4, multiplier: 1 },
 
   /**
    * Duration scale in ms. Each of fast/medium/slow also gets a -min and -max
@@ -174,7 +177,7 @@ export const myTheme = defineTheme({
    *
    * Reference: `astryx docs motion`.
    */
-  motion: {fast: 175, medium: 410, slow: 975, ratio: 0.75},
+  motion: { fast: 175, medium: 410, slow: 975, ratio: 0.75 },
 
   // ───────────────────────────────────────────────────────────────────────
   // tokens — explicit overrides, which beat anything the scales generated.
@@ -261,11 +264,11 @@ export const myTheme = defineTheme({
         // equivalent exists for it.
         '--button-focus-offset': '2px',
         // Interaction states live inside the same block.
-        ':hover': {transform: 'translateY(-1px)'},
-        ':active': {transform: 'translateY(0)'},
+        ':hover': { transform: 'translateY(-1px)' },
+        ':active': { transform: 'translateY(0)' },
       },
-      'variant:ghost': {borderWidth: '1px', borderStyle: 'solid'},
-      'variant:destructive+size:sm': {letterSpacing: '0.02em'},
+      'variant:ghost': { borderWidth: '1px', borderStyle: 'solid' },
+      'variant:destructive+size:sm': { letterSpacing: '0.02em' },
       // A value that is not built in becomes a NEW variant: `astryx theme
       // build` writes the module augmentation, so <Button variant="quiet" />
       // typechecks wherever this theme is active. Add one only where the
@@ -283,7 +286,9 @@ export const myTheme = defineTheme({
       },
     },
     // The same mechanism adds custom Text types: <Text type="hero" />.
-    text: {'type:hero': {fontSize: 'var(--font-size-4xl)', lineHeight: '1.05'}},
+    text: {
+      'type:hero': { fontSize: 'var(--font-size-4xl)', lineHeight: '1.05' },
+    },
   },
 
   // ───────────────────────────────────────────────────────────────────────
@@ -379,4 +384,4 @@ export const myTheme = defineTheme({
   //     // },
   //   ],
   // },
-});
+})

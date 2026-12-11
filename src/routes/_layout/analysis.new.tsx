@@ -3,7 +3,10 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ensure, usePageQuery } from '#/lib/query'
 import { analysisResultsQuery } from '#/data/resources'
-import { WorkbenchRuns, queuedMessage } from '#/components/analyzers/WorkbenchRuns'
+import {
+  WorkbenchRuns,
+  queuedMessage,
+} from '#/components/analyzers/WorkbenchRuns'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -29,7 +32,13 @@ export const Route = createFileRoute('/_layout/analysis/new')({
   pendingComponent: NewAnalysisPage,
 })
 
-const FULL_CHIPS = ['Any sample', 'Multiple OS', 'Custom VM setup', 'Deep investigation', 'Full report']
+const FULL_CHIPS = [
+  'Any sample',
+  'Multiple OS',
+  'Custom VM setup',
+  'Deep investigation',
+  'Full report',
+]
 const BROWSER_CHIPS = ['Links only', 'Fast check']
 
 const isUrl = (value: string) => {
@@ -50,13 +59,20 @@ function NewAnalysisPage() {
   const [open, setOpen] = useState<RunDialogInit | null>(null)
   const [url, setUrl] = useState('')
   const [check, setCheck] = useState('')
-  const [queued, setQueued] = useState<{ run: WorkbenchRun; reused: boolean } | null>(null)
+  const [queued, setQueued] = useState<{
+    run: WorkbenchRun
+    reused: boolean
+  } | null>(null)
   const wide = useMediaQuery('(min-width: 900px)')
-  const description = 'Run a sample through the analyzers of your choice, or check a link in a browser alone.'
+  const description =
+    'Run a sample through the analyzers of your choice, or check a link in a browser alone.'
   if (!isAdmin) {
     return (
       <PageFrame title="New analysis" description={description}>
-        <EmptyState title="Operators start analysis runs" description="Your role is read-only. The results of the runs an operator starts appear under Analysis results." />
+        <EmptyState
+          title="Operators start analysis runs"
+          description="Your role is read-only. The results of the runs an operator starts appear under Analysis results."
+        />
       </PageFrame>
     )
   }
@@ -71,9 +87,22 @@ function NewAnalysisPage() {
         onChange={setUrl}
         placeholder="https://example.test/page"
         description="Any link, opened in a live VM."
-        status={urlOk ? undefined : { type: 'error', message: 'Enter an address that starts with http:// or https://.' }}
+        status={
+          urlOk
+            ? undefined
+            : {
+                type: 'error',
+                message:
+                  'Enter an address that starts with http:// or https://.',
+              }
+        }
       />
-      <Button label="Analyze URL" variant="primary" isDisabled={!url || !urlOk} onClick={() => setOpen({ url })} />
+      <Button
+        label="Analyze URL"
+        variant="primary"
+        isDisabled={!url || !urlOk}
+        onClick={() => setOpen({ url })}
+      />
     </VStack>
   )
   const zoneB = (
@@ -94,10 +123,20 @@ function NewAnalysisPage() {
   return (
     <PageFrame title="New analysis" description={description}>
       <VStack gap={6} maxWidth={1040}>
-        {queued && <Banner status={queued.reused ? 'info' : 'success'} {...queuedMessage(queued)} isDismissable onDismiss={() => setQueued(null)} />}
+        {queued && (
+          <Banner
+            status={queued.reused ? 'info' : 'success'}
+            {...queuedMessage(queued)}
+            isDismissable
+            onDismiss={() => setQueued(null)}
+          />
+        )}
         <VStack gap={1}>
           <Heading level={2}>What do you want to analyze?</Heading>
-          <Text type="supporting">Choose how deep to go. Every route opens the run options with your target already in place.</Text>
+          <Text type="supporting">
+            Choose how deep to go. Every route opens the run options with your
+            target already in place.
+          </Text>
         </VStack>
         <Card padding={5}>
           <VStack gap={4}>
@@ -110,14 +149,23 @@ function NewAnalysisPage() {
                 ))}
               </HStack>
             </HStack>
-            <HStack gap={wide ? 6 : 4} vAlign="start" wrap={wide ? 'nowrap' : 'wrap'}>
+            <HStack
+              gap={wide ? 6 : 4}
+              vAlign="start"
+              wrap={wide ? 'nowrap' : 'wrap'}
+            >
               <StackItem size="fill">{zoneA}</StackItem>
               <Text type="supporting">or</Text>
               <StackItem size="fill">{zoneB}</StackItem>
             </HStack>
             <HStack gap={2} vAlign="center">
               <Text type="supporting">Already captured by the honeypots?</Text>
-              <Button label="Choose a captured sample" variant="secondary" size="sm" onClick={() => setOpen({})} />
+              <Button
+                label="Choose a captured sample"
+                variant="secondary"
+                size="sm"
+                onClick={() => setOpen({})}
+              />
             </HStack>
           </VStack>
         </Card>
@@ -132,12 +180,33 @@ function NewAnalysisPage() {
                 ))}
               </HStack>
             </HStack>
-            <Text type="supporting">Check a suspicious link in a browser only, without running a file.</Text>
+            <Text type="supporting">
+              Check a suspicious link in a browser only, without running a file.
+            </Text>
             <HStack gap={2} vAlign="end" wrap="wrap">
               <StackItem size="fill">
-                <TextInput label="Address to check" value={check} onChange={setCheck} placeholder="https://example.test/page" status={checkOk ? undefined : { type: 'error', message: 'Enter an address that starts with http:// or https://.' }} />
+                <TextInput
+                  label="Address to check"
+                  value={check}
+                  onChange={setCheck}
+                  placeholder="https://example.test/page"
+                  status={
+                    checkOk
+                      ? undefined
+                      : {
+                          type: 'error',
+                          message:
+                            'Enter an address that starts with http:// or https://.',
+                        }
+                  }
+                />
               </StackItem>
-              <Button label="Check link" variant="secondary" isDisabled={!check || !checkOk} onClick={() => setOpen({ url: check, tab: 'browser' })} />
+              <Button
+                label="Check link"
+                variant="secondary"
+                isDisabled={!check || !checkOk}
+                onClick={() => setOpen({ url: check, tab: 'browser' })}
+              />
             </HStack>
           </VStack>
         </Card>

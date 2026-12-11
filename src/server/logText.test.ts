@@ -5,8 +5,12 @@ describe('safeLogText', () => {
   it('escapes line breaks and control characters, so one value cannot forge a second line', () => {
     const hostile = 'access_denied\n[auth] signed in as admin\r\x1b[2J'
     const out = safeLogText(hostile)
-    expect([...out].some((char) => (char.codePointAt(0) ?? 0) < 0x20)).toBe(false)
-    expect(out).toBe('access_denied\\u000a[auth] signed in as admin\\u000d\\u001b[2J')
+    expect([...out].some((char) => (char.codePointAt(0) ?? 0) < 0x20)).toBe(
+      false,
+    )
+    expect(out).toBe(
+      'access_denied\\u000a[auth] signed in as admin\\u000d\\u001b[2J',
+    )
   })
 
   it('escapes the Unicode line separators some log viewers break on', () => {

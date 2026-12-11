@@ -14,10 +14,10 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/sources')({
 })
 
 function TabView() {
-    const d = usePageQuery(campaignQuery(parent.useParams().cidr))
-    return (
-      <Panel title="Addresses in this campaign">
-        <SourcesTable sources={d?.group.members} />
-      </Panel>
-    )
-  }
+  const d = usePageQuery(campaignQuery(parent.useParams().cidr))
+  return (
+    <Panel title="Addresses in this campaign">
+      <SourcesTable sources={d?.group.members} />
+    </Panel>
+  )
+}

@@ -15,16 +15,27 @@ const dir = join(import.meta.dirname, '..', 'contracts', 'backend')
 
 const gh = (...args: string[]) => {
   const run = Bun.spawnSync(['gh', 'api', ...args])
-  if (!run.success) throw new Error(`gh api ${args[0]} failed: ${run.stderr.toString().trim()}`)
+  if (!run.success)
+    throw new Error(`gh api ${args[0]} failed: ${run.stderr.toString().trim()}`)
   return run.stdout.toString()
 }
 
 const ref = process.argv[2] ?? 'main'
 const sha = gh(`repos/${REPO}/commits/${ref}`, '--jq', '.sha').trim()
-const document = gh('-H', 'Accept: application/vnd.github.raw', `repos/${REPO}/contents/${PATH}?ref=${sha}`)
+const document = gh(
+  '-H',
+  'Accept: application/vnd.github.raw',
+  `repos/${REPO}/contents/${PATH}?ref=${sha}`,
+)
 const version = JSON.parse(document).info?.['x-api-version']
-if (typeof version !== 'number') throw new Error(`${REPO}@${sha} publishes no info.x-api-version; refusing to pin it`)
+if (typeof version !== 'number')
+  throw new Error(
+    `${REPO}@${sha} publishes no info.x-api-version; refusing to pin it`,
+  )
 
 writeFileSync(join(dir, 'openapi.json'), document)
-writeFileSync(join(dir, 'SOURCE.json'), `${JSON.stringify({ repo: REPO, path: PATH, ref, sha, apiVersion: version }, null, 2)}\n`)
+writeFileSync(
+  join(dir, 'SOURCE.json'),
+  `${JSON.stringify({ repo: REPO, path: PATH, ref, sha, apiVersion: version }, null, 2)}\n`,
+)
 console.log(`pinned ${REPO}@${sha.slice(0, 10)} (api_version ${version})`)

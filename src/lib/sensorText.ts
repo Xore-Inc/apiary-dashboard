@@ -1,8 +1,15 @@
 /** What the sensor detail header and summary say about a sensor, leaving out
  * what the backend does not know (#288). A sensor read from the live API has
  * no kind and no location; joining the blanks drew "· · tcp". */
-export function sensorSubtitle(sensor: { kind: string; location: string; protocols: string[] }): string | undefined {
-  const text = [sensor.kind, sensor.location, sensor.protocols.join(', ')].map((part) => part.trim()).filter(Boolean).join(' · ')
+export function sensorSubtitle(sensor: {
+  kind: string
+  location: string
+  protocols: string[]
+}): string | undefined {
+  const text = [sensor.kind, sensor.location, sensor.protocols.join(', ')]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' · ')
   return text || undefined
 }
 

@@ -18,7 +18,10 @@ function TabView() {
   // index holds, scrubbed only where the API scrubs (#3213).
   return (
     <Panel title="The complete record">
-      <JsonBlock value={usePageQuery(eventDetailQuery(parent.useParams().id))?.record} maxHeight={960} />
+      <JsonBlock
+        value={usePageQuery(eventDetailQuery(parent.useParams().id))?.record}
+        maxHeight={960}
+      />
     </Panel>
   )
 }

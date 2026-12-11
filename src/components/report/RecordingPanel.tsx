@@ -8,14 +8,22 @@ import { apiHref } from '#/lib/apiHref'
 import { useIsAdmin } from '#/lib/session'
 import type { RecordingView } from '#/lib/runReportModel'
 
-export function RecordingPanel({ view, label }: { view: RecordingView; label: string }) {
+export function RecordingPanel({
+  view,
+  label,
+}: {
+  view: RecordingView
+  label: string
+}) {
   // Screen recordings are run artifacts, administrators' only (APIARY#3976,
   // APIARY#4220): a viewer gets no player that could only fail.
   const isAdmin = useIsAdmin()
   if (!isAdmin) {
     return (
       <Panel title="Screen recording">
-        <Text type="supporting">Screen recordings are run artifacts, for administrators only.</Text>
+        <Text type="supporting">
+          Screen recordings are run artifacts, for administrators only.
+        </Text>
       </Panel>
     )
   }
@@ -23,9 +31,23 @@ export function RecordingPanel({ view, label }: { view: RecordingView; label: st
     <Panel title="Screen recording">
       <Text type="supporting">{view.summary}</Text>
       {view.src ? (
-        <video data-testid="run-recording" controls preload="metadata" src={apiHref(view.src)} aria-label={label} style={{ width: '100%', maxHeight: 540, borderRadius: 8, backgroundColor: 'var(--color-background-muted)' }} />
+        <video
+          data-testid="run-recording"
+          controls
+          preload="metadata"
+          src={apiHref(view.src)}
+          aria-label={label}
+          style={{
+            width: '100%',
+            maxHeight: 540,
+            borderRadius: 8,
+            backgroundColor: 'var(--color-background-muted)',
+          }}
+        />
       ) : (
-        <Text type="supporting">This recording names no Workbench run, so it is not served here.</Text>
+        <Text type="supporting">
+          This recording names no Workbench run, so it is not served here.
+        </Text>
       )}
     </Panel>
   )

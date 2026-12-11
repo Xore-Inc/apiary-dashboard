@@ -14,10 +14,10 @@ export const Route = createFileRoute('/_layout/networks/$cidr/sources')({
 })
 
 function TabView() {
-    const n = usePageQuery(networkQuery(parent.useParams().cidr))
-    return (
-      <Panel title="Addresses in this prefix">
-        <SourcesTable sources={n?.group.members} />
-      </Panel>
-    )
-  }
+  const n = usePageQuery(networkQuery(parent.useParams().cidr))
+  return (
+    <Panel title="Addresses in this prefix">
+      <SourcesTable sources={n?.group.members} />
+    </Panel>
+  )
+}

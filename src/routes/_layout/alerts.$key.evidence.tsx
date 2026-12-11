@@ -29,7 +29,7 @@ function AlertEvidence() {
         values={sources}
         empty="No address is named in these alerts."
       />
-      <Panel title={hashes ? `File hashes (${hashes.length})` : "File hashes"}>
+      <Panel title={hashes ? `File hashes (${hashes.length})` : 'File hashes'}>
         {hashes?.length ? (
           <VStack gap={1}>
             {hashes.map((h) => (

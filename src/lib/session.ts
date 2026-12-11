@@ -12,5 +12,5 @@ export const useShellConfig = (): ShellConfig => layout.useLoaderData().config
 
 /** Writes that change the deployment (block, purge, rotate, run, publish)
  * need the admin role; the backend refuses them for anyone else too. */
-export const useIsAdmin = (): boolean => useSessionUser().roles.includes('admin')
-
+export const useIsAdmin = (): boolean =>
+  useSessionUser().roles.includes('admin')

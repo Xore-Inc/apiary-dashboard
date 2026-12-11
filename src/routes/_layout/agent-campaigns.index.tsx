@@ -21,7 +21,10 @@ import { agentCampaignsQuery } from '#/data/resources'
 export const Route = createFileRoute('/_layout/agent-campaigns/')({
   ssr: pageSsr,
   validateSearch: (search: Record<string, unknown>): { category?: string } => ({
-    category: typeof search.category === 'string' && search.category ? search.category : undefined,
+    category:
+      typeof search.category === 'string' && search.category
+        ? search.category
+        : undefined,
   }),
   loader: ({ context }) => ensure(context, agentCampaignsQuery()),
   component: AgentCampaignsPage,
@@ -29,9 +32,26 @@ export const Route = createFileRoute('/_layout/agent-campaigns/')({
 })
 
 const columns: TableColumn<AgentCampaign>[] = [
-  { key: 'timestamp', header: 'Detected', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.timestamp)}</Text> },
-  { key: 'severity', header: 'Severity', width: pixel(96), renderCell: (row) => <SeverityToken severity={row.severity} /> },
-  { key: 'id', header: 'Campaign', width: pixel(136), renderCell: (row) => <Text type="code">{row.id}</Text> },
+  {
+    key: 'timestamp',
+    header: 'Detected',
+    width: pixel(96),
+    renderCell: (row) => (
+      <Text type="supporting">{formatTime(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'severity',
+    header: 'Severity',
+    width: pixel(96),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
+  {
+    key: 'id',
+    header: 'Campaign',
+    width: pixel(136),
+    renderCell: (row) => <Text type="code">{row.id}</Text>,
+  },
   {
     key: 'categories',
     header: 'Categories',
@@ -39,12 +59,23 @@ const columns: TableColumn<AgentCampaign>[] = [
     renderCell: (row) => (
       <HStack gap={1} wrap="wrap">
         {row.categories.map((category) => (
-          <Token key={category} label={categoryLabel(category)} size="sm" href={`/agent-campaigns?category=${category}`} />
+          <Token
+            key={category}
+            label={categoryLabel(category)}
+            size="sm"
+            href={`/agent-campaigns?category=${category}`}
+          />
         ))}
       </HStack>
     ),
   },
-  { key: 'eventCount', header: 'Events', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.eventCount) },
+  {
+    key: 'eventCount',
+    header: 'Events',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.eventCount),
+  },
 ]
 
 function AgentCampaignsPage() {
@@ -53,10 +84,15 @@ function AgentCampaignsPage() {
 
   const counts = new Map<string, number>()
   for (const campaign of campaigns ?? []) {
-    for (const cat of campaign.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1)
+    for (const cat of campaign.categories)
+      counts.set(cat, (counts.get(cat) ?? 0) + 1)
   }
-  const tiles = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  const rows = category ? campaigns?.filter((campaign) => campaign.categories.includes(category)) : campaigns
+  const tiles = [...counts].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )
+  const rows = category
+    ? campaigns?.filter((campaign) => campaign.categories.includes(category))
+    : campaigns
 
   return (
     <RecordList
@@ -65,10 +101,20 @@ function AgentCampaignsPage() {
       actions={
         <>
           <Text type="supporting">
-            <Pending>{campaigns && rows && `${category ? `${rows.length} of ${campaigns.length}` : campaigns.length} campaigns`}</Pending>
+            <Pending>
+              {campaigns &&
+                rows &&
+                `${category ? `${rows.length} of ${campaigns.length}` : campaigns.length} campaigns`}
+            </Pending>
           </Text>
           {category && (
-            <Token label={`category: ${categoryLabel(category)}`} size="sm" color="blue" href="/agent-campaigns" description="Clear the category filter" />
+            <Token
+              label={`category: ${categoryLabel(category)}`}
+              size="sm"
+              color="blue"
+              href="/agent-campaigns"
+              description="Clear the category filter"
+            />
           )}
         </>
       }
@@ -82,7 +128,13 @@ function AgentCampaignsPage() {
           <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={4}>
             {!campaigns && <SkeletonTiles count={4} />}
             {tiles.map(([cat, count]) => (
-              <StatTile key={cat} label={categoryLabel(cat)} value={count} caption="campaigns" href={`/agent-campaigns?category=${cat}`} />
+              <StatTile
+                key={cat}
+                label={categoryLabel(cat)}
+                value={count}
+                caption="campaigns"
+                href={`/agent-campaigns?category=${cat}`}
+              />
             ))}
           </Grid>
         </VStack>
@@ -92,8 +144,11 @@ function AgentCampaignsPage() {
       getId={(row) => row.id}
       getHref={(row) => entityHref('agent-campaign', row.id)!}
       emptyState={{
-        title: category ? 'No campaigns in this category' : 'No agent campaigns yet',
-        description: 'agent-intrusion-worker writes a campaign when correlated events cross a trust boundary.',
+        title: category
+          ? 'No campaigns in this category'
+          : 'No agent campaigns yet',
+        description:
+          'agent-intrusion-worker writes a campaign when correlated events cross a trust boundary.',
       }}
     />
   )

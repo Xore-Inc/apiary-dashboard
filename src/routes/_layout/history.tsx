@@ -23,24 +23,57 @@ import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 export const Route = createFileRoute('/_layout/history')({
   ssr: pageSsr,
-  validateSearch: (search: Record<string, unknown>): { q?: string; page?: number } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { q?: string; page?: number } => ({
     q: textParam(search.q),
     page: pageParam(search.page),
   }),
   loaderDeps: ({ search }) => ({ q: search.q ?? '', page: search.page }),
-  loader: async ({ deps, context }) => ensure(context, searchHistoryQuery(deps.q, await pageRequest(context, deps.page))),
+  loader: async ({ deps, context }) =>
+    ensure(
+      context,
+      searchHistoryQuery(deps.q, await pageRequest(context, deps.page)),
+    ),
   component: HistoryPage,
   pendingComponent: HistoryPage,
 })
 
-const EXAMPLES = ['honeypot.event:command.input', 'sensor:cowrie AND username:root', 'protocol:smb AND country:CN']
+const EXAMPLES = [
+  'honeypot.event:command.input',
+  'sensor:cowrie AND username:root',
+  'protocol:smb AND country:CN',
+]
 
 const columns: TableColumn<HoneypotEvent>[] = [
-  { key: 'timestamp', header: 'Time', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.timestamp)}</Text> },
-  { key: 'sensor', header: 'Sensor', width: pixel(152), renderCell: (row) => <Token label={row.sensor} size="sm" /> },
+  {
+    key: 'timestamp',
+    header: 'Time',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'sensor',
+    header: 'Sensor',
+    width: pixel(152),
+    renderCell: (row) => <Token label={row.sensor} size="sm" />,
+  },
   { key: 'srcIp', header: 'Source IP', width: pixel(136) },
-  { key: 'dstPort', header: 'Port', width: pixel(64), align: 'end', renderCell: (row) => `:${row.dstPort}` },
-  { key: 'summary', header: 'Detail', width: proportional(3), renderCell: (row) => <Text type="code">{row.summary}</Text> },
+  {
+    key: 'dstPort',
+    header: 'Port',
+    width: pixel(64),
+    align: 'end',
+    renderCell: (row) => `:${row.dstPort}`,
+  },
+  {
+    key: 'summary',
+    header: 'Detail',
+    width: proportional(3),
+    renderCell: (row) => <Text type="code">{row.summary}</Text>,
+  },
 ]
 
 function HistoryPage() {
@@ -50,7 +83,8 @@ function HistoryPage() {
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [draft, setDraft] = useState(q ?? '')
-  const run = (query: string) => void navigate({ search: { q: query.trim() || undefined } })
+  const run = (query: string) =>
+    void navigate({ search: { q: query.trim() || undefined } })
 
   return (
     <RecordList
@@ -58,7 +92,12 @@ function HistoryPage() {
       description="Raw search across the full event archive: Lucene-style field:value terms joined with AND, 90-day window, exportable."
       actions={
         <>
-          <Text type="supporting"><Pending>{result && `${formatNumber(result.total)} matches${result.total === 500 ? ' (capped)' : ''}`}</Pending></Text>
+          <Text type="supporting">
+            <Pending>
+              {result &&
+                `${formatNumber(result.total)} matches${result.total === 500 ? ' (capped)' : ''}`}
+            </Pending>
+          </Text>
           <Button
             label="JSON"
             size="sm"
@@ -104,7 +143,10 @@ function HistoryPage() {
       columns={columns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
-      emptyState={{ title: 'No matches', description: 'Check the field names, or loosen the query.' }}
+      emptyState={{
+        title: 'No matches',
+        description: 'Check the field names, or loosen the query.',
+      }}
     />
   )
 }

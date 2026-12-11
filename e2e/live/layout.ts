@@ -170,7 +170,9 @@ for (const vp of VIEWPORTS) {
     .waitForFunction(
       () => {
         const crumbs = document.querySelector('nav[aria-label="You are here"]')
-        const el = [...document.querySelectorAll('.astryx-layout-header')].find((h) => crumbs !== null && h.contains(crumbs))
+        const el = [...document.querySelectorAll('.astryx-layout-header')].find(
+          (h) => crumbs !== null && h.contains(crumbs),
+        )
         return el !== undefined && el.getBoundingClientRect().height > 60
       },
       undefined,
@@ -181,7 +183,10 @@ for (const vp of VIEWPORTS) {
   const header = await page.evaluate(() => {
     // The page's own header: the layout header that holds its trail (the shell has one too).
     const crumbs = document.querySelector('nav[aria-label="You are here"]')
-    const el = [...document.querySelectorAll('.astryx-layout-header')].find((h) => crumbs && h.contains(crumbs)) ?? null
+    const el =
+      [...document.querySelectorAll('.astryx-layout-header')].find(
+        (h) => crumbs && h.contains(crumbs),
+      ) ?? null
     const title = document.querySelector('h1, h2')?.textContent.trim() ?? ''
     return {
       height: el ? Math.round(el.getBoundingClientRect().height) : -1,

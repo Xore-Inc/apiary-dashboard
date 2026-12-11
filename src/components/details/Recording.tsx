@@ -9,12 +9,20 @@ import type { FitAddon } from '@xterm/addon-fit'
 import type { Terminal } from '@xterm/xterm'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Slider } from '@astryxdesign/core/Slider'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import type { Replay } from '#/data/types'
-import { TOKENS, canvasWorks, domResolver, onThemeChange } from '#/lib/chartTheme'
+import {
+  TOKENS,
+  canvasWorks,
+  domResolver,
+  onThemeChange,
+} from '#/lib/chartTheme'
 import { formatNumber } from '#/lib/format'
 import { usePreferences } from '#/lib/prefs'
 import { framesFor, gapMs, plainTranscript } from '#/lib/ttylog'
@@ -24,12 +32,22 @@ const TERMINAL_HEIGHT = 360
 /** The terminal's colours from the theme: the muted surface, primary text. */
 function terminalTheme(host: HTMLElement) {
   const c = domResolver(host)
-  return { background: c(TOKENS.muted), foreground: c(TOKENS.text), cursor: c(TOKENS.text), selectionBackground: c('var(--color-data-ink, var(--color-data-categorical-blue))') }
+  return {
+    background: c(TOKENS.muted),
+    foreground: c(TOKENS.text),
+    cursor: c(TOKENS.text),
+    selectionBackground: c(
+      'var(--color-data-ink, var(--color-data-categorical-blue))',
+    ),
+  }
 }
 
 export function Player({ replay }: { replay: Replay }) {
   const frames = useMemo(() => framesFor(replay), [replay])
-  const transcript = useMemo(() => plainTranscript(replay.transcript), [replay.transcript])
+  const transcript = useMemo(
+    () => plainTranscript(replay.transcript),
+    [replay.transcript],
+  )
   const total = frames.length
   const reduced = usePreferences()?.motion === 'on'
   const hostRef = useRef<HTMLDivElement>(null)
@@ -54,14 +72,21 @@ export function Player({ replay }: { replay: Replay }) {
     let observer: ResizeObserver | null = null
     let unsubscribe = () => {}
     void (async () => {
-      const [{ Terminal }, { FitAddon }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit'), import('@xterm/xterm/css/xterm.css')])
+      const [{ Terminal }, { FitAddon }] = await Promise.all([
+        import('@xterm/xterm'),
+        import('@xterm/addon-fit'),
+        import('@xterm/xterm/css/xterm.css'),
+      ])
       if (life.disposed) return
       const term = new Terminal({
         convertEol: true,
         disableStdin: true,
         cursorBlink: false,
         cursorStyle: 'block',
-        fontFamily: getComputedStyle(host).getPropertyValue('--font-family-code').trim() || 'monospace',
+        fontFamily:
+          getComputedStyle(host)
+            .getPropertyValue('--font-family-code')
+            .trim() || 'monospace',
         fontSize: 13,
         scrollback: 5000,
         theme: terminalTheme(host),
@@ -73,7 +98,9 @@ export function Player({ replay }: { replay: Replay }) {
       termRef.current = term
       observer = new ResizeObserver(() => fit?.fit())
       observer.observe(box)
-      unsubscribe = onThemeChange(() => (term.options.theme = terminalTheme(host)))
+      unsubscribe = onThemeChange(
+        () => (term.options.theme = terminalTheme(host)),
+      )
       indexRef.current = 0
       setIndex(0)
     })()
@@ -128,13 +155,24 @@ export function Player({ replay }: { replay: Replay }) {
 
   const elapsed = index > 0 ? frames[Math.min(index, total) - 1].at : 0
   const duration = total ? frames[total - 1].at : replay.durationSeconds
-  const label = playing ? 'Pause' : index >= total && total > 0 ? 'Replay' : index > 0 ? 'Resume' : 'Play'
+  const label = playing
+    ? 'Pause'
+    : index >= total && total > 0
+      ? 'Replay'
+      : index > 0
+        ? 'Resume'
+        : 'Play'
 
   return (
     <VStack gap={3}>
       <Card variant="muted" padding={2}>
         <div ref={hostRef} style={{ height: TERMINAL_HEIGHT }}>
-          <div ref={boxRef} role="img" aria-label={`Terminal playback of recording ${replay.shasum.slice(0, 12)}`} style={{ height: '100%' }} />
+          <div
+            ref={boxRef}
+            role="img"
+            aria-label={`Terminal playback of recording ${replay.shasum.slice(0, 12)}`}
+            style={{ height: '100%' }}
+          />
         </div>
       </Card>
       <HStack gap={3} vAlign="center" wrap="wrap">
@@ -165,10 +203,17 @@ export function Player({ replay }: { replay: Replay }) {
               setPlaying(false)
               seek(value)
             }}
-            formatValue={(value) => `${(value > 0 ? frames[Math.min(value, total) - 1].at : 0).toFixed(1)}s`}
+            formatValue={(value) =>
+              `${(value > 0 ? frames[Math.min(value, total) - 1].at : 0).toFixed(1)}s`
+            }
           />
         </StackItem>
-        <SegmentedControl label="Playback speed" size="sm" value={speed} onChange={setSpeed}>
+        <SegmentedControl
+          label="Playback speed"
+          size="sm"
+          value={speed}
+          onChange={setSpeed}
+        >
           <SegmentedControlItem value="0.5" label="0.5×" />
           <SegmentedControlItem value="1" label="1×" />
           <SegmentedControlItem value="2" label="2×" />
@@ -176,8 +221,10 @@ export function Player({ replay }: { replay: Replay }) {
         </SegmentedControl>
       </HStack>
       <Text type="supporting">
-        {elapsed.toFixed(1)}s of {duration.toFixed(1)}s terminal time · frame {formatNumber(index)} of {formatNumber(total)}
-        {replay.ttylog ? '' : ' (no timing recorded: one line per step)'}. Idle stretches play in at most 3 s.
+        {elapsed.toFixed(1)}s of {duration.toFixed(1)}s terminal time · frame{' '}
+        {formatNumber(index)} of {formatNumber(total)}
+        {replay.ttylog ? '' : ' (no timing recorded: one line per step)'}. Idle
+        stretches play in at most 3 s.
       </Text>
       <details>
         <summary>

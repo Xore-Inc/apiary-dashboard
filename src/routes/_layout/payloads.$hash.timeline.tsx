@@ -9,11 +9,25 @@ export const Route = createFileRoute('/_layout/payloads/$hash/timeline')({
   ssr: pageSsr,
   loaderDeps: ({ search }) => ({ range: search.range }),
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, deps, context }) => startQuery(context, entityTimelineQuery('payload', params.hash, deps.range)),
+  loader: ({ params, deps, context }) =>
+    startQuery(
+      context,
+      entityTimelineQuery('payload', params.hash, deps.range),
+    ),
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  return <Deferred query={entityTimelineQuery('payload', Route.useParams().hash, Route.useLoaderDeps().range)}>{(items) => <Timeline items={items} />}</Deferred>
+  return (
+    <Deferred
+      query={entityTimelineQuery(
+        'payload',
+        Route.useParams().hash,
+        Route.useLoaderDeps().range,
+      )}
+    >
+      {(items) => <Timeline items={items} />}
+    </Deferred>
+  )
 }

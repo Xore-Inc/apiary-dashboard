@@ -24,7 +24,9 @@ type Snapshot = Array<[QueryKey, unknown]>
 export interface DataMutation<TVars, TResult> {
   write: (vars: TVars) => Promise<TResult>
   /** The resources the write changes (`someQuery.key`). */
-  invalidates: QueryKey[] | ((vars: TVars, result: TResult | undefined) => QueryKey[])
+  invalidates:
+    | QueryKey[]
+    | ((vars: TVars, result: TResult | undefined) => QueryKey[])
   /** Shows the write in the cache before the server answers. */
   optimistic?: (queryClient: QueryClient, vars: TVars) => void
   /** Re-run the router's loaders after the refresh (default true). */
@@ -32,24 +34,48 @@ export interface DataMutation<TVars, TResult> {
 }
 
 /** The effect of a write on the cache, outside React (tests, scripts). */
-export function mutationOptions<TVars, TResult>(queryClient: QueryClient, reloadRoutes: () => Promise<unknown>, options: DataMutation<TVars, TResult>) {
-  const keysFor = (vars: TVars, result?: TResult) => (typeof options.invalidates === 'function' ? options.invalidates(vars, result) : options.invalidates)
+export function mutationOptions<TVars, TResult>(
+  queryClient: QueryClient,
+  reloadRoutes: () => Promise<unknown>,
+  options: DataMutation<TVars, TResult>,
+) {
+  const keysFor = (vars: TVars, result?: TResult) =>
+    typeof options.invalidates === 'function'
+      ? options.invalidates(vars, result)
+      : options.invalidates
   return {
     mutationFn: options.write,
     onMutate: async (vars: TVars): Promise<{ snapshot: Snapshot }> => {
       if (!options.optimistic) return { snapshot: [] }
       const keys = keysFor(vars)
       // A read answering mid-write would overwrite the optimistic value.
-      await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })))
-      const snapshot = keys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }))
+      await Promise.all(
+        keys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
+      )
+      const snapshot = keys.flatMap((queryKey) =>
+        queryClient.getQueriesData({ queryKey }),
+      )
       options.optimistic(queryClient, vars)
       return { snapshot }
     },
-    onError: (_error: unknown, _vars: TVars, context: { snapshot: Snapshot } | undefined) => {
-      for (const [queryKey, data] of context?.snapshot ?? []) queryClient.setQueryData(queryKey, data)
+    onError: (
+      _error: unknown,
+      _vars: TVars,
+      context: { snapshot: Snapshot } | undefined,
+    ) => {
+      for (const [queryKey, data] of context?.snapshot ?? [])
+        queryClient.setQueryData(queryKey, data)
     },
-    onSettled: async (result: TResult | undefined, _error: unknown, vars: TVars) => {
-      await Promise.all(keysFor(vars, result).map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+    onSettled: async (
+      result: TResult | undefined,
+      _error: unknown,
+      vars: TVars,
+    ) => {
+      await Promise.all(
+        keysFor(vars, result).map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      )
       if (options.reloadRoutes !== false) await reloadRoutes()
     },
   }
@@ -57,8 +83,12 @@ export function mutationOptions<TVars, TResult>(queryClient: QueryClient, reload
 
 /** A write and its effect on the cache; `mutateAsync` resolves once the
  * changed reads have answered again, and rejects with the server's refusal. */
-export function useDataMutation<TVars = void, TResult = unknown>(options: DataMutation<TVars, TResult>) {
+export function useDataMutation<TVars = void, TResult = unknown>(
+  options: DataMutation<TVars, TResult>,
+) {
   const queryClient = useQueryClient()
   const router = useRouter()
-  return useMutation(mutationOptions(queryClient, () => router.invalidate(), options))
+  return useMutation(
+    mutationOptions(queryClient, () => router.invalidate(), options),
+  )
 }

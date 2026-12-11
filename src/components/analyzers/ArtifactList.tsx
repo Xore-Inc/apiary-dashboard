@@ -17,31 +17,100 @@ import { apiHref } from '#/lib/apiHref'
 import { formatNumber } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 
-type Load = { state: 'loading' } | { state: 'failed'; error: string } | { state: 'ready'; rows: ArtifactRow[] }
+type Load =
+  | { state: 'loading' }
+  | { state: 'failed'; error: string }
+  | { state: 'ready'; rows: ArtifactRow[] }
 
 /** A run's files are administrators' only (APIARY#3976, dash#546): for a
  * viewer nothing is listed and nothing is fetched. */
-export function ArtifactList({ kind, artifactKey }: { kind: 'ghidra' | 'sandbox'; artifactKey: string }) {
+export function ArtifactList({
+  kind,
+  artifactKey,
+}: {
+  kind: 'ghidra' | 'sandbox'
+  artifactKey: string
+}) {
   const isAdmin = useIsAdmin()
-  return isAdmin ? <ArtifactTable kind={kind} artifactKey={artifactKey} /> : null
+  return isAdmin ? (
+    <ArtifactTable kind={kind} artifactKey={artifactKey} />
+  ) : null
 }
 
-function ArtifactTable({ kind, artifactKey }: { kind: 'ghidra' | 'sandbox'; artifactKey: string }) {
+function ArtifactTable({
+  kind,
+  artifactKey,
+}: {
+  kind: 'ghidra' | 'sandbox'
+  artifactKey: string
+}) {
   // Through the cache: reopening the tab shows the list at once.
   const { data, error, refetch } = useQuery(artifactsQuery(kind, artifactKey))
-  const load: Load = error ? { state: 'failed', error: describeError(error) } : data === undefined ? { state: 'loading' } : { state: 'ready', rows: data ?? [] }
+  const load: Load = error
+    ? { state: 'failed', error: describeError(error) }
+    : data === undefined
+      ? { state: 'loading' }
+      : { state: 'ready', rows: data ?? [] }
   if (load.state === 'ready' && load.rows.length === 0) return null
-  const href = (filename: string) => apiHref(`/api/artifact/${kind}/${encodeURIComponent(artifactKey)}/${encodeURIComponent(filename)}`)
+  const href = (filename: string) =>
+    apiHref(
+      `/api/artifact/${kind}/${encodeURIComponent(artifactKey)}/${encodeURIComponent(filename)}`,
+    )
   const columns: TableColumn<ArtifactRow>[] = [
-    { key: 'filename', header: 'File', width: proportional(2), renderCell: (row) => <Link href={href(row.filename)}>{row.filename}</Link> },
-    { key: 'kind', header: 'Kind', width: pixel(160), renderCell: (row) => <Token size="sm" label={row.kind} /> },
-    { key: 'sizeBytes', header: 'Size', width: pixel(112), align: 'end', renderCell: (row) => <Text type="supporting">{row.sizeBytes < 1024 ? `${formatNumber(row.sizeBytes)} B` : `${(row.sizeBytes / 1024).toFixed(1)} KB`}</Text> },
+    {
+      key: 'filename',
+      header: 'File',
+      width: proportional(2),
+      renderCell: (row) => (
+        <Link href={href(row.filename)}>{row.filename}</Link>
+      ),
+    },
+    {
+      key: 'kind',
+      header: 'Kind',
+      width: pixel(160),
+      renderCell: (row) => <Token size="sm" label={row.kind} />,
+    },
+    {
+      key: 'sizeBytes',
+      header: 'Size',
+      width: pixel(112),
+      align: 'end',
+      renderCell: (row) => (
+        <Text type="supporting">
+          {row.sizeBytes < 1024
+            ? `${formatNumber(row.sizeBytes)} B`
+            : `${(row.sizeBytes / 1024).toFixed(1)} KB`}
+        </Text>
+      ),
+    },
   ]
   return (
     <Panel title="Artifacts">
       {load.state === 'loading' && <Skeleton height={96} />}
-      {load.state === 'failed' && <Banner status="error" title="Artifacts failed to load" description={load.error} endContent={<Button label="Try again" size="sm" variant="secondary" onClick={() => void refetch()} />} />}
-      {load.state === 'ready' && <Table data={load.rows} columns={columns} idKey="filename" density="compact" />}
+      {load.state === 'failed' && (
+        <Banner
+          status="error"
+          title="Artifacts failed to load"
+          description={load.error}
+          endContent={
+            <Button
+              label="Try again"
+              size="sm"
+              variant="secondary"
+              onClick={() => void refetch()}
+            />
+          }
+        />
+      )}
+      {load.state === 'ready' && (
+        <Table
+          data={load.rows}
+          columns={columns}
+          idKey="filename"
+          density="compact"
+        />
+      )}
     </Panel>
   )
 }

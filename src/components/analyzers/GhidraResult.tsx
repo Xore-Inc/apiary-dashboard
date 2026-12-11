@@ -60,35 +60,71 @@ function Overview({ g }: { g: GhidraAnalysis }) {
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="Analysis run">
           <MetadataList label={{ position: 'start', width: 120 }}>
-            <MetadataListItem label="Requested">{formatDateTime(g.run.requestedAt)}</MetadataListItem>
-            <MetadataListItem label="Started">{formatDateTime(g.run.startedAt)}</MetadataListItem>
-            <MetadataListItem label="Completed">{formatDateTime(g.run.completedAt)}</MetadataListItem>
+            <MetadataListItem label="Requested">
+              {formatDateTime(g.run.requestedAt)}
+            </MetadataListItem>
+            <MetadataListItem label="Started">
+              {formatDateTime(g.run.startedAt)}
+            </MetadataListItem>
+            <MetadataListItem label="Completed">
+              {formatDateTime(g.run.completedAt)}
+            </MetadataListItem>
             <MetadataListItem label="Exit">
-              <Token size="sm" color={g.run.exitStatus === 'ok' ? 'green' : 'red'} label={g.run.exitStatus} />
+              <Token
+                size="sm"
+                color={g.run.exitStatus === 'ok' ? 'green' : 'red'}
+                label={g.run.exitStatus}
+              />
             </MetadataListItem>
           </MetadataList>
-          {g.run.error && <Banner status="warning" title="Partial result" description={g.run.error} />}
+          {g.run.error && (
+            <Banner
+              status="warning"
+              title="Partial result"
+              description={g.run.error}
+            />
+          )}
         </Panel>
         <Panel title="Structure (LIEF)">
           <MetadataList label={{ position: 'start', width: 120 }}>
             <MetadataListItem label="Format">{`${lief.format} · ${lief.architecture}`}</MetadataListItem>
-            <MetadataListItem label="Entry point">{code(lief.entrypoint)}</MetadataListItem>
+            <MetadataListItem label="Entry point">
+              {code(lief.entrypoint)}
+            </MetadataListItem>
             <MetadataListItem label="Properties">
               <HStack gap={1} wrap="wrap">
                 <Token size="sm" label={lief.isPie ? 'PIE' : 'not PIE'} />
-                <Token size="sm" color={lief.stripped ? 'orange' : 'gray'} label={lief.stripped ? 'stripped' : 'symbols present'} />
-                {lief.isDll !== null && <Token size="sm" label={lief.isDll ? 'DLL' : 'executable'} />}
+                <Token
+                  size="sm"
+                  color={lief.stripped ? 'orange' : 'gray'}
+                  label={lief.stripped ? 'stripped' : 'symbols present'}
+                />
+                {lief.isDll !== null && (
+                  <Token size="sm" label={lief.isDll ? 'DLL' : 'executable'} />
+                )}
               </HStack>
             </MetadataListItem>
-            <MetadataListItem label="Sections">{String(lief.sectionCount)}</MetadataListItem>
-            {lief.compileTimestamp && <MetadataListItem label="Compiled">{formatDateTime(lief.compileTimestamp)}</MetadataListItem>}
-            {lief.libraries.length > 0 && <MetadataListItem label="Libraries">{lief.libraries.join(', ')}</MetadataListItem>}
+            <MetadataListItem label="Sections">
+              {String(lief.sectionCount)}
+            </MetadataListItem>
+            {lief.compileTimestamp && (
+              <MetadataListItem label="Compiled">
+                {formatDateTime(lief.compileTimestamp)}
+              </MetadataListItem>
+            )}
+            {lief.libraries.length > 0 && (
+              <MetadataListItem label="Libraries">
+                {lief.libraries.join(', ')}
+              </MetadataListItem>
+            )}
           </MetadataList>
         </Panel>
         <Panel title="Automated triage" action={<AiAdvisory />}>
           <Text>{g.aiTriage.summary}</Text>
           <MetadataList label={{ position: 'start', width: 120 }}>
-            <MetadataListItem label="Family guess">{g.aiTriage.familyGuess}</MetadataListItem>
+            <MetadataListItem label="Family guess">
+              {g.aiTriage.familyGuess}
+            </MetadataListItem>
             <MetadataListItem label="Behaviors">
               <HStack gap={1} wrap="wrap">
                 {g.aiTriage.behaviors.map((b) => (
@@ -101,9 +137,15 @@ function Overview({ g }: { g: GhidraAnalysis }) {
         </Panel>
         <Panel title="Fuzzy hashes">
           <MetadataList label={{ position: 'start', width: 120 }}>
-            <MetadataListItem label="ssdeep">{code(g.fuzzy.ssdeep)}</MetadataListItem>
-            <MetadataListItem label="TLSH">{code(g.fuzzy.tlsh)}</MetadataListItem>
-            <MetadataListItem label="imphash">{code(g.fuzzy.imphash)}</MetadataListItem>
+            <MetadataListItem label="ssdeep">
+              {code(g.fuzzy.ssdeep)}
+            </MetadataListItem>
+            <MetadataListItem label="TLSH">
+              {code(g.fuzzy.tlsh)}
+            </MetadataListItem>
+            <MetadataListItem label="imphash">
+              {code(g.fuzzy.imphash)}
+            </MetadataListItem>
           </MetadataList>
         </Panel>
       </Grid>
@@ -112,9 +154,25 @@ function Overview({ g }: { g: GhidraAnalysis }) {
           data={g.capa.map((c) => ({ ...c, id: c.capability }))}
           columns={[
             { key: 'capability', header: 'Capability', width: proportional(2) },
-            { key: 'namespace', header: 'Namespace', width: proportional(2), renderCell: (row) => code(row.namespace) },
-            { key: 'matches', header: 'Matches', width: pixel(80), align: 'end' },
-            { key: 'attck', header: 'ATT&CK', width: pixel(96), renderCell: (row) => (row.attck ? <Token size="sm" label={row.attck} /> : null) },
+            {
+              key: 'namespace',
+              header: 'Namespace',
+              width: proportional(2),
+              renderCell: (row) => code(row.namespace),
+            },
+            {
+              key: 'matches',
+              header: 'Matches',
+              width: pixel(80),
+              align: 'end',
+            },
+            {
+              key: 'attck',
+              header: 'ATT&CK',
+              width: pixel(96),
+              renderCell: (row) =>
+                row.attck ? <Token size="sm" label={row.attck} /> : null,
+            },
           ]}
           idKey="id"
           density="compact"
@@ -124,7 +182,8 @@ function Overview({ g }: { g: GhidraAnalysis }) {
             <Text type="label">ATT&CK</Text>
             {g.capaAttack.map((a) => (
               <Text key={a.id}>
-                <Text type="code">{a.id}</Text> {a.technique} <Text type="supporting">({a.tactic})</Text>
+                <Text type="code">{a.id}</Text> {a.technique}{' '}
+                <Text type="supporting">({a.tactic})</Text>
               </Text>
             ))}
           </VStack>
@@ -155,7 +214,9 @@ function Overview({ g }: { g: GhidraAnalysis }) {
                   {v}
                 </Text>
               ))}
-              {total > values.length && <Text type="supporting">{`+ ${formatNumber(total - values.length)} more in the raw record`}</Text>}
+              {total > values.length && (
+                <Text type="supporting">{`+ ${formatNumber(total - values.length)} more in the raw record`}</Text>
+              )}
             </VStack>
           ))}
         </Grid>
@@ -175,14 +236,26 @@ function Overview({ g }: { g: GhidraAnalysis }) {
 
 // ---- Code: what it contains and calls -----------------------------------------
 
-function FunctionDetail({ f, onSelect }: { f: GhidraFunction; onSelect: (name: string) => void }) {
+function FunctionDetail({
+  f,
+  onSelect,
+}: {
+  f: GhidraFunction
+  onSelect: (name: string) => void
+}) {
   const refs = (names: string[]) =>
     names.length === 0 ? (
       <Text type="supporting">none</Text>
     ) : (
       <HStack gap={1} wrap="wrap">
         {names.map((n) => (
-          <Button key={n} label={n} size="sm" variant="ghost" onClick={() => onSelect(n)} />
+          <Button
+            key={n}
+            label={n}
+            size="sm"
+            variant="ghost"
+            onClick={() => onSelect(n)}
+          />
         ))}
       </HStack>
     )
@@ -196,27 +269,79 @@ function FunctionDetail({ f, onSelect }: { f: GhidraFunction; onSelect: (name: s
         <MetadataListItem label="Called by">{refs(f.callers)}</MetadataListItem>
         <MetadataListItem label="Calls">{refs(f.callees)}</MetadataListItem>
       </MetadataList>
-      <CodeBlock isWrapped code={f.decompiled} language="c" title="Decompiled" maxHeight={420} />
+      <CodeBlock
+        isWrapped
+        code={f.decompiled}
+        language="c"
+        title="Decompiled"
+        maxHeight={420}
+      />
     </VStack>
   )
 }
 
-function Code({ g, fn, onSelect }: { g: GhidraAnalysis; fn?: string; onSelect: (name?: string) => void }) {
+function Code({
+  g,
+  fn,
+  onSelect,
+}: {
+  g: GhidraAnalysis
+  fn?: string
+  onSelect: (name?: string) => void
+}) {
   const selected = g.functions.find((f) => f.name === fn)
   // The SVG file is a run artifact, administrators' only (dash#546); the graph itself is drawn for everyone.
   const isAdmin = useIsAdmin()
   return (
     <VStack gap={4}>
-      <Panel title="Call graph" action={isAdmin ? <Button label="SVG" size="sm" variant="ghost" tooltip="The graph as a standalone file, no script" href={apiHref(`/api/artifact/ghidra/${g.hash}/call-graph.svg`)} /> : undefined}>
-        <CallGraph functions={g.functions} selected={selected?.name} onSelect={(name) => onSelect(name === selected?.name ? undefined : name)} />
+      <Panel
+        title="Call graph"
+        action={
+          isAdmin ? (
+            <Button
+              label="SVG"
+              size="sm"
+              variant="ghost"
+              tooltip="The graph as a standalone file, no script"
+              href={apiHref(`/api/artifact/ghidra/${g.hash}/call-graph.svg`)}
+            />
+          ) : undefined
+        }
+      >
+        <CallGraph
+          functions={g.functions}
+          selected={selected?.name}
+          onSelect={(name) =>
+            onSelect(name === selected?.name ? undefined : name)
+          }
+        />
       </Panel>
       <Grid columns={{ minWidth: 380, repeat: 'fit' }} gap={4}>
         <Panel title="Functions">
           <Table
             data={g.functions}
             columns={[
-              { key: 'name', header: 'Function', width: proportional(2), renderCell: (row) => <Button label={row.name} size="sm" variant={row.name === selected?.name ? 'secondary' : 'ghost'} onClick={() => onSelect(row.name)} /> },
-              { key: 'address', header: 'Address', width: pixel(104), renderCell: (row) => code(row.address) },
+              {
+                key: 'name',
+                header: 'Function',
+                width: proportional(2),
+                renderCell: (row) => (
+                  <Button
+                    label={row.name}
+                    size="sm"
+                    variant={
+                      row.name === selected?.name ? 'secondary' : 'ghost'
+                    }
+                    onClick={() => onSelect(row.name)}
+                  />
+                ),
+              },
+              {
+                key: 'address',
+                header: 'Address',
+                width: pixel(104),
+                renderCell: (row) => code(row.address),
+              },
               { key: 'size', header: 'Size', width: pixel(72), align: 'end' },
               { key: 'calls', header: 'Calls', width: pixel(64), align: 'end' },
             ]}
@@ -227,33 +352,80 @@ function Code({ g, fn, onSelect }: { g: GhidraAnalysis; fn?: string; onSelect: (
         </Panel>
         <MiniTable title="Imports" header="Symbol" rows={g.imports} isCode />
       </Grid>
-      <Panel title="Function">{selected ? <FunctionDetail f={selected} onSelect={onSelect} /> : <Text type="supporting">Select a function in the graph or the list.</Text>}</Panel>
+      <Panel title="Function">
+        {selected ? (
+          <FunctionDetail f={selected} onSelect={onSelect} />
+        ) : (
+          <Text type="supporting">
+            Select a function in the graph or the list.
+          </Text>
+        )}
+      </Panel>
     </VStack>
   )
 }
 
 // ---- Data: what it references ---------------------------------------------------
 
-type EvidenceRow = { id: string; kind: string; value: string; where: 'FLOSS only' | 'sandbox static only' | 'confirmed at runtime' }
+type EvidenceRow = {
+  id: string
+  kind: string
+  value: string
+  where: 'FLOSS only' | 'sandbox static only' | 'confirmed at runtime'
+}
 
 function evidenceRows(kind: string, e: IocEvidence): EvidenceRow[] {
   return [
-    ...e.confirmedAtRuntime.map((value) => ({ id: `${kind}:rt:${value}`, kind, value, where: 'confirmed at runtime' as const })),
-    ...e.flossOnly.map((value) => ({ id: `${kind}:fl:${value}`, kind, value, where: 'FLOSS only' as const })),
-    ...e.sandboxStaticOnly.map((value) => ({ id: `${kind}:sb:${value}`, kind, value, where: 'sandbox static only' as const })),
+    ...e.confirmedAtRuntime.map((value) => ({
+      id: `${kind}:rt:${value}`,
+      kind,
+      value,
+      where: 'confirmed at runtime' as const,
+    })),
+    ...e.flossOnly.map((value) => ({
+      id: `${kind}:fl:${value}`,
+      kind,
+      value,
+      where: 'FLOSS only' as const,
+    })),
+    ...e.sandboxStaticOnly.map((value) => ({
+      id: `${kind}:sb:${value}`,
+      kind,
+      value,
+      where: 'sandbox static only' as const,
+    })),
   ]
 }
 
-const WHERE_COLOR = { 'confirmed at runtime': 'red', 'FLOSS only': 'orange', 'sandbox static only': 'gray' } as const
+const WHERE_COLOR = {
+  'confirmed at runtime': 'red',
+  'FLOSS only': 'orange',
+  'sandbox static only': 'gray',
+} as const
 
 function Data({ g }: { g: GhidraAnalysis }) {
   const c = g.iocCorrelation
-  const rows = [...evidenceRows('IP', c.ips), ...evidenceRows('domain', c.domains), ...evidenceRows('URL', c.urls), ...evidenceRows('UNC path', c.uncPaths)]
+  const rows = [
+    ...evidenceRows('IP', c.ips),
+    ...evidenceRows('domain', c.domains),
+    ...evidenceRows('URL', c.urls),
+    ...evidenceRows('UNC path', c.uncPaths),
+  ]
   return (
     <VStack gap={4}>
       <Panel title="Indicators: static strings against the sandbox">
-        <Text type="supporting">Where each indicator was seen. Confirmed at runtime is strongest; FLOSS only means it is in the code but never showed up when the sample ran.</Text>
-        {!c.hasSandboxRun && <Banner status="info" title="No sandbox run yet" description="Nothing can be confirmed at runtime until the sample has been detonated." />}
+        <Text type="supporting">
+          Where each indicator was seen. Confirmed at runtime is strongest;
+          FLOSS only means it is in the code but never showed up when the sample
+          ran.
+        </Text>
+        {!c.hasSandboxRun && (
+          <Banner
+            status="info"
+            title="No sandbox run yet"
+            description="Nothing can be confirmed at runtime until the sample has been detonated."
+          />
+        )}
         {rows.length === 0 ? (
           <Text type="supporting">No network indicators recovered.</Text>
         ) : (
@@ -261,8 +433,24 @@ function Data({ g }: { g: GhidraAnalysis }) {
             data={rows}
             columns={[
               { key: 'kind', header: 'Kind', width: pixel(96) },
-              { key: 'value', header: 'Value', width: proportional(3), renderCell: (row) => code(row.value) },
-              { key: 'where', header: 'Seen', width: pixel(200), renderCell: (row) => <Token size="sm" color={WHERE_COLOR[row.where]} label={row.where} /> },
+              {
+                key: 'value',
+                header: 'Value',
+                width: proportional(3),
+                renderCell: (row) => code(row.value),
+              },
+              {
+                key: 'where',
+                header: 'Seen',
+                width: pixel(200),
+                renderCell: (row) => (
+                  <Token
+                    size="sm"
+                    color={WHERE_COLOR[row.where]}
+                    label={row.where}
+                  />
+                ),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -297,7 +485,9 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
               </HStack>
               {t.fields.map((f) => (
                 <Text key={f.name} type="code">
-                  {t.kind === 'enum' ? `${f.name} = ${f.type}` : `+0x${f.offset.toString(16)} ${f.type} ${f.name}`}
+                  {t.kind === 'enum'
+                    ? `${f.name} = ${f.type}`
+                    : `+0x${f.offset.toString(16)} ${f.type} ${f.name}`}
                 </Text>
               ))}
             </VStack>
@@ -309,9 +499,24 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
           <Table
             data={g.globals.map((x) => ({ ...x, id: x.address }))}
             columns={[
-              { key: 'name', header: 'Name', width: proportional(1), renderCell: (row) => code(row.name) },
-              { key: 'type', header: 'Type', width: proportional(2), renderCell: (row) => code(row.type) },
-              { key: 'address', header: 'Address', width: pixel(104), renderCell: (row) => code(row.address) },
+              {
+                key: 'name',
+                header: 'Name',
+                width: proportional(1),
+                renderCell: (row) => code(row.name),
+              },
+              {
+                key: 'type',
+                header: 'Type',
+                width: proportional(2),
+                renderCell: (row) => code(row.type),
+              },
+              {
+                key: 'address',
+                header: 'Address',
+                width: pixel(104),
+                renderCell: (row) => code(row.address),
+              },
               { key: 'size', header: 'Size', width: pixel(64), align: 'end' },
             ]}
             idKey="id"
@@ -339,11 +544,37 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
         <Table
           data={g.memoryMap.map((m) => ({ ...m, id: m.name }))}
           columns={[
-            { key: 'name', header: 'Block', width: pixel(96), renderCell: (row) => code(row.name) },
-            { key: 'start', header: 'Range', width: pixel(200), renderCell: (row) => code(`${row.start}–${row.end}`) },
-            { key: 'permissions', header: 'Perm', width: pixel(64), renderCell: (row) => code(row.permissions) },
-            { key: 'size', header: 'Size', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.size) },
-            { key: 'hex', header: 'First bytes', width: proportional(3), renderCell: (row) => code(`${row.hex}  ${row.ascii}`) },
+            {
+              key: 'name',
+              header: 'Block',
+              width: pixel(96),
+              renderCell: (row) => code(row.name),
+            },
+            {
+              key: 'start',
+              header: 'Range',
+              width: pixel(200),
+              renderCell: (row) => code(`${row.start}–${row.end}`),
+            },
+            {
+              key: 'permissions',
+              header: 'Perm',
+              width: pixel(64),
+              renderCell: (row) => code(row.permissions),
+            },
+            {
+              key: 'size',
+              header: 'Size',
+              width: pixel(88),
+              align: 'end',
+              renderCell: (row) => formatNumber(row.size),
+            },
+            {
+              key: 'hex',
+              header: 'First bytes',
+              width: proportional(3),
+              renderCell: (row) => code(`${row.hex}  ${row.ascii}`),
+            },
           ]}
           idKey="id"
           density="compact"
@@ -355,8 +586,12 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
           <VStack gap={2}>
             {g.chat.messages.map((m, i) => (
               <VStack key={i} gap={0.5}>
-                <Text type="label">{m.role === 'tool' ? `tool: ${m.tool ?? ''}` : m.role}</Text>
-                <Text type={m.role === 'tool' ? 'code' : undefined}>{m.content}</Text>
+                <Text type="label">
+                  {m.role === 'tool' ? `tool: ${m.tool ?? ''}` : m.role}
+                </Text>
+                <Text type={m.role === 'tool' ? 'code' : undefined}>
+                  {m.content}
+                </Text>
               </VStack>
             ))}
           </VStack>
@@ -364,12 +599,38 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
         <Panel title="Symbol recovery">
           <Text type="supporting">{`${formatNumber(g.symbolRecovery.matched)} of ${formatNumber(g.symbolRecovery.total)} functions named from known code. The rest keep Ghidra's FUN_ names.`}</Text>
           <Table
-            data={g.symbolRecovery.candidates.map((c) => ({ ...c, id: c.address }))}
+            data={g.symbolRecovery.candidates.map((c) => ({
+              ...c,
+              id: c.address,
+            }))}
             columns={[
-              { key: 'recovered', header: 'Recovered name', width: proportional(2), renderCell: (row) => code(row.recovered) },
-              { key: 'address', header: 'Address', width: pixel(104), renderCell: (row) => code(row.address) },
-              { key: 'confidence', header: 'Confidence', width: pixel(96), align: 'end', renderCell: (row) => `${Math.round(row.confidence * 100)}%` },
-              { key: 'source', header: 'Source', width: proportional(2), renderCell: (row) => <Text type="supporting">{row.source}</Text> },
+              {
+                key: 'recovered',
+                header: 'Recovered name',
+                width: proportional(2),
+                renderCell: (row) => code(row.recovered),
+              },
+              {
+                key: 'address',
+                header: 'Address',
+                width: pixel(104),
+                renderCell: (row) => code(row.address),
+              },
+              {
+                key: 'confidence',
+                header: 'Confidence',
+                width: pixel(96),
+                align: 'end',
+                renderCell: (row) => `${Math.round(row.confidence * 100)}%`,
+              },
+              {
+                key: 'source',
+                header: 'Source',
+                width: proportional(2),
+                renderCell: (row) => (
+                  <Text type="supporting">{row.source}</Text>
+                ),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -382,7 +643,15 @@ function DeepDive({ g }: { g: GhidraAnalysis }) {
 
 // ---- The result -------------------------------------------------------------------
 
-export function GhidraResult({ g, fn, section }: { g: GhidraAnalysis; fn?: string; section: GhidraSection }) {
+export function GhidraResult({
+  g,
+  fn,
+  section,
+}: {
+  g: GhidraAnalysis
+  fn?: string
+  section: GhidraSection
+}) {
   // Queuing invalidates the payload's analysis reads (data/writes.ts).
   const queue = useDataMutation(queuePayloadActionWrite())
   const sha = g.hash
@@ -392,13 +661,26 @@ export function GhidraResult({ g, fn, section }: { g: GhidraAnalysis; fn?: strin
   const { error, guard, clearError } = useGuardedAction()
   const [queued, setQueued] = useState<string | null>(null)
   // The selected function lives in the URL, so a link can open it.
-  const select = (name?: string) => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, fn: name }) })
+  const select = (name?: string) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, fn: name }),
+    })
 
   return (
     <AnalyzerSection
       title="Ghidra result"
       description="Headless decompilation of one captured payload. Nothing here is executed."
-      actions={isAdmin ? <Button label="Re-analyze" size="sm" variant="secondary" onClick={() => setConfirmOpen(true)} /> : undefined}
+      actions={
+        isAdmin ? (
+          <Button
+            label="Re-analyze"
+            size="sm"
+            variant="secondary"
+            onClick={() => setConfirmOpen(true)}
+          />
+        ) : undefined
+      }
     >
       <VStack gap={5}>
         <HStack gap={3} wrap="wrap" vAlign="center">
@@ -410,7 +692,14 @@ export function GhidraResult({ g, fn, section }: { g: GhidraAnalysis; fn?: strin
           </Text>
           <ActionLink href={`/revdeck/${sha}`}>RevDeck walkthrough</ActionLink>
         </HStack>
-        {queued && <Banner status="success" title={queued} isDismissable onDismiss={() => setQueued(null)} />}
+        {queued && (
+          <Banner
+            status="success"
+            title={queued}
+            isDismissable
+            onDismiss={() => setQueued(null)}
+          />
+        )}
         {section === 'overview' && <Overview g={g} />}
         {section === 'code' && <Code g={g} fn={fn} onSelect={select} />}
         {section === 'data' && <Data g={g} />}
@@ -419,12 +708,25 @@ export function GhidraResult({ g, fn, section }: { g: GhidraAnalysis; fn?: strin
           <>
             <ArtifactList kind="ghidra" artifactKey={g.hash} />
             <Panel title="Analysis record">
-              <CodeBlock isWrapped code={JSON.stringify(g, null, 2)} language="json" maxHeight={640} />
+              <CodeBlock
+                isWrapped
+                code={JSON.stringify(g, null, 2)}
+                language="json"
+                maxHeight={640}
+              />
             </Panel>
           </>
         )}
       </VStack>
-      {error && <Banner status="error" title="Not queued" description={error} isDismissable onDismiss={clearError} />}
+      {error && (
+        <Banner
+          status="error"
+          title="Not queued"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
+        />
+      )}
       <ConfirmDialog
         isOpen={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -434,7 +736,9 @@ export function GhidraResult({ g, fn, section }: { g: GhidraAnalysis; fn?: strin
         actionVariant="primary"
         onAction={async () => {
           setConfirmOpen(false)
-          setQueued((await guard(() => queue.mutateAsync([sha, 'ghidra']))) ?? null)
+          setQueued(
+            (await guard(() => queue.mutateAsync([sha, 'ghidra']))) ?? null,
+          )
         }}
       />
     </AnalyzerSection>

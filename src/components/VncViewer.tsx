@@ -45,10 +45,20 @@ type Props = {
   onConnected?: () => void
 }
 
-const HELD = 'Connected: the automation drives this VM; your mouse and keyboard are held until you take control.'
-const CONTROL = "Connected: you control the guest's mouse and keyboard. Click into the screen to type."
+const HELD =
+  'Connected: the automation drives this VM; your mouse and keyboard are held until you take control.'
+const CONTROL =
+  "Connected: you control the guest's mouse and keyboard. Click into the screen to type."
 
-export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld = false, onClosed, onConnected }: Props) {
+export function VncViewer({
+  bridge,
+  label,
+  protocols,
+  viewOnly = true,
+  inputHeld = false,
+  onClosed,
+  onConnected,
+}: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<State>('connecting')
   const [message, setMessage] = useState(MESSAGES.connecting)
@@ -68,7 +78,9 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld
       const { default: Client } = await import('@novnc/novnc')
       if (life.disposed) return
       try {
-        const socket = protocols?.length ? new WebSocket(bridge, protocols) : new WebSocket(bridge)
+        const socket = protocols?.length
+          ? new WebSocket(bridge, protocols)
+          : new WebSocket(bridge)
         socket.addEventListener('close', (event) => {
           closed.code = event.code
           closed.reason = event.reason
@@ -76,7 +88,9 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld
         rfb = new Client(box, socket, { shared: true })
       } catch (e) {
         setState('error')
-        setMessage(`Could not open the bridge: ${e instanceof Error ? e.message : String(e)}`)
+        setMessage(
+          `Could not open the bridge: ${e instanceof Error ? e.message : String(e)}`,
+        )
         return
       }
       rfb.viewOnly = viewOnly
@@ -89,18 +103,28 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld
         onConnected?.()
       })
       rfb.addEventListener('disconnect', (event) => {
-        const clean = Boolean((event as CustomEvent<{ clean?: boolean } | null>).detail?.clean)
+        const clean = Boolean(
+          (event as CustomEvent<{ clean?: boolean } | null>).detail?.clean,
+        )
         setState('disconnected')
-        setMessage(clean ? MESSAGES.disconnected : 'Connection lost: the detonation may have finished, or the bridge is unreachable.')
+        setMessage(
+          clean
+            ? MESSAGES.disconnected
+            : 'Connection lost: the detonation may have finished, or the bridge is unreachable.',
+        )
         onClosed?.({ clean, reason: closed.reason, code: closed.code })
       })
       rfb.addEventListener('credentialsrequired', () => {
         setState('error')
-        setMessage('This bridge asks for credentials, which a view-only console does not send.')
+        setMessage(
+          'This bridge asks for credentials, which a view-only console does not send.',
+        )
       })
       rfb.addEventListener('securityfailure', (event) => {
         setState('error')
-        setMessage(`Security handshake failed: ${(event as CustomEvent<{ reason?: string } | null>).detail?.reason || 'no reason given'}.`)
+        setMessage(
+          `Security handshake failed: ${(event as CustomEvent<{ reason?: string } | null>).detail?.reason || 'no reason given'}.`,
+        )
       })
     })()
     return () => {
@@ -114,8 +138,23 @@ export function VncViewer({ bridge, label, protocols, viewOnly = true, inputHeld
       <Text type="supporting" role="status">
         {state === 'connected' && !viewOnly && inputHeld ? HELD : message}
       </Text>
-      <div style={{ position: 'relative', height: 540, borderRadius: 8, overflow: 'hidden', backgroundColor: 'var(--color-background-muted)' }}>
-        <div ref={boxRef} role="img" aria-label={label} data-vnc-state={state} data-vnc-mode={viewOnly ? 'view' : inputHeld ? 'held' : 'interact'} style={{ position: 'absolute', inset: 0 }} />
+      <div
+        style={{
+          position: 'relative',
+          height: 540,
+          borderRadius: 8,
+          overflow: 'hidden',
+          backgroundColor: 'var(--color-background-muted)',
+        }}
+      >
+        <div
+          ref={boxRef}
+          role="img"
+          aria-label={label}
+          data-vnc-state={state}
+          data-vnc-mode={viewOnly ? 'view' : inputHeld ? 'held' : 'interact'}
+          style={{ position: 'absolute', inset: 0 }}
+        />
       </div>
     </VStack>
   )

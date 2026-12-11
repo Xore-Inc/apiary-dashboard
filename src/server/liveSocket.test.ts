@@ -11,7 +11,9 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
 })
 
-function host(answer: (hello: string, write: (s: string) => void, end: () => void) => void): string {
+function host(
+  answer: (hello: string, write: (s: string) => void, end: () => void) => void,
+): string {
   const dir = mkdtempSync(join(tmpdir(), 'live-sock-'))
   dirs.push(dir)
   const path = join(dir, 's.sock')
@@ -19,7 +21,12 @@ function host(answer: (hello: string, write: (s: string) => void, end: () => voi
     let buf = ''
     sock.on('data', (c) => {
       buf += c.toString()
-      if (buf.includes('\n')) answer(buf.split('\n')[0], (s) => sock.write(s), () => sock.end())
+      if (buf.includes('\n'))
+        answer(
+          buf.split('\n')[0],
+          (s) => sock.write(s),
+          () => sock.end(),
+        )
     })
   })
   server.listen(path)
@@ -30,7 +37,9 @@ describe('the sandbox host link', () => {
   it('sends a control token and reads the answer', async () => {
     const path = host((hello, write, end) => {
       expect(hello).toBe(`APIARY-CTL/1 ${TOKEN}`)
-      write('OK {"queued":"extend","seconds":60,"ends_by":5,"cap_ends_by":9,"mode":"automation"}\n')
+      write(
+        'OK {"queued":"extend","seconds":60,"ends_by":5,"cap_ends_by":9,"mode":"automation"}\n',
+      )
       end()
     })
     expect((await sendControl(TOKEN, path)).queued).toBe('extend')
@@ -41,7 +50,9 @@ describe('the sandbox host link', () => {
       write('ERR not-controllable this run is automatic\n')
       end()
     })
-    await expect(sendControl(TOKEN, path)).rejects.toThrow('this run is automatic')
+    await expect(sendControl(TOKEN, path)).rejects.toThrow(
+      'this run is automatic',
+    )
   })
 
   it('reads one stream and refuses a malformed connection id', async () => {
@@ -50,7 +61,10 @@ describe('the sandbox host link', () => {
       write('OK stream\n{"conn":"tcp-0123456789abcd","messages":[]}\n')
       end()
     })
-    expect(await fetchStream(TOKEN, 'tcp-0123456789abcd', path)).toEqual({ conn: 'tcp-0123456789abcd', messages: [] })
+    expect(await fetchStream(TOKEN, 'tcp-0123456789abcd', path)).toEqual({
+      conn: 'tcp-0123456789abcd',
+      messages: [],
+    })
     await expect(fetchStream(TOKEN, '../x', path)).rejects.toThrow('malformed')
   })
 
@@ -62,8 +76,15 @@ describe('the sandbox host link', () => {
         end()
       }, 20)
     })
-    const body = await openFeed(TOKEN, ['event: grant\ndata: {}\n\n'], new AbortController().signal, path)
+    const body = await openFeed(
+      TOKEN,
+      ['event: grant\ndata: {}\n\n'],
+      new AbortController().signal,
+      path,
+    )
     const text = await new Response(body).text()
-    expect(text).toBe('event: grant\ndata: {}\n\ndata: {"k":"hello"}\n\ndata: {"k":"dns","qname":"x"}\n\n')
+    expect(text).toBe(
+      'event: grant\ndata: {}\n\ndata: {"k":"hello"}\n\ndata: {"k":"dns","qname":"x"}\n\n',
+    )
   })
 })

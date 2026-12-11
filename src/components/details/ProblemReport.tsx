@@ -18,24 +18,24 @@ export function ReportInspector({ report }: { report: ProblemReport }) {
   return (
     <VStack gap={4}>
       {isAdmin ? (
-      <Selector
-        label="Status"
-        value={report.status}
-        isDisabled={busy}
-        status={error ? { type: 'error', message: error } : undefined}
-        onChange={async (status) => {
-          setBusy(true)
-          setError(undefined)
-          try {
-            await setStatus.mutateAsync([report.id, status as ProblemStatus])
-          } catch (e) {
-            setError(describeError(e))
-          } finally {
-            setBusy(false)
-          }
-        }}
-        options={['open', 'triaged', 'fixed', 'wontfix']}
-      />
+        <Selector
+          label="Status"
+          value={report.status}
+          isDisabled={busy}
+          status={error ? { type: 'error', message: error } : undefined}
+          onChange={async (status) => {
+            setBusy(true)
+            setError(undefined)
+            try {
+              await setStatus.mutateAsync([report.id, status as ProblemStatus])
+            } catch (e) {
+              setError(describeError(e))
+            } finally {
+              setBusy(false)
+            }
+          }}
+          options={['open', 'triaged', 'fixed', 'wontfix']}
+        />
       ) : (
         <MetadataList label={{ position: 'start', width: 96 }}>
           <MetadataListItem label="Status">{report.status}</MetadataListItem>

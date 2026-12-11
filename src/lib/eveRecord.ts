@@ -37,21 +37,68 @@ export interface EveView {
   fields: FieldRow[]
 }
 
-const record = (value: unknown): EveRecord => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as EveRecord) : {})
-const text = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' || typeof value === 'boolean' ? String(value) : '')
-const int = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+const record = (value: unknown): EveRecord =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as EveRecord)
+    : {}
+const text = (value: unknown): string =>
+  typeof value === 'string'
+    ? value
+    : typeof value === 'number' || typeof value === 'boolean'
+      ? String(value)
+      : ''
+const int = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null
 
 /** The top-level keys that are not an app-layer section of their own. */
 const CORE = new Set([
-  'timestamp', 'flow_id', 'pcap_cnt', 'event_type', 'src_ip', 'src_port', 'dest_ip', 'dest_port', 'proto', 'pkt_src', 'ip_v', 'app_proto', 'direction',
-  'community_id', 'alert', 'payload', 'payload_printable', 'payload_length', 'packet', 'packet_info', 'stream', 'tx_id', 'in_iface', 'vlan', 'icmp_type', 'icmp_code',
-  'tx_guessed', 'verdict', 'capture_file', '_dropped', 'host', 'ether',
+  'timestamp',
+  'flow_id',
+  'pcap_cnt',
+  'event_type',
+  'src_ip',
+  'src_port',
+  'dest_ip',
+  'dest_port',
+  'proto',
+  'pkt_src',
+  'ip_v',
+  'app_proto',
+  'direction',
+  'community_id',
+  'alert',
+  'payload',
+  'payload_printable',
+  'payload_length',
+  'packet',
+  'packet_info',
+  'stream',
+  'tx_id',
+  'in_iface',
+  'vlan',
+  'icmp_type',
+  'icmp_code',
+  'tx_guessed',
+  'verdict',
+  'capture_file',
+  '_dropped',
+  'host',
+  'ether',
 ])
 
-export const LEVEL_OF: Record<number, EveView['level']> = { 1: 'high', 2: 'medium', 3: 'low', 4: 'info' }
+export const LEVEL_OF: Record<number, EveView['level']> = {
+  1: 'high',
+  2: 'medium',
+  3: 'low',
+  4: 'info',
+}
 
 /** Every leaf as `a.b[0].c = value`; arrays of scalars are one row. */
-export function flattenRecord(value: unknown, prefix = '', out: FieldRow[] = []): FieldRow[] {
+export function flattenRecord(
+  value: unknown,
+  prefix = '',
+  out: FieldRow[] = [],
+): FieldRow[] {
   if (Array.isArray(value)) {
     if (value.every((v) => typeof v !== 'object' || v === null)) {
       out.push({ name: prefix, value: value.map((v) => text(v)).join(', ') })
@@ -63,16 +110,23 @@ export function flattenRecord(value: unknown, prefix = '', out: FieldRow[] = [])
   if (typeof value === 'object' && value !== null) {
     const entries = Object.entries(value as EveRecord)
     if (!entries.length && prefix) out.push({ name: prefix, value: '{}' })
-    for (const [key, child] of entries) flattenRecord(child, prefix ? `${prefix}.${key}` : key, out)
+    for (const [key, child] of entries)
+      flattenRecord(child, prefix ? `${prefix}.${key}` : key, out)
     return out
   }
-  if (prefix) out.push({ name: prefix, value: value === null ? 'null' : text(value) })
+  if (prefix)
+    out.push({ name: prefix, value: value === null ? 'null' : text(value) })
   return out
 }
 
 /** Base64 to bytes; null when the value is not base64. */
 export function base64Bytes(value: unknown): Uint8Array | null {
-  if (typeof value !== 'string' || !value || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null
+  if (
+    typeof value !== 'string' ||
+    !value ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value)
+  )
+    return null
   try {
     const binary = atob(value)
     const out = new Uint8Array(binary.length)
@@ -87,9 +141,19 @@ export function eveView(raw: EveRecord): EveView {
   const alert = record(raw.alert)
   const severity = int(alert.severity) ?? 3
   const port = (p: unknown) => (int(p) !== null ? `:${int(p)}` : '')
-  const metadata = Object.entries(record(alert.metadata)).map(([name, value]) => ({ name, value: Array.isArray(value) ? value.map((v) => text(v)).join(', ') : text(value) }))
+  const metadata = Object.entries(record(alert.metadata)).map(
+    ([name, value]) => ({
+      name,
+      value: Array.isArray(value)
+        ? value.map((v) => text(v)).join(', ')
+        : text(value),
+    }),
+  )
   const sections = Object.entries(raw)
-    .filter(([key, value]) => !CORE.has(key) && typeof value === 'object' && value !== null)
+    .filter(
+      ([key, value]) =>
+        !CORE.has(key) && typeof value === 'object' && value !== null,
+    )
     .map(([name, value]) => ({ name, rows: flattenRecord(value) }))
     .filter((s) => s.rows.length > 0)
   return {
@@ -113,7 +177,9 @@ export function eveView(raw: EveRecord): EveView {
     sections,
     payload: base64Bytes(raw.payload),
     packet: base64Bytes(raw.packet),
-    dropped: Array.isArray(raw._dropped) ? raw._dropped.map((d) => text(d)) : [],
+    dropped: Array.isArray(raw._dropped)
+      ? raw._dropped.map((d) => text(d))
+      : [],
     fields: flattenRecord(raw),
   }
 }

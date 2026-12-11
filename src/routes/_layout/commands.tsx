@@ -24,21 +24,47 @@ import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 export const Route = createFileRoute('/_layout/commands')({
   ssr: pageSsr,
   staticData: { viewTabs: indicatorTabs },
-  validateSearch: (search: Record<string, unknown>): { page?: number } => ({ page: pageParam(search.page) }),
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page: pageParam(search.page),
+  }),
   loaderDeps: ({ search }) => ({ page: search.page }),
   // One page at a time: every execution is unbounded.
-  loader: async ({ deps, context }) => ensure(context, commandsQuery(await pageRequest(context, deps.page))),
+  loader: async ({ deps, context }) =>
+    ensure(context, commandsQuery(await pageRequest(context, deps.page))),
   component: CommandsPage,
   pendingComponent: CommandsPage,
 })
 
 const columns: TableColumn<HoneypotEvent>[] = [
-  { key: 'timestamp', header: <ZoneHeader label="Seen" />, width: pixel(128), renderCell: (row) => <Text type="supporting">{formatClock(row.timestamp)}</Text> },
-  { key: 'sensor', header: 'Sensor', width: pixel(152), renderCell: (row) => <Token label={row.sensor} size="sm" /> },
-  { key: 'srcIp', header: 'Source IP', width: pixel(136), renderCell: (row) => <EntityLink kind="source" id={row.srcIp} /> },
-  { key: 'command', header: 'Command', width: proportional(4), renderCell: (row) => <CommandValue raw={row.command ?? row.summary ?? ''} /> },
+  {
+    key: 'timestamp',
+    header: <ZoneHeader label="Seen" />,
+    width: pixel(128),
+    renderCell: (row) => (
+      <Text type="supporting">{formatClock(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'sensor',
+    header: 'Sensor',
+    width: pixel(152),
+    renderCell: (row) => <Token label={row.sensor} size="sm" />,
+  },
+  {
+    key: 'srcIp',
+    header: 'Source IP',
+    width: pixel(136),
+    renderCell: (row) => <EntityLink kind="source" id={row.srcIp} />,
+  },
+  {
+    key: 'command',
+    header: 'Command',
+    width: proportional(4),
+    renderCell: (row) => (
+      <CommandValue raw={row.command ?? row.summary ?? ''} />
+    ),
+  },
 ]
-
 
 function CommandsPage() {
   const request = usePageRequest(Route.useLoaderDeps().page)
@@ -49,7 +75,11 @@ function CommandsPage() {
       description="Every shell command attackers typed into interactive honeypots, newest first."
       actions={
         <>
-          <Text type="supporting"><Pending>{commands && `${formatNumber(commands.total)} commands`}</Pending></Text>
+          <Text type="supporting">
+            <Pending>
+              {commands && `${formatNumber(commands.total)} commands`}
+            </Pending>
+          </Text>
           <Button
             label="CSV"
             size="sm"
@@ -64,7 +94,11 @@ function CommandsPage() {
       columns={columns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
-      emptyState={{ title: 'No commands captured yet', description: 'Cowrie records these as attackers type in a shell session.' }}
+      emptyState={{
+        title: 'No commands captured yet',
+        description:
+          'Cowrie records these as attackers type in a shell session.',
+      }}
     />
   )
 }

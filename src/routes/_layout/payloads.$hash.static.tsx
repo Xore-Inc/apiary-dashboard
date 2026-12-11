@@ -12,7 +12,11 @@ import { usePayloadPage } from '#/data/pageData'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
-export const Route = createFileRoute('/_layout/payloads/$hash/static')({ ssr: pageSsr, component: PayloadStatic, pendingComponent: PayloadStatic })
+export const Route = createFileRoute('/_layout/payloads/$hash/static')({
+  ssr: pageSsr,
+  component: PayloadStatic,
+  pendingComponent: PayloadStatic,
+})
 
 /** Bounded static analysis. The sample is never executed here. */
 function PayloadStatic() {
@@ -20,7 +24,12 @@ function PayloadStatic() {
   if (!a) return <SkeletonPanels count={3} />
   return (
     <VStack gap={4}>
-      <CodeBlock isWrapped code={a.preview} title="Hex / ASCII, first 128 bytes" hasCopyButton={false} />
+      <CodeBlock
+        isWrapped
+        code={a.preview}
+        title="Hex / ASCII, first 128 bytes"
+        hasCopyButton={false}
+      />
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="Extracted strings">
           <VStack gap={1}>
@@ -46,9 +55,25 @@ function PayloadStatic() {
             <Table
               data={a.sections.map((s) => ({ ...s, id: s.name }))}
               columns={[
-                { key: 'name', header: 'Section', width: proportional(1), renderCell: (row) => <Text type="code">{row.name}</Text> },
-                { key: 'size', header: 'Size', width: pixel(96), align: 'end', renderCell: (row) => row.size.toLocaleString('en-US') },
-                { key: 'entropy', header: 'Entropy', width: pixel(88), align: 'end' },
+                {
+                  key: 'name',
+                  header: 'Section',
+                  width: proportional(1),
+                  renderCell: (row) => <Text type="code">{row.name}</Text>,
+                },
+                {
+                  key: 'size',
+                  header: 'Size',
+                  width: pixel(96),
+                  align: 'end',
+                  renderCell: (row) => row.size.toLocaleString('en-US'),
+                },
+                {
+                  key: 'entropy',
+                  header: 'Entropy',
+                  width: pixel(88),
+                  align: 'end',
+                },
               ]}
               idKey="id"
               density="compact"

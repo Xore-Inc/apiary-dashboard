@@ -9,13 +9,37 @@
 // about a body the backend really sends, never about a failed call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './errors'
-import type { RunReportLlm, RunReportLlmJob, RunZipGrant, SessionUser } from './types'
+import type {
+  RunReportLlm,
+  RunReportLlmJob,
+  RunZipGrant,
+  SessionUser,
+} from './types'
 import { getRaw, isLiveBackend, liveQuery, liveQueryNames } from './api'
-import { configSetFields, configSectionBody, dashboardConfig } from './adapters/settings'
-import { commandsQuery, eventsQuery, recordingSourceIpQuery } from './adapters/explorer'
-import type { EventPageWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
+import {
+  configSetFields,
+  configSectionBody,
+  dashboardConfig,
+} from './adapters/settings'
+import {
+  commandsQuery,
+  eventsQuery,
+  recordingSourceIpQuery,
+} from './adapters/explorer'
+import type {
+  EventPageWire,
+  FilterValuesWire,
+  RecordingsPageWire,
+  ReplayWire,
+  SearchResultWire,
+  SessionDetailWire,
+} from './contracts/explorer'
 import type { EventRow } from './contracts/events'
-import type { CorrelationWire, IpProfileWire, SourcesPageWire } from './contracts/sources'
+import type {
+  CorrelationWire,
+  IpProfileWire,
+  SourcesPageWire,
+} from './contracts/sources'
 import type { Backend } from './backend'
 import { rememberActor } from '#/server/actorAssertion'
 import { signShareToken } from '#/server/runShare'
@@ -25,43 +49,118 @@ import { signShareToken } from '#/server/runShare'
  * `/api/v1/config` read every mutation makes before it writes. */
 const WRITE_AT = 1
 const pivots = {
-  persona: '', site: '', asset: '', fingerprint: 'curl/8.5.0', fingerprint_kind: 'User-Agent',
-  command: 'uname -a', user: 'root', pass: 'toor', path: '', shasum: '',
-  asn: 'AS64496', org: 'Example Transit', provider: 'hosting', alert: '', category: '',
-  payload_class: '', tty_replay: '', ics_severity: '',
+  persona: '',
+  site: '',
+  asset: '',
+  fingerprint: 'curl/8.5.0',
+  fingerprint_kind: 'User-Agent',
+  command: 'uname -a',
+  user: 'root',
+  pass: 'toor',
+  path: '',
+  shasum: '',
+  asn: 'AS64496',
+  org: 'Example Transit',
+  provider: 'hosting',
+  alert: '',
+  category: '',
+  payload_class: '',
+  tty_replay: '',
+  ics_severity: '',
 }
 
 const row: EventRow = {
-  src_ip_claimed: '', id: 'ev_9f2c1a', time: '2026-10-04T20:41:03Z', sensor: 'cowrie',
-  src_ip: '203.0.113.42', country: 'NL', port: '22', proto: 'ssh',
-  detail: 'command.input: uname -a', session: 'sess-77a1', pivots,
-  record: { honeypot: { eventid: 'cowrie.command.input', input: 'uname -a' }, network: { protocol: 'ssh' } },
+  src_ip_claimed: '',
+  id: 'ev_9f2c1a',
+  time: '2026-10-04T20:41:03Z',
+  sensor: 'cowrie',
+  src_ip: '203.0.113.42',
+  country: 'NL',
+  port: '22',
+  proto: 'ssh',
+  detail: 'command.input: uname -a',
+  session: 'sess-77a1',
+  pivots,
+  record: {
+    honeypot: { eventid: 'cowrie.command.input', input: 'uname -a' },
+    network: { protocol: 'ssh' },
+  },
 }
 
 const page = { total: 1, offset: 0, rows: [row], fingerprint_ips: null }
-const values: FilterValuesWire = { sensors: ['cowrie'], countries: ['NL'], cities: ['Amsterdam'], protos: ['ssh'], ports: ['22'], kinds: ['command'] }
+const values: FilterValuesWire = {
+  sensors: ['cowrie'],
+  countries: ['NL'],
+  cities: ['Amsterdam'],
+  protos: ['ssh'],
+  ports: ['22'],
+  kinds: ['command'],
+}
 const sessionWire: SessionDetailWire = {
-  id: 'sess-77a1', ip: '203.0.113.42', country: 'NL', first: '2026-10-04T20:00:00Z', last: '2026-10-04T20:41:03Z',
-  total: 1, sensors: [{ key: 'cowrie', count: 1 }], commands: [{ key: 'uname -a', count: 1 }], credentials: [], payloads: [],
-  techniques: [], sequences: [], events: [row],
+  id: 'sess-77a1',
+  ip: '203.0.113.42',
+  country: 'NL',
+  first: '2026-10-04T20:00:00Z',
+  last: '2026-10-04T20:41:03Z',
+  total: 1,
+  sensors: [{ key: 'cowrie', count: 1 }],
+  commands: [{ key: 'uname -a', count: 1 }],
+  credentials: [],
+  payloads: [],
+  techniques: [],
+  sequences: [],
+  events: [row],
 }
 const eventPageWire: EventPageWire = {
-  id: 'ev_9f2c1a', index: 'honeypot-v2-2026.10.04', time: row.time, sensor: 'cowrie', src_ip: row.src_ip,
-  session: 'sess-77a1', community_id: '1:abc', hashes: ['d41d8cd98f00b204e9800998ecf8427e'], record: row.record,
-  session_events: { key: 'sess-77a1', total: 12, rows: [] }, flow_events: { key: '', total: 0, rows: [] },
-  source_events: { key: '203.0.113.42', total: 340, rows: [] }, flow_link: null,
+  id: 'ev_9f2c1a',
+  index: 'honeypot-v2-2026.10.04',
+  time: row.time,
+  sensor: 'cowrie',
+  src_ip: row.src_ip,
+  session: 'sess-77a1',
+  community_id: '1:abc',
+  hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
+  record: row.record,
+  session_events: { key: 'sess-77a1', total: 12, rows: [] },
+  flow_events: { key: '', total: 0, rows: [] },
+  source_events: { key: '203.0.113.42', total: 340, rows: [] },
+  flow_link: null,
 }
 const recordingPage: RecordingsPageWire = {
   total: 1,
-  rows: [{ when: row.time, src_ip: row.src_ip, country: 'NL', session: 'sess-77a1', shasum: 'ab12cd34', size_bytes: 8192, duration_ms: 42_000 }],
+  rows: [
+    {
+      when: row.time,
+      src_ip: row.src_ip,
+      country: 'NL',
+      session: 'sess-77a1',
+      shasum: 'ab12cd34',
+      size_bytes: 8192,
+      duration_ms: 42_000,
+    },
+  ],
 }
 const replayWire: ReplayWire = {
-  shasum: 'ab12cd34', size_bytes: 8192, imported_at: row.time, frames: 118, duration_seconds: 41.5,
-  transcript: 'Linux honeypot 6.1\r\n', ttylog_base64: 'AAAAAA==',
+  shasum: 'ab12cd34',
+  size_bytes: 8192,
+  imported_at: row.time,
+  frames: 118,
+  duration_seconds: 41.5,
+  transcript: 'Linux honeypot 6.1\r\n',
+  ttylog_base64: 'AAAAAA==',
 }
 const searchWire: SearchResultWire = {
-  query: 'uname', redirect: null, total: 1,
-  groups: [{ title: 'Commands', hits: [{ label: 'uname -a', count: 12, url: '/events?cmd=uname%20-a' }], more: 340, more_url: '/history?q=uname' }],
+  query: 'uname',
+  redirect: null,
+  total: 1,
+  groups: [
+    {
+      title: 'Commands',
+      hits: [{ label: 'uname -a', count: 12, url: '/events?cmd=uname%20-a' }],
+      more: 340,
+      more_url: '/history?q=uname',
+    },
+  ],
 }
 
 /** Serves one body per path, and records the URLs it was asked for. The
@@ -70,26 +169,35 @@ const searchWire: SearchResultWire = {
  * real, and which one answers must not depend on object key order. */
 function stub(responses: Record<string, unknown | (() => never)>) {
   const calls: string[] = []
-  const prefixes = Object.entries(responses).sort(([a], [b]) => b.length - a.length)
+  const prefixes = Object.entries(responses).sort(
+    ([a], [b]) => b.length - a.length,
+  )
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       calls.push(url)
       const parsed = new URL(url)
       // A windowed store read (`q`) can be given its own fixture under `<path>#q`.
-      const target = parsed.searchParams.has('q') ? `${parsed.pathname}#q` : parsed.pathname
+      const target = parsed.searchParams.has('q')
+        ? `${parsed.pathname}#q`
+        : parsed.pathname
       const body = prefixes.find(([prefix]) => target.startsWith(prefix))
       if (!body) throw new TypeError(`no fixture for ${target}`)
       const value = body[1]
       if (typeof value === 'function') return value()
-      return new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } })
+      return new Response(JSON.stringify(value), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
     }),
   )
   return calls
 }
 
-const fail = (status: number, body = 'boom', headers: Record<string, string> = {}) => () =>
-  new Response(body, { status, headers })
+const fail =
+  (status: number, body = 'boom', headers: Record<string, string> = {}) =>
+  () =>
+    new Response(body, { status, headers })
 
 /** The live query, with BACKEND_URL set as the opt-in, typed as the seam
  * function it stands in for — so a signature drift in the contract fails
@@ -101,9 +209,20 @@ const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => {
 
 /** The live query run for a signed-in caller, for the reads whose shape
  * depends on the role (APIARY#3976). */
-const ADMIN_CALLER = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
-const VIEWER_CALLER = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
-const liveAs = <TQuery extends keyof Backend>(name: TQuery, user: typeof ADMIN_CALLER): Backend[TQuery] => {
+const ADMIN_CALLER = {
+  name: 'alice',
+  email: 'a@example.test',
+  roles: ['admin'],
+}
+const VIEWER_CALLER = {
+  name: 'vera',
+  email: 'v@example.test',
+  roles: ['viewer'],
+}
+const liveAs = <TQuery extends keyof Backend>(
+  name: TQuery,
+  user: typeof ADMIN_CALLER,
+): Backend[TQuery] => {
   process.env.BACKEND_URL = 'http://backend-service'
   return liveQuery(name, user) as Backend[TQuery]
 }
@@ -279,7 +398,9 @@ describe('which queries the real backend answers', () => {
     const calls = stub({})
     delete process.env.BACKEND_URL
     expect(isLiveBackend()).toBe(false)
-    await expect(liveQuery('getEvents', undefined)!({})).rejects.toMatchObject({ kind: 'unavailable' })
+    await expect(liveQuery('getEvents', undefined)!({})).rejects.toMatchObject({
+      kind: 'unavailable',
+    })
     process.env.BACKEND_URL = '   '
     expect(isLiveBackend()).toBe(false)
     expect(calls).toEqual([])
@@ -296,8 +417,15 @@ describe('which queries the real backend answers', () => {
 
   it('applies the authorization decision before any fetch', async () => {
     stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
-    const viewer = { id: 'u', name: 'A', email: 'a@example.test', roles: ['viewer' as const] }
-    expect(await liveQuery('getEvents', viewer)!({})).toMatchObject({ total: 1 })
+    const viewer = {
+      id: 'u',
+      name: 'A',
+      email: 'a@example.test',
+      roles: ['viewer' as const],
+    }
+    expect(await liveQuery('getEvents', viewer)!({})).toMatchObject({
+      total: 1,
+    })
     // Nobody signed in is refused before any fetch: the live path is not a
     // way around the guard.
     await expect(liveQuery('getEvents', null)!({})).rejects.toThrow(ApiError)
@@ -306,17 +434,37 @@ describe('which queries the real backend answers', () => {
 
 describe('the requests it builds', () => {
   it('sends every page filter as the param events.rs declares', async () => {
-    const calls = stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
-    await live('getEvents')({ ip: '203.0.113.42', sensor: 'cowrie', country: 'NL', since: '24h', offset: 0, limit: 25 })
+    const calls = stub({
+      '/api/v1/events': page,
+      '/api/v1/filter-values': values,
+    })
+    await live('getEvents')({
+      ip: '203.0.113.42',
+      sensor: 'cowrie',
+      country: 'NL',
+      since: '24h',
+      offset: 0,
+      limit: 25,
+    })
     const url = new URL(calls[0])
     expect(url.pathname).toBe('/api/v1/events')
-    expect(Object.fromEntries(url.searchParams)).toEqual({ offset: '0', size: '25', ip: '203.0.113.42', sensor: 'cowrie', country: 'NL', since: '24h' })
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      offset: '0',
+      size: '25',
+      ip: '203.0.113.42',
+      sensor: 'cowrie',
+      country: 'NL',
+      since: '24h',
+    })
   })
 
   it('asks the endpoint default page size when the caller sets no limit', async () => {
     // events.rs defaults `size` to 25 and clamps it to 100; an absent limit
     // is not an unbounded page.
-    const calls = stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
+    const calls = stub({
+      '/api/v1/events': page,
+      '/api/v1/filter-values': values,
+    })
     await live('getEvents')({})
     expect(new URL(calls[0]).searchParams.has('size')).toBe(false)
   })
@@ -325,7 +473,10 @@ describe('the requests it builds', () => {
     // `ips` is the wire's only multi-valued address parameter and no page
     // filter holds it, so `?ip=a,b` narrows to `a` — a documented loss the
     // adapter records, not a silent mangling.
-    const calls = stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
+    const calls = stub({
+      '/api/v1/events': page,
+      '/api/v1/filter-values': values,
+    })
     await live('getEvents')({ ip: '203.0.113.42,198.51.100.4' })
     const params = new URL(calls[0]).searchParams
     expect(params.get('ip')).toBe('203.0.113.42')
@@ -343,7 +494,10 @@ describe('the requests it builds', () => {
     const out = await live('getEvents')({ offset: 9999, limit: 25 })
     expect(out.offset).toBe(0)
     const clamped = await (async () => {
-      stub({ '/api/v1/events': { ...page, offset: 9975 }, '/api/v1/filter-values': values })
+      stub({
+        '/api/v1/events': { ...page, offset: 9975 },
+        '/api/v1/filter-values': values,
+      })
       return live('getEvents')({ offset: 9999, limit: 25 })
     })()
     expect(clamped.offset).toBe(9975)
@@ -354,7 +508,11 @@ describe('the requests it builds', () => {
     // and renders "the same events?kind=command scope commands.tsx renders".
     const calls = stub({ '/api/v1/events': page })
     await live('getCommands')({ offset: 25, limit: 25 })
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ kind: 'command', offset: '25', size: '25' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      kind: 'command',
+      offset: '25',
+      size: '25',
+    })
     expect(commandsQuery()).toEqual({ kind: 'command', offset: 0, size: 25 })
   })
 
@@ -364,15 +522,25 @@ describe('the requests it builds', () => {
     expect(recordingSourceIpQuery('ab12cd34').since).toBe('365d')
     const calls = stub({ '/api/v1/events': page })
     await live('searchHistory')('uname', { offset: 0, limit: 50 })
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ offset: '0', size: '50', q: 'uname', since: '90d' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      offset: '0',
+      size: '50',
+      q: 'uname',
+      since: '90d',
+    })
   })
 
   it('sends the service token as a header, never in the URL', async () => {
-    const calls = stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
+    const calls = stub({
+      '/api/v1/events': page,
+      '/api/v1/filter-values': values,
+    })
     await live('getEvents')({})
     expect(calls[0]).not.toContain('test-token')
     const fetchMock = vi.mocked(globalThis.fetch)
-    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ 'x-service-token': 'test-token' })
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({
+      'x-service-token': 'test-token',
+    })
   })
 })
 
@@ -381,10 +549,19 @@ describe('the responses it maps', () => {
     stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
     const out = await live('getEvents')({})
     expect(out).toMatchObject({ total: 1 })
-    expect(out.rows[0]).toMatchObject({ id: 'ev_9f2c1a', srcIp: '203.0.113.42', dstPort: 22, command: 'uname -a' })
+    expect(out.rows[0]).toMatchObject({
+      id: 'ev_9f2c1a',
+      srcIp: '203.0.113.42',
+      dstPort: 22,
+      command: 'uname -a',
+    })
     // The gap fields the seam fills. The row carries no severity, source
     // port or city, so those are absent: never a placeholder.
-    expect(out.rows[0]).toMatchObject({ type: 'command.input', eventName: 'cowrie.command.input', techniques: [] })
+    expect(out.rows[0]).toMatchObject({
+      type: 'command.input',
+      eventName: 'cowrie.command.input',
+      techniques: [],
+    })
     expect(out.rows[0].severity).toBeUndefined()
     expect(out.rows[0].srcPort).toBeUndefined()
     expect(out.rows[0].city).toBeUndefined()
@@ -392,33 +569,81 @@ describe('the responses it maps', () => {
   })
 
   it('reads the filter vocabularies on their own, not with every page of events', async () => {
-    const calls = stub({ '/api/v1/events': page, '/api/v1/filter-values': values })
+    const calls = stub({
+      '/api/v1/events': page,
+      '/api/v1/filter-values': values,
+    })
     await live('getEvents')({})
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/events'])
-    expect(await live('getFilterValues')()).toEqual({ sensors: ['cowrie'], countries: ['NL'], protos: expect.any(Array), ports: [22] })
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/events', '/api/v1/filter-values'])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/events',
+    ])
+    expect(await live('getFilterValues')()).toEqual({
+      sensors: ['cowrie'],
+      countries: ['NL'],
+      protos: expect.any(Array),
+      ports: [22],
+    })
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/events',
+      '/api/v1/filter-values',
+    ])
   })
 
   it('maps ics_severity to severity, and leaves severity absent on every other row', async () => {
     for (const ics of ['critical', 'high'] as const) {
-      stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, ics_severity: ics } }] }, '/api/v1/filter-values': values })
-      expect((await live('getEvents')({})).rows[0]).toMatchObject({ severity: ics, icsSeverity: ics })
+      stub({
+        '/api/v1/events': {
+          ...page,
+          rows: [{ ...row, pivots: { ...pivots, ics_severity: ics } }],
+        },
+        '/api/v1/filter-values': values,
+      })
+      expect((await live('getEvents')({})).rows[0]).toMatchObject({
+        severity: ics,
+        icsSeverity: ics,
+      })
     }
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, ics_severity: '' } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [{ ...row, pivots: { ...pivots, ics_severity: '' } }],
+      },
+      '/api/v1/filter-values': values,
+    })
     expect((await live('getEvents')({})).rows[0].severity).toBeUndefined()
   })
 
   it('leaves provider and network enrichment absent when the row does not carry them', async () => {
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, provider: '', asn: '', org: '' } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [
+          { ...row, pivots: { ...pivots, provider: '', asn: '', org: '' } },
+        ],
+      },
+      '/api/v1/filter-values': values,
+    })
     const [event] = (await live('getEvents')({})).rows
     expect(event).toMatchObject({ country: 'NL', srcIp: '203.0.113.42' })
     expect(event.provider).toBeUndefined()
     expect(event.asn).toBeUndefined()
     expect(event.org).toBeUndefined()
     // A class the page does not know is absent too, not rounded to `network`.
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, provider: 'martian' } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [{ ...row, pivots: { ...pivots, provider: 'martian' } }],
+      },
+      '/api/v1/filter-values': values,
+    })
     expect((await live('getEvents')({})).rows[0].provider).toBeUndefined()
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, provider: 'hosting' } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [{ ...row, pivots: { ...pivots, provider: 'hosting' } }],
+      },
+      '/api/v1/filter-values': values,
+    })
     expect((await live('getEvents')({})).rows[0].provider).toBe('hosting')
   })
 
@@ -431,23 +656,49 @@ describe('the responses it maps', () => {
       connect: 'connection',
     }
     for (const [eventid, type] of Object.entries(kinds)) {
-      stub({ '/api/v1/events': { ...page, rows: [{ ...row, record: { honeypot: { eventid } } }] }, '/api/v1/filter-values': values })
+      stub({
+        '/api/v1/events': {
+          ...page,
+          rows: [{ ...row, record: { honeypot: { eventid } } }],
+        },
+        '/api/v1/filter-values': values,
+      })
       const out = await live('getEvents')({})
       expect(out.rows[0].type, eventid).toBe(type)
     }
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, pivots: { ...pivots, alert: 'ET SCAN Nmap' } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [{ ...row, pivots: { ...pivots, alert: 'ET SCAN Nmap' } }],
+      },
+      '/api/v1/filter-values': values,
+    })
     expect((await live('getEvents')({})).rows[0].type).toBe('ids.alert')
     // An unrecognised sensor event falls to `connection`, the one kind every
     // honeypot row is certain of, rather than a protocol the row does not show.
-    stub({ '/api/v1/events': { ...page, rows: [{ ...row, record: { honeypot: { event: 'icmp_echo_reply' } } }] }, '/api/v1/filter-values': values })
+    stub({
+      '/api/v1/events': {
+        ...page,
+        rows: [{ ...row, record: { honeypot: { event: 'icmp_echo_reply' } } }],
+      },
+      '/api/v1/filter-values': values,
+    })
     expect((await live('getEvents')({})).rows[0].type).toBe('connection')
   })
 
   it('maps the detail endpoint onto its own fields, without inventing the row it does not serve', async () => {
     stub({ '/api/v1/event/': eventPageWire })
     const out = await live('getEventDetail')('ev_9f2c1a')
-    expect(out).toMatchObject({ hashes: ['d41d8cd98f00b204e9800998ecf8427e'], recordingShasum: undefined })
-    expect(out!.event).toMatchObject({ id: 'ev_9f2c1a', sensor: 'cowrie', srcIp: '203.0.113.42', dstPort: 0 })
+    expect(out).toMatchObject({
+      hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
+      recordingShasum: undefined,
+    })
+    expect(out!.event).toMatchObject({
+      id: 'ev_9f2c1a',
+      sensor: 'cowrie',
+      srcIp: '203.0.113.42',
+      dstPort: 0,
+    })
     expect(out!.event.summary).toBeUndefined()
     expect(out!.reading).toMatchObject({ what: expect.any(String) })
     // No list rows answered (no fixture), so the relation tabs are empty.
@@ -455,7 +706,11 @@ describe('the responses it maps', () => {
   })
 
   it('fills the session, connection and source tabs with list rows, and the event from its own row', async () => {
-    const other = { ...row, id: 'ev_other', pivots: { ...pivots, tty_replay: 'ab12cd34' } }
+    const other = {
+      ...row,
+      id: 'ev_other',
+      pivots: { ...pivots, tty_replay: 'ab12cd34' },
+    }
     const calls = stub({
       '/api/v1/event/': eventPageWire,
       // The event's own row, found by id: it carries the port and detail.
@@ -463,16 +718,37 @@ describe('the responses it maps', () => {
       '/api/v1/events': { ...page, total: 2, rows: [row, other] },
     })
     const out = (await live('getEventDetail')('ev_9f2c1a'))!
-    const lists = calls.filter((url) => new URL(url).pathname === '/api/v1/events').map((url) => Object.fromEntries(new URL(url).searchParams))
-    expect(lists.find((q) => q.q)).toMatchObject({ q: '_id:"ev_9f2c1a"', size: '1' })
-    expect(lists.find((q) => q.session)).toMatchObject({ session: 'sess-77a1', size: '26' })
-    expect(lists.find((q) => q.community_id)).toMatchObject({ community_id: '1:abc' })
-    expect(lists.find((q) => q.ip)).toMatchObject({ ip: '203.0.113.42', since: '24h' })
+    const lists = calls
+      .filter((url) => new URL(url).pathname === '/api/v1/events')
+      .map((url) => Object.fromEntries(new URL(url).searchParams))
+    expect(lists.find((q) => q.q)).toMatchObject({
+      q: '_id:"ev_9f2c1a"',
+      size: '1',
+    })
+    expect(lists.find((q) => q.session)).toMatchObject({
+      session: 'sess-77a1',
+      size: '26',
+    })
+    expect(lists.find((q) => q.community_id)).toMatchObject({
+      community_id: '1:abc',
+    })
+    expect(lists.find((q) => q.ip)).toMatchObject({
+      ip: '203.0.113.42',
+      since: '24h',
+    })
     // The session and flow reach back as far as the event's own age.
     expect(lists.find((q) => q.session)!.since).toMatch(/^\d+d$/)
-    expect(out.event).toMatchObject({ id: 'ev_9f2c1a', dstPort: 22, summary: 'command.input: uname -a' })
+    expect(out.event).toMatchObject({
+      id: 'ev_9f2c1a',
+      dstPort: 22,
+      summary: 'command.input: uname -a',
+    })
     // The event itself is never one of its own relations.
-    expect([out.session, out.connection, out.source].map((rows) => rows.map((e) => e.id))).toEqual([['ev_other'], ['ev_other'], ['ev_other']])
+    expect(
+      [out.session, out.connection, out.source].map((rows) =>
+        rows.map((e) => e.id),
+      ),
+    ).toEqual([['ev_other'], ['ev_other'], ['ev_other']])
     expect(out.recordingShasum).toBe('ab12cd34')
   })
 
@@ -486,27 +762,48 @@ describe('the responses it maps', () => {
   it('maps the session bundle, dropping the sequences the page has no field for', async () => {
     stub({ '/api/v1/sessions/': sessionWire })
     const out = await live('getSessionDetail')('sess-77a1')
-    expect(out).toMatchObject({ id: 'sess-77a1', srcIp: '203.0.113.42', country: 'NL' })
+    expect(out).toMatchObject({
+      id: 'sess-77a1',
+      srcIp: '203.0.113.42',
+      country: 'NL',
+    })
     expect(out!.sensors).toEqual([{ id: 'cowrie', label: 'cowrie', count: 1 }])
     expect(out!.events[0]).toMatchObject({ eventName: 'cowrie.command.input' })
     expect(out!.events[0].severity).toBeUndefined()
   })
 
   it('maps the recordings list and the replay, filtered to the one shasum', async () => {
-    stub({ '/api/v1/recordings/': replayWire, '/api/v1/recordings': recordingPage })
+    stub({
+      '/api/v1/recordings/': replayWire,
+      '/api/v1/recordings': recordingPage,
+    })
     const out = await live('getReplayDetail')('ab12cd34')
-    expect(out).toMatchObject({ replay: { shasum: 'ab12cd34', frames: 118 }, sessions: [{ shasum: 'ab12cd34' }], attacker: null })
+    expect(out).toMatchObject({
+      replay: { shasum: 'ab12cd34', frames: 118 },
+      sessions: [{ shasum: 'ab12cd34' }],
+      attacker: null,
+    })
   })
 
   it('maps the grouped search, keeping the overflow link', async () => {
     stub({ '/api/v1/search': searchWire })
     expect(await live('searchAll')('uname')).toEqual([
-      { id: 'commands', title: 'Commands', total: 1, items: [{ label: 'uname -a', detail: '12', href: '/events?cmd=uname%20-a' }], moreHref: '/history?q=uname' },
+      {
+        id: 'commands',
+        title: 'Commands',
+        total: 1,
+        items: [
+          { label: 'uname -a', detail: '12', href: '/events?cmd=uname%20-a' },
+        ],
+        moreHref: '/history?q=uname',
+      },
     ])
   })
 
   it('answers an empty history query without a call, and an empty search envelope with no groups', async () => {
-    const calls = stub({ '/api/v1/search': { query: 'x', redirect: null, groups: [], total: 0 } })
+    const calls = stub({
+      '/api/v1/search': { query: 'x', redirect: null, groups: [], total: 0 },
+    })
     expect(await live('searchAll')('   ')).toEqual([])
     expect(calls).toHaveLength(0)
     expect(await live('searchAll')('x')).toEqual([])
@@ -529,10 +826,39 @@ describe('the responses it maps', () => {
 
 describe('a degraded body degrades, and a failed call errors', () => {
   it('maps an empty-but-valid envelope to an empty list, which is what it means', async () => {
-    stub({ '/api/v1/events': { total: 0, offset: 0, rows: [], fingerprint_ips: null }, '/api/v1/filter-values': { sensors: [], countries: [], cities: [], protos: [], ports: [], kinds: [] } })
+    stub({
+      '/api/v1/events': {
+        total: 0,
+        offset: 0,
+        rows: [],
+        fingerprint_ips: null,
+      },
+      '/api/v1/filter-values': {
+        sensors: [],
+        countries: [],
+        cities: [],
+        protos: [],
+        ports: [],
+        kinds: [],
+      },
+    })
     expect(await live('getEvents')({})).toMatchObject({ total: 0, rows: [] })
-    expect(await live('getFilterValues')()).toEqual({ sensors: [], countries: [], protos: [], ports: [] })
-    stub({ '/api/v1/sessions/': { ...sessionWire, events: [], sensors: [], commands: [], credentials: [], payloads: [] } })
+    expect(await live('getFilterValues')()).toEqual({
+      sensors: [],
+      countries: [],
+      protos: [],
+      ports: [],
+    })
+    stub({
+      '/api/v1/sessions/': {
+        ...sessionWire,
+        events: [],
+        sensors: [],
+        commands: [],
+        credentials: [],
+        payloads: [],
+      },
+    })
     expect((await live('getSessionDetail')('sess-77a1'))!.events).toEqual([])
     stub({ '/api/v1/recordings': { total: 0, rows: [] } })
     expect(await live('getRecordings')()).toEqual([])
@@ -541,16 +867,54 @@ describe('a degraded body degrades, and a failed call errors', () => {
   it('maps a 502 to the state the unavailable scenario already produces', async () => {
     // Every endpoint family, with the companion calls stubbed so the 502
     // under test is the one that reaches the page.
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getEvents', () => live('getEvents')({}), { '/api/v1/events': fail(502), '/api/v1/filter-values': fail(502) }],
-      ['getEvents (rows)', () => live('getEvents')({}), { '/api/v1/events': fail(502), '/api/v1/filter-values': values }],
-      ['getCommands', () => live('getCommands')({}), { '/api/v1/events': fail(502) }],
-      ['searchHistory', () => liveQuery('searchHistory', undefined)!('uname', {}), { '/api/v1/events': fail(502) }],
-      ['searchAll', () => live('searchAll')('uname'), { '/api/v1/search': fail(502) }],
-      ['getSessionDetail', () => live('getSessionDetail')('s'), { '/api/v1/sessions/': fail(502) }],
-      ['getEventDetail', () => live('getEventDetail')('e'), { '/api/v1/event/': fail(502) }],
-      ['getRecordings', () => live('getRecordings')(), { '/api/v1/recordings': fail(502) }],
-      ['getReplayDetail', () => live('getReplayDetail')('s'), { '/api/v1/recordings': fail(502) }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getEvents',
+        () => live('getEvents')({}),
+        { '/api/v1/events': fail(502), '/api/v1/filter-values': fail(502) },
+      ],
+      [
+        'getEvents (rows)',
+        () => live('getEvents')({}),
+        { '/api/v1/events': fail(502), '/api/v1/filter-values': values },
+      ],
+      [
+        'getCommands',
+        () => live('getCommands')({}),
+        { '/api/v1/events': fail(502) },
+      ],
+      [
+        'searchHistory',
+        () => liveQuery('searchHistory', undefined)!('uname', {}),
+        { '/api/v1/events': fail(502) },
+      ],
+      [
+        'searchAll',
+        () => live('searchAll')('uname'),
+        { '/api/v1/search': fail(502) },
+      ],
+      [
+        'getSessionDetail',
+        () => live('getSessionDetail')('s'),
+        { '/api/v1/sessions/': fail(502) },
+      ],
+      [
+        'getEventDetail',
+        () => live('getEventDetail')('e'),
+        { '/api/v1/event/': fail(502) },
+      ],
+      [
+        'getRecordings',
+        () => live('getRecordings')(),
+        { '/api/v1/recordings': fail(502) },
+      ],
+      [
+        'getReplayDetail',
+        () => live('getReplayDetail')('s'),
+        { '/api/v1/recordings': fail(502) },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(fixtures)
@@ -581,7 +945,9 @@ describe('a degraded body degrades, and a failed call errors', () => {
         throw new TypeError('fetch failed')
       },
     })
-    const out = await live('getEventDetail')('ev_9f2c1a').catch((error: unknown) => error)
+    const out = await live('getEventDetail')('ev_9f2c1a').catch(
+      (error: unknown) => error,
+    )
     expect(out).toBeInstanceOf(ApiError)
     // Not the null a 404 would produce — an error state, so the page shows
     // its failure and not "no such event".
@@ -592,8 +958,14 @@ describe('a degraded body degrades, and a failed call errors', () => {
     // The tier's 401 means OUR shared secret is wrong — a deployment fault.
     // Mapping it onto `expired` would drive every operator through sign-in
     // again for something only a deployment fix cures.
-    stub({ '/api/v1/events': fail(401, 'service token required'), '/api/v1/filter-values': values })
-    const error = (await live('getEvents')({}).then(() => null, (e: unknown) => e)) as ApiError
+    stub({
+      '/api/v1/events': fail(401, 'service token required'),
+      '/api/v1/filter-values': values,
+    })
+    const error = (await live('getEvents')({}).then(
+      () => null,
+      (e: unknown) => e,
+    )) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.kind).toBe('unavailable')
     expect(error.status).toBe(502)
@@ -610,8 +982,18 @@ describe('a degraded body degrades, and a failed call errors', () => {
       [503, 'overloaded', 30],
       [504, 'unavailable', undefined],
     ] as const) {
-      stub({ '/api/v1/events': fail(status, 'refused', retryAfter ? { 'retry-after': String(retryAfter) } : {}), '/api/v1/filter-values': values })
-      const error = (await live('getEvents')({}).then(() => null, (e: unknown) => e)) as ApiError
+      stub({
+        '/api/v1/events': fail(
+          status,
+          'refused',
+          retryAfter ? { 'retry-after': String(retryAfter) } : {},
+        ),
+        '/api/v1/filter-values': values,
+      })
+      const error = (await live('getEvents')({}).then(
+        () => null,
+        (e: unknown) => e,
+      )) as ApiError
       expect(error.kind, String(status)).toBe(kind)
       if (retryAfter) expect(error.retryAfter).toBe(retryAfter)
     }
@@ -633,7 +1015,10 @@ describe('the seam itself (#185)', () => {
         throw new DOMException('The operation timed out.', 'TimeoutError')
       },
     })
-    const error = (await live('getEventDetail')('e').then(() => null, (e: unknown) => e)) as ApiError
+    const error = (await live('getEventDetail')('e').then(
+      () => null,
+      (e: unknown) => e,
+    )) as ApiError
     expect(error.kind).toBe('unavailable')
     expect(error.status).toBe(502)
   })
@@ -641,8 +1026,21 @@ describe('the seam itself (#185)', () => {
   it('queues past BACKEND_MAX_INFLIGHT and sheds past BACKEND_MAX_QUEUE', async () => {
     // Defaults 25 in flight + 50 waiting: the 76th concurrent call is shed.
     const pending: Array<() => void> = []
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => pending.push(() => resolve(new Response('null', { status: 404 }))))))
-    const calls = Array.from({ length: 76 }, () => live('getEventDetail')('e').then(() => 'ok', (e: unknown) => e))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) =>
+            pending.push(() => resolve(new Response('null', { status: 404 }))),
+          ),
+      ),
+    )
+    const calls = Array.from({ length: 76 }, () =>
+      live('getEventDetail')('e').then(
+        () => 'ok',
+        (e: unknown) => e,
+      ),
+    )
     const shed = (await calls[75]) as ApiError
     expect(shed).toBeInstanceOf(ApiError)
     expect(shed.kind).toBe('overloaded')
@@ -662,13 +1060,32 @@ describe('the seam itself (#185)', () => {
     // must still be fetched: the download lane is separate, so background queries
     // cannot shed it.
     const pending: Array<() => void> = []
-    const fetchMock = vi.fn((url: string) => (url.includes('/artifacts/') ? Promise.resolve(new Response('file', { status: 200 })) : new Promise<Response>((resolve) => pending.push(() => resolve(new Response('null', { status: 404 }))))))
+    const fetchMock = vi.fn((url: string) =>
+      url.includes('/artifacts/')
+        ? Promise.resolve(new Response('file', { status: 200 }))
+        : new Promise<Response>((resolve) =>
+            pending.push(() => resolve(new Response('null', { status: 404 }))),
+          ),
+    )
     vi.stubGlobal('fetch', fetchMock)
-    const pages = Array.from({ length: 75 }, () => live('getEventDetail')('e').then(() => 'ok', (e: unknown) => e))
+    const pages = Array.from({ length: 75 }, () =>
+      live('getEventDetail')('e').then(
+        () => 'ok',
+        (e: unknown) => e,
+      ),
+    )
     await new Promise((resolve) => setTimeout(resolve, 0))
-    const download = await getRaw('serveDownload', '/api/v1/artifacts/ghidra/a/b.html', undefined)
+    const download = await getRaw(
+      'serveDownload',
+      '/api/v1/artifacts/ghidra/a/b.html',
+      undefined,
+    )
     expect(download).toMatchObject({ found: true })
-    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/api/v1/artifacts/'))).toBe(true)
+    expect(
+      fetchMock.mock.calls.some((call) =>
+        String(call[0]).includes('/api/v1/artifacts/'),
+      ),
+    ).toBe(true)
     while (pending.length) {
       pending.shift()!()
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -682,9 +1099,25 @@ describe('the seam itself (#185)', () => {
 describe('the mounted base', () => {
   it('routes a spool route to BACKEND_MOUNTED_URL, never the regular base', async () => {
     process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
-    const calls = stub({ '/api/v1/sandbox/sbx-1': { sandbox: { job: 'sbx-1', sha256: 'a'.repeat(64), completed_at: '', exit_status: 'ok', run_status: 'ok', duration_seconds: 1, risk_score: 10, platform: 'linux-x86_64' }, _doc_id: 'sbx:1' } })
+    const calls = stub({
+      '/api/v1/sandbox/sbx-1': {
+        sandbox: {
+          job: 'sbx-1',
+          sha256: 'a'.repeat(64),
+          completed_at: '',
+          exit_status: 'ok',
+          run_status: 'ok',
+          duration_seconds: 1,
+          risk_score: 10,
+          platform: 'linux-x86_64',
+        },
+        _doc_id: 'sbx:1',
+      },
+    })
     await live('getSandboxRun')('sbx-1')
-    expect(calls[0]).toMatch(/^http:\/\/backend-service-mounted\/api\/v1\/sandbox\//)
+    expect(calls[0]).toMatch(
+      /^http:\/\/backend-service-mounted\/api\/v1\/sandbox\//,
+    )
     // A sandbox answer off the REGULAR instance comes back empty rather than
     // erroring, which is the whole hazard this routing exists to prevent.
     expect(calls[0]).not.toContain('backend-service/')
@@ -692,7 +1125,18 @@ describe('the mounted base', () => {
 
   it('falls back to BACKEND_URL when the mounted base is unset', async () => {
     delete process.env.BACKEND_MOUNTED_URL
-    const calls = stub({ '/api/v1/ghidra/': { ghidra: { sha256: 'b'.repeat(64), requested_at: '', started_at: '', completed_at: '', exit_status: 'ok', functions: [] } } })
+    const calls = stub({
+      '/api/v1/ghidra/': {
+        ghidra: {
+          sha256: 'b'.repeat(64),
+          requested_at: '',
+          started_at: '',
+          completed_at: '',
+          exit_status: 'ok',
+          functions: [],
+        },
+      },
+    })
     await live('getGhidraAnalysis')('b'.repeat(64))
     expect(calls[0]).toMatch(/^http:\/\/backend-service\/api\/v1\/ghidra\//)
   })
@@ -702,7 +1146,13 @@ describe('the actor the Rust tier trusts', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
 
   it('forwards the session user on a mounted mutation, never client input', async () => {
-    const calls = stub({ '/api/v1/gpu-queue/gj-1/abort': { ok: true, job_id: 'gj-1', abort_requested: true } })
+    const calls = stub({
+      '/api/v1/gpu-queue/gj-1/abort': {
+        ok: true,
+        job_id: 'gj-1',
+        abort_requested: true,
+      },
+    })
     expect(await liveQuery('abortGpuJob', admin)!('gj-1')).toBe(true)
     const init = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit
     const headers = init.headers as Record<string, string>
@@ -714,15 +1164,35 @@ describe('the actor the Rust tier trusts', () => {
   })
 
   it('sends no actor headers when there is no signed-in user', async () => {
-    stub({ '/api/v1/gpu-queue/gj-1/abort': { ok: true, job_id: 'gj-1', abort_requested: true } })
+    stub({
+      '/api/v1/gpu-queue/gj-1/abort': {
+        ok: true,
+        job_id: 'gj-1',
+        abort_requested: true,
+      },
+    })
     await liveQuery('abortGpuJob', undefined)!('gj-1')
     const init = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit
-    expect((init.headers as Record<string, string>)['x-actor-username']).toBeUndefined()
+    expect(
+      (init.headers as Record<string, string>)['x-actor-username'],
+    ).toBeUndefined()
   })
 
   it('refuses a viewer before any fetch', async () => {
-    stub({ '/api/v1/gpu-queue/gj-1/abort': { ok: true, job_id: 'gj-1', abort_requested: true } })
-    await expect(liveQuery('abortGpuJob', { name: 'V', email: 'v@example.test', roles: ['viewer'] })!('gj-1')).rejects.toThrow(ApiError)
+    stub({
+      '/api/v1/gpu-queue/gj-1/abort': {
+        ok: true,
+        job_id: 'gj-1',
+        abort_requested: true,
+      },
+    })
+    await expect(
+      liveQuery('abortGpuJob', {
+        name: 'V',
+        email: 'v@example.test',
+        roles: ['viewer'],
+      })!('gj-1'),
+    ).rejects.toThrow(ApiError)
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -732,8 +1202,14 @@ describe('the actor the Rust tier trusts', () => {
   // operator. The gate below is what makes the interleave real: the config
   // read answers only once BOTH requests have reached it, so the swap happens
   // inside the await rather than between two of this test's own ticks.
-  const alice = rememberActor({ name: 'alice', email: 'a@example.test', roles: ['admin' as const] }, { sub: 'oidc|alice', username: 'alice' })
-  const bob = rememberActor({ name: 'bob', email: 'b@example.test', roles: ['admin' as const] }, { sub: 'oidc|bob', username: 'bob' })
+  const alice = rememberActor(
+    { name: 'alice', email: 'a@example.test', roles: ['admin' as const] },
+    { sub: 'oidc|alice', username: 'alice' },
+  )
+  const bob = rememberActor(
+    { name: 'bob', email: 'b@example.test', roles: ['admin' as const] },
+    { sub: 'oidc|bob', username: 'bob' },
+  )
 
   /** A stub whose config read holds every request until two of them have
    * reached it, so the read-after-await is a real interleave rather than an
@@ -747,7 +1223,11 @@ describe('the actor the Rust tier trusts', () => {
     let waiting = 0
     let release: () => void = () => {}
     const bothInFlight = new Promise<void>((resolve) => (release = resolve))
-    const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } })
+    const json = (value: unknown) =>
+      new Response(JSON.stringify(value), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -759,7 +1239,10 @@ describe('the actor the Rust tier trusts', () => {
           return json(configWire)
         }
         const headers = init.headers as Record<string, string>
-        const key = path === '/api/v1/store/dead-letters' ? String(parsed.searchParams.get('q')) : path
+        const key =
+          path === '/api/v1/store/dead-letters'
+            ? String(parsed.searchParams.get('q'))
+            : path
         actors.set(key, headers['x-actor-username'])
         if (path === '/api/v1/canarytokens') {
           const body = JSON.parse(init.body as string)
@@ -782,35 +1265,77 @@ describe('the actor the Rust tier trusts', () => {
       // than a header: on a canarytoken the wrong name is written into
       // `created_by` on the artifact an analyst later attributes an
       // intrusion to.
-      liveQuery('createCanarytoken', alice)!({ type: 'ms_word', memo: 'from-alice' }),
-      liveQuery('createCanarytoken', bob)!({ type: 'ms_word', memo: 'from-bob' }),
+      liveQuery('createCanarytoken', alice)!({
+        type: 'ms_word',
+        memo: 'from-alice',
+      }),
+      liveQuery('createCanarytoken', bob)!({
+        type: 'ms_word',
+        memo: 'from-bob',
+      }),
     ])
-    expect(Object.fromEntries(actors)).toEqual({ '/api/v1/alerts/yara%3Aaaa/ack': 'alice', '/api/v1/alerts/yara%3Abbb/ack': 'bob' })
-    expect(Object.fromEntries(createdBy)).toEqual({ 'from-alice': 'alice', 'from-bob': 'bob' })
+    expect(Object.fromEntries(actors)).toEqual({
+      '/api/v1/alerts/yara%3Aaaa/ack': 'alice',
+      '/api/v1/alerts/yara%3Abbb/ack': 'bob',
+    })
+    expect(Object.fromEntries(createdBy)).toEqual({
+      'from-alice': 'alice',
+      'from-bob': 'bob',
+    })
   })
 
   it('keeps the third post-await read, the admin-only purge, on its own operator', async () => {
     const { actors } = overlappingStub()
-    await Promise.all([liveQuery('purgeDeadLetters', alice)!('mapper_parsing'), liveQuery('purgeDeadLetters', bob)!('index_out_of_bounds')])
-    expect(Object.fromEntries(actors)).toEqual({ mapper_parsing: 'alice', index_out_of_bounds: 'bob' })
+    await Promise.all([
+      liveQuery('purgeDeadLetters', alice)!('mapper_parsing'),
+      liveQuery('purgeDeadLetters', bob)!('index_out_of_bounds'),
+    ])
+    expect(Object.fromEntries(actors)).toEqual({
+      mapper_parsing: 'alice',
+      index_out_of_bounds: 'bob',
+    })
   })
 
   it('leaves the sites that read the actor in the same tick still on theirs', async () => {
     // The five mounted mutations that read before their first await were
     // already correct; the scope has to keep them that way.
     const { actors } = overlappingStub()
-    await Promise.all([liveQuery('abortGpuJob', alice)!('gj-a'), liveQuery('abortGpuJob', bob)!('gj-b')])
-    expect(Object.fromEntries(actors)).toEqual({ '/api/v1/gpu-queue/gj-a/abort': 'alice', '/api/v1/gpu-queue/gj-b/abort': 'bob' })
+    await Promise.all([
+      liveQuery('abortGpuJob', alice)!('gj-a'),
+      liveQuery('abortGpuJob', bob)!('gj-b'),
+    ])
+    expect(Object.fromEntries(actors)).toEqual({
+      '/api/v1/gpu-queue/gj-a/abort': 'alice',
+      '/api/v1/gpu-queue/gj-b/abort': 'bob',
+    })
   })
 })
 
 describe('the Evidence queries against a fixture per endpoint', () => {
   it('asks the payload list its kind and platform filters, and the option counts on the first page (#430)', async () => {
-    const page = { total: 2, rows: [], kind_buckets: [{ key: 'pe-dll', count: 3304, label: 'Windows DLL' }, { key: 'elf-exe', count: 16, label: 'Linux ELF executable' }], platform_buckets: [{ key: 'Windows', count: 3304 }] }
+    const page = {
+      total: 2,
+      rows: [],
+      kind_buckets: [
+        { key: 'pe-dll', count: 3304, label: 'Windows DLL' },
+        { key: 'elf-exe', count: 16, label: 'Linux ELF executable' },
+      ],
+      platform_buckets: [{ key: 'Windows', count: 3304 }],
+    }
     const calls = stub({ '/api/v1/payloads': page })
-    const answer = await live('getPayloads')(undefined, { window: { since: '7d' }, kinds: ['pe-dll', 'elf-exe'], platforms: ['Linux'] })
+    const answer = await live('getPayloads')(undefined, {
+      window: { since: '7d' },
+      kinds: ['pe-dll', 'elf-exe'],
+      platforms: ['Linux'],
+    })
     const params = Object.fromEntries(new URL(calls[0]).searchParams)
-    expect(params).toMatchObject({ paging: 'cursor', kind: 'pe-dll,elf-exe', platform: 'Linux', since: '7d', aggs: 'sources,kinds,platforms' })
+    expect(params).toMatchObject({
+      paging: 'cursor',
+      kind: 'pe-dll,elf-exe',
+      platform: 'Linux',
+      since: '7d',
+      aggs: 'sources,kinds,platforms',
+    })
     expect(answer).toMatchObject({
       kinds: [
         { value: 'pe-dll', label: 'Windows DLL', count: 3304 },
@@ -821,16 +1346,40 @@ describe('the Evidence queries against a fixture per endpoint', () => {
   })
 
   it('sends no kind or platform parameter when none is picked, and asks the counts only on the first page', async () => {
-    const calls = stub({ '/api/v1/payloads': { total: 0, rows: [], next: null } })
-    await live('getPayloads')(undefined, { window: { since: 'all' }, after: 'cursor-2' })
+    const calls = stub({
+      '/api/v1/payloads': { total: 0, rows: [], next: null },
+    })
+    await live('getPayloads')(undefined, {
+      window: { since: 'all' },
+      after: 'cursor-2',
+    })
     const params = Object.fromEntries(new URL(calls[0]).searchParams)
     expect(params).not.toHaveProperty('kind')
     expect(params).not.toHaveProperty('platform')
     expect(params).not.toHaveProperty('aggs')
   })
   it('maps GET /payloads, sources rollup included', async () => {
-    const calls = stub({ '/api/v1/payloads': { total: 1, rows: [{ _doc_id: 'd1', sha256: 'c'.repeat(64), size_bytes: 12, kind: 'PE32', first_seen: '', last_seen: '', sources: ['cowrie'], tags: [] }], source_buckets: [{ key: 'cowrie', doc_count: 1 }] } })
-    expect(await live('getPayloads')()).toMatchObject({ sources: [{ id: 'cowrie', label: 'cowrie', count: 1 }] })
+    const calls = stub({
+      '/api/v1/payloads': {
+        total: 1,
+        rows: [
+          {
+            _doc_id: 'd1',
+            sha256: 'c'.repeat(64),
+            size_bytes: 12,
+            kind: 'PE32',
+            first_seen: '',
+            last_seen: '',
+            sources: ['cowrie'],
+            tags: [],
+          },
+        ],
+        source_buckets: [{ key: 'cowrie', doc_count: 1 }],
+      },
+    })
+    expect(await live('getPayloads')()).toMatchObject({
+      sources: [{ id: 'cowrie', label: 'cowrie', count: 1 }],
+    })
     expect(calls[0]).toContain('offset=0')
     // Without aggs=sources the backend answers 200 and simply omits the
     // census, so the rollup would be empty for no visible reason.
@@ -844,68 +1393,282 @@ describe('the Evidence queries against a fixture per endpoint', () => {
 
   it('maps GET /payloads/{hash} for a file that left the store: the analyses, not the page null (APIARY#4078)', async () => {
     const hash = '9'.repeat(64)
-    stub({ [`/api/v1/payloads/${hash}`]: { hash, inventory: null, analysis: null, yara: [], size_bytes: 0, hex_preview: [], workbench_static: null, sample_in_store: false, analyses: ['ghidra', 'revdeck'] } })
+    stub({
+      [`/api/v1/payloads/${hash}`]: {
+        hash,
+        inventory: null,
+        analysis: null,
+        yara: [],
+        size_bytes: 0,
+        hex_preview: [],
+        workbench_static: null,
+        sample_in_store: false,
+        analyses: ['ghidra', 'revdeck'],
+      },
+    })
     const analysis = await live('getPayloadAnalysis')(hash)
-    expect(analysis).toMatchObject({ sampleInStore: false, ghidra: true, hashes: { sha256: hash }, payload: { hash, copies: 0, sizeBytes: 0, sources: [], capturedAt: '' } })
+    expect(analysis).toMatchObject({
+      sampleInStore: false,
+      ghidra: true,
+      hashes: { sha256: hash },
+      payload: { hash, copies: 0, sizeBytes: 0, sources: [], capturedAt: '' },
+    })
   })
 
   it('notes the golden image a Windows run ran on, and none for a Linux run', async () => {
-    const windows = { sandbox: { job: 'sbx-9', sha256: 'd'.repeat(64), completed_at: '2026-10-01T09:00:00Z', exit_status: 'ok', run_status: 'ok', duration_seconds: 5, risk_score: 80, platform: 'windows-kvm', iocs: [] }, _doc_id: 'sbx:9' }
-    const golden = { configured: true, built_at: '2026-09-01T00:00:00Z', age_days: 74, checksum_written: true, checksum_verified: false, stale_monthly: true, stale_iso_eval: false, checked_at: '2026-11-14T00:00:00Z' }
-    let calls = stub({ '/api/v1/sandbox/golden-image-status': golden, '/api/v1/sandbox/': windows })
-    expect((await live('getSandboxRun')('sbx-9'))?.goldenImage).toEqual({ builtAt: '2026-09-01T00:00:00Z', ageDays: 74, checksumWritten: true, checksumVerified: false, staleMonthly: true, staleIsoEval: false, checkedAt: '2026-11-14T00:00:00Z' })
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/sandbox/sbx-9', '/api/v1/sandbox/golden-image-status'])
-    stub({ '/api/v1/sandbox/golden-image-status': { configured: false }, '/api/v1/sandbox/': windows })
+    const windows = {
+      sandbox: {
+        job: 'sbx-9',
+        sha256: 'd'.repeat(64),
+        completed_at: '2026-10-01T09:00:00Z',
+        exit_status: 'ok',
+        run_status: 'ok',
+        duration_seconds: 5,
+        risk_score: 80,
+        platform: 'windows-kvm',
+        iocs: [],
+      },
+      _doc_id: 'sbx:9',
+    }
+    const golden = {
+      configured: true,
+      built_at: '2026-09-01T00:00:00Z',
+      age_days: 74,
+      checksum_written: true,
+      checksum_verified: false,
+      stale_monthly: true,
+      stale_iso_eval: false,
+      checked_at: '2026-11-14T00:00:00Z',
+    }
+    let calls = stub({
+      '/api/v1/sandbox/golden-image-status': golden,
+      '/api/v1/sandbox/': windows,
+    })
+    expect((await live('getSandboxRun')('sbx-9'))?.goldenImage).toEqual({
+      builtAt: '2026-09-01T00:00:00Z',
+      ageDays: 74,
+      checksumWritten: true,
+      checksumVerified: false,
+      staleMonthly: true,
+      staleIsoEval: false,
+      checkedAt: '2026-11-14T00:00:00Z',
+    })
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/sandbox/sbx-9',
+      '/api/v1/sandbox/golden-image-status',
+    ])
+    stub({
+      '/api/v1/sandbox/golden-image-status': { configured: false },
+      '/api/v1/sandbox/': windows,
+    })
     expect((await live('getSandboxRun')('sbx-9'))?.goldenImage).toBeUndefined()
-    calls = stub({ '/api/v1/sandbox/': { ...windows, sandbox: { ...windows.sandbox, platform: 'linux-x86_64' } } })
+    calls = stub({
+      '/api/v1/sandbox/': {
+        ...windows,
+        sandbox: { ...windows.sandbox, platform: 'linux-x86_64' },
+      },
+    })
     expect((await live('getSandboxRun')('sbx-9'))?.goldenImage).toBeUndefined()
     expect(calls).toHaveLength(1)
   })
 
   it('maps GET /sandbox/{job} and GET /revdeck/{sha}, the wrapper the importer nests the answer in', async () => {
     stub({
-      '/api/v1/sandbox/sbx-9': { sandbox: { job: 'sbx-9', sha256: 'd'.repeat(64), completed_at: '2026-10-01T09:00:00Z', exit_status: 'ok', run_status: 'ok', duration_seconds: 5, risk_score: 80, platform: 'windows-kvm', iocs: [] }, _doc_id: 'sbx:9' },
-      '/api/v1/revdeck/': { revdeck: { sha256: 'e'.repeat(64), revdeck: { workflow: 'revdeck-v1', status: 'complete', answer: 'It beaconed.', steps: [], citations: { valid: ['a'], invalid: [] } } } },
+      '/api/v1/sandbox/sbx-9': {
+        sandbox: {
+          job: 'sbx-9',
+          sha256: 'd'.repeat(64),
+          completed_at: '2026-10-01T09:00:00Z',
+          exit_status: 'ok',
+          run_status: 'ok',
+          duration_seconds: 5,
+          risk_score: 80,
+          platform: 'windows-kvm',
+          iocs: [],
+        },
+        _doc_id: 'sbx:9',
+      },
+      '/api/v1/revdeck/': {
+        revdeck: {
+          sha256: 'e'.repeat(64),
+          revdeck: {
+            workflow: 'revdeck-v1',
+            status: 'complete',
+            answer: 'It beaconed.',
+            steps: [],
+            citations: { valid: ['a'], invalid: [] },
+          },
+        },
+      },
     })
-    expect(await live('getSandboxRun')('sbx-9')).toMatchObject({ job: 'sbx-9', verdict: 'malicious', route: { name: 'windows-kvm' } })
-    expect(await live('getRevDeckRun')('e'.repeat(64))).toMatchObject({ sha: 'e'.repeat(64), status: 'completed', summary: 'It beaconed.' })
+    expect(await live('getSandboxRun')('sbx-9')).toMatchObject({
+      job: 'sbx-9',
+      verdict: 'malicious',
+      route: { name: 'windows-kvm' },
+    })
+    expect(await live('getRevDeckRun')('e'.repeat(64))).toMatchObject({
+      sha: 'e'.repeat(64),
+      status: 'completed',
+      summary: 'It beaconed.',
+    })
     // What the route serves (detail.rs revdeck_run): the wrapper itself, the answer in its `revdeck` (APIARY#4078).
-    const run = { workflow: 'program_triage', status: 'complete', answer: 'Packed DLL.', steps: [], citations: { valid: [], invalid: [] } }
-    stub({ '/api/v1/revdeck/': { exit_status: 'ok', sha256: 'f'.repeat(64), completed_at: '2026-11-30T22:55:10+00:00', requested_at: '2026-11-30T22:48:12+00:00', version: 2, revdeck: run } })
-    expect(await live('getRevDeckRun')('f'.repeat(64))).toMatchObject({ sha: 'f'.repeat(64), at: '2026-11-30T22:55:10+00:00', status: 'completed', summary: 'Packed DLL.' })
+    const run = {
+      workflow: 'program_triage',
+      status: 'complete',
+      answer: 'Packed DLL.',
+      steps: [],
+      citations: { valid: [], invalid: [] },
+    }
+    stub({
+      '/api/v1/revdeck/': {
+        exit_status: 'ok',
+        sha256: 'f'.repeat(64),
+        completed_at: '2026-11-30T22:55:10+00:00',
+        requested_at: '2026-11-30T22:48:12+00:00',
+        version: 2,
+        revdeck: run,
+      },
+    })
+    expect(await live('getRevDeckRun')('f'.repeat(64))).toMatchObject({
+      sha: 'f'.repeat(64),
+      at: '2026-11-30T22:55:10+00:00',
+      status: 'completed',
+      summary: 'Packed DLL.',
+    })
     // A failed standalone run is a wrapper whose answer is null: no run to show.
-    stub({ '/api/v1/revdeck/': { exit_status: 'error', sha256: 'f'.repeat(64), revdeck: null } })
+    stub({
+      '/api/v1/revdeck/': {
+        exit_status: 'error',
+        sha256: 'f'.repeat(64),
+        revdeck: null,
+      },
+    })
     expect(await live('getRevDeckRun')('f'.repeat(64))).toBeNull()
     // APIARY#4338 part C: no standalone run — the Rev·Deck part of the Ghidra analysis, steered with target `embedded`.
     stub({
       '/api/v1/revdeck/': fail(404, 'not found'),
-      '/api/v1/ghidra/': { ghidra: { completed_at: '2026-12-04T10:00:00Z', requested_at: '2026-12-04T09:00:00Z', revdeck: { workflow: 'triage', status: 'complete', answer: 'Ransomware worm.', profile: { id: 'ransomware_worm', title: 'Ransomware / worm', auto: true, reasons: ['yara: WannaCry'] }, followups: { status: 'awaiting', mode: 'manual', pending: [{ tool: 'decompile_function', function: '0x1', approved: true }, { tool: 'ask', kind: 'question', text: 'Kill switch?' }] } } } },
+      '/api/v1/ghidra/': {
+        ghidra: {
+          completed_at: '2026-12-04T10:00:00Z',
+          requested_at: '2026-12-04T09:00:00Z',
+          revdeck: {
+            workflow: 'triage',
+            status: 'complete',
+            answer: 'Ransomware worm.',
+            profile: {
+              id: 'ransomware_worm',
+              title: 'Ransomware / worm',
+              auto: true,
+              reasons: ['yara: WannaCry'],
+            },
+            followups: {
+              status: 'awaiting',
+              mode: 'manual',
+              pending: [
+                { tool: 'decompile_function', function: '0x1', approved: true },
+                { tool: 'ask', kind: 'question', text: 'Kill switch?' },
+              ],
+            },
+          },
+        },
+      },
     })
     const embedded = await live('getRevDeckRun')('a'.repeat(64))
-    expect(embedded).toMatchObject({ target: 'embedded', at: '2026-12-04T10:00:00Z', summary: 'Ransomware worm.', profile: { id: 'ransomware_worm', auto: true } })
-    expect(embedded?.followups).toMatchObject({ status: 'awaiting', mode: 'manual', pending: [{ approved: true }, { kind: 'question', text: 'Kill switch?' }] })
+    expect(embedded).toMatchObject({
+      target: 'embedded',
+      at: '2026-12-04T10:00:00Z',
+      summary: 'Ransomware worm.',
+      profile: { id: 'ransomware_worm', auto: true },
+    })
+    expect(embedded?.followups).toMatchObject({
+      status: 'awaiting',
+      mode: 'manual',
+      pending: [{ approved: true }, { kind: 'question', text: 'Kill switch?' }],
+    })
   })
 
   it('reads a VNC 404 as "not running", which is what it means', async () => {
-    stub({ '/api/v1/sandbox/vnc': fail(404, 'no Windows-sandbox detonation is currently running') })
+    stub({
+      '/api/v1/sandbox/vnc': fail(
+        404,
+        'no Windows-sandbox detonation is currently running',
+      ),
+    })
     expect(await live('getSandboxLiveStatus')()).toEqual({ running: false })
   })
 
   it('maps the store pages for CAPE, GitHub and RevDeck', async () => {
     stub({
       '/api/v1/store/cape': { total: 0, rows: [] },
-      '/api/v1/store/github-analysis': { total: 1, rows: [{ _doc_id: 'g1', github_analysis: { sha256: 'f'.repeat(64), requested_at: '', started_at: '', completed_at: '2026-10-01T12:00:00Z', exit_status: 'ok', commit: 'abc', scanners: [] } }] },
-      '/api/v1/store/revdeck': { total: 1, rows: [{ _doc_id: 'r1', sha256: '9'.repeat(64), revdeck: { workflow: 'revdeck-v1', status: 'complete', answer: 'yes', steps: [], citations: { valid: [], invalid: [] } } }] },
+      '/api/v1/store/github-analysis': {
+        total: 1,
+        rows: [
+          {
+            _doc_id: 'g1',
+            github_analysis: {
+              sha256: 'f'.repeat(64),
+              requested_at: '',
+              started_at: '',
+              completed_at: '2026-10-01T12:00:00Z',
+              exit_status: 'ok',
+              commit: 'abc',
+              scanners: [],
+            },
+          },
+        ],
+      },
+      '/api/v1/store/revdeck': {
+        total: 1,
+        rows: [
+          {
+            _doc_id: 'r1',
+            sha256: '9'.repeat(64),
+            revdeck: {
+              workflow: 'revdeck-v1',
+              status: 'complete',
+              answer: 'yes',
+              steps: [],
+              citations: { valid: [], invalid: [] },
+            },
+          },
+        ],
+      },
     })
     expect(await live('getCapeRuns')()).toEqual([])
     const gh = await live('getGithubAnalyses')()
-    expect(gh[0]).toMatchObject({ sha: 'f'.repeat(64), status: 'dry_run', requestedBy: 'unknown' })
-    expect((await live('getRevDeckRuns')())[0]).toMatchObject({ sha: '9'.repeat(64) })
+    expect(gh[0]).toMatchObject({
+      sha: 'f'.repeat(64),
+      status: 'dry_run',
+      requestedBy: 'unknown',
+    })
+    expect((await live('getRevDeckRuns')())[0]).toMatchObject({
+      sha: '9'.repeat(64),
+    })
   })
 
   it('maps GET /artifacts/{kind}/{key}, a 404 being the page null', async () => {
-    stub({ '/api/v1/artifacts/ghidra/abc': { rows: [{ filename: 'main.c', kind: 'ghidra', content_type: 'text/plain', size_bytes: 12, imported_at: '2026-10-01T00:00:00Z' }] } })
-    expect(await live('getArtifacts')('ghidra', 'abc')).toEqual([{ filename: 'main.c', kind: 'ghidra', contentType: 'text/plain', sizeBytes: 12, importedAt: '2026-10-01T00:00:00Z' }])
+    stub({
+      '/api/v1/artifacts/ghidra/abc': {
+        rows: [
+          {
+            filename: 'main.c',
+            kind: 'ghidra',
+            content_type: 'text/plain',
+            size_bytes: 12,
+            imported_at: '2026-10-01T00:00:00Z',
+          },
+        ],
+      },
+    })
+    expect(await live('getArtifacts')('ghidra', 'abc')).toEqual([
+      {
+        filename: 'main.c',
+        kind: 'ghidra',
+        contentType: 'text/plain',
+        sizeBytes: 12,
+        importedAt: '2026-10-01T00:00:00Z',
+      },
+    ])
     stub({ '/api/v1/artifacts/ghidra/none': fail(404, 'not found') })
     expect(await live('getArtifacts')('ghidra', 'none')).toBeNull()
   })
@@ -916,21 +1679,36 @@ describe('the Evidence queries against a fixture per endpoint', () => {
       'fetch',
       vi.fn(async (url: string) => {
         calls.push(url)
-        if (url.includes('/none/')) return new Response('no such artifact', { status: 404 })
+        if (url.includes('/none/'))
+          return new Response('no such artifact', { status: 404 })
         // The route answers the reassembled body directly, not a JSON
         // envelope — parsing it as JSON would be the bug this test pins.
-        return new Response(new Uint8Array([0x4d, 0x5a]), { status: 200, headers: { 'content-type': 'application/x-dosexec' } })
+        return new Response(new Uint8Array([0x4d, 0x5a]), {
+          status: 200,
+          headers: { 'content-type': 'application/x-dosexec' },
+        })
       }),
     )
-    expect(await live('getArtifactFile')('ghidra', 'abc', 'sample.exe')).toMatchObject({ filename: 'sample.exe', kind: 'ghidra', contentType: 'application/x-dosexec' })
+    expect(
+      await live('getArtifactFile')('ghidra', 'abc', 'sample.exe'),
+    ).toMatchObject({
+      filename: 'sample.exe',
+      kind: 'ghidra',
+      contentType: 'application/x-dosexec',
+    })
     // One request, not a metadata lookup followed by a download.
     expect(calls).toHaveLength(1)
-    expect(await live('getArtifactFile')('ghidra', 'none', 'gone.exe')).toBeNull()
+    expect(
+      await live('getArtifactFile')('ghidra', 'none', 'gone.exe'),
+    ).toBeNull()
   })
 
   it('never renders a failed Evidence fetch as an empty list', async () => {
     stub({ '/api/v1/store/cape': fail(502, 'elasticsearch refused') })
-    const error = (await live('getCapeRuns')().then(() => null, (e: unknown) => e)) as ApiError
+    const error = (await live('getCapeRuns')().then(
+      () => null,
+      (e: unknown) => e,
+    )) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.kind).toBe('unavailable')
   })
@@ -942,18 +1720,42 @@ describe('getAnalysisResults, a composite with no results endpoint of its own', 
 
   it('fans out to the four endpoints that answer without a payload', async () => {
     const calls = stub({
-      '/api/v1/gpu-queue': [{ job_id: 'gj-1', job_type: 'decompile', ref: 'a'.repeat(64), model: 'qwen', estimated_vram_mib: 18_000, status: 'running', requested_at: '2026-10-01T14:00:00Z', started_at: '', finished_at: '', abort_requested: false, error: '', attempts: 1, result: null }],
+      '/api/v1/gpu-queue': [
+        {
+          job_id: 'gj-1',
+          job_type: 'decompile',
+          ref: 'a'.repeat(64),
+          model: 'qwen',
+          estimated_vram_mib: 18_000,
+          status: 'running',
+          requested_at: '2026-10-01T14:00:00Z',
+          started_at: '',
+          finished_at: '',
+          abort_requested: false,
+          error: '',
+          attempts: 1,
+          result: null,
+        },
+      ],
       '/api/v1/workbench/runs': { runs: [] },
       '/api/v1/workbench/recipes': { recipes: [] },
       '/api/v1/store/yara': empty,
     })
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
-    expect(data.gpuQueue[0]).toMatchObject({ jobId: 'gj-1', status: 'running', vramMib: 18_000 })
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
+    expect(data.gpuQueue[0]).toMatchObject({
+      jobId: 'gj-1',
+      status: 'running',
+      vramMib: 18_000,
+    })
     expect(data.results[0]).toMatchObject({ id: 'gj-1', analyzer: 'workbench' })
     // #3110: identity is the actor header alone. An `owner` query param here
     // would read as if it scoped the list, and it is not deserialized at all.
     expect(calls.some((url) => url.includes('owner='))).toBe(false)
-    expect(calls.filter((url) => url.includes('/api/v1/workbench/'))).toHaveLength(2)
+    expect(
+      calls.filter((url) => url.includes('/api/v1/workbench/')),
+    ).toHaveLength(2)
   })
 
   // #290: the analyzer catalog is per payload (workbench_api.rs `analyzers`
@@ -961,26 +1763,54 @@ describe('getAnalysisResults, a composite with no results endpoint of its own', 
   // registry). Asked without one, the backend answers 400, and that refusal
   // failed the whole composite, the recipes the analysis dialog reads with it.
   it('never asks for the analyzer catalog without a payload', async () => {
-    const recipe = { schema_version: 1, id: 'rc-1', revision: 1, name: 'Quick look', description: '', owner: 'alice', scope: 'personal', created_at: '', analyzers: [{ analyzer_id: 'static', options: {} }] }
+    const recipe = {
+      schema_version: 1,
+      id: 'rc-1',
+      revision: 1,
+      name: 'Quick look',
+      description: '',
+      owner: 'alice',
+      scope: 'personal',
+      created_at: '',
+      analyzers: [{ analyzer_id: 'static', options: {} }],
+    }
     const calls = stub({
       '/api/v1/gpu-queue': [],
-      '/api/v1/workbench/analyzers': fail(400, 'Failed to deserialize query string: missing field `hash`'),
+      '/api/v1/workbench/analyzers': fail(
+        400,
+        'Failed to deserialize query string: missing field `hash`',
+      ),
       '/api/v1/workbench/runs': { runs: [] },
       '/api/v1/workbench/recipes': { recipes: [recipe] },
       '/api/v1/store/yara': empty,
     })
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
     expect(data.recipes).toHaveLength(1)
-    expect(calls.some((url) => new URL(url).pathname === '/api/v1/workbench/analyzers')).toBe(false)
+    expect(
+      calls.some(
+        (url) => new URL(url).pathname === '/api/v1/workbench/analyzers',
+      ),
+    ).toBe(false)
   })
 
   it('routes the workbench half to the mounted base', async () => {
     process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
-    const calls = stub({ '/api/v1/gpu-queue': [], '/api/v1/workbench/runs': { runs: [] }, '/api/v1/workbench/recipes': { recipes: [] }, '/api/v1/store/yara': { total: 0, rows: [] } })
+    const calls = stub({
+      '/api/v1/gpu-queue': [],
+      '/api/v1/workbench/runs': { runs: [] },
+      '/api/v1/workbench/recipes': { recipes: [] },
+      '/api/v1/store/yara': { total: 0, rows: [] },
+    })
     await liveQuery('getAnalysisResults', admin)!()
     const workbench = calls.filter((url) => url.includes('/api/v1/workbench/'))
     expect(workbench).toHaveLength(2)
-    expect(workbench.every((url) => new URL(url).origin === 'http://backend-service-mounted')).toBe(true)
+    expect(
+      workbench.every(
+        (url) => new URL(url).origin === 'http://backend-service-mounted',
+      ),
+    ).toBe(true)
   })
 })
 
@@ -1000,23 +1830,64 @@ describe('getAnalysisResults, one source failing never fails the page (#413)', (
   }
 
   it('drops the failing source, names it as missing, and keeps every other source', async () => {
-    stub({ ...healthy, '/api/v1/store/sandbox-runs': fail(502, 'upstream down'), '/api/v1/store/yara': { total: 1, rows: [{ _doc_id: 'y1', yara: { sha256: 'd'.repeat(64), scanned_at: '2026-11-28T08:00:00Z', matches: ['Rule_A'] } }] } })
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
-    expect(data.missing).toEqual([{ source: 'sandbox', label: 'Sandbox results', reason: expect.stringContaining('502') }])
+    stub({
+      ...healthy,
+      '/api/v1/store/sandbox-runs': fail(502, 'upstream down'),
+      '/api/v1/store/yara': {
+        total: 1,
+        rows: [
+          {
+            _doc_id: 'y1',
+            yara: {
+              sha256: 'd'.repeat(64),
+              scanned_at: '2026-11-28T08:00:00Z',
+              matches: ['Rule_A'],
+            },
+          },
+        ],
+      },
+    })
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
+    expect(data.missing).toEqual([
+      {
+        source: 'sandbox',
+        label: 'Sandbox results',
+        reason: expect.stringContaining('502'),
+      },
+    ])
     expect(data.results).toHaveLength(1)
-    expect(data.results[0]).toMatchObject({ analyzer: 'yara', at: '2026-11-28T08:00:00Z' })
+    expect(data.results[0]).toMatchObject({
+      analyzer: 'yara',
+      at: '2026-11-28T08:00:00Z',
+    })
   })
 
   it('reports no missing source when every source answers', async () => {
     stub(healthy)
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
     expect(data.missing).toEqual([])
   })
 
   it('throws the first error when every source fails, as an unreachable backend', async () => {
     const down = fail(502, 'down')
-    stub({ '/api/v1/gpu-queue': down, '/api/v1/workbench/runs': down, '/api/v1/workbench/recipes': down, '/api/v1/store/yara': down, '/api/v1/store/sandbox-runs': down, '/api/v1/store/ghidra-runs': down, '/api/v1/store/cape': down, '/api/v1/store/revdeck': down, '/api/v1/store/github-analysis': down })
-    await expect(liveQuery('getAnalysisResults', admin)!()).rejects.toMatchObject({ kind: 'unavailable' })
+    stub({
+      '/api/v1/gpu-queue': down,
+      '/api/v1/workbench/runs': down,
+      '/api/v1/workbench/recipes': down,
+      '/api/v1/store/yara': down,
+      '/api/v1/store/sandbox-runs': down,
+      '/api/v1/store/ghidra-runs': down,
+      '/api/v1/store/cape': down,
+      '/api/v1/store/revdeck': down,
+      '/api/v1/store/github-analysis': down,
+    })
+    await expect(
+      liveQuery('getAnalysisResults', admin)!(),
+    ).rejects.toMatchObject({ kind: 'unavailable' })
   })
 })
 
@@ -1025,59 +1896,204 @@ describe('the mutations', () => {
 
   it('POSTs the workbench run body to the mounted base', async () => {
     process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
-    const calls = stub({ '/api/v1/workbench/runs': { run: { id: 'wr-1', payload_sha256: 'a'.repeat(64), payload_kind: 'PE32', owner: 'alice', state: 'queued', created_at: '', updated_at: '', children: [] }, reused: false } })
-    const run = await liveQuery('startAnalysisRun', admin)!({ hash: 'a'.repeat(64), analyzers: ['static'], options: { static: { timeoutSeconds: 300, maxQueueAgeSeconds: 3600, retryLimit: 0 } } })
-    expect(run).toMatchObject({ reused: false, run: { id: 'wr-1', hash: 'a'.repeat(64) } })
-    expect(calls[0]).toMatch(/^http:\/\/backend-service-mounted\/api\/v1\/workbench\/runs$/)
-    const body = JSON.parse((vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string)
+    const calls = stub({
+      '/api/v1/workbench/runs': {
+        run: {
+          id: 'wr-1',
+          payload_sha256: 'a'.repeat(64),
+          payload_kind: 'PE32',
+          owner: 'alice',
+          state: 'queued',
+          created_at: '',
+          updated_at: '',
+          children: [],
+        },
+        reused: false,
+      },
+    })
+    const run = await liveQuery('startAnalysisRun', admin)!({
+      hash: 'a'.repeat(64),
+      analyzers: ['static'],
+      options: {
+        static: {
+          timeoutSeconds: 300,
+          maxQueueAgeSeconds: 3600,
+          retryLimit: 0,
+        },
+      },
+    })
+    expect(run).toMatchObject({
+      reused: false,
+      run: { id: 'wr-1', hash: 'a'.repeat(64) },
+    })
+    expect(calls[0]).toMatch(
+      /^http:\/\/backend-service-mounted\/api\/v1\/workbench\/runs$/,
+    )
+    const body = JSON.parse(
+      (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
+    )
     // The page's 'static' analyzer id goes out as the workbench's own name.
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
   })
 
   it('POSTs a child action and reports what the abort route said', async () => {
-    const calls = stub({ '/api/v1/workbench/runs/wr-1/children/ghidra/retry': { run: { id: 'wr-1', payload_sha256: 'a'.repeat(64), payload_kind: 'PE32', owner: 'alice', state: 'queued', created_at: '', updated_at: '', children: [] } }, '/api/v1/gpu-queue/gj-1/abort': { ok: true, job_id: 'gj-1', abort_requested: true } })
-    expect(await liveQuery('setRunChild', admin)!('wr-1', 'ghidra', 'retry')).toMatchObject({ id: 'wr-1' })
+    const calls = stub({
+      '/api/v1/workbench/runs/wr-1/children/ghidra/retry': {
+        run: {
+          id: 'wr-1',
+          payload_sha256: 'a'.repeat(64),
+          payload_kind: 'PE32',
+          owner: 'alice',
+          state: 'queued',
+          created_at: '',
+          updated_at: '',
+          children: [],
+        },
+      },
+      '/api/v1/gpu-queue/gj-1/abort': {
+        ok: true,
+        job_id: 'gj-1',
+        abort_requested: true,
+      },
+    })
+    expect(
+      await liveQuery('setRunChild', admin)!('wr-1', 'ghidra', 'retry'),
+    ).toMatchObject({ id: 'wr-1' })
     expect(await liveQuery('abortGpuJob', admin)!('gj-1')).toBe(true)
     expect(calls[0]).toContain('/children/ghidra/retry')
     expect(calls[1]).toContain('/gpu-queue/gj-1/abort')
   })
 
   it('reports a refused abort as false rather than throwing it away', async () => {
-    stub({ '/api/v1/gpu-queue/gj-2/abort': { ok: true, job_id: 'gj-2', abort_requested: false } })
+    stub({
+      '/api/v1/gpu-queue/gj-2/abort': {
+        ok: true,
+        job_id: 'gj-2',
+        abort_requested: false,
+      },
+    })
     expect(await liveQuery('abortGpuJob', admin)!('gj-2')).toBe(false)
   })
 
   it('submits each payload action to its own spool route', async () => {
-    const calls = stub({ '/api/v1/sandbox/submit': { queued: true }, '/api/v1/ghidra/submit': { queued: true }, '/api/v1/github-analysis/submit': { queued: true } })
-    expect(await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'sandbox')).toBe('Sandbox detonation queued')
-    expect(await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'ghidra')).toMatch(/GPU queue/)
+    const calls = stub({
+      '/api/v1/sandbox/submit': { queued: true },
+      '/api/v1/ghidra/submit': { queued: true },
+      '/api/v1/github-analysis/submit': { queued: true },
+    })
+    expect(
+      await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'sandbox'),
+    ).toBe('Sandbox detonation queued')
+    expect(
+      await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'ghidra'),
+    ).toMatch(/GPU queue/)
     await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'github')
     expect(calls[2]).toContain('/github-analysis/submit')
     // The body field is `hash`, not `sha256`, on all three submit routes.
-    for (const call of vi.mocked(fetch).mock.calls.slice(-3)) expect(JSON.parse((call[1] as RequestInit).body as string).hash).toBe('a'.repeat(64))
+    for (const call of vi.mocked(fetch).mock.calls.slice(-3))
+      expect(JSON.parse((call[1] as RequestInit).body as string).hash).toBe(
+        'a'.repeat(64),
+      )
     // `confirm` is the backend's own required literal, not an assumption.
-    expect(JSON.parse((vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string).confirm).toBe('publish')
+    expect(
+      JSON.parse(
+        (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
+      ).confirm,
+    ).toBe('publish')
   })
 })
 
 // ---- the settings slice -------------------------------------------------------
 
-const configWire = { revision: 14, payload: { presentation: { app_name: 'APIARY' }, behavior: { default_time_window: '24h', read_only: false }, honeypot: { alert_cooldown: '15m' } } }
-const storageWire = { cluster_status: 'green', index_count: 42, doc_count: 1_000, store_bytes: 2_048 }
-const servicesWire = { available: true, services: [{ name: 'hp-tanner', state: 'running', exit_code: null, started_at: '2026-10-04T08:00:00Z', restart_count: 0 }] }
-const reportInput = { page: '/settings', expected: 'x', actual: 'y', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], domSnapshot: '', userAgent: 'UA' }
+const configWire = {
+  revision: 14,
+  payload: {
+    presentation: { app_name: 'APIARY' },
+    behavior: { default_time_window: '24h', read_only: false },
+    honeypot: { alert_cooldown: '15m' },
+  },
+}
+const storageWire = {
+  cluster_status: 'green',
+  index_count: 42,
+  doc_count: 1_000,
+  store_bytes: 2_048,
+}
+const servicesWire = {
+  available: true,
+  services: [
+    {
+      name: 'hp-tanner',
+      state: 'running',
+      exit_code: null,
+      started_at: '2026-10-04T08:00:00Z',
+      restart_count: 0,
+    },
+  ],
+}
+const reportInput = {
+  page: '/settings',
+  expected: 'x',
+  actual: 'y',
+  actionTrail: [],
+  consoleErrors: [],
+  networkFailures: [],
+  apiCalls: [],
+  domSnapshot: '',
+  userAgent: 'UA',
+}
 
 /** Every document `getSettings` reads, so one fan-out test does not hand-build
  * eight fixtures; the ones under test override their own path. */
 const settingsFixtures = (over: Record<string, unknown> = {}) => ({
   '/api/v1/config': configWire,
-  '/api/v1/config/history': { entries: [{ revision: 41, time: '2026-10-04T08:00:00Z', actor_subject: 'oidc|1', actor_username: 'operator', action: 'update', fields: ['behavior'] }] },
-  '/api/v1/users': { users: [{ subject: 'oidc|1', username: 'operator', role: 'admin', first_seen_at: '2026-06-01T00:00:00Z', last_seen_at: '2026-10-04T08:00:00Z' }] },
-  '/api/v1/audit': { events: [{ actor_subject: 'oidc|1', actor_username: 'operator', action: 'config.update', fields: ['behavior'], revision: 41, result: 'success' }] },
+  '/api/v1/config/history': {
+    entries: [
+      {
+        revision: 41,
+        time: '2026-10-04T08:00:00Z',
+        actor_subject: 'oidc|1',
+        actor_username: 'operator',
+        action: 'update',
+        fields: ['behavior'],
+      },
+    ],
+  },
+  '/api/v1/users': {
+    users: [
+      {
+        subject: 'oidc|1',
+        username: 'operator',
+        role: 'admin',
+        first_seen_at: '2026-06-01T00:00:00Z',
+        last_seen_at: '2026-10-04T08:00:00Z',
+      },
+    ],
+  },
+  '/api/v1/audit': {
+    events: [
+      {
+        actor_subject: 'oidc|1',
+        actor_username: 'operator',
+        action: 'config.update',
+        fields: ['behavior'],
+        revision: 41,
+        result: 'success',
+      },
+    ],
+  },
   '/api/v1/services': servicesWire,
-  '/api/v1/reporter-stats': { available: false, reason: 'no reporter metrics indexed yet' },
+  '/api/v1/reporter-stats': {
+    available: false,
+    reason: 'no reporter metrics indexed yet',
+  },
   '/api/v1/settings/storage': storageWire,
-  '/api/v1/reports/templates': { templates: [{ id: 'executive', name: 'Executive', description: 'One-page brief' }], elements: [] },
+  '/api/v1/reports/templates': {
+    templates: [
+      { id: 'executive', name: 'Executive', description: 'One-page brief' },
+    ],
+    elements: [],
+  },
   ...over,
 })
 
@@ -1087,15 +2103,28 @@ describe('the settings page, fanned out over its eight documents', () => {
     const out = await liveAs('getSettings', ADMIN_CALLER)()
     expect(out.config.revision).toBe(14)
     expect(out.config.presentation.appName).toBe('APIARY')
-    expect(out.users[0]).toMatchObject({ subject: 'oidc|1', username: 'operator' })
+    expect(out.users[0]).toMatchObject({
+      subject: 'oidc|1',
+      username: 'operator',
+    })
     expect(out.history[0]).toMatchObject({ id: '41', actor: 'operator' })
-    expect(out.services[0]).toMatchObject({ name: 'hp-tanner', state: 'running' })
-    expect(out.storage).toMatchObject({ clusterStatus: 'green', indexCount: 42 })
+    expect(out.services[0]).toMatchObject({
+      name: 'hp-tanner',
+      state: 'running',
+    })
+    expect(out.storage).toMatchObject({
+      clusterStatus: 'green',
+      indexCount: 42,
+    })
     expect(out.reportTemplates).toHaveLength(1)
     // No signed-in operator in this file, so the stored document is the
     // backend's default_preferences. The operator's own document is covered
     // in api.preferences.test.ts.
-    expect(out.preferences).toMatchObject({ theme: 'system', rowsPerPage: 50, notifyCanary: false })
+    expect(out.preferences).toMatchObject({
+      theme: 'system',
+      rowsPerPage: 50,
+      notifyCanary: false,
+    })
     expect(calls.some((url) => url.includes('/api/v1/preferences'))).toBe(false)
   })
 
@@ -1104,7 +2133,9 @@ describe('the settings page, fanned out over its eight documents', () => {
     const out = await liveAs('getSettings', VIEWER_CALLER)()
     expect(out.config.revision).toBe(14)
     expect(out.history).toEqual([])
-    expect(calls.some((url) => new URL(url).pathname === '/api/v1/config/history')).toBe(false)
+    expect(
+      calls.some((url) => new URL(url).pathname === '/api/v1/config/history'),
+    ).toBe(false)
   })
 
   it('fails the whole read when one leg fails, rather than building a panel of defaults', async () => {
@@ -1132,7 +2163,11 @@ describe('the shell config', () => {
     process.env.KIBANA_PUBLIC_URL = 'https://kibana.other.test/'
     const out = await live('getShellConfig')()
     expect(out.presentation.appName).toBe('APIARY')
-    expect(out.links).toEqual({ kibana: 'https://kibana.other.test/', evebox: 'https://evebox.hp.example.test', arkime: 'https://arkime.hp.example.test' })
+    expect(out.links).toEqual({
+      kibana: 'https://kibana.other.test/',
+      evebox: 'https://evebox.hp.example.test',
+      arkime: 'https://arkime.hp.example.test',
+    })
     // accountConsole is derived from the OIDC issuer, which this tier does
     // not configure: an absent link is a missing button, never a wrong one.
     expect(out.links.accountConsole).toBeUndefined()
@@ -1149,27 +2184,57 @@ describe('the shell config', () => {
 
 describe('the config writes', () => {
   it('validates a section on its own, against the endpoint that persists nothing', async () => {
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ ok: false, problems: ['behavior.default_time_window is not a window', 'unknown config section "mystery"'] }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            problems: [
+              'behavior.default_time_window is not a window',
+              'unknown config section "mystery"',
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
     vi.stubGlobal('fetch', fetchMock)
     // A refusal is a 200 carrying problems — a result, not an error.
-    expect(await live('validateConfig')('behavior', { defaultTimeWindow: 'nope' } as never)).toEqual({
+    expect(
+      await live('validateConfig')('behavior', {
+        defaultTimeWindow: 'nope',
+      } as never),
+    ).toEqual({
       'behavior.default_time_window': 'is not a window',
       'unknown config section "mystery"': 'unknown config section "mystery"',
     })
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
-    expect(body).toEqual({ behavior: expect.objectContaining({ default_time_window: 'nope' }) })
+    expect(body).toEqual({
+      behavior: expect.objectContaining({ default_time_window: 'nope' }),
+    })
   })
 
   it('saves a whole section to the route its own name has', async () => {
-    const calls = stub({ '/api/v1/config/behavior': { ...configWire, revision: 15 } })
-    const out = await live('saveConfigSection')('behavior', { defaultTimeWindow: '7d', rowsPerPageOptions: [50], readOnly: false } as never)
+    const calls = stub({
+      '/api/v1/config/behavior': { ...configWire, revision: 15 },
+    })
+    const out = await live('saveConfigSection')('behavior', {
+      defaultTimeWindow: '7d',
+      rowsPerPageOptions: [50],
+      readOnly: false,
+    } as never)
     expect(new URL(calls[0]).pathname).toBe('/api/v1/config/behavior')
-    const body = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body))
+    const body = JSON.parse(
+      String(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body),
+    )
     // The handler REPLACES its block, so every field the page holds must
     // ride — a partial body would drop what it omits. Only what the page
     // carries is sent; a field absent from the page type is absent from the
     // document too, because the page owns the section.
-    expect(body).toMatchObject({ default_time_window: '7d', read_only: false, rows_per_page_options: [50] })
+    expect(body).toMatchObject({
+      default_time_window: '7d',
+      read_only: false,
+      rows_per_page_options: [50],
+    })
     expect(body).not.toHaveProperty('revision')
     expect(out).toEqual({ ok: true, revision: 15 })
   })
@@ -1179,56 +2244,121 @@ describe('the config writes', () => {
     // reads 0 and '' for every field it has. Those are the backend's
     // defaults, not values: the save sends only what the operator changed.
     const page = dashboardConfig({ revision: 0, payload: {} })
-    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => new Response(JSON.stringify(url.includes('/validate') ? { ok: true, problems: [] } : { ...configWire, revision: 1 }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchMock = vi.fn(
+      async (url: string, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify(
+            url.includes('/validate')
+              ? { ok: true, problems: [] }
+              : { ...configWire, revision: 1 },
+          ),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const form = { ...page.behavior, maintenanceMode: true }
-    expect(await live('validateConfig')('behavior', form, ['maintenanceMode'])).toEqual({})
-    expect(await live('saveConfigSection')('behavior', form, ['maintenanceMode'])).toEqual({ ok: true, revision: 1 })
-    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+    expect(
+      await live('validateConfig')('behavior', form, ['maintenanceMode']),
+    ).toEqual({})
+    expect(
+      await live('saveConfigSection')('behavior', form, ['maintenanceMode']),
+    ).toEqual({ ok: true, revision: 1 })
+    const bodies = fetchMock.mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)),
+    )
     expect(bodies[0]).toEqual({ behavior: { maintenance_mode: true } })
     expect(bodies[1]).toEqual({ maintenance_mode: true })
     // Nothing changed and nothing stored: no validation call at all, and a
     // save stores an empty section (every field at its default).
     fetchMock.mockClear()
-    expect(await live('validateConfig')('honeypot', page.honeypot, [])).toEqual({})
+    expect(await live('validateConfig')('honeypot', page.honeypot, [])).toEqual(
+      {},
+    )
     expect(fetchMock).not.toHaveBeenCalled()
     await live('saveConfigSection')('honeypot', page.honeypot, [])
-    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body))).toEqual({})
+    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body))).toEqual(
+      {},
+    )
   })
 
   it('knows which fields the stored document sets, and keeps them on a save', () => {
-    const wire = { revision: 3, payload: { behavior: { max_export_rows: 5000 }, presentation: {}, report_presets: { executive: { name: 'Board' } } } }
+    const wire = {
+      revision: 3,
+      payload: {
+        behavior: { max_export_rows: 5000 },
+        presentation: {},
+        report_presets: { executive: { name: 'Board' } },
+      },
+    }
     const set = configSetFields(wire)
-    expect(set).toEqual({ presentation: [], behavior: ['maxExportRows'], honeypot: [], reportPresets: ['executive'] })
+    expect(set).toEqual({
+      presentation: [],
+      behavior: ['maxExportRows'],
+      honeypot: [],
+      reportPresets: ['executive'],
+    })
     const page = dashboardConfig(wire)
     // The stored export cap rides along with a changed toggle; the rest stays out.
-    expect(configSectionBody('behavior', { ...page.behavior, readOnly: true }, [...set.behavior!, 'readOnly'])).toEqual({ max_export_rows: 5000, read_only: true })
+    expect(
+      configSectionBody('behavior', { ...page.behavior, readOnly: true }, [
+        ...set.behavior!,
+        'readOnly',
+      ]),
+    ).toEqual({ max_export_rows: 5000, read_only: true })
   })
 
   it('still sends and rejects a value the operator entered', async () => {
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ ok: false, problems: ['behavior.max_export_rows must be an integer between 100 and 100000'] }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            problems: [
+              'behavior.max_export_rows must be an integer between 100 and 100000',
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const page = dashboardConfig({ revision: 0, payload: {} })
-    expect(await live('validateConfig')('behavior', { ...page.behavior, maxExportRows: 5 }, ['maxExportRows'])).toEqual({ 'behavior.max_export_rows': 'must be an integer between 100 and 100000' })
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ behavior: { max_export_rows: 5 } })
+    expect(
+      await live('validateConfig')(
+        'behavior',
+        { ...page.behavior, maxExportRows: 5 },
+        ['maxExportRows'],
+      ),
+    ).toEqual({
+      'behavior.max_export_rows': 'must be an integer between 100 and 100000',
+    })
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      behavior: { max_export_rows: 5 },
+    })
   })
 
   it('sends presentation to its own route, not to the section that 404s', async () => {
     const calls = stub({ '/api/v1/config/presentation': configWire })
-    await live('saveConfigSection')('presentation', { appName: 'APIARY', titleFormat: '{ip}' } as never)
+    await live('saveConfigSection')('presentation', {
+      appName: 'APIARY',
+      titleFormat: '{ip}',
+    } as never)
     expect(new URL(calls[0]).pathname).toBe('/api/v1/config/presentation')
   })
 
   it('rolls back by integer revision, and refuses an id that is not one', async () => {
     const calls = stub({ '/api/v1/config/rollback': configWire })
     await live('rollbackConfig')('41')
-    const body = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body))
+    const body = JSON.parse(
+      String(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body),
+    )
     expect(body).toMatchObject({ revision: 41 })
     // The page's id is that same integer rendered, so `rev-41` parses too —
     // the adapter strips the prefix rather than sending a string revision
     // the backend would reject as negative.
     await live('rollbackConfig')('rev-41')
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[1][1]?.body))).toMatchObject({ revision: 41 })
+    expect(
+      JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[1][1]?.body)),
+    ).toMatchObject({ revision: 41 })
     // Anything that is not a revision is refused here, before the call.
     await expect(live('rollbackConfig')('rev-x')).rejects.toThrow(ApiError)
     expect(calls).toHaveLength(2)
@@ -1239,8 +2369,16 @@ describe('read-only mode, which the Rust tier does not enforce', () => {
   it('refuses a write with a 423 while read-only mode is on', async () => {
     // Nothing in the backend implements read_only — it is a dashboard
     // setting, so the guard is this tier's or nobody's.
-    stub({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } })
-    const error = (await live('setProblemStatus')('pr-1', 'triaged').then(() => null, (e: unknown) => e)) as ApiError
+    stub({
+      '/api/v1/config': {
+        ...configWire,
+        payload: { behavior: { read_only: true } },
+      },
+    })
+    const error = (await live('setProblemStatus')('pr-1', 'triaged').then(
+      () => null,
+      (e: unknown) => e,
+    )) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.kind).toBe('locked')
     // One config read, and the guarded write never leaves.
@@ -1248,36 +2386,87 @@ describe('read-only mode, which the Rust tier does not enforce', () => {
 
     // A container restart is guarded too — nothing exempts it. The two exemptions are the writes that turn
     // read-only off, which is why they need the flag readable at all.
-    stub({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } }, '/api/v1/services/hp-tanner/restart': { ok: true } })
-    await expect(live('runServiceAction')('hp-tanner', 'restart')).rejects.toThrow(ApiError)
+    stub({
+      '/api/v1/config': {
+        ...configWire,
+        payload: { behavior: { read_only: true } },
+      },
+      '/api/v1/services/hp-tanner/restart': { ok: true },
+    })
+    await expect(
+      live('runServiceAction')('hp-tanner', 'restart'),
+    ).rejects.toThrow(ApiError)
   })
 
   it('still allows turning it off, and ones own preferences and reports', async () => {
-    stub({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } }, '/api/v1/config/rollback': configWire, '/api/v1/problem-reports': { id: 'pr-1' } })
+    stub({
+      '/api/v1/config': {
+        ...configWire,
+        payload: { behavior: { read_only: true } },
+      },
+      '/api/v1/config/rollback': configWire,
+      '/api/v1/problem-reports': { id: 'pr-1' },
+    })
     await expect(live('rollbackConfig')('41')).resolves.toBeUndefined()
-    expect(await live('submitProblemReport')(reportInput)).toEqual({ id: 'pr-1' })
+    expect(await live('submitProblemReport')(reportInput)).toEqual({
+      id: 'pr-1',
+    })
   })
 })
 
 describe('services, mail and problem reports', () => {
   it('asks the services adapter for the action and reports its own refusal', async () => {
-    const calls = stub({ '/api/v1/config': configWire, '/api/v1/services/hp-tanner/restart': { ok: true, name: 'hp-tanner', action: 'restart' } })
-    await expect(live('runServiceAction')('hp-tanner', 'restart')).resolves.toBeUndefined()
-    expect(new URL(calls[calls.length - 1]).pathname).toBe('/api/v1/services/hp-tanner/restart')
+    const calls = stub({
+      '/api/v1/config': configWire,
+      '/api/v1/services/hp-tanner/restart': {
+        ok: true,
+        name: 'hp-tanner',
+        action: 'restart',
+      },
+    })
+    await expect(
+      live('runServiceAction')('hp-tanner', 'restart'),
+    ).resolves.toBeUndefined()
+    expect(new URL(calls[calls.length - 1]).pathname).toBe(
+      '/api/v1/services/hp-tanner/restart',
+    )
     // The handler answers 200 with an ack that can be a refusal; it is not an
     // HTTP error, so it would otherwise reach the page as a success.
-    stub({ '/api/v1/config': configWire, '/api/v1/services/hp-tanner/restart': { ok: false, error: 'adapter unreachable' } })
-    await expect(live('runServiceAction')('hp-tanner', 'restart')).rejects.toThrow(ApiError)
+    stub({
+      '/api/v1/config': configWire,
+      '/api/v1/services/hp-tanner/restart': {
+        ok: false,
+        error: 'adapter unreachable',
+      },
+    })
+    await expect(
+      live('runServiceAction')('hp-tanner', 'restart'),
+    ).rejects.toThrow(ApiError)
   })
 
-  it('reads a container\'s last 200 log lines, and null for one outside the adapter', async () => {
-    const calls = stub({ '/api/v1/services/hp-tanner/logs': { name: 'hp-tanner', lines: 200, log: '2026-11-14T07:00:00Z ready\n2026-11-14T07:00:01Z listening\n' } })
-    expect(await live('getServiceLogs')('hp-tanner')).toEqual({ name: 'hp-tanner', lines: 200, text: ['2026-11-14T07:00:00Z ready', '2026-11-14T07:00:01Z listening'] })
+  it("reads a container's last 200 log lines, and null for one outside the adapter", async () => {
+    const calls = stub({
+      '/api/v1/services/hp-tanner/logs': {
+        name: 'hp-tanner',
+        lines: 200,
+        log: '2026-11-14T07:00:00Z ready\n2026-11-14T07:00:01Z listening\n',
+      },
+    })
+    expect(await live('getServiceLogs')('hp-tanner')).toEqual({
+      name: 'hp-tanner',
+      lines: 200,
+      text: ['2026-11-14T07:00:00Z ready', '2026-11-14T07:00:01Z listening'],
+    })
     expect(new URL(calls[0]).searchParams.get('lines')).toBe('200')
     stub({ '/api/v1/services/': fail(404, 'unknown service') })
     expect(await live('getServiceLogs')('nope')).toBeNull()
     // Measured live: a container outside the adapter's allowlist is its 403.
-    stub({ '/api/v1/services/': fail(403, '{"error":"services adapter returned 403"}') })
+    stub({
+      '/api/v1/services/': fail(
+        403,
+        '{"error":"services adapter returned 403"}',
+      ),
+    })
     expect(await live('getServiceLogs')('hp-apiary-backend')).toBeNull()
   })
 
@@ -1290,17 +2479,47 @@ describe('services, mail and problem reports', () => {
     // The Rust tier serves only the POST and the PATCH under
     // /api/v1/problem-reports — no GET — so the list comes from the
     // allowlisted generic store, exactly as canonical's page reads it.
-    const calls = stub({ '/api/v1/store/problem-reports': { total: 1, rows: [{ id: 'pr-1', submitted_at: '2026-10-04T08:00:00Z', submitted_by: 'oidc|1', page: '/settings', expected: 'x', actual: 'y', action_trail: [], console_errors: [], network_failures: [], api_calls: [], user_agent: 'UA', status: 'open' }] } })
+    const calls = stub({
+      '/api/v1/store/problem-reports': {
+        total: 1,
+        rows: [
+          {
+            id: 'pr-1',
+            submitted_at: '2026-10-04T08:00:00Z',
+            submitted_by: 'oidc|1',
+            page: '/settings',
+            expected: 'x',
+            actual: 'y',
+            action_trail: [],
+            console_errors: [],
+            network_failures: [],
+            api_calls: [],
+            user_agent: 'UA',
+            status: 'open',
+          },
+        ],
+      },
+    })
     const out = await live('getProblemReports')()
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ offset: '0', size: '100' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      offset: '0',
+      size: '100',
+    })
     expect(out[0]).toMatchObject({ id: 'pr-1', status: 'open' })
   })
 
   it('folds a status the store cannot hold into one it can', async () => {
-    const calls = stub({ '/api/v1/config': configWire, '/api/v1/problem-reports/pr-1': null })
+    const calls = stub({
+      '/api/v1/config': configWire,
+      '/api/v1/problem-reports/pr-1': null,
+    })
     await live('setProblemStatus')('pr-1', 'fixed')
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[1][1]?.body))).toEqual({ status: 'closed' })
-    expect(new URL(calls[calls.length - 1]).pathname).toBe('/api/v1/problem-reports/pr-1')
+    expect(
+      JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[1][1]?.body)),
+    ).toEqual({ status: 'closed' })
+    expect(new URL(calls[calls.length - 1]).pathname).toBe(
+      '/api/v1/problem-reports/pr-1',
+    )
   })
 
   it('attributes every write to the session subject, never to a blank actor', async () => {
@@ -1312,30 +2531,86 @@ describe('services, mail and problem reports', () => {
     // applies its own `#[serde(default)]` and the row is its own doing.
     // Inventing a subject, or passing "unknown", would put a name in a log
     // that reads as a real editor; this asserts it neither happens.
-    const calls = stub({ '/api/v1/config': configWire, '/api/v1/config/behavior': configWire })
+    const calls = stub({
+      '/api/v1/config': configWire,
+      '/api/v1/config/behavior': configWire,
+    })
     await live('saveConfigSection')('behavior', {} as never)
     const url = new URL(calls[calls.length - 1])
     expect(url.pathname).toBe('/api/v1/config/behavior')
     expect(url.searchParams.has('actor_subject')).toBe(false)
     expect(url.searchParams.has('actor_username')).toBe(false)
   })
-
 })
 
 describe('the settings slice fails as an error, never as an empty panel', () => {
   it('maps a 502 on each endpoint to the state the unavailable scenario produces', async () => {
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getSettings', () => live('getSettings')(), settingsFixtures({ '/api/v1/audit': fail(502) })],
-      ['getSettings (services)', () => live('getSettings')(), settingsFixtures({ '/api/v1/services': fail(503, 'adapter unconfigured') })],
-      ['getShellConfig', () => live('getShellConfig')(), { '/api/v1/config': fail(502) }],
-      ['validateConfig', () => live('validateConfig')('behavior', {} as never), { '/api/v1/config/validate': fail(502) }],
-      ['saveConfigSection', () => live('saveConfigSection')('honeypot', {} as never), { '/api/v1/config': configWire, '/api/v1/config/honeypot': fail(502) }],
-      ['rollbackConfig', () => live('rollbackConfig')('41'), { '/api/v1/config': configWire, '/api/v1/config/rollback': fail(502) }],
-      ['runServiceAction', () => live('runServiceAction')('hp-tanner', 'restart'), { '/api/v1/config': configWire, '/api/v1/services/hp-tanner/restart': fail(502) }],
-      ['getMail', () => live('getMail')('sess-1'), { '/api/v1/mail/': fail(502) }],
-      ['getProblemReports', () => live('getProblemReports')(), { '/api/v1/store/problem-reports': fail(502) }],
-      ['submitProblemReport', () => live('submitProblemReport')(reportInput), { '/api/v1/config': configWire, '/api/v1/problem-reports': fail(502) }],
-      ['setProblemStatus', () => live('setProblemStatus')('pr-1', 'triaged'), { '/api/v1/config': configWire, '/api/v1/problem-reports/pr-1': fail(502) }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getSettings',
+        () => live('getSettings')(),
+        settingsFixtures({ '/api/v1/audit': fail(502) }),
+      ],
+      [
+        'getSettings (services)',
+        () => live('getSettings')(),
+        settingsFixtures({
+          '/api/v1/services': fail(503, 'adapter unconfigured'),
+        }),
+      ],
+      [
+        'getShellConfig',
+        () => live('getShellConfig')(),
+        { '/api/v1/config': fail(502) },
+      ],
+      [
+        'validateConfig',
+        () => live('validateConfig')('behavior', {} as never),
+        { '/api/v1/config/validate': fail(502) },
+      ],
+      [
+        'saveConfigSection',
+        () => live('saveConfigSection')('honeypot', {} as never),
+        { '/api/v1/config': configWire, '/api/v1/config/honeypot': fail(502) },
+      ],
+      [
+        'rollbackConfig',
+        () => live('rollbackConfig')('41'),
+        { '/api/v1/config': configWire, '/api/v1/config/rollback': fail(502) },
+      ],
+      [
+        'runServiceAction',
+        () => live('runServiceAction')('hp-tanner', 'restart'),
+        {
+          '/api/v1/config': configWire,
+          '/api/v1/services/hp-tanner/restart': fail(502),
+        },
+      ],
+      [
+        'getMail',
+        () => live('getMail')('sess-1'),
+        { '/api/v1/mail/': fail(502) },
+      ],
+      [
+        'getProblemReports',
+        () => live('getProblemReports')(),
+        { '/api/v1/store/problem-reports': fail(502) },
+      ],
+      [
+        'submitProblemReport',
+        () => live('submitProblemReport')(reportInput),
+        { '/api/v1/config': configWire, '/api/v1/problem-reports': fail(502) },
+      ],
+      [
+        'setProblemStatus',
+        () => live('setProblemStatus')('pr-1', 'triaged'),
+        {
+          '/api/v1/config': configWire,
+          '/api/v1/problem-reports/pr-1': fail(502),
+        },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(fixtures)
@@ -1359,34 +2634,112 @@ const alertDoc = (key: string, acknowledged = false) => ({
   _doc_id: key,
 })
 
-const alertPageWire = { total: 3, rows: [alertDoc('yara:abc123'), alertDoc('pipeline:dead-letters', true), alertDoc('stale:cowrie')] }
+const alertPageWire = {
+  total: 3,
+  rows: [
+    alertDoc('yara:abc123'),
+    alertDoc('pipeline:dead-letters', true),
+    alertDoc('stale:cowrie'),
+  ],
+}
 
 const healthWire = {
-  cluster_status: 'green', total_documents: 12_345,
-  sensors: [{ sensor: 'cowrie', documents: 900, last_seen: '2026-10-04T20:41:03Z', state: 'ACTIVE' }],
-  yara: { enabled: true, last_scan: '2026-10-04T03:00:00Z', rules_sha256: 'ff', samples: 40, matched: 2, errors: 0 },
+  cluster_status: 'green',
+  total_documents: 12_345,
+  sensors: [
+    {
+      sensor: 'cowrie',
+      documents: 900,
+      last_seen: '2026-10-04T20:41:03Z',
+      state: 'ACTIVE',
+    },
+  ],
+  yara: {
+    enabled: true,
+    last_scan: '2026-10-04T03:00:00Z',
+    rules_sha256: 'ff',
+    samples: 40,
+    matched: 2,
+    errors: 0,
+  },
   runtime: { uptime_seconds: 7200, rss_bytes: 1_048_576, vm_bytes: 2_097_152 },
-  ingest: { state: 'healthy', last_ingest: '2026-10-04T20:41:03Z', age_seconds: 12, recent_dead_letters: 3 },
+  ingest: {
+    state: 'healthy',
+    last_ingest: '2026-10-04T20:41:03Z',
+    age_seconds: 12,
+    recent_dead_letters: 3,
+  },
   dead_letters: 91,
-  pipeline: { state: 'healthy', acked: 10, failed: 1, dropped: 0, active: 2, decode_failures: 0 },
-  webhook: { available: false, reason: 'not configured', state: 'disabled', target: '', messages: 0, consecutive_failures: 0, failure_threshold: 5, last_success: null, last_failure: null, updated_at: '' },
+  pipeline: {
+    state: 'healthy',
+    acked: 10,
+    failed: 1,
+    dropped: 0,
+    active: 2,
+    decode_failures: 0,
+  },
+  webhook: {
+    available: false,
+    reason: 'not configured',
+    state: 'disabled',
+    target: '',
+    messages: 0,
+    consecutive_failures: 0,
+    failure_threshold: 5,
+    last_success: null,
+    last_failure: null,
+    updated_at: '',
+  },
   unattributed_24h: 4,
 }
 
 const topologyWire = {
   generated_at: '2026-10-04T20:41:03Z',
   sensors: [
-    { sensor: 'cowrie', stack: 'honeypot-cowrie', containers: ['hp-cowrie'], ingress: ['portbridge', 'tunnel-only'], hostnames: [], ports: [{ proto: 'tcp', public: 22, host: 19022, proxy: true }], rawIndex: 'honeypot-v2' },
-    { sensor: 'dionaea', stack: 'honeypot-dionaea', containers: ['hp-dionaea'], ingress: ['traefik'], hostnames: ['smtp.example.test'], ports: [], rawIndex: 'unmapped' },
+    {
+      sensor: 'cowrie',
+      stack: 'honeypot-cowrie',
+      containers: ['hp-cowrie'],
+      ingress: ['portbridge', 'tunnel-only'],
+      hostnames: [],
+      ports: [{ proto: 'tcp', public: 22, host: 19022, proxy: true }],
+      rawIndex: 'honeypot-v2',
+    },
+    {
+      sensor: 'dionaea',
+      stack: 'honeypot-dionaea',
+      containers: ['hp-dionaea'],
+      ingress: ['traefik'],
+      hostnames: ['smtp.example.test'],
+      ports: [],
+      rawIndex: 'unmapped',
+    },
   ],
-  flow: { nodes: [{ name: 'VPS Traefik (:443 hostnames)', layer: 0 }, { name: 'cowrie', layer: 1 }], links: [{ source: 'VPS Traefik (:443 hostnames)', target: 'cowrie' }] },
-  stacks: [{ stack: 'honeypot-cowrie', containers: [{ name: 'hp-cowrie', adapter_visible: true }] }],
+  flow: {
+    nodes: [
+      { name: 'VPS Traefik (:443 hostnames)', layer: 0 },
+      { name: 'cowrie', layer: 1 },
+    ],
+    links: [{ source: 'VPS Traefik (:443 hostnames)', target: 'cowrie' }],
+  },
+  stacks: [
+    {
+      stack: 'honeypot-cowrie',
+      containers: [{ name: 'hp-cowrie', adapter_visible: true }],
+    },
+  ],
 }
 
 const sensorOverviewWire = {
-  sensor: 'cowrie', window: 'now-7d', events: 900, unique_sources: 40,
-  first_seen: '2026-10-04T08:00:00Z', last_seen: '2026-10-04T20:41:03Z', hourly: [4, 9],
-  top_sources: [{ key: '203.0.113.42', count: 7 }], top_countries: [{ key: 'NL', count: 9 }],
+  sensor: 'cowrie',
+  window: 'now-7d',
+  events: 900,
+  unique_sources: 40,
+  first_seen: '2026-10-04T08:00:00Z',
+  last_seen: '2026-10-04T20:41:03Z',
+  hourly: [4, 9],
+  top_sources: [{ key: '203.0.113.42', count: 7 }],
+  top_countries: [{ key: 'NL', count: 9 }],
   top_lists: [{ label: 'commands', rows: [{ key: 'uname -a', count: 3 }] }],
   measures: [{ label: 'commands', total: 120, max: 9, unit: 'count' }],
 }
@@ -1395,12 +2748,51 @@ const operationsFixtures = (over: Record<string, unknown> = {}) => ({
   '/api/v1/alerts': alertPageWire,
   '/api/v1/source-health': healthWire,
   '/api/v1/topology': topologyWire,
-  '/api/v1/services': { available: true, services: [{ name: 'hp-cowrie', state: 'running', exit_code: null, started_at: '2026-10-04T08:00:00Z', restart_count: 0 }] },
+  '/api/v1/services': {
+    available: true,
+    services: [
+      {
+        name: 'hp-cowrie',
+        state: 'running',
+        exit_code: null,
+        started_at: '2026-10-04T08:00:00Z',
+        restart_count: 0,
+      },
+    ],
+  },
   '/api/v1/config': configWire,
-  '/api/v1/sensors/catalog': { window: 'now-14d', sensors: [{ sensor: 'cowrie', events: 900, last_seen: '2026-10-04T20:41:03Z' }] },
+  '/api/v1/sensors/catalog': {
+    window: 'now-14d',
+    sensors: [
+      { sensor: 'cowrie', events: 900, last_seen: '2026-10-04T20:41:03Z' },
+    ],
+  },
   '/api/v1/sensors/cowrie/overview': sensorOverviewWire,
-  '/api/v1/sensors/cowrie/events': { sensor: 'cowrie', total: 1, rows: [{ id: 'ev-1', when: '2026-10-04T20:41:03Z', src_ip: '203.0.113.42', src_port: 51322, dst_port: 19022, fields: { eventid: 'cowrie.command.input', input: 'uname -a' } }] },
-  '/api/v1/store/dead-letters': { total: 1, rows: [{ _doc_id: 'dl-1', '@timestamp': '2026-10-04T19:00:00Z', reason: 'mapper_parsing_exception', logset: 'nginx' }] },
+  '/api/v1/sensors/cowrie/events': {
+    sensor: 'cowrie',
+    total: 1,
+    rows: [
+      {
+        id: 'ev-1',
+        when: '2026-10-04T20:41:03Z',
+        src_ip: '203.0.113.42',
+        src_port: 51322,
+        dst_port: 19022,
+        fields: { eventid: 'cowrie.command.input', input: 'uname -a' },
+      },
+    ],
+  },
+  '/api/v1/store/dead-letters': {
+    total: 1,
+    rows: [
+      {
+        _doc_id: 'dl-1',
+        '@timestamp': '2026-10-04T19:00:00Z',
+        reason: 'mapper_parsing_exception',
+        logset: 'nginx',
+      },
+    ],
+  },
   ...over,
 })
 
@@ -1408,21 +2800,38 @@ describe('alerts', () => {
   it('reads the store page the issue documents, one single-member group per document', async () => {
     const calls = stub(operationsFixtures())
     const { groups } = await live('getAlerts')()
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ size: '100', paging: 'cursor' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      size: '100',
+      paging: 'cursor',
+    })
     expect(groups).toHaveLength(3)
     // One document per key, so nothing folds: the page's client-side
     // grouping has nothing left to merge.
     expect(groups.every((g) => g.members.length === 1)).toBe(true)
-    expect(groups[0]).toMatchObject({ kind: 'yara', message: 'yara matched on yara:abc123', count: 12, acknowledged: false })
+    expect(groups[0]).toMatchObject({
+      kind: 'yara',
+      message: 'yara matched on yara:abc123',
+      count: 12,
+      acknowledged: false,
+    })
     // The key's own prefix is the only kind the document carries.
-    expect(groups.map((g) => g.kind).sort()).toEqual(['pipeline', 'stale', 'yara'])
+    expect(groups.map((g) => g.kind).sort()).toEqual([
+      'pipeline',
+      'stale',
+      'yara',
+    ])
   })
 
   it('asks one window and one cursor page at a time, newest first', async () => {
     // APIARY#426: the list pages the window the picker chose; the cursor is the next page's.
     const calls = stub(operationsFixtures())
     await live('getAlerts')({ window: { since: '7d' }, after: 'cursor-1' })
-    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ size: '100', paging: 'cursor', after: 'cursor-1', since: '7d' })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      size: '100',
+      paging: 'cursor',
+      after: 'cursor-1',
+      since: '7d',
+    })
   })
 
   it('reads every alert as info: the document has no severity field at all', async () => {
@@ -1432,7 +2841,9 @@ describe('alerts', () => {
     stub(operationsFixtures())
     const { groups } = await live('getAlerts')()
     expect(groups.map((g) => g.severity)).toEqual(['info', 'info', 'info'])
-    expect(groups.every((g) => g.members.every((m) => m.severity === 'info'))).toBe(true)
+    expect(
+      groups.every((g) => g.members.every((m) => m.severity === 'info')),
+    ).toBe(true)
   })
 
   it('carries no acknowledger, because the document has nowhere to put one', async () => {
@@ -1451,31 +2862,66 @@ describe('alerts', () => {
   it('POSTs the ack body the handler requires, once per key', async () => {
     // `ack` has no serde default (stores.rs AckBody), so the direction rides
     // in the body — that is what makes a reopen the same call, flipped.
-    const calls = stub(operationsFixtures({ '/api/v1/alerts/yara%3Aabc123/ack': { ok: true, key: 'yara:abc123', ack: true } }))
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/alerts/yara%3Aabc123/ack': {
+          ok: true,
+          key: 'yara:abc123',
+          ack: true,
+        },
+      }),
+    )
     await live('setAlertsAcknowledged')(['yara:abc123'], true)
     const call = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
-    expect(call[0]).toBe('http://backend-service/api/v1/alerts/yara%3Aabc123/ack')
+    expect(call[0]).toBe(
+      'http://backend-service/api/v1/alerts/yara%3Aabc123/ack',
+    )
     expect(call[1]?.method).toBe('POST')
     expect(JSON.parse(String(call[1]?.body))).toEqual({ ack: true })
     // Two calls, not one: `guardReadOnly` spends a config read on every write,
     // because a query named `get*` can still be a write and only the config
     // document says so.
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/config', '/api/v1/alerts/yara%3Aabc123/ack'])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/config',
+      '/api/v1/alerts/yara%3Aabc123/ack',
+    ])
   })
 
   it('reopens with the same call, flag flipped', async () => {
-    stub(operationsFixtures({ '/api/v1/alerts/stale%3Acowrie/ack': { ok: true, key: 'stale:cowrie', ack: false } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/alerts/stale%3Acowrie/ack': {
+          ok: true,
+          key: 'stale:cowrie',
+          ack: false,
+        },
+      }),
+    )
     await live('setAlertsAcknowledged')(['stale:cowrie'], false)
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls.at(-1)![1]?.body))).toEqual({ ack: false })
+    expect(
+      JSON.parse(
+        String(vi.mocked(globalThis.fetch).mock.calls.at(-1)![1]?.body),
+      ),
+    ).toEqual({ ack: false })
   })
 
   it('acknowledges N keys as N requests — there is no bulk endpoint', async () => {
     // Gap #1. The loop is the contract, not a workaround: stores.rs exposes
     // one POST per key and no scope=all to ask for.
-    const calls = stub(operationsFixtures({
-      '/api/v1/alerts/yara%3Aabc123/ack': { ok: true, key: 'yara:abc123', ack: true },
-      '/api/v1/alerts/stale%3Acowrie/ack': { ok: true, key: 'stale:cowrie', ack: true },
-    }))
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/alerts/yara%3Aabc123/ack': {
+          ok: true,
+          key: 'yara:abc123',
+          ack: true,
+        },
+        '/api/v1/alerts/stale%3Acowrie/ack': {
+          ok: true,
+          key: 'stale:cowrie',
+          ack: true,
+        },
+      }),
+    )
     expect(await live('acknowledgeAllAlerts')()).toBe(2)
     // One page read plus one POST per OPEN key: the already-acknowledged
     // record is skipped, so the call count follows the open set. The
@@ -1490,65 +2936,149 @@ describe('alerts', () => {
   })
 
   it('acknowledges nothing when every alert is already acknowledged', async () => {
-    const calls = stub(operationsFixtures({ '/api/v1/alerts': { total: 1, rows: [alertDoc('yara:abc123', true)] } }))
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/alerts': { total: 1, rows: [alertDoc('yara:abc123', true)] },
+      }),
+    )
     expect(await live('acknowledgeAllAlerts')()).toBe(0)
     // The page read and the two read-only guards; with no open key left there
     // is no POST to spend.
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/config', '/api/v1/alerts', '/api/v1/config'])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/config',
+      '/api/v1/alerts',
+      '/api/v1/config',
+    ])
   })
 
   it('finds a group page by key in the same store page the board reads', async () => {
     const calls = stub(operationsFixtures())
     const detail = await live('getAlertDetail')('yara:abc123')
-    expect(detail?.group).toMatchObject({ kind: 'yara', members: [{ key: 'yara:abc123' }] })
+    expect(detail?.group).toMatchObject({
+      kind: 'yara',
+      members: [{ key: 'yara:abc123' }],
+    })
     expect(new URL(calls[0]).pathname).toBe('/api/v1/alerts')
     // A key the store does not hold is the page's own 404.
     expect(await live('getAlertDetail')('nope')).toBeNull()
   })
 
   it('picks the evidence pane pivots off the message and the link', async () => {
-    stub(operationsFixtures({
-      '/api/v1/alerts': { total: 1, rows: [{ ...alertDoc('yara:abc123'), Message: 'malware d41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000 from 203.0.113.42', Link: '/events?q=198.51.100.7' }] },
-    }))
+    stub(
+      operationsFixtures({
+        '/api/v1/alerts': {
+          total: 1,
+          rows: [
+            {
+              ...alertDoc('yara:abc123'),
+              Message:
+                'malware d41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000 from 203.0.113.42',
+              Link: '/events?q=198.51.100.7',
+            },
+          ],
+        },
+      }),
+    )
     const detail = await live('getAlertDetail')('yara:abc123')
     expect(detail?.sources.sort()).toEqual(['198.51.100.7', '203.0.113.42'])
     // A 32-hex name is a MD5 of the empty string, not a hash of anything
     // here: the pane pivots on sha256 digests, so only a 64-hex run counts.
-    expect(detail?.hashes).toEqual(['d41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000'])
+    expect(detail?.hashes).toEqual([
+      'd41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000',
+    ])
     expect(detail?.hashes).not.toContain('d41d8cd98f00b204e9800998ecf8427e')
   })
 
   it('refuses a write while the deployment is read-only', async () => {
-    stub(operationsFixtures({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } }))
-    await expect(live('setAlertsAcknowledged')(['yara:abc123'], true)).rejects.toThrow(ApiError)
+    stub(
+      operationsFixtures({
+        '/api/v1/config': {
+          ...configWire,
+          payload: { behavior: { read_only: true } },
+        },
+      }),
+    )
+    await expect(
+      live('setAlertsAcknowledged')(['yara:abc123'], true),
+    ).rejects.toThrow(ApiError)
     await expect(live('acknowledgeAllAlerts')()).rejects.toThrow(ApiError)
   })
 })
 
 describe('dead letters (APIARY#3846)', () => {
   // The live shape: Filebeat's keys, plus what the backend lifts and cuts.
-  const original = { '@timestamp': '2026-11-09T08:00:15.466Z', pipeline: 'honeypot', logset: 'zeek', log: { file: { path: '/logs/zeek/redis.log' } }, zeek: { 'cmd.value': 'x' } }
-  const refusal = { type: 'document_parsing_exception', reason: '[1:462] failed to parse field [zeek] of type [flattened]' }
+  const original = {
+    '@timestamp': '2026-11-09T08:00:15.466Z',
+    pipeline: 'honeypot',
+    logset: 'zeek',
+    log: { file: { path: '/logs/zeek/redis.log' } },
+    zeek: { 'cmd.value': 'x' },
+  }
+  const refusal = {
+    type: 'document_parsing_exception',
+    reason: '[1:462] failed to parse field [zeek] of type [flattened]',
+  }
 
   it('lists the backend-cut rows with their origin and reason', async () => {
-    stub(operationsFixtures({ '/api/v1/store/dead-letters': { total: 1, rows: [{
-      _doc_id: 'qJJS', '@timestamp': '2026-11-09T08:00:15.466Z', 'error.type': 400, 'error.message': JSON.stringify(refusal).slice(0, 60), message: JSON.stringify(original).slice(0, 80),
-      origin: { logset: 'zeek', pipeline: 'honeypot', path: '/logs/zeek/redis.log' }, failure: refusal, _truncated: ['message', 'error.message'],
-    }] } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/store/dead-letters': {
+          total: 1,
+          rows: [
+            {
+              _doc_id: 'qJJS',
+              '@timestamp': '2026-11-09T08:00:15.466Z',
+              'error.type': 400,
+              'error.message': JSON.stringify(refusal).slice(0, 60),
+              message: JSON.stringify(original).slice(0, 80),
+              origin: {
+                logset: 'zeek',
+                pipeline: 'honeypot',
+                path: '/logs/zeek/redis.log',
+              },
+              failure: refusal,
+              _truncated: ['message', 'error.message'],
+            },
+          ],
+        },
+      }),
+    )
     const [letter] = await live('getDeadLetters')('')
-    expect(letter).toMatchObject({ id: 'qJJS', source: 'zeek', reason: refusal.reason, path: '/logs/zeek/redis.log', truncated: ['message', 'error.message'] })
+    expect(letter).toMatchObject({
+      id: 'qJJS',
+      source: 'zeek',
+      reason: refusal.reason,
+      path: '/logs/zeek/redis.log',
+      truncated: ['message', 'error.message'],
+    })
   })
 
   it('reads one letter whole, with the rejected event as its document', async () => {
-    const calls = stub(operationsFixtures({ '/api/v1/store/dead-letters/': { '@timestamp': '2026-11-09T08:00:15.466Z', 'error.type': 400, 'error.message': JSON.stringify(refusal), message: JSON.stringify(original) } }))
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/store/dead-letters/': {
+          '@timestamp': '2026-11-09T08:00:15.466Z',
+          'error.type': 400,
+          'error.message': JSON.stringify(refusal),
+          message: JSON.stringify(original),
+        },
+      }),
+    )
     const letter = await live('getDeadLetter')('qJJS')
     expect(new URL(calls[0]).pathname).toBe('/api/v1/store/dead-letters/qJJS')
-    expect(letter).toMatchObject({ id: 'qJJS', source: 'zeek', reason: refusal.reason, path: '/logs/zeek/redis.log' })
+    expect(letter).toMatchObject({
+      id: 'qJJS',
+      source: 'zeek',
+      reason: refusal.reason,
+      path: '/logs/zeek/redis.log',
+    })
     expect(letter?.document).toEqual(original)
   })
 
   it('answers null for a letter that is gone', async () => {
-    stub(operationsFixtures({ '/api/v1/store/dead-letters/': fail(404, 'null') }))
+    stub(
+      operationsFixtures({ '/api/v1/store/dead-letters/': fail(404, 'null') }),
+    )
     expect(await live('getDeadLetter')('purged')).toBeNull()
   })
 })
@@ -1559,34 +3089,64 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
     // literal route: the route IS `/api/v1/store/{name}` (stores.rs L553 /
     // L601) and `name` is the allowlist key `store_config` spells
     // "dead-letters". So the path is the same, and the scope is `q`.
-    const calls = stub(operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 7 } }))
+    const calls = stub(
+      operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 7 } }),
+    )
     expect(await live('purgeDeadLetters')('mapper_parsing_exception')).toBe(7)
     expect(calls).toHaveLength(2)
     const call = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
     expect(call[1]?.method).toBe('DELETE')
-    expect(new URL(String(call[0])).searchParams.get('q')).toBe('mapper_parsing_exception')
+    expect(new URL(String(call[0])).searchParams.get('q')).toBe(
+      'mapper_parsing_exception',
+    )
   })
 
   it('purges every retained dead letter when the query box is empty', async () => {
     // The documented "the operator purges exactly the scope they were looking
     // at" contract: an absent q is a match_all, not a no-op.
-    const calls = stub(operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 91 } }))
+    const calls = stub(
+      operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 91 } }),
+    )
     expect(await live('purgeDeadLetters')('   ')).toBe(91)
-    expect(new URL(String(vi.mocked(globalThis.fetch).mock.calls.at(-1)![0])).searchParams.has('q')).toBe(false)
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/config', '/api/v1/store/dead-letters'])
+    expect(
+      new URL(
+        String(vi.mocked(globalThis.fetch).mock.calls.at(-1)![0]),
+      ).searchParams.has('q'),
+    ).toBe(false)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/config',
+      '/api/v1/store/dead-letters',
+    ])
   })
 
   it('refuses a viewer before any fetch, and a session-less caller too', async () => {
-    const calls = stub(operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 7 } }))
-    const viewer = { name: 'Analyst', email: 'a@example.test', roles: ['viewer'] }
-    await expect(liveQuery('purgeDeadLetters', viewer)!('x')).rejects.toThrow(ApiError)
-    await expect(liveQuery('purgeDeadLetters', null)!('x')).rejects.toThrow(ApiError)
+    const calls = stub(
+      operationsFixtures({ '/api/v1/store/dead-letters': { deleted: 7 } }),
+    )
+    const viewer = {
+      name: 'Analyst',
+      email: 'a@example.test',
+      roles: ['viewer'],
+    }
+    await expect(liveQuery('purgeDeadLetters', viewer)!('x')).rejects.toThrow(
+      ApiError,
+    )
+    await expect(liveQuery('purgeDeadLetters', null)!('x')).rejects.toThrow(
+      ApiError,
+    )
     // Nothing reached the backend: the refusal is the seam's, made first.
     expect(calls).toEqual([])
   })
 
   it('still refuses under read-only', async () => {
-    stub(operationsFixtures({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/config': {
+          ...configWire,
+          payload: { behavior: { read_only: true } },
+        },
+      }),
+    )
     await expect(live('purgeDeadLetters')('x')).rejects.toThrow(ApiError)
   })
 
@@ -1594,14 +3154,50 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
     // Gap #9: the documents are written by Elasticsearch, not this repo, so
     // which keys a row carries is unverified. Every unknown degrades to a
     // blank cell, never to an exception and never to an invented value.
-    stub(operationsFixtures({ '/api/v1/store/dead-letters': { total: 1, rows: [{ _doc_id: 'dl-2', '@timestamp': '2026-10-04T19:00:00Z', whatever: 'unmapped' }] } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/store/dead-letters': {
+          total: 1,
+          rows: [
+            {
+              _doc_id: 'dl-2',
+              '@timestamp': '2026-10-04T19:00:00Z',
+              whatever: 'unmapped',
+            },
+          ],
+        },
+      }),
+    )
     const rows = await live('getDeadLetters')('')
-    expect(rows[0]).toMatchObject({ id: 'dl-2', timestamp: '2026-10-04T19:00:00Z', reason: '', source: '', index: '' })
+    expect(rows[0]).toMatchObject({
+      id: 'dl-2',
+      timestamp: '2026-10-04T19:00:00Z',
+      reason: '',
+      source: '',
+      index: '',
+    })
   })
 
   it('reads the alternate key spellings the store rows use', async () => {
-    stub(operationsFixtures({ '/api/v1/store/dead-letters': { total: 1, rows: [{ _doc_id: 'dl-3', '@timestamp': '2026-10-04T19:00:00Z', error: 'boom', pipeline: 'filebeat' }] } }))
-    expect((await live('getDeadLetters')(''))[0]).toMatchObject({ reason: 'boom', source: 'filebeat' })
+    stub(
+      operationsFixtures({
+        '/api/v1/store/dead-letters': {
+          total: 1,
+          rows: [
+            {
+              _doc_id: 'dl-3',
+              '@timestamp': '2026-10-04T19:00:00Z',
+              error: 'boom',
+              pipeline: 'filebeat',
+            },
+          ],
+        },
+      }),
+    )
+    expect((await live('getDeadLetters')(''))[0]).toMatchObject({
+      reason: 'boom',
+      source: 'filebeat',
+    })
   })
 
   it('sends the query box as the store q, verbatim', async () => {
@@ -1609,7 +3205,10 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
     await live('getDeadLetters')('  mapper_parsing  ')
     const search = new URL(calls[0]).searchParams
     expect(search.get('q')).toBe('mapper_parsing')
-    expect(Object.fromEntries([...search].filter(([k]) => k !== 'q'))).toEqual({ offset: '0', size: '100' })
+    expect(Object.fromEntries([...search].filter(([k]) => k !== 'q'))).toEqual({
+      offset: '0',
+      size: '100',
+    })
   })
 
   it('leaves index empty: the store adds _doc_id, not an index field', async () => {
@@ -1628,9 +3227,24 @@ describe('source health', () => {
     const calls = stub(operationsFixtures())
     const health = await live('getSourceHealth')()
     expect(new URL(calls[0]).pathname).toBe('/api/v1/source-health')
-    expect(health).toMatchObject({ clusterStatus: 'green', indexedDocuments: 12_345, deadLetters: 3, unattributed24h: 4 })
-    expect(health.feeds).toEqual([{ sensor: 'cowrie', state: 'fresh', documents: 900, lastSeen: '2026-10-04T20:41:03Z' }])
-    expect(health.ingest).toMatchObject({ state: 'fresh', recentDeadLetters: 3 })
+    expect(health).toMatchObject({
+      clusterStatus: 'green',
+      indexedDocuments: 12_345,
+      deadLetters: 3,
+      unattributed24h: 4,
+    })
+    expect(health.feeds).toEqual([
+      {
+        sensor: 'cowrie',
+        state: 'fresh',
+        documents: 900,
+        lastSeen: '2026-10-04T20:41:03Z',
+      },
+    ])
+    expect(health.ingest).toMatchObject({
+      state: 'fresh',
+      recentDeadLetters: 3,
+    })
   })
 
   it('has no webhook field to carry the delivery health', async () => {
@@ -1643,16 +3257,47 @@ describe('source health', () => {
   })
 
   it('reads a cluster status the page cannot colour as yellow, never as green', async () => {
-    stub(operationsFixtures({ '/api/v1/source-health': { ...healthWire, cluster_status: 'unreachable' } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/source-health': {
+          ...healthWire,
+          cluster_status: 'unreachable',
+        },
+      }),
+    )
     expect((await live('getSourceHealth')()).clusterStatus).toBe('yellow')
   })
 
   it('reads a disabled pipeline as stopped and a 5xx as stopped', async () => {
-    stub(operationsFixtures({ '/api/v1/source-health': { ...healthWire, pipeline: { ...healthWire.pipeline, state: 'disabled' } } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/source-health': {
+          ...healthWire,
+          pipeline: { ...healthWire.pipeline, state: 'disabled' },
+        },
+      }),
+    )
     expect((await live('getSourceHealth')()).pipeline.state).toBe('stopped')
-    stub(operationsFixtures({ '/api/v1/source-health': { ...healthWire, pipeline: { ...healthWire.pipeline, state: '503 Service Unavailable' } } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/source-health': {
+          ...healthWire,
+          pipeline: {
+            ...healthWire.pipeline,
+            state: '503 Service Unavailable',
+          },
+        },
+      }),
+    )
     expect((await live('getSourceHealth')()).pipeline.state).toBe('stopped')
-    stub(operationsFixtures({ '/api/v1/source-health': { ...healthWire, pipeline: { ...healthWire.pipeline, state: '404 Not Found' } } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/source-health': {
+          ...healthWire,
+          pipeline: { ...healthWire.pipeline, state: '404 Not Found' },
+        },
+      }),
+    )
     expect((await live('getSourceHealth')()).pipeline.state).toBe('degraded')
   })
 })
@@ -1664,19 +3309,45 @@ describe('the fleet topology', () => {
     // Three requests: the shape, the feeds and the container states are
     // three documents (topology.rs: "static fleet shape; liveness joins
     // live elsewhere").
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/services', '/api/v1/source-health', '/api/v1/topology'])
-    expect(topo.sensors).toEqual([
-      { sensor: 'cowrie', ingress: ['portbridge', 'tunnel-only'], hostnames: [], ports: [{ proto: 'tcp', public: 22, host: 19022 }], rawIndex: 'honeypot-v2', feed: 'fresh' },
-      { sensor: 'dionaea', ingress: ['traefik'], hostnames: ['smtp.example.test'], ports: [], rawIndex: 'unmapped', feed: 'silent' },
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/services',
+      '/api/v1/source-health',
+      '/api/v1/topology',
     ])
-    expect(topo.stacks).toEqual([{ stack: 'honeypot-cowrie', containers: [{ name: 'hp-cowrie', state: 'running' }] }])
+    expect(topo.sensors).toEqual([
+      {
+        sensor: 'cowrie',
+        ingress: ['portbridge', 'tunnel-only'],
+        hostnames: [],
+        ports: [{ proto: 'tcp', public: 22, host: 19022 }],
+        rawIndex: 'honeypot-v2',
+        feed: 'fresh',
+      },
+      {
+        sensor: 'dionaea',
+        ingress: ['traefik'],
+        hostnames: ['smtp.example.test'],
+        ports: [],
+        rawIndex: 'unmapped',
+        feed: 'silent',
+      },
+    ])
+    expect(topo.stacks).toEqual([
+      {
+        stack: 'honeypot-cowrie',
+        containers: [{ name: 'hp-cowrie', state: 'running' }],
+      },
+    ])
   })
 
   it('keeps every ingress the wire emits, tunnel-only included (#261)', async () => {
     // The wire's vocabulary is traefik / portbridge / tunnel-only; all three
     // are rendered, so a management-only sensor is not shown with no ingress.
     stub(operationsFixtures())
-    expect((await live('getTopology')()).sensors[0].ingress).toEqual(['portbridge', 'tunnel-only'])
+    expect((await live('getTopology')()).sensors[0].ingress).toEqual([
+      'portbridge',
+      'tunnel-only',
+    ])
   })
 
   it('turns flow node names into the indices the sankey wants', async () => {
@@ -1686,14 +3357,25 @@ describe('the fleet topology', () => {
   })
 
   it('reads an unavailable services adapter as no live state, not as stopped', async () => {
-    stub(operationsFixtures({ '/api/v1/services': { available: false, services: [] } }))
-    expect((await live('getTopology')()).stacks[0].containers[0]).toEqual({ name: 'hp-cowrie', state: 'unknown' })
+    stub(
+      operationsFixtures({
+        '/api/v1/services': { available: false, services: [] },
+      }),
+    )
+    expect((await live('getTopology')()).stacks[0].containers[0]).toEqual({
+      name: 'hp-cowrie',
+      state: 'unknown',
+    })
   })
 
   it('fails loudly rather than showing every container as unknown', async () => {
     // The dangerous wrong answer is a topology that reads "nothing is
     // running" when the backend is merely down.
-    for (const path of ['/api/v1/topology', '/api/v1/source-health', '/api/v1/services']) {
+    for (const path of [
+      '/api/v1/topology',
+      '/api/v1/source-health',
+      '/api/v1/services',
+    ]) {
       stub(operationsFixtures({ [path]: fail(502) }))
       await expect(live('getTopology')()).rejects.toThrow(ApiError)
     }
@@ -1703,7 +3385,9 @@ describe('the fleet topology', () => {
 describe('sensors', () => {
   it('reads the catalog as the one aggregation it is', async () => {
     const calls = stub(operationsFixtures())
-    expect(await live('getSensorCatalog')()).toEqual([{ sensor: 'cowrie', events: 900 }])
+    expect(await live('getSensorCatalog')()).toEqual([
+      { sensor: 'cowrie', events: 900 },
+    ])
     expect(new URL(calls[0]).pathname).toBe('/api/v1/sensors/catalog')
   })
 
@@ -1716,9 +3400,21 @@ describe('sensors', () => {
       '/api/v1/source-health',
       '/api/v1/topology',
     ])
-    expect(detail).toMatchObject({ uniqueSources: 40, firstSeen: '2026-10-04T08:00:00Z', topSources: [{ label: '203.0.113.42', count: 7 }], topLists: [{ label: 'commands' }] })
+    expect(detail).toMatchObject({
+      uniqueSources: 40,
+      firstSeen: '2026-10-04T08:00:00Z',
+      topSources: [{ label: '203.0.113.42', count: 7 }],
+      topLists: [{ label: 'commands' }],
+    })
     expect(detail.timeline.map((b) => b.total)).toEqual([4, 9])
-    expect(detail.measures).toEqual([{ label: 'commands', value: 120, unit: 'count', peak: 'largest single value 9' }])
+    expect(detail.measures).toEqual([
+      {
+        label: 'commands',
+        value: 120,
+        unit: 'count',
+        peak: 'largest single value 9',
+      },
+    ])
     expect(detail.recentEvents).toHaveLength(1)
   })
 
@@ -1738,7 +3434,15 @@ describe('sensors', () => {
     // "no listener" and blank decoy are the honest rendering of that.
     stub(operationsFixtures())
     const { sensor } = (await live('getSensorDetail')('cowrie'))!
-    expect(sensor).toMatchObject({ id: 'cowrie', name: 'cowrie', kind: '', what: '', location: '', status: 'online', eventsLast24h: 900 })
+    expect(sensor).toMatchObject({
+      id: 'cowrie',
+      name: 'cowrie',
+      kind: '',
+      what: '',
+      location: '',
+      status: 'online',
+      eventsLast24h: 900,
+    })
     // The ports ARE real: the topology's exposure is the sensor's listening
     // surface, and the header lists the host leg.
     expect(sensor.ports).toEqual([{ proto: 'tcp', port: 19022 }])
@@ -1746,7 +3450,14 @@ describe('sensors', () => {
 
   it('reads the health page own verdict as the sensor status, not an inference', async () => {
     const detail = async (state: string) => {
-      stub(operationsFixtures({ '/api/v1/source-health': { ...healthWire, sensors: [{ ...healthWire.sensors[0], state }] } }))
+      stub(
+        operationsFixtures({
+          '/api/v1/source-health': {
+            ...healthWire,
+            sensors: [{ ...healthWire.sensors[0], state }],
+          },
+        }),
+      )
       return (await live('getSensorDetail')('cowrie'))!.sensor.status
     }
     expect(await detail('ACTIVE')).toBe('online')
@@ -1755,7 +3466,12 @@ describe('sensors', () => {
   })
 
   it('answers a sensor the backend does not have with null, not an error', async () => {
-    stub(operationsFixtures({ '/api/v1/sensors/ghost/overview': fail(404, 'not found'), '/api/v1/sensors/ghost/events': { sensor: 'ghost', total: 0, rows: [] } }))
+    stub(
+      operationsFixtures({
+        '/api/v1/sensors/ghost/overview': fail(404, 'not found'),
+        '/api/v1/sensors/ghost/events': { sensor: 'ghost', total: 0, rows: [] },
+      }),
+    )
     // The 404 is the overview's, and the other three legs are asked in the
     // same fan-out — but only the overview decides the answer.
     expect(await live('getSensorDetail')('ghost')).toBeNull()
@@ -1767,28 +3483,106 @@ describe('sensors', () => {
     // filled at the seam with what is genuinely absent upstream — the kind
     // off the sensor's own event name, everything else absent.
     stub(operationsFixtures())
-    const [sensorEvent] = (await live('getSensorDetail')('cowrie'))!.recentEvents
-    expect(sensorEvent).toMatchObject({ id: 'ev-1', sensor: 'cowrie', srcIp: '203.0.113.42', srcPort: 51322, dstPort: 19022, type: 'command.input', eventName: 'cowrie.command.input', techniques: [] })
-    expect(sensorEvent.fields).toEqual({ eventid: 'cowrie.command.input', input: 'uname -a' })
+    const [sensorEvent] = (await live('getSensorDetail')('cowrie'))!
+      .recentEvents
+    expect(sensorEvent).toMatchObject({
+      id: 'ev-1',
+      sensor: 'cowrie',
+      srcIp: '203.0.113.42',
+      srcPort: 51322,
+      dstPort: 19022,
+      type: 'command.input',
+      eventName: 'cowrie.command.input',
+      techniques: [],
+    })
+    expect(sensorEvent.fields).toEqual({
+      eventid: 'cowrie.command.input',
+      input: 'uname -a',
+    })
     // The endpoint says nothing of these, so none of them is invented.
-    for (const key of ['severity', 'protocol', 'provider', 'asn', 'org', 'city', 'country', 'sessionId', 'summary'] as const) expect(sensorEvent[key], key).toBeUndefined()
+    for (const key of [
+      'severity',
+      'protocol',
+      'provider',
+      'asn',
+      'org',
+      'city',
+      'country',
+      'sessionId',
+      'summary',
+    ] as const)
+      expect(sensorEvent[key], key).toBeUndefined()
   })
 })
 
 describe('the operations slice fails as an error, never as an empty panel', () => {
   it('maps a 502 on each endpoint to the state the unavailable scenario produces', async () => {
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getSensorCatalog', () => live('getSensorCatalog')(), { '/api/v1/sensors/catalog': fail(502) }],
-      ['getSensorDetail', () => live('getSensorDetail')('cowrie'), { '/api/v1/sensors/cowrie/overview': fail(502) }],
-      ['getSensorDetail (events)', () => live('getSensorDetail')('cowrie'), { '/api/v1/sensors/cowrie/overview': sensorOverviewWire, '/api/v1/sensors/cowrie/events': fail(502), '/api/v1/source-health': healthWire, '/api/v1/topology': topologyWire }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getSensorCatalog',
+        () => live('getSensorCatalog')(),
+        { '/api/v1/sensors/catalog': fail(502) },
+      ],
+      [
+        'getSensorDetail',
+        () => live('getSensorDetail')('cowrie'),
+        { '/api/v1/sensors/cowrie/overview': fail(502) },
+      ],
+      [
+        'getSensorDetail (events)',
+        () => live('getSensorDetail')('cowrie'),
+        {
+          '/api/v1/sensors/cowrie/overview': sensorOverviewWire,
+          '/api/v1/sensors/cowrie/events': fail(502),
+          '/api/v1/source-health': healthWire,
+          '/api/v1/topology': topologyWire,
+        },
+      ],
       ['getAlerts', () => live('getAlerts')(), { '/api/v1/alerts': fail(502) }],
-      ['getOpenAlertCount', () => live('getOpenAlertCount')(), { '/api/v1/alerts': fail(502) }],
-      ['getAlertDetail', () => live('getAlertDetail')('yara:abc123'), { '/api/v1/alerts': fail(502) }],
-      ['getSourceHealth', () => live('getSourceHealth')(), { '/api/v1/source-health': fail(502) }],
-      ['getDeadLetters', () => live('getDeadLetters')('x'), { '/api/v1/store/dead-letters': fail(502) }],
-      ['purgeDeadLetters', () => live('purgeDeadLetters')('x'), { '/api/v1/config': configWire, '/api/v1/store/dead-letters': fail(502) }],
-      ['setAlertsAcknowledged', () => live('setAlertsAcknowledged')(['k'], true), { '/api/v1/config': configWire, '/api/v1/alerts/k/ack': fail(502) }],
-      ['acknowledgeAllAlerts', () => live('acknowledgeAllAlerts')(), { '/api/v1/config': configWire, '/api/v1/alerts': { total: 1, rows: [alertDoc('k')] }, '/api/v1/alerts/k/ack': fail(502) }],
+      [
+        'getOpenAlertCount',
+        () => live('getOpenAlertCount')(),
+        { '/api/v1/alerts': fail(502) },
+      ],
+      [
+        'getAlertDetail',
+        () => live('getAlertDetail')('yara:abc123'),
+        { '/api/v1/alerts': fail(502) },
+      ],
+      [
+        'getSourceHealth',
+        () => live('getSourceHealth')(),
+        { '/api/v1/source-health': fail(502) },
+      ],
+      [
+        'getDeadLetters',
+        () => live('getDeadLetters')('x'),
+        { '/api/v1/store/dead-letters': fail(502) },
+      ],
+      [
+        'purgeDeadLetters',
+        () => live('purgeDeadLetters')('x'),
+        {
+          '/api/v1/config': configWire,
+          '/api/v1/store/dead-letters': fail(502),
+        },
+      ],
+      [
+        'setAlertsAcknowledged',
+        () => live('setAlertsAcknowledged')(['k'], true),
+        { '/api/v1/config': configWire, '/api/v1/alerts/k/ack': fail(502) },
+      ],
+      [
+        'acknowledgeAllAlerts',
+        () => live('acknowledgeAllAlerts')(),
+        {
+          '/api/v1/config': configWire,
+          '/api/v1/alerts': { total: 1, rows: [alertDoc('k')] },
+          '/api/v1/alerts/k/ack': fail(502),
+        },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(operationsFixtures(fixtures))
@@ -1802,7 +3596,9 @@ describe('the operations slice fails as an error, never as an empty panel', () =
         throw new TypeError('fetch failed')
       },
     })
-    const out = await live('getSensorCatalog')().catch((error: unknown) => error)
+    const out = await live('getSensorCatalog')().catch(
+      (error: unknown) => error,
+    )
     expect(out).toBeInstanceOf(ApiError)
     expect((out as ApiError).kind).toBe('unavailable')
   })
@@ -1810,13 +3606,71 @@ describe('the operations slice fails as an error, never as an empty panel', () =
 
 // ---- tools (#80): canarytokens and bait credentials ------------------------
 
-const tokenRecord = { id: 'a1b2c3d4e5f6a7b8c9d0e1f2a', token_type: 'ms_word', memo: 'finance share bait', token_url: 'http://canary.example.test/tags/a1b2/index.html', hostname: 'a1b2.canary.example.test', filename_hint: 'payroll.docx', created_by: 'analyst', created_at: '2026-10-04T09:00:00Z' }
-const credentialRecord = { id: 'cred_0011223344556677', target: 'cowrie_honeyfs', path: 'home/admin/.aws/credentials', username: 'deploy', password: 'xK7pQ2mN9rT4vW8yZ3bC', content_template: 'username={{username}}\npassword={{password}}\n', memo: 'aws bait', created_by: 'analyst', created_at: '2026-10-04T08:00:00Z' }
+const tokenRecord = {
+  id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
+  token_type: 'ms_word',
+  memo: 'finance share bait',
+  token_url: 'http://canary.example.test/tags/a1b2/index.html',
+  hostname: 'a1b2.canary.example.test',
+  filename_hint: 'payroll.docx',
+  created_by: 'analyst',
+  created_at: '2026-10-04T09:00:00Z',
+}
+const credentialRecord = {
+  id: 'cred_0011223344556677',
+  target: 'cowrie_honeyfs',
+  path: 'home/admin/.aws/credentials',
+  username: 'deploy',
+  password: 'xK7pQ2mN9rT4vW8yZ3bC',
+  content_template: 'username={{username}}\npassword={{password}}\n',
+  memo: 'aws bait',
+  created_by: 'analyst',
+  created_at: '2026-10-04T08:00:00Z',
+}
 const toolsFixtures = (over: Record<string, unknown> = {}) => ({
-  '/api/v1/canarytokens/types': [{ token_type: 'ms_word', label: 'Word document', description: 'A decoy .docx that fires when opened.', requires_upload: false, supports_snippet: true }, { token_type: 'web_image', label: 'Custom web image', description: 'A web bug behind your own image.', requires_upload: true, supports_snippet: false }],
+  '/api/v1/canarytokens/types': [
+    {
+      token_type: 'ms_word',
+      label: 'Word document',
+      description: 'A decoy .docx that fires when opened.',
+      requires_upload: false,
+      supports_snippet: true,
+    },
+    {
+      token_type: 'web_image',
+      label: 'Custom web image',
+      description: 'A web bug behind your own image.',
+      requires_upload: true,
+      supports_snippet: false,
+    },
+  ],
   '/api/v1/canarytokens': { tokens: [tokenRecord] },
-  '/api/v1/store/canarytokens': { total: 1, rows: [{ ...tokenRecord, _doc_id: tokenRecord.id }] },
-  '/api/v1/events': { total: 1, offset: 0, rows: [{ id: 'ev-f1', time: '2026-10-04T20:41:03Z', sensor: 'canarytokens', src_ip: '203.0.113.42', country: 'NL', detail: 'callback', record: { honeypot: { token_type: 'ms_word', channel: 'http', manage_url: 'https://canary.example.test/manage?token=x', memo: 'file opened' } } }] },
+  '/api/v1/store/canarytokens': {
+    total: 1,
+    rows: [{ ...tokenRecord, _doc_id: tokenRecord.id }],
+  },
+  '/api/v1/events': {
+    total: 1,
+    offset: 0,
+    rows: [
+      {
+        id: 'ev-f1',
+        time: '2026-10-04T20:41:03Z',
+        sensor: 'canarytokens',
+        src_ip: '203.0.113.42',
+        country: 'NL',
+        detail: 'callback',
+        record: {
+          honeypot: {
+            token_type: 'ms_word',
+            channel: 'http',
+            manage_url: 'https://canary.example.test/manage?token=x',
+            memo: 'file opened',
+          },
+        },
+      },
+    ],
+  },
   '/api/v1/credentials': { available: true, credentials: [credentialRecord] },
   '/api/v1/config': configWire,
   ...over,
@@ -1829,10 +3683,34 @@ const toolsFixtures = (over: Record<string, unknown> = {}) => ({
  * field for. */
 const templatesWire = {
   templates: [
-    { id: 'executive', name: 'Executive', description: 'One-page brief', title: 'Executive brief', theme: 'dark', window: '7d', elements: ['summary'], sandbox: false, payload: false, ghidra: false },
-    { id: 'payload', name: 'Payload', description: 'One sample', title: 'Payload report', theme: 'dark', window: '30d', elements: ['summary', 'appendix'], sandbox: false, payload: true, ghidra: false },
+    {
+      id: 'executive',
+      name: 'Executive',
+      description: 'One-page brief',
+      title: 'Executive brief',
+      theme: 'dark',
+      window: '7d',
+      elements: ['summary'],
+      sandbox: false,
+      payload: false,
+      ghidra: false,
+    },
+    {
+      id: 'payload',
+      name: 'Payload',
+      description: 'One sample',
+      title: 'Payload report',
+      theme: 'dark',
+      window: '30d',
+      elements: ['summary', 'appendix'],
+      sandbox: false,
+      payload: true,
+      ghidra: false,
+    },
   ],
-  elements: [{ id: 'summary', label: 'Summary', description: 'Headline numbers' }],
+  elements: [
+    { id: 'summary', label: 'Summary', description: 'Headline numbers' },
+  ],
 }
 
 /** A saved definition as the store holds it. `network` is on the wire scope
@@ -1842,11 +3720,29 @@ const definitionWire = {
   name: 'Weekly SSH brief',
   template: 'executive',
   theme: 'light',
-  branding: { title: 'SSH activity', author: 'SOC', classification: 'TLP:AMBER' },
-  scope: { window: '7d', ip: '203.0.113.42', network: '203.0.113.0/24', sensor: 'cowrie' },
+  branding: {
+    title: 'SSH activity',
+    author: 'SOC',
+    classification: 'TLP:AMBER',
+  },
+  scope: {
+    window: '7d',
+    ip: '203.0.113.42',
+    network: '203.0.113.0/24',
+    sensor: 'cowrie',
+  },
   elements: ['summary'],
   appendix_limit: 50,
-  schedule: { enabled: true, frequency: 'weekly', hour: 6, minute: 30, weekday: 1, month_day: 1, next_run_at: '2026-10-05T06:30:00Z', failures: 0 },
+  schedule: {
+    enabled: true,
+    frequency: 'weekly',
+    hour: 6,
+    minute: 30,
+    weekday: 1,
+    month_day: 1,
+    next_run_at: '2026-10-05T06:30:00Z',
+    failures: 0,
+  },
   created: '2026-09-01T10:00:00Z',
   updated: '2026-09-20T10:00:00Z',
 }
@@ -1866,7 +3762,10 @@ const generatedWire = {
 const reportsFixtures = (over: Record<string, unknown> = {}) => ({
   '/api/v1/reports/templates': templatesWire,
   '/api/v1/reports/definitions': { definitions: [definitionWire] },
-  '/api/v1/store/generated-reports': { total: 1, rows: [{ ...generatedWire, _doc_id: 'gr_19c2' }] },
+  '/api/v1/store/generated-reports': {
+    total: 1,
+    rows: [{ ...generatedWire, _doc_id: 'gr_19c2' }],
+  },
   '/api/v1/config': configWire,
   ...over,
 })
@@ -1874,8 +3773,15 @@ const reportsFixtures = (over: Record<string, unknown> = {}) => ({
 /** The POST bodies the stub was asked to send, by path. `stub` records URLs
  * only, so a body assertion goes through the recorded request directly. */
 const bodiesOf = (): Array<{ path: string; body: unknown }> =>
-  (globalThis.fetch as unknown as { mock: { calls: Array<[string, { body: string } | undefined]> } }).mock.calls
-    .map(([url, init]) => ({ path: new URL(url).pathname, body: init?.body ? JSON.parse(init.body) : undefined }))
+  (
+    globalThis.fetch as unknown as {
+      mock: { calls: Array<[string, { body: string } | undefined]> }
+    }
+  ).mock.calls
+    .map(([url, init]) => ({
+      path: new URL(url).pathname,
+      body: init?.body ? JSON.parse(init.body) : undefined,
+    }))
     // The read-only guard reads /api/v1/config before every write; that GET
     // carries no body and is not what these assertions are about.
     .filter((call) => call.body !== undefined)
@@ -1884,7 +3790,11 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
   it('builds the canarytokens page from types, the store page and the fired events', async () => {
     const calls = stub(toolsFixtures())
     const out = await live('getCanarytokens')()
-    expect(calls.map((url) => `${new URL(url).pathname}${new URL(url).search}`).sort()).toEqual([
+    expect(
+      calls
+        .map((url) => `${new URL(url).pathname}${new URL(url).search}`)
+        .sort(),
+    ).toEqual([
       '/api/v1/canarytokens/types',
       // A year of fired tokens: the page shows every trigger it can.
       '/api/v1/events?sensor=canarytokens&size=50&since=365d',
@@ -1893,8 +3803,31 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
       '/api/v1/store/canarytokens?offset=0&size=25',
     ])
     expect(out.types.map((t) => t.type)).toEqual(['ms_word', 'web_image'])
-    expect(out.tokens).toEqual([{ id: 'a1b2c3d4e5f6a7b8c9d0e1f2a', type: 'ms_word', memo: 'finance share bait', url: 'http://canary.example.test/tags/a1b2/index.html', hostname: 'a1b2.canary.example.test', createdAt: '2026-10-04T09:00:00Z', createdBy: 'analyst', artifact: 'payroll.docx' }])
-    expect(out.triggers).toEqual([{ id: 'ev-f1', tokenId: '', memo: 'file opened', type: 'ms_word', triggeredAt: '2026-10-04T20:41:03Z', srcIp: '203.0.113.42', userAgent: '', location: 'NL', manageUrl: 'https://canary.example.test/manage?token=x' }])
+    expect(out.tokens).toEqual([
+      {
+        id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
+        type: 'ms_word',
+        memo: 'finance share bait',
+        url: 'http://canary.example.test/tags/a1b2/index.html',
+        hostname: 'a1b2.canary.example.test',
+        createdAt: '2026-10-04T09:00:00Z',
+        createdBy: 'analyst',
+        artifact: 'payroll.docx',
+      },
+    ])
+    expect(out.triggers).toEqual([
+      {
+        id: 'ev-f1',
+        tokenId: '',
+        memo: 'file opened',
+        type: 'ms_word',
+        triggeredAt: '2026-10-04T20:41:03Z',
+        srcIp: '203.0.113.42',
+        userAgent: '',
+        location: 'NL',
+        manageUrl: 'https://canary.example.test/manage?token=x',
+      },
+    ])
   })
 
   it('leaves the two event-row gaps empty rather than inventing them', async () => {
@@ -1909,7 +3842,25 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
 
   it('falls back to the row detail when the record carries no honeypot memo', async () => {
     // Gap #3: `record.honeypot.memo` where there is one, `detail` otherwise.
-    stub(toolsFixtures({ '/api/v1/events': { total: 1, offset: 0, rows: [{ id: 'ev-f2', time: '2026-10-04T21:00:00Z', sensor: 'canarytokens', src_ip: '198.51.100.7', country: '', detail: 'dns lookup', record: {} }] } }))
+    stub(
+      toolsFixtures({
+        '/api/v1/events': {
+          total: 1,
+          offset: 0,
+          rows: [
+            {
+              id: 'ev-f2',
+              time: '2026-10-04T21:00:00Z',
+              sensor: 'canarytokens',
+              src_ip: '198.51.100.7',
+              country: '',
+              detail: 'dns lookup',
+              record: {},
+            },
+          ],
+        },
+      }),
+    )
     const [trigger] = (await live('getCanarytokens')()).triggers
     expect(trigger.memo).toBe('dns lookup')
   })
@@ -1919,43 +3870,121 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
     process.env.BACKEND_URL = 'http://backend-service'
     // The OIDC username, not the display name (#256): `created_by` must match
     // the `x-actor-username` and the signed assertion's username claim.
-    const analyst = rememberActor({ name: 'Ada Analyst', email: 'a@example.test', roles: ['admin' as const] }, { sub: 'oidc|7', username: 'ada.analyst' })
+    const analyst = rememberActor(
+      {
+        name: 'Ada Analyst',
+        email: 'a@example.test',
+        roles: ['admin' as const],
+      },
+      { sub: 'oidc|7', username: 'ada.analyst' },
+    )
     // A freshly minted token carries no filename_hint — the backend stamps
     // the file name onto the STORED record, not the created one (canarytokens.rs:246).
-    const token = await (liveQuery('createCanarytoken', analyst) as Backend['createCanarytoken'])({ type: 'ms_word', memo: 'payroll', snippet: 'Q3 adjustments' })
-    expect(bodiesOf()).toEqual([{ path: '/api/v1/canarytokens', body: { token_type: 'ms_word', memo: 'payroll', created_by: 'ada.analyst', include_text_snippet: true, text_snippet: 'Q3 adjustments' } }])
-    expect(token).toMatchObject({ id: 'a1b2c3d4e5f6a7b8c9d0e1f2a', type: 'ms_word', memo: 'finance share bait' })
+    const token = await (
+      liveQuery('createCanarytoken', analyst) as Backend['createCanarytoken']
+    )({ type: 'ms_word', memo: 'payroll', snippet: 'Q3 adjustments' })
+    expect(bodiesOf()).toEqual([
+      {
+        path: '/api/v1/canarytokens',
+        body: {
+          token_type: 'ms_word',
+          memo: 'payroll',
+          created_by: 'ada.analyst',
+          include_text_snippet: true,
+          text_snippet: 'Q3 adjustments',
+        },
+      },
+    ])
+    expect(token).toMatchObject({
+      id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
+      type: 'ms_word',
+      memo: 'finance share bait',
+    })
   })
 
   it('sends no snippet and no file fields the dialog left blank', async () => {
     stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
     await live('createCanarytoken')({ type: 'ms_word', memo: 'payroll' })
-    expect(bodiesOf()[0].body).toEqual({ token_type: 'ms_word', memo: 'payroll', created_by: '' })
+    expect(bodiesOf()[0].body).toEqual({
+      token_type: 'ms_word',
+      memo: 'payroll',
+      created_by: '',
+    })
   })
 
   it('leaves created_by blank for a caller with no known username, never the display name', async () => {
     stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
-    await (liveQuery('createCanarytoken', { name: 'Ada Analyst', email: 'a@example.test', roles: ['admin' as const] }) as Backend['createCanarytoken'])({ type: 'ms_word', memo: 'payroll' })
-    expect(bodiesOf()[0].body).toEqual({ token_type: 'ms_word', memo: 'payroll', created_by: '' })
+    await (
+      liveQuery('createCanarytoken', {
+        name: 'Ada Analyst',
+        email: 'a@example.test',
+        roles: ['admin' as const],
+      }) as Backend['createCanarytoken']
+    )({ type: 'ms_word', memo: 'payroll' })
+    expect(bodiesOf()[0].body).toEqual({
+      token_type: 'ms_word',
+      memo: 'payroll',
+      created_by: '',
+    })
   })
 
   it('sends a web image as base64 with its name and content type', async () => {
     stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
     const png = btoa('\x89PNG-bytes')
-    await live('createCanarytoken')({ type: 'web_image', memo: 'badge', image: { name: 'badge.png', contentType: 'image/png', base64: png } })
-    expect(bodiesOf()).toEqual([{ path: '/api/v1/canarytokens', body: { token_type: 'web_image', memo: 'badge', created_by: '', file_base64: png, file_name: 'badge.png', file_content_type: 'image/png' } }])
+    await live('createCanarytoken')({
+      type: 'web_image',
+      memo: 'badge',
+      image: { name: 'badge.png', contentType: 'image/png', base64: png },
+    })
+    expect(bodiesOf()).toEqual([
+      {
+        path: '/api/v1/canarytokens',
+        body: {
+          token_type: 'web_image',
+          memo: 'badge',
+          created_by: '',
+          file_base64: png,
+          file_name: 'badge.png',
+          file_content_type: 'image/png',
+        },
+      },
+    ])
   })
 
   // The trust boundary: each of these is refused before the read-only guard
   // or the create call fetches anything, so the stub records no request.
   it.each([
-    ['a non-image type', { name: 'run.exe', contentType: 'application/octet-stream', base64: btoa('MZ') }, 'Use a PNG, JPEG or GIF image.'],
-    ['malformed base64', { name: 'a.png', contentType: 'image/png', base64: 'not base64!' }, 'The image is not valid base64.'],
-    ['an empty file', { name: 'a.png', contentType: 'image/png', base64: '' }, 'The image is empty.'],
-    ['a missing file name', { name: '', contentType: 'image/png', base64: btoa('x') }, 'The image needs a file name.'],
+    [
+      'a non-image type',
+      {
+        name: 'run.exe',
+        contentType: 'application/octet-stream',
+        base64: btoa('MZ'),
+      },
+      'Use a PNG, JPEG or GIF image.',
+    ],
+    [
+      'malformed base64',
+      { name: 'a.png', contentType: 'image/png', base64: 'not base64!' },
+      'The image is not valid base64.',
+    ],
+    [
+      'an empty file',
+      { name: 'a.png', contentType: 'image/png', base64: '' },
+      'The image is empty.',
+    ],
+    [
+      'a missing file name',
+      { name: '', contentType: 'image/png', base64: btoa('x') },
+      'The image needs a file name.',
+    ],
   ])('refuses %s before any request', async (_, image, detail) => {
     const calls = stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
-    const error = await live('createCanarytoken')({ type: 'web_image', memo: 'badge', image }).catch((e: unknown) => e)
+    const error = await live('createCanarytoken')({
+      type: 'web_image',
+      memo: 'badge',
+      image,
+    }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).kind).toBe('invalid')
     expect((error as ApiError).detail).toBe(detail)
@@ -1966,18 +3995,43 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
     // 'AAAA' decodes to three zero bytes, so 4k characters are 3k bytes.
     const calls = stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
     const over = 'A'.repeat(4 * 2796203) // 8 MiB + 1 byte
-    await expect(live('createCanarytoken')({ type: 'web_image', memo: 'badge', image: { name: 'big.png', contentType: 'image/png', base64: over } })).rejects.toThrow(ApiError)
+    await expect(
+      live('createCanarytoken')({
+        type: 'web_image',
+        memo: 'badge',
+        image: { name: 'big.png', contentType: 'image/png', base64: over },
+      }),
+    ).rejects.toThrow(ApiError)
     expect(calls).toEqual([])
     const atLimit = 'A'.repeat(4 * 2796202) // 8 MiB exactly
-    await live('createCanarytoken')({ type: 'web_image', memo: 'badge', image: { name: 'edge.png', contentType: 'image/png', base64: atLimit } })
+    await live('createCanarytoken')({
+      type: 'web_image',
+      memo: 'badge',
+      image: { name: 'edge.png', contentType: 'image/png', base64: atLimit },
+    })
     expect(bodiesOf()[0].path).toBe('/api/v1/canarytokens')
   })
 
   it('reads the credentials and the linkable tokens from the two list endpoints', async () => {
     const calls = stub(toolsFixtures())
     const out = await live('getCredentials')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/canarytokens', '/api/v1/credentials'])
-    expect(out.credentials).toEqual([{ id: 'cred_0011223344556677', target: 'cowrie_honeyfs', path: 'home/admin/.aws/credentials', username: 'deploy', password: 'xK7pQ2mN9rT4vW8yZ3bC', memo: 'aws bait', template: 'username={{username}}\npassword={{password}}\n', createdAt: '2026-10-04T08:00:00Z', createdBy: 'analyst' }])
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/canarytokens',
+      '/api/v1/credentials',
+    ])
+    expect(out.credentials).toEqual([
+      {
+        id: 'cred_0011223344556677',
+        target: 'cowrie_honeyfs',
+        path: 'home/admin/.aws/credentials',
+        username: 'deploy',
+        password: 'xK7pQ2mN9rT4vW8yZ3bC',
+        memo: 'aws bait',
+        template: 'username={{username}}\npassword={{password}}\n',
+        createdAt: '2026-10-04T08:00:00Z',
+        createdBy: 'analyst',
+      },
+    ])
     expect(out.tokens).toHaveLength(1)
   })
 
@@ -1995,7 +4049,15 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
     // hands back as a success. Returning [] renders "no credentials" for an
     // outage, and an operator reads an empty list as "we have none" and
     // never looks for the Elasticsearch fault.
-    stub(toolsFixtures({ '/api/v1/credentials': { available: false, error: 'index_not_found_exception', credentials: [] } }))
+    stub(
+      toolsFixtures({
+        '/api/v1/credentials': {
+          available: false,
+          error: 'index_not_found_exception',
+          credentials: [],
+        },
+      }),
+    )
     const out = await live('getCredentials')().catch((error: unknown) => error)
     expect(out).toBeInstanceOf(ApiError)
     expect((out as ApiError).kind).toBe('unavailable')
@@ -2005,62 +4067,190 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
   it('still answers [] for an AVAILABLE store that holds none', async () => {
     // The other side of the same gap: `available: true` with no records is a
     // real empty list, and must not be turned into an error.
-    stub(toolsFixtures({ '/api/v1/credentials': { available: true, credentials: [] } }))
+    stub(
+      toolsFixtures({
+        '/api/v1/credentials': { available: true, credentials: [] },
+      }),
+    )
     expect((await live('getCredentials')()).credentials).toEqual([])
   })
 
   it('plants a credential with the actor in the body, where CreateBody reads it', async () => {
     stub(toolsFixtures({ '/api/v1/credentials': credentialRecord }))
-    await live('provisionCredential')({ path: 'home/deploy/.aws/credentials', target: 'cowrie_honeyfs', username: 'deploy', password: 'pw', memo: 'aws bait', template: '' })
+    await live('provisionCredential')({
+      path: 'home/deploy/.aws/credentials',
+      target: 'cowrie_honeyfs',
+      username: 'deploy',
+      password: 'pw',
+      memo: 'aws bait',
+      template: '',
+    })
     // An empty template is left empty so the backend applies its own
     // DEFAULT_CONTENT_TEMPLATE rather than this tier hard-coding a copy.
-    expect(bodiesOf()[0]).toEqual({ path: '/api/v1/credentials', body: { path: 'home/deploy/.aws/credentials', username: 'deploy', password: 'pw', memo: 'aws bait', target: 'cowrie_honeyfs', actor_subject: '', actor_username: '' } })
+    expect(bodiesOf()[0]).toEqual({
+      path: '/api/v1/credentials',
+      body: {
+        path: 'home/deploy/.aws/credentials',
+        username: 'deploy',
+        password: 'pw',
+        memo: 'aws bait',
+        target: 'cowrie_honeyfs',
+        actor_subject: '',
+        actor_username: '',
+      },
+    })
   })
 
   it('rotates and links through the record-returning POSTs, dropping the record', async () => {
     // Gap #6: both handlers answer the full record and the page's seam
     // returns void, so the new password and the link id are dropped here and
     // the page re-reads the credential.
-    stub(toolsFixtures({ '/api/v1/credentials/cred_0011223344556677/rotate': { ...credentialRecord, password: 'newSecret' }, '/api/v1/credentials/cred_0011223344556677/link-token': { ...credentialRecord, linked_token_id: 'a1b2' } }))
-    expect(await live('rotateCredential')('cred_0011223344556677')).toBeUndefined()
-    expect(await live('linkCredentialToken')('cred_0011223344556677', 'a1b2')).toBeUndefined()
+    stub(
+      toolsFixtures({
+        '/api/v1/credentials/cred_0011223344556677/rotate': {
+          ...credentialRecord,
+          password: 'newSecret',
+        },
+        '/api/v1/credentials/cred_0011223344556677/link-token': {
+          ...credentialRecord,
+          linked_token_id: 'a1b2',
+        },
+      }),
+    )
+    expect(
+      await live('rotateCredential')('cred_0011223344556677'),
+    ).toBeUndefined()
+    expect(
+      await live('linkCredentialToken')('cred_0011223344556677', 'a1b2'),
+    ).toBeUndefined()
     expect(bodiesOf()).toEqual([
-      { path: '/api/v1/credentials/cred_0011223344556677/rotate', body: { actor_subject: '', actor_username: '' } },
-      { path: '/api/v1/credentials/cred_0011223344556677/link-token', body: { token_id: 'a1b2', actor_subject: '', actor_username: '' } },
+      {
+        path: '/api/v1/credentials/cred_0011223344556677/rotate',
+        body: { actor_subject: '', actor_username: '' },
+      },
+      {
+        path: '/api/v1/credentials/cred_0011223344556677/link-token',
+        body: { token_id: 'a1b2', actor_subject: '', actor_username: '' },
+      },
     ])
   })
 
   it('unlinks with an empty token_id, which is how the handler reads it', async () => {
-    stub(toolsFixtures({ '/api/v1/credentials/cred_0011223344556677/link-token': credentialRecord }))
+    stub(
+      toolsFixtures({
+        '/api/v1/credentials/cred_0011223344556677/link-token':
+          credentialRecord,
+      }),
+    )
     await live('linkCredentialToken')('cred_0011223344556677')
-    expect(bodiesOf()[0].body).toEqual({ token_id: '', actor_subject: '', actor_username: '' })
+    expect(bodiesOf()[0].body).toEqual({
+      token_id: '',
+      actor_subject: '',
+      actor_username: '',
+    })
   })
 
   it('keeps the three credential writes admin-only on the live path', async () => {
-    const analyst = { id: 'u', name: 'A', email: 'a@example.test', roles: ['viewer' as const] }
-    for (const name of ['provisionCredential', 'rotateCredential', 'linkCredentialToken'] as const) {
+    const analyst = {
+      id: 'u',
+      name: 'A',
+      email: 'a@example.test',
+      roles: ['viewer' as const],
+    }
+    for (const name of [
+      'provisionCredential',
+      'rotateCredential',
+      'linkCredentialToken',
+    ] as const) {
       // Refused before any fetch — the seam applies the same decision
       // `backend()` does, so a role is refused identically on either tier.
-      const refused = await (liveQuery(name, analyst) as (...a: never[]) => Promise<unknown>)(...(name === 'provisionCredential' ? [{ path: 'p', target: '', username: 'u', password: 'p', memo: 'm', template: '' }] : ['cred-1', undefined]) as never[]).catch((error: unknown) => error)
+      const refused = await (
+        liveQuery(name, analyst) as (...a: never[]) => Promise<unknown>
+      )(
+        ...((name === 'provisionCredential'
+          ? [
+              {
+                path: 'p',
+                target: '',
+                username: 'u',
+                password: 'p',
+                memo: 'm',
+                template: '',
+              },
+            ]
+          : ['cred-1', undefined]) as never[]),
+      ).catch((error: unknown) => error)
       expect(refused, name).toBeInstanceOf(ApiError)
       expect((refused as ApiError).kind, name).toBe('forbidden')
     }
   })
 
   it('honours read-only before minting or planting', async () => {
-    stub(toolsFixtures({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } }))
-    await expect(live('createCanarytoken')({ type: 'ms_word', memo: 'payroll' })).rejects.toThrow(ApiError)
-    await expect(live('provisionCredential')({ path: 'p', target: '', username: 'u', password: 'p', memo: 'm', template: '' })).rejects.toThrow(ApiError)
+    stub(
+      toolsFixtures({
+        '/api/v1/config': {
+          ...configWire,
+          payload: { behavior: { read_only: true } },
+        },
+      }),
+    )
+    await expect(
+      live('createCanarytoken')({ type: 'ms_word', memo: 'payroll' }),
+    ).rejects.toThrow(ApiError)
+    await expect(
+      live('provisionCredential')({
+        path: 'p',
+        target: '',
+        username: 'u',
+        password: 'p',
+        memo: 'm',
+        template: '',
+      }),
+    ).rejects.toThrow(ApiError)
   })
 
   it('maps a failed tools fetch to an error, never to an empty panel', async () => {
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getCanarytokens', () => live('getCanarytokens')(), { '/api/v1/canarytokens/types': fail(502) }],
-      ['getCredentials', () => live('getCredentials')(), { '/api/v1/credentials': fail(502) }],
-      ['createCanarytoken', () => live('createCanarytoken')({ type: 'ms_word', memo: 'm' }), { '/api/v1/canarytokens': fail(502) }],
-      ['provisionCredential', () => live('provisionCredential')({ path: 'p', target: '', username: 'u', password: 'p', memo: 'm', template: '' }), { '/api/v1/credentials': fail(502) }],
-      ['rotateCredential', () => live('rotateCredential')('cred-1'), { '/api/v1/credentials/cred-1/rotate': fail(502) }],
-      ['linkCredentialToken', () => live('linkCredentialToken')('cred-1', 'tok'), { '/api/v1/credentials/cred-1/link-token': fail(502) }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getCanarytokens',
+        () => live('getCanarytokens')(),
+        { '/api/v1/canarytokens/types': fail(502) },
+      ],
+      [
+        'getCredentials',
+        () => live('getCredentials')(),
+        { '/api/v1/credentials': fail(502) },
+      ],
+      [
+        'createCanarytoken',
+        () => live('createCanarytoken')({ type: 'ms_word', memo: 'm' }),
+        { '/api/v1/canarytokens': fail(502) },
+      ],
+      [
+        'provisionCredential',
+        () =>
+          live('provisionCredential')({
+            path: 'p',
+            target: '',
+            username: 'u',
+            password: 'p',
+            memo: 'm',
+            template: '',
+          }),
+        { '/api/v1/credentials': fail(502) },
+      ],
+      [
+        'rotateCredential',
+        () => live('rotateCredential')('cred-1'),
+        { '/api/v1/credentials/cred-1/rotate': fail(502) },
+      ],
+      [
+        'linkCredentialToken',
+        () => live('linkCredentialToken')('cred-1', 'tok'),
+        { '/api/v1/credentials/cred-1/link-token': fail(502) },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(toolsFixtures(fixtures))
@@ -2070,10 +4260,23 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
 })
 
 const savedDefinition = {
-  id: '', name: 'Draft', template: 'executive', theme: 'dark' as const, elements: ['summary'],
+  id: '',
+  name: 'Draft',
+  template: 'executive',
+  theme: 'dark' as const,
+  elements: ['summary'],
   scope: { window: '7d', ip: [], sensor: [], port: [], signature: [] },
-  branding: { title: '', author: '', headerLeft: '', headerRight: '', footerLeft: '', classification: '' },
-  schedule: null, appendixLimit: 50, created: '',
+  branding: {
+    title: '',
+    author: '',
+    headerLeft: '',
+    headerRight: '',
+    footerLeft: '',
+    classification: '',
+  },
+  schedule: null,
+  appendixLimit: 50,
+  created: '',
 }
 
 describe('the reports studio reads its three documents', () => {
@@ -2082,18 +4285,42 @@ describe('the reports studio reads its three documents', () => {
     const data = await live('getReports')()
     // `size` is the generic store handler's own cap (stores.rs store_page).
     expect(new URL(calls[2]).searchParams.get('size')).toBe('100')
-    expect(data.templates[0]).toEqual({ id: 'executive', name: 'Executive', description: 'One-page brief', elements: ['summary'] })
+    expect(data.templates[0]).toEqual({
+      id: 'executive',
+      name: 'Executive',
+      description: 'One-page brief',
+      elements: ['summary'],
+    })
     expect(data.elements).toEqual(templatesWire.elements)
-    expect(data.definitions[0]).toMatchObject({ id: 'rd_7f3a', theme: 'light', scope: { window: '7d', ip: ['203.0.113.42'], sensor: ['cowrie'] } })
+    expect(data.definitions[0]).toMatchObject({
+      id: 'rd_7f3a',
+      theme: 'light',
+      scope: { window: '7d', ip: ['203.0.113.42'], sensor: ['cowrie'] },
+    })
     // The generated store row carries `_doc_id` beside the meta; the id comes
     // off the meta and the extra field is dropped, not merged.
-    expect(data.generated).toEqual([{ id: 'gr_19c2', title: 'SSH activity', template: 'executive', origin: 'schedule', createdAt: generatedWire.created_at, sizeBytes: 184_320, definitionId: 'rd_7f3a' }])
+    expect(data.generated).toEqual([
+      {
+        id: 'gr_19c2',
+        title: 'SSH activity',
+        template: 'executive',
+        origin: 'schedule',
+        createdAt: generatedWire.created_at,
+        sizeBytes: 184_320,
+        definitionId: 'rd_7f3a',
+      },
+    ])
   })
 
   it('fails as an error, never as a studio with nothing in it', async () => {
     stub({ ...reportsFixtures(), '/api/v1/store/generated-reports': fail(502) })
     await expect(live('getReports')()).rejects.toThrow(ApiError)
-    stub({ ...reportsFixtures(), '/api/v1/reports/definitions': () => { throw new TypeError('fetch failed') } })
+    stub({
+      ...reportsFixtures(),
+      '/api/v1/reports/definitions': () => {
+        throw new TypeError('fetch failed')
+      },
+    })
     await expect(live('getReports')()).rejects.toThrow(ApiError)
   })
 })
@@ -2107,9 +4334,20 @@ describe('the reports slice gaps, each one where it belongs', () => {
     expect(def.scope.ip).toEqual(['203.0.113.42'])
 
     // Save: the page keeps three, the body keeps one.
-    const calls = stub(reportsFixtures({ '/api/v1/reports/definitions': { definition: definitionWire } }))
-    await live('saveReportDefinition')({ ...savedDefinition, scope: { ...savedDefinition.scope, ip: ['203.0.113.42', '198.51.100.4'] } })
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body)).scope.ip).toBe('203.0.113.42')
+    const calls = stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': { definition: definitionWire },
+      }),
+    )
+    await live('saveReportDefinition')({
+      ...savedDefinition,
+      scope: { ...savedDefinition.scope, ip: ['203.0.113.42', '198.51.100.4'] },
+    })
+    expect(
+      JSON.parse(
+        String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body),
+      ).scope.ip,
+    ).toBe('203.0.113.42')
     expect(calls).toHaveLength(2)
   })
 
@@ -2123,9 +4361,17 @@ describe('the reports slice gaps, each one where it belongs', () => {
     expect(definitionWire.scope.network).toBe('203.0.113.0/24')
     expect(JSON.stringify(def)).not.toContain('203.0.113.0/24')
 
-    const calls = stub(reportsFixtures({ '/api/v1/reports/definitions': { definition: definitionWire } }))
+    const calls = stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': { definition: definitionWire },
+      }),
+    )
     await live('saveReportDefinition')({ ...savedDefinition, id: 'rd_7f3a' })
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body)).scope).not.toHaveProperty('network')
+    expect(
+      JSON.parse(
+        String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body),
+      ).scope,
+    ).not.toHaveProperty('network')
     expect(calls).toHaveLength(2)
   })
 
@@ -2134,13 +4380,39 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // and the save body omits `schedule` entirely. That is the backend's own
     // behaviour (reports_store stores the absent schedule as disabled), not a
     // bug papered over here: the schedule the operator disabled stays off.
-    stub(reportsFixtures({ '/api/v1/reports/definitions': { definitions: [{ ...definitionWire, schedule: { enabled: false, frequency: 'weekly', hour: 6, minute: 30, weekday: 1, month_day: 1 } }] } }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': {
+          definitions: [
+            {
+              ...definitionWire,
+              schedule: {
+                enabled: false,
+                frequency: 'weekly',
+                hour: 6,
+                minute: 30,
+                weekday: 1,
+                month_day: 1,
+              },
+            },
+          ],
+        },
+      }),
+    )
     const [def] = (await live('getReports')()).definitions
     expect(def.schedule).toBeNull()
 
-    stub(reportsFixtures({ '/api/v1/reports/definitions': { definition: definitionWire } }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': { definition: definitionWire },
+      }),
+    )
     await live('saveReportDefinition')(def)
-    expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body))).not.toHaveProperty('schedule')
+    expect(
+      JSON.parse(
+        String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body),
+      ),
+    ).not.toHaveProperty('schedule')
   })
 
   it('GAP 3b: schedule.enabled=false and schedule.failures have no page field, and failures is not sent back', async () => {
@@ -2148,14 +4420,38 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // by any success. The page type has no field for it, so a save would
     // reset it — here the body omits the whole schedule rather than sending a
     // fabricated `failures: 0`, which is what keeps the counter intact.
-    stub(reportsFixtures({ '/api/v1/reports/definitions': { definitions: [{ ...definitionWire, schedule: { ...definitionWire.schedule, failures: 7 } }] } }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': {
+          definitions: [
+            {
+              ...definitionWire,
+              schedule: { ...definitionWire.schedule, failures: 7 },
+            },
+          ],
+        },
+      }),
+    )
     const [def] = (await live('getReports')()).definitions
     expect(JSON.stringify(def)).not.toContain('failures')
 
-    stub(reportsFixtures({ '/api/v1/reports/definitions': { definition: definitionWire } }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': { definition: definitionWire },
+      }),
+    )
     await live('saveReportDefinition')(def)
-    const body = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body))
-    expect(body.schedule).toEqual({ enabled: true, frequency: 'weekly', hour: 6, minute: 30, weekday: 1, month_day: 1 })
+    const body = JSON.parse(
+      String(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]?.body),
+    )
+    expect(body.schedule).toEqual({
+      enabled: true,
+      frequency: 'weekly',
+      hour: 6,
+      minute: 30,
+      weekday: 1,
+      month_day: 1,
+    })
   })
 
   it('GAP 4: the wire fields with no page field are dropped, and an empty generated title falls back to name', async () => {
@@ -2164,7 +4460,9 @@ describe('the reports slice gaps, each one where it belongs', () => {
     stub(reportsFixtures())
     const data = await live('getReports')()
     expect(definitionWire.updated).toBe('2026-09-20T10:00:00Z')
-    expect(JSON.stringify(data.definitions[0])).not.toContain('2026-09-20T10:00:00Z')
+    expect(JSON.stringify(data.definitions[0])).not.toContain(
+      '2026-09-20T10:00:00Z',
+    )
     // The artifact flag that says which template this is: `payload: true` on
     // the wire, and nothing on the page to put it in.
     expect(JSON.stringify(data.templates[1])).not.toContain('Payload report')
@@ -2173,8 +4471,17 @@ describe('the reports slice gaps, each one where it belongs', () => {
 
     // The fallback is the one that is not a loss: the history row's title
     // reads from `name` when `title` is empty.
-    stub(reportsFixtures({ '/api/v1/store/generated-reports': { total: 1, rows: [{ ...generatedWire, title: '', _doc_id: 'gr_19c2' }] } }))
-    expect((await live('getReports')()).generated[0].title).toBe('Weekly SSH brief')
+    stub(
+      reportsFixtures({
+        '/api/v1/store/generated-reports': {
+          total: 1,
+          rows: [{ ...generatedWire, title: '', _doc_id: 'gr_19c2' }],
+        },
+      }),
+    )
+    expect((await live('getReports')()).generated[0].title).toBe(
+      'Weekly SSH brief',
+    )
   })
 
   it('GAP 5: the sandbox-run and payload search lists are typed with no seam function and no page type', async () => {
@@ -2183,44 +4490,99 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // would need. No page type consumes them, so nothing fetches them; the
     // assertion is that adding one is not needed to build the studio and that
     // the two generators work without picker data.
-    stub(reportsFixtures({ [`/api/v1/payloads/${'a'.repeat(64)}/report`]: { id: 'gr_a', generated: { ...generatedWire, id: 'gr_a', definition_id: '', name: 'Payload aaa', title: '' } } }))
+    stub(
+      reportsFixtures({
+        [`/api/v1/payloads/${'a'.repeat(64)}/report`]: {
+          id: 'gr_a',
+          generated: {
+            ...generatedWire,
+            id: 'gr_a',
+            definition_id: '',
+            name: 'Payload aaa',
+            title: '',
+          },
+        },
+      }),
+    )
     const made = await live('generatePayloadReport')('a'.repeat(64))
-    expect(made).toMatchObject({ id: 'gr_a', title: 'Payload aaa', definitionId: '' })
+    expect(made).toMatchObject({
+      id: 'gr_a',
+      title: 'Payload aaa',
+      definitionId: '',
+    })
   })
 
   it('previewReport posts the draft to /api/v1/reports/preview (APIARY#3569) with the save body', async () => {
     const wire = {
       period: { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z' },
-      events: 1200, sources: 40, sensors: 6, sessions: 300,
-      sections: [{ id: 'top_sources', label: 'Top sources', rows: 10, pages: 1, columns: ['Source', 'Events'], sample: [['203.0.113.42', '900']] }],
+      events: 1200,
+      sources: 40,
+      sensors: 6,
+      sessions: 300,
+      sections: [
+        {
+          id: 'top_sources',
+          label: 'Top sources',
+          rows: 10,
+          pages: 1,
+          columns: ['Source', 'Events'],
+          sample: [['203.0.113.42', '900']],
+        },
+      ],
       pages: 4,
-      empty_filter: { field: 'country', message: 'No event from that country.' },
+      empty_filter: {
+        field: 'country',
+        message: 'No event from that country.',
+      },
     }
     const calls = stub(reportsFixtures({ '/api/v1/reports/preview': wire }))
     const preview = await live('previewReport')({ ...savedDefinition, id: '' })
     const [url, init] = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
     expect(new URL(String(url)).pathname).toBe('/api/v1/reports/preview')
     expect(init?.method).toBe('POST')
-    expect(JSON.parse(String(init?.body)).template).toBe(savedDefinition.template)
+    expect(JSON.parse(String(init?.body)).template).toBe(
+      savedDefinition.template,
+    )
     expect(calls).toHaveLength(1)
     expect(preview).toEqual({
-      events: 1200, sources: 40, sensors: 6, sessions: 300, sections: wire.sections, pages: 4, period: wire.period,
+      events: 1200,
+      sources: 40,
+      sensors: 6,
+      sessions: 300,
+      sections: wire.sections,
+      pages: 4,
+      period: wire.period,
       emptyFilter: { field: 'country', message: 'No event from that country.' },
     })
   })
 
   it('previewReport answers null when the backend cannot preview the draft (422: an artifact template)', async () => {
-    stub(reportsFixtures({ '/api/v1/reports/preview': fail(422, 'preview is only available for the telemetry templates') }))
-    expect(await live('previewReport')({ ...savedDefinition, id: '' })).toBeNull()
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/preview': fail(
+          422,
+          'preview is only available for the telemetry templates',
+        ),
+      }),
+    )
+    expect(
+      await live('previewReport')({ ...savedDefinition, id: '' }),
+    ).toBeNull()
   })
 
   it('GAP 7: both deletes answer { deleted: id } and the page type is void, so nothing adapts', async () => {
-    const calls = stub(reportsFixtures({
-      '/api/v1/reports/definitions/rd_7f3a': { deleted: 'rd_7f3a' },
-      '/api/v1/reports/generated/gr_19c2': { deleted: 'gr_19c2' },
-    }))
-    await expect(live('deleteReportDefinition')('rd_7f3a')).resolves.toBeUndefined()
-    await expect(live('deleteGeneratedReport')('gr_19c2')).resolves.toBeUndefined()
+    const calls = stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions/rd_7f3a': { deleted: 'rd_7f3a' },
+        '/api/v1/reports/generated/gr_19c2': { deleted: 'gr_19c2' },
+      }),
+    )
+    await expect(
+      live('deleteReportDefinition')('rd_7f3a'),
+    ).resolves.toBeUndefined()
+    await expect(
+      live('deleteGeneratedReport')('gr_19c2'),
+    ).resolves.toBeUndefined()
     // One config read per delete (the guard), then one request each.
     expect(calls).toEqual([
       'http://backend-service/api/v1/config',
@@ -2235,30 +4597,67 @@ describe('the reports writes', () => {
   it('creates with POST and replaces with PUT, because the backend refuses the other pairing', async () => {
     // create_definition 400s a non-empty id ("id is assigned by the server"),
     // and replace_definition 400s an id that disagrees with the path.
-    const calls = stub(reportsFixtures({
-      '/api/v1/reports/definitions': { definition: definitionWire },
-    }))
+    const calls = stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': { definition: definitionWire },
+      }),
+    )
     await live('saveReportDefinition')(savedDefinition)
     expect(calls[1]).toBe('http://backend-service/api/v1/reports/definitions')
-    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({ method: 'POST' })
+    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({
+      method: 'POST',
+    })
 
-    stub(reportsFixtures({ '/api/v1/reports/definitions/rd_7f3a': { definition: definitionWire } }))
-    const saved = await live('saveReportDefinition')({ ...savedDefinition, id: 'rd_7f3a' })
-    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({ method: 'PUT' })
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions/rd_7f3a': { definition: definitionWire },
+      }),
+    )
+    const saved = await live('saveReportDefinition')({
+      ...savedDefinition,
+      id: 'rd_7f3a',
+    })
+    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({
+      method: 'PUT',
+    })
     expect(saved).toMatchObject({ id: 'rd_7f3a', theme: 'light' })
   })
 
   it('generates a saved definition, and a payload report with no definition at all', async () => {
-    const calls = stub(reportsFixtures({
-      '/api/v1/reports/definitions/rd_7f3a/generate': { generated: generatedWire },
-      '/api/v1/payloads/bb/report': { id: 'gr_bb', generated: { ...generatedWire, id: 'gr_bb', definition_id: '', name: 'Payload bb', title: '' } },
-    }))
-    expect(await live('generateReport')('rd_7f3a')).toMatchObject({ id: 'gr_19c2', origin: 'schedule' })
+    const calls = stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions/rd_7f3a/generate': {
+          generated: generatedWire,
+        },
+        '/api/v1/payloads/bb/report': {
+          id: 'gr_bb',
+          generated: {
+            ...generatedWire,
+            id: 'gr_bb',
+            definition_id: '',
+            name: 'Payload bb',
+            title: '',
+          },
+        },
+      }),
+    )
+    expect(await live('generateReport')('rd_7f3a')).toMatchObject({
+      id: 'gr_19c2',
+      origin: 'schedule',
+    })
     // origin defaults to "manual" server-side and the body is optional, so
     // this is an empty POST rather than a repeated default.
-    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({ method: 'POST' })
-    expect(await live('generatePayloadReport')('bb')).toMatchObject({ id: 'gr_bb', title: 'Payload bb', definitionId: '' })
-    expect(calls[WRITE_AT + 2]).toBe('http://backend-service/api/v1/payloads/bb/report')
+    expect(vi.mocked(globalThis.fetch).mock.calls[WRITE_AT][1]).toMatchObject({
+      method: 'POST',
+    })
+    expect(await live('generatePayloadReport')('bb')).toMatchObject({
+      id: 'gr_bb',
+      title: 'Payload bb',
+      definitionId: '',
+    })
+    expect(calls[WRITE_AT + 2]).toBe(
+      'http://backend-service/api/v1/payloads/bb/report',
+    )
   })
 
   it('the wizard generates through a saved definition, and drops it again for a one-off', async () => {
@@ -2266,10 +4665,18 @@ describe('the reports writes', () => {
     // draft must exist first. keep: true keeps it and returns it; keep: false
     // creates, generates, then deletes: the store is left as it was.
     const created = { definition: { ...definitionWire, id: 'rd_new' } }
-    stub(reportsFixtures({
-      '/api/v1/reports/definitions': created,
-      '/api/v1/reports/definitions/rd_new/generate': { generated: { ...generatedWire, id: 'gr_new', definition_id: 'rd_new' } },
-    }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': created,
+        '/api/v1/reports/definitions/rd_new/generate': {
+          generated: {
+            ...generatedWire,
+            id: 'gr_new',
+            definition_id: 'rd_new',
+          },
+        },
+      }),
+    )
     const kept = await live('generateReportFrom')(savedDefinition, true)
     expect(kept.definition).toMatchObject({ id: 'rd_new' })
     expect(kept.report).toMatchObject({ id: 'gr_new', definitionId: 'rd_new' })
@@ -2277,22 +4684,41 @@ describe('the reports writes', () => {
     // Each composed write makes the read-only check itself, which re-reads
     // /api/v1/config. The requests are the contract; how many times the guard
     // asks for the config is its own business, so those reads are filtered.
-    const requests = vi.mocked(globalThis.fetch).mock.calls.map((call) => [String(call[0]), (call[1])?.method]).filter(([url]) => url !== 'http://backend-service/api/v1/config')
+    const requests = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.map((call) => [String(call[0]), call[1]?.method])
+      .filter(([url]) => url !== 'http://backend-service/api/v1/config')
     expect(requests).toEqual([
       ['http://backend-service/api/v1/reports/definitions', 'POST'],
-      ['http://backend-service/api/v1/reports/definitions/rd_new/generate', 'POST'],
+      [
+        'http://backend-service/api/v1/reports/definitions/rd_new/generate',
+        'POST',
+      ],
     ])
 
     vi.clearAllMocks()
-    stub(reportsFixtures({
-      '/api/v1/reports/definitions': created,
-      '/api/v1/reports/definitions/rd_new/generate': { generated: { ...generatedWire, id: 'gr_new', definition_id: 'rd_new' } },
-      '/api/v1/reports/definitions/rd_new': { deleted: 'rd_new' },
-    }))
+    stub(
+      reportsFixtures({
+        '/api/v1/reports/definitions': created,
+        '/api/v1/reports/definitions/rd_new/generate': {
+          generated: {
+            ...generatedWire,
+            id: 'gr_new',
+            definition_id: 'rd_new',
+          },
+        },
+        '/api/v1/reports/definitions/rd_new': { deleted: 'rd_new' },
+      }),
+    )
     const once = await live('generateReportFrom')(savedDefinition, false)
     expect(once.definition).toBeUndefined()
     expect(once.report).toMatchObject({ id: 'gr_new' })
-    expect(vi.mocked(globalThis.fetch).mock.calls.map((call) => String(call[0])).filter((url) => url !== 'http://backend-service/api/v1/config')).toEqual([
+    expect(
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.map((call) => String(call[0]))
+        .filter((url) => url !== 'http://backend-service/api/v1/config'),
+    ).toEqual([
       'http://backend-service/api/v1/reports/definitions',
       'http://backend-service/api/v1/reports/definitions/rd_new/generate',
       'http://backend-service/api/v1/reports/definitions/rd_new',
@@ -2300,27 +4726,54 @@ describe('the reports writes', () => {
   })
 
   it('refuses every reports write in read-only mode, the guard the Rust tier has no concept of', async () => {
-    const locked = { ...configWire, payload: { ...configWire.payload, behavior: { ...configWire.payload.behavior, read_only: true } } }
+    const locked = {
+      ...configWire,
+      payload: {
+        ...configWire.payload,
+        behavior: { ...configWire.payload.behavior, read_only: true },
+      },
+    }
     const calls = stub(reportsFixtures({ '/api/v1/config': locked }))
-    await expect(live('saveReportDefinition')(savedDefinition)).rejects.toThrow(ApiError)
-    await expect(live('deleteReportDefinition')('rd_7f3a')).rejects.toThrow(ApiError)
+    await expect(live('saveReportDefinition')(savedDefinition)).rejects.toThrow(
+      ApiError,
+    )
+    await expect(live('deleteReportDefinition')('rd_7f3a')).rejects.toThrow(
+      ApiError,
+    )
     await expect(live('generateReport')('rd_7f3a')).rejects.toThrow(ApiError)
-    await expect(live('deleteGeneratedReport')('gr_19c2')).rejects.toThrow(ApiError)
+    await expect(live('deleteGeneratedReport')('gr_19c2')).rejects.toThrow(
+      ApiError,
+    )
     await expect(live('generatePayloadReport')('bb')).rejects.toThrow(ApiError)
-    await expect(live('generateReportFrom')(savedDefinition, true)).rejects.toThrow(ApiError)
+    await expect(
+      live('generateReportFrom')(savedDefinition, true),
+    ).rejects.toThrow(ApiError)
     // One config read per refused write, and nothing else: no write reached
     // the backend.
-    expect(new Set(calls)).toEqual(new Set(['http://backend-service/api/v1/config']))
+    expect(new Set(calls)).toEqual(
+      new Set(['http://backend-service/api/v1/config']),
+    )
     expect(calls).toHaveLength(6)
   })
 
   it('refuses a non-admin every write', async () => {
     stub(reportsFixtures())
-    const viewer = { id: 'u', name: 'A', email: 'a@example.test', roles: ['viewer' as const] }
-    await expect(liveQuery('saveReportDefinition', viewer)!(savedDefinition)).rejects.toThrow(ApiError)
-    await expect(liveQuery('generateReport', viewer)!('rd_7f3a')).rejects.toThrow(ApiError)
+    const viewer = {
+      id: 'u',
+      name: 'A',
+      email: 'a@example.test',
+      roles: ['viewer' as const],
+    }
+    await expect(
+      liveQuery('saveReportDefinition', viewer)!(savedDefinition),
+    ).rejects.toThrow(ApiError)
+    await expect(
+      liveQuery('generateReport', viewer)!('rd_7f3a'),
+    ).rejects.toThrow(ApiError)
     // getReports is a read, so the same viewer gets it.
-    await expect(liveQuery('getReports', viewer)!()).resolves.toMatchObject({ elements: templatesWire.elements })
+    await expect(liveQuery('getReports', viewer)!()).resolves.toMatchObject({
+      elements: templatesWire.elements,
+    })
   })
 })
 
@@ -2364,8 +4817,32 @@ const campaignRow = {
   correlation_identifiers: ['203.0.113.42', 'fingerprint:curl/8.5.0'],
   event_count: 2,
   events: [
-    { event_id: 'ev_9f2c1a', source_index: 'honeypot-v2-2026.10.14', timestamp: '2026-10-04T20:41:03Z', matched_rules: [{ rule: 'base64-pipe-shell', reason: 'echo | base64 -d | sh', trust_boundary: 'trust-boundary-3', decode_chain: [{ transform: 'base64', input_sha256: 'aa', output_sha256: 'bb', output_len: 128 }] }] },
-    { event_id: 'ev_9f2c1b', source_index: '', timestamp: '2026-10-04T20:55:00Z', matched_rules: [] },
+    {
+      event_id: 'ev_9f2c1a',
+      source_index: 'honeypot-v2-2026.10.14',
+      timestamp: '2026-10-04T20:41:03Z',
+      matched_rules: [
+        {
+          rule: 'base64-pipe-shell',
+          reason: 'echo | base64 -d | sh',
+          trust_boundary: 'trust-boundary-3',
+          decode_chain: [
+            {
+              transform: 'base64',
+              input_sha256: 'aa',
+              output_sha256: 'bb',
+              output_len: 128,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      event_id: 'ev_9f2c1b',
+      source_index: '',
+      timestamp: '2026-10-04T20:55:00Z',
+      matched_rules: [],
+    },
   ],
 }
 
@@ -2411,65 +4888,149 @@ const dashboardWire = {
   fingerprints: [{ key: 'fingerprint:curl/8.5.0', count: 120, link: '/ips' }],
   alerts: [{ key: 'ET SCAN Nmap', count: 12, link: '/history?q=nmap' }],
   alert_cats: [{ key: 'scan', count: 40, link: '/alerts' }],
-  payloads: [{ shasum: 'ab12', download: '/tmp/x', count: 3, link: '/payloads/ab12', vt: 'https://vt/ab12' }],
+  payloads: [
+    {
+      shasum: 'ab12',
+      download: '/tmp/x',
+      count: 3,
+      link: '/payloads/ab12',
+      vt: 'https://vt/ab12',
+    },
+  ],
   logins: 18,
-  heatmap: [{ sensor: 'cowrie', cells: [{ label: '00', count: 4, pct: 100 }, { label: '01', count: 2, pct: 50 }] }],
-  map_points: [{ city: 'Amsterdam', country: 'NL', lat: 52.37, lon: 4.9, events: 611, ips: 24, url: '/events?city=Amsterdam' }],
-  sensors: [{ name: 'cowrie', count: 980, last_seen: '2026-10-04T20:41:03Z', state: 'active' }],
+  heatmap: [
+    {
+      sensor: 'cowrie',
+      cells: [
+        { label: '00', count: 4, pct: 100 },
+        { label: '01', count: 2, pct: 50 },
+      ],
+    },
+  ],
+  map_points: [
+    {
+      city: 'Amsterdam',
+      country: 'NL',
+      lat: 52.37,
+      lon: 4.9,
+      events: 611,
+      ips: 24,
+      url: '/events?city=Amsterdam',
+    },
+  ],
+  sensors: [
+    {
+      name: 'cowrie',
+      count: 980,
+      last_seen: '2026-10-04T20:41:03Z',
+      state: 'active',
+    },
+  ],
 }
 
-const kpisWire = { total: 1900, last24h: 980, previous24h: 820, change24h: '+19%', unique_ips: 214, hourly: [1, 2, 3], logins: 18, ready: true }
+const kpisWire = {
+  total: 1900,
+  last24h: 980,
+  previous24h: 820,
+  change24h: '+19%',
+  unique_ips: 214,
+  hourly: [1, 2, 3],
+  logins: 18,
+  ready: true,
+}
 
 /** Response bodies recorded from the real backend (read-only GETs, 2026-10-09).
  * The catalog keeps its first two sensors; every other body is as served. */
 const recordedSources = {
-  "total_unique": 29303,
-  "truncated": true,
-  "rows": [
+  total_unique: 29303,
+  truncated: true,
+  rows: [
     {
-      "ip": "198.51.100.204",
-      "country": "DE",
-      "events": 896629,
-      "logins": 0,
-      "sessions": 0,
-      "sensors": [
-        "zeek",
-        "suricata"
-      ],
-      "first": "2026-09-29T14:57:13.871Z",
-      "last": "2026-10-09T14:56:22.158Z"
+      ip: '198.51.100.204',
+      country: 'DE',
+      events: 896629,
+      logins: 0,
+      sessions: 0,
+      sensors: ['zeek', 'suricata'],
+      first: '2026-09-29T14:57:13.871Z',
+      last: '2026-10-09T14:56:22.158Z',
     },
     {
-      "ip": "198.51.100.216",
-      "country": "",
-      "events": 896623,
-      "logins": 0,
-      "sessions": 0,
-      "sensors": [
-        "zeek"
-      ],
-      "first": "2026-09-29T14:57:13.871Z",
-      "last": "2026-10-09T14:56:22.158Z"
+      ip: '198.51.100.216',
+      country: '',
+      events: 896623,
+      logins: 0,
+      sessions: 0,
+      sensors: ['zeek'],
+      first: '2026-09-29T14:57:13.871Z',
+      last: '2026-10-09T14:56:22.158Z',
     },
     {
-      "ip": "203.0.113.136",
-      "country": "",
-      "events": 896621,
-      "logins": 0,
-      "sessions": 0,
-      "sensors": [
-        "zeek"
-      ],
-      "first": "2026-09-29T14:57:13.871Z",
-      "last": "2026-10-09T14:56:22.158Z"
-    }
-  ]
+      ip: '203.0.113.136',
+      country: '',
+      events: 896621,
+      logins: 0,
+      sessions: 0,
+      sensors: ['zeek'],
+      first: '2026-09-29T14:57:13.871Z',
+      last: '2026-10-09T14:56:22.158Z',
+    },
+  ],
 }
-const recordedOsDistribution = [{"name": "Linux 2.2.x-3.x", "value": 14}, {"name": "Windows NT kernel 5.x", "value": 17}, {"name": "Linux 2.2.x-3.x (barebone)", "value": 6}, {"name": "Windows 7 or 8", "value": 1}, {"name": "Windows NT kernel", "value": 1}]
-const recordedCatalog = {"window": "now-14d", "sensors": [{"sensor": "cowrie", "events": 2690166, "last_seen": "2026-09-30T19:25:19.795Z"}, {"sensor": "multipot", "events": 1217778, "last_seen": "2026-09-30T19:25:19.534Z"}]}
-const recordedJa4h = {"categories": ["ge11nn040000_e1d2031bdfea_000000000000_000000000000", "ge11nn06enus_8d3d7241d0f5_000000000000_000000000000", "ge11nn030000_cd680697de12_000000000000_000000000000", "ge11nn09en u_11106e000afa_000000000000_000000000000", "ge11nn040000_66d37a417839_000000000000_000000000000", "op00nn000000_000000000000_000000000000_000000000000", "op00nn010000_ab85ac6458c5_000000000000_000000000000", "ge11nn110000_0a45cece97b8_000000000000_000000000000", "ge11nn030000_fe444ad14866_000000000000_000000000000", "ge11nn010000_4a823118b9ba_000000000000_000000000000", "ge11nn050000_2f4dedb4228f_000000000000_000000000000", "ge11nn040000_5b1e8b5f4d2d_000000000000_000000000000", "ge11nn040000_08e7224bf8c7_000000000000_000000000000", "ge11nn000000_000000000000_000000000000_000000000000", "ge10nn000000_000000000000_000000000000_000000000000"], "values": [3985, 985, 339, 268, 263, 225, 202, 198, 196, 193, 165, 150, 132, 125, 120]}
-const recordedEndlessh = {"categories": ["<1s", "1-5s", "5-15s", "15-60s", "1-5min", "5min+"], "values": [0, 0, 0, 0, 0, 0]}
-const recordedNetflowBytes = [{"name": "bytes", "points": [{"time": "2026-10-08T20:00:00.000Z", "value": 164474703}]}]
+const recordedOsDistribution = [
+  { name: 'Linux 2.2.x-3.x', value: 14 },
+  { name: 'Windows NT kernel 5.x', value: 17 },
+  { name: 'Linux 2.2.x-3.x (barebone)', value: 6 },
+  { name: 'Windows 7 or 8', value: 1 },
+  { name: 'Windows NT kernel', value: 1 },
+]
+const recordedCatalog = {
+  window: 'now-14d',
+  sensors: [
+    {
+      sensor: 'cowrie',
+      events: 2690166,
+      last_seen: '2026-09-30T19:25:19.795Z',
+    },
+    {
+      sensor: 'multipot',
+      events: 1217778,
+      last_seen: '2026-09-30T19:25:19.534Z',
+    },
+  ],
+}
+const recordedJa4h = {
+  categories: [
+    'ge11nn040000_e1d2031bdfea_000000000000_000000000000',
+    'ge11nn06enus_8d3d7241d0f5_000000000000_000000000000',
+    'ge11nn030000_cd680697de12_000000000000_000000000000',
+    'ge11nn09en u_11106e000afa_000000000000_000000000000',
+    'ge11nn040000_66d37a417839_000000000000_000000000000',
+    'op00nn000000_000000000000_000000000000_000000000000',
+    'op00nn010000_ab85ac6458c5_000000000000_000000000000',
+    'ge11nn110000_0a45cece97b8_000000000000_000000000000',
+    'ge11nn030000_fe444ad14866_000000000000_000000000000',
+    'ge11nn010000_4a823118b9ba_000000000000_000000000000',
+    'ge11nn050000_2f4dedb4228f_000000000000_000000000000',
+    'ge11nn040000_5b1e8b5f4d2d_000000000000_000000000000',
+    'ge11nn040000_08e7224bf8c7_000000000000_000000000000',
+    'ge11nn000000_000000000000_000000000000_000000000000',
+    'ge10nn000000_000000000000_000000000000_000000000000',
+  ],
+  values: [
+    3985, 985, 339, 268, 263, 225, 202, 198, 196, 193, 165, 150, 132, 125, 120,
+  ],
+}
+const recordedEndlessh = {
+  categories: ['<1s', '1-5s', '5-15s', '15-60s', '1-5min', '5min+'],
+  values: [0, 0, 0, 0, 0, 0],
+}
+const recordedNetflowBytes = [
+  {
+    name: 'bytes',
+    points: [{ time: '2026-10-08T20:00:00.000Z', value: 164474703 }],
+  },
+]
 const emptyBars = { categories: [], values: [] }
 
 /** `emptyDashboard` is what a bodyless 200 maps to; every other slice's
@@ -2481,22 +5042,77 @@ const monitorFixtures = (overrides: Record<string, unknown> = {}) => ({
   '/api/v1/payloads': { total: 37, rows: [] },
   '/api/v1/campaigns': { total: 1, rows: [] },
   '/api/v1/events': { total: 2, offset: 0, rows: [] },
-  '/api/v1/store/ml-anomalies': { total: 1, rows: [{ ...mlRow, _doc_id: 'anom-1' }] },
+  '/api/v1/store/ml-anomalies': {
+    total: 1,
+    rows: [{ ...mlRow, _doc_id: 'anom-1' }],
+  },
   // The 24-hour window: three anomalies, two critical from one address and one from none.
-  '/api/v1/store/ml-anomalies#q': { total: 3, offset: 0, rows: [
-    { ...mlRow, _doc_id: 'anom-w1', severity: 'critical', src_ip: '203.0.113.42', event_type: 'ssh' },
-    { ...mlRow, _doc_id: 'anom-w2', severity: 'high', src_ip: '203.0.113.42', event_type: 'http' },
-    { ...mlRow, _doc_id: 'anom-w3', severity: 'critical', src_ip: null, event_type: 'ssh' },
-  ] },
+  '/api/v1/store/ml-anomalies#q': {
+    total: 3,
+    offset: 0,
+    rows: [
+      {
+        ...mlRow,
+        _doc_id: 'anom-w1',
+        severity: 'critical',
+        src_ip: '203.0.113.42',
+        event_type: 'ssh',
+      },
+      {
+        ...mlRow,
+        _doc_id: 'anom-w2',
+        severity: 'high',
+        src_ip: '203.0.113.42',
+        event_type: 'http',
+      },
+      {
+        ...mlRow,
+        _doc_id: 'anom-w3',
+        severity: 'critical',
+        src_ip: null,
+        event_type: 'ssh',
+      },
+    ],
+  },
   '/api/v1/ml-anomalies/acks': {},
   '/api/v1/ml-anomalies/stats': { total: 9, open: 4 },
-  '/api/v1/ml-health': [{ model: 'isolation_forest', timestamp: '2026-10-04T17:00:00Z', accepted: true, reason: 'within tolerance', anomaly_rate_new: 0.021, anomaly_rate_previous: 0.019, train_samples: 184_220 }],
-  '/api/v1/charts/ml-anomaly-scores': [{ name: 'isolation_forest', points: [{ time: '2026-10-04T20:00:00Z', value: 0.91 }, { time: '2026-10-04T21:00:00Z', value: 0.55 }] }],
-  '/api/v1/store/llm-analysis': { total: 1, rows: [{ ...llmRow, _doc_id: 'llm-1' }] },
+  '/api/v1/ml-health': [
+    {
+      model: 'isolation_forest',
+      timestamp: '2026-10-04T17:00:00Z',
+      accepted: true,
+      reason: 'within tolerance',
+      anomaly_rate_new: 0.021,
+      anomaly_rate_previous: 0.019,
+      train_samples: 184_220,
+    },
+  ],
+  '/api/v1/charts/ml-anomaly-scores': [
+    {
+      name: 'isolation_forest',
+      points: [
+        { time: '2026-10-04T20:00:00Z', value: 0.91 },
+        { time: '2026-10-04T21:00:00Z', value: 0.55 },
+      ],
+    },
+  ],
+  '/api/v1/store/llm-analysis': {
+    total: 1,
+    rows: [{ ...llmRow, _doc_id: 'llm-1' }],
+  },
   '/api/v1/llm-search': { available: true, hits: [] },
-  '/api/v1/store/agent-campaigns': { total: 1, rows: [{ ...campaignRow, _doc_id: 'cmp-doc-1' }] },
-  '/api/v1/store/auth-events': { total: 1, rows: [{ ...authRow, _doc_id: 'kc-doc-1' }] },
-  '/api/v1/store/auth-events#q': { total: 1, rows: [{ ...authRow, _doc_id: 'kc-doc-1' }] },
+  '/api/v1/store/agent-campaigns': {
+    total: 1,
+    rows: [{ ...campaignRow, _doc_id: 'cmp-doc-1' }],
+  },
+  '/api/v1/store/auth-events': {
+    total: 1,
+    rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
+  },
+  '/api/v1/store/auth-events#q': {
+    total: 1,
+    rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
+  },
   '/api/v1/sources': recordedSources,
   '/api/v1/sensors/catalog': recordedCatalog,
   '/api/v1/charts/os-distribution': recordedOsDistribution,
@@ -2515,9 +5131,18 @@ const monitorFixtures = (overrides: Record<string, unknown> = {}) => ({
   '/api/v1/charts/tls-fingerprints': emptyBars,
   '/api/v1/charts/ssh-fingerprints': emptyBars,
   '/api/v1/charts/dionaea-cves': emptyBars,
-  '/api/v1/ml-anomalies/ack': { Key: 'anom-1', Acknowledged: true, AckedBy: '', AckedAt: '2026-10-05T00:00:00Z' },
+  '/api/v1/ml-anomalies/ack': {
+    Key: 'anom-1',
+    Acknowledged: true,
+    AckedBy: '',
+    AckedAt: '2026-10-05T00:00:00Z',
+  },
   '/api/v1/ml-anomalies/ack-all': { changed: 4 },
-  '/api/v1/ml-anomalies/disposition': { key: 'anom-1', status: 'true_positive', disposed_at: '2026-10-05T00:00:00Z' },
+  '/api/v1/ml-anomalies/disposition': {
+    key: 'anom-1',
+    status: 'true_positive',
+    disposed_at: '2026-10-05T00:00:00Z',
+  },
   '/api/v1/config': configWire,
   ...overrides,
 })
@@ -2526,7 +5151,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('builds the overview from the KPIs, the payload count and the recent events', async () => {
     const calls = stub(monitorFixtures())
     const out = await live('getOverview')()
-    expect(calls.map((url) => `${new URL(url).pathname}${new URL(url).search}`).sort()).toEqual([
+    expect(
+      calls
+        .map((url) => `${new URL(url).pathname}${new URL(url).search}`)
+        .sort(),
+    ).toEqual([
       '/api/v1/events?offset=0&size=18',
       '/api/v1/overview/dashboard?parts=countries',
       '/api/v1/overview/kpis',
@@ -2551,7 +5180,9 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // GAP (APIARY#3556): no endpoint counts sessions. The tile is absent from
     // the live data, and the page renders it as not available.
     stub(monitorFixtures())
-    expect((await live('getOverview')()).kpis.map((kpi) => kpi.id)).not.toContain('sessions')
+    expect(
+      (await live('getOverview')()).kpis.map((kpi) => kpi.id),
+    ).not.toContain('sessions')
   })
 
   it('fills the top sources from the sources list, the countries from the dashboard, and the sensors from the catalog', async () => {
@@ -2560,13 +5191,32 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // The recorded rows, highest event count first, as the page type carries them.
     // The second row has no country on the wire: it is absent, not ''.
     expect(out.topSources).toEqual([
-      { ip: '198.51.100.204', country: 'DE', events: 896629, firstSeen: '2026-09-29T14:57:13.871Z', lastSeen: '2026-10-09T14:56:22.158Z' },
-      { ip: '198.51.100.216', events: 896623, firstSeen: '2026-09-29T14:57:13.871Z', lastSeen: '2026-10-09T14:56:22.158Z' },
-      { ip: '203.0.113.136', events: 896621, firstSeen: '2026-09-29T14:57:13.871Z', lastSeen: '2026-10-09T14:56:22.158Z' },
+      {
+        ip: '198.51.100.204',
+        country: 'DE',
+        events: 896629,
+        firstSeen: '2026-09-29T14:57:13.871Z',
+        lastSeen: '2026-10-09T14:56:22.158Z',
+      },
+      {
+        ip: '198.51.100.216',
+        events: 896623,
+        firstSeen: '2026-09-29T14:57:13.871Z',
+        lastSeen: '2026-10-09T14:56:22.158Z',
+      },
+      {
+        ip: '203.0.113.136',
+        events: 896621,
+        firstSeen: '2026-09-29T14:57:13.871Z',
+        lastSeen: '2026-10-09T14:56:22.158Z',
+      },
     ])
     expect(out.topSources?.[1]).not.toHaveProperty('country')
     expect(out.topCountries).toEqual([{ id: 'NL', label: 'NL', count: 611 }])
-    expect(out.sensors).toEqual([{ sensor: 'cowrie', events: 2690166 }, { sensor: 'multipot', events: 1217778 }])
+    expect(out.sensors).toEqual([
+      { sensor: 'cowrie', events: 2690166 },
+      { sensor: 'multipot', events: 1217778 },
+    ])
   })
 
   it('leaves the usernames and passwords unavailable: the wire has only user / pass pairs', async () => {
@@ -2585,7 +5235,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // GAP (APIARY#3556): no 24 h hourly rollup on the wire. The events page is
     // paged by offset, so an hour-bucket chart of it is an approximation of 18
     // events, which is not drawn as a measurement.
-    stub(monitorFixtures({ '/api/v1/events': { total: 3, offset: 0, rows: [row] } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/events': { total: 3, offset: 0, rows: [row] },
+      }),
+    )
     const out = await live('getOverview')()
     expect(out.timeline).toBeNull()
     expect(out.topProtocols).toBeNull()
@@ -2596,7 +5250,12 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('leaves the KPI tiles null when /overview/kpis has no answer, and the rest of the overview still renders', async () => {
     // A 404 on a fixed endpoint is a broken backend, not an empty fleet: the
     // tiles it fills are not available, and the other legs still fill the page.
-    stub(monitorFixtures({ '/api/v1/overview/kpis': fail(404), '/api/v1/events': { total: 1, offset: 0, rows: [row] } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/overview/kpis': fail(404),
+        '/api/v1/events': { total: 1, offset: 0, rows: [row] },
+      }),
+    )
     const out = await live('getOverview')()
     expect(out.kpis.map((kpi) => [kpi.id, kpi.value])).toEqual([
       ['events', null],
@@ -2615,7 +5274,13 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   })
 
   it('leaves the payload tile, the dashboard views and the campaigns null per field when their endpoints have no answer', async () => {
-    stub(monitorFixtures({ '/api/v1/overview/dashboard': fail(404), '/api/v1/payloads': fail(404), '/api/v1/campaigns': fail(404) }))
+    stub(
+      monitorFixtures({
+        '/api/v1/overview/dashboard': fail(404),
+        '/api/v1/payloads': fail(404),
+        '/api/v1/campaigns': fail(404),
+      }),
+    )
     const overview = await live('getOverview')()
     expect(overview.kpis.find((kpi) => kpi.id === 'payloads')?.value).toBeNull()
     expect(overview.kpis.find((kpi) => kpi.id === 'events')?.value).toBe(980)
@@ -2632,7 +5297,12 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   })
 
   it('reports the sources as unavailable when the sources route has no answer', async () => {
-    stub(monitorFixtures({ '/api/v1/sources': fail(404), '/api/v1/sensors/catalog': fail(404) }))
+    stub(
+      monitorFixtures({
+        '/api/v1/sources': fail(404),
+        '/api/v1/sensors/catalog': fail(404),
+      }),
+    )
     const out = await live('getOverview')()
     expect(out.topSources).toBeNull()
     expect(out.sensors).toBeNull()
@@ -2643,34 +5313,80 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     const views = await live('getOverviewViews')()
     const paths = calls.map((url) => new URL(url).pathname)
     // Neither the sensor catalog nor an attack-vectors read: the vectors are `getAttackVectors`.
-    expect(paths.filter((p) => !p.startsWith('/api/v1/charts/')).sort()).toEqual(['/api/v1/campaigns', '/api/v1/overview/dashboard', '/api/v1/payloads'])
+    expect(
+      paths.filter((p) => !p.startsWith('/api/v1/charts/')).sort(),
+    ).toEqual([
+      '/api/v1/campaigns',
+      '/api/v1/overview/dashboard',
+      '/api/v1/payloads',
+    ])
     // Sixteen chart routes, each read through the same chart proxy path.
-    expect(paths.filter((p) => p.startsWith('/api/v1/charts/'))).toHaveLength(16)
+    expect(paths.filter((p) => p.startsWith('/api/v1/charts/'))).toHaveLength(
+      16,
+    )
     expect(views.protocols).toEqual([{ id: 'ssh', label: 'ssh', count: 412 }])
-    expect(views.credentials).toEqual([{ id: 'root / toor', label: 'root / toor', count: 140 }])
+    expect(views.credentials).toEqual([
+      { id: 'root / toor', label: 'root / toor', count: 140 },
+    ])
     // A heat cell's `pct`/`label` are the backend's own intensity, which the
     // page's `HeatmapRow.cells` is a bare count series with no field for.
     expect(views.heatmap).toEqual([{ sensor: 'cowrie', cells: [4, 2] }])
     // `state` is the backend's three-value string; `SensorFeed.state` is the
     // page's four.
-    expect(views.feeds).toEqual([{ sensor: 'cowrie', state: 'fresh', documents: 980, lastSeen: '2026-10-04T20:41:03Z' }])
+    expect(views.feeds).toEqual([
+      {
+        sensor: 'cowrie',
+        state: 'fresh',
+        documents: 980,
+        lastSeen: '2026-10-04T20:41:03Z',
+      },
+    ])
     // Pie slices and bar categories become one count row each, in the chart's order.
     expect(views.osDistribution?.slice(0, 2)).toEqual([
       { id: 'Linux 2.2.x-3.x', label: 'Linux 2.2.x-3.x', count: 14 },
-      { id: 'Windows NT kernel 5.x', label: 'Windows NT kernel 5.x', count: 17 },
+      {
+        id: 'Windows NT kernel 5.x',
+        label: 'Windows NT kernel 5.x',
+        count: 17,
+      },
     ])
-    expect(views.ja4h?.[0]).toEqual({ id: 'ge11nn040000_e1d2031bdfea_000000000000_000000000000', label: 'ge11nn040000_e1d2031bdfea_000000000000_000000000000', count: 3985 })
-    expect(views.endlessh?.map((bucket) => bucket.label)).toEqual(['<1s', '1-5s', '5-15s', '15-60s', '1-5min', '5min+'])
+    expect(views.ja4h?.[0]).toEqual({
+      id: 'ge11nn040000_e1d2031bdfea_000000000000_000000000000',
+      label: 'ge11nn040000_e1d2031bdfea_000000000000_000000000000',
+      count: 3985,
+    })
+    expect(views.endlessh?.map((bucket) => bucket.label)).toEqual([
+      '<1s',
+      '1-5s',
+      '5-15s',
+      '15-60s',
+      '1-5min',
+      '5min+',
+    ])
     // A series becomes one point per instant, keyed by the series name.
-    expect(views.netflowBytes).toEqual([{ time: '2026-10-08T20:00:00.000Z', bytes: 164474703 }])
+    expect(views.netflowBytes).toEqual([
+      { time: '2026-10-08T20:00:00.000Z', bytes: 164474703 },
+    ])
     expect(views.mlBacklog).toEqual([])
   })
 
   it('does not read attack vectors with the deep-dive views, and makes no per-sensor call there', async () => {
     const recent = new Date(Date.now() - 3_600_000).toISOString()
-    const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': { window: 'now-14d', sensors: [{ sensor: 'cowrie', events: 900, last_seen: recent }, { sensor: 'hellpot', events: 12, last_seen: recent }] } }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/sensors/catalog': {
+          window: 'now-14d',
+          sensors: [
+            { sensor: 'cowrie', events: 900, last_seen: recent },
+            { sensor: 'hellpot', events: 12, last_seen: recent },
+          ],
+        },
+      }),
+    )
     const views = await live('getOverviewViews')()
-    expect(calls.map((url) => new URL(url).pathname)).not.toContain('/api/v1/attack-vectors')
+    expect(calls.map((url) => new URL(url).pathname)).not.toContain(
+      '/api/v1/attack-vectors',
+    )
     expect(views).not.toHaveProperty('vectors')
   })
 
@@ -2694,21 +5410,64 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       sensor: sensors.join(','),
       sensors,
       total: 196500,
-      ports: [{ key: '2223', count: 172464, link: '/events?port=2223', by_sensor: sensors.map((sensor, i) => ({ sensor, count: i === 0 ? 172000 : 464, link: `/events?sensor=${sensor}&port=2223` })) }],
-      protocols: [{ key: 'tcp', count: 196432, link: '/events?proto=tcp', by_sensor: [{ sensor: sensors[0], count: 196432, link: '' }] }],
+      ports: [
+        {
+          key: '2223',
+          count: 172464,
+          link: '/events?port=2223',
+          by_sensor: sensors.map((sensor, i) => ({
+            sensor,
+            count: i === 0 ? 172000 : 464,
+            link: `/events?sensor=${sensor}&port=2223`,
+          })),
+        },
+      ],
+      protocols: [
+        {
+          key: 'tcp',
+          count: 196432,
+          link: '/events?proto=tcp',
+          by_sensor: [{ sensor: sensors[0], count: 196432, link: '' }],
+        },
+      ],
     })
-    const asked = (calls: string[]) => calls.filter((url) => new URL(url).pathname === '/api/v1/attack-vectors').map((url) => Object.fromEntries(new URL(url).searchParams))
+    const asked = (calls: string[]) =>
+      calls
+        .filter((url) => new URL(url).pathname === '/api/v1/attack-vectors')
+        .map((url) => Object.fromEntries(new URL(url).searchParams))
 
     it('reads every sensor that reported in the range by default, in one aggregation, each row split by sensor', async () => {
-      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie', 'hellpot']) }))
+      const calls = stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': vectors(['cowrie', 'hellpot']),
+        }),
+      )
       const out = await live('getAttackVectors')(null)
       // Only sensors that reported in the last 24 h and have events, newest first; the two the endpoint refuses are not offered.
       expect(out).toEqual({
         sensors: ['cowrie', 'hellpot'],
         selected: ['cowrie', 'hellpot'],
         vectors: {
-          ports: [{ id: '2223', label: '2223', count: 172464, bySensor: [{ sensor: 'cowrie', count: 172000 }, { sensor: 'hellpot', count: 464 }] }],
-          protocols: [{ id: 'tcp', label: 'tcp', count: 196432, bySensor: [{ sensor: 'cowrie', count: 196432 }] }],
+          ports: [
+            {
+              id: '2223',
+              label: '2223',
+              count: 172464,
+              bySensor: [
+                { sensor: 'cowrie', count: 172000 },
+                { sensor: 'hellpot', count: 464 },
+              ],
+            },
+          ],
+          protocols: [
+            {
+              id: 'tcp',
+              label: 'tcp',
+              count: 196432,
+              bySensor: [{ sensor: 'cowrie', count: 196432 }],
+            },
+          ],
           total: 196500,
         },
       })
@@ -2716,59 +5475,167 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     })
 
     it('reads the sensors asked for, in the offered order, with the range as the window', async () => {
-      const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie', 'dionaea']) }))
-      expect((await live('getAttackVectors')('dionaea,cowrie', '7d'))?.selected).toEqual(['cowrie', 'dionaea'])
+      const calls = stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': vectors(['cowrie', 'dionaea']),
+        }),
+      )
+      expect(
+        (await live('getAttackVectors')('dionaea,cowrie', '7d'))?.selected,
+      ).toEqual(['cowrie', 'dionaea'])
       expect(asked(calls)).toEqual([{ sensor: 'cowrie,dionaea', since: '7d' }])
       // A sensor that last reported three days ago is offered for seven days, not for one.
-      stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
-      expect((await live('getAttackVectors')('dionaea,cowrie'))?.selected).toEqual(['cowrie'])
+      stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': vectors(['cowrie']),
+        }),
+      )
+      expect(
+        (await live('getAttackVectors')('dionaea,cowrie'))?.selected,
+      ).toEqual(['cowrie'])
     })
 
     it('sends a custom span as absolute bounds, and All time with no start', async () => {
       const span = `${new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 16)}Z..${new Date(Date.now() - 86_400_000).toISOString().slice(0, 16)}Z`
-      let calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
+      let calls = stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': vectors(['cowrie']),
+        }),
+      )
       await live('getAttackVectors')('cowrie', span)
       const [from, to] = span.split('..')
-      expect(asked(calls)).toEqual([{ sensor: 'cowrie', from: new Date(from).toISOString(), to: new Date(to).toISOString() }])
-      calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['conpot']) }))
-      expect((await live('getAttackVectors')('conpot', 'all'))?.selected).toEqual(['conpot'])
+      expect(asked(calls)).toEqual([
+        {
+          sensor: 'cowrie',
+          from: new Date(from).toISOString(),
+          to: new Date(to).toISOString(),
+        },
+      ])
+      calls = stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': vectors(['conpot']),
+        }),
+      )
+      expect(
+        (await live('getAttackVectors')('conpot', 'all'))?.selected,
+      ).toEqual(['conpot'])
       expect(asked(calls)).toEqual([{ sensor: 'conpot', since: 'all' }])
     })
 
     it('never sends a sensor the catalog does not offer to the endpoint', async () => {
-      for (const wrong of ['suricata', 'conpot', 'nope', '../x', 'a&sensor=b', 'idle']) {
-        const calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': vectors(['cowrie']) }))
-        expect(await live('getAttackVectors')(`${wrong},cowrie`)).toMatchObject({ selected: ['cowrie'] })
+      for (const wrong of [
+        'suricata',
+        'conpot',
+        'nope',
+        '../x',
+        'a&sensor=b',
+        'idle',
+      ]) {
+        const calls = stub(
+          monitorFixtures({
+            '/api/v1/sensors/catalog': catalog,
+            '/api/v1/attack-vectors': vectors(['cowrie']),
+          }),
+        )
+        expect(await live('getAttackVectors')(`${wrong},cowrie`)).toMatchObject(
+          { selected: ['cowrie'] },
+        )
         expect(asked(calls)).toEqual([{ sensor: 'cowrie', since: '24h' }])
       }
     })
 
     it('reads nothing when the selection names no offered sensor, or none reported in the range', async () => {
       let calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog }))
-      expect(await live('getAttackVectors')('')).toEqual({ sensors: ['cowrie', 'hellpot'], selected: [], vectors: null })
-      expect(await live('getAttackVectors')('nope')).toEqual({ sensors: ['cowrie', 'hellpot'], selected: [], vectors: null })
+      expect(await live('getAttackVectors')('')).toEqual({
+        sensors: ['cowrie', 'hellpot'],
+        selected: [],
+        vectors: null,
+      })
+      expect(await live('getAttackVectors')('nope')).toEqual({
+        sensors: ['cowrie', 'hellpot'],
+        selected: [],
+        vectors: null,
+      })
       expect(asked(calls)).toEqual([])
-      calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': { window: 'now-14d', sensors: [{ sensor: 'conpot', events: 4, last_seen: '2026-09-30T19:25:19.534Z' }] } }))
-      expect(await live('getAttackVectors')(null)).toEqual({ sensors: [], selected: [], vectors: null })
+      calls = stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': {
+            window: 'now-14d',
+            sensors: [
+              {
+                sensor: 'conpot',
+                events: 4,
+                last_seen: '2026-09-30T19:25:19.534Z',
+              },
+            ],
+          },
+        }),
+      )
+      expect(await live('getAttackVectors')(null)).toEqual({
+        sensors: [],
+        selected: [],
+        vectors: null,
+      })
       expect(asked(calls)).toEqual([])
     })
 
     it('reads an older backend without the per-sensor split as rows with an empty split', async () => {
-      stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': { sensor: 'cowrie', ports: [{ key: '22', count: 5, link: '' }], protocols: [] } }))
-      expect((await live('getAttackVectors')('cowrie'))?.vectors).toEqual({ ports: [{ id: '22', label: '22', count: 5, bySensor: [] }], protocols: [], total: null })
+      stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': {
+            sensor: 'cowrie',
+            ports: [{ key: '22', count: 5, link: '' }],
+            protocols: [],
+          },
+        }),
+      )
+      expect((await live('getAttackVectors')('cowrie'))?.vectors).toEqual({
+        ports: [{ id: '22', label: '22', count: 5, bySensor: [] }],
+        protocols: [],
+        total: null,
+      })
     })
 
     it('is unavailable when the sensor catalog has no answer, and keeps the sensors when the vectors read has none', async () => {
       stub(monitorFixtures({ '/api/v1/sensors/catalog': fail(404) }))
       expect(await live('getAttackVectors')(null)).toBeNull()
-      stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog, '/api/v1/attack-vectors': fail(404) }))
-      expect(await live('getAttackVectors')(null)).toEqual({ sensors: ['cowrie', 'hellpot'], selected: ['cowrie', 'hellpot'], vectors: null })
+      stub(
+        monitorFixtures({
+          '/api/v1/sensors/catalog': catalog,
+          '/api/v1/attack-vectors': fail(404),
+        }),
+      )
+      expect(await live('getAttackVectors')(null)).toEqual({
+        sensors: ['cowrie', 'hellpot'],
+        selected: ['cowrie', 'hellpot'],
+        vectors: null,
+      })
     })
   })
 
   it('reads the protocol-conformance violations from the anomaly-trend chart', async () => {
-    stub(monitorFixtures({ '/api/v1/charts/anomaly-trend': [{ name: '(none)', points: [{ time: '2026-11-12T01:00:00.000Z', value: 24 }] }, { name: 'http', points: [{ time: '2026-11-12T01:00:00.000Z', value: 3 }] }] }))
-    expect((await live('getOverviewViews')()).conformance).toEqual([{ time: '2026-11-12T01:00:00.000Z', '(none)': 24, http: 3 }])
+    stub(
+      monitorFixtures({
+        '/api/v1/charts/anomaly-trend': [
+          {
+            name: '(none)',
+            points: [{ time: '2026-11-12T01:00:00.000Z', value: 24 }],
+          },
+          {
+            name: 'http',
+            points: [{ time: '2026-11-12T01:00:00.000Z', value: 3 }],
+          },
+        ],
+      }),
+    )
+    expect((await live('getOverviewViews')()).conformance).toEqual([
+      { time: '2026-11-12T01:00:00.000Z', '(none)': 24, http: 3 },
+    ])
   })
 
   it('leaves the conformance view unavailable when its chart route has no answer', async () => {
@@ -2779,7 +5646,12 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('leaves a chart whose route has no answer unavailable, not an empty list', async () => {
     // A 404 from /api/v1/charts/{name} is "no such route" to the proxy, so the
     // page must not read it as a chart with no rows.
-    stub(monitorFixtures({ '/api/v1/charts/tls-fingerprints': fail(404), '/api/v1/charts/netflow-bytes': fail(404) }))
+    stub(
+      monitorFixtures({
+        '/api/v1/charts/tls-fingerprints': fail(404),
+        '/api/v1/charts/netflow-bytes': fail(404),
+      }),
+    )
     const views = await live('getOverviewViews')()
     expect(views.tls).toBeNull()
     expect(views.netflowBytes).toBeNull()
@@ -2789,17 +5661,56 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('reads the anomaly rows, the ack sidecar, the backlog and the model health', async () => {
     const calls = stub(monitorFixtures())
     const out = await live('getMlAnomalies')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/charts/ml-anomaly-scores', '/api/v1/ml-anomalies/acks', '/api/v1/ml-anomalies/stats', '/api/v1/ml-health', '/api/v1/store/ml-anomalies', '/api/v1/store/ml-anomalies'])
-    expect(out.anomalies).toMatchObject([{ id: 'anom-1', severity: 'critical', compositeScore: 0.87, srcIp: '203.0.113.42', status: 'open', sourceIndex: 'honeypot-v2-2026.10.04' }])
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/charts/ml-anomaly-scores',
+      '/api/v1/ml-anomalies/acks',
+      '/api/v1/ml-anomalies/stats',
+      '/api/v1/ml-health',
+      '/api/v1/store/ml-anomalies',
+      '/api/v1/store/ml-anomalies',
+    ])
+    expect(out.anomalies).toMatchObject([
+      {
+        id: 'anom-1',
+        severity: 'critical',
+        compositeScore: 0.87,
+        srcIp: '203.0.113.42',
+        status: 'open',
+        sourceIndex: 'honeypot-v2-2026.10.04',
+      },
+    ])
     // `open` is the all-time backlog, which is why it feeds its own labelled
     // tile rather than the 24-hour one.
     expect(out.openBacklog).toBe(4)
-    expect(out.modelHealth).toEqual([{ model: 'isolation_forest', timestamp: '2026-10-04T17:00:00Z', accepted: true, reason: 'within tolerance', anomalyRateNew: 0.021, anomalyRatePrevious: 0.019, trainSamples: 184_220 }])
+    expect(out.modelHealth).toEqual([
+      {
+        model: 'isolation_forest',
+        timestamp: '2026-10-04T17:00:00Z',
+        accepted: true,
+        reason: 'within tolerance',
+        anomalyRateNew: 0.021,
+        anomalyRatePrevious: 0.019,
+        trainSamples: 184_220,
+      },
+    ])
   })
 
   it('reads the ack sidecar when the anomaly document says open', async () => {
-    stub(monitorFixtures({ '/api/v1/ml-anomalies/acks': { 'anom-1': { Key: 'anom-1', Acknowledged: true, AckedBy: 'A', AckedAt: '2026-10-05T00:00:00Z' } } }))
-    expect((await live('getMlAnomalies')()).anomalies[0].status).toBe('acknowledged')
+    stub(
+      monitorFixtures({
+        '/api/v1/ml-anomalies/acks': {
+          'anom-1': {
+            Key: 'anom-1',
+            Acknowledged: true,
+            AckedBy: 'A',
+            AckedAt: '2026-10-05T00:00:00Z',
+          },
+        },
+      }),
+    )
+    expect((await live('getMlAnomalies')()).anomalies[0].status).toBe(
+      'acknowledged',
+    )
   })
 
   it('reads a detector that did not fire as a stored null, not a zero score', async () => {
@@ -2807,7 +5718,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // `lstm_ae: null` is a real reading — the adapter's `score()` is what maps
     // it to the page's numeric field.
     stub(monitorFixtures())
-    expect((await live('getMlAnomalies')()).anomalies[0].modelScores).toEqual({ isolationForest: 0.91, lstmAe: 0, hbos: 0.62 })
+    expect((await live('getMlAnomalies')()).anomalies[0].modelScores).toEqual({
+      isolationForest: 0.91,
+      lstmAe: 0,
+      hbos: 0.62,
+    })
   })
 
   it('counts the 24-hour figures from a windowed store read', async () => {
@@ -2816,10 +5731,17 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // breakdowns are counted over its rows.
     const calls = stub(monitorFixtures())
     const out = await live('getMlAnomalies')()
-    expect(calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean)).toEqual(['@timestamp:[now-24h TO now]'])
+    expect(
+      calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean),
+    ).toEqual(['@timestamp:[now-24h TO now]'])
     expect(out.total24h).toBe(3)
-    expect(out.bySeverity).toEqual([{ id: 'critical', label: 'critical', count: 2 }, { id: 'high', label: 'high', count: 1 }])
-    expect(out.topSources).toEqual([{ id: '203.0.113.42', label: '203.0.113.42', count: 2 }])
+    expect(out.bySeverity).toEqual([
+      { id: 'critical', label: 'critical', count: 2 },
+      { id: 'high', label: 'high', count: 1 },
+    ])
+    expect(out.topSources).toEqual([
+      { id: '203.0.113.42', label: '203.0.113.42', count: 2 },
+    ])
     expect(out.eventTypes).toEqual(['ssh', 'http'])
     // Every window row is counted, so no "latest N" note is due.
     expect(out.breakdownRows).toBeUndefined()
@@ -2829,7 +5751,22 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   })
 
   it('says how many rows the breakdowns cover when the window holds more than were loaded', async () => {
-    stub(monitorFixtures({ '/api/v1/store/ml-anomalies#q': { total: 9000, offset: 0, rows: [{ ...mlRow, _doc_id: 'anom-w1', src_ip: '203.0.113.42', event_type: 'ssh' }] } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/store/ml-anomalies#q': {
+          total: 9000,
+          offset: 0,
+          rows: [
+            {
+              ...mlRow,
+              _doc_id: 'anom-w1',
+              src_ip: '203.0.113.42',
+              event_type: 'ssh',
+            },
+          ],
+        },
+      }),
+    )
     const out = await live('getMlAnomalies')()
     expect(out.total24h).toBe(9000)
     expect(out.breakdownRows).toBe(1)
@@ -2837,7 +5774,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
 
   it('reports an empty window as zero, a real answer, not as unavailable', async () => {
     // A failed read throws; an empty window is a real count of nothing.
-    stub(monitorFixtures({ '/api/v1/store/ml-anomalies#q': { total: 0, offset: 0, rows: [] } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/store/ml-anomalies#q': { total: 0, offset: 0, rows: [] },
+      }),
+    )
     const out = await live('getMlAnomalies')()
     expect(out.total24h).toBe(0)
     expect(out.bySeverity).toEqual([])
@@ -2846,8 +5787,18 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('transposes the ml-anomaly-scores chart into the page one-row-per-instant shape', async () => {
     stub(monitorFixtures())
     expect((await live('getMlAnomalies')()).scoreTimeline).toEqual([
-      { time: '2026-10-04T20:00:00Z', isolationForest: 0.91, lstmAe: 0, hbos: 0 },
-      { time: '2026-10-04T21:00:00Z', isolationForest: 0.55, lstmAe: 0, hbos: 0 },
+      {
+        time: '2026-10-04T20:00:00Z',
+        isolationForest: 0.91,
+        lstmAe: 0,
+        hbos: 0,
+      },
+      {
+        time: '2026-10-04T21:00:00Z',
+        isolationForest: 0.55,
+        lstmAe: 0,
+        hbos: 0,
+      },
     ])
   })
 
@@ -2856,8 +5807,19 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // detector shows up with no dashboard change. The page's ScorePoint has a
     // fixed field per detector, so an unknown one has no column — it is
     // dropped, not folded into a detector that did not score it.
-    stub(monitorFixtures({ '/api/v1/charts/ml-anomaly-scores': [{ name: 'autoencoder', points: [{ time: '2026-10-04T20:00:00Z', value: 0.99 }] }] }))
-    expect((await live('getMlAnomalies')()).scoreTimeline).toEqual([{ time: '2026-10-04T20:00:00Z', isolationForest: 0, lstmAe: 0, hbos: 0 }])
+    stub(
+      monitorFixtures({
+        '/api/v1/charts/ml-anomaly-scores': [
+          {
+            name: 'autoencoder',
+            points: [{ time: '2026-10-04T20:00:00Z', value: 0.99 }],
+          },
+        ],
+      }),
+    )
+    expect((await live('getMlAnomalies')()).scoreTimeline).toEqual([
+      { time: '2026-10-04T20:00:00Z', isolationForest: 0, lstmAe: 0, hbos: 0 },
+    ])
   })
 
   it('sweeps every open anomaly, admin-only, through the backend endpoint', async () => {
@@ -2866,36 +5828,99 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // count is the backend's own — a live `changed` can be lower than the
     // open rows on screen when a row carries a disposition.
     expect(await live('acknowledgeAllAnomalies')()).toBe(4)
-    expect(bodiesOf()).toEqual([{ path: '/api/v1/ml-anomalies/ack-all', body: {} }])
+    expect(bodiesOf()).toEqual([
+      { path: '/api/v1/ml-anomalies/ack-all', body: {} },
+    ])
   })
 
   it('acks one anomaly per call and counts what changed', async () => {
-    stub(monitorFixtures({ '/api/v1/ml-anomalies/ack': { Key: 'anom-1', Acknowledged: false, AckedBy: '', AckedAt: '2026-10-05T00:00:00Z' } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/ml-anomalies/ack': {
+          Key: 'anom-1',
+          Acknowledged: false,
+          AckedBy: '',
+          AckedAt: '2026-10-05T00:00:00Z',
+        },
+      }),
+    )
     // `ack: false` is the endpoint's own un-ack, which the page's signature
     // cannot express — so a row the backend leaves un-acked counts as
     // unchanged rather than as a success the operator did not get.
     expect(await live('acknowledgeAnomalies')(['anom-1'])).toBe(0)
-    expect(bodiesOf()).toEqual([{ path: '/api/v1/ml-anomalies/ack', body: { key: 'anom-1', ack: true } }])
+    expect(bodiesOf()).toEqual([
+      { path: '/api/v1/ml-anomalies/ack', body: { key: 'anom-1', ack: true } },
+    ])
   })
 
   it('writes a verdict onto the anomaly document and refuses acknowledged as one', async () => {
     stub(monitorFixtures())
-    expect(await live('setAnomalyDisposition')(['anom-1'], 'true_positive', 'Confirmed dropper download')).toBeUndefined()
-    expect(bodiesOf()).toEqual([{ path: '/api/v1/ml-anomalies/disposition', body: { key: 'anom-1', status: 'true_positive', reason: 'Confirmed dropper download' } }])
+    expect(
+      await live('setAnomalyDisposition')(
+        ['anom-1'],
+        'true_positive',
+        'Confirmed dropper download',
+      ),
+    ).toBeUndefined()
+    expect(bodiesOf()).toEqual([
+      {
+        path: '/api/v1/ml-anomalies/disposition',
+        body: {
+          key: 'anom-1',
+          status: 'true_positive',
+          reason: 'Confirmed dropper download',
+        },
+      },
+    ])
     // The backend's closed set is the three verdicts plus the 'open'
     // retraction; the ack lives only in the sidecar, so nothing the page can
     // send is lost by the refusal.
     // The page type accepts it (`AnomalyStatus`); the page's own signature
     // narrows the argument away before it reaches here, so this is the
     // adapter's refusal rather than a wire 400.
-    await expect((live('setAnomalyDisposition') as (ids: string[], status: string, reason: string) => Promise<unknown>)(['anom-1'], 'acknowledged', '')).rejects.toThrow('acknowledged is not a disposition')
+    await expect(
+      (
+        live('setAnomalyDisposition') as (
+          ids: string[],
+          status: string,
+          reason: string,
+        ) => Promise<unknown>
+      )(['anom-1'], 'acknowledged', ''),
+    ).rejects.toThrow('acknowledged is not a disposition')
   })
 
   it('keeps the three anomaly writes admin-only on the live path', async () => {
-    const analyst = { id: 'u', name: 'A', email: 'a@example.test', roles: ['viewer' as const] }
+    const analyst = {
+      id: 'u',
+      name: 'A',
+      email: 'a@example.test',
+      roles: ['viewer' as const],
+    }
     // Refused before any fetch — the seam applies the same decision
     // `backend()` does, so a role is refused identically on either tier.
-    for (const call of [() => (liveQuery('acknowledgeAllAnomalies', analyst) as () => Promise<unknown>)(), () => (liveQuery('acknowledgeAnomalies', analyst) as (ids: string[]) => Promise<unknown>)(['anom-1']), () => (liveQuery('setAnomalyDisposition', analyst) as (ids: string[], status: 'open', reason: string) => Promise<unknown>)(['anom-1'], 'open', '')]) {
+    for (const call of [
+      () =>
+        (
+          liveQuery(
+            'acknowledgeAllAnomalies',
+            analyst,
+          ) as () => Promise<unknown>
+        )(),
+      () =>
+        (
+          liveQuery('acknowledgeAnomalies', analyst) as (
+            ids: string[],
+          ) => Promise<unknown>
+        )(['anom-1']),
+      () =>
+        (
+          liveQuery('setAnomalyDisposition', analyst) as (
+            ids: string[],
+            status: 'open',
+            reason: string,
+          ) => Promise<unknown>
+        )(['anom-1'], 'open', ''),
+    ]) {
       const refused = await call().catch((error: unknown) => error)
       expect(refused).toBeInstanceOf(ApiError)
       expect((refused as ApiError).kind).toBe('forbidden')
@@ -2905,31 +5930,66 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('honours read-only before acking or disposing', async () => {
     // Nothing in the Rust tier enforces read-only: it is a dashboard
     // preference, so a live call would otherwise write with the toggle on.
-    stub(monitorFixtures({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/config': {
+          ...configWire,
+          payload: { behavior: { read_only: true } },
+        },
+      }),
+    )
     await expect(live('acknowledgeAllAnomalies')()).rejects.toThrow(ApiError)
-    await expect(live('setAnomalyDisposition')(['anom-1'], 'true_positive', '')).rejects.toThrow(ApiError)
+    await expect(
+      live('setAnomalyDisposition')(['anom-1'], 'true_positive', ''),
+    ).rejects.toThrow(ApiError)
   })
 
   it('reads the llm-analysis list and maps the error doc_type to report', async () => {
-    const calls = stub(monitorFixtures({ '/api/v1/store/llm-analysis': { total: 1, rows: [{ ...llmRow, doc_type: 'error', summary: '', _doc_id: 'llm-1' }] } }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/store/llm-analysis': {
+          total: 1,
+          rows: [
+            { ...llmRow, doc_type: 'error', summary: '', _doc_id: 'llm-1' },
+          ],
+        },
+      }),
+    )
     const out = await live('getLlmAnalyses')()
     expect(calls[0]).toContain('/api/v1/store/llm-analysis?offset=0&size=100')
     // llm-worker `record_error` writes a fourth doc_type the page type does
     // not model; it reads as the page's catch-all analysis shape.
-    expect(out).toMatchObject([{ id: 'an-88', docType: 'report', severity: 'high', confidence: 'high' }])
+    expect(out).toMatchObject([
+      { id: 'an-88', docType: 'report', severity: 'high', confidence: 'high' },
+    ])
   })
 
   it('asks the llm-search endpoint for a query, and never for an empty one', async () => {
-    const calls = stub(monitorFixtures({ '/api/v1/llm-search': { available: true, hits: [{ ...llmRow, score: 0.42 }] } }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/llm-search': {
+          available: true,
+          hits: [{ ...llmRow, score: 0.42 }],
+        },
+      }),
+    )
     const out = await live('semanticSearch')('credential stuffing')
-    expect(calls).toEqual(['http://backend-service/api/v1/llm-search?q=credential+stuffing'])
+    expect(calls).toEqual([
+      'http://backend-service/api/v1/llm-search?q=credential+stuffing',
+    ])
     // A hit has no `_doc_id` — the search returns `_source` plus `_score` — so
     // the id is `analysis_id`.
-    expect(out).toMatchObject({ available: true, hits: [{ id: 'an-88', score: 0.42, sessionId: 'sess-77a1' }] })
+    expect(out).toMatchObject({
+      available: true,
+      hits: [{ id: 'an-88', score: 0.42, sessionId: 'sess-77a1' }],
+    })
     // `q` is required and a blank one is an error upstream, so the page's
     // no-search-yet state never leaves this tier.
     const blank = stub(monitorFixtures())
-    expect(await live('semanticSearch')('   ')).toEqual({ available: true, hits: [] })
+    expect(await live('semanticSearch')('   ')).toEqual({
+      available: true,
+      hits: [],
+    })
     expect(blank).toEqual([])
   })
 
@@ -2938,62 +5998,118 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // the same shape `getCredentials`'s `available: false` is a failure on,
     // and deliberately different: llm_search.rs always answers 200 and says
     // why the search is unavailable, which is what the page shows.
-    stub(monitorFixtures({ '/api/v1/llm-search': { available: false, reason: 'embeddings are not configured' } }))
-    expect(await live('semanticSearch')('beacon')).toEqual({ available: false, reason: 'embeddings are not configured' })
+    stub(
+      monitorFixtures({
+        '/api/v1/llm-search': {
+          available: false,
+          reason: 'embeddings are not configured',
+        },
+      }),
+    )
+    expect(await live('semanticSearch')('beacon')).toEqual({
+      available: false,
+      reason: 'embeddings are not configured',
+    })
   })
 
   it('maps source_index onto each campaign event, empty for a document stored before it was written', async () => {
     const calls = stub(monitorFixtures())
     const [campaign] = await live('getAgentCampaigns')()
-    expect(calls[0]).toContain('/api/v1/store/agent-campaigns?offset=0&size=100')
-    expect(campaign.events.map((e) => e.sourceIndex)).toEqual(['honeypot-v2-2026.10.14', ''])
-    expect(campaign.events[0].matchedRules).toMatchObject([{ rule: 'base64-pipe-shell', trustBoundary: 'trust-boundary-3', decodeChain: [{ transform: 'base64', outputLen: 128 }] }])
+    expect(calls[0]).toContain(
+      '/api/v1/store/agent-campaigns?offset=0&size=100',
+    )
+    expect(campaign.events.map((e) => e.sourceIndex)).toEqual([
+      'honeypot-v2-2026.10.14',
+      '',
+    ])
+    expect(campaign.events[0].matchedRules).toMatchObject([
+      {
+        rule: 'base64-pipe-shell',
+        trustBoundary: 'trust-boundary-3',
+        decodeChain: [{ transform: 'base64', outputLen: 128 }],
+      },
+    ])
   })
 
   it('reads a campaign detail without inventing the absent campaign-events endpoint', async () => {
-    const calls = stub(monitorFixtures({
-      '/api/v1/store/agent-campaigns/cmp-7712': campaignRow,
-    }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/store/agent-campaigns/cmp-7712': campaignRow,
+      }),
+    )
     const out = await live('getAgentCampaign')('cmp-7712')
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/store/agent-campaigns/cmp-7712'])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/store/agent-campaigns/cmp-7712',
+    ])
     expect(out).toMatchObject({ campaign: { id: 'cmp-7712' }, events: [] })
     expect(out?.campaign.events[0].eventId).toBe('ev_9f2c1a')
   })
 
   it('reads an LLM analysis detail and its session evidence from the live backend', async () => {
-    const calls = stub(monitorFixtures({
-      '/api/v1/store/llm-analysis/an-88': llmRow,
-      '/api/v1/sessions/sess-77a1': sessionWire,
-    }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/store/llm-analysis/an-88': llmRow,
+        '/api/v1/sessions/sess-77a1': sessionWire,
+      }),
+    )
     const out = await live('getLlmAnalysis')('an-88')
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/store/llm-analysis/an-88', '/api/v1/sessions/sess-77a1'])
-    expect(out).toMatchObject({ analysis: { id: 'an-88' }, events: [{ id: 'ev_9f2c1a' }] })
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/store/llm-analysis/an-88',
+      '/api/v1/sessions/sess-77a1',
+    ])
+    expect(out).toMatchObject({
+      analysis: { id: 'an-88' },
+      events: [{ id: 'ev_9f2c1a' }],
+    })
   })
 
   it('reads payload and source evidence for non-session LLM analyses', async () => {
     for (const [detail, param, value] of [
-      [{ ...llmRow, session_id: '', payload_sha256: 'sha-1' }, 'shasum', 'sha-1'],
+      [
+        { ...llmRow, session_id: '', payload_sha256: 'sha-1' },
+        'shasum',
+        'sha-1',
+      ],
       [{ ...llmRow, session_id: '', payload_sha256: '' }, 'ip', '203.0.113.42'],
     ] as const) {
-      const calls = stub(monitorFixtures({ '/api/v1/store/llm-analysis/an-88': detail, '/api/v1/events': page }))
-      expect(await live('getLlmAnalysis')('an-88')).toMatchObject({ events: [{ id: 'ev_9f2c1a' }] })
+      const calls = stub(
+        monitorFixtures({
+          '/api/v1/store/llm-analysis/an-88': detail,
+          '/api/v1/events': page,
+        }),
+      )
+      expect(await live('getLlmAnalysis')('an-88')).toMatchObject({
+        events: [{ id: 'ev_9f2c1a' }],
+      })
       expect(new URL(calls[1]).searchParams.get(param)).toBe(value)
     }
   })
 
   it('reads an anomaly detail, its acknowledgement and its source event from the live backend', async () => {
-    const calls = stub(monitorFixtures({
-      '/api/v1/store/ml-anomalies/anom-1': mlRow,
-      '/api/v1/ml-anomalies/acks': { 'anom-1': { Key: 'anom-1', Acknowledged: true, AckedBy: 'A', AckedAt: '2026-10-05T00:00:00Z' } },
-      '/api/v1/event/ev_9f2c1a': eventPageWire,
-    }))
+    const calls = stub(
+      monitorFixtures({
+        '/api/v1/store/ml-anomalies/anom-1': mlRow,
+        '/api/v1/ml-anomalies/acks': {
+          'anom-1': {
+            Key: 'anom-1',
+            Acknowledged: true,
+            AckedBy: 'A',
+            AckedAt: '2026-10-05T00:00:00Z',
+          },
+        },
+        '/api/v1/event/ev_9f2c1a': eventPageWire,
+      }),
+    )
     const out = await live('getAnomaly')('anom-1')
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/store/ml-anomalies/anom-1',
       '/api/v1/ml-anomalies/acks',
       '/api/v1/event/ev_9f2c1a',
     ])
-    expect(out).toMatchObject({ anomaly: { id: 'anom-1', status: 'acknowledged', folded: 1 }, event: { id: 'ev_9f2c1a' } })
+    expect(out).toMatchObject({
+      anomaly: { id: 'anom-1', status: 'acknowledged', folded: 1 },
+      event: { id: 'ev_9f2c1a' },
+    })
   })
 
   it('maps a missing Monitor detail to null without querying related data', async () => {
@@ -3013,21 +6129,43 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     const calls = stub(monitorFixtures())
     const out = await live('getAuthEvents')()
     expect(calls[0]).toContain('/api/v1/store/auth-events?offset=0&size=100')
-    expect(calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean)).toEqual(['@timestamp:[now-24h TO now]'])
+    expect(
+      calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean),
+    ).toEqual(['@timestamp:[now-24h TO now]'])
     // username and redirect_uri are nested under `details` by the
     // auth-events-worker, not at the top level; Keycloak leaves the redirect
     // unset on most event types, and `''` means absent.
-    expect(out.events).toMatchObject([{ id: 'kc-4411', ip: '203.0.113.42', username: 'admin', clientId: 'grafana', redirectUri: undefined }])
+    expect(out.events).toMatchObject([
+      {
+        id: 'kc-4411',
+        ip: '203.0.113.42',
+        username: 'admin',
+        clientId: 'grafana',
+        redirectUri: undefined,
+      },
+    ])
     expect(out.failed24h).toBe(1)
-    expect(out.byClient).toEqual([{ id: 'grafana', label: 'grafana', count: 1 }])
-    expect(out.topSources).toEqual([{ id: '203.0.113.42', label: '203.0.113.42', count: 1 }])
+    expect(out.byClient).toEqual([
+      { id: 'grafana', label: 'grafana', count: 1 },
+    ])
+    expect(out.topSources).toEqual([
+      { id: '203.0.113.42', label: '203.0.113.42', count: 1 },
+    ])
     expect(out.breakdownRows).toBeUndefined()
   })
 
   it('counts the whole 24-hour window, and says the breakdowns cover only the rows loaded', async () => {
     // The 100-row list used to stand in for the window; the window's own total
     // is the figure now, and its breakdowns say how many rows they were counted over.
-    stub(monitorFixtures({ '/api/v1/store/auth-events#q': { total: 250, offset: 0, rows: [{ ...authRow, _doc_id: 'kc-w1' }] } }))
+    stub(
+      monitorFixtures({
+        '/api/v1/store/auth-events#q': {
+          total: 250,
+          offset: 0,
+          rows: [{ ...authRow, _doc_id: 'kc-w1' }],
+        },
+      }),
+    )
     const out = await live('getAuthEvents')()
     expect(out.failed24h).toBe(250)
     expect(out.breakdownRows).toBe(1)
@@ -3037,20 +6175,74 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     // The whole point of the seam: an anomaly list that renders empty because
     // the backend was down reads as "no anomalies", and an operator cannot
     // tell that from a quiet fleet.
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getOverview', () => live('getOverview')(), { '/api/v1/overview/kpis': fail(502) }],
-      ['getOverviewViews', () => live('getOverviewViews')(), { '/api/v1/overview/dashboard': fail(502) }],
-      ['getMlAnomalies', () => live('getMlAnomalies')(), { '/api/v1/store/ml-anomalies': fail(502) }],
-      ['acknowledgeAllAnomalies', () => live('acknowledgeAllAnomalies')(), { '/api/v1/ml-anomalies/ack-all': fail(502) }],
-      ['acknowledgeAnomalies', () => live('acknowledgeAnomalies')(['anom-1']), { '/api/v1/ml-anomalies/ack': fail(502) }],
-      ['setAnomalyDisposition', () => live('setAnomalyDisposition')(['anom-1'], 'true_positive', ''), { '/api/v1/ml-anomalies/disposition': fail(502) }],
-      ['getLlmAnalyses', () => live('getLlmAnalyses')(), { '/api/v1/store/llm-analysis': fail(502) }],
-      ['semanticSearch', () => live('semanticSearch')('beacon'), { '/api/v1/llm-search': fail(502) }],
-      ['getAgentCampaigns', () => live('getAgentCampaigns')(), { '/api/v1/store/agent-campaigns': fail(502) }],
-      ['getAuthEvents', () => live('getAuthEvents')(), { '/api/v1/store/auth-events': fail(502) }],
-      ['getAgentCampaign', () => live('getAgentCampaign')('cmp-7712'), { '/api/v1/store/agent-campaigns/cmp-7712': fail(502) }],
-      ['getLlmAnalysis', () => live('getLlmAnalysis')('an-88'), { '/api/v1/store/llm-analysis/an-88': fail(502) }],
-      ['getAnomaly', () => live('getAnomaly')('anom-1'), { '/api/v1/store/ml-anomalies/anom-1': fail(502) }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getOverview',
+        () => live('getOverview')(),
+        { '/api/v1/overview/kpis': fail(502) },
+      ],
+      [
+        'getOverviewViews',
+        () => live('getOverviewViews')(),
+        { '/api/v1/overview/dashboard': fail(502) },
+      ],
+      [
+        'getMlAnomalies',
+        () => live('getMlAnomalies')(),
+        { '/api/v1/store/ml-anomalies': fail(502) },
+      ],
+      [
+        'acknowledgeAllAnomalies',
+        () => live('acknowledgeAllAnomalies')(),
+        { '/api/v1/ml-anomalies/ack-all': fail(502) },
+      ],
+      [
+        'acknowledgeAnomalies',
+        () => live('acknowledgeAnomalies')(['anom-1']),
+        { '/api/v1/ml-anomalies/ack': fail(502) },
+      ],
+      [
+        'setAnomalyDisposition',
+        () => live('setAnomalyDisposition')(['anom-1'], 'true_positive', ''),
+        { '/api/v1/ml-anomalies/disposition': fail(502) },
+      ],
+      [
+        'getLlmAnalyses',
+        () => live('getLlmAnalyses')(),
+        { '/api/v1/store/llm-analysis': fail(502) },
+      ],
+      [
+        'semanticSearch',
+        () => live('semanticSearch')('beacon'),
+        { '/api/v1/llm-search': fail(502) },
+      ],
+      [
+        'getAgentCampaigns',
+        () => live('getAgentCampaigns')(),
+        { '/api/v1/store/agent-campaigns': fail(502) },
+      ],
+      [
+        'getAuthEvents',
+        () => live('getAuthEvents')(),
+        { '/api/v1/store/auth-events': fail(502) },
+      ],
+      [
+        'getAgentCampaign',
+        () => live('getAgentCampaign')('cmp-7712'),
+        { '/api/v1/store/agent-campaigns/cmp-7712': fail(502) },
+      ],
+      [
+        'getLlmAnalysis',
+        () => live('getLlmAnalysis')('an-88'),
+        { '/api/v1/store/llm-analysis/an-88': fail(502) },
+      ],
+      [
+        'getAnomaly',
+        () => live('getAnomaly')('anom-1'),
+        { '/api/v1/store/ml-anomalies/anom-1': fail(502) },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(monitorFixtures(fixtures))
@@ -3067,7 +6259,18 @@ const cidr = '203.0.113.0/24'
 const sourcesWire: SourcesPageWire = {
   total_unique: 2,
   truncated: true,
-  rows: [{ ip, country: 'NL', events: 812, logins: 96, sessions: 31, sensors: ['cowrie'], first: '2026-09-25T04:11:00Z', last: '2026-10-04T21:02:00Z' }],
+  rows: [
+    {
+      ip,
+      country: 'NL',
+      events: 812,
+      logins: 96,
+      sessions: 31,
+      sensors: ['cowrie'],
+      first: '2026-09-25T04:11:00Z',
+      last: '2026-10-04T21:02:00Z',
+    },
+  ],
 }
 
 const attackerWire = {
@@ -3111,23 +6314,83 @@ const campaignWire = {
   explanation: 'horizontal scan across 240 hosts',
 }
 
-const credEdgeWire = { user: 'root', pass: 'admin', unique_ips: 14, ips: [ip], sensors: ['cowrie'], events: 210, first: '2026-09-28T00:00:00Z', last: '2026-10-04T19:12:00Z' }
+const credEdgeWire = {
+  user: 'root',
+  pass: 'admin',
+  unique_ips: 14,
+  ips: [ip],
+  sensors: ['cowrie'],
+  events: 210,
+  first: '2026-09-28T00:00:00Z',
+  last: '2026-10-04T19:12:00Z',
+}
 
-const clusterWire = { kind: 'asn', value: 'AS15169 Google LLC', events: 880, sources: 6, sensors: ['cowrie'], generated: '2026-10-04T21:05:00Z' }
+const clusterWire = {
+  kind: 'asn',
+  value: 'AS15169 Google LLC',
+  events: 880,
+  sources: 6,
+  sensors: ['cowrie'],
+  generated: '2026-10-04T21:05:00Z',
+}
 
 /** One correlation `records` row. `id` is "" on every row the three
  * investigate endpoints serve: they build rows from a bare `_source`, so
  * there is no hit to take a document id from. */
-const correlationRecord = (srcIp: string, sensor = 'cowrie') => ({ id: '', src_ip_claimed: '', time: '2026-10-04T20:41:03Z', sensor, src_ip: srcIp, country: 'NL', port: '22', proto: 'ssh', detail: 'command.input: uname -a', session: 'sess-77a1', pivots: { ...pivots, shasum: 'ab12cd34' }, record: { honeypot: { eventid: 'cowrie.command.input' } } })
+const correlationRecord = (srcIp: string, sensor = 'cowrie') => ({
+  id: '',
+  src_ip_claimed: '',
+  time: '2026-10-04T20:41:03Z',
+  sensor,
+  src_ip: srcIp,
+  country: 'NL',
+  port: '22',
+  proto: 'ssh',
+  detail: 'command.input: uname -a',
+  session: 'sess-77a1',
+  pivots: { ...pivots, shasum: 'ab12cd34' },
+  record: { honeypot: { eventid: 'cowrie.command.input' } },
+})
 
-const correlationWire: CorrelationWire = { total: 2, truncated: false, sensors: [{ key: 'cowrie', count: 2 }], sensors_total: 1, tunnel_connections: 1, tunnel_os_guesses: ['Linux 4.x'], records: [correlationRecord(ip), correlationRecord('198.51.100.7')] }
+const correlationWire: CorrelationWire = {
+  total: 2,
+  truncated: false,
+  sensors: [{ key: 'cowrie', count: 2 }],
+  sensors_total: 1,
+  tunnel_connections: 1,
+  tunnel_os_guesses: ['Linux 4.x'],
+  records: [correlationRecord(ip), correlationRecord('198.51.100.7')],
+}
 
 const ipProfileWire: IpProfileWire = {
-  ip, total: 4210, first: '2026-09-25T04:11:00Z', last: '2026-10-04T21:02:00Z', country: 'NL', asn: 'Example Hosting B.V.', as_organization: 'Example Hosting B.V.', as_number: 64512,
-  sensors: [{ key: 'cowrie', count: 3900 }], ports: [{ key: '22', count: 900 }], protos: [{ key: 'ssh', count: 800 }],
-  credentials: [{ key: 'root', count: 96 }], commands: [{ key: 'uname -a', count: 40 }], sessions: [{ key: 'sess-77a1', count: 31 }],
-  techniques: [{ id: 'T1059.004', name: 'Unix Shell', domain: 'Execution', evidence: 'a shell command was recorded', count: 40, url: 'https://attack.mitre.org/techniques/T1059/004/' }],
-  payloads: [{ key: 'ab12cd34', count: 3 }], alerts: [], fingerprints: [{ key: 'hassh:a7b1c0', count: 60 }], paths: [],
+  ip,
+  total: 4210,
+  first: '2026-09-25T04:11:00Z',
+  last: '2026-10-04T21:02:00Z',
+  country: 'NL',
+  asn: 'Example Hosting B.V.',
+  as_organization: 'Example Hosting B.V.',
+  as_number: 64512,
+  sensors: [{ key: 'cowrie', count: 3900 }],
+  ports: [{ key: '22', count: 900 }],
+  protos: [{ key: 'ssh', count: 800 }],
+  credentials: [{ key: 'root', count: 96 }],
+  commands: [{ key: 'uname -a', count: 40 }],
+  sessions: [{ key: 'sess-77a1', count: 31 }],
+  techniques: [
+    {
+      id: 'T1059.004',
+      name: 'Unix Shell',
+      domain: 'Execution',
+      evidence: 'a shell command was recorded',
+      count: 40,
+      url: 'https://attack.mitre.org/techniques/T1059/004/',
+    },
+  ],
+  payloads: [{ key: 'ab12cd34', count: 3 }],
+  alerts: [],
+  fingerprints: [{ key: 'hassh:a7b1c0', count: 60 }],
+  paths: [],
   events: [correlationRecord(ip)],
   portbridge: null,
   correlation: correlationWire,
@@ -3135,24 +6398,70 @@ const ipProfileWire: IpProfileWire = {
 }
 
 const mapPointsWire = {
-  protocols: [], top_ports: [], countries: [], asns: [], providers: [], top_ips: [], top_paths: [], top_creds: [], top_commands: [],
-  clients: [], fingerprints: [], alerts: [], alert_cats: [], payloads: [], heatmap: [], sensors: [], logins: 0,
-  map_points: [{ city: 'Amsterdam', country: 'NL', lat: 52.37, lon: 4.9, events: 812, ips: 14, url: '/events?city=Amsterdam' }],
+  protocols: [],
+  top_ports: [],
+  countries: [],
+  asns: [],
+  providers: [],
+  top_ips: [],
+  top_paths: [],
+  top_creds: [],
+  top_commands: [],
+  clients: [],
+  fingerprints: [],
+  alerts: [],
+  alert_cats: [],
+  payloads: [],
+  heatmap: [],
+  sensors: [],
+  logins: 0,
+  map_points: [
+    {
+      city: 'Amsterdam',
+      country: 'NL',
+      lat: 52.37,
+      lon: 4.9,
+      events: 812,
+      ips: 14,
+      url: '/events?city=Amsterdam',
+    },
+  ],
 }
 
 /** The two endpoints that must never be registered twice, and the two that
  * answer the same path for two different page types. */
 const sourcesFixtures = (over: Record<string, unknown> = {}) => ({
   '/api/v1/sources': sourcesWire,
-  '/api/v1/attackers': { total: 1, rows: [{ ...attackerWire, _doc_id: attackerWire.id }] },
+  '/api/v1/attackers': {
+    total: 1,
+    rows: [{ ...attackerWire, _doc_id: attackerWire.id }],
+  },
   '/api/v1/campaigns': { total: 1, rows: [{ ...campaignWire, _doc_id: cidr }] },
-  '/api/v1/clusters': { total: 1, rows: [{ ...clusterWire, _doc_id: 'asn:AS15169 Google LLC' }] },
+  '/api/v1/clusters': {
+    total: 1,
+    rows: [{ ...clusterWire, _doc_id: 'asn:AS15169 Google LLC' }],
+  },
   '/api/v1/cred-reuse': [credEdgeWire],
   '/api/v1/overview/dashboard': mapPointsWire,
   '/api/v1/investigate/ip/203.0.113.42': ipProfileWire,
-  '/api/v1/ip-block/203.0.113.42': { IP: ip, Blocked: true, Active: true, BlockedBy: 'analyst', BlockedAt: '2026-10-04T12:00:00Z', ExpiresAt: null },
-  '/api/v1/investigate/cidr/203.0.113.0%2F24': { cidr, correlation: correlationWire },
-  '/api/v1/investigate/cluster': { kind: 'fingerprint', value: 'hassh:a7b1c0', ip_count: 2, correlation: correlationWire },
+  '/api/v1/ip-block/203.0.113.42': {
+    IP: ip,
+    Blocked: true,
+    Active: true,
+    BlockedBy: 'analyst',
+    BlockedAt: '2026-10-04T12:00:00Z',
+    ExpiresAt: null,
+  },
+  '/api/v1/investigate/cidr/203.0.113.0%2F24': {
+    cidr,
+    correlation: correlationWire,
+  },
+  '/api/v1/investigate/cluster': {
+    kind: 'fingerprint',
+    value: 'hassh:a7b1c0',
+    ip_count: 2,
+    correlation: correlationWire,
+  },
   '/api/v1/config': configWire,
   ...over,
 })
@@ -3161,9 +6470,14 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('builds the attack-sources page from the two documents it needs', async () => {
     const calls = stub(sourcesFixtures())
     const out = await live('getSourceProfiles')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/overview/dashboard', '/api/v1/sources'])
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/overview/dashboard',
+      '/api/v1/sources',
+    ])
     expect(out.sources).toHaveLength(1)
-    expect(out.mapPoints).toEqual([{ country: 'NL', lat: 52.37, lon: 4.9, events: 812, ips: 14 }])
+    expect(out.mapPoints).toEqual([
+      { country: 'NL', lat: 52.37, lon: 4.9, events: 812, ips: 14 },
+    ])
     // The sources handler caps a page at `min(offset + size, 1000)`; asking
     // for its ceiling is what makes the list the whole 1000-bucket answer.
     expect(new URL(calls[0]).searchParams.get('size')).toBe('1000')
@@ -3174,7 +6488,9 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // would be the same request twice; one helper serves both.
     const calls = stub(sourcesFixtures())
     await live('getSourceProfiles')()
-    const dashboards = calls.filter((url) => new URL(url).pathname === '/api/v1/overview/dashboard')
+    const dashboards = calls.filter(
+      (url) => new URL(url).pathname === '/api/v1/overview/dashboard',
+    )
     expect(dashboards).toHaveLength(1)
     expect(new URL(dashboards[0]).searchParams.get('parts')).toBe('map_points')
   })
@@ -3186,7 +6502,14 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // page type has no field for: the header counts the rows it was given.
     stub(sourcesFixtures())
     const { sources } = await live('getSourceProfiles')()
-    expect(sources[0]).toMatchObject({ ip, country: 'NL', org: '', events: 812, logins: 96, sessions: 31 })
+    expect(sources[0]).toMatchObject({
+      ip,
+      country: 'NL',
+      org: '',
+      events: 812,
+      logins: 96,
+      sessions: 31,
+    })
   })
 
   it('GAP 2: MapPoint drops the wire city and url', async () => {
@@ -3201,17 +6524,47 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
 
   it('reads the three store pages and the bare cred-reuse array', async () => {
     const attackersCalls = stub(sourcesFixtures())
-    expect(await live('getAttackers')()).toMatchObject([{ id: 'att_9f21c4', ips: [ip, '198.51.100.7'], destIps: 240, portsTouched: 18 }])
+    expect(await live('getAttackers')()).toMatchObject([
+      {
+        id: 'att_9f21c4',
+        ips: [ip, '198.51.100.7'],
+        destIps: 240,
+        portsTouched: 18,
+      },
+    ])
     expect(new URL(attackersCalls[0]).searchParams.get('size')).toBe('100')
 
     const campaignCalls = stub(sourcesFixtures())
-    const { campaigns, credReuse } = await liveAs('getNetworkCampaigns', ADMIN_CALLER)()
-    expect(campaignCalls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/campaigns', '/api/v1/cred-reuse'])
+    const { campaigns, credReuse } = await liveAs(
+      'getNetworkCampaigns',
+      ADMIN_CALLER,
+    )()
+    expect(campaignCalls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/campaigns',
+      '/api/v1/cred-reuse',
+    ])
     expect(campaigns).toHaveLength(1)
-    expect(credReuse[0]).toEqual({ id: 'root:admin', user: 'root', pass: 'admin', uniqueIps: 14, sensors: ['cowrie'], events: 210, last: '2026-10-04T19:12:00Z' })
+    expect(credReuse[0]).toEqual({
+      id: 'root:admin',
+      user: 'root',
+      pass: 'admin',
+      uniqueIps: 14,
+      sensors: ['cowrie'],
+      events: 210,
+      last: '2026-10-04T19:12:00Z',
+    })
 
     const clusterCalls = stub(sourcesFixtures())
-    expect(await live('getInfraClusters')()).toEqual([{ id: 'asn:AS15169 Google LLC', kind: 'asn', value: 'AS15169 Google LLC', sources: 6, events: 880, sensors: ['cowrie'] }])
+    expect(await live('getInfraClusters')()).toEqual([
+      {
+        id: 'asn:AS15169 Google LLC',
+        kind: 'asn',
+        value: 'AS15169 Google LLC',
+        sources: 6,
+        events: 880,
+        sensors: ['cowrie'],
+      },
+    ])
     expect(new URL(clusterCalls[0]).searchParams.get('size')).toBe('100')
   })
 
@@ -3238,8 +6591,13 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
 
   it('APIARY#3976: a viewer gets the campaigns without the reused credential pairs', async () => {
     const calls = stub(sourcesFixtures())
-    const { campaigns, credReuse } = await liveAs('getNetworkCampaigns', VIEWER_CALLER)()
-    expect(calls.map((url) => new URL(url).pathname)).toEqual(['/api/v1/campaigns'])
+    const { campaigns, credReuse } = await liveAs(
+      'getNetworkCampaigns',
+      VIEWER_CALLER,
+    )()
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/campaigns',
+    ])
     expect(campaigns).toHaveLength(1)
     expect(credReuse).toEqual([])
   })
@@ -3248,9 +6606,22 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // The page's fifth kind, `credential`, has no cluster document at all,
     // and ClusterKind is not widened to match a backend that never writes
     // one. An unrecognised wire value degrades the same way.
-    stub(sourcesFixtures({ '/api/v1/clusters': { total: 2, rows: [{ ...clusterWire, kind: 'credential', _doc_id: 'credential:root' }, { ...clusterWire, kind: 'sessions', _doc_id: 'sessions:x' }] } }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/clusters': {
+          total: 2,
+          rows: [
+            { ...clusterWire, kind: 'credential', _doc_id: 'credential:root' },
+            { ...clusterWire, kind: 'sessions', _doc_id: 'sessions:x' },
+          ],
+        },
+      }),
+    )
     const out = await live('getInfraClusters')()
-    expect(out.map((cluster) => cluster.kind)).toEqual(['fingerprint', 'fingerprint'])
+    expect(out.map((cluster) => cluster.kind)).toEqual([
+      'fingerprint',
+      'fingerprint',
+    ])
     // `id` is rebuilt from the wire's own kind:value, not from the store's
     // `_doc_id` — which for an unknown kind is the raw string the backend
     // indexed, and carries the value too.
@@ -3260,41 +6631,108 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('fans the kill-chain page out over its three chart documents', async () => {
     const calls = stub(
       sourcesFixtures({
-        '/api/v1/charts/attck-coverage': { tactics: ['Execution', 'Initial Access'], techniques: ['T1059.004 Unix Shell', 'T1190 Exploit Public-Facing Application'], cells: [{ tactic_idx: 0, technique_idx: 0, count: 40 }, { tactic_idx: 1, technique_idx: 1, count: 7 }] },
-        '/api/v1/charts/kill-chain-sankey': { nodes: [{ name: 'Reconnaissance' }, { name: 'Initial Access' }], links: [{ source: 'Reconnaissance', target: 'Initial Access', value: 12 }] },
-        '/api/v1/charts/campaign-timeline': [{ cidr, start_ms: 1_757_000_000_000, end_ms: 1_757_100_000_000, score: 71, events: 4210 }],
+        '/api/v1/charts/attck-coverage': {
+          tactics: ['Execution', 'Initial Access'],
+          techniques: [
+            'T1059.004 Unix Shell',
+            'T1190 Exploit Public-Facing Application',
+          ],
+          cells: [
+            { tactic_idx: 0, technique_idx: 0, count: 40 },
+            { tactic_idx: 1, technique_idx: 1, count: 7 },
+          ],
+        },
+        '/api/v1/charts/kill-chain-sankey': {
+          nodes: [{ name: 'Reconnaissance' }, { name: 'Initial Access' }],
+          links: [
+            { source: 'Reconnaissance', target: 'Initial Access', value: 12 },
+          ],
+        },
+        '/api/v1/charts/campaign-timeline': [
+          {
+            cidr,
+            start_ms: 1_757_000_000_000,
+            end_ms: 1_757_100_000_000,
+            score: 71,
+            events: 4210,
+          },
+        ],
       }),
     )
     const out = await live('getKillChain')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/charts/attck-coverage', '/api/v1/charts/campaign-timeline', '/api/v1/charts/kill-chain-sankey'])
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/charts/attck-coverage',
+      '/api/v1/charts/campaign-timeline',
+      '/api/v1/charts/kill-chain-sankey',
+    ])
     // The grid's technique entries are "T1059.004 Unix Shell"; the page wants
     // the id and the name apart.
     expect(out.coverage).toEqual([
-      { tactic: 'Execution', technique: 'T1059.004', name: 'Unix Shell', events: 40 },
-      { tactic: 'Initial Access', technique: 'T1190', name: 'Exploit Public-Facing Application', events: 7 },
+      {
+        tactic: 'Execution',
+        technique: 'T1059.004',
+        name: 'Unix Shell',
+        events: 40,
+      },
+      {
+        tactic: 'Initial Access',
+        technique: 'T1190',
+        name: 'Exploit Public-Facing Application',
+        events: 7,
+      },
     ])
     // The sankey names its tactics; the page's Sankey indexes into nodes.
     expect(out.flow.links).toEqual([{ source: 0, target: 1, value: 12 }])
     // The timeline's times are epoch millis; the chart parses ISO strings.
-    expect(out.timeline).toEqual([{ cidr, first: '2025-09-04T15:33:20.000Z', last: '2025-09-05T19:20:00.000Z', events: 4210 }])
+    expect(out.timeline).toEqual([
+      {
+        cidr,
+        first: '2025-09-04T15:33:20.000Z',
+        last: '2025-09-05T19:20:00.000Z',
+        events: 4210,
+      },
+    ])
   })
 
   it('answers the ip profile from investigate/ip joined with the block and the entity', async () => {
     const calls = stub(sourcesFixtures())
     const out = (await live('getIpProfile')(ip))!
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual(['/api/v1/attackers', '/api/v1/investigate/ip/203.0.113.42', '/api/v1/ip-block/203.0.113.42'])
-    expect(out.source).toMatchObject({ ip, org: 'Example Hosting B.V.', riskScore: 0, tags: [] })
+    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
+      '/api/v1/attackers',
+      '/api/v1/investigate/ip/203.0.113.42',
+      '/api/v1/ip-block/203.0.113.42',
+    ])
+    expect(out.source).toMatchObject({
+      ip,
+      org: 'Example Hosting B.V.',
+      riskScore: 0,
+      tags: [],
+    })
     expect(out.blocked).toBe(true)
     expect(out.block).toEqual({ by: 'analyst', at: '2026-10-04T12:00:00Z' })
     expect(out.attackerId).toBe('att_9f21c4')
-    expect(out.techniques).toEqual([{ id: 'T1059.004', name: 'Unix Shell', tactic: 'Execution', events: 40 }])
+    expect(out.techniques).toEqual([
+      { id: 'T1059.004', name: 'Unix Shell', tactic: 'Execution', events: 40 },
+    ])
     // The correlation's rows carry no document id (row_from_source), and
     // they still map through the page event like any other row.
-    expect(out.events[0]).toMatchObject({ id: '', sensor: 'cowrie', srcIp: ip, sessionId: 'sess-77a1' })
+    expect(out.events[0]).toMatchObject({
+      id: '',
+      sensor: 'cowrie',
+      srcIp: ip,
+      sessionId: 'sess-77a1',
+    })
   })
 
   it('answers an address with no events as the page null, a 404 upstream', async () => {
-    stub(sourcesFixtures({ '/api/v1/investigate/ip/203.0.113.42': fail(404, 'no events for this ip') }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/investigate/ip/203.0.113.42': fail(
+          404,
+          'no events for this ip',
+        ),
+      }),
+    )
     expect(await live('getIpProfile')(ip)).toBeNull()
   })
 
@@ -3303,17 +6741,41 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // reports `Blocked: true` over reads as blocked-but-unattributed. A
     // never-blocked address has no document at all and the handler
     // synthesizes `{IP, Blocked:false}` — also no block.
-    const lapsed = { IP: ip, Blocked: true, Active: false, BlockedBy: 'analyst', BlockedAt: '2026-10-01T12:00:00Z' }
+    const lapsed = {
+      IP: ip,
+      Blocked: true,
+      Active: false,
+      BlockedBy: 'analyst',
+      BlockedAt: '2026-10-01T12:00:00Z',
+    }
     stub(sourcesFixtures({ '/api/v1/ip-block/203.0.113.42': lapsed }))
     const out = (await live('getIpProfile')(ip))!
     expect(out.blocked).toBe(false)
     expect(out.block).toBeUndefined()
-    stub(sourcesFixtures({ '/api/v1/ip-block/203.0.113.42': { IP: ip, Blocked: false, Active: false } }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/ip-block/203.0.113.42': {
+          IP: ip,
+          Blocked: false,
+          Active: false,
+        },
+      }),
+    )
     expect((await live('getIpProfile')(ip))!.blocked).toBe(false)
   })
 
   it('sends an explicit duration with a block, none with an unblock, and never an actor', async () => {
-    stub(sourcesFixtures({ '/api/v1/ip-block': { IP: ip, Blocked: true, BlockedBy: '', BlockedAt: '2026-10-04T21:00:00Z', ExpiresAt: '2026-10-11T21:00:00Z' } }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/ip-block': {
+          IP: ip,
+          Blocked: true,
+          BlockedBy: '',
+          BlockedAt: '2026-10-04T21:00:00Z',
+          ExpiresAt: '2026-10-11T21:00:00Z',
+        },
+      }),
+    )
     await live('setIpBlocked')(ip, true, 7)
     await live('setIpBlocked')(ip, true, 0)
     await live('setIpBlocked')(ip, false)
@@ -3329,42 +6791,79 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('refuses a block with no duration before any write', async () => {
     stub(sourcesFixtures())
     await expect(live('setIpBlocked')(ip, true)).rejects.toThrow(/duration/)
-    expect(bodiesOf().filter((call) => call.path === '/api/v1/ip-block')).toHaveLength(0)
+    expect(
+      bodiesOf().filter((call) => call.path === '/api/v1/ip-block'),
+    ).toHaveLength(0)
   })
 
   it('keeps the block write admin-only on the live path, before any fetch', async () => {
-    const viewer = { id: 'u', name: 'A', email: 'a@example.test', roles: ['viewer' as const] }
+    const viewer = {
+      id: 'u',
+      name: 'A',
+      email: 'a@example.test',
+      roles: ['viewer' as const],
+    }
     const calls = stub(sourcesFixtures())
-    const refused = await liveQuery('setIpBlocked', viewer)!('203.0.113.42', true, 7).catch((error: unknown) => error)
+    const refused = await liveQuery('setIpBlocked', viewer)!(
+      '203.0.113.42',
+      true,
+      7,
+    ).catch((error: unknown) => error)
     expect(refused).toBeInstanceOf(ApiError)
     expect((refused as ApiError).kind).toBe('forbidden')
     expect(calls).toHaveLength(0)
   })
 
   it('honours read-only before writing a block', async () => {
-    stub(sourcesFixtures({ '/api/v1/config': { ...configWire, payload: { behavior: { read_only: true } } } }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/config': {
+          ...configWire,
+          payload: { behavior: { read_only: true } },
+        },
+      }),
+    )
     await expect(live('setIpBlocked')(ip, true, 7)).rejects.toThrow(ApiError)
   })
 
   it('builds a network page from its CIDR correlation, percent-encoding the slash', async () => {
     const calls = stub(sourcesFixtures())
     const out = (await live('getNetwork')(cidr))!
-    expect(calls.some((url) => new URL(url).pathname === '/api/v1/investigate/cidr/203.0.113.0%2F24')).toBe(true)
-    expect(out).toMatchObject({ cidr, asn: 'AS64496', org: 'Example Transit', country: 'NL' })
+    expect(
+      calls.some(
+        (url) =>
+          new URL(url).pathname === '/api/v1/investigate/cidr/203.0.113.0%2F24',
+      ),
+    ).toBe(true)
+    expect(out).toMatchObject({
+      cidr,
+      asn: 'AS64496',
+      org: 'Example Transit',
+      country: 'NL',
+    })
     expect(out.group.members.map((m) => m.ip)).toEqual([ip, '198.51.100.7'])
     expect(out.group.totalMatches).toBe(2)
     expect(out.campaign).toMatchObject({ cidr, score: 71 })
     // The group is folded from the records it was given: no organization
     // and no login count, because nothing upstream carries either.
-    expect(out.group.members.every((m) => m.org === '' && m.logins === 0)).toBe(true)
-    expect(out.group.networks).toEqual([{ id: '198.51.100.0/24', label: '198.51.100.0/24', count: 1 }, { id: '203.0.113.0/24', label: '203.0.113.0/24', count: 1 }])
+    expect(out.group.members.every((m) => m.org === '' && m.logins === 0)).toBe(
+      true,
+    )
+    expect(out.group.networks).toEqual([
+      { id: '198.51.100.0/24', label: '198.51.100.0/24', count: 1 },
+      { id: '203.0.113.0/24', label: '203.0.113.0/24', count: 1 },
+    ])
   })
 
   it('quotes the CIDR in the campaigns query, so its slash is not a Lucene regex', async () => {
     const calls = stub(sourcesFixtures())
     await live('getNetwork')(cidr)
-    const campaigns = calls.find((url) => new URL(url).pathname === '/api/v1/campaigns')!
-    expect(new URL(campaigns).searchParams.get('q')).toBe('cidr:"203.0.113.0/24"')
+    const campaigns = calls.find(
+      (url) => new URL(url).pathname === '/api/v1/campaigns',
+    )!
+    expect(new URL(campaigns).searchParams.get('q')).toBe(
+      'cidr:"203.0.113.0/24"',
+    )
   })
 
   it('asks the campaigns store for the network own campaign, and leaves it off when the store holds none', async () => {
@@ -3375,7 +6874,9 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('builds a cluster page from the same correlation, with kind and value as separate params', async () => {
     const calls = stub(sourcesFixtures())
     const out = (await live('getCluster')('fingerprint', 'hassh:a7b1c0'))!
-    const asked = calls.find((url) => new URL(url).pathname === '/api/v1/investigate/cluster')!
+    const asked = calls.find(
+      (url) => new URL(url).pathname === '/api/v1/investigate/cluster',
+    )!
     // A value with spaces decodes differently through a packed path
     // segment than through a query string, so they are separate params.
     expect(new URL(asked).searchParams.get('kind')).toBe('fingerprint')
@@ -3388,48 +6889,151 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // Fewer than two members is the handler's own 404; a kind its
     // membership filter does not know (`credential`, which the page has and
     // no cluster document does) is a 400.
-    stub(sourcesFixtures({ '/api/v1/investigate/cluster': fail(404, 'cluster not found') }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/investigate/cluster': fail(404, 'cluster not found'),
+      }),
+    )
     expect(await live('getCluster')('payload', '9f86d0818')).toBeNull()
-    stub(sourcesFixtures({ '/api/v1/investigate/cluster': fail(400, 'unknown cluster kind') }))
-    await expect(live('getCluster')('credential', 'root:toor')).rejects.toThrow(ApiError)
+    stub(
+      sourcesFixtures({
+        '/api/v1/investigate/cluster': fail(400, 'unknown cluster kind'),
+      }),
+    )
+    await expect(live('getCluster')('credential', 'root:toor')).rejects.toThrow(
+      ApiError,
+    )
   })
 
   it('reads the identity why-merged table from the fusion chart endpoint', async () => {
-    const calls = stub(sourcesFixtures({ '/api/v1/charts/attacker-fusion': { categories: ['JA3', 'HASSH'], values: [2, 1], ips: [ip, '198.51.100.7'] } }))
-    expect(await live('getIdentityFusion')('att_9f21c4')).toEqual({ categories: ['JA3', 'HASSH'], values: [2, 1], ips: [ip, '198.51.100.7'] })
+    const calls = stub(
+      sourcesFixtures({
+        '/api/v1/charts/attacker-fusion': {
+          categories: ['JA3', 'HASSH'],
+          values: [2, 1],
+          ips: [ip, '198.51.100.7'],
+        },
+      }),
+    )
+    expect(await live('getIdentityFusion')('att_9f21c4')).toEqual({
+      categories: ['JA3', 'HASSH'],
+      values: [2, 1],
+      ips: [ip, '198.51.100.7'],
+    })
     expect(new URL(calls[0]).searchParams.get('id')).toBe('att_9f21c4')
     // A 404 is the backend's "no such attacker entity".
-    stub(sourcesFixtures({ '/api/v1/charts/attacker-fusion': fail(404, 'no such attacker entity') }))
+    stub(
+      sourcesFixtures({
+        '/api/v1/charts/attacker-fusion': fail(404, 'no such attacker entity'),
+      }),
+    )
     expect(await live('getIdentityFusion')('att_nope')).toBeNull()
   })
 
   it('resolves a hash through the cluster endpoint the cluster page already reads', async () => {
     // One seam entry, two page types: `resolveHash` and `getCluster` ask
     // the same upstream path with the same query shape.
-    const calls = stub(sourcesFixtures({ '/api/v1/investigate/cluster': { kind: 'payload', value: '9f86d0818', ip_count: 2, correlation: correlationWire } }))
-    expect(await live('resolveHash')('9f86d0818')).toEqual({ kind: 'cluster', clusterKind: 'payload', value: '9f86d0818' })
-    const asked = calls.filter((url) => new URL(url).pathname === '/api/v1/investigate/cluster')
+    const calls = stub(
+      sourcesFixtures({
+        '/api/v1/investigate/cluster': {
+          kind: 'payload',
+          value: '9f86d0818',
+          ip_count: 2,
+          correlation: correlationWire,
+        },
+      }),
+    )
+    expect(await live('resolveHash')('9f86d0818')).toEqual({
+      kind: 'cluster',
+      clusterKind: 'payload',
+      value: '9f86d0818',
+    })
+    const asked = calls.filter(
+      (url) => new URL(url).pathname === '/api/v1/investigate/cluster',
+    )
     expect(asked.length).toBeGreaterThan(0)
     // A HASSH-prefixed lookup matches the bare value the store holds.
-    stub(sourcesFixtures({ '/api/v1/investigate/cluster': { kind: 'fingerprint', value: 'hassh:a7b1c0', ip_count: 2, correlation: correlationWire } }))
-    expect(await live('resolveHash')('a7b1c0')).toEqual({ kind: 'cluster', clusterKind: 'fingerprint', value: 'hassh:a7b1c0' })
+    stub(
+      sourcesFixtures({
+        '/api/v1/investigate/cluster': {
+          kind: 'fingerprint',
+          value: 'hassh:a7b1c0',
+          ip_count: 2,
+          correlation: correlationWire,
+        },
+      }),
+    )
+    expect(await live('resolveHash')('a7b1c0')).toEqual({
+      kind: 'cluster',
+      clusterKind: 'fingerprint',
+      value: 'hassh:a7b1c0',
+    })
     // A 404 for every kind is the page's not-found, not an error.
-    stub(sourcesFixtures({ '/api/v1/investigate/cluster': fail(404, 'cluster not found') }))
-    expect(await live('resolveHash')('deadbeef')).toEqual({ kind: 'not-found', value: 'deadbeef' })
+    stub(
+      sourcesFixtures({
+        '/api/v1/investigate/cluster': fail(404, 'cluster not found'),
+      }),
+    )
+    expect(await live('resolveHash')('deadbeef')).toEqual({
+      kind: 'not-found',
+      value: 'deadbeef',
+    })
   })
 
   it('maps a failed sources fetch to an error, never to an empty list', async () => {
-    const cases: Array<[string, () => Promise<unknown>, Record<string, unknown>]> = [
-      ['getSourceProfiles', () => live('getSourceProfiles')(), { '/api/v1/sources': fail(502) }],
-      ['getAttackers', () => live('getAttackers')(), { '/api/v1/attackers': fail(502) }],
-      ['getNetworkCampaigns', () => live('getNetworkCampaigns')(), { '/api/v1/campaigns': fail(502) }],
-      ['getInfraClusters', () => live('getInfraClusters')(), { '/api/v1/clusters': fail(502) }],
-      ['getKillChain', () => live('getKillChain')(), { '/api/v1/charts/attck-coverage': fail(502) }],
-      ['getIpProfile', () => live('getIpProfile')(ip), { '/api/v1/investigate/ip/203.0.113.42': fail(502) }],
-      ['getNetwork', () => live('getNetwork')(cidr), { '/api/v1/investigate/cidr/203.0.113.0%2F24': fail(502) }],
-      ['getCluster', () => live('getCluster')('payload', '9f86'), { '/api/v1/investigate/cluster': fail(502) }],
-      ['getIdentityFusion', () => live('getIdentityFusion')('att_1'), { '/api/v1/charts/attacker-fusion': fail(502) }],
-      ['setIpBlocked', () => live('setIpBlocked')(ip, true, 7), { '/api/v1/ip-block': fail(502) }],
+    const cases: Array<
+      [string, () => Promise<unknown>, Record<string, unknown>]
+    > = [
+      [
+        'getSourceProfiles',
+        () => live('getSourceProfiles')(),
+        { '/api/v1/sources': fail(502) },
+      ],
+      [
+        'getAttackers',
+        () => live('getAttackers')(),
+        { '/api/v1/attackers': fail(502) },
+      ],
+      [
+        'getNetworkCampaigns',
+        () => live('getNetworkCampaigns')(),
+        { '/api/v1/campaigns': fail(502) },
+      ],
+      [
+        'getInfraClusters',
+        () => live('getInfraClusters')(),
+        { '/api/v1/clusters': fail(502) },
+      ],
+      [
+        'getKillChain',
+        () => live('getKillChain')(),
+        { '/api/v1/charts/attck-coverage': fail(502) },
+      ],
+      [
+        'getIpProfile',
+        () => live('getIpProfile')(ip),
+        { '/api/v1/investigate/ip/203.0.113.42': fail(502) },
+      ],
+      [
+        'getNetwork',
+        () => live('getNetwork')(cidr),
+        { '/api/v1/investigate/cidr/203.0.113.0%2F24': fail(502) },
+      ],
+      [
+        'getCluster',
+        () => live('getCluster')('payload', '9f86'),
+        { '/api/v1/investigate/cluster': fail(502) },
+      ],
+      [
+        'getIdentityFusion',
+        () => live('getIdentityFusion')('att_1'),
+        { '/api/v1/charts/attacker-fusion': fail(502) },
+      ],
+      [
+        'setIpBlocked',
+        () => live('setIpBlocked')(ip, true, 7),
+        { '/api/v1/ip-block': fail(502) },
+      ],
     ]
     for (const [name, call, fixtures] of cases) {
       stub(sourcesFixtures(fixtures))
@@ -3438,24 +7042,61 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   })
 })
 
-
 describe('getAnalysisResults, a full workbench list is flagged, never cut silently', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const empty = { total: 0, rows: [] }
-  const run = (i: number) => ({ id: `wr-${i}`, payload_sha256: 'a'.repeat(64), owner: 'alice', state: 'completed', created_at: '2026-11-30T10:00:00Z', updated_at: '2026-11-30T10:00:00Z', children: [] })
-  const stores = { '/api/v1/gpu-queue': [], '/api/v1/workbench/recipes': { recipes: [] }, '/api/v1/store/yara': empty, '/api/v1/store/sandbox-runs': empty, '/api/v1/store/ghidra-runs': empty, '/api/v1/store/cape': empty, '/api/v1/store/revdeck': empty, '/api/v1/store/github-analysis': empty }
+  const run = (i: number) => ({
+    id: `wr-${i}`,
+    payload_sha256: 'a'.repeat(64),
+    owner: 'alice',
+    state: 'completed',
+    created_at: '2026-11-30T10:00:00Z',
+    updated_at: '2026-11-30T10:00:00Z',
+    children: [],
+  })
+  const stores = {
+    '/api/v1/gpu-queue': [],
+    '/api/v1/workbench/recipes': { recipes: [] },
+    '/api/v1/store/yara': empty,
+    '/api/v1/store/sandbox-runs': empty,
+    '/api/v1/store/ghidra-runs': empty,
+    '/api/v1/store/cape': empty,
+    '/api/v1/store/revdeck': empty,
+    '/api/v1/store/github-analysis': empty,
+  }
 
   it('asks for the page size and marks a full answer', async () => {
-    const calls = stub({ ...stores, '/api/v1/workbench/runs': { runs: Array.from({ length: 100 }, (_, i) => run(i)) } })
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
-    expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('100')
+    const calls = stub({
+      ...stores,
+      '/api/v1/workbench/runs': {
+        runs: Array.from({ length: 100 }, (_, i) => run(i)),
+      },
+    })
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
+    expect(
+      new URL(
+        calls.find((url) => url.includes('/api/v1/workbench/runs'))!,
+      ).searchParams.get('limit'),
+    ).toBe('100')
     expect(data.next?.workbench).toBe('capped')
   })
 
   it('leaves a short answer unmarked and caps the ask at the backend maximum', async () => {
-    const calls = stub({ ...stores, '/api/v1/workbench/runs': { runs: [run(1)] } })
-    const data = (await liveQuery('getAnalysisResults', admin)!('all', 5000)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
-    expect(new URL(calls.find((url) => url.includes('/api/v1/workbench/runs'))!).searchParams.get('limit')).toBe('500')
+    const calls = stub({
+      ...stores,
+      '/api/v1/workbench/runs': { runs: [run(1)] },
+    })
+    const data = (await liveQuery('getAnalysisResults', admin)!(
+      'all',
+      5000,
+    )) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    expect(
+      new URL(
+        calls.find((url) => url.includes('/api/v1/workbench/runs'))!,
+      ).searchParams.get('limit'),
+    ).toBe('500')
     expect(data.next?.workbench).toBeUndefined()
   })
 
@@ -3464,49 +7105,81 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
     const calls: URL[] = []
     stub(stores)
     const fallback = vi.mocked(fetch).getMockImplementation()!
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-      const parsed = new URL(url)
-      if (parsed.pathname !== '/api/v1/workbench/runs') return fallback(url, init)
-      calls.push(parsed)
-      const start = Number(parsed.searchParams.get('after')?.replace('c', '') ?? 0)
-      const end = Math.min(start + size, total)
-      const runs = Array.from({ length: end - start }, (_, i) => run(start + i))
-      // As Es::search_cursor does: a full page always carries a cursor, the
-      // last one included; only a short page ends the walk.
-      return new Response(JSON.stringify({ runs, total, next: end - start === size ? `c${end}` : null }), { status: 200, headers: { 'content-type': 'application/json' } })
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const parsed = new URL(url)
+        if (parsed.pathname !== '/api/v1/workbench/runs')
+          return fallback(url, init)
+        calls.push(parsed)
+        const start = Number(
+          parsed.searchParams.get('after')?.replace('c', '') ?? 0,
+        )
+        const end = Math.min(start + size, total)
+        const runs = Array.from({ length: end - start }, (_, i) =>
+          run(start + i),
+        )
+        // As Es::search_cursor does: a full page always carries a cursor, the
+        // last one included; only a short page ends the walk.
+        return new Response(
+          JSON.stringify({
+            runs,
+            total,
+            next: end - start === size ? `c${end}` : null,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        )
+      }),
+    )
     return calls
   }
 
   it('walks the cursor until the page has what it asked for, and says exactly when more remain', async () => {
     const calls = paged(230)
-    const first = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const first = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
     expect(first.runs).toHaveLength(100)
     expect(first.next?.workbench).toBe('c100')
     expect(calls[0].searchParams.get('paging')).toBe('cursor')
     calls.length = 0
-    const all = (await liveQuery('getAnalysisResults', admin)!('all', 500)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const all = (await liveQuery('getAnalysisResults', admin)!(
+      'all',
+      500,
+    )) as Awaited<ReturnType<Backend['getAnalysisResults']>>
     expect(all.runs).toHaveLength(230)
     expect(new Set(all.runs.map((r) => r.id)).size).toBe(230)
     expect(all.next?.workbench).toBeUndefined()
-    expect(calls.map((c) => c.searchParams.get('after'))).toEqual([null, 'c100', 'c200'])
+    expect(calls.map((c) => c.searchParams.get('after'))).toEqual([
+      null,
+      'c100',
+      'c200',
+    ])
     // 200 exactly: the last full page carries a cursor, the count ends it.
     paged(200)
-    const exact = (await liveQuery('getAnalysisResults', admin)!('all', 500)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const exact = (await liveQuery('getAnalysisResults', admin)!(
+      'all',
+      500,
+    )) as Awaited<ReturnType<Backend['getAnalysisResults']>>
     expect(exact.runs).toHaveLength(200)
     expect(exact.next?.workbench).toBeUndefined()
   })
 
   it('an exact page is complete when the cursor says so, not capped', async () => {
     paged(100)
-    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const data = (await liveQuery('getAnalysisResults', admin)!()) as Awaited<
+      ReturnType<Backend['getAnalysisResults']>
+    >
     expect(data.runs).toHaveLength(100)
     expect(data.next?.workbench).toBeUndefined()
   })
 
   it('reaches runs beyond the old 500 cap', async () => {
     paged(730)
-    const data = (await liveQuery('getAnalysisResults', admin)!('all', 5000)) as Awaited<ReturnType<Backend['getAnalysisResults']>>
+    const data = (await liveQuery('getAnalysisResults', admin)!(
+      'all',
+      5000,
+    )) as Awaited<ReturnType<Backend['getAnalysisResults']>>
     expect(data.runs).toHaveLength(730)
     expect(data.next?.workbench).toBeUndefined()
   })
@@ -3514,24 +7187,55 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
 
 describe('openSharedRun: a signed-in user, or a visitor with the access code (#4102)', () => {
   const secret = 's'.repeat(40)
-  const viewer = { name: 'Analyst', email: 'analyst@example.test', roles: ['viewer'] }
-  const view = { run: { id: 'run_1', payload_sha256: 'a'.repeat(64), state: 'completed', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:01:00Z', children: [] }, share: { id: 'share_1', expires_at: '2026-12-08T00:00:00Z' } }
-  const token = () => signShareToken({ run: 'run_1', share: 'share_1', exp: Math.floor(Date.now() / 1000) + 3600 }, secret)
+  const viewer = {
+    name: 'Analyst',
+    email: 'analyst@example.test',
+    roles: ['viewer'],
+  }
+  const view = {
+    run: {
+      id: 'run_1',
+      payload_sha256: 'a'.repeat(64),
+      state: 'completed',
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:01:00Z',
+      children: [],
+    },
+    share: { id: 'share_1', expires_at: '2026-12-08T00:00:00Z' },
+  }
+  const token = () =>
+    signShareToken(
+      {
+        run: 'run_1',
+        share: 'share_1',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      secret,
+    )
   const open = (user: SessionUser | null) => {
     process.env.BACKEND_URL = 'http://backend-service'
     process.env.SHARE_LINK_SECRET = secret
     return liveQuery('openSharedRun', user) as Backend['openSharedRun']
   }
-  const bodies = () => (vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>).map(([, init]) => (init?.body ? JSON.parse(String(init.body)) : undefined))
+  const bodies = () =>
+    (
+      vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>
+    ).map(([, init]) =>
+      init?.body ? JSON.parse(String(init.body)) : undefined,
+    )
 
   it('asks a visitor without a code for one, and calls nothing', async () => {
-    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    const calls = stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
+    })
     expect(await open(null)(token())).toEqual({ ok: false, reason: 'code' })
     expect(calls).toEqual([])
   })
 
   it('sends the code a visitor typed, with the client network, and answers the redacted report', async () => {
-    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
+    const calls = stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
+    })
     const result = await open(null)(token(), 'ABCD234567')
     expect(result.ok).toBe(true)
     expect(calls[0]).toContain('/shares/share_1/open')
@@ -3543,22 +7247,59 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     expect((await open(viewer)(token())).ok).toBe(true)
     expect(bodies()[0]).toMatchObject({ code: '' })
     expect(bodies()[0].viewer).not.toBe('')
-    const headers = new Headers((vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>)[0][1]?.headers)
-    expect([headers.get('x-actor-username'), headers.get('x-actor-role'), headers.has('x-service-assertion')]).toEqual(['Analyst', 'viewer', false])
+    const headers = new Headers(
+      (
+        vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>
+      )[0][1]?.headers,
+    )
+    expect([
+      headers.get('x-actor-username'),
+      headers.get('x-actor-role'),
+      headers.has('x-service-assertion'),
+    ]).toEqual(['Analyst', 'viewer', false])
   })
 
   it('maps a wrong code, a locked link and a gone link to their refusals', async () => {
-    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(403, '{"error":"wrong access code"}') })
-    expect(await open(null)(token(), 'WRONG')).toEqual({ ok: false, reason: 'code' })
-    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(423, '{"error":"locked"}') })
-    expect(await open(null)(token(), 'WRONG')).toEqual({ ok: false, reason: 'locked' })
-    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(404, '{"error":"gone"}') })
-    expect(await open(null)(token(), 'ANY')).toEqual({ ok: false, reason: 'unavailable' })
+    stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
+        403,
+        '{"error":"wrong access code"}',
+      ),
+    })
+    expect(await open(null)(token(), 'WRONG')).toEqual({
+      ok: false,
+      reason: 'code',
+    })
+    stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
+        423,
+        '{"error":"locked"}',
+      ),
+    })
+    expect(await open(null)(token(), 'WRONG')).toEqual({
+      ok: false,
+      reason: 'locked',
+    })
+    stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
+        404,
+        '{"error":"gone"}',
+      ),
+    })
+    expect(await open(null)(token(), 'ANY')).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    })
   })
 
   it('refuses a tampered token before any call', async () => {
-    const calls = stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
-    expect(await open(null)(`${token()}x`, 'ABCD234567')).toEqual({ ok: false, reason: 'signature' })
+    const calls = stub({
+      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
+    })
+    expect(await open(null)(`${token()}x`, 'ABCD234567')).toEqual({
+      ok: false,
+      reason: 'signature',
+    })
     expect(calls).toEqual([])
   })
 })
@@ -3566,50 +7307,106 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
 describe('share-link writes: a refusal is a refusal, never a null dereference (dash#557)', () => {
   const secret = 's'.repeat(40)
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
-  const writeAs = <TQuery extends 'createRunShare' | 'revokeRunShare'>(name: TQuery) => {
+  const writeAs = <TQuery extends 'createRunShare' | 'revokeRunShare'>(
+    name: TQuery,
+  ) => {
     process.env.BACKEND_URL = 'http://backend-service'
     process.env.SHARE_LINK_SECRET = secret
     return liveQuery(name, admin) as Backend[TQuery]
   }
-  const share = { id: 'share_1', created_by: 'alice', created_at: '2026-12-06T00:00:00Z', expires_at: '2026-12-13T00:00:00Z', revoked_at: '' }
+  const share = {
+    id: 'share_1',
+    created_by: 'alice',
+    created_at: '2026-12-06T00:00:00Z',
+    expires_at: '2026-12-13T00:00:00Z',
+    revoked_at: '',
+  }
 
   it("creates a link on another account's run when the backend allows it, and hands back the token and code", async () => {
-    stub({ '/api/v1/workbench/runs/run_other/shares': { share, code: 'ABCD234567' } })
+    stub({
+      '/api/v1/workbench/runs/run_other/shares': { share, code: 'ABCD234567' },
+    })
     const made = await writeAs('createRunShare')('run_other', 7, 'for vendor')
-    expect(made).toMatchObject({ shareId: 'share_1', code: 'ABCD234567', expiresAt: '2026-12-13T00:00:00Z' })
+    expect(made).toMatchObject({
+      shareId: 'share_1',
+      code: 'ABCD234567',
+      expiresAt: '2026-12-13T00:00:00Z',
+    })
     expect(made.token).toBeTruthy()
   })
 
-  it('turns the 404 for a run that is not the caller\'s into a `missing` refusal with the backend\'s words', async () => {
-    stub({ '/api/v1/workbench/runs/run_other/shares': fail(404, '{"error":"run not found, or not yours to share"}') })
-    const refusal = await writeAs('createRunShare')('run_other', 7).catch((error: unknown) => error)
+  it("turns the 404 for a run that is not the caller's into a `missing` refusal with the backend's words", async () => {
+    stub({
+      '/api/v1/workbench/runs/run_other/shares': fail(
+        404,
+        '{"error":"run not found, or not yours to share"}',
+      ),
+    })
+    const refusal = await writeAs('createRunShare')('run_other', 7).catch(
+      (error: unknown) => error,
+    )
     expect(refusal).toBeInstanceOf(ApiError)
-    expect(refusal).toMatchObject({ kind: 'missing', status: 404, endpoint: 'createRunShare' })
-    expect(String((refusal as Error).message)).not.toMatch(/null is not an object|Cannot read/)
+    expect(refusal).toMatchObject({
+      kind: 'missing',
+      status: 404,
+      endpoint: 'createRunShare',
+    })
+    expect(String((refusal as Error).message)).not.toMatch(
+      /null is not an object|Cannot read/,
+    )
   })
 
   it('passes a 403 through as `forbidden`', async () => {
-    stub({ '/api/v1/workbench/runs/run_other/shares': fail(403, '{"error":"viewers are read-only"}') })
-    await expect(writeAs('createRunShare')('run_other', 7)).rejects.toMatchObject({ kind: 'forbidden', status: 403 })
+    stub({
+      '/api/v1/workbench/runs/run_other/shares': fail(
+        403,
+        '{"error":"viewers are read-only"}',
+      ),
+    })
+    await expect(
+      writeAs('createRunShare')('run_other', 7),
+    ).rejects.toMatchObject({ kind: 'forbidden', status: 403 })
   })
 
   it('says so when the backend answers without a share, instead of reading a field off null', async () => {
     stub({ '/api/v1/workbench/runs/run_other/shares': fail(200, '') })
-    await expect(writeAs('createRunShare')('run_other', 7)).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'createRunShare' })
+    await expect(
+      writeAs('createRunShare')('run_other', 7),
+    ).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'createRunShare' })
   })
 
   it('applies the same rule to the other writes whose answer is read: a 404 is `missing`, an empty body is said as such', async () => {
     process.env.BACKEND_MOUNTED_URL = 'http://backend-mounted'
-    stub({ '/api/v1/workbench/runs/run_other/children/cape/retry': fail(404, '{"error":"workbench record not found"}') })
-    await expect((liveQuery('setRunChild', admin) as Backend['setRunChild'])('run_other', 'cape', 'retry')).rejects.toMatchObject({ kind: 'missing', status: 404 })
+    stub({
+      '/api/v1/workbench/runs/run_other/children/cape/retry': fail(
+        404,
+        '{"error":"workbench record not found"}',
+      ),
+    })
+    await expect(
+      (liveQuery('setRunChild', admin) as Backend['setRunChild'])(
+        'run_other',
+        'cape',
+        'retry',
+      ),
+    ).rejects.toMatchObject({ kind: 'missing', status: 404 })
     stub({ '/api/v1/gpu-queue/job_1/abort': fail(200, '') })
-    await expect((liveQuery('abortGpuJob', admin) as Backend['abortGpuJob'])('job_1')).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'abortGpuJob' })
+    await expect(
+      (liveQuery('abortGpuJob', admin) as Backend['abortGpuJob'])('job_1'),
+    ).rejects.toMatchObject({ kind: 'unavailable', endpoint: 'abortGpuJob' })
     delete process.env.BACKEND_MOUNTED_URL
   })
 
   it('no longer reads a 404 on revoke as a success', async () => {
-    stub({ '/api/v1/workbench/runs/run_other/shares/share_1': fail(404, '{"error":"run not found, or not yours to change"}') })
-    await expect(writeAs('revokeRunShare')('run_other', 'share_1')).rejects.toMatchObject({ kind: 'missing', status: 404 })
+    stub({
+      '/api/v1/workbench/runs/run_other/shares/share_1': fail(
+        404,
+        '{"error":"run not found, or not yours to change"}',
+      ),
+    })
+    await expect(
+      writeAs('revokeRunShare')('run_other', 'share_1'),
+    ).rejects.toMatchObject({ kind: 'missing', status: 404 })
   })
 })
 
@@ -3617,58 +7414,152 @@ describe("the run report's local-LLM jobs (APIARY#4146)", () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const viewer = { name: 'V', email: 'v@example.test', roles: ['viewer'] }
   const summaryJob = {
-    job_id: 'sandbox-report-summary-sandbox-linux-1', job_type: 'sandbox-report-summary', ref: 'linux-1', model: 'apiary/orcasaq-2-27b:64k',
-    estimated_vram_mib: 18600, status: 'completed', requested_at: '2026-12-06T03:00:00Z', started_at: '2026-12-06T03:00:10Z', finished_at: '2026-12-06T03:01:40Z',
-    abort_requested: false, error: null, attempts: 1,
-    result: { summary: '## Verdict\nBenign.', cut_by_token_limit: false, evidence_cut: true, seconds: 88.2, output_tokens: 900 },
+    job_id: 'sandbox-report-summary-sandbox-linux-1',
+    job_type: 'sandbox-report-summary',
+    ref: 'linux-1',
+    model: 'apiary/orcasaq-2-27b:64k',
+    estimated_vram_mib: 18600,
+    status: 'completed',
+    requested_at: '2026-12-06T03:00:00Z',
+    started_at: '2026-12-06T03:00:10Z',
+    finished_at: '2026-12-06T03:01:40Z',
+    abort_requested: false,
+    error: null,
+    attempts: 1,
+    result: {
+      summary: '## Verdict\nBenign.',
+      cut_by_token_limit: false,
+      evidence_cut: true,
+      seconds: 88.2,
+      output_tokens: 900,
+    },
   }
   const sigmaJob = {
-    ...summaryJob, job_id: 'sandbox-report-sigma-sandbox-linux-1', job_type: 'sandbox-report-sigma', model: 'apiary/agentic-27b-v2:iq4_xs',
+    ...summaryJob,
+    job_id: 'sandbox-report-sigma-sandbox-linux-1',
+    job_type: 'sandbox-report-sigma',
+    model: 'apiary/agentic-27b-v2:iq4_xs',
     result: {
-      rules: [{ title: 'Run key', level: 'medium', logsource: { product: 'windows', category: 'registry_set' }, tags: ['attack.persistence'], rule: 'title: Run key\n', query: ['TargetObject:*Run*'], warnings: [] }],
+      rules: [
+        {
+          title: 'Run key',
+          level: 'medium',
+          logsource: { product: 'windows', category: 'registry_set' },
+          tags: ['attack.persistence'],
+          rule: 'title: Run key\n',
+          query: ['TargetObject:*Run*'],
+          warnings: [],
+        },
+      ],
       rejected: [{ title: 'Broken', errors: ["Unknown modifier 'containz'"] }],
-      linter: { tool: 'pySigma', pysigma: '2.2.0', validators: ['a', 'b'], attack_data: 'enterprise-attack-20.1.json' },
+      linter: {
+        tool: 'pySigma',
+        pysigma: '2.2.0',
+        validators: ['a', 'b'],
+        attack_data: 'enterprise-attack-20.1.json',
+      },
       attempts: [{ seconds: 40 }, { seconds: 2.5 }],
     },
   }
 
   it('reads both jobs with their whole results, for a viewer too', async () => {
-    const calls = stub({ '/api/v1/run-reports/sandbox/linux-1/llm': { kind: 'sandbox', id: 'linux-1', summary: summaryJob, sigma: { ...sigmaJob, status: 'queued', result: null, queue_ahead: 2 } } })
-    const llm = (await liveQuery('getRunReportLlm', viewer)!('sandbox', 'linux-1')) as RunReportLlm
-    expect(new URL(calls[0]).pathname).toBe('/api/v1/run-reports/sandbox/linux-1/llm')
-    expect(llm.summary?.summary).toEqual({ text: '## Verdict\nBenign.', cutByTokenLimit: false, evidenceCut: true, seconds: 88.2, outputTokens: 900 })
+    const calls = stub({
+      '/api/v1/run-reports/sandbox/linux-1/llm': {
+        kind: 'sandbox',
+        id: 'linux-1',
+        summary: summaryJob,
+        sigma: { ...sigmaJob, status: 'queued', result: null, queue_ahead: 2 },
+      },
+    })
+    const llm = (await liveQuery('getRunReportLlm', viewer)!(
+      'sandbox',
+      'linux-1',
+    )) as RunReportLlm
+    expect(new URL(calls[0]).pathname).toBe(
+      '/api/v1/run-reports/sandbox/linux-1/llm',
+    )
+    expect(llm.summary?.summary).toEqual({
+      text: '## Verdict\nBenign.',
+      cutByTokenLimit: false,
+      evidenceCut: true,
+      seconds: 88.2,
+      outputTokens: 900,
+    })
     expect(llm.sigma?.status).toBe('queued')
     expect(llm.sigma?.queueAhead).toBe(2)
     expect(llm.sigma?.sigma).toBeNull()
   })
 
   it('keeps every offered rule and only the reasons of a rejected one', async () => {
-    stub({ '/api/v1/run-reports/cape/': { kind: 'cape', id: 'a'.repeat(64), summary: null, sigma: sigmaJob } })
-    const llm = (await liveQuery('getRunReportLlm', admin)!('cape', 'a'.repeat(64))) as RunReportLlm
+    stub({
+      '/api/v1/run-reports/cape/': {
+        kind: 'cape',
+        id: 'a'.repeat(64),
+        summary: null,
+        sigma: sigmaJob,
+      },
+    })
+    const llm = (await liveQuery('getRunReportLlm', admin)!(
+      'cape',
+      'a'.repeat(64),
+    )) as RunReportLlm
     expect(llm.summary).toBeNull()
-    expect(llm.sigma?.sigma?.rules[0]).toMatchObject({ title: 'Run key', rule: 'title: Run key\n', query: ['TargetObject:*Run*'] })
-    expect(llm.sigma?.sigma?.rejected).toEqual([{ title: 'Broken', errors: ["Unknown modifier 'containz'"] }])
-    expect(llm.sigma?.sigma?.linter).toEqual({ tool: 'pySigma', pysigma: '2.2.0', attackData: 'enterprise-attack-20.1.json', validators: 2 })
+    expect(llm.sigma?.sigma?.rules[0]).toMatchObject({
+      title: 'Run key',
+      rule: 'title: Run key\n',
+      query: ['TargetObject:*Run*'],
+    })
+    expect(llm.sigma?.sigma?.rejected).toEqual([
+      { title: 'Broken', errors: ["Unknown modifier 'containz'"] },
+    ])
+    expect(llm.sigma?.sigma?.linter).toEqual({
+      tool: 'pySigma',
+      pysigma: '2.2.0',
+      attackData: 'enterprise-attack-20.1.json',
+      validators: 2,
+    })
     expect(llm.sigma?.sigma?.seconds).toBe(42.5)
   })
 
   it('queues a job for an admin and refuses a viewer before any fetch', async () => {
-    const calls = stub({ '/api/v1/run-reports/sandbox/linux-1/llm/summary': { reused: false, job: { ...summaryJob, status: 'queued', result: null } } })
-    const job = (await liveQuery('requestRunReportLlm', admin)!('sandbox', 'linux-1', 'summary')) as RunReportLlmJob
+    const calls = stub({
+      '/api/v1/run-reports/sandbox/linux-1/llm/summary': {
+        reused: false,
+        job: { ...summaryJob, status: 'queued', result: null },
+      },
+    })
+    const job = (await liveQuery('requestRunReportLlm', admin)!(
+      'sandbox',
+      'linux-1',
+      'summary',
+    )) as RunReportLlmJob
     expect(job.status).toBe('queued')
-    expect(new URL(calls[0]).pathname).toBe('/api/v1/run-reports/sandbox/linux-1/llm/summary')
+    expect(new URL(calls[0]).pathname).toBe(
+      '/api/v1/run-reports/sandbox/linux-1/llm/summary',
+    )
     vi.mocked(fetch).mockClear()
-    await expect(liveQuery('requestRunReportLlm', viewer)!('sandbox', 'linux-1', 'sigma')).rejects.toThrow(ApiError)
-    await expect(liveQuery('prepareRunZip', viewer)!('sandbox', 'linux-1')).rejects.toThrow(ApiError)
+    await expect(
+      liveQuery('requestRunReportLlm', viewer)!('sandbox', 'linux-1', 'sigma'),
+    ).rejects.toThrow(ApiError)
+    await expect(
+      liveQuery('prepareRunZip', viewer)!('sandbox', 'linux-1'),
+    ).rejects.toThrow(ApiError)
     expect(fetch).not.toHaveBeenCalled()
   })
 
   it('hands an admin a one-time zip link and its password, without a backend call', async () => {
     stub({})
-    const grant = (await liveQuery('prepareRunZip', admin)!('sandbox', 'linux-1')) as RunZipGrant
-    expect(grant.href).toMatch(/^\/api\/run-zip\/sandbox\/linux-1\?token=[0-9a-f]{48}$/)
+    const grant = (await liveQuery('prepareRunZip', admin)!(
+      'sandbox',
+      'linux-1',
+    )) as RunZipGrant
+    expect(grant.href).toMatch(
+      /^\/api\/run-zip\/sandbox\/linux-1\?token=[0-9a-f]{48}$/,
+    )
     expect(grant.password).toHaveLength(24)
     expect(fetch).not.toHaveBeenCalled()
-    await expect(liveQuery('prepareRunZip', admin)!('sandbox', '../etc')).rejects.toThrow(ApiError)
+    await expect(
+      liveQuery('prepareRunZip', admin)!('sandbox', '../etc'),
+    ).rejects.toThrow(ApiError)
   })
 })

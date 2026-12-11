@@ -1,5 +1,10 @@
 import { useEffect } from 'react'
-import { HeadContent, Scripts, createRootRouteWithContext, useRouter } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Scripts,
+  createRootRouteWithContext,
+  useRouter,
+} from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
@@ -61,8 +66,18 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // hand-authored honeycomb-cell mark (public/brand/*.svg): the mark at
       // small sizes, the touch icon and the install manifest.
       { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
-      { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
-      { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
+      {
+        rel: 'icon',
+        type: 'image/png',
+        sizes: '32x32',
+        href: '/favicon-32x32.png',
+      },
+      {
+        rel: 'icon',
+        type: 'image/png',
+        sizes: '16x16',
+        href: '/favicon-16x16.png',
+      },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'manifest', href: '/site.webmanifest' },
     ],
@@ -75,7 +90,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   loader: async ({ context: { queryClient } }) => {
     // On the server, every route's code is loaded before the first render
     // (lib/routeChunks.ts); later requests find it done.
-    await Promise.all([ensure(queryClient, preferencesQuery()), everyRouteChunk()])
+    await Promise.all([
+      ensure(queryClient, preferencesQuery()),
+      everyRouteChunk(),
+    ])
     return { browserZone: browserTimeZone() }
   },
   shellComponent: RootDocument,
@@ -83,7 +101,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 /** Preferences as root attributes; styles.css keys the overrides on them.
  * Palette and contrast are not among them: they pick the Astryx theme. */
-function rootAttributes(prefs: Preferences | undefined): Record<string, string | undefined> {
+function rootAttributes(
+  prefs: Preferences | undefined,
+): Record<string, string | undefined> {
   if (!prefs) return {}
   return {
     'data-motion': prefs.motion === 'on' ? 'reduced' : undefined,
@@ -104,11 +124,19 @@ function useTimePreferences(prefs: RootPreferences | undefined) {
     // page has hydrated with the zone the server used.
     // Only the root's loader resolves the zone: the page's own reads stay
     // as the server and the cache have them.
-    const idle = whenIdle(() => refreshWhenSettled(router, { filter: (match) => match.routeId === '__root__' }))
+    const idle = whenIdle(() =>
+      refreshWhenSettled(router, {
+        filter: (match) => match.routeId === '__root__',
+      }),
+    )
     return idle.cancel
   }, [rendered, router])
   if (!prefs) return
-  configureTime({ timeZone: prefs.timezone, hour12: prefs.clock === 'h12', relative: prefs.timestamps === 'relative' })
+  configureTime({
+    timeZone: prefs.timezone,
+    hour12: prefs.clock === 'h12',
+    relative: prefs.timestamps === 'relative',
+  })
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -120,7 +148,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <Theme theme={appTheme(prefs?.palette, prefs?.highContrast)} mode={prefs?.theme ?? 'system'}>
+        <Theme
+          theme={appTheme(prefs?.palette, prefs?.highContrast)}
+          mode={prefs?.theme ?? 'system'}
+        >
           <LinkProvider component={RouterLink}>{children}</LinkProvider>
           <ContextMenuPolicy />
         </Theme>

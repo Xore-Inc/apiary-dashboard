@@ -274,25 +274,67 @@ export interface DeliveryHealthWire {
 export interface SourceHealthWire {
   cluster_status: string
   total_documents: number
-  sensors: Array<{ sensor: string; documents: number; last_seen: string; state: string; modbus_pdus?: number }>
-  yara: { enabled: boolean; last_scan: string; rules_sha256: string; samples: number; matched: number; errors: number }
+  sensors: Array<{
+    sensor: string
+    documents: number
+    last_seen: string
+    state: string
+    modbus_pdus?: number
+  }>
+  yara: {
+    enabled: boolean
+    last_scan: string
+    rules_sha256: string
+    samples: number
+    matched: number
+    errors: number
+  }
   runtime: { uptime_seconds: number; rss_bytes: number; vm_bytes: number }
-  ingest: { state: string; last_ingest: string; age_seconds: number; recent_dead_letters: number }
+  ingest: {
+    state: string
+    last_ingest: string
+    age_seconds: number
+    recent_dead_letters: number
+  }
   dead_letters: number
-  pipeline: { state: string; acked: number; failed: number; dropped: number; active: number; decode_failures: number }
+  pipeline: {
+    state: string
+    acked: number
+    failed: number
+    dropped: number
+    active: number
+    decode_failures: number
+  }
   webhook: DeliveryHealthWire
   unattributed_24h: number
   /** #4126 follow-up: per sensor, the last 24 h of payloads seen vs captured.
    * Absent on a backend older than that change. */
-  payload_capture?: Array<{ sensor: string; seen_24h: number; captured_24h: number; truncated_24h: number; seen_not_captured: number; state: string }>
+  payload_capture?: Array<{
+    sensor: string
+    seen_24h: number
+    captured_24h: number
+    truncated_24h: number
+    seen_not_captured: number
+    state: string
+  }>
   /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
   fleet_internal_24h?: number
   modbus_pdus?: number
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */
-  workbench?: { checked: boolean; stuck_runs: number; stuck_children: number; oldest_stuck_minutes: number }
+  workbench?: {
+    checked: boolean
+    stuck_runs: number
+    stuck_children: number
+    oldest_stuck_minutes: number
+  }
   /** The shared GPU queue (health.rs `GpuQueueHealth`). Absent on a backend older than that change. */
-  gpu_queue?: { checked: boolean; queued: number; stalled: number; oldest_queued_minutes: number }
+  gpu_queue?: {
+    checked: boolean
+    queued: number
+    stalled: number
+    oldest_queued_minutes: number
+  }
   /** Host isolation of the detonation bridges from the analyzer readiness
    * probe (health.rs `SandboxIsolationHealth`, APIARY#4047). Absent on a
    * backend older than that change. */
@@ -300,7 +342,16 @@ export interface SourceHealthWire {
     checked: boolean
     stale: boolean
     probed_at: string
-    bridges: Array<{ bridge: string; route: string; verified: boolean; alert: boolean; reason: string; failures: string[]; input_drops: number; forward_drops: number }>
+    bridges: Array<{
+      bridge: string
+      route: string
+      verified: boolean
+      alert: boolean
+      reason: string
+      failures: string[]
+      input_drops: number
+      forward_drops: number
+    }>
   }
 }
 

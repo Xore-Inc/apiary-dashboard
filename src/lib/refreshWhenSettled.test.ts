@@ -16,7 +16,9 @@ function fakeRouter() {
       return () => listeners.delete(fn)
     },
     resolve(stillLoading = false) {
-      router.state = stillLoading ? { status: 'pending', isLoading: true } : { status: 'idle', isLoading: false }
+      router.state = stillLoading
+        ? { status: 'pending', isLoading: true }
+        : { status: 'idle', isLoading: false }
       for (const fn of [...listeners]) fn()
     },
     listeners,

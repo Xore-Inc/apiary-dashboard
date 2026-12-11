@@ -68,7 +68,12 @@ import { assertBootPolicies } from './src/server/policy'
 import { serverIdleTimeoutSeconds } from './src/server/idleTimeout'
 import { FOLDED_TAB_ROUTES, foldedTabRedirect } from './src/server/foldedTabs'
 import { randomUUID } from 'node:crypto'
-import { drainLive, LIVE_PATH, liveWebSocket, upgradeLive } from './src/server/liveRelay'
+import {
+  drainLive,
+  LIVE_PATH,
+  liveWebSocket,
+  upgradeLive,
+} from './src/server/liveRelay'
 import type { LiveAuth } from './src/server/liveRelay'
 
 // Configuration
@@ -537,14 +542,36 @@ async function initializeServer() {
   // host's live bridge (src/server/liveRelay.ts).
   process.env.LIVE_RELAY_INTERNAL = randomUUID()
   const authorizeLive: LiveAuth = async (request, token) => {
-    const headers = new Headers({ 'x-live-internal': process.env.LIVE_RELAY_INTERNAL ?? '', 'x-live-token': token })
-    for (const name of ['cookie', 'x-forwarded-for', 'cf-connecting-ip', 'user-agent']) {
+    const headers = new Headers({
+      'x-live-internal': process.env.LIVE_RELAY_INTERNAL ?? '',
+      'x-live-token': token,
+    })
+    for (const name of [
+      'cookie',
+      'x-forwarded-for',
+      'cf-connecting-ip',
+      'user-agent',
+    ]) {
       const value = request.headers.get(name)
       if (value) headers.set(name, value)
     }
-    const answer = await handler.fetch(new Request(new URL('/api/live-view/authorize', request.url), { headers }))
-    const body = (await answer.json().catch(() => ({}))) as { ok?: boolean; session?: string; reason?: string }
-    return answer.ok && body.ok && body.session ? { ok: true, session: body.session } : { ok: false, status: answer.status === 200 ? 403 : answer.status, reason: body.reason ?? 'live view refused' }
+    const answer = await handler.fetch(
+      new Request(new URL('/api/live-view/authorize', request.url), {
+        headers,
+      }),
+    )
+    const body = (await answer.json().catch(() => ({}))) as {
+      ok?: boolean
+      session?: string
+      reason?: string
+    }
+    return answer.ok && body.ok && body.session
+      ? { ok: true, session: body.session }
+      : {
+          ok: false,
+          status: answer.status === 200 ? 403 : answer.status,
+          reason: body.reason ?? 'live view refused',
+        }
   }
 
   // Create Bun server
@@ -564,12 +591,16 @@ async function initializeServer() {
       ...Object.fromEntries(
         Object.entries(FOLDED_TAB_ROUTES).map(([pattern, target]) => [
           pattern,
-          (req: Request & { params: Record<string, string> }) => foldedTabRedirect(req, target(req.params)),
+          (req: Request & { params: Record<string, string> }) =>
+            foldedTabRedirect(req, target(req.params)),
         ]),
       ),
 
       // APIARY#4220: the live view WebSocket (relayed to the sandbox host).
-      [LIVE_PATH]: async (req: Request, srv: Parameters<typeof upgradeLive>[1]) => (await upgradeLive(req, srv, authorizeLive)) as Response,
+      [LIVE_PATH]: async (
+        req: Request,
+        srv: Parameters<typeof upgradeLive>[1],
+      ) => (await upgradeLive(req, srv, authorizeLive)) as Response,
 
       // Fallback to TanStack Start handler for all other routes
       '/*': (req: Request) => {
@@ -601,11 +632,16 @@ async function initializeServer() {
   const stop = (signal: string) => {
     if (stopping) return
     stopping = true
-    log.info(`${signal}: draining ${String(drainLive())} live view(s), then stopping`)
+    log.info(
+      `${signal}: draining ${String(drainLive())} live view(s), then stopping`,
+    )
     // The close frames need a moment to leave; in-flight requests get the rest of
     // docker's 10 s stop grace (server.stop() waits for them), not more.
     setTimeout(() => {
-      void Promise.race([server.stop(), new Promise((resolve) => setTimeout(resolve, 7000))]).finally(() => process.exit(0))
+      void Promise.race([
+        server.stop(),
+        new Promise((resolve) => setTimeout(resolve, 7000)),
+      ]).finally(() => process.exit(0))
     }, 1000)
   }
   process.on('SIGTERM', () => stop('SIGTERM'))

@@ -14,17 +14,30 @@ import { ensure, usePageQuery } from '#/lib/query'
 import { ipProfileQuery } from '#/data/resources'
 
 /** Old tabs folded into Breakdown; each route only redirects there. */
-const FOLDED_TABS = { alerts: 'breakdown', commands: 'breakdown', credentials: 'breakdown' }
+const FOLDED_TABS = {
+  alerts: 'breakdown',
+  commands: 'breakdown',
+  credentials: 'breakdown',
+}
 
 export const Route = createFileRoute('/_layout/sources/$ip')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Source IP views', basePath: (params) => `/sources/${encodeURIComponent(params.ip)}`, tabs: tabsFor, aliases: FOLDED_TABS }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Source IP views',
+      basePath: (params) => `/sources/${encodeURIComponent(params.ip)}`,
+      tabs: tabsFor,
+      aliases: FOLDED_TABS,
+    }),
+  },
   loader: async ({ params, context }) => {
     const profile = await ensure(context, ipProfileQuery(params.ip))
     if (!profile) throw notFound()
     return profile
   },
-  notFoundComponent: () => <NotFound title="Source IP" description="No events from this address." />,
+  notFoundComponent: () => (
+    <NotFound title="Source IP" description="No events from this address." />
+  ),
   component: SourceLayout,
   pendingComponent: SourceLayout,
 })
@@ -40,31 +53,56 @@ function SourceLayout() {
       basePath={`/sources/${ip}`}
       tokens={
         p && (
-        <>
-          <EntityLink kind="country" id={p.source.country}>
-            <Token size="sm" color="blue" label={p.source.country} />
-          </EntityLink>
-          {p.source.tags.map((tag) => (
-            <Token key={tag} size="sm" color="orange" label={tag} />
-          ))}
-          {p.blocked && <Token size="sm" color="red" label="blocked" />}
-          {/* Only when true: most sources are hostile and simply never
+          <>
+            <EntityLink kind="country" id={p.source.country}>
+              <Token size="sm" color="blue" label={p.source.country} />
+            </EntityLink>
+            {p.source.tags.map((tag) => (
+              <Token key={tag} size="sm" color="orange" label={tag} />
+            ))}
+            {p.blocked && <Token size="sm" color="red" label="blocked" />}
+            {/* Only when true: most sources are hostile and simply never
               turned up in an analysed sample, so absence is not "benign". */}
-          {p.confirmedMalicious && (
-            <Tooltip content="A sandbox detonation of a sample that references this address actually connected to it: two independent pipelines agree. Informational; blocking does not depend on it." focusTrigger="always">
-              <Token size="sm" color="red" label="confirmed malicious (sandbox)" />
-            </Tooltip>
-          )}
-        </>
+            {p.confirmedMalicious && (
+              <Tooltip
+                content="A sandbox detonation of a sample that references this address actually connected to it: two independent pipelines agree. Informational; blocking does not depend on it."
+                focusTrigger="always"
+              >
+                <Token
+                  size="sm"
+                  color="red"
+                  label="confirmed malicious (sandbox)"
+                />
+              </Tooltip>
+            )}
+          </>
         )
       }
       facts={[
-        { label: 'Network', value: p && (p.source.asn ? <EntityLink kind="asn" id={p.source.asn}>{formatAs(p.source.asn, p.source.org)}</EntityLink> : (p.source.org || '—')) },
+        {
+          label: 'Network',
+          value:
+            p &&
+            (p.source.asn ? (
+              <EntityLink kind="asn" id={p.source.asn}>
+                {formatAs(p.source.asn, p.source.org)}
+              </EntityLink>
+            ) : (
+              p.source.org || '—'
+            )),
+        },
         { label: 'First seen', value: p && formatDateTime(p.source.first) },
         { label: 'Last seen', value: p && formatDateTime(p.source.last) },
         { label: 'Events', value: p && formatNumber(p.source.events) },
         { label: 'Risk score', value: p && String(p.source.riskScore) },
-        ...(p?.block ? [{ label: 'Blocked', value: `by ${p.block.by}, ${formatDateTime(p.block.at)}${p.block.expiresAt ? `, expires ${formatDateTime(p.block.expiresAt)}` : ', until lifted'}` }] : []),
+        ...(p?.block
+          ? [
+              {
+                label: 'Blocked',
+                value: `by ${p.block.by}, ${formatDateTime(p.block.at)}${p.block.expiresAt ? `, expires ${formatDateTime(p.block.expiresAt)}` : ', until lifted'}`,
+              },
+            ]
+          : []),
       ]}
       actions={
         <>

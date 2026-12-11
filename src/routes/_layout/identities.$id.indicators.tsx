@@ -24,10 +24,30 @@ function TabView() {
   const isAdmin = useIsAdmin()
   return (
     <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-      <IndicatorList title="Fingerprints" kind="fingerprints" identity={id} count={counts?.fingerprints} />
-      <IndicatorList title="Payloads" kind="payloads" identity={id} count={counts?.payloads} />
-      <IndicatorList title={isAdmin ? 'Credential pairs' : 'Accounts tried'} kind="credentials" identity={id} count={counts?.credentials} />
-      <IndicatorList title="Sensors" kind="sensors" identity={id} count={counts?.sensors} />
+      <IndicatorList
+        title="Fingerprints"
+        kind="fingerprints"
+        identity={id}
+        count={counts?.fingerprints}
+      />
+      <IndicatorList
+        title="Payloads"
+        kind="payloads"
+        identity={id}
+        count={counts?.payloads}
+      />
+      <IndicatorList
+        title={isAdmin ? 'Credential pairs' : 'Accounts tried'}
+        kind="credentials"
+        identity={id}
+        count={counts?.credentials}
+      />
+      <IndicatorList
+        title="Sensors"
+        kind="sensors"
+        identity={id}
+        count={counts?.sensors}
+      />
     </Grid>
   )
 }

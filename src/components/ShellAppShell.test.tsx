@@ -33,20 +33,42 @@ const DEFAULTS = dashboardConfig({ revision: 1, payload: {} })
 const CONFIG: ShellConfig = {
   ...DEFAULTS,
   behavior: { ...DEFAULTS.behavior, showMlPanels: true },
-  links: { kibana: 'https://kibana.example.test', evebox: 'https://evebox.example.test', arkime: 'https://arkime.example.test', accountConsole: 'https://sso.example.test/realms/apiary/account/' },
+  links: {
+    kibana: 'https://kibana.example.test',
+    evebox: 'https://evebox.example.test',
+    arkime: 'https://arkime.example.test',
+    accountConsole: 'https://sso.example.test/realms/apiary/account/',
+  },
 }
 
 function TabbedPage() {
-  const second = useLocation({ select: (location) => location.searchStr.includes('view=two') })
+  const second = useLocation({
+    select: (location) => location.searchStr.includes('view=two'),
+  })
   return <p>{second ? 'second view' : 'first view'}</p>
 }
 
-const user = { name: 'Test Operator', email: 'op@example.test', roles: ['admin'] }
+const user = {
+  name: 'Test Operator',
+  email: 'op@example.test',
+  roles: ['admin'],
+}
 
-function renderShell(path: string, { openAlerts }: { openAlerts?: number } = {}) {
-  const root = createRootRoute({ component: () => <ShellAppShell user={user} config={CONFIG} onSettingsPane={() => {}} /> })
+function renderShell(
+  path: string,
+  { openAlerts }: { openAlerts?: number } = {},
+) {
+  const root = createRootRoute({
+    component: () => (
+      <ShellAppShell user={user} config={CONFIG} onSettingsPane={() => {}} />
+    ),
+  })
   const page = (routePath: string, text: string) =>
-    createRoute({ getParentRoute: () => root, path: routePath, component: () => <p>{text}</p> })
+    createRoute({
+      getParentRoute: () => root,
+      path: routePath,
+      component: () => <p>{text}</p>,
+    })
   const router = createRouter({
     routeTree: root.addChildren([
       page('/', 'overview content'),
@@ -74,7 +96,8 @@ function renderShell(path: string, { openAlerts }: { openAlerts?: number } = {})
     history: createMemoryHistory({ initialEntries: [path] }),
   })
   const client = createQueryClient()
-  if (openAlerts !== undefined) client.setQueryData(openAlertCountQuery().queryKey, openAlerts)
+  if (openAlerts !== undefined)
+    client.setQueryData(openAlertCountQuery().queryKey, openAlerts)
   render(
     <QueryClientProvider client={client}>
       <Theme theme={neutralTheme}>
@@ -88,15 +111,18 @@ function renderShell(path: string, { openAlerts }: { openAlerts?: number } = {})
 }
 
 describe('ShellAppShell', () => {
-
   it('renders exactly one shell with one content region', async () => {
     renderShell('/alerts')
     expect(await screen.findByText('alerts content')).toBeTruthy()
     const regions = screen.getAllByRole('main')
     expect(regions).toHaveLength(1)
     expect(within(regions[0]).getByText('alerts content')).toBeTruthy()
-    expect(screen.getAllByRole('navigation', { name: 'Side navigation' })).toHaveLength(1)
-    expect(screen.getAllByRole('navigation', { name: 'Page header' })).toHaveLength(1)
+    expect(
+      screen.getAllByRole('navigation', { name: 'Side navigation' }),
+    ).toHaveLength(1)
+    expect(
+      screen.getAllByRole('navigation', { name: 'Page header' }),
+    ).toHaveLength(1)
   })
 
   it('renders the full sidebar from navigation metadata', async () => {
@@ -107,7 +133,11 @@ describe('ShellAppShell', () => {
     }
     const sidebar = screen.getByRole('navigation', { name: 'Side navigation' })
     for (const item of NAV_SECTIONS.flatMap((section) => section.items)) {
-      expect(within(sidebar).getByRole('link', { name: item.label }).getAttribute('href')).toBe(item.to)
+      expect(
+        within(sidebar)
+          .getByRole('link', { name: item.label })
+          .getAttribute('href'),
+      ).toBe(item.to)
     }
   })
 
@@ -119,7 +149,9 @@ describe('ShellAppShell', () => {
     expect(active.getAttribute('aria-current')).toBe('page')
     // Where the page sits is its own header's trail now (PageFrame), not
     // the top bar's.
-    expect(screen.queryByRole('navigation', { name: 'Current page' })).toBeNull()
+    expect(
+      screen.queryByRole('navigation', { name: 'Current page' }),
+    ).toBeNull()
   })
 
   it('shows the signed-in user in the account menu', async () => {
@@ -159,7 +191,11 @@ describe('ShellAppShell', () => {
     renderShell('/', { openAlerts: 7 })
     await screen.findByText('overview content')
     const header = screen.getByRole('navigation', { name: 'Page header' })
-    const bell = await within(header).findByRole('link', { name: 'Alerts, 7 open' }, { timeout: 3000 })
+    const bell = await within(header).findByRole(
+      'link',
+      { name: 'Alerts, 7 open' },
+      { timeout: 3000 },
+    )
     expect(bell.getAttribute('href')).toBe('/alerts')
   })
 

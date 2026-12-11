@@ -16,7 +16,9 @@ export const Route = createFileRoute('/_layout/llm-analysis/$id/raw')({
 function TabView() {
   return (
     <Panel title="The stored document">
-      <JsonBlock value={usePageQuery(llmAnalysisQuery(parent.useParams().id))?.analysis} />
+      <JsonBlock
+        value={usePageQuery(llmAnalysisQuery(parent.useParams().id))?.analysis}
+      />
     </Panel>
   )
 }

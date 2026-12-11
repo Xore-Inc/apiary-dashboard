@@ -107,4 +107,5 @@ export const CHART_NAMES: readonly ChartName[] = [
   'attacker-fusion',
 ]
 
-export const isChartName = (name: string): name is ChartName => (CHART_NAMES as readonly string[]).includes(name)
+export const isChartName = (name: string): name is ChartName =>
+  (CHART_NAMES as readonly string[]).includes(name)

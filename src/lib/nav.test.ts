@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { NAV_SECTIONS, navHrefFor, navItemFor, pageFor, sectionFor } from './nav'
+import {
+  NAV_SECTIONS,
+  navHrefFor,
+  navItemFor,
+  pageFor,
+  sectionFor,
+} from './nav'
 
 describe('navigation metadata', () => {
-  it('groups the canonical destinations by the analyst\'s work, four to six to a group', () => {
-    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Monitor', 'Detections', 'Activity', 'Attackers', 'Evidence & output'])
-    for (const section of NAV_SECTIONS) expect(section.items.length, section.label).toBeGreaterThanOrEqual(4)
-    for (const section of NAV_SECTIONS) expect(section.items.length, section.label).toBeLessThanOrEqual(6)
+  it("groups the canonical destinations by the analyst's work, four to six to a group", () => {
+    expect(NAV_SECTIONS.map((s) => s.label)).toEqual([
+      'Monitor',
+      'Detections',
+      'Activity',
+      'Attackers',
+      'Evidence & output',
+    ])
+    for (const section of NAV_SECTIONS)
+      expect(section.items.length, section.label).toBeGreaterThanOrEqual(4)
+    for (const section of NAV_SECTIONS)
+      expect(section.items.length, section.label).toBeLessThanOrEqual(6)
     // 26 since APIARY#4339 added Sigma detections under Detections.
     expect(NAV_SECTIONS.flatMap((s) => s.items)).toHaveLength(26)
   })

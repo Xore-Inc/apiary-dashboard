@@ -27,12 +27,20 @@ import type { HoneypotEvent, ProviderClass } from '../types'
  */
 export type EventRowGap = 'type' | 'eventName' | 'organization'
 
-const PROVIDERS: readonly ProviderClass[] = ['network', 'hosting', 'cloud', 'scanner', 'blocklist:spamhaus']
+const PROVIDERS: readonly ProviderClass[] = [
+  'network',
+  'hosting',
+  'cloud',
+  'scanner',
+  'blocklist:spamhaus',
+]
 
 /** "" on the wire means absent. */
 const opt = (s: string): string | undefined => (s === '' ? undefined : s)
 
-export function toHoneypotEvent(row: EventRow): Omit<HoneypotEvent, EventRowGap> {
+export function toHoneypotEvent(
+  row: EventRow,
+): Omit<HoneypotEvent, EventRowGap> {
   const p = row.pivots
   const ics = p.ics_severity
   return {
@@ -44,7 +52,9 @@ export function toHoneypotEvent(row: EventRow): Omit<HoneypotEvent, EventRowGap>
     srcIpClaimed: opt(row.src_ip_claimed ?? ''),
     dstPort: Number(row.port) || 0,
     // 0 is not a port (events.rs drops it too); absent, never 0.
-    ...(typeof row.src_port === 'number' && row.src_port > 0 ? { srcPort: row.src_port } : {}),
+    ...(typeof row.src_port === 'number' && row.src_port > 0
+      ? { srcPort: row.src_port }
+      : {}),
     country: opt(row.country),
     city: opt(row.city ?? ''),
     asn: opt(p.asn),
@@ -66,14 +76,17 @@ export function toHoneypotEvent(row: EventRow): Omit<HoneypotEvent, EventRowGap>
     org: opt(p.org),
     // A class the page does not know stays absent rather than being
     // rounded to `network`: that would claim a classification the row lacks.
-    provider: PROVIDERS.includes(p.provider as ProviderClass) ? p.provider : undefined,
+    provider: PROVIDERS.includes(p.provider as ProviderClass)
+      ? p.provider
+      : undefined,
     payloadClass: opt(p.payload_class),
     // Only DNP3 sets this, and only to those two values (ics_severity.rs).
     icsSeverity: ics === 'critical' || ics === 'high' ? ics : undefined,
     // The backend's normalized rating (APIARY#3561), or on an older backend
     // the DNP3 rating it already sent. Absent on every other row: an
     // unclassified event has no severity, not `info`.
-    severity: row.severity ?? (ics === 'critical' || ics === 'high' ? ics : undefined),
+    severity:
+      row.severity ?? (ics === 'critical' || ics === 'high' ? ics : undefined),
     techniques: (row.techniques ?? []).filter((t) => t !== ''),
     communityId: opt(row.record.network?.community_id ?? ''),
   }

@@ -16,7 +16,13 @@ import { agentCampaignQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/agent-campaigns/$id')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Agent campaign views', basePath: (params) => `/agent-campaigns/${encodeURIComponent(params.id)}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Agent campaign views',
+      basePath: (params) => `/agent-campaigns/${encodeURIComponent(params.id)}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const detail = await ensure(context, agentCampaignQuery(params.id))
     if (!detail) throw notFound()
@@ -41,17 +47,24 @@ function AgentCampaignLayout() {
       kind="Agent campaign"
       title={<Pending width={320}>{c && c.id}</Pending>}
       basePath={`/agent-campaigns/${encodeURIComponent(id)}`}
-      tokens={c && (<HStack gap={1} wrap="wrap">
-          <SeverityToken severity={c.severity} />
-          {c.categories.map((category) => (
-            <Token key={category} size="sm" label={categoryLabel(category)} />
-          ))}
-        </HStack>)}
+      tokens={
+        c && (
+          <HStack gap={1} wrap="wrap">
+            <SeverityToken severity={c.severity} />
+            {c.categories.map((category) => (
+              <Token key={category} size="sm" label={categoryLabel(category)} />
+            ))}
+          </HStack>
+        )
+      }
       facts={[
-        { label: 'Started', value: c && (formatDateTime(c.start))},
-        { label: 'Ended', value: c && (formatDateTime(c.end))},
-        { label: 'Events', value: c && (formatNumber(c.eventCount))},
-        { label: 'Identifiers', value: c && (formatNumber(c.identifiers.length))},
+        { label: 'Started', value: c && formatDateTime(c.start) },
+        { label: 'Ended', value: c && formatDateTime(c.end) },
+        { label: 'Events', value: c && formatNumber(c.eventCount) },
+        {
+          label: 'Identifiers',
+          value: c && formatNumber(c.identifiers.length),
+        },
       ]}
     >
       <Outlet />
@@ -61,9 +74,19 @@ function AgentCampaignLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'evidence', label: 'Evidence timeline' }, { id: 'rules', label: 'Rules & decode chains' }, { id: 'events', label: 'Events' }]
-  const { campaign: c, events } = loaded as NonNullable<ResourceData<typeof agentCampaignQuery>>
-  const rules = new Set(c.events.flatMap((e) => e.matchedRules.map((r) => r.rule)))
+  if (!loaded)
+    return [
+      { id: 'overview', label: 'Overview' },
+      { id: 'evidence', label: 'Evidence timeline' },
+      { id: 'rules', label: 'Rules & decode chains' },
+      { id: 'events', label: 'Events' },
+    ]
+  const { campaign: c, events } = loaded as NonNullable<
+    ResourceData<typeof agentCampaignQuery>
+  >
+  const rules = new Set(
+    c.events.flatMap((e) => e.matchedRules.map((r) => r.rule)),
+  )
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'evidence', label: 'Evidence timeline', count: c.events.length },

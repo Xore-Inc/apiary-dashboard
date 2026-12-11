@@ -19,9 +19,20 @@ export const Route = createFileRoute('/auth/logout')({
         // out here (the cookie goes), and the session expires on its own.
         const sid = sidFrom(request)
         const session = await sessions.get(sid).catch(() => null)
-        await sessions.destroy(sid).catch((error: unknown) => warnThrottled('[session] could not end a session:', error))
-        const location = oidcConfigured() ? await logoutURL(request, session?.idToken).catch(() => '/auth/login?signed_out=1') : '/auth/login?signed_out=1'
-        return new Response(null, { status: 303, headers: { location, 'set-cookie': clearSessionCookie() } })
+        await sessions
+          .destroy(sid)
+          .catch((error: unknown) =>
+            warnThrottled('[session] could not end a session:', error),
+          )
+        const location = oidcConfigured()
+          ? await logoutURL(request, session?.idToken).catch(
+              () => '/auth/login?signed_out=1',
+            )
+          : '/auth/login?signed_out=1'
+        return new Response(null, {
+          status: 303,
+          headers: { location, 'set-cookie': clearSessionCookie() },
+        })
       },
     },
   },

@@ -9,7 +9,22 @@
 // 3. A live page asks its live read again when it is revisited (#309).
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/standard.ts
-import { ERROR_TITLES, SKELETON, base, check, discover, done, fail, info, launch, navigate, requireSession, settle, shot, signedIn } from './lib'
+import {
+  ERROR_TITLES,
+  SKELETON,
+  base,
+  check,
+  discover,
+  done,
+  fail,
+  info,
+  launch,
+  navigate,
+  requireSession,
+  settle,
+  shot,
+  signedIn,
+} from './lib'
 
 const browser = await launch()
 const context = await signedIn(browser)
@@ -17,7 +32,9 @@ const context = await signedIn(browser)
 await context.addInitScript(() => {
   const w = window as unknown as { __calls: string[] }
   w.__calls = []
-  window.addEventListener('apiary-api-call', (e) => w.__calls.push((e as CustomEvent<{ name: string }>).detail.name))
+  window.addEventListener('apiary-api-call', (e) =>
+    w.__calls.push((e as CustomEvent<{ name: string }>).detail.name),
+  )
 })
 const page = await context.newPage()
 const pageErrors: string[] = []
@@ -26,12 +43,16 @@ const server5xx: string[] = []
 let bff = { ok: 0, bad: [] as string[] }
 page.on('pageerror', (e) => pageErrors.push(e.message.slice(0, 160)))
 page.on('console', (m) => {
-  if (m.type() === 'error') consoleErrors.push(`${m.text().slice(0, 200)} @ ${m.location().url.replace(base, '')}`)
+  if (m.type() === 'error')
+    consoleErrors.push(
+      `${m.text().slice(0, 200)} @ ${m.location().url.replace(base, '')}`,
+    )
 })
 page.on('response', (r) => {
   if (!r.url().startsWith(base)) return
   const path = r.url().replace(base, '').split('?')[0]
-  if (r.status() >= 500) server5xx.push(`${r.status()} ${r.request().method()} ${path}`)
+  if (r.status() >= 500)
+    server5xx.push(`${r.status()} ${r.request().method()} ${path}`)
   if (path.startsWith('/_serverFn') || path.startsWith('/api/')) {
     if (r.status() < 400) bff.ok++
     else bff.bad.push(`${r.status()} ${path.slice(0, 60)}`)
@@ -43,15 +64,21 @@ page.on('load', () => loads++)
 async function landed(label: string) {
   const t = Date.now()
   try {
-    await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 60_000 })
+    await page.waitForFunction(
+      (s) => document.querySelectorAll(s).length === 0,
+      SKELETON,
+      { timeout: 60_000 },
+    )
     check(true, `${label}: data replaced the skeletons`, `${Date.now() - t} ms`)
   } catch {
     fail(label, `${await page.locator(SKELETON).count()} skeletons after 60 s`)
   }
   const text = await page.locator('main, body').first().innerText()
-  for (const title of ERROR_TITLES) if (text.includes(title)) fail(label, `shows "${title}"`)
+  for (const title of ERROR_TITLES)
+    if (text.includes(title)) fail(label, `shows "${title}"`)
   await settle(page, 15_000)
-  if (bff.bad.length) fail(label, `BFF call(s) answered >= 400: ${bff.bad.join(', ')}`)
+  if (bff.bad.length)
+    fail(label, `BFF call(s) answered >= 400: ${bff.bad.join(', ')}`)
   info(`${label}: BFF calls ok=${bff.ok} bad=${bff.bad.length}`)
   bff = { ok: 0, bad: [] }
   await page.screenshot({ path: shot(label) })
@@ -66,10 +93,19 @@ await landed('first load overview')
   // The attack-vectors panel shows one sensor: opening the overview reads that
   // one, not one per sensor (up to forty, dash#337). A live refresh may read it
   // again, so allow a few.
-  const calls = await page.evaluate(() => (window as unknown as { __calls: string[] }).__calls)
+  const calls = await page.evaluate(
+    () => (window as unknown as { __calls: string[] }).__calls,
+  )
   const vectors = calls.filter((name) => name === 'getAttackVectors').length
-  check(vectors >= 1 && vectors <= 3, 'overview: the attack-vectors panel makes one read, not one per sensor (#337)', `${vectors} read(s)`)
-  check(!calls.includes('getFilterValues'), 'overview: no filter-vocabulary read')
+  check(
+    vectors >= 1 && vectors <= 3,
+    'overview: the attack-vectors panel makes one read, not one per sensor (#337)',
+    `${vectors} read(s)`,
+  )
+  check(
+    !calls.includes('getFilterValues'),
+    'overview: no filter-vocabulary read',
+  )
 }
 for (const [label, href] of [
   ['events', '/events'],
@@ -90,23 +126,45 @@ for (const [label, href] of [
     await landed('nav sensor detail')
     const text = await page.locator('main, body').first().innerText()
     const window = text.match(/Events \/ (\S+)/)?.[1]
-    check(window === '7d', 'sensor detail header names the 7d window (#286)', window ?? 'not found')
+    check(
+      window === '7d',
+      'sensor detail header names the 7d window (#286)',
+      window ?? 'not found',
+    )
   } else fail('sensor detail', 'no sensor linked from /sensors')
 }
 {
   const before = consoleErrors.length
   await navigate(page, '/payloads')
   await landed('nav payloads')
-  check(!consoleErrors.slice(before).some((c) => c.includes('400')), 'payloads: no console 400 (#290)')
+  check(
+    !consoleErrors.slice(before).some((c) => c.includes('400')),
+    'payloads: no console 400 (#290)',
+  )
 }
 check(loads === 1, 'navigation never reloaded the document', `${loads} load(s)`)
 
 /** The links on `list`, reached by client-side navigation. */
 async function linksFrom(list: string, pattern: RegExp): Promise<string[]> {
   await navigate(page, list)
-  await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 45_000 }).catch(() => {})
+  await page
+    .waitForFunction(
+      (s) => document.querySelectorAll(s).length === 0,
+      SKELETON,
+      { timeout: 45_000 },
+    )
+    .catch(() => {})
   bff = { ok: 0, bad: [] }
-  return page.evaluate((source) => [...new Set([...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') ?? '').filter((h) => new RegExp(source).test(h)))], pattern.source)
+  return page.evaluate(
+    (source) => [
+      ...new Set(
+        [...document.querySelectorAll('a[href]')]
+          .map((a) => a.getAttribute('href') ?? '')
+          .filter((h) => new RegExp(source).test(h)),
+      ),
+    ],
+    pattern.source,
+  )
 }
 
 // ---- 2 ----------------------------------------------------------------------
@@ -121,7 +179,9 @@ async function linksFrom(list: string, pattern: RegExp): Promise<string[]> {
     }
     const w = window as unknown as { __calls: string[] }
     w.__calls = []
-    window.addEventListener('apiary-api-call', (e) => w.__calls.push((e as CustomEvent<{ name: string }>).detail.name))
+    window.addEventListener('apiary-api-call', (e) =>
+      w.__calls.push((e as CustomEvent<{ name: string }>).detail.name),
+    )
   })
   const [source] = await discover(page, '/ips', /^\/sources\/[^/?]+$/, 1)
   for (const path of ['/alerts', '/ips', '/', ...(source ? [source] : [])]) {
@@ -129,9 +189,15 @@ async function linksFrom(list: string, pattern: RegExp): Promise<string[]> {
     await p.goto(`${base}${path}`, { waitUntil: 'load', timeout: 90_000 })
     await settle(p)
     await p.waitForTimeout(1500)
-    const calls = await p.evaluate(() => (window as unknown as { __calls: string[] }).__calls)
+    const calls = await p.evaluate(
+      () => (window as unknown as { __calls: string[] }).__calls,
+    )
     const shell = calls.filter((c) => SHELL.includes(c))
-    check(shell.length === 0, `full load ${path.startsWith('/sources/') ? '/sources/<ip>' : path}: no shell read asked again (#309)`, shell.join(',') || `announced [${calls.join(',')}]`)
+    check(
+      shell.length === 0,
+      `full load ${path.startsWith('/sources/') ? '/sources/<ip>' : path}: no shell read asked again (#309)`,
+      shell.join(',') || `announced [${calls.join(',')}]`,
+    )
     await p.close()
   }
   await fresh.close()
@@ -146,15 +212,25 @@ for (const [href, read] of [
   await settle(page, 15_000)
   await navigate(page, '/kill-chain')
   await page.waitForTimeout(6000)
-  await page.evaluate(() => ((window as unknown as { __calls: string[] }).__calls = []))
+  await page.evaluate(
+    () => ((window as unknown as { __calls: string[] }).__calls = []),
+  )
   await navigate(page, href)
   await page.waitForTimeout(3000)
-  const calls = await page.evaluate(() => (window as unknown as { __calls: string[] }).__calls)
-  check(calls.includes(read), `revisit ${href} revalidates ${read} (#309)`, `[${calls.join(',')}]`)
+  const calls = await page.evaluate(
+    () => (window as unknown as { __calls: string[] }).__calls,
+  )
+  check(
+    calls.includes(read),
+    `revisit ${href} revalidates ${read} (#309)`,
+    `[${calls.join(',')}]`,
+  )
 }
 
 if (pageErrors.length) fail('uncaught page errors', pageErrors.join(' | '))
 for (const c of consoleErrors) fail('console error', c)
 for (const c of server5xx) fail('5xx', c)
-info(`console errors=${consoleErrors.length} 5xx=${server5xx.length} page errors=${pageErrors.length}`)
+info(
+  `console errors=${consoleErrors.length} 5xx=${server5xx.length} page errors=${pageErrors.length}`,
+)
 await done(browser)

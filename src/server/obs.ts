@@ -40,11 +40,23 @@ export function recordRequest(durationMs: number): void {
   totalDurationMs += durationMs
 }
 
-export function recordShed(reason: 'queue-full' | 'download-queue-full' | 'event-loop-lag' | 'stream-per-session' | 'stream-per-ip' | 'download-per-session' | 'download-per-ip'): void {
+export function recordShed(
+  reason:
+    | 'queue-full'
+    | 'download-queue-full'
+    | 'event-loop-lag'
+    | 'stream-per-session'
+    | 'stream-per-ip'
+    | 'download-per-session'
+    | 'download-per-ip',
+): void {
   inc(`bff_sheds_total{reason="${reason}"}`)
 }
 
-export function recordNamedEvent(name: string, fields: Record<string, unknown> = {}): void {
+export function recordNamedEvent(
+  name: string,
+  fields: Record<string, unknown> = {},
+): void {
   const safe = /^[\w.-]{1,64}$/.test(name) ? name : 'unnamed_event'
   inc(`bff_named_events_total{name="${safe}"}`)
   // One write at a time: two events crossing the cap together would
@@ -57,9 +69,19 @@ let sinkTail: Promise<void> = Promise.resolve()
 /** Every named-event line queued so far, written (tests). */
 export const flushNamedEvents = () => sinkTail
 
-async function writeLine(name: string, fields: Record<string, unknown>): Promise<void> {
+async function writeLine(
+  name: string,
+  fields: Record<string, unknown>,
+): Promise<void> {
   const file = process.env.DASHBOARD_BFF_LOG_FILE
-  const line = { '@timestamp': new Date().toISOString(), 'event.category': 'dashboard_app', service: 'dashboard-bff', level: name.endsWith('failed') ? 'error' : 'info', 'event.action': name, ...fields }
+  const line = {
+    '@timestamp': new Date().toISOString(),
+    'event.category': 'dashboard_app',
+    service: 'dashboard-bff',
+    level: name.endsWith('failed') ? 'error' : 'info',
+    'event.action': name,
+    ...fields,
+  }
   if (!file) {
     console.log(JSON.stringify(line))
     return

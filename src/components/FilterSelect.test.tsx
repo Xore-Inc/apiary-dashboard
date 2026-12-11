@@ -16,7 +16,15 @@ const OPTIONS = [
 ]
 
 let last: string[] = []
-function Harness({ mode, allowCustom, hasSelectAll }: { mode?: 'single' | 'multiple'; allowCustom?: boolean; hasSelectAll?: boolean }) {
+function Harness({
+  mode,
+  allowCustom,
+  hasSelectAll,
+}: {
+  mode?: 'single' | 'multiple'
+  allowCustom?: boolean
+  hasSelectAll?: boolean
+}) {
   const [value, setValue] = useState<string[]>([])
   return (
     <Theme theme={neutralTheme}>
@@ -61,7 +69,9 @@ describe('FilterSelect', () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: /Sensor/ }))
-    expect(await screen.findByRole('checkbox', { name: 'dionaea' })).toBeTruthy()
+    expect(
+      await screen.findByRole('checkbox', { name: 'dionaea' }),
+    ).toBeTruthy()
     expect(screen.getByText('473')).toBeTruthy()
     await user.type(await search(), 'conpot')
     expect(screen.queryByRole('checkbox', { name: 'dionaea' })).toBeNull()
@@ -76,7 +86,9 @@ describe('FilterSelect', () => {
     expect(last).toEqual(['dionaea'])
     await user.type(await search(), 'conpot')
     await user.click(screen.getByRole('button', { name: 'Select matches' }))
-    expect(new Set(last)).toEqual(new Set(['dionaea', 'conpot-s7-1200', 'conpot-iec104']))
+    expect(new Set(last)).toEqual(
+      new Set(['dionaea', 'conpot-s7-1200', 'conpot-iec104']),
+    )
   })
 
   it('adds typed text as a value of its own when allowed', async () => {
@@ -92,7 +104,9 @@ describe('FilterSelect', () => {
     const user = userEvent.setup()
     render(<Harness mode="single" />)
     await user.click(screen.getByRole('button', { name: /Sensor/ }))
-    await user.click(await screen.findByRole('checkbox', { name: 'conpot-iec104' }))
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'conpot-iec104' }),
+    )
     await user.click(screen.getByRole('button', { name: /Sensor/ }))
     await user.click(await screen.findByRole('checkbox', { name: 'dionaea' }))
     expect(last).toEqual(['dionaea'])

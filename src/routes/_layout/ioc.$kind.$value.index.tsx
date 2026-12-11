@@ -22,7 +22,8 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/')({
   // The slow read starts here and the page renders without waiting for it.
   // A viewer's credential or password indicator starts nothing (lib/iocReads.ts).
   loader: async ({ params, context }) => {
-    if (await mayReadIoc(context, params.kind)) startQuery(context, relatedQuery('ioc', `${params.kind}:${params.value}`))
+    if (await mayReadIoc(context, params.kind))
+      startQuery(context, relatedQuery('ioc', `${params.kind}:${params.value}`))
     const rep = reputationArgs(params.kind, params.value)
     if (rep) startQuery(context, reputationQuery(rep))
   },
@@ -34,12 +35,15 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/')({
 const reputationArgs = (kind: string, value: string) => {
   const v = value.trim().toLowerCase()
   if (kind === 'hash' && /^[0-9a-f]{64}$/.test(v)) return { hashes: [v] }
-  if (kind === 'domain' && v.includes('.')) return { domains: [v.replace(/\.$/, '')] }
+  if (kind === 'domain' && v.includes('.'))
+    return { domains: [v.replace(/\.$/, '')] }
   return undefined
 }
 
 function IocOverview() {
-  const ioc = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))
+  const ioc = usePageQuery(
+    iocQuery(parent.useParams().kind, parent.useParams().value),
+  )
   const { kind, value } = parent.useParams()
   const base = `/ioc/${kind}/${encodeURIComponent(value)}`
   // A viewer's credential or password indicator reads nothing (lib/iocReads.ts):
@@ -51,16 +55,49 @@ function IocOverview() {
     <VStack gap={4}>
       {kind === 'command' && <CommandValue raw={value} maxLines={0} />}
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
-        <StatTile label="Events" value={ioc?.events.length} href={`${base}/events`} />
-        <StatTile label="Source IPs" value={ioc?.group.members.length} href={`${base}/sources`} />
-        <StatTile label="Sessions" value={ioc?.sessions.length} href={`${base}/sessions`} />
-        <StatTile label="Payloads after it" value={ioc?.payloads.length} href={`${base}/payloads`} />
+        <StatTile
+          label="Events"
+          value={ioc?.events.length}
+          href={`${base}/events`}
+        />
+        <StatTile
+          label="Source IPs"
+          value={ioc?.group.members.length}
+          href={`${base}/sources`}
+        />
+        <StatTile
+          label="Sessions"
+          value={ioc?.sessions.length}
+          href={`${base}/sessions`}
+        />
+        <StatTile
+          label="Payloads after it"
+          value={ioc?.payloads.length}
+          href={`${base}/payloads`}
+        />
       </Grid>
       {rep && (
-        <Deferred query={reputationQuery(rep)}>{(data) => <ReputationPanel what={kind === 'hash' ? 'payload hash' : 'domain'} data={data} indicator={Object.values(rep)[0][0]} />}</Deferred>
+        <Deferred query={reputationQuery(rep)}>
+          {(data) => (
+            <ReputationPanel
+              what={kind === 'hash' ? 'payload hash' : 'domain'}
+              data={data}
+              indicator={Object.values(rep)[0][0]}
+            />
+          )}
+        </Deferred>
       )}
-      <EventsPanel title="Newest events" events={ioc?.events.slice(0, 5)} showSource action={<ActionLink href={`${base}/events`}>All events</ActionLink>} />
-      {readable && <Deferred query={relatedQuery('ioc', `${kind}:${value}`)}>{(groups) => <RelatedPanel center={value} groups={groups} />}</Deferred>}
+      <EventsPanel
+        title="Newest events"
+        events={ioc?.events.slice(0, 5)}
+        showSource
+        action={<ActionLink href={`${base}/events`}>All events</ActionLink>}
+      />
+      {readable && (
+        <Deferred query={relatedQuery('ioc', `${kind}:${value}`)}>
+          {(groups) => <RelatedPanel center={value} groups={groups} />}
+        </Deferred>
+      )}
     </VStack>
   )
 }

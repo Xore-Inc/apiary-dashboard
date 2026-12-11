@@ -13,12 +13,22 @@ export const Route = createFileRoute('/_layout/sensors/$sensor/sources')({
 })
 
 function TabView() {
-    const loaded = useSensorPage(parent.useParams().sensor)
-    const detail = loaded?.detail
-    return (
-      <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-        <MiniTable title="Who reached it" header="Source address" rows={detail?.topSources} entity="source" />
-        <MiniTable title="From where" header="Country" rows={detail?.topCountries} entity="country" />
-      </Grid>
-    )
-  }
+  const loaded = useSensorPage(parent.useParams().sensor)
+  const detail = loaded?.detail
+  return (
+    <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
+      <MiniTable
+        title="Who reached it"
+        header="Source address"
+        rows={detail?.topSources}
+        entity="source"
+      />
+      <MiniTable
+        title="From where"
+        header="Country"
+        rows={detail?.topCountries}
+        entity="country"
+      />
+    </Grid>
+  )
+}
