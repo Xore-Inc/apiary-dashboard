@@ -270,7 +270,7 @@ const SHELL_READS = new Set([
   'getSessionUser',
   'getPreferences',
   'getShellConfig',
-  'getOpenAlertCount',
+  'getShellSummary',
 ])
 
 /** A live page's refresh (a live event, the live interval, live resuming):

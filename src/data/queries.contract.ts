@@ -46,6 +46,7 @@ import type {
   AnalysisRunsQuery,
   GpuJob,
   RecentWorkbenchRuns,
+  ShellSummary,
   AnalysisRunConfig,
   AnalyzerCatalog,
   AnalyzerId,
@@ -209,7 +210,9 @@ export interface Queries {
     window?: WindowParams
     after?: string
   }) => Promise<AlertPageData>
-  getOpenAlertCount: () => Promise<number>
+  /** The shell's one read per page: the bell, the toast preferences and
+   * the health conditions (GET /api/v1/shell/summary, #578). */
+  getShellSummary: () => Promise<ShellSummary>
   setAlertsAcknowledged: (
     keys: string[],
     acknowledged: boolean,

@@ -62,7 +62,7 @@ import {
   getMlAnomalies,
   getNetwork,
   getNetworkCampaigns,
-  getOpenAlertCount,
+  getShellSummary,
   getOverview,
   getOverviewViews,
   getCredentialPairs,
@@ -175,11 +175,12 @@ export const sandboxLiveStatusQuery = resource(
 
 // ---- normal: lists and aggregates, reused for 30 s --------------------------
 
-/** The top bar's bell: refreshed on its own minute and by acknowledging,
- * so a navigation reuses it for 30 s. */
-export const openAlertCountQuery = resource(
-  'getOpenAlertCount',
-  getOpenAlertCount,
+/** The shell's summary (the bell, the toasts' preferences and conditions):
+ * refreshed on the bell's own minute and by acknowledging, so a navigation
+ * reuses it for 30 s. */
+export const shellSummaryQuery = resource(
+  'getShellSummary',
+  getShellSummary,
   'normal',
 )
 export const overviewQuery = resource('getOverview', getOverview, 'normal')

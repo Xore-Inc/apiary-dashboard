@@ -32,7 +32,7 @@ describe('freshness by data class', () => {
       resources.overviewViewsQuery,
       resources.attackVectorsQuery,
       resources.payloadsQuery,
-      resources.openAlertCountQuery,
+      resources.shellSummaryQuery,
     ])
       expect(classOf(read)).toBe('normal')
     expect(FRESHNESS.normal.staleTime).toBe(30_000)

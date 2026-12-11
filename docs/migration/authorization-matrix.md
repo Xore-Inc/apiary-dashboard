@@ -292,7 +292,6 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getMlAnomalies` | 401 | allow | allow |
 | `getNetwork` | 401 | allow | allow |
 | `getNetworkCampaigns` | 401 | allow | allow |
-| `getOpenAlertCount` | 401 | allow | allow |
 | `getOverview` | 401 | allow | allow |
 | `getOverviewViews` | 401 | allow | allow |
 | `getPayloadAnalysis` | 401 | allow | allow |
@@ -323,6 +322,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSessionUser` | 401 | allow | allow |
 | `getSettings` | 401 | allow | allow |
 | `getShellConfig` | 401 | allow | allow |
+| `getShellSummary` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
 | `getSourceHealth` | 401 | allow | allow |
 | `getSourceIdentity` | 401 | allow | allow |
