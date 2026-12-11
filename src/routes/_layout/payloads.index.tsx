@@ -7,192 +7,113 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FilterSelect, listParam, toParam } from '#/components/FilterSelect'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import { RecordList } from '#/components/RecordList'
-import type { FacetOption, CapturedPayload, WorkbenchRun } from '#/data/types'
+import type { PageRequest, PayloadRow, WorkbenchRun } from '#/data/types'
 import { queuedMessage } from '#/components/analyzers/WorkbenchRuns'
-import { entityHref } from '#/lib/entities'
-import { formatNumber, formatTime } from '#/lib/format'
 import { eventWindow } from '#/lib/range'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
-import { payloadsQuery } from '#/data/resources'
+import { payloadsPageQuery } from '#/data/resources'
+import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { browserTimeZone } from '#/lib/browserZone'
+
+interface PayloadsSearch {
+  source?: string
+  kind?: string
+  platform?: string
+  page?: number
+}
+
+/** What the page asks the backend for: the window, the picks as the URL
+ * carries them, and the page at the operator's page size (#578). */
+const pageArgs = (
+  deps: PayloadsSearch & { range?: string },
+  request: Required<PageRequest>,
+) => ({
+  ...eventWindow(deps.range),
+  kind: deps.kind,
+  platform: deps.platform,
+  source: deps.source,
+  page: deps.page ?? 1,
+  size: request.limit,
+  tz: browserTimeZone(),
+})
 
 export const Route = createFileRoute('/_layout/payloads/')({
   ssr: pageSsr,
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { source?: string; kind?: string; platform?: string } => ({
+  validateSearch: (search: Record<string, unknown>): PayloadsSearch => ({
     source: toParam(listParam(search.source)),
     kind: toParam(listParam(search.kind)),
     platform: toParam(listParam(search.platform)),
+    page: pageParam(search.page),
   }),
-  // The app-wide range (?range=) bounds the list: the window it reads, newest first. The kind and platform filters narrow it (#430).
+  // The app-wide range (?range=) bounds the list; the kind, platform and
+  // sensor picks narrow it, all in the backend's query (#430, #578).
   loaderDeps: ({ search }) => ({
-    range: search.range,
+    range: (search as { range?: string }).range,
     kind: search.kind,
     platform: search.platform,
+    source: search.source,
+    page: search.page,
   }),
-  loader: ({ deps, context }) =>
+  loader: async ({ deps, context }) =>
     ensure(
       context,
-      payloadsQuery(undefined, listArgs(deps.range, deps.kind, deps.platform)),
+      payloadsPageQuery(pageArgs(deps, await pageRequest(context, deps.page))),
     ),
   component: PayloadsPage,
   pendingComponent: PayloadsPage,
 })
 
-const VERDICT_COLOR = {
-  malicious: 'red',
-  suspicious: 'orange',
-  clean: 'green',
-} as const
-
-function formatSize(bytes: number): string {
-  return bytes < 1024
-    ? `${bytes} B`
-    : bytes < 1024 ** 2
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 ** 2).toFixed(1)} MB`
-}
-
-// A row opens the payload; what can be done with one is on its page.
-const columns: TableColumn<CapturedPayload>[] = [
+// A row opens the payload; what can be done with one is on its page. Every
+// cell is the backend's text (#578): the page only lays it out.
+const columns: TableColumn<PayloadRow>[] = [
   {
     key: 'hash',
     header: 'SHA-256',
     width: proportional(2),
     renderCell: (row) => (
-      <Text type="code" maxLines={1}>{`${row.hash.slice(0, 24)}…`}</Text>
+      <Text type="code" maxLines={1}>
+        {row.hash_short}
+      </Text>
     ),
-  },
-  {
-    key: 'verdict',
-    header: 'Verdict',
-    width: pixel(176),
-    renderCell: (row) =>
-      row.verdict ? (
-        <HStack gap={1}>
-          <Token
-            size="sm"
-            color={VERDICT_COLOR[row.verdict.label]}
-            label={row.verdict.label}
-          />
-          {row.verdict.family && (
-            <Token size="sm" color="purple" label={row.verdict.family} />
-          )}
-        </HStack>
-      ) : (
-        <Text type="supporting">not analyzed</Text>
-      ),
   },
   { key: 'kind', header: 'Kind', width: pixel(104) },
   { key: 'platform', header: 'Platform', width: pixel(120) },
   {
-    key: 'sizeBytes',
+    key: 'size',
     header: 'Size',
     width: pixel(88),
     align: 'end',
-    renderCell: (row) => formatSize(row.sizeBytes),
+    renderCell: (row) => row.size_display,
   },
   {
     key: 'sources',
     header: 'Captured by',
     width: pixel(144),
-    renderCell: (row) => row.sources.join(' '),
+    renderCell: (row) => row.sources_display,
   },
   { key: 'copies', header: 'Copies', width: pixel(72), align: 'end' },
   {
-    key: 'capturedAt',
+    key: 'captured_at',
     header: 'Captured',
     width: pixel(104),
-    renderCell: (row) => (
-      <Text type="supporting">{formatTime(row.capturedAt)}</Text>
-    ),
+    renderCell: (row) => <Text type="supporting">{row.captured_display}</Text>,
   },
 ]
-
-/** The list's arguments: its window and its kind and platform filters, as the query takes them (#430). */
-function listArgs(
-  range: string | undefined,
-  kind: string | undefined,
-  platform: string | undefined,
-) {
-  const kinds = listParam(kind)
-  const platforms = listParam(platform)
-  return {
-    window: eventWindow(range),
-    kinds: kinds.length ? kinds : undefined,
-    platforms: platforms.length ? platforms : undefined,
-  }
-}
-
-/** The options a filter offers: the counts the page read, and any value already picked that the window does not hold (count 0), so the pick stays visible. */
-function withSelected(
-  options: FacetOption[] | undefined,
-  picked: string[],
-): FacetOption[] {
-  const known = new Set((options ?? []).map((option) => option.value))
-  return [
-    ...(options ?? []),
-    ...picked
-      .filter((value) => !known.has(value))
-      .map((value) => ({ value, label: value, count: 0 })),
-  ]
-}
 
 /** Every captured file as one row; its bytes, verdicts and analyses live on
  * the payload's own page. */
 function PayloadsPage() {
   const isAdmin = useIsAdmin()
-  const queryClient = useQueryClient()
-  const range = useSearch({
-    strict: false,
-    select: (search: Record<string, unknown>) =>
-      typeof search.range === 'string' ? search.range : undefined,
-  })
-  const { kind, platform } = Route.useSearch()
-  const args = listArgs(range, kind, platform)
-  const windowKey = JSON.stringify(args)
-  const data = usePageQuery(payloadsQuery(undefined, args))
-  // Older pages, appended in the order they were asked for. They belong to one
-  // window: a change of range drops them and the list starts again at the top.
-  const [older, setOlder] = useState<{
-    window: string
-    rows: CapturedPayload[]
-    next: string | null
-  }>()
-  const olderHere = older?.window === windowKey ? older : undefined
-  const next = olderHere ? olderHere.next : (data?.next ?? null)
-  const payloads = data
-    ? [...data.payloads, ...(olderHere?.rows ?? [])]
-    : undefined
-  const [loadingOlder, setLoadingOlder] = useState(false)
-  const loadOlder = async () => {
-    if (!next) return
-    setLoadingOlder(true)
-    try {
-      const page = await ensure(
-        queryClient,
-        payloadsQuery(undefined, { ...args, after: next }),
-      )
-      setOlder({
-        window: windowKey,
-        rows: [...(olderHere?.rows ?? []), ...page.payloads],
-        next: page.next,
-      })
-    } finally {
-      setLoadingOlder(false)
-    }
-  }
-  const sources = data?.sources ?? []
-  const { source } = Route.useSearch()
-  const kinds = listParam(kind)
-  const platforms = listParam(platform)
+  const deps = Route.useLoaderDeps()
+  const request = usePageRequest(deps.page)
+  const data = usePageQuery(
+    request && payloadsPageQuery(pageArgs(deps, request)),
+  )
   // undefined: closed; '' opens with no sample picked; a hash opens with it.
   const [analyzing, setAnalyzing] = useState<string | undefined>(undefined)
   const [queued, setQueued] = useState<{
@@ -200,10 +121,16 @@ function PayloadsPage() {
     reused: boolean
   } | null>(null)
   const navigate = useNavigate()
-  const picked = listParam(source)
-  const visible = picked.length
-    ? payloads?.filter((p) => p.sources.some((s) => picked.includes(s)))
-    : payloads
+  // A pick changes the list, so it starts again at its first page.
+  const pick = (key: 'kind' | 'platform' | 'source', values: string[]) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        [key]: toParam(values),
+        page: undefined,
+      }),
+    })
 
   return (
     <>
@@ -234,26 +161,8 @@ function PayloadsPage() {
                 }
               />
             )}
-            {data && (
-              <HStack gap={2} vAlign="center">
-                <Text type="supporting">
-                  Showing {formatNumber(payloads?.length ?? 0)} of{' '}
-                  {formatNumber(data.total)} payloads, newest first
-                </Text>
-                {next && (
-                  <Button
-                    label={
-                      loadingOlder
-                        ? 'Loading older payloads'
-                        : 'Load older payloads'
-                    }
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={loadingOlder}
-                    onClick={() => void loadOlder()}
-                  />
-                )}
-              </HStack>
+            {data?.summary_text && (
+              <Text type="supporting">{data.summary_text}</Text>
             )}
           </VStack>
         }
@@ -265,17 +174,9 @@ function PayloadsPage() {
               size="sm"
               width={200}
               placeholder="Any kind"
-              options={withSelected(data?.kinds, kinds)}
-              value={kinds}
-              onChange={(values) =>
-                void navigate({
-                  to: '.',
-                  search: (prev: Record<string, unknown>) => ({
-                    ...prev,
-                    kind: toParam(values),
-                  }),
-                })
-              }
+              options={data?.kinds ?? []}
+              value={listParam(deps.kind)}
+              onChange={(values) => pick('kind', values)}
             />
             <FilterSelect
               label="Platform"
@@ -283,17 +184,9 @@ function PayloadsPage() {
               size="sm"
               width={180}
               placeholder="Any platform"
-              options={withSelected(data?.platforms, platforms)}
-              value={platforms}
-              onChange={(values) =>
-                void navigate({
-                  to: '.',
-                  search: (prev: Record<string, unknown>) => ({
-                    ...prev,
-                    platform: toParam(values),
-                  }),
-                })
-              }
+              options={data?.platforms ?? []}
+              value={listParam(deps.platform)}
+              onChange={(values) => pick('platform', values)}
             />
             <FilterSelect
               label="Captured by"
@@ -301,27 +194,17 @@ function PayloadsPage() {
               size="sm"
               width={220}
               placeholder="Captured by any sensor"
-              options={sources.map((row) => ({
-                value: row.label,
-                count: row.count,
-              }))}
-              value={picked}
-              onChange={(values) =>
-                void navigate({
-                  to: '.',
-                  search: (prev: Record<string, unknown>) => ({
-                    ...prev,
-                    source: toParam(values),
-                  }),
-                })
-              }
+              options={data?.sources ?? []}
+              value={listParam(deps.source)}
+              onChange={(values) => pick('source', values)}
             />
           </HStack>
         }
-        rows={visible}
+        rows={data?.rows}
+        paging={data && { total: data.pageable, offset: data.offset }}
         columns={columns}
         getId={(row) => row.hash}
-        getHref={(row) => entityHref('payload', row.hash)!}
+        getHref={(row) => row.href}
         emptyState={{
           title: 'No payloads match',
           description: 'Widen the time range, or pick another source.',

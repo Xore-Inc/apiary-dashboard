@@ -29,10 +29,11 @@ const open = async (path: string) => {
   return page.evaluate(() => document.body.innerText)
 }
 const countOf = (text: string) => Number(text.replace(/,/g, ''))
+// The backend's summary line (#578): "1–50 of 3,782 payloads, newest first".
 const shownOf = (text: string) => {
-  const match = text.match(/Showing ([\d,]+) of ([\d,]+) payloads/)
+  const match = text.match(/([\d,]+)–([\d,]+) of ([\d,]+) payloads?/)
   return match
-    ? { shown: countOf(match[1]), total: countOf(match[2]) }
+    ? { shown: countOf(match[2]), total: countOf(match[3]) }
     : undefined
 }
 
@@ -72,9 +73,9 @@ const countAfter = async (expected: number) => {
     .waitForFunction(
       (want) => {
         const match = document.body.innerText.match(
-          /Showing ([\d,]+) of ([\d,]+) payloads/,
+          /([\d,]+)–([\d,]+) of ([\d,]+) payloads?/,
         )
-        return !!match && Number(match[2].replace(/,/g, '')) === want
+        return !!match && Number(match[3].replace(/,/g, '')) === want
       },
       expected,
       { timeout: 60_000 },

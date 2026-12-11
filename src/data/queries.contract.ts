@@ -50,6 +50,8 @@ import type {
   RunTargetsQuery,
   AttackersPage,
   AttackersPageQuery,
+  PayloadsListPage,
+  PayloadsPageQuery,
   SourcesListPage,
   SourcesPageQuery,
   WorkbenchRecipe,
@@ -198,6 +200,7 @@ export interface Queries {
   }>
   getInfraClusters: () => Promise<InfraCluster[]>
   getAttackersPage: (query: AttackersPageQuery) => Promise<AttackersPage>
+  getPayloadsPage: (query: PayloadsPageQuery) => Promise<PayloadsListPage>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
   getKillChain: (since?: string) => Promise<KillChainData>
   /** APIARY#4076: every validated CVE and the observed ATT&CK techniques, with

@@ -290,6 +290,7 @@ describe('which queries the real backend answers', () => {
         'getGhidraAnalysis',
         'getPayloadAnalysis',
         'getPayloads',
+        'getPayloadsPage',
         'getRevDeckOutput',
         'getRevDeckRun',
         'getRevDeckRuns',
@@ -1312,6 +1313,51 @@ describe('the actor the Rust tier trusts', () => {
       '/api/v1/gpu-queue/gj-a/abort': 'alice',
       '/api/v1/gpu-queue/gj-b/abort': 'bob',
     })
+  })
+})
+
+describe('getPayloadsPage (#578)', () => {
+  it('asks the backend once with the window, the picks and the page, and hands its page on unchanged', async () => {
+    const answer = {
+      rows: [],
+      page: 2,
+      pages: 76,
+      size: 50,
+      total: 3782,
+      pageable: 3782,
+      offset: 50,
+      summary_text: '51–100 of 3,782 payloads, newest first',
+      kinds: [{ value: 'pe-dll', label: 'Windows DLL', count: 12 }],
+      platforms: [],
+      sources: [{ value: 'honeytrap', label: 'honeytrap', count: 0 }],
+    }
+    const calls = stub({ '/api/v1/payloads/page': answer })
+    expect(
+      await live('getPayloadsPage')({
+        since: '7d',
+        kind: 'pe-dll',
+        source: 'honeytrap',
+        page: 2,
+        size: 50,
+        tz: 'Europe/Berlin',
+      }),
+    ).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    const url = new URL(calls[0])
+    expect(url.pathname).toBe('/api/v1/payloads/page')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      since: '7d',
+      kind: 'pe-dll',
+      source: 'honeytrap',
+      page: '2',
+      size: '50',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('maps a failed read to an error, never to an empty list', async () => {
+    stub({ '/api/v1/payloads/page': fail(502) })
+    await expect(live('getPayloadsPage')({})).rejects.toBeInstanceOf(ApiError)
   })
 })
 

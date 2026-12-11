@@ -492,6 +492,50 @@ export interface AttackersPage {
   capped_text: string | null
 }
 
+/** GET /api/v1/payloads/page (#578): the captured payloads list, filtered,
+ * totalled and paged by the backend, every value written out there. */
+export interface PayloadsPageQuery {
+  page?: number
+  size?: number
+  tz?: string
+  since?: string
+  from?: string
+  to?: string
+  /** Comma lists, as the URL carries them. */
+  kind?: string
+  platform?: string
+  source?: string
+}
+
+export interface PayloadRow extends Record<string, unknown> {
+  hash: string
+  hash_short: string
+  href: string
+  kind: string
+  platform: string
+  size: number
+  size_display: string
+  sources: string[]
+  sources_display: string
+  copies: number
+  captured_at: string
+  captured_display: string
+}
+
+export interface PayloadsListPage {
+  rows: PayloadRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  pageable: number
+  offset: number
+  summary_text: string
+  kinds: FacetOption[]
+  platforms: FacetOption[]
+  sources: FacetOption[]
+}
+
 /** GET /api/v1/sources/page (#578): the attack sources list, filtered,
  * totalled and paged by the backend, with the map's pins. */
 export interface SourcesPageQuery {

@@ -417,6 +417,7 @@ import type {
   GpuQueuePage,
   RunTargets,
   AttackersPage,
+  PayloadsListPage,
   SourcesListPage,
   ShellSummary,
 } from './types'
@@ -1832,6 +1833,16 @@ const getAttackersPage: Backend['getAttackersPage'] = async (query) =>
   (await request<AttackersPage>('getAttackersPage', '/api/v1/attackers/page', {
     method: 'GET',
     search: { page: query.page, size: query.size, tz: query.tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+/** GET /api/v1/payloads/page (#578): one page of the captured payloads,
+ * filtered, counted and written out by the backend. */
+const getPayloadsPage: Backend['getPayloadsPage'] = async (query) =>
+  (await request<PayloadsListPage>('getPayloadsPage', '/api/v1/payloads/page', {
+    method: 'GET',
+    search: { ...query },
     user: callerOf(),
     missing: 'throw',
   }))!
@@ -5746,6 +5757,7 @@ const LIVE: Backend = {
   getSourceNetwork,
   getSourceIdentity,
   getAttackersPage,
+  getPayloadsPage,
   getNetworkCampaigns,
   getInfraClusters,
   getKillChain,

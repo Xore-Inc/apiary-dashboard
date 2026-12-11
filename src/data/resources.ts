@@ -30,6 +30,7 @@ import {
   getArtifacts,
   getAsn,
   getAttackersPage,
+  getPayloadsPage,
   getAuthEvents,
   getCampaign,
   getCanarytokens,
@@ -219,6 +220,12 @@ export const networkCampaignsQuery = resource(
 export const attackersPageQuery = resource(
   'getAttackersPage',
   getAttackersPage,
+  'normal',
+)
+/** The Captured payloads page (#578): one backend page, its picks and counts. */
+export const payloadsPageQuery = resource(
+  'getPayloadsPage',
+  getPayloadsPage,
   'normal',
 )
 export const infraClustersQuery = resource(

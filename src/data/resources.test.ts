@@ -32,6 +32,7 @@ describe('freshness by data class', () => {
       resources.overviewViewsQuery,
       resources.attackVectorsQuery,
       resources.payloadsQuery,
+      resources.payloadsPageQuery,
       resources.shellSummaryQuery,
     ])
       expect(classOf(read)).toBe('normal')

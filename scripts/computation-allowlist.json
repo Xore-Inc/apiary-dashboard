@@ -61,7 +61,6 @@
   "routes/_layout/ml-anomalies.index.tsx": 4,
   "routes/_layout/networks.$cidr.tsx": 1,
   "routes/_layout/payloads.$hash.tsx": 1,
-  "routes/_layout/payloads.index.tsx": 2,
   "routes/_layout/problem-reports.index.tsx": 1,
   "routes/_layout/reports.definitions.$id.tsx": 1,
   "routes/_layout/reports.history.tsx": 3,
