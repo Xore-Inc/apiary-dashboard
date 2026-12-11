@@ -8,12 +8,7 @@ import { MutationObserver } from '@tanstack/react-query'
 import { createQueryClient } from '#/lib/query'
 import { mutationOptions } from '#/lib/mutation'
 import { alertKeyOf } from './shared'
-import {
-  alertDetailQuery,
-  alertsQuery,
-  openAlertCountQuery,
-  preferencesQuery,
-} from './resources'
+import { alertDetailQuery, alertsQuery, preferencesQuery } from './resources'
 import type { AlertDetail } from './queries.contract'
 import type { AlertGroup, AlertRecord, Preferences } from './types'
 import * as writes from './writes'
@@ -63,7 +58,6 @@ function mounted() {
     hashes: [],
   }
   queryClient.setQueryData(detail.queryKey, answer)
-  queryClient.setQueryData(openAlertCountQuery().queryKey, 3)
   return { queryClient, open, detail, reloadRoutes: vi.fn(async () => {}) }
 }
 
@@ -96,9 +90,6 @@ describe('acknowledging an alert', () => {
     expect(
       t.queryClient.getQueryData(t.detail.queryKey)?.group.acknowledged,
     ).toBe(true)
-    expect(t.queryClient.getQueryData(openAlertCountQuery().queryKey)).toBe(
-      3 - t.open.members.length,
-    )
     // The other open alert is untouched.
     expect(
       t.queryClient
@@ -143,7 +134,6 @@ describe('acknowledging an alert', () => {
     expect(
       t.queryClient.getQueryData(t.detail.queryKey)?.group.acknowledged,
     ).toBe(false)
-    expect(t.queryClient.getQueryData(openAlertCountQuery().queryKey)).toBe(3)
   })
 })
 

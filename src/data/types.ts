@@ -1759,6 +1759,28 @@ export interface RecentWorkbenchRuns {
   total: number
 }
 
+/** One thing wrong right now, as a toast announces it (the backend derives
+ * it from source health). */
+export interface ShellCondition {
+  key: string
+  message: string
+  severity: 'warning' | 'danger'
+  /** Where the toast's link goes. */
+  to: string
+}
+
+/** GET /api/v1/shell/summary (#578): what the shell shows on every page. */
+export interface ShellSummary {
+  /** Unacknowledged alerts; null when the alert store did not answer. */
+  open_alerts: number | null
+  /** The bell's words for that count. */
+  bell: { label: string; badge: string; tooltip: string } | null
+  /** The operator's live-toast preferences. */
+  toasts: { enabled: boolean; interval_seconds: number }
+  /** What is wrong right now; null when source health could not be read. */
+  conditions: ShellCondition[] | null
+}
+
 /** The result stores that page by cursor, newest first, within the range. */
 export type ResultsPagedSource =
   | 'yara'

@@ -349,7 +349,7 @@ describe('which queries the real backend answers', () => {
         'getAlerts',
         'getDeadLetters',
         'getDeadLetter',
-        'getOpenAlertCount',
+        'getShellSummary',
         'getSensorCatalog',
         'getSensorDetail',
         'getSourceHealth',
@@ -2906,10 +2906,22 @@ describe('alerts', () => {
     expect(group.members[0]).not.toHaveProperty('acknowledgedBy')
   })
 
-  it('counts the open alerts from the same page, for the shell bell', async () => {
-    const calls = stub(operationsFixtures())
-    expect(await live('getOpenAlertCount')()).toBe(2)
-    expect(new URL(calls[0]).pathname).toBe('/api/v1/alerts')
+  it('hands the shell summary on as the backend words it (#578)', async () => {
+    const summary = {
+      open_alerts: 65715,
+      bell: {
+        label: 'Alerts, 99+ open',
+        badge: '99+',
+        tooltip: 'Alerts, 65,715 open',
+      },
+      toasts: { enabled: true, interval_seconds: 60 },
+      conditions: [],
+    }
+    const calls = stub({ '/api/v1/shell/summary': summary })
+    expect(await live('getShellSummary')()).toEqual(summary)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/shell/summary',
+    ])
   })
 
   it('POSTs the ack body the handler requires, once per key', async () => {
@@ -3595,9 +3607,9 @@ describe('the operations slice fails as an error, never as an empty panel', () =
       ],
       ['getAlerts', () => live('getAlerts')(), { '/api/v1/alerts': fail(502) }],
       [
-        'getOpenAlertCount',
-        () => live('getOpenAlertCount')(),
-        { '/api/v1/alerts': fail(502) },
+        'getShellSummary',
+        () => live('getShellSummary')(),
+        { '/api/v1/shell/summary': fail(502) },
       ],
       [
         'getAlertDetail',

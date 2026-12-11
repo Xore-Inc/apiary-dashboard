@@ -7,15 +7,14 @@
 // one when it clears. The first poll only records what is already true;
 // opening the dashboard mid-outage belongs on the source-health page, the
 // toast is for changes since you looked.
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import { Link } from '@astryxdesign/core/Link'
 import { HStack } from '@astryxdesign/core/Stack'
 import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { useToast } from '@astryxdesign/core/Toast'
-import { settingsQuery, sourceHealthQuery } from '#/data/resources'
+import { shellSummaryQuery } from '#/data/resources'
 import { useQueryClient } from '@tanstack/react-query'
-import type { SourceHealth } from '#/data/types'
-import { conditionsFrom, transitions } from '#/lib/healthConditions'
+import { transitions } from '#/lib/healthConditions'
 import type { Condition, Severity } from '#/lib/healthConditions'
 import { useLiveInterval } from '#/lib/live'
 
@@ -32,18 +31,6 @@ export function LiveToasts() {
   const known = useRef<Map<string, Condition>>(new Map())
   const primed = useRef(false)
   const prefs = useRef({ enabled: true, seconds: 60 })
-
-  useEffect(() => {
-    void queryClient
-      .query(settingsQuery())
-      .then((s) => {
-        prefs.current = {
-          enabled: s.preferences.liveToasts,
-          seconds: s.preferences.liveToastSeconds,
-        }
-      })
-      .catch(() => {})
-  }, [queryClient])
 
   const show = useCallback(
     (condition: Condition, message: string, severity: Severity) =>
@@ -62,25 +49,28 @@ export function LiveToasts() {
   )
 
   const poll = useCallback(async () => {
-    if (!prefs.current.enabled) return
-    let health: SourceHealth
+    let current: Condition[]
     try {
-      // Through the cache, so an open source-health page shows the same
-      // read, and an answer seconds old (that page just loaded it) is reused.
-      health = await queryClient.query({
-        ...sourceHealthQuery(),
+      // The shell summary (#578): the backend reads the operator's toast
+      // preferences and derives the conditions from source health. Through
+      // the cache, so the bell's read of it is reused when seconds old.
+      const summary = await queryClient.query({
+        ...shellSummaryQuery(),
         staleTime: 5_000,
       })
+      prefs.current = {
+        enabled: summary.toasts.enabled,
+        seconds: summary.toasts.interval_seconds,
+      }
+      if (!summary.toasts.enabled) return
+      // Source health unreadable: the page's to show, not a toast per blip.
+      if (!summary.conditions) return
+      current = summary.conditions
     } catch {
       // The dashboard's own backend failing is the page's to show, not a
       // toast per blip.
       return
     }
-    // An error response can resolve to nothing at all rather than throw;
-    // treat it like the failure above, not as an empty fleet.
-    if (!Array.isArray((health as Partial<SourceHealth> | undefined)?.feeds))
-      return
-    const current = conditionsFrom(health)
     const { raised, cleared } = transitions(known.current, current)
     if (primed.current) {
       for (const condition of raised)

@@ -425,6 +425,7 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  ShellSummary,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -2476,16 +2477,16 @@ const getAlerts: Backend['getAlerts'] = async (page) => {
   return { groups: alertPage(wire), total: wire.total, next: wire.next ?? null }
 }
 
-/** The shell bell's count (AlertBell, polled every minute). One request,
- * and the rows are the ones the alerts page would read anyway, so the count
- * is filtered here rather than by a second endpoint that does not exist. */
-const getOpenAlertCount: Backend['getOpenAlertCount'] = async () =>
-  (
-    (await get<AlertPageWire>('getOpenAlertCount', '/api/v1/alerts', {
-      offset: 0,
-      size: 100,
-    })) ?? { total: 0, rows: [] }
-  ).rows.filter((row) => !row.Acknowledged).length
+/** GET /api/v1/shell/summary (#578): the shell's one read per page. The
+ * backend counts the open alerts and words the bell, reads the operator's
+ * toast preferences and derives the health conditions; this hands its
+ * answer on. A backend without the route answers 404, which is thrown. */
+const getShellSummary: Backend['getShellSummary'] = async () =>
+  (await request<ShellSummary>('getShellSummary', '/api/v1/shell/summary', {
+    method: 'GET',
+    user: callerOf(),
+    missing: 'throw',
+  }))!
 
 /** POST /api/v1/alerts/{key}/ack (stores.rs `acknowledge`, L461) — one key
  * per call, so acknowledging N is N requests. The ack direction rides in the
@@ -5756,7 +5757,7 @@ const LIVE: Backend = {
   getSensorCatalog,
   getSensorDetail,
   getAlerts,
-  getOpenAlertCount,
+  getShellSummary,
   setAlertsAcknowledged,
   acknowledgeAllAlerts,
   getAlertDetail,

@@ -65,7 +65,7 @@ import {
   githubAnalysisQuery,
   ipProfileQuery,
   mlAnomaliesQuery,
-  openAlertCountQuery,
+  shellSummaryQuery,
   payloadAnalysisQuery,
   preferencesQuery,
   problemReportsQuery,
@@ -108,7 +108,7 @@ export const savePreferencesWrite = (): DataMutation<Preferences, void> => ({
 const ALERT_READS = [
   alertsQuery.key,
   alertDetailQuery.key,
-  openAlertCountQuery.key,
+  shellSummaryQuery.key,
 ]
 
 /** A group with these member keys set to `acknowledged`. */
@@ -129,7 +129,8 @@ const acknowledgeIn = (
   }
 }
 
-/** The alert lists, details and the bell's count as they will read. */
+/** The alert lists and details as they will read. The bell's count is the
+ * backend's (the shell summary): acknowledging invalidates it. */
 const showAcknowledged = (
   queryClient: QueryClient,
   keys: string[] | 'all',
@@ -155,17 +156,6 @@ const showAcknowledged = (
         ? { ...detail, group: acknowledgeIn(detail.group, keys, acknowledged) }
         : detail,
   )
-  queryClient.setQueryData(openAlertCountQuery().queryKey, (count) => {
-    if (count === undefined) return count
-    const page = queryClient
-      .getQueriesData<AlertPageData>({ queryKey: alertsQuery.key })
-      .find(([, data]) => data)?.[1]
-    return page
-      ? page.groups
-          .filter((g) => !g.acknowledged)
-          .reduce((sum, g) => sum + g.members.length, 0)
-      : count
-  })
 }
 
 export const acknowledgeAlertsWrite = (): DataMutation<

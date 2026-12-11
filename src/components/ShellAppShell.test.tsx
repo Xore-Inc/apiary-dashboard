@@ -22,7 +22,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createQueryClient } from '#/lib/query'
 import { searchTabs } from './ViewTabs'
 import { dashboardConfig } from '#/data/adapters/settings'
-import { openAlertCountQuery } from '#/data/resources'
+import { shellSummaryQuery } from '#/data/resources'
 import type { ShellConfig } from '#/data/types'
 
 // The configuration a backend with nothing configured answers (the compiled
@@ -97,7 +97,16 @@ function renderShell(
   })
   const client = createQueryClient()
   if (openAlerts !== undefined)
-    client.setQueryData(openAlertCountQuery().queryKey, openAlerts)
+    client.setQueryData(shellSummaryQuery().queryKey, {
+      open_alerts: openAlerts,
+      bell: {
+        label: `Alerts, ${openAlerts} open`,
+        badge: String(openAlerts),
+        tooltip: `Alerts, ${openAlerts} open`,
+      },
+      toasts: { enabled: true, interval_seconds: 60 },
+      conditions: [],
+    })
   render(
     <QueryClientProvider client={client}>
       <Theme theme={neutralTheme}>

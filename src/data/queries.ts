@@ -357,11 +357,6 @@ const getNetworkCampaignsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getNetworkCampaigns', data)) as Json)
 export const getNetworkCampaigns = announced('getNetworkCampaigns', getNetworkCampaignsFn) as Queries['getNetworkCampaigns']
 
-const getOpenAlertCountFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOpenAlertCount', data)) as Json)
-export const getOpenAlertCount = announced('getOpenAlertCount', getOpenAlertCountFn) as Queries['getOpenAlertCount']
-
 const getOverviewFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOverview', data)) as Json)
@@ -511,6 +506,11 @@ const getShellConfigFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getShellConfig', data)) as Json)
 export const getShellConfig = announced('getShellConfig', getShellConfigFn) as Queries['getShellConfig']
+
+const getShellSummaryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getShellSummary', data)) as Json)
+export const getShellSummary = announced('getShellSummary', getShellSummaryFn) as Queries['getShellSummary']
 
 const getSourceEventsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
