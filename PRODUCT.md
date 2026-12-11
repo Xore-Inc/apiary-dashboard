@@ -38,6 +38,7 @@ The dashboard reads one deployment's own captured attack traffic: real sessions,
 - Current stage: every page reads the APIARY backend through the real server-function, session and security layer; there is no mock backend (dash#324), and pages are tested against production with the live checks (`e2e/live/`).
 - Roles: Operator (admin) and Analyst (viewer); the server enforces every permission, the UI only hides what a role cannot do.
 - Reads go through Elasticsearch, never straight from sensor logs (canonical rule).
+- The backend computes, the dashboard displays (HARD RULE, `AGENTS.md`): filtering, sorting, aggregation, joins, counts, pagination, value formatting in the user's timezone and locale, share-token signing and upload validation all run in the APIARY backend. The BFF calls one backend endpoint per server function and returns the answer unchanged; the client only renders.
 - Public repository: test data uses documentation IP ranges and example.test; the live checks take the dashboard's URL from the environment; no real deployment addresses, credentials or tokens.
 - Undecided: the cutover from the running dashboard (#7).
 
@@ -58,7 +59,7 @@ The dashboard reads one deployment's own captured attack traffic: real sessions,
 
 - Every view is a step in an investigation: anything shown links to the entity behind it.
 - One fleet, one truth: the same number agrees on every page that shows it.
-- The page shows its shape at once; data fills it in. Nothing blocks on a spinner.
+- The page shows its shape at once; data fills it in per region, each region with its own skeleton. Nothing blocks on a spinner, and no click is lost while it loads.
 - Safe by default with hostile content: attacker bytes are displayed, never executed.
 - What leaves the dashboard (screenshots, PDFs, demos) must read on its own.
 
