@@ -1,6 +1,6 @@
 // The time range beyond 24 hours, as a viewer (APIARY#4091, dashboard #417):
 // All time lists payloads older than 24 hours, and the oldest one in the
-// inventory is reachable through "Load older payloads"; a custom span limits the
+// inventory is reachable on the list's last page; a custom span limits the
 // count; the analysis results show a run older than 24 hours under All time and
 // not under the default window.
 //
@@ -41,13 +41,14 @@ const open = async (path: string) => {
   await requireSession(page, browser)
   return page.evaluate(() => document.body.innerText)
 }
-// "Showing 100 of 3,321 payloads": the shown and the matching counts.
+// "1–50 of 3,321 payloads, newest first" (the backend's line, #578): the
+// last row shown and the matching count.
 const shownOf = (text: string) => {
-  const match = text.match(/Showing ([\d,]+) of ([\d,]+) payloads/)
+  const match = text.match(/([\d,]+)–([\d,]+) of ([\d,]+) payloads?/)
   return match
     ? {
-        shown: Number(match[1].replace(/,/g, '')),
-        total: Number(match[2].replace(/,/g, '')),
+        shown: Number(match[2].replace(/,/g, '')),
+        total: Number(match[3].replace(/,/g, '')),
       }
     : undefined
 }
@@ -58,7 +59,7 @@ const day = shownOf(text)
 check(
   day !== undefined,
   'the payloads list shows its count (24 hours)',
-  day ? '' : 'no "Showing … of … payloads" line',
+  day ? '' : 'no "… of … payloads" line',
 )
 const errorTitle = ERROR_TITLES.find((title) => text.includes(title))
 check(!errorTitle, 'the payloads list loads', errorTitle ?? '')
@@ -72,24 +73,13 @@ check(
   `all=${all?.total} day=${day?.total}`,
 )
 info(`payloads: last 24 hours ${day?.total}, all time ${all?.total}`)
-let clicks = 0
-for (; clicks < 200; clicks++) {
-  const more = page.getByRole('button', { name: 'Load older payloads' })
-  if ((await more.count()) === 0) break
-  await more.first().click()
-  await page.waitForFunction(
-    () => !document.body.innerText.includes('Loading older payloads'),
-    undefined,
-    { timeout: 60_000 },
-  )
-  await settle(page, 5_000)
-}
-text = await page.evaluate(() => document.body.innerText)
+// A page past the last answers the last (the backend clamps it).
+text = await open('/payloads?range=all&page=100000')
 const reached = shownOf(text)
 check(
   reached !== undefined && reached.shown === reached.total,
-  'paging loads every payload in the inventory',
-  `shown=${reached?.shown} total=${reached?.total} after ${clicks} pages`,
+  'the last page reaches the last payload in the inventory',
+  `shown=${reached?.shown} total=${reached?.total}`,
 )
 await page.screenshot({
   path: shot('payloads-all-time-oldest'),

@@ -1,9 +1,13 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useEffect, useState } from 'react'
+import { browserTimeZone } from '#/lib/browserZone'
+import { useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
-import { VStack } from '@astryxdesign/core/Stack'
+import { Pagination } from '@astryxdesign/core/Pagination'
+import { Selector } from '@astryxdesign/core/Selector'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -19,16 +23,16 @@ import type {
   AnalysisRunsPage,
   AnalysisRunsQuery,
   AnalyzerTab,
-  GpuJob,
+  GpuQueuePageQuery,
+  GpuQueueRow,
   WorkbenchRun,
 } from '#/data/types'
+import type { RunState } from '#/data/runState'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import {
   WorkbenchRuns,
   queuedMessage,
 } from '#/components/analyzers/WorkbenchRuns'
-import { formatDurationMs, formatTime } from '#/lib/format'
-import { gpuJobName, gpuJobNoPage, gpuJobResult } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { MergedRunsTable } from '#/components/analyzers/MergedRunsTable'
 import type { RunListChange } from '#/components/analyzers/MergedRunsTable'
@@ -41,7 +45,7 @@ import { analysisTabs } from '#/lib/navFamilies'
 import { ensure, startQuery } from '#/lib/query'
 import {
   analysisRunsQuery,
-  gpuQueueQuery,
+  gpuQueuePageQuery,
   recentWorkbenchRunsQuery,
 } from '#/data/resources'
 
@@ -102,6 +106,9 @@ type ResultsSearch = {
   path?: string
   status?: string
   page?: number
+  /** The GPU queue's status filter and page (#578), read by the backend. */
+  queue_status?: string
+  queue_page?: number
   /** The new-run dialog is open. In the URL, not in component state: the
    * page renders first as its own pending state and then as itself, two
    * different elements, so state held in the page is lost when the data
@@ -118,6 +125,7 @@ const word = (value: unknown): string | undefined =>
 
 function validateResultsSearch(search: Record<string, unknown>): ResultsSearch {
   const page = Number(search.page)
+  const queuePage = Number(search.queue_page)
   return {
     tab: TABS.some((t) => t.id === search.tab)
       ? (search.tab as AnalyzerTab)
@@ -125,16 +133,17 @@ function validateResultsSearch(search: Record<string, unknown>): ResultsSearch {
     path: word(search.path),
     status: word(search.status),
     page: Number.isInteger(page) && page > 1 ? page : undefined,
+    queue_status: word(search.queue_status),
+    queue_page:
+      Number.isInteger(queuePage) && queuePage > 1 ? queuePage : undefined,
     new: search.new === true || search.new === 'true' ? true : undefined,
   }
 }
 
-/** The browser's time zone, for an operator whose preference is "browser";
- * none on the server, where the backend falls back to UTC. */
-const browserZone = (): string | undefined =>
-  typeof window === 'undefined'
-    ? undefined
-    : Intl.DateTimeFormat().resolvedOptions().timeZone
+/** The browser's time zone, for an operator whose preference is "browser":
+ * the same on the server (from the cookie the browser left) as in the
+ * browser, so both read the same cache entry. */
+const browserZone = (): string => browserTimeZone()
 
 /** What the page asks the backend for: the range, the tab's paths (every
  * path on the workbench tab), the filters and the page. */
@@ -151,6 +160,13 @@ function runsArgs(
     tz: browserZone(),
   }
 }
+
+/** What the GPU queue asks the backend for: its status filter and page. */
+const queueArgs = (search: ResultsSearch): GpuQueuePageQuery => ({
+  status: search.queue_status,
+  page: search.queue_page,
+  tz: browserZone(),
+})
 
 export const Route = createFileRoute('/_layout/payload-workbench/results')({
   ssr: pageSsr,
@@ -174,7 +190,14 @@ export const Route = createFileRoute('/_layout/payload-workbench/results')({
     // skeleton, without holding the page.
     if ((deps.tab ?? 'workbench') === 'workbench') {
       startQuery(context, recentWorkbenchRunsQuery(range))
-      startQuery(context, gpuQueueQuery())
+      startQuery(
+        context,
+        gpuQueuePageQuery(
+          queueArgs(
+            validateResultsSearch(location.search as Record<string, unknown>),
+          ),
+        ),
+      )
     }
     return ensure(
       context,
@@ -190,81 +213,60 @@ export const Route = createFileRoute('/_layout/payload-workbench/results')({
   pendingComponent: AnalysisResultsPage,
 })
 
-/** The time now, refreshed every `ms`; null until mounted, so the server and
- * the first client render agree and elapsed times appear after hydration. */
-function useClock(ms: number): number | null {
-  const [clock, setClock] = useState<number | null>(null)
-  useEffect(() => {
-    setClock(Date.now())
-    const timer = setInterval(() => setClock(Date.now()), ms)
-    return () => clearInterval(timer)
-  }, [ms])
-  return clock
-}
-
-/** When a job ran: how long it has been running, when it finished, or that it is waiting. */
-function ranText(job: GpuJob, clock: number | null): string {
-  if (job.status === 'running' && job.startedAt)
-    return clock === null
-      ? `since ${formatTime(job.startedAt)}`
-      : `running ${formatDurationMs(clock - Date.parse(job.startedAt))}`
-  if (job.finishedAt) return `finished ${formatTime(job.finishedAt)}`
-  if (job.startedAt) return `since ${formatTime(job.startedAt)}`
-  return 'waiting'
-}
-
-/** The job's outcome: a link to its result when it finished with one, its
- * failure reason when it failed. */
-function ResultCell({ job }: { job: GpuJob }) {
-  const result = gpuJobResult(job)
-  if (result)
+/** The job's outcome: a link to its result, or what the backend says instead
+ * (its failure reason, why its type has no page, or a dash). */
+function ResultCell({ job }: { job: GpuQueueRow }) {
+  if (job.result_href)
     return (
-      <ActionLink
-        href={result.href}
-        label={`${result.label} for ${gpuJobName(job.jobType)} ${job.ref.slice(0, 12)}`}
-      >
-        {result.label}
+      <ActionLink href={job.result_href} label={job.result_label ?? ''}>
+        {job.result_text ?? 'Open result'}
       </ActionLink>
     )
-  if (job.status === 'completed')
-    return <Text type="supporting">{gpuJobNoPage(job.jobType)}</Text>
-  if (job.status === 'failed')
-    return (
-      <Text type="supporting">{`Failed: ${job.error || 'no reason recorded'}`}</Text>
-    )
-  return <Text type="supporting">—</Text>
+  return <Text type="supporting">{job.result_note ?? '—'}</Text>
 }
 
-function GpuQueue({
-  jobs,
-  gap,
-}: {
-  jobs: GpuJob[] | undefined
-  /** Why the queue did not load, when it did not. */
-  gap?: string
-}) {
+/** The GPU queue, one page at a time (#578): the backend pages, filters,
+ * counts and formats it, and the region renders its answer as it comes,
+ * under its own skeleton. Another page or status keeps the rows on screen
+ * (marked busy) until the backend answers. */
+function GpuQueue() {
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  const queue = useQuery({
+    ...gpuQueuePageQuery(queueArgs(search)),
+    placeholderData: keepPreviousData,
+  })
+  const page = orPending(queue.data)
   const abort = useDataMutation(abortGpuJobWrite())
   const [busy, setBusy] = useState<string | null>(null)
   const isAdmin = useIsAdmin()
   const { error, guard, clearError } = useGuardedAction()
-  const clock = useClock(30_000)
-  const columns: TableColumn<GpuJob>[] = [
+  const change = (next: { status?: string; page?: number }) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...('status' in next ? { queue_status: word(next.status) } : {}),
+        queue_page: next.page && next.page > 1 ? next.page : undefined,
+      }),
+    } as never)
+  const columns: TableColumn<GpuQueueRow>[] = [
     {
-      key: 'requestedAt',
+      key: 'requested_at',
       header: 'Requested',
       width: pixel(96),
       renderCell: (row) => (
-        <Text type="supporting">{formatTime(row.requestedAt)}</Text>
+        <Text type="supporting">{row.requested_display}</Text>
       ),
     },
-    // The type's name; the raw type rides along for the live check and for a type the page does not know.
+    // The type's name; the raw type rides along for the live check.
     {
-      key: 'jobType',
+      key: 'job_type',
       header: 'Type',
       width: pixel(136),
       renderCell: (row) => (
-        <span data-job-type={row.jobType}>
-          <Text>{gpuJobName(row.jobType)}</Text>
+        <span data-job-type={row.job_type}>
+          <Text>{row.type_label}</Text>
         </span>
       ),
     },
@@ -278,43 +280,43 @@ function GpuQueue({
       key: 'status',
       header: 'Status',
       width: pixel(152),
-      renderCell: (row) => <RunStateToken state={row.status} />,
+      renderCell: (row) => <RunStateToken state={row.status as RunState} />,
     },
     { key: 'attempts', header: 'Attempts', width: pixel(80), align: 'end' },
     {
-      key: 'vramMib',
+      key: 'vram_mib',
       header: 'VRAM',
       width: pixel(88),
       align: 'end',
-      renderCell: (row) => `${(row.vramMib / 1024).toFixed(1)} GB`,
+      renderCell: (row) => row.vram_display,
     },
     {
-      key: 'ran',
+      key: 'ran_display',
       header: 'Ran',
       width: proportional(2),
-      renderCell: (row) => <Text type="supporting">{ranText(row, clock)}</Text>,
+      renderCell: (row) => <Text type="supporting">{row.ran_display}</Text>,
     },
     {
-      key: 'result',
+      key: 'result_href',
       header: 'Result',
       width: proportional(2),
       renderCell: (row) => <ResultCell job={row} />,
     },
     {
-      key: 'jobId',
+      key: 'job_id',
       header: '',
       width: pixel(96),
       renderCell: (row) =>
-        row.status === 'queued' && isAdmin ? (
+        row.abortable && isAdmin ? (
           <Button
-            label={`Abort ${row.jobType} ${row.jobId}`}
+            label={row.abort_label}
             size="sm"
             variant="secondary"
-            isLoading={busy === row.jobId}
+            isLoading={busy === row.job_id}
             onClick={async () => {
-              setBusy(row.jobId)
+              setBusy(row.job_id)
               try {
-                await guard(() => abort.mutateAsync([row.jobId]))
+                await guard(() => abort.mutateAsync([row.job_id]))
               } finally {
                 setBusy(null)
               }
@@ -343,23 +345,61 @@ function GpuQueue({
           onDismiss={clearError}
         />
       )}
-      {gap && (
+      {!queue.data && queue.error ? (
         <Banner
           status="warning"
           title="The GPU queue did not load"
-          description={gap}
+          description={
+            queue.error instanceof Error
+              ? queue.error.message
+              : String(queue.error)
+          }
         />
-      )}
-      {jobs ? (
-        <Table
-          data={jobs}
-          columns={columns}
-          idKey="jobId"
-          density="compact"
-          aria-label="GPU queue jobs"
-        />
+      ) : null}
+      <HStack gap={2} wrap="wrap" vAlign="center">
+        {page ? (
+          <>
+            <Selector
+              label="Status"
+              isLabelHidden
+              size="sm"
+              value={page.filters.status}
+              onChange={(status) => change({ status, page: 1 })}
+              options={page.options.statuses}
+            />
+            <Text type="supporting">{page.range_text}</Text>
+          </>
+        ) : (
+          <Skeleton width={160} height={32} />
+        )}
+      </HStack>
+      {!page ? (
+        queue.error ? null : (
+          <SkeletonTable columns={columns} rows={8} density="compact" />
+        )
+      ) : page.rows.length === 0 ? (
+        <Text type="supporting">{page.empty_text}</Text>
       ) : (
-        <SkeletonTable columns={columns} rows={4} density="compact" />
+        <div aria-busy={queue.isPlaceholderData || undefined}>
+          <Table
+            data={page.rows}
+            columns={columns}
+            idKey="job_id"
+            density="compact"
+            aria-label="GPU queue jobs"
+          />
+        </div>
+      )}
+      {page && page.pages > 1 && (
+        <HStack hAlign="end">
+          <Pagination
+            page={page.page}
+            onChange={(next) => change({ page: next })}
+            totalItems={page.total}
+            pageSize={page.size}
+            variant="count"
+          />
+        </HStack>
       )}
     </VStack>
   )
@@ -506,14 +546,7 @@ function WorkbenchView() {
               }
             </Deferred>
           </VStack>
-          <Deferred query={gpuQueueQuery()}>
-            {(jobs) => (
-              <GpuQueue
-                jobs={isBackendGap(jobs) ? [] : jobs}
-                gap={isBackendGap(jobs) ? jobs.gap : undefined}
-              />
-            )}
-          </Deferred>
+          <GpuQueue />
         </Grid>
         <VStack gap={3}>
           <VStack gap={1}>

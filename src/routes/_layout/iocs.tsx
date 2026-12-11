@@ -14,7 +14,7 @@ import { searchTabs } from '#/components/ViewTabs'
 import {
   iocCatalogQuery,
   networkCampaignsQuery,
-  sourceProfilesQuery,
+  sourcesPageQuery,
 } from '#/data/resources'
 import type { IocHubKind, IocRow } from '#/data/types'
 import { iocHref } from '#/lib/entities'
@@ -40,10 +40,15 @@ const isKind = (value: unknown): value is IocHubKind =>
   KINDS.some((k) => k.id === value)
 
 const reads = () =>
-  [iocCatalogQuery(), sourceProfilesQuery(), networkCampaignsQuery()] as const
+  [
+    iocCatalogQuery(),
+    // The busiest source, for an example: one row of the sources page.
+    sourcesPageQuery({ page: 1, size: 1 }),
+    networkCampaignsQuery(),
+  ] as const
 
 /** The catalog, and a few values to try from the fleet's own data. */
-const withExamples = ([catalog, { sources }, { campaigns }]: Awaited<
+const withExamples = ([catalog, { rows: sources }, { campaigns }]: Awaited<
   ReturnType<typeof ensureAll<ReturnType<typeof reads>>>
 >) => ({
   catalog,

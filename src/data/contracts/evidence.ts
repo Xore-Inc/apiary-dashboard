@@ -1417,10 +1417,29 @@ export interface CreateWorkbenchRunWire {
   shares?: Array<{
     share?: RunShareWire
     code?: string | null
+    /** The link's token, signed by the backend (apiary-dashboard#578). */
+    token?: string
     label?: string
     error?: string
   }>
 }
+
+/** POST /api/v1/workbench/shares/open (apiary-dashboard#578): the report, or
+ * why not, in the shared page's words. */
+export type OpenShareLinkWire =
+  | { opened: true; view: SharedRunViewWire }
+  | {
+      opened: false
+      refused:
+        | 'malformed'
+        | 'signature'
+        | 'expired'
+        | 'unavailable'
+        | 'code'
+        | 'locked'
+      message: string
+      attempts_left?: number
+    }
 
 /** run_tools.rs `ToolRef` (APIARY#4223). */
 export interface RunToolWire {

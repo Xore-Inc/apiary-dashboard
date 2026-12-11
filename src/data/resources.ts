@@ -15,7 +15,9 @@ import {
   getAlerts,
   getAnalysisResults,
   getAnalysisRuns,
-  getGpuQueue,
+  getGpuQueuePage,
+  getRunTargets,
+  getWorkbenchRecipes,
   getRecentWorkbenchRuns,
   getAnalyzerCatalog,
   listRunPresets,
@@ -27,7 +29,8 @@ import {
   getAnomaly,
   getArtifacts,
   getAsn,
-  getAttackers,
+  getAttackersPage,
+  getPayloadsPage,
   getAuthEvents,
   getCampaign,
   getCanarytokens,
@@ -95,7 +98,7 @@ import {
   getSourceHealth,
   getSourceIdentity,
   getSourceNetwork,
-  getSourceProfiles,
+  getSourcesPage,
   getSourceSessions,
   getSourceTimeline,
   getTopology,
@@ -202,9 +205,10 @@ export const attackVectorsQuery = resource(
   getAttackVectors,
   'normal',
 )
-export const sourceProfilesQuery = resource(
-  'getSourceProfiles',
-  getSourceProfiles,
+/** The Attack sources page (#578): one backend page, filtered and totalled there. */
+export const sourcesPageQuery = resource(
+  'getSourcesPage',
+  getSourcesPage,
   'normal',
 )
 export const networkCampaignsQuery = resource(
@@ -212,7 +216,18 @@ export const networkCampaignsQuery = resource(
   getNetworkCampaigns,
   'normal',
 )
-export const attackersQuery = resource('getAttackers', getAttackers, 'normal')
+/** The Attacker identities page (#578): one backend page with the real totals. */
+export const attackersPageQuery = resource(
+  'getAttackersPage',
+  getAttackersPage,
+  'normal',
+)
+/** The Captured payloads page (#578): one backend page, its picks and counts. */
+export const payloadsPageQuery = resource(
+  'getPayloadsPage',
+  getPayloadsPage,
+  'normal',
+)
 export const infraClustersQuery = resource(
   'getInfraClusters',
   getInfraClusters,
@@ -304,7 +319,25 @@ export const recentWorkbenchRunsQuery = resource(
   getRecentWorkbenchRuns,
   'live',
 )
-export const gpuQueueQuery = resource('getGpuQueue', getGpuQueue, 'live')
+/** The new-run dialog's sample picker (#578): the backend's options for the
+ * operator's text. */
+export const runTargetsQuery = resource(
+  'getRunTargets',
+  getRunTargets,
+  'normal',
+)
+/** The saved recipes the new-run dialog offers. */
+export const workbenchRecipesQuery = resource(
+  'getWorkbenchRecipes',
+  getWorkbenchRecipes,
+  'normal',
+)
+/** One page of the GPU queue (#578): the backend pages, counts and formats it. */
+export const gpuQueuePageQuery = resource(
+  'getGpuQueuePage',
+  getGpuQueuePage,
+  'live',
+)
 export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,

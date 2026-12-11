@@ -8,7 +8,7 @@ import type { SessionUser } from '#/data/types'
 
 /** Queries a caller with no session may run (Xore, 2026-12-01): one. Opening
  * a share link (`openSharedRun`), which answers a visitor nothing without the
- * link's access code (server/runShare.ts) and the redacted report of that one
+ * link's access code (checked by the backend, run_share_token.rs) and the redacted report of that one
  * run with it. Everything else asks to sign in: the navigation guard reads a
  * refused `getSessionUser` as "no one is signed in", and the pages before
  * sign-in render with built-in default preferences (data/resources.ts). The

@@ -56,19 +56,48 @@ const column = (name: string) => header.map((h) => h.trim()).indexOf(name)
 const statusAt = column('Status')
 const ranAt = column('Ran')
 const resultAt = column('Result')
-const rows: Row[] = await table.locator('tbody tr').evaluateAll((trs) =>
-  trs.map((tr) => ({
-    cells: Array.from(tr.querySelectorAll('td')).map((td) =>
-      (td as HTMLElement).innerText.trim(),
-    ),
-    hrefs: Array.from(tr.querySelectorAll('a')).map(
-      (a) => a.getAttribute('href') ?? '',
-    ),
-    // The Type cell shows the type's name; the raw job type is on its data-job-type.
-    type:
-      tr.querySelector('[data-job-type]')?.getAttribute('data-job-type') ?? '',
-  })),
+const rowsOf = () =>
+  table.locator('tbody tr').evaluateAll((trs) =>
+    trs.map((tr) => ({
+      cells: Array.from(tr.querySelectorAll('td')).map((td) =>
+        (td as HTMLElement).innerText.trim(),
+      ),
+      hrefs: Array.from(tr.querySelectorAll('a')).map(
+        (a) => a.getAttribute('href') ?? '',
+      ),
+      // The Type cell shows the type's name; the raw job type is on its data-job-type.
+      type:
+        tr.querySelector('[data-job-type]')?.getAttribute('data-job-type') ??
+        '',
+    })),
+  )
+// The backend pages the queue (#578): its range text says how many jobs
+// there are ("1–20 of 276"), and every page is read through the URL.
+const rangeText = await page
+  .getByText(/^\d[\d,]*–\d[\d,]* of \d[\d,]*$/)
+  .first()
+  .innerText()
+  .catch(() => '')
+const total = Number(rangeText.split(' of ')[1]?.replace(/,/g, '') ?? 0)
+const first: Row[] = await rowsOf()
+const perPage = Math.max(first.length, 1)
+const pages = Math.max(1, Math.ceil(total / perPage))
+check(
+  total > 0 && first.length > 0 && first.length <= 100,
+  'the queue answers one page at a time with its total',
+  `${rangeText || 'no range text'}, ${first.length} row(s) on page 1`,
 )
+const rows: Row[] = [...first]
+for (let n = 2; n <= Math.min(pages, 40); n += 1) {
+  await page.goto(`${base}/payload-workbench/results?queue_page=${n}`, {
+    waitUntil: 'load',
+    timeout: 90_000,
+  })
+  await settle(page, 20_000)
+  await table.waitFor({ state: 'visible', timeout: 30_000 })
+  rows.push(...(await rowsOf()))
+}
+info(`gpu-queue: read ${rows.length} job(s) over ${pages} page(s)`)
 check(
   statusAt >= 0 && ranAt >= 0 && resultAt >= 0,
   'the queue table has Status, Ran and Result columns',
@@ -148,7 +177,7 @@ check(
 // Every job type is a known one (named, with a result rule), and every completed job
 // either links to its result or says why its type has no page (a vault answer on the
 // job, a benchmark lease, APIARY#4245). "No page for this job type" is what an
-// unknown type gets: a new type needs its row in src/data/analysisPaths.ts.
+// unknown type gets: a new type needs its row in the backend's gpu_queue.rs.
 check(
   rows.every((row) => row.type),
   'every row names its job type',

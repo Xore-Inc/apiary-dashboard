@@ -10,14 +10,13 @@ import type {
   CredEdgeWire,
   IpBlockWire,
   IpProfileWire,
-  MapPointsWire,
   SourceRowWire,
 } from '../contracts/sources'
 import type { HoneypotEvent } from '../types'
 import {
+  attacker,
   sharedSignals,
   attackerGraph,
-  attackers,
   correlation,
   correlationGroup,
   credReuse,
@@ -25,7 +24,6 @@ import {
   ipBlockRecord,
   ipCorrelation,
   ipProfile,
-  mapPoints,
   networkCampaigns,
   setIpBlockBody,
   sourceProfiles,
@@ -148,47 +146,8 @@ describe('sources adapters', () => {
     expect([named.org, unknown.org]).toEqual(['Example Net', ''])
   })
 
-  it('maps the map_points slice, dropping city and the drill-down url', () => {
-    const wire: MapPointsWire = {
-      protocols: [],
-      top_ports: [],
-      countries: [],
-      asns: [],
-      providers: [],
-      top_ips: [],
-      top_paths: [],
-      top_creds: [],
-      top_commands: [],
-      clients: [],
-      fingerprints: [],
-      alerts: [],
-      alert_cats: [],
-      payloads: [],
-      heatmap: [],
-      sensors: [],
-      logins: 0,
-      map_points: [
-        {
-          city: 'Amsterdam',
-          country: 'NL',
-          lat: 52.37,
-          lon: 4.9,
-          events: 812,
-          ips: 14,
-          url: '/events?city=Amsterdam',
-        },
-      ],
-    }
-    expect(mapPoints(wire)).toEqual([
-      { country: 'NL', lat: 52.37, lon: 4.9, events: 812, ips: 14 },
-    ])
-  })
-
-  it('maps GET /attackers, carrying the scan label across', () => {
-    const [out] = attackers({
-      total: 1,
-      rows: [{ ...entity, _doc_id: entity.id }],
-    })
+  it('maps an attackers-v1 document, carrying the scan label across', () => {
+    const out = attacker(entity)
     expect(out).toMatchObject({
       id: 'att_9f21c4',
       scan: 'horizontal',
@@ -201,20 +160,14 @@ describe('sources adapters', () => {
 
   it('reads a doc the writer stored without verdicts, techniques or scan (#283)', () => {
     const { verdicts: _v, techniques: _t, scan: _s, ...bare } = entity
-    const [out] = attackers({
-      total: 1,
-      rows: [{ ...bare, _doc_id: entity.id }],
-    })
+    const out = attacker({ ...bare })
     expect(out.verdicts).toEqual([])
     expect(out.techniques).toEqual([])
     expect(out).not.toHaveProperty('scan')
   })
 
   it('omits scan when the correlator labelled neither window', () => {
-    const [out] = attackers({
-      total: 1,
-      rows: [{ ...entity, scan: '', _doc_id: entity.id }],
-    })
+    const out = attacker({ ...entity, scan: '' })
     expect(out).not.toHaveProperty('scan')
   })
 

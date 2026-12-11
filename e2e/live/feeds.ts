@@ -213,17 +213,18 @@ if (feeds) {
 // ---- Rep column: lists, source page, hash page --------------------------------------
 await open(page, '/ips')
 await page.screenshot({ path: shot('feeds-ips-rep'), fullPage: true })
-const profiles = (await queryData(page, 'getSourceProfiles')) as {
-  sources: Array<{ ip: string; rep?: Rep }>
+// The sources page reads one backend page (#578): its rows carry the badges.
+const profiles = (await queryData(page, 'getSourcesPage')) as {
+  rows: Array<{ ip: string; rep?: Rep | null }>
 } | null
 check(
   (await page.getByRole('columnheader', { name: 'Rep' }).count()) > 0,
   'the attack sources table has the Rep column',
 )
 const flagged =
-  profiles?.sources.filter((s) => s.rep && s.rep.level !== 'unknown') ?? []
+  profiles?.rows.filter((s) => s.rep && s.rep.level !== 'unknown') ?? []
 info(
-  `${flagged.length} of ${profiles?.sources.length ?? 0} listed sources carry a reputation badge`,
+  `${flagged.length} of ${profiles?.rows.length ?? 0} listed sources carry a reputation badge`,
 )
 check(
   flagged.length > 0,

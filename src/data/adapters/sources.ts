@@ -15,7 +15,6 @@ import type {
   InfraCluster,
   IpProfile,
   KillChainData,
-  MapPoint,
   NetworkCampaign,
   SourceProfile,
   SharedSignal,
@@ -25,7 +24,6 @@ import type {
 import type {
   AttackerEntityWire,
   AttackerGraphWire,
-  AttackerPageWire,
   BlockedIpsWire,
   AttckGridWire,
   CampaignTimelineWire,
@@ -41,7 +39,6 @@ import type {
   KeyCountWire,
   KvWire,
   SessionBucketWire,
-  MapPointsWire,
   SetIpBlockBody,
   SourcesPageWire,
   TechniqueWire,
@@ -104,18 +101,6 @@ export const sourceProfiles = (wire: SourcesPageWire): SourceProfile[] =>
       : {}),
   }))
 
-/** GET /api/v1/overview/dashboard?parts=map_points. The page's MapPoint has
- * no `city` and no `url`; `ips` is optional on the page and always a count
- * on the wire, so it is always carried across. */
-export const mapPoints = (wire: MapPointsWire): MapPoint[] =>
-  wire.map_points.map((point) => ({
-    country: point.country,
-    lat: point.lat,
-    lon: point.lon,
-    events: point.events,
-    ips: point.ips,
-  }))
-
 // ---- GET /api/v1/attackers --------------------------------------------------
 
 /** One attackers-v1 document → the page's AttackerEntity. Shared by the store
@@ -142,10 +127,6 @@ export const attacker = (row: AttackerEntityWire): AttackerEntity => {
   const scan = scanOf(row.scan)
   return scan ? { ...entity, scan } : entity
 }
-
-/** GET /api/v1/attackers — the entity documents, page-shaped. */
-export const attackers = (wire: AttackerPageWire): AttackerEntity[] =>
-  wire.rows.map((row) => attacker(row))
 
 /** GET /api/v1/attackers-graph?id= — the Cytoscape shape, unchanged. No
  * page type consumes it: `AttackerGraph.tsx` lays the star out from

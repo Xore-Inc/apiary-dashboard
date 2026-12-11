@@ -33,16 +33,6 @@ export const Route = createFileRoute('/shared/$token')({
   component: SharedRunPage,
 })
 
-const REFUSED: Record<string, string> = {
-  expired: 'This link has expired.',
-  malformed: 'This link is not valid.',
-  signature: 'This link is not valid.',
-  unavailable: 'This link has been revoked or is no longer available.',
-  locked:
-    'This link is locked after repeated wrong access codes. Ask the person who shared it for a new link.',
-  rate: 'Too many access code attempts from this network. Try again in a few minutes.',
-}
-
 function SharedRunPage() {
   const { token } = Route.useParams()
   // The code a visitor submitted; empty for the first look (a signed-in user
@@ -74,7 +64,7 @@ function SharedRunPage() {
       <Banner
         status="warning"
         title="Report unavailable"
-        description={REFUSED[result.reason] ?? 'This link is not available.'}
+        description={result.message}
       />
     )
   return (
@@ -93,7 +83,7 @@ function SharedRunPage() {
           <Banner
             status="error"
             title="Wrong access code"
-            description="The code does not match this link. After five wrong codes the link is locked."
+            description={result.message}
           />
         )}
         <TextInput

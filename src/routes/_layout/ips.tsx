@@ -1,5 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -10,26 +10,52 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { CountTable, Panel, StatTile } from '#/components/DashboardBlocks'
 import { RecordList } from '#/components/RecordList'
 import { RepToken } from '#/components/Reputation'
 import { WorldMap } from '#/components/WorldMap'
-import type { SourceProfile } from '#/data/types'
-import { entityHref } from '#/lib/entities'
+import type { PageRequest, SourceRow } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
-import { formatNumber, formatTime } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
-import { sourceProfilesQuery } from '#/data/resources'
+import { sourcesPageQuery } from '#/data/resources'
+import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { browserTimeZone } from '#/lib/browserZone'
+import { useDebouncedValue } from '#/lib/useDebouncedValue'
+
+type SourcesSearch = { q?: string; page?: number }
+
+/** What the page asks the backend for: the operator's filter and the page,
+ * at their page size. */
+const pageArgs = (request: Required<PageRequest>, search: SourcesSearch) => ({
+  q: search.q,
+  page: search.page ?? 1,
+  size: request.limit,
+  tz: browserTimeZone(),
+})
 
 export const Route = createFileRoute('/_layout/ips')({
   ssr: pageSsr,
-  loader: ({ context }) => ensure(context, sourceProfilesQuery()),
+  validateSearch: (search: Record<string, unknown>): SourcesSearch => ({
+    q:
+      typeof search.q === 'string' && search.q.trim() !== ''
+        ? search.q
+        : undefined,
+    page: pageParam(search.page),
+  }),
+  loaderDeps: ({ search }) => ({ q: search.q, page: search.page }),
+  // The backend filters, totals and pages the list (#578).
+  loader: async ({ deps, context }) =>
+    ensure(
+      context,
+      sourcesPageQuery(pageArgs(await pageRequest(context, deps.page), deps)),
+    ),
   component: SourcesPage,
   pendingComponent: SourcesPage,
 })
 
-const columns: TableColumn<SourceProfile>[] = [
+// Every cell is the backend's text (#578): the page only lays it out.
+const columns: TableColumn<SourceRow>[] = [
   {
     key: 'ip',
     header: 'Source IP',
@@ -48,46 +74,63 @@ const columns: TableColumn<SourceProfile>[] = [
     header: 'Events',
     width: pixel(80),
     align: 'end',
-    renderCell: (row) => formatNumber(row.events),
+    renderCell: (row) => row.events_display,
   },
-  { key: 'logins', header: 'Logins', width: pixel(72), align: 'end' },
-  { key: 'sessions', header: 'Sessions', width: pixel(88), align: 'end' },
+  {
+    key: 'logins',
+    header: 'Logins',
+    width: pixel(72),
+    align: 'end',
+    renderCell: (row) => row.logins_display,
+  },
+  {
+    key: 'sessions',
+    header: 'Sessions',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => row.sessions_display,
+  },
   {
     key: 'sensors',
     header: 'Sensors',
     width: pixel(80),
     align: 'end',
-    renderCell: (row) => row.sensors.length,
+    renderCell: (row) => row.sensors_display,
   },
   {
     key: 'rep',
     header: 'Rep',
     width: pixel(132),
-    renderCell: (row) => <RepToken rep={row.rep} />,
+    renderCell: (row) => <RepToken rep={row.rep ?? undefined} />,
   },
   {
     key: 'last',
     header: 'Last seen',
     width: pixel(104),
-    renderCell: (row) => <Text type="supporting">{formatTime(row.last)}</Text>,
+    renderCell: (row) => <Text type="supporting">{row.last_display}</Text>,
   },
 ]
 
 /** Where attacks come from, then every source as one scannable row that
  * opens its page. */
 function SourcesPage() {
-  const data = usePageQuery(sourceProfilesQuery())
-  const sources = data?.sources
-  const mapPoints = data?.mapPoints
-  const [filter, setFilter] = useState('')
-  const needle = filter.trim().toLowerCase()
-  const rows = sources?.filter(
-    (s) =>
-      !needle ||
-      s.ip.includes(needle) ||
-      s.org.toLowerCase().includes(needle) ||
-      s.country.toLowerCase() === needle,
+  const deps = Route.useLoaderDeps()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const request = usePageRequest(deps.page)
+  const data = usePageQuery(
+    request && sourcesPageQuery(pageArgs(request, deps)),
   )
+  // The filter lives in the address; typing settles before the page asks again.
+  const [filter, setFilter] = useState(deps.q ?? '')
+  const settled = useDebouncedValue(filter.trim(), 300)
+  useEffect(() => {
+    if (settled === (deps.q ?? '')) return
+    void navigate({
+      search: (prev) => ({ ...prev, q: settled || undefined, page: undefined }),
+      replace: true,
+    })
+  }, [settled, deps.q, navigate])
+  const stats = data?.stats
 
   return (
     <RecordList
@@ -110,38 +153,35 @@ function SourcesPage() {
               <Text type="supporting">Click a country to see its events</Text>
             }
           >
-            <WorldMap points={mapPoints ?? []} />
+            <WorldMap points={data?.map_points ?? []} />
           </Panel>
           <VStack gap={4}>
             <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
-              <StatTile label="Unique source IPs" value={sources?.length} />
-              <StatTile label="Countries" value={mapPoints?.length} />
-              <StatTile
-                label="Sessions"
-                value={sources?.reduce((n, s) => n + s.sessions, 0)}
-              />
+              <StatTile label="Unique source IPs" value={stats?.unique} />
+              <StatTile label="Countries" value={stats?.countries} />
+              <StatTile label="Sessions" value={stats?.sessions} />
               <StatTile
                 label="Login attempts"
-                value={sources?.reduce((n, s) => n + s.logins, 0)}
+                value={stats?.logins}
                 href="/events?kind=login"
               />
             </Grid>
+            {data?.listed_note && (
+              <Text type="supporting">{data.listed_note}</Text>
+            )}
             <Panel title="By country">
               <CountTable
                 header="Country"
                 countHeader="Events"
-                rows={
-                  mapPoints &&
-                  [...mapPoints]
-                    .sort((a, b) => b.events - a.events)
-                    .slice(0, 8)
-                    .map((p) => ({
-                      id: p.country,
-                      label: p.country,
-                      count: p.events,
-                    }))
+                rows={data?.by_country.map((c) => ({
+                  id: c.country,
+                  label: c.country,
+                  count: c.events,
+                }))}
+                linkTo={(country) =>
+                  data?.by_country.find((c) => c.country === country)?.href ??
+                  ''
                 }
-                linkTo={(c) => `/events?country=${c}`}
               />
             </Panel>
           </VStack>
@@ -158,13 +198,14 @@ function SourcesPage() {
           onChange={setFilter}
         />
       }
-      rows={rows}
+      rows={data?.rows}
+      paging={data && { total: data.total, offset: data.offset }}
       columns={columns}
       getId={(row) => row.ip}
-      getHref={(row) => entityHref('source', row.ip)!}
+      getHref={(row) => row.href}
       emptyState={{
-        title: 'No sources match',
-        description: 'Clear the filter to see every source address.',
+        title: deps.q ? 'No sources match' : 'No sources yet',
+        description: data?.empty_text ?? '',
       }}
     />
   )

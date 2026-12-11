@@ -452,6 +452,148 @@ export interface SourceProfile extends Record<string, unknown> {
   rep?: RepBadge
 }
 
+/** GET /api/v1/attackers/page (#578): one page of attacker identities,
+ * busiest first, every value written out by the backend. */
+export interface AttackersPageQuery {
+  page?: number
+  size?: number
+  tz?: string
+}
+
+export interface AttackerRow extends Record<string, unknown> {
+  id: string
+  id_short: string
+  ip_count: number
+  ip_count_display: string
+  events: number
+  events_display: string
+  sensors: string[]
+  sensors_shown: string[]
+  sensors_more: string | null
+  last: string
+  last_display: string
+  verdict: boolean
+  scan: 'horizontal' | 'vertical' | null
+}
+
+export interface AttackersPage {
+  rows: AttackerRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  /** What a pager may reach (Elasticsearch's 10,000-row window). */
+  pageable: number
+  offset: number
+  total_text: string
+  merged: number
+  merged_text: string
+  range_text: string
+  capped_text: string | null
+}
+
+/** GET /api/v1/payloads/page (#578): the captured payloads list, filtered,
+ * totalled and paged by the backend, every value written out there. */
+export interface PayloadsPageQuery {
+  page?: number
+  size?: number
+  tz?: string
+  since?: string
+  from?: string
+  to?: string
+  /** Comma lists, as the URL carries them. */
+  kind?: string
+  platform?: string
+  source?: string
+}
+
+export interface PayloadRow extends Record<string, unknown> {
+  hash: string
+  hash_short: string
+  href: string
+  kind: string
+  platform: string
+  size: number
+  size_display: string
+  sources: string[]
+  sources_display: string
+  copies: number
+  captured_at: string
+  captured_display: string
+}
+
+export interface PayloadsListPage {
+  rows: PayloadRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  pageable: number
+  offset: number
+  summary_text: string
+  kinds: FacetOption[]
+  platforms: FacetOption[]
+  sources: FacetOption[]
+}
+
+/** GET /api/v1/sources/page (#578): the attack sources list, filtered,
+ * totalled and paged by the backend, with the map's pins. */
+export interface SourcesPageQuery {
+  q?: string
+  page?: number
+  size?: number
+  tz?: string
+}
+
+export interface SourceRow extends Record<string, unknown> {
+  ip: string
+  href: string
+  country: string
+  org: string
+  events: number
+  events_display: string
+  logins: number
+  logins_display: string
+  sessions: number
+  sessions_display: string
+  sensors: string[]
+  sensors_display: string
+  first: string
+  last: string
+  last_display: string
+  rep?: RepBadge | null
+}
+
+export interface SourcesListPage {
+  rows: SourceRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  offset: number
+  range_text: string
+  filters: { q: string }
+  stats: {
+    unique: number
+    unique_display: string
+    countries: number
+    countries_display: string
+    sessions: number
+    sessions_display: string
+    logins: number
+    logins_display: string
+  }
+  by_country: Array<{
+    country: string
+    events: number
+    events_display: string
+    href: string
+  }>
+  map_points: MapPoint[]
+  listed_note: string | null
+  empty_text: string
+}
+
 export interface MapPoint {
   country: string
   lat: number
@@ -1336,6 +1478,8 @@ export type SharedRunResult =
         | 'code'
         | 'locked'
         | 'rate'
+      /** The refusal in the backend's words (#578); the BFF's own for 'rate'. */
+      message: string
     }
 
 export interface WorkbenchRun extends Record<string, unknown> {
@@ -1751,6 +1895,75 @@ export interface AnalysisRunsPage {
     loaded: number
   }>
   capped_notice: string | null
+}
+
+/** What the workbench tab asks the GPU queue for (#578): one page, of one
+ * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
+export interface GpuQueuePageQuery {
+  status?: string
+  page?: number
+  tz?: string
+}
+
+/** One GPU job as the backend lists it: the raw values and, beside them,
+ * every cell the queue's table shows, already written out. */
+export interface GpuQueueRow extends Record<string, unknown> {
+  job_id: string
+  job_type: string
+  type_label: string
+  ref: string
+  model: string
+  /** The drainer's word through the shared vocabulary (a known state, or `unknown (<word>)`). */
+  status: string
+  status_raw: string
+  attempts: number
+  vram_mib: number
+  vram_display: string
+  requested_at: string
+  requested_display: string
+  started_at: string
+  finished_at: string
+  ran_display: string
+  error: string
+  abort_requested: boolean
+  /** Still queued: an administrator may abort it. */
+  abortable: boolean
+  abort_label: string
+  result_href: string | null
+  result_text: string | null
+  result_label: string | null
+  /** What the Result cell says when there is no link. */
+  result_note: string | null
+}
+
+/** GET /api/v1/gpu-queue/page: one page of the GPU queue, newest first,
+ * filtered, counted and formatted by the backend. */
+export interface GpuQueuePage {
+  rows: GpuQueueRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  range_text: string
+  filters: { status: string }
+  options: { statuses: AnalysisRunOption[] }
+  empty_text: string
+}
+
+/** What the new-run dialog's sample picker asks for (#578): the operator's
+ * text, and the sample already selected (listed even when the text misses it). */
+export interface RunTargetsQuery {
+  q?: string
+  selected?: string
+}
+
+/** GET /api/v1/workbench/targets: the picker's options with their labels
+ * written out by the backend, how many samples match, and the line under
+ * the list. */
+export interface RunTargets {
+  options: Array<{ value: string; label: string }>
+  total: number
+  note: string
 }
 
 /** The workbench tab's own runs: the operator's newest, and how many they have. */

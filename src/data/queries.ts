@@ -142,10 +142,10 @@ const getAttackVectorsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackVectors', data)) as Json)
 export const getAttackVectors = announced('getAttackVectors', getAttackVectorsFn) as Queries['getAttackVectors']
 
-const getAttackersFn = createServerFn({ method: 'GET' })
+const getAttackersPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackers', data)) as Json)
-export const getAttackers = announced('getAttackers', getAttackersFn) as Queries['getAttackers']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackersPage', data)) as Json)
+export const getAttackersPage = announced('getAttackersPage', getAttackersPageFn) as Queries['getAttackersPage']
 
 const getAuthEventsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -277,10 +277,10 @@ const getGithubAnalysisFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGithubAnalysis', data)) as Json)
 export const getGithubAnalysis = announced('getGithubAnalysis', getGithubAnalysisFn) as Queries['getGithubAnalysis']
 
-const getGpuQueueFn = createServerFn({ method: 'GET' })
+const getGpuQueuePageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueue', data)) as Json)
-export const getGpuQueue = announced('getGpuQueue', getGpuQueueFn) as Queries['getGpuQueue']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueuePage', data)) as Json)
+export const getGpuQueuePage = announced('getGpuQueuePage', getGpuQueuePageFn) as Queries['getGpuQueuePage']
 
 const getIdentityFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -382,6 +382,11 @@ const getPayloadsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloads', data)) as Json)
 export const getPayloads = announced('getPayloads', getPayloadsFn) as Queries['getPayloads']
 
+const getPayloadsPageFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadsPage', data)) as Json)
+export const getPayloadsPage = announced('getPayloadsPage', getPayloadsPageFn) as Queries['getPayloadsPage']
+
 const getPreferencesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPreferences', data)) as Json)
@@ -446,6 +451,11 @@ const getRunShareAccessFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunShareAccess', data)) as Json)
 export const getRunShareAccess = announced('getRunShareAccess', getRunShareAccessFn) as Queries['getRunShareAccess']
+
+const getRunTargetsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTargets', data)) as Json)
+export const getRunTargets = announced('getRunTargets', getRunTargetsFn) as Queries['getRunTargets']
 
 const getSandboxLiveStatusFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -532,11 +542,6 @@ const getSourceNetworkFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceNetwork', data)) as Json)
 export const getSourceNetwork = announced('getSourceNetwork', getSourceNetworkFn) as Queries['getSourceNetwork']
 
-const getSourceProfilesFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceProfiles', data)) as Json)
-export const getSourceProfiles = announced('getSourceProfiles', getSourceProfilesFn) as Queries['getSourceProfiles']
-
 const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceSessions', data)) as Json)
@@ -547,10 +552,20 @@ const getSourceTimelineFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceTimeline', data)) as Json)
 export const getSourceTimeline = announced('getSourceTimeline', getSourceTimelineFn) as Queries['getSourceTimeline']
 
+const getSourcesPageFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesPage', data)) as Json)
+export const getSourcesPage = announced('getSourcesPage', getSourcesPageFn) as Queries['getSourcesPage']
+
 const getTopologyFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTopology', data)) as Json)
 export const getTopology = announced('getTopology', getTopologyFn) as Queries['getTopology']
+
+const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getWorkbenchRecipes', data)) as Json)
+export const getWorkbenchRecipes = announced('getWorkbenchRecipes', getWorkbenchRecipesFn) as Queries['getWorkbenchRecipes']
 
 const linkCredentialTokenFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

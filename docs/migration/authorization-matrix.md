@@ -29,7 +29,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/auth/login` | allow (sign-in flow or health probe, no data) | allow | allow | public route handler |
 | `/auth/logout` | same-origin | same-origin | same-origin | `Origin`/`Referer`; cross-origin 403 |
 | `/export/portbridge-manual-blackhole.txt` | 401 (or signed pull) | allow | allow | `x-export-assertion` signed by the VPS's `vps-export` identity (APIARY#4432); the retired `x-export-token` = `EXPORT_TOKEN` only under `EXPORT_IDENTITY_MODE=observe`; else session with `getBlockedIps` access |
-| `/shared/$token` | code prompt only; the redacted report of that one run with the link's valid access code | allow (signed link) | allow (signed link) | HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address |
+| `/shared/$token` | code prompt only; the redacted report of that one run with the link's valid access code | allow (signed link) | allow (signed link) | HMAC token signed and checked by the backend (run_share_token.rs), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address |
 | `/agent-campaigns/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/analysis/new` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -217,7 +217,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (142)
+## Server queries (145)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -249,7 +249,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAsn` | 401 | allow | allow |
 | `getAttackTechniques` | 401 | allow | allow |
 | `getAttackVectors` | 401 | allow | allow |
-| `getAttackers` | 401 | allow | allow |
+| `getAttackersPage` | 401 | allow | allow |
 | `getAuthEvents` | 401 | allow | allow |
 | `getAutomationProfiles` | 401 | allow | allow |
 | `getBlockedIps` | 401 | allow | allow |
@@ -276,7 +276,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getGhidraAnalysis` | 401 | allow | allow |
 | `getGithubAnalyses` | 401 | allow | allow |
 | `getGithubAnalysis` | 401 | allow | allow |
-| `getGpuQueue` | 401 | allow | allow |
+| `getGpuQueuePage` | 401 | allow | allow |
 | `getIdentity` | 401 | allow | allow |
 | `getIdentityFusion` | 401 | allow | allow |
 | `getIdentityIndicators` | 401 | allow | allow |
@@ -297,6 +297,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getPayloadAnalysis` | 401 | allow | allow |
 | `getPayloadDelivery` | 401 | allow | allow |
 | `getPayloads` | 401 | allow | allow |
+| `getPayloadsPage` | 401 | allow | allow |
 | `getPreferences` | 401 | allow | allow |
 | `getProblemReports` | 401 | 403 | allow |
 | `getRecentWorkbenchRuns` | 401 | allow | allow |
@@ -310,6 +311,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getRevDeckRuns` | 401 | allow | allow |
 | `getRunReportLlm` | 401 | allow | allow |
 | `getRunShareAccess` | 401 | allow | allow |
+| `getRunTargets` | 401 | allow | allow |
 | `getSandboxLiveStatus` | 401 | 403 | allow |
 | `getSandboxRun` | 401 | allow | allow |
 | `getSandboxVncBridge` | 401 | 403 | allow |
@@ -327,10 +329,11 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourceHealth` | 401 | allow | allow |
 | `getSourceIdentity` | 401 | allow | allow |
 | `getSourceNetwork` | 401 | allow | allow |
-| `getSourceProfiles` | 401 | allow | allow |
 | `getSourceSessions` | 401 | allow | allow |
 | `getSourceTimeline` | 401 | allow | allow |
+| `getSourcesPage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
+| `getWorkbenchRecipes` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
 | `listRunPresets` | 401 | 403 | allow |
 | `liveControl` | 401 | 403 | allow |

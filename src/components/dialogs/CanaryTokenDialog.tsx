@@ -11,7 +11,6 @@ import { FormLayout } from '@astryxdesign/core/FormLayout'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { TextInput } from '@astryxdesign/core/TextInput'
-import { canaryImageProblem } from '#/data/adapters/tools'
 import { createCanarytokenWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import type { CanaryToken, CanaryTokenType } from '#/data/types'
@@ -51,9 +50,9 @@ export function CanaryTokenDialog({
   const [snippet, setSnippet] = useState('')
   const [image, setImage] = useState<File | null>(null)
   const selected = types.find((t) => t.type === type) ?? types[0]
-  const imageProblem = !image
-    ? 'Choose the image the token serves.'
-    : canaryImageProblem(image)
+  // The backend checks the image itself (type, size, bytes; #578) and says
+  // what is wrong with it; here only that one is chosen.
+  const imageProblem = image ? undefined : 'Choose the image the token serves.'
 
   const reset = (open: boolean) => {
     if (!open) {

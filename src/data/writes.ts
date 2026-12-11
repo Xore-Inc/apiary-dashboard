@@ -50,7 +50,7 @@ import {
   alertsQuery,
   analysisResultsQuery,
   analysisRunsQuery,
-  gpuQueueQuery,
+  gpuQueuePageQuery,
   recentWorkbenchRunsQuery,
   runReportLlmQuery,
   runPresetsQuery,
@@ -75,7 +75,7 @@ import {
   settingsQuery,
   shellConfigQuery,
   sourceHealthQuery,
-  sourceProfilesQuery,
+  sourcesPageQuery,
 } from './resources'
 import type { AlertDetail } from './queries'
 import type { AlertGroup, AlertPageData, Preferences } from './types'
@@ -190,7 +190,7 @@ export const setAnomalyDispositionWrite = () =>
 export const setIpBlockedWrite = () =>
   plain(setIpBlocked, ([ip]) => [
     ipProfileQuery(ip).queryKey,
-    sourceProfilesQuery.key,
+    sourcesPageQuery.key,
   ])
 
 export const purgeDeadLettersWrite = () =>
@@ -231,7 +231,7 @@ const RUN_LISTS = [
   analysisResultsQuery.key,
   analysisRunsQuery.key,
   recentWorkbenchRunsQuery.key,
-  gpuQueueQuery.key,
+  gpuQueuePageQuery.key,
 ]
 const analysisReads = (hash?: string) =>
   hash

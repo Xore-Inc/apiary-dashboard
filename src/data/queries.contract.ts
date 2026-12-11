@@ -44,7 +44,17 @@ import type {
   AnalysisResultsData,
   AnalysisRunsPage,
   AnalysisRunsQuery,
-  GpuJob,
+  GpuQueuePage,
+  GpuQueuePageQuery,
+  RunTargets,
+  RunTargetsQuery,
+  AttackersPage,
+  AttackersPageQuery,
+  PayloadsListPage,
+  PayloadsPageQuery,
+  SourcesListPage,
+  SourcesPageQuery,
+  WorkbenchRecipe,
   RecentWorkbenchRuns,
   ShellSummary,
   AnalysisRunConfig,
@@ -71,12 +81,10 @@ import type {
   FilterValues,
   InfraCluster,
   KillChainData,
-  MapPoint,
   NetworkCampaign,
   Recording,
   SensorDetail,
   SensorSummary,
-  SourceProfile,
   AuthEventsData,
   CountRow,
   FacetOption,
@@ -185,16 +193,14 @@ export interface Queries {
   getAuthEvents: () => Promise<AuthEventsData>
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
-  getSourceProfiles: () => Promise<{
-    sources: SourceProfile[]
-    mapPoints: MapPoint[]
-  }>
+  getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
   }>
   getInfraClusters: () => Promise<InfraCluster[]>
-  getAttackers: () => Promise<AttackerEntity[]>
+  getAttackersPage: (query: AttackersPageQuery) => Promise<AttackersPage>
+  getPayloadsPage: (query: PayloadsPageQuery) => Promise<PayloadsListPage>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
   getKillChain: (since?: string) => Promise<KillChainData>
   /** APIARY#4076: every validated CVE and the observed ATT&CK techniques, with
@@ -301,7 +307,9 @@ export interface Queries {
   /** The operator's newest workbench runs (every account's for an administrator), and their count. */
   getRecentWorkbenchRuns: (range?: string) => Promise<RecentWorkbenchRuns>
   /** The GPU queue: the jobs waiting for, holding or done with the GPU. */
-  getGpuQueue: () => Promise<GpuJob[]>
+  getGpuQueuePage: (query: GpuQueuePageQuery) => Promise<GpuQueuePage>
+  getRunTargets: (query: RunTargetsQuery) => Promise<RunTargets>
+  getWorkbenchRecipes: () => Promise<WorkbenchRecipe[]>
   getAnalyzerCatalog: (
     hash: string,
     url?: string,
