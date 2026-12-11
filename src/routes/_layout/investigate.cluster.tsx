@@ -13,6 +13,7 @@ export const Route = createFileRoute('/_layout/investigate/cluster')({
   }),
   beforeLoad: ({ search }) => {
     if (!search.kind || !search.value) throw notFound()
+    // nosemgrep: AIK_ts_express_open_redirect -- kind is whitelisted by isClusterKind and clusterHref encodes value, so the target is /clusters/<kind>/... or /asn/AS<n>
     throw redirect({ href: clusterHref(search.kind, search.value), statusCode: 301 })
   },
 })

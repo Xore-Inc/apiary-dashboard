@@ -43,6 +43,7 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
 
   const items = [
     ...(href ? [{ label: `Open ${def.noun}`, onClick: () => void navigate({ href }) }] : []),
+    // nosemgrep: AIK_js_xss_location -- href comes from ENTITIES[kind].href: a fixed same-site path prefix plus encodeURIComponent(id), or /asn/AS<digits>
     ...(href ? [{ label: 'Open in new tab', onClick: () => window.open(href, '_blank', 'noopener') }] : []),
     ...(events ? [{ label: 'Events with this', onClick: () => void navigate({ href: events }) }] : []),
     { label: 'Copy value', onClick: () => void navigator.clipboard.writeText(id) },

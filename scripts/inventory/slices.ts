@@ -16,6 +16,7 @@ import { SLICES, issueNumbers, sliceOfFn } from './slice-map'
 import type { Slice } from './slice-map'
 
 const dir = join(import.meta.dirname, '..', '..', 'docs/migration')
+// nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `dir` is fixed (docs/migration) and both call sites pass a literal file name
 const read = <T>(name: string): T => JSON.parse(readFileSync(join(dir, name), 'utf8')) as T
 
 function body(slice: Slice, fns: ServerFn[], routes: RouteInventory[]): string {

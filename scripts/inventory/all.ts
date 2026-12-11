@@ -20,6 +20,7 @@ if (!root) {
   process.exit(1)
 }
 const out = join(import.meta.dirname, '..', '..', 'docs/migration')
+// nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `out` is fixed (docs/migration) and every call passes a literal file name
 const write = (name: string, text: string) => writeFileSync(join(out, name), text)
 
 const fns = inventory(root)

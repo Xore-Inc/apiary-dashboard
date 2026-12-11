@@ -7,6 +7,7 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
 import type { ToolLink } from '#/lib/toolLinks'
 
+// nosemgrep: AIK_js_xss_location -- links are the operator-configured tool origins (EveBox, Kibana, Arkime) or VirusTotal, with every event value encodeURIComponent'd
 const open = (href: string) => void window.open(href, '_blank', 'noopener,noreferrer')
 
 export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; compact?: boolean }) {

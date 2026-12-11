@@ -27,6 +27,23 @@ describe('/investigate/cluster', () => {
     expect((r as Response).status).toBe(301)
   })
 
+  // APIARY#4460: off-site and scheme tricks in the value stay a same-site
+  // cluster (or ASN) path; as a kind they are not known, so not found.
+  const bypasses = ['//evil.com', '\\\\evil.com', '@evil.com', 'javascript:alert(1)', '%2f%2fevil.com', '\u2044\u2044evil.com']
+  it.each(bypasses)('keeps the redirect for %s on the dashboard', (bad) => {
+    for (const kind of ['fingerprint', 'asn']) {
+      const r = run({ kind, value: bad })
+      expect(isRedirect(r)).toBe(true)
+      const location = (r as Response).headers.get('Location') ?? ''
+      const url = new URL(location, 'https://dashboard.example/investigate/cluster')
+      expect(url.origin).toBe('https://dashboard.example')
+      expect(location).toMatch(/^\/(clusters|asn)\//)
+    }
+    const r = run({ kind: bad, value: 'v' })
+    expect(isRedirect(r)).toBe(false)
+    expect(isNotFound(r)).toBe(true)
+  })
+
   it('answers not found, never a redirect, for a kind it does not know', () => {
     for (const kind of ['..', '../../auth/logout?', 'ip', '']) {
       const r = run({ kind, value: 'v' })

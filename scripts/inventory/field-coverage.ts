@@ -95,6 +95,7 @@ export function build() {
   // `honeypot.*` fields, which the types leave open as SensorFields), and
   // the wire contracts and adapters that carry the backend's own names.
   const sources = ['src/data/types.ts', 'src/lib/sensorSpecs.ts', 'src/lib/sensorFields.ts', ...dirFiles('src/data/contracts'), ...dirFiles('src/data/adapters')]
+  // nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `root` is the repo root and `sources` is a literal list plus two fixed source directories
   const types = sources.map((f) => readFileSync(join(root, f), 'utf8')).join('\n')
   const rows = coverage(routes, map, types)
   return { rows, stale: staleEntries(routes, map), markdown: renderCoverage(rows) }
