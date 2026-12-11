@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lock",
+    "src/routeTree.gen.ts",
+    "src/data/queries.ts",
+    "src/themes/neutral/*.generated.*",
+    "src/themes/neutral/neutral-family.*",
+    "src/themes/neutral/*.d.ts",
+    "src/themes/astryx/*/*.js",
+    "src/themes/astryx/*/*.d.ts",
+    "src/themes/astryx/*/*.css",
+    "src/data/__fixtures__/**",
+    "docs/migration/**",
+    "docs/baselines/**",
+    "contracts/**"
+  ]
+}

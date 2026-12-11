@@ -24,8 +24,9 @@
     "server-checks": "scripts/server-checks.sh",
     "live": "bun e2e/live/run.ts",
     "lint": "oxlint && eslint",
-    "format": "prettier",
-    "check": "prettier --write . && oxlint --fix && eslint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "oxfmt && oxlint --fix && eslint --fix",
     "contract:sync": "bun scripts/sync-backend-contract.ts"
   },
   "dependencies": {
@@ -84,9 +85,9 @@
     "eslint": "^9.39.5",
     "eslint-plugin-oxlint": "1.96.0",
     "jsdom": "^30.1.3",
+    "oxfmt": "0.82.0",
     "oxlint": "1.96.0",
     "playwright-core": "^1.65.2",
-    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",

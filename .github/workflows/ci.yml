@@ -73,6 +73,9 @@ jobs:
           fi
       - run: bunx tsc --noEmit
       - run: bun run lint
+      # oxfmt replaced Prettier (APIARY#4460); config in .oxfmtrc.json.
+      - name: Formatting (oxfmt)
+        run: bun run format:check
       - run: bun run test
       - name: Theme outputs match their source
         run: scripts/theme-check-ci.sh
