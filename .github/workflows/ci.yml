@@ -77,6 +77,16 @@ jobs:
       - name: Formatting (oxfmt)
         run: bun run format:check
       - run: bun run test
+      # The HARD RULE (AGENTS.md): the computation allowlist only shrinks.
+      # The test above holds the code to the allowlist; this holds the
+      # allowlist to the base branch.
+      - name: Computation allowlist does not grow
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          bun scripts/computation-guard.ts --base FETCH_HEAD
       - name: Theme outputs match their source
         run: scripts/theme-check-ci.sh
       - name: Generated server-function facade is current

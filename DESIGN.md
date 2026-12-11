@@ -261,6 +261,8 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 - **Do** render collections as Table or List rows, and use Section before Card.
 - **Do** set every attacker- or machine-produced value as code.
 - **Do** add a palette as a theme member and check its text on its own tints stays at 4.5:1.
+- **Do** give every region that loads data its own Astryx skeleton, so the frame appears at once and one slow region holds up nothing else.
+- **Do** show values exactly as the backend formatted them (dates, durations, sizes, labels); full-record views show the raw value next to the formatted one.
 
 ### Don't:
 
@@ -270,3 +272,4 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 - **Don't** elevate a surface that does not sit above other content.
 - **Don't** use Badge for status, or the disabled text color for content.
 - **Don't** use hacker-movie neon, a generic blue admin-template look, or a wall of red.
+- **Don't** sort, filter, sum, page or format data in a page, a component helper or a server function: the backend computes, the dashboard displays (HARD RULE, `AGENTS.md`).
