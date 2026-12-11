@@ -14,6 +14,9 @@ import {
   getAlertDetail,
   getAlerts,
   getAnalysisResults,
+  getAnalysisRuns,
+  getGpuQueue,
+  getRecentWorkbenchRuns,
   getAnalyzerCatalog,
   listRunPresets,
   getAutomationProfiles,
@@ -287,6 +290,20 @@ export const analysisResultsQuery = resource(
   getAnalysisResults,
   'normal',
 )
+/** The results page's runs, one page per answer (#578). */
+export const analysisRunsQuery = resource(
+  'getAnalysisRuns',
+  getAnalysisRuns,
+  'normal',
+)
+/** The workbench tab's own regions: the operator's newest runs, and the GPU
+ * queue they wait in (live: a run's progress is why the tab is open). */
+export const recentWorkbenchRunsQuery = resource(
+  'getRecentWorkbenchRuns',
+  getRecentWorkbenchRuns,
+  'live',
+)
+export const gpuQueueQuery = resource('getGpuQueue', getGpuQueue, 'live')
 export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,

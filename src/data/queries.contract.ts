@@ -42,6 +42,10 @@ import type {
   AlertGroup,
   AlertPageData,
   AnalysisResultsData,
+  AnalysisRunsPage,
+  AnalysisRunsQuery,
+  GpuJob,
+  RecentWorkbenchRuns,
   AnalysisRunConfig,
   AnalyzerCatalog,
   AnalyzerId,
@@ -288,6 +292,13 @@ export interface Queries {
     range?: string,
     limit?: number,
   ) => Promise<AnalysisResultsData>
+  /** One page of every analysis path's runs, merged, filtered, counted and
+   * formatted by the backend (GET /api/v1/analysis/runs, #578). */
+  getAnalysisRuns: (query: AnalysisRunsQuery) => Promise<AnalysisRunsPage>
+  /** The operator's newest workbench runs (every account's for an administrator), and their count. */
+  getRecentWorkbenchRuns: (range?: string) => Promise<RecentWorkbenchRuns>
+  /** The GPU queue: the jobs waiting for, holding or done with the GPU. */
+  getGpuQueue: () => Promise<GpuJob[]>
   getAnalyzerCatalog: (
     hash: string,
     url?: string,

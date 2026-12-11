@@ -102,6 +102,11 @@ const getAnalysisResultsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisResults', data)) as Json)
 export const getAnalysisResults = announced('getAnalysisResults', getAnalysisResultsFn) as Queries['getAnalysisResults']
 
+const getAnalysisRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisRuns', data)) as Json)
+export const getAnalysisRuns = announced('getAnalysisRuns', getAnalysisRunsFn) as Queries['getAnalysisRuns']
+
 const getAnalyzerCatalogFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalyzerCatalog', data)) as Json)
@@ -272,6 +277,11 @@ const getGithubAnalysisFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGithubAnalysis', data)) as Json)
 export const getGithubAnalysis = announced('getGithubAnalysis', getGithubAnalysisFn) as Queries['getGithubAnalysis']
 
+const getGpuQueueFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueue', data)) as Json)
+export const getGpuQueue = announced('getGpuQueue', getGpuQueueFn) as Queries['getGpuQueue']
+
 const getIdentityFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentity', data)) as Json)
@@ -386,6 +396,11 @@ const getProblemReportsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getProblemReports', data)) as Json)
 export const getProblemReports = announced('getProblemReports', getProblemReportsFn) as Queries['getProblemReports']
+
+const getRecentWorkbenchRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRecentWorkbenchRuns', data)) as Json)
+export const getRecentWorkbenchRuns = announced('getRecentWorkbenchRuns', getRecentWorkbenchRunsFn) as Queries['getRecentWorkbenchRuns']
 
 const getRecordingsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

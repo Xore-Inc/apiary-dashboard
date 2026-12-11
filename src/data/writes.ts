@@ -49,6 +49,9 @@ import {
   alertDetailQuery,
   alertsQuery,
   analysisResultsQuery,
+  analysisRunsQuery,
+  gpuQueueQuery,
+  recentWorkbenchRunsQuery,
   runReportLlmQuery,
   runPresetsQuery,
   automationProfilesQuery,
@@ -232,6 +235,14 @@ export const submitProblemReportWrite = () => ({
 })
 
 /** A queued analysis changes what the payload's pages and the workbench show. */
+/** Every read that lists runs: a queued, retried, aborted or shared run
+ * shows in each of them. */
+const RUN_LISTS = [
+  analysisResultsQuery.key,
+  analysisRunsQuery.key,
+  recentWorkbenchRunsQuery.key,
+  gpuQueueQuery.key,
+]
 const analysisReads = (hash?: string) =>
   hash
     ? [
@@ -241,9 +252,9 @@ const analysisReads = (hash?: string) =>
         capeRunQuery(hash).queryKey,
         revDeckRunQuery(hash).queryKey,
         githubAnalysisQuery(hash).queryKey,
-        analysisResultsQuery.key,
+        ...RUN_LISTS,
       ]
-    : [analysisResultsQuery.key]
+    : RUN_LISTS
 export const queuePayloadActionWrite = () =>
   plain(queuePayloadAction, ([hash]) => analysisReads(hash))
 /** APIARY#4338 part C: the worker picks the action up within a minute; the run is read again. */
@@ -254,13 +265,12 @@ export const revDeckActionWrite = () =>
   ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
-export const abortGpuJobWrite = () =>
-  plain(abortGpuJob, [analysisResultsQuery.key])
+export const abortGpuJobWrite = () => plain(abortGpuJob, RUN_LISTS)
 /** APIARY#4146: a queued summary or Sigma job shows on the report and in the GPU queue. */
 export const requestRunReportLlmWrite = () => ({
   ...plain(requestRunReportLlm, ([kind, id]) => [
     runReportLlmQuery(kind, id).queryKey,
-    analysisResultsQuery.key,
+    ...RUN_LISTS,
   ]),
   reloadRoutes: false,
 })
@@ -269,14 +279,11 @@ export const prepareRunZipWrite = () => ({
   ...plain(prepareRunZip, []),
   reloadRoutes: false,
 })
-export const setRunChildWrite = () =>
-  plain(setRunChild, [analysisResultsQuery.key])
+export const setRunChildWrite = () => plain(setRunChild, RUN_LISTS)
 export const saveRunPresetWrite = () =>
   plain(saveRunPreset, [runPresetsQuery.key])
-export const createRunShareWrite = () =>
-  plain(createRunShare, [analysisResultsQuery.key])
-export const revokeRunShareWrite = () =>
-  plain(revokeRunShare, [analysisResultsQuery.key])
+export const createRunShareWrite = () => plain(createRunShare, RUN_LISTS)
+export const revokeRunShareWrite = () => plain(revokeRunShare, RUN_LISTS)
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
 export const liveControlWrite = () => plain(liveControl, [])

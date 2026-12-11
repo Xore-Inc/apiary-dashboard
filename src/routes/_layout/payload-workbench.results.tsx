@@ -3,20 +3,21 @@ import { useEffect, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { PageFrame } from '#/components/PageFrame'
+import { Deferred } from '#/components/Deferred'
 import { abortGpuJobWrite } from '#/data/writes'
-import { useQueryClient } from '@tanstack/react-query'
 import { useDataMutation } from '#/lib/mutation'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import type {
-  AnalysisResultsData,
-  AnalysisSourceGap,
+  AnalysisRunsPage,
+  AnalysisRunsQuery,
   AnalyzerTab,
   GpuJob,
   WorkbenchRun,
@@ -27,21 +28,22 @@ import {
   queuedMessage,
 } from '#/components/analyzers/WorkbenchRuns'
 import { formatDurationMs, formatTime } from '#/lib/format'
-import {
-  gpuJobName,
-  gpuJobNoPage,
-  gpuJobResult,
-  runsOfTab,
-  TAB_PATHS,
-} from '#/data/analysisPaths'
+import { gpuJobName, gpuJobNoPage, gpuJobResult } from '#/data/analysisPaths'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
-import { AnalysisRunsTable } from '#/components/analyzers/AnalysisRunsTable'
+import { MergedRunsTable } from '#/components/analyzers/MergedRunsTable'
+import type { RunListChange } from '#/components/analyzers/MergedRunsTable'
 import { ActionLink } from '#/components/ActionLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { isBackendGap } from '#/lib/backendGap'
+import { orPending } from '#/lib/pending'
 import { analysisTabs } from '#/lib/navFamilies'
-import { ensure, usePageQuery } from '#/lib/query'
-import { analysisResultsQuery } from '#/data/resources'
+import { ensure, startQuery } from '#/lib/query'
+import {
+  analysisRunsQuery,
+  gpuQueueQuery,
+  recentWorkbenchRunsQuery,
+} from '#/data/resources'
 
 const TABS: Array<{ id: AnalyzerTab; label: string; description: string }> = [
   {
@@ -92,38 +94,98 @@ const TABS: Array<{ id: AnalyzerTab; label: string; description: string }> = [
   },
 ]
 
-type ResultsSearch = { tab?: AnalyzerTab; limit?: number }
 type ResultsTab = Exclude<AnalyzerTab, 'workbench'>
+
+type ResultsSearch = {
+  tab?: AnalyzerTab
+  /** The merged list's filters and page (#578), read by the backend. */
+  path?: string
+  status?: string
+  page?: number
+  /** The new-run dialog is open. In the URL, not in component state: the
+   * page renders first as its own pending state and then as itself, two
+   * different elements, so state held in the page is lost when the data
+   * arrives and a click made while it loaded was dropped (#578). The URL
+   * survives that, the back button closes the dialog, and the button is a
+   * link, so a click before the page is interactive still opens it. */
+  new?: true
+}
+
+const word = (value: unknown): string | undefined =>
+  typeof value === 'string' && value !== '' && value !== 'all'
+    ? value
+    : undefined
+
+function validateResultsSearch(search: Record<string, unknown>): ResultsSearch {
+  const page = Number(search.page)
+  return {
+    tab: TABS.some((t) => t.id === search.tab)
+      ? (search.tab as AnalyzerTab)
+      : undefined,
+    path: word(search.path),
+    status: word(search.status),
+    page: Number.isInteger(page) && page > 1 ? page : undefined,
+    new: search.new === true || search.new === 'true' ? true : undefined,
+  }
+}
+
+/** The browser's time zone, for an operator whose preference is "browser";
+ * none on the server, where the backend falls back to UTC. */
+const browserZone = (): string | undefined =>
+  typeof window === 'undefined'
+    ? undefined
+    : Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/** What the page asks the backend for: the range, the tab's paths (every
+ * path on the workbench tab), the filters and the page. */
+function runsArgs(
+  range: string | undefined,
+  search: ResultsSearch,
+): AnalysisRunsQuery {
+  return {
+    range: range ?? 'all',
+    tab: search.tab && search.tab !== 'workbench' ? search.tab : undefined,
+    path: search.path,
+    status: search.status,
+    page: search.page,
+    tz: browserZone(),
+  }
+}
 
 export const Route = createFileRoute('/_layout/payload-workbench/results')({
   ssr: pageSsr,
   staticData: {
     // Shared with the CAPE, GitHub and RevDeck lists and the sandbox's live
-    // view, which are tabs of these results in the top bar. The workbench
-    // counts runs; an analyzer, its results in the range.
-    viewTabs: analysisTabs((id, loaded) => {
-      const data = loaded as AnalysisResultsData | undefined
-      if (id === 'workbench') return data?.runs.length
-      // Each tab's count is the rows that tab lists: the same runs, from the same answer.
-      return TABS.some((t) => t.id === id) && data?.analysisRuns
-        ? runsOfTab(data.analysisRuns, id as AnalyzerTab).length
-        : undefined
-    }),
+    // view, which are tabs of these results in the top bar. The backend
+    // counts each tab: the workbench, the operator's runs; an analyzer, its
+    // runs in the range.
+    viewTabs: analysisTabs(
+      (id, loaded) => (loaded as AnalysisRunsPage | undefined)?.tabs[id],
+    ),
   },
-  validateSearch: (search: Record<string, unknown>): ResultsSearch => ({
-    tab: TABS.some((t) => t.id === search.tab)
-      ? (search.tab as AnalyzerTab)
-      : undefined,
-    // How many runs each cursor-paged store loads (the "Show more" control).
-    limit:
-      typeof search.limit === 'number' && search.limit > 0
-        ? Math.min(Math.floor(search.limit), 5000)
-        : undefined,
-  }),
-  // The app-wide range (?range=), defaulting to All time on this page (defaultRangeOf).
-  loaderDeps: ({ search }) => ({ range: search.range, limit: search.limit }),
-  loader: ({ deps, context }) =>
-    ensure(context, analysisResultsQuery(deps.range ?? 'all', deps.limit)),
+  validateSearch: validateResultsSearch,
+  // The app-wide range (?range=, All time on this page) and the tab load the
+  // page. A filter or another page of runs does not: the page stays, and the
+  // rows change when the backend answers (AnalysisResultsPage).
+  loaderDeps: ({ search }) => ({ range: search.range, tab: search.tab }),
+  loader: ({ deps, context, location }) => {
+    const range = deps.range ?? 'all'
+    // The workbench's own regions load beside the list, each under its own
+    // skeleton, without holding the page.
+    if ((deps.tab ?? 'workbench') === 'workbench') {
+      startQuery(context, recentWorkbenchRunsQuery(range))
+      startQuery(context, gpuQueueQuery())
+    }
+    return ensure(
+      context,
+      analysisRunsQuery(
+        runsArgs(
+          range,
+          validateResultsSearch(location.search as Record<string, unknown>),
+        ),
+      ),
+    )
+  },
   component: AnalysisResultsPage,
   pendingComponent: AnalysisResultsPage,
 })
@@ -173,7 +235,14 @@ function ResultCell({ job }: { job: GpuJob }) {
   return <Text type="supporting">—</Text>
 }
 
-function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
+function GpuQueue({
+  jobs,
+  gap,
+}: {
+  jobs: GpuJob[] | undefined
+  /** Why the queue did not load, when it did not. */
+  gap?: string
+}) {
   const abort = useDataMutation(abortGpuJobWrite())
   const [busy, setBusy] = useState<string | null>(null)
   const isAdmin = useIsAdmin()
@@ -274,6 +343,13 @@ function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
           onDismiss={clearError}
         />
       )}
+      {gap && (
+        <Banner
+          status="warning"
+          title="The GPU queue did not load"
+          description={gap}
+        />
+      )}
       {jobs ? (
         <Table
           data={jobs}
@@ -289,46 +365,114 @@ function GpuQueue({ jobs }: { jobs: GpuJob[] | undefined }) {
   )
 }
 
+/** "New analysis run": a link that opens the dialog through the URL
+ * (ResultsSearch.new), so the first click opens it whenever it lands. */
 function NewRunAction({
   onQueued,
 }: {
   onQueued: (run: { run: WorkbenchRun; reused: boolean }) => void
 }) {
   const isAdmin = useIsAdmin()
-  const queryClient = useQueryClient()
-  const [creating, setCreating] = useState(false)
+  const router = useRouter()
+  const navigate = useNavigate()
+  const { new: creating } = Route.useSearch()
   if (!isAdmin) return null
+  const href = router.buildLocation({
+    to: '.',
+    search: (prev: Record<string, unknown>) => ({ ...prev, new: true }),
+  } as never).href
   return (
     <>
-      <Button
-        label="New analysis run"
-        size="sm"
-        onClick={() => setCreating(true)}
-      />
+      <Button label="New analysis run" size="sm" href={href} />
       <AnalysisRunDialog
-        isOpen={creating}
-        onOpenChange={setCreating}
-        onQueued={(run) => {
-          onQueued(run)
-          void queryClient.invalidateQueries({
-            queryKey: analysisResultsQuery.key,
-          })
+        isOpen={creating === true}
+        onOpenChange={(open) => {
+          if (!open)
+            void navigate({
+              to: '.',
+              search: (prev: Record<string, unknown>) => ({
+                ...prev,
+                new: undefined,
+              }),
+              replace: true,
+            } as never)
         }}
+        onQueued={onQueued}
       />
     </>
   )
 }
 
+/** The sources the backend could not read, named, so the rows that are shown
+ * are read as partial. Nothing renders when every source answered. */
+function MissingSources({ page }: { page: AnalysisRunsPage | undefined }) {
+  if (!page?.missing_notice) return null
+  return <Banner status="warning" {...page.missing_notice} />
+}
+
+/** The merged runs of the page's view: the loader's answer first, then each
+ * filter or page as it answers, the rows on screen kept (and marked busy)
+ * until then. Another tab or range is another view: its rows are never
+ * shown in this one. */
+function useRunsPage(): {
+  page: AnalysisRunsPage | undefined
+  busy: boolean
+  error: unknown
+  change: (change: RunListChange) => void
+} {
+  const { range } = Route.useLoaderDeps()
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  const args = runsArgs(range, search)
+  const runs = useQuery({
+    ...analysisRunsQuery(args),
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as AnalysisRunsQuery | undefined
+      return before?.range === args.range && before?.tab === args.tab
+        ? keepPreviousData(previous)
+        : undefined
+    },
+  })
+  const change = (next: RunListChange) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...('path' in next ? { path: word(next.path) } : {}),
+        ...('status' in next ? { status: word(next.status) } : {}),
+        page: next.page && next.page > 1 ? next.page : undefined,
+      }),
+    } as never)
+  return {
+    page: orPending(runs.data),
+    busy: runs.isPlaceholderData,
+    error: runs.data ? undefined : runs.error,
+    change,
+  }
+}
+
+function RunsError({ error }: { error: unknown }) {
+  if (!error) return null
+  return (
+    <Banner
+      status="error"
+      title="These runs did not load"
+      description={error instanceof Error ? error.message : String(error)}
+    />
+  )
+}
+
 /** The workbench: a job console, not a list of results. The runs and the
  * queue they wait in, side by side where both fit (the queue's table needs
- * about 900 px); stacked below that. The view renders in the browser, so
- * the width is known before it paints. */
-function WorkbenchView({ data }: { data: AnalysisResultsData | undefined }) {
+ * about 900 px); stacked below that. Each region has its own skeleton. */
+function WorkbenchView() {
   const [queued, setQueued] = useState<{
     run: WorkbenchRun
     reused: boolean
   } | null>(null)
   const sideBySide = useMediaQuery('(min-width: 1800px)')
+  const { range } = Route.useLoaderDeps()
+  const { page, busy, error, change } = useRunsPage()
   return (
     <PageFrame
       title="Analysis results"
@@ -336,6 +480,7 @@ function WorkbenchView({ data }: { data: AnalysisResultsData | undefined }) {
       actions={<NewRunAction onQueued={setQueued} />}
     >
       <VStack gap={6}>
+        <MissingSources page={page} />
         {queued && (
           <Banner
             status={queued.reused ? 'info' : 'success'}
@@ -347,9 +492,28 @@ function WorkbenchView({ data }: { data: AnalysisResultsData | undefined }) {
         <Grid columns={sideBySide ? 2 : 1} gap={8} align="start">
           <VStack gap={3}>
             <Heading level={2}>My recent runs</Heading>
-            <WorkbenchRuns runs={data?.runs} />
+            <Deferred query={recentWorkbenchRunsQuery(range ?? 'all')}>
+              {(recent) =>
+                isBackendGap(recent) ? (
+                  <Banner
+                    status="warning"
+                    title="Your runs did not load"
+                    description={recent.gap}
+                  />
+                ) : (
+                  <WorkbenchRuns runs={recent?.runs} />
+                )
+              }
+            </Deferred>
           </VStack>
-          <GpuQueue jobs={data?.gpuQueue} />
+          <Deferred query={gpuQueueQuery()}>
+            {(jobs) => (
+              <GpuQueue
+                jobs={isBackendGap(jobs) ? [] : jobs}
+                gap={isBackendGap(jobs) ? jobs.gap : undefined}
+              />
+            )}
+          </Deferred>
         </Grid>
         <VStack gap={3}>
           <VStack gap={1}>
@@ -360,122 +524,45 @@ function WorkbenchView({ data }: { data: AnalysisResultsData | undefined }) {
               indices, and the GPU queue. Filter by path or status.
             </Text>
           </VStack>
-          <AnalysisRunsTable runs={data?.analysisRuns} />
+          <RunsError error={error} />
+          <MergedRunsTable
+            page={page}
+            busy={busy}
+            label="All analysis runs"
+            onChange={change}
+          />
         </VStack>
       </VStack>
     </PageFrame>
   )
 }
 
-/** One analyzer tab: every run of its paths in the range, from the same answer the
- * tab count reads (the count is the number of rows listed). */
-function ResultsView({
-  tab,
-  data,
-}: {
-  tab: ResultsTab
-  data: AnalysisResultsData | undefined
-}) {
+/** One analyzer tab: its paths' runs in the range, the backend's page of
+ * them (the tab's count is their total). */
+function ResultsView({ tab }: { tab: ResultsTab }) {
   const meta = TABS.find((t) => t.id === tab)!
-  const runs = data?.analysisRuns
-    ? runsOfTab(data.analysisRuns, tab)
-    : undefined
+  const { page, busy, error, change } = useRunsPage()
   return (
     <PageFrame
       title="Analysis results"
       description={meta.description}
       actions={<NewRunAction onQueued={() => undefined} />}
     >
-      <AnalysisRunsTable
-        runs={runs}
-        paths={TAB_PATHS[tab]}
-        label={`${meta.label} runs`}
-      />
+      <VStack gap={4}>
+        <MissingSources page={page} />
+        <RunsError error={error} />
+        <MergedRunsTable
+          page={page}
+          busy={busy}
+          label={`${meta.label} runs`}
+          onChange={change}
+        />
+      </VStack>
     </PageFrame>
   )
 }
 
-/** The sources that did not load, named, so the rows that are shown are
- * read as partial. Nothing renders when every source answered. */
-function MissingSources({
-  missing,
-}: {
-  missing: AnalysisSourceGap[] | undefined
-}) {
-  if (!missing?.length) return null
-  const names = missing.map((gap) => gap.label).join(', ')
-  const reasons = missing
-    .map((gap) => `${gap.label}: ${gap.reason}`)
-    .join(' · ')
-  return (
-    <Banner
-      status="warning"
-      title={`Some results are missing: ${names}`}
-      description={`The rest of this page loaded. ${reasons}`}
-    />
-  )
-}
-
-/** Says when a store holds more runs in the range than the page loaded, and
- * loads five times as many per store (the server walks the cursor for them). */
-function MoreRunsBar({
-  limit,
-  workbenchCapped,
-}: {
-  limit: number
-  workbenchCapped: boolean
-}) {
-  const navigate = useNavigate()
-  const next = Math.min(limit * 5, 5000)
-  const more = (
-    <Button
-      label={`Show up to ${next.toLocaleString('en-GB')} per store`}
-      variant="secondary"
-      size="sm"
-      isDisabled={limit >= 5000}
-      onClick={() =>
-        void navigate({
-          to: '.',
-          search: (prev: Record<string, unknown>) => ({ ...prev, limit: next }),
-          replace: true,
-        })
-      }
-    />
-  )
-  return (
-    <HStack gap={2} vAlign="center">
-      <Text type="supporting">
-        Each analyzer shows its newest {limit.toLocaleString('en-GB')} runs in
-        this range. Some hold more.
-        {/* Only a backend without the run-list cursor (dash#554) caps it. */}
-        {workbenchCapped &&
-          ` The workbench list holds at most ${Math.min(limit, 500).toLocaleString('en-GB')} runs here, so older runs are not listed.`}
-      </Text>
-      {more}
-    </HStack>
-  )
-}
-
 function AnalysisResultsPage() {
-  const { range, limit } = Route.useLoaderDeps()
-  const data = usePageQuery(analysisResultsQuery(range ?? 'all', limit))
   const { tab = 'workbench' } = Route.useSearch()
-  const more =
-    data?.next && Object.keys(data.next).length > 0 ? (limit ?? 100) : undefined
-  return (
-    <>
-      <MissingSources missing={data?.missing} />
-      {more !== undefined && (
-        <MoreRunsBar
-          limit={more}
-          workbenchCapped={data?.next?.workbench === 'capped'}
-        />
-      )}
-      {tab === 'workbench' ? (
-        <WorkbenchView data={data} />
-      ) : (
-        <ResultsView tab={tab} data={data} />
-      )}
-    </>
-  )
+  return tab === 'workbench' ? <WorkbenchView /> : <ResultsView tab={tab} />
 }

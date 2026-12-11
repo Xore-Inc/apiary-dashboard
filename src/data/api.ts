@@ -424,6 +424,7 @@ import type {
   FeedFreshness,
   FeedQuota,
   FeedSource,
+  AnalysisRunsPage,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -4200,6 +4201,54 @@ const getArtifactFile: Backend['getArtifactFile'] = async (
   }
 }
 
+/** GET /api/v1/analysis/runs (apiary-dashboard#578): the results page's runs,
+ * one page at a time. The backend reads every source, merges, filters,
+ * counts and formats them; this hands its answer on as it comes. Mounted
+ * and scoped to the caller like the workbench run list. A backend without
+ * the route answers 404, which is thrown, not read as "no runs". */
+const getAnalysisRuns: Backend['getAnalysisRuns'] = async (query) =>
+  (await request<AnalysisRunsPage>('getAnalysisRuns', '/api/v1/analysis/runs', {
+    method: 'GET',
+    search: {
+      ...eventWindow(query.range ?? 'all'),
+      tab: query.tab,
+      path: query.path,
+      status: query.status,
+      hash: query.hash,
+      page: query.page,
+      tz: query.tz,
+    },
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+/** How many of the operator's runs the workbench tab lists (the rest are in
+ * the merged run list below it). */
+const RECENT_RUNS = 10
+
+/** The workbench tab's "My recent runs": the newest page of the run list
+ * (dash#554 cursor paging), and its total. */
+const getRecentWorkbenchRuns: Backend['getRecentWorkbenchRuns'] = async (
+  range,
+) => {
+  const wire = await get<WorkbenchRunListWire>(
+    'getRecentWorkbenchRuns',
+    '/api/v1/workbench/runs',
+    { limit: RECENT_RUNS, paging: 'cursor', ...eventWindow(range ?? 'all') },
+    { mounted: true, user: callerOf() },
+  )
+  if (!wire) return { runs: [], total: 0 }
+  const runs = workbenchRuns(wire)
+  return { runs, total: wire.total ?? runs.length }
+}
+
+/** GET /api/v1/gpu-queue: the jobs waiting for, holding or done with the GPU. */
+const getGpuQueue: Backend['getGpuQueue'] = async () =>
+  gpuQueueOf(
+    (await get<GpuQueueWire>('getGpuQueue', '/api/v1/gpu-queue')) ?? [],
+  )
+
 const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash, url) => {
   // APIARY#4221: the catalog for a URL target (checked by the backend, never fetched).
   const wire = await get<AnalyzerCatalogWire>(
@@ -5659,6 +5708,9 @@ const LIVE: Backend = {
   getPayloadDelivery,
   getPayloadAnalysis,
   getAnalysisResults,
+  getAnalysisRuns,
+  getRecentWorkbenchRuns,
+  getGpuQueue,
   getAnalyzerCatalog,
   startAnalysisRun,
   listRunPresets,

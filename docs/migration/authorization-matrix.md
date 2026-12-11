@@ -217,7 +217,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (139)
+## Server queries (142)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -241,6 +241,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAlertDetail` | 401 | allow | allow |
 | `getAlerts` | 401 | allow | allow |
 | `getAnalysisResults` | 401 | allow | allow |
+| `getAnalysisRuns` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |
 | `getArtifactFile` | 401 | 403 | allow |
@@ -275,6 +276,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getGhidraAnalysis` | 401 | allow | allow |
 | `getGithubAnalyses` | 401 | allow | allow |
 | `getGithubAnalysis` | 401 | allow | allow |
+| `getGpuQueue` | 401 | allow | allow |
 | `getIdentity` | 401 | allow | allow |
 | `getIdentityFusion` | 401 | allow | allow |
 | `getIdentityIndicators` | 401 | allow | allow |
@@ -298,6 +300,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getPayloads` | 401 | allow | allow |
 | `getPreferences` | 401 | allow | allow |
 | `getProblemReports` | 401 | 403 | allow |
+| `getRecentWorkbenchRuns` | 401 | allow | allow |
 | `getRecordings` | 401 | allow | allow |
 | `getRelated` | 401 | allow | allow |
 | `getReplayDetail` | 401 | allow | allow |
