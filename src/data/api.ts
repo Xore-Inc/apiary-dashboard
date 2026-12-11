@@ -131,12 +131,10 @@ import {
   baitCredential,
   canarytokenList,
   canarytokenStorePage,
-  canaryImageProblem,
   canaryTokenTypes,
   canaryTriggers,
   createdCanarytoken,
   credentialList,
-  decodedBase64Length,
 } from './adapters/tools'
 import {
   DEFAULT_PREFERENCES_WIRE,
@@ -330,7 +328,7 @@ import type {
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
   RunShareWire,
-  SharedRunViewWire,
+  OpenShareLinkWire,
   RunShareAccessWire,
   AutomationProfileWire,
   AutomationProfilesWire,
@@ -350,12 +348,6 @@ import { clientNetwork, reserveCodeAttempt } from '../server/shareAccess'
 import { clientIp } from '../server/loginLimits'
 import { redis } from '../server/session'
 import { oidcConfigured } from '../server/policy'
-import {
-  resolveSharedRun,
-  signShareToken,
-  readShareSecret,
-} from '../server/runShare'
-import { readFileSync } from 'node:fs'
 import type {
   AttackerEntityWire,
   AttackerPageWire,
@@ -1182,17 +1174,7 @@ const getCanarytokens: Backend['getCanarytokens'] = async () => {
  * handler enforces (8 MiB decoded, an image type), so a bad upload is refused
  * by this tier and never reaches the backend. */
 const createCanarytoken: Backend['createCanarytoken'] = async (input) => {
-  if (input.image) {
-    const size = decodedBase64Length(input.image.base64)
-    const problem =
-      size === undefined
-        ? 'The image is not valid base64.'
-        : !input.image.name
-          ? 'The image needs a file name.'
-          : canaryImageProblem({ type: input.image.contentType, size })
-    if (problem)
-      throw new ApiError('invalid', 'createCanarytoken', { detail: problem })
-  }
+  // The backend checks the image (base64, name, type, size and bytes; #578).
   await guardReadOnly('createCanarytoken')
   const wire = await postValue<CreatedCanarytokenWire>(
     'createCanarytoken',
@@ -3080,27 +3062,19 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
     ),
     { mounted: true, user: callerOf() },
   )
-  // APIARY#4228: each queue-time link's token is signed here, as for a link
-  // made on the report; its code comes back once and is never stored here.
-  const shares: QueuedShare[] = (wire.shares ?? []).map((s) => {
-    if (!s.share)
-      return { label: s.label ?? '', error: s.error ?? 'not created' }
-    const token = signShareToken(
-      {
-        run: wire.run.id,
-        share: s.share.id,
-        exp: Math.floor(Date.parse(s.share.expires_at) / 1000),
-      },
-      shareSecret(),
-    )
-    return {
-      label: s.share.label ?? '',
-      shareId: s.share.id,
-      expiresAt: s.share.expires_at,
-      token,
-      code: s.code ?? null,
-    }
-  })
+  // APIARY#4228: each queue-time link with the token the backend signed
+  // (apiary-dashboard#578); its code comes back once and is never stored here.
+  const shares: QueuedShare[] = (wire.shares ?? []).map((s) =>
+    s.share && s.token
+      ? {
+          label: s.share.label ?? '',
+          shareId: s.share.id,
+          expiresAt: s.share.expires_at,
+          token: s.token,
+          code: s.code ?? null,
+        }
+      : { label: s.label ?? '', error: s.error ?? 'not created' },
+  )
   return { run: workbenchRun(wire.run), reused: wire.reused, shares }
 }
 
@@ -3143,10 +3117,6 @@ export async function streamUpload(
     throw new ApiError('unavailable', endpoint)
   }
 }
-
-/** The share secret, read from the environment or its 0600 file (server/runShare.ts). */
-const shareSecret = () =>
-  readShareSecret(process.env, (path) => readFileSync(path, 'utf8'))
 
 /** A share record on the run, then the signed token that names it (#4102). The
  * token and the access code go back once; the backend keeps only the code's
@@ -3587,7 +3557,11 @@ const createRunShare: Backend['createRunShare'] = async (
   expiresInDays,
   label = '',
 ) => {
-  const wire = await postValue<{ share?: RunShareWire; code?: string | null }>(
+  const wire = await postValue<{
+    share?: RunShareWire
+    code?: string | null
+    token?: string
+  }>(
     'createRunShare',
     `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`,
     { expires_in_days: expiresInDays, label },
@@ -3596,23 +3570,15 @@ const createRunShare: Backend['createRunShare'] = async (
   // dash#557: a refusal throws above (`missing`, `forbidden`, ...); an answer
   // without a share is the backend misbehaving, said as such, never a
   // property read off null.
-  if (!wire.share?.id || !wire.share.expires_at)
+  // The token is the backend's, signed with the record's expiry (#578).
+  if (!wire.share?.id || !wire.share.expires_at || !wire.token)
     throw new ApiError('unavailable', 'createRunShare', {
       detail: 'the backend answered without a share link',
     })
-  const expiresAt = wire.share.expires_at
-  const token = signShareToken(
-    {
-      run: runId,
-      share: wire.share.id,
-      exp: Math.floor(Date.parse(expiresAt) / 1000),
-    },
-    shareSecret(),
-  )
   return {
     shareId: wire.share.id,
-    expiresAt,
-    token,
+    expiresAt: wire.share.expires_at,
+    token: wire.token,
     code: wire.code ?? null,
     label: wire.share.label ?? '',
   }
@@ -3656,56 +3622,46 @@ async function reserveAttemptFor(ip: string): Promise<boolean> {
   }
 }
 
-/** Opens a share link (#4102): verifies the token, then lets the backend check
- * the record, the signed-in caller or the access code, and log the attempt
- * (the client's network, never its address). A visitor without a session gets
- * nothing without a code: the page's first look asks for it. */
+/** Opens a share link (#4102): the backend checks the token, the record, the
+ * signed-in caller or the access code, and logs the attempt (the client's
+ * network, never its address); apiary-dashboard#578. Here a visitor's code
+ * attempts are only counted against their address first. */
 const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
   const user = callerOf()
   const viewer = user ? (sessionIdentityOf(user)?.username ?? user.name) : ''
   const { ip, userAgent } = await visitor()
-  const outcome = await resolveSharedRun(token, {
-    secret: shareSecret(),
-    nowSeconds: Math.floor(Date.now() / 1000),
-    signedIn: Boolean(user),
-    code,
-    reserveAttempt: () => reserveAttemptFor(ip),
-    fetchView: async (run, share) => {
-      const path = `/api/v1/workbench/runs/${encodeURIComponent(run)}/shares/${encodeURIComponent(share)}/open`
-      try {
-        // APIARY#4424: a signed-in caller opens with their own signed
-        // assertion, and the backend takes the viewer from it (the body's
-        // `viewer` is only read by a backend that predates that). A code
-        // holder has no operator behind them: the call is signed with this
-        // tier's own service identity, which names no viewer.
-        return await request<SharedRunViewWire>('openSharedRun', path, {
-          method: 'POST',
-          user,
-          body: {
-            viewer,
-            code: user ? '' : code,
-            client: clientNetwork(ip),
-            user_agent: userAgent.slice(0, 300),
-          },
-        })
-      } catch (error) {
-        const api = asApiError(error)
-        if (api?.kind === 'forbidden') return { refused: 'code' as const }
-        if (api?.kind === 'locked') return { refused: 'locked' as const }
-        throw error
-      }
+  if (!user && code.trim() && !(await reserveAttemptFor(ip)))
+    return {
+      ok: false,
+      reason: 'rate',
+      message:
+        'Too many access code attempts from this network. Try again in a few minutes.',
+    }
+  // APIARY#4424: a signed-in caller opens with their own signed assertion,
+  // and the backend takes the viewer from it (the body's `viewer` is only
+  // read by a backend that predates that). A code holder has no operator
+  // behind them: the call is signed with this tier's own service identity,
+  // which names no viewer.
+  const answer = await request<OpenShareLinkWire>(
+    'openSharedRun',
+    '/api/v1/workbench/shares/open',
+    {
+      method: 'POST',
+      user,
+      missing: 'throw',
+      body: {
+        token,
+        viewer,
+        code: user ? '' : code,
+        client: clientNetwork(ip),
+        user_agent: userAgent.slice(0, 300),
+      },
     },
-    log: (event) =>
-      console.info(
-        JSON.stringify({
-          event: 'run-share.access',
-          via: user ? 'user' : 'code',
-          ...event,
-        }),
-      ),
-  })
-  if (outcome.kind === 'refused') return { ok: false, reason: outcome.reason }
-  return { ok: true, view: sharedRunViewOf(outcome.view as SharedRunViewWire) }
+  )
+  if (!answer) throw new ApiError('unavailable', 'openSharedRun')
+  return answer.opened
+    ? { ok: true, view: sharedRunViewOf(answer.view) }
+    : { ok: false, reason: answer.refused, message: answer.message }
 }
 
 /** One link's counts, lock state and access log, for the run's owner or an admin (#4102). */

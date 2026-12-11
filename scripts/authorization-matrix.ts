@@ -108,7 +108,7 @@ const ROUTE_ACCESS: Record<
     viewer: 'allow (signed link)',
     admin: 'allow (signed link)',
     enforcement:
-      'HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
+      'HMAC token signed and checked by the backend (run_share_token.rs), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
   },
   'session-or-token': {
     anonymous: '401 (or signed pull)',

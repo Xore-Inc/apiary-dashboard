@@ -1434,6 +1434,8 @@ export type SharedRunResult =
         | 'code'
         | 'locked'
         | 'rate'
+      /** The refusal in the backend's words (#578); the BFF's own for 'rate'. */
+      message: string
     }
 
 export interface WorkbenchRun extends Record<string, unknown> {

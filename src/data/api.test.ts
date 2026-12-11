@@ -42,7 +42,6 @@ import type {
 } from './contracts/sources'
 import type { Backend } from './backend'
 import { rememberActor } from '#/server/actorAssertion'
-import { signShareToken } from '#/server/runShare'
 
 /** One wire row, as events.rs's `row_from_hit` builds it. */
 /** Reports writes run the read-only guard first, so `calls` is offset by the
@@ -2065,6 +2064,59 @@ describe('the mutations', () => {
     )
     // The page's 'static' analyzer id goes out as the workbench's own name.
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
+  })
+
+  it("hands on each queue-time link with the backend's token, and says why one was not made (#578)", async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    const share = {
+      id: 'share_1',
+      created_by: 'alice',
+      created_at: '2026-12-06T00:00:00Z',
+      expires_at: '2026-12-13T00:00:00Z',
+      revoked_at: '',
+      label: 'for vendor',
+    }
+    stub({
+      '/api/v1/workbench/runs': {
+        run: {
+          id: 'wr-1',
+          payload_sha256: 'a'.repeat(64),
+          owner: 'alice',
+          state: 'queued',
+          created_at: '',
+          updated_at: '',
+          children: [],
+        },
+        reused: false,
+        shares: [
+          { share, code: 'ABCD234567', token: 'payload.signature' },
+          {
+            label: 'second',
+            error: 'share links are not configured on this backend',
+          },
+        ],
+      },
+    })
+    const started = await (
+      liveQuery('startAnalysisRun', admin) as Backend['startAnalysisRun']
+    )({
+      hash: 'a'.repeat(64),
+      analyzers: ['static'],
+      options: {},
+    })
+    expect(started?.shares).toEqual([
+      {
+        label: 'for vendor',
+        shareId: 'share_1',
+        expiresAt: '2026-12-13T00:00:00Z',
+        token: 'payload.signature',
+        code: 'ABCD234567',
+      },
+      {
+        label: 'second',
+        error: 'share links are not configured on this backend',
+      },
+    ])
   })
 
   it('POSTs a child action and reports what the abort route said', async () => {
@@ -4094,65 +4146,26 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
     ])
   })
 
-  // The trust boundary: each of these is refused before the read-only guard
-  // or the create call fetches anything, so the stub records no request.
-  it.each([
-    [
-      'a non-image type',
-      {
+  it("hands the image to the backend unchecked and passes its refusal on in the backend's words (#578)", async () => {
+    stub(
+      toolsFixtures({
+        '/api/v1/canarytokens': fail(400, 'Use a PNG, JPEG or GIF image.'),
+      }),
+    )
+    const error = await live('createCanarytoken')({
+      type: 'web_image',
+      memo: 'badge',
+      image: {
         name: 'run.exe',
         contentType: 'application/octet-stream',
         base64: btoa('MZ'),
       },
-      'Use a PNG, JPEG or GIF image.',
-    ],
-    [
-      'malformed base64',
-      { name: 'a.png', contentType: 'image/png', base64: 'not base64!' },
-      'The image is not valid base64.',
-    ],
-    [
-      'an empty file',
-      { name: 'a.png', contentType: 'image/png', base64: '' },
-      'The image is empty.',
-    ],
-    [
-      'a missing file name',
-      { name: '', contentType: 'image/png', base64: btoa('x') },
-      'The image needs a file name.',
-    ],
-  ])('refuses %s before any request', async (_, image, detail) => {
-    const calls = stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
-    const error = await live('createCanarytoken')({
-      type: 'web_image',
-      memo: 'badge',
-      image,
     }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
-    expect((error as ApiError).kind).toBe('invalid')
-    expect((error as ApiError).detail).toBe(detail)
-    expect(calls).toEqual([])
-  })
-
-  it('refuses an image over 8 MiB decoded, and accepts one exactly at the limit', async () => {
-    // 'AAAA' decodes to three zero bytes, so 4k characters are 3k bytes.
-    const calls = stub(toolsFixtures({ '/api/v1/canarytokens': tokenRecord }))
-    const over = 'A'.repeat(4 * 2796203) // 8 MiB + 1 byte
-    await expect(
-      live('createCanarytoken')({
-        type: 'web_image',
-        memo: 'badge',
-        image: { name: 'big.png', contentType: 'image/png', base64: over },
-      }),
-    ).rejects.toThrow(ApiError)
-    expect(calls).toEqual([])
-    const atLimit = 'A'.repeat(4 * 2796202) // 8 MiB exactly
-    await live('createCanarytoken')({
-      type: 'web_image',
-      memo: 'badge',
-      image: { name: 'edge.png', contentType: 'image/png', base64: atLimit },
-    })
     expect(bodiesOf()[0].path).toBe('/api/v1/canarytokens')
+    expect(String((error as ApiError).message)).toContain(
+      'Use a PNG, JPEG or GIF image.',
+    )
   })
 
   it('reads the credentials and the linkable tokens from the two list endpoints', async () => {
@@ -7319,8 +7332,7 @@ describe('getAnalysisResults, a full workbench list is flagged, never cut silent
   })
 })
 
-describe('openSharedRun: a signed-in user, or a visitor with the access code (#4102)', () => {
-  const secret = 's'.repeat(40)
+describe('openSharedRun: the backend checks the link (#4102, #578)', () => {
   const viewer = {
     name: 'Analyst',
     email: 'analyst@example.test',
@@ -7337,18 +7349,10 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     },
     share: { id: 'share_1', expires_at: '2026-12-08T00:00:00Z' },
   }
-  const token = () =>
-    signShareToken(
-      {
-        run: 'run_1',
-        share: 'share_1',
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      },
-      secret,
-    )
+  const OPEN = '/api/v1/workbench/shares/open'
+  const token = 'payload.signature'
   const open = (user: SessionUser | null) => {
     process.env.BACKEND_URL = 'http://backend-service'
-    process.env.SHARE_LINK_SECRET = secret
     return liveQuery('openSharedRun', user) as Backend['openSharedRun']
   }
   const bodies = () =>
@@ -7358,28 +7362,22 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
       init?.body ? JSON.parse(String(init.body)) : undefined,
     )
 
-  it('asks a visitor without a code for one, and calls nothing', async () => {
-    const calls = stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
-    })
-    expect(await open(null)(token())).toEqual({ ok: false, reason: 'code' })
-    expect(calls).toEqual([])
-  })
-
-  it('sends the code a visitor typed, with the client network, and answers the redacted report', async () => {
-    const calls = stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
-    })
-    const result = await open(null)(token(), 'ABCD234567')
+  it('sends the token and the code a visitor typed, with the client network, and answers the redacted report', async () => {
+    const calls = stub({ [OPEN]: { opened: true, view } })
+    const result = await open(null)(token, 'ABCD234567')
     expect(result.ok).toBe(true)
-    expect(calls[0]).toContain('/shares/share_1/open')
-    expect(bodies()[0]).toMatchObject({ viewer: '', code: 'ABCD234567' })
+    expect(calls).toHaveLength(1)
+    expect(bodies()[0]).toMatchObject({
+      token,
+      viewer: '',
+      code: 'ABCD234567',
+    })
   })
 
   it("opens for a signed-in user without a code, as that user (APIARY#4424): the user's own actor headers, never a service identity", async () => {
-    stub({ '/api/v1/workbench/runs/run_1/shares/share_1/open': view })
-    expect((await open(viewer)(token())).ok).toBe(true)
-    expect(bodies()[0]).toMatchObject({ code: '' })
+    stub({ [OPEN]: { opened: true, view } })
+    expect((await open(viewer)(token)).ok).toBe(true)
+    expect(bodies()[0]).toMatchObject({ token, code: '' })
     expect(bodies()[0].viewer).not.toBe('')
     const headers = new Headers(
       (
@@ -7393,59 +7391,32 @@ describe('openSharedRun: a signed-in user, or a visitor with the access code (#4
     ]).toEqual(['Analyst', 'viewer', false])
   })
 
-  it('maps a wrong code, a locked link and a gone link to their refusals', async () => {
-    stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
-        403,
-        '{"error":"wrong access code"}',
-      ),
-    })
-    expect(await open(null)(token(), 'WRONG')).toEqual({
-      ok: false,
-      reason: 'code',
-    })
-    stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
-        423,
-        '{"error":"locked"}',
-      ),
-    })
-    expect(await open(null)(token(), 'WRONG')).toEqual({
-      ok: false,
-      reason: 'locked',
-    })
-    stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': fail(
-        404,
-        '{"error":"gone"}',
-      ),
-    })
-    expect(await open(null)(token(), 'ANY')).toEqual({
-      ok: false,
-      reason: 'unavailable',
-    })
-  })
-
-  it('refuses a tampered token before any call', async () => {
-    const calls = stub({
-      '/api/v1/workbench/runs/run_1/shares/share_1/open': view,
-    })
-    expect(await open(null)(`${token()}x`, 'ABCD234567')).toEqual({
-      ok: false,
-      reason: 'signature',
-    })
-    expect(calls).toEqual([])
+  it("hands the backend's refusal on with its words", async () => {
+    for (const refused of [
+      'signature',
+      'expired',
+      'code',
+      'locked',
+      'unavailable',
+    ] as const) {
+      stub({
+        [OPEN]: { opened: false, refused, message: `words for ${refused}` },
+      })
+      expect(await open(null)(token, 'WRONG')).toEqual({
+        ok: false,
+        reason: refused,
+        message: `words for ${refused}`,
+      })
+    }
   })
 })
 
 describe('share-link writes: a refusal is a refusal, never a null dereference (dash#557)', () => {
-  const secret = 's'.repeat(40)
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const writeAs = <TQuery extends 'createRunShare' | 'revokeRunShare'>(
     name: TQuery,
   ) => {
     process.env.BACKEND_URL = 'http://backend-service'
-    process.env.SHARE_LINK_SECRET = secret
     return liveQuery(name, admin) as Backend[TQuery]
   }
   const share = {
@@ -7456,17 +7427,21 @@ describe('share-link writes: a refusal is a refusal, never a null dereference (d
     revoked_at: '',
   }
 
-  it("creates a link on another account's run when the backend allows it, and hands back the token and code", async () => {
+  it("creates a link on another account's run when the backend allows it, and hands back the backend's token and code", async () => {
     stub({
-      '/api/v1/workbench/runs/run_other/shares': { share, code: 'ABCD234567' },
+      '/api/v1/workbench/runs/run_other/shares': {
+        share,
+        code: 'ABCD234567',
+        token: 'payload.signature',
+      },
     })
     const made = await writeAs('createRunShare')('run_other', 7, 'for vendor')
     expect(made).toMatchObject({
       shareId: 'share_1',
       code: 'ABCD234567',
       expiresAt: '2026-12-13T00:00:00Z',
+      token: 'payload.signature',
     })
-    expect(made.token).toBeTruthy()
   })
 
   it("turns the 404 for a run that is not the caller's into a `missing` refusal with the backend's words", async () => {
