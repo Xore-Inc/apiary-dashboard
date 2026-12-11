@@ -1040,6 +1040,95 @@
         ]
       }
     },
+    "/api/v1/attackers/page": {
+      "get": {
+        "operationId": "get_api_v1_attackers_page",
+        "parameters": [
+          {
+            "description": "1-based page; past the last page answers the last.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page, default 50, at most 200.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One page of the attacker identities, busiest first, with the totals and every value formatted for the caller (apiary-dashboard#578).",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
     "/api/v1/attackers/{id}/events": {
       "get": {
         "operationId": "get_api_v1_attackers__id__events",
@@ -6885,6 +6974,104 @@
         ]
       }
     },
+    "/api/v1/gpu-queue/page": {
+      "get": {
+        "operationId": "get_api_v1_gpu_queue_page",
+        "parameters": [
+          {
+            "description": "A status word as the queue stores it (`queued`, `running`, `completed`, `failed`, `aborted`, ...), or `all`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page; past the last page answers the last.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Jobs per page, default 20, at most 100.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One page of the GPU queue, newest first, filtered by status, with the status counts and every value formatted for the caller (apiary-dashboard#578).",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/gpu-queue/{job_id}/abort": {
       "post": {
         "operationId": "post_api_v1_gpu_queue__job_id__abort",
@@ -8965,6 +9152,149 @@
           }
         ],
         "summary": "Captured-payload store.",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/api/v1/payloads/page": {
+      "get": {
+        "operationId": "get_api_v1_payloads_page",
+        "parameters": [
+          {
+            "description": "1-based page; past the last page answers the last.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page, default 50, at most 200.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window: `all`, or a duration such as `24h` or `7d`. from/to replace it. Unset, the whole inventory.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma list of KindCode values to keep.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma list of Platform values to keep.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma list of sensors; a payload any of them captured is kept.",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One page of the captured payloads, newest first, filtered and totalled here, with the filter options and every value formatted for the caller (apiary-dashboard#578).",
         "tags": [
           "stores"
         ]
@@ -12684,6 +13014,104 @@
         ]
       }
     },
+    "/api/v1/sources/page": {
+      "get": {
+        "operationId": "get_api_v1_sources_page",
+        "parameters": [
+          {
+            "description": "Part of an address or provider, or a two-letter country code.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page; past the last page answers the last.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page, default 50, at most 200.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One page of the attack sources, filtered and totalled, with every value formatted for the caller (apiary-dashboard#578).",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/sources/{ip}/events": {
       "get": {
         "operationId": "get_api_v1_sources__ip__events",
@@ -15785,6 +16213,200 @@
           }
         ],
         "summary": "Open a share link (#4102): a signed-in viewer, or a code holder with the link's access code. Logs the attempt; wrong codes lock the link for code holders after five tries. Answers the redacted report.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/shares/open": {
+      "post": {
+        "operationId": "post_api_v1_workbench_shares_open",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenShareLinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "`{opened: true, view}` with the redacted report, or `{opened: false, refused, message}` where `refused` is malformed, signature, expired, unavailable, code (with `attempts_left` after a wrong code) or locked."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the JSON body is not well-formed."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "A service identity named a viewer."
+          },
+          "415": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The `Content-Type` is not `application/json`; the extractor refused the body before the handler ran."
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The Json<T> extractor refused the body (no `token`) before the handler ran."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Share links are not configured on this backend."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          },
+          {
+            "serviceAssertion": []
+          }
+        ],
+        "summary": "Open a share link by its token (#4102, apiary-dashboard#578): the token is checked here (signature, then expiry), then the link as the run-scoped open does. A signed-in viewer opens without a code; anyone else needs the link's access code, and a code-less attempt is refused without being counted. Refusals answer 200 with `opened: false`, the reason and its words.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/targets": {
+      "get": {
+        "operationId": "get_api_v1_workbench_targets",
+        "parameters": [
+          {
+            "description": "Free text, matched like the payload list's: hash prefix, kind, platform, MIME type, source, analysis path.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The SHA-256 the dialog has selected: its option is included even when the search does not list it.",
+            "in": "query",
+            "name": "selected",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Options per answer, default 20, at most 50.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "The captured samples the new-run dialog offers: the newest matches of the operator's text as picker options, labels written out (apiary-dashboard#578).",
         "tags": [
           "reports"
         ]
