@@ -16,7 +16,10 @@ export const Route = createFileRoute('/readyz')({
     handlers: {
       GET: async () => {
         const status = await checkBackendContract()
-        return Response.json(status, { status: status.ok ? 200 : 503, headers: { 'cache-control': 'no-store' } })
+        return Response.json(status, {
+          status: status.ok ? 200 : 503,
+          headers: { 'cache-control': 'no-store' },
+        })
       },
     },
   },

@@ -7,7 +7,12 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Divider } from '@astryxdesign/core/Divider'
 import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav'
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
-import { TOP_NAV_END_ID, ViewTabsBar, ViewTabsMenu, useViewTabs } from './ViewTabs'
+import {
+  TOP_NAV_END_ID,
+  ViewTabsBar,
+  ViewTabsMenu,
+  useViewTabs,
+} from './ViewTabs'
 import { useAppShellMobile } from '@astryxdesign/core/AppShell'
 import { useLocation } from '@tanstack/react-router'
 import { RangePicker } from './RangePicker'
@@ -23,7 +28,10 @@ import { usePreferences } from '#/lib/prefs'
  * logo): the compact mark, as the brand asks below 64 px, in its light or
  * dark artwork. A chosen theme picks it on the server; the system theme lets
  * the browser pick before it paints. The heading beside it names the link. */
-const MARK = { light: '/brand/apiary-compact-mark-for-light.svg', dark: '/brand/apiary-compact-mark-for-dark.svg' }
+const MARK = {
+  light: '/brand/apiary-compact-mark-for-light.svg',
+  dark: '/brand/apiary-compact-mark-for-dark.svg',
+}
 
 /** The name of an application nobody has named yet (the settings preview's
  * default): the top bar's link still has a name for assistive technology. */
@@ -41,7 +49,13 @@ function BrandMark() {
   )
 }
 
-export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; onOpenPalette: () => void }) {
+export function ShellTopNav({
+  config,
+  onOpenPalette,
+}: {
+  config: ShellConfig
+  onOpenPalette: () => void
+}) {
   // A page with tabs gives the bar to them: the sidebar already says where
   // you are, and the tabs say which view.
   const hasTabs = useViewTabs() !== null
@@ -61,18 +75,23 @@ export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; on
       }
       startContent={
         isMobile ? undefined : (
-        <HStack gap={4} vAlign="center" className="apiary-desktop-start">
-          {hasTabs && (
-            // TopNav sizes its start slot to content, so the tabs get a fixed
-            // budget: what the heading and end controls leave (the strip stops
-            // at the end controls; tabs past them go into a More menu). Viewport
-            // units are zoomed on large screens, so the zoom is divided out.
-            // Where a page sits is its own header's trail (PageFrame).
-            <StackItem size="fill" style={{ width: 'max(240px, calc(100vw / var(--ui-zoom, 1) - 730px))' }}>
-              <ViewTabsBar />
-            </StackItem>
-          )}
-        </HStack>
+          <HStack gap={4} vAlign="center" className="apiary-desktop-start">
+            {hasTabs && (
+              // TopNav sizes its start slot to content, so the tabs get a fixed
+              // budget: what the heading and end controls leave (the strip stops
+              // at the end controls; tabs past them go into a More menu). Viewport
+              // units are zoomed on large screens, so the zoom is divided out.
+              // Where a page sits is its own header's trail (PageFrame).
+              <StackItem
+                size="fill"
+                style={{
+                  width: 'max(240px, calc(100vw / var(--ui-zoom, 1) - 730px))',
+                }}
+              >
+                <ViewTabsBar />
+              </StackItem>
+            )}
+          </HStack>
         )
       }
       endContent={
@@ -89,10 +108,24 @@ export function ShellTopNav({ config, onOpenPalette }: { config: ShellConfig; on
             <DesktopRangePicker compact={isMobile} />
           </span>
           {isMobile ? (
-            <Button label="Search" variant="secondary" size="md" isIconOnly tooltip="Search" icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} onClick={onOpenPalette} />
+            <Button
+              label="Search"
+              variant="secondary"
+              size="md"
+              isIconOnly
+              tooltip="Search"
+              icon={<Icon icon={MagnifyingGlassIcon} size="sm" />}
+              onClick={onOpenPalette}
+            />
           ) : (
             <HStack gap={1.5} vAlign="center">
-              <Button label="Search" variant="secondary" size="sm" icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} onClick={onOpenPalette} />
+              <Button
+                label="Search"
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={MagnifyingGlassIcon} size="sm" />}
+                onClick={onOpenPalette}
+              />
               <Kbd keys="mod+k" />
             </HStack>
           )}
@@ -111,7 +144,9 @@ function useTimeScope() {
 
 /** The range a route shows when its URL names none (defaultRangeOf). */
 function useDefaultRange() {
-  return defaultRangeOf(useLocation({ select: (location) => location.pathname }))
+  return defaultRangeOf(
+    useLocation({ select: (location) => location.pathname }),
+  )
 }
 
 /** A phone's second row: the page's views (when it has any) and the time
@@ -121,10 +156,18 @@ export function PhoneViewBar() {
   const defaultRange = useDefaultRange()
   return (
     <VStack gap={0} className="apiary-phone-only">
-      <HStack gap={2} vAlign="center" hAlign="between" paddingInline={4} paddingBlock={2}>
+      <HStack
+        gap={2}
+        vAlign="center"
+        hAlign="between"
+        paddingInline={4}
+        paddingBlock={2}
+      >
         <ViewTabsMenu />
         <StackItem size="fill" />
-        {timeScope !== 'none' && <RangePicker compact scope={timeScope} defaultRange={defaultRange} />}
+        {timeScope !== 'none' && (
+          <RangePicker compact scope={timeScope} defaultRange={defaultRange} />
+        )}
       </HStack>
       <Divider />
     </VStack>
@@ -135,5 +178,11 @@ export function PhoneViewBar() {
 function DesktopRangePicker({ compact }: { compact: boolean }) {
   const timeScope = useTimeScope()
   const defaultRange = useDefaultRange()
-  return timeScope === 'none' ? null : <RangePicker compact={compact} scope={timeScope} defaultRange={defaultRange} />
+  return timeScope === 'none' ? null : (
+    <RangePicker
+      compact={compact}
+      scope={timeScope}
+      defaultRange={defaultRange}
+    />
+  )
 }

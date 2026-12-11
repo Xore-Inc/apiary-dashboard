@@ -31,7 +31,8 @@ if (missing(window.ResizeObserver)) {
   }
 }
 
-if (missing(window.HTMLElement.prototype.scrollIntoView)) window.HTMLElement.prototype.scrollIntoView = () => {}
+if (missing(window.HTMLElement.prototype.scrollIntoView))
+  window.HTMLElement.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 // jsdom has <dialog> but not its modal API.

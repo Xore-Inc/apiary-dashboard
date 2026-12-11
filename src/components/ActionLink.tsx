@@ -7,7 +7,17 @@ import { Link } from '@astryxdesign/core/Link'
  * dashboard opens in a new tab and carries Astryx's external-link icon.
  * `label` names it for assistive tech only when the visible text needs its
  * context (several "Result" links in one list). */
-export function ActionLink({ href, children, label, external = false }: { href: string; children: string; label?: string; external?: boolean }) {
+export function ActionLink({
+  href,
+  children,
+  label,
+  external = false,
+}: {
+  href: string
+  children: string
+  label?: string
+  external?: boolean
+}) {
   return (
     <Link href={href} label={label} isStandalone isExternalLink={external}>
       {children}

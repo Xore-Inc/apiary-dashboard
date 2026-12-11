@@ -20,7 +20,11 @@ export const CANARY_IMAGE_MAX_BYTES = 8 * 1024 * 1024
 /** The image types the dashboard lets an operator upload. canarytokens.rs
  * forwards `file_content_type` as the multipart MIME label and checks nothing
  * else, so this list is the dashboard tier's own rule, not the backend's. */
-export const CANARY_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif'] as const
+export const CANARY_IMAGE_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+] as const
 
 /** POST /api/v1/canarytokens body (CreateBody). The file_* fields carry the
  * custom web image as base64 (`file_base64`, decoded by the handler); actor
@@ -76,7 +80,12 @@ export interface CanaryFiredEventWire {
   country: string
   detail: string
   record: {
-    honeypot?: { token_type?: string; channel?: string; manage_url?: string; memo?: string }
+    honeypot?: {
+      token_type?: string
+      channel?: string
+      manage_url?: string
+      memo?: string
+    }
   }
 }
 

@@ -31,7 +31,11 @@ export const RATE_PREFIX = 'bff:oidc:rate:'
 export const RATE_WINDOW_SECONDS = 600
 export const PENDING_RETRY_SECONDS = 60
 
-export type LoginLimits = { perIp: number; pendingMax: number; exempt: BlockList | null }
+export type LoginLimits = {
+  perIp: number
+  pendingMax: number
+  exempt: BlockList | null
+}
 
 type Env = Record<string, string | undefined>
 
@@ -65,7 +69,9 @@ export const CLOUDFLARE_EDGES: readonly string[] = [
 
 /** Addresses and CIDRs, comma or space separated, as one list; entries that do
  * not parse are skipped. Null when nothing usable is listed. */
-export function addressList(raw: string | readonly string[] | undefined): BlockList | null {
+export function addressList(
+  raw: string | readonly string[] | undefined,
+): BlockList | null {
   const entries = typeof raw === 'string' ? raw.split(/[\s,]+/) : (raw ?? [])
   const list = new BlockList()
   let added = 0
@@ -77,8 +83,10 @@ export function addressList(raw: string | readonly string[] | undefined): BlockL
     const family = isIP(address)
     if (!family) continue
     const type = family === 6 ? 'ipv6' : 'ipv4'
-    const bits = prefix === undefined ? (family === 6 ? 128 : 32) : Number(prefix)
-    if (!Number.isInteger(bits) || bits < 0 || bits > (family === 6 ? 128 : 32)) continue
+    const bits =
+      prefix === undefined ? (family === 6 ? 128 : 32) : Number(prefix)
+    if (!Number.isInteger(bits) || bits < 0 || bits > (family === 6 ? 128 : 32))
+      continue
     list.addSubnet(address, bits, type)
     added++
   }
@@ -88,7 +96,11 @@ export function addressList(raw: string | readonly string[] | undefined): BlockL
 /** Whether `address` is on `list`. */
 export function listed(list: BlockList | null, address: string): boolean {
   const family = isIP(address)
-  return list !== null && family !== 0 && list.check(address, family === 6 ? 'ipv6' : 'ipv4')
+  return (
+    list !== null &&
+    family !== 0 &&
+    list.check(address, family === 6 ? 'ipv6' : 'ipv4')
+  )
 }
 
 let edgeCache: { raw: string | undefined; list: BlockList | null } | null = null
@@ -96,7 +108,8 @@ let edgeCache: { raw: string | undefined; list: BlockList | null } | null = null
  * else Cloudflare's ranges. */
 function trustedEdges(env: Env): BlockList | null {
   const raw = env.TRUSTED_EDGE_CIDRS?.trim() || undefined
-  if (!edgeCache || edgeCache.raw !== raw) edgeCache = { raw, list: addressList(raw ?? CLOUDFLARE_EDGES) }
+  if (!edgeCache || edgeCache.raw !== raw)
+    edgeCache = { raw, list: addressList(raw ?? CLOUDFLARE_EDGES) }
   return edgeCache.list
 }
 
@@ -112,7 +125,9 @@ export const loginLimits = (env: Env = process.env): LoginLimits => ({
   exempt: addressList(env.OIDC_LOGIN_RATE_EXEMPT),
 })
 
-export type Reservation = { ok: true } | { ok: false; reason: 'rate' | 'pending-full'; retryAfter: number }
+export type Reservation =
+  | { ok: true }
+  | { ok: false; reason: 'rate' | 'pending-full'; retryAfter: number }
 
 /** The address a sign-in start (and a stream or download slot) counts against.
  *
@@ -128,15 +143,24 @@ export type Reservation = { ok: true } | { ok: false; reason: 'rate' | 'pending-
 export function clientIp(request: Request, env: Env = process.env): string {
   const last = request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
   const connecting = request.headers.get('cf-connecting-ip')?.trim()
-  if (connecting && last && listed(trustedEdges(env), last)) return connecting.slice(0, 64)
+  if (connecting && last && listed(trustedEdges(env), last))
+    return connecting.slice(0, 64)
   return last ? last.slice(0, 64) : 'unknown'
 }
 
 /** A log-safe name for an address: the first 12 hex digits of its SHA-256. */
-export const clientKey = (ip: string): string => createHash('sha256').update(ip).digest('hex').slice(0, 12)
+export const clientKey = (ip: string): string =>
+  createHash('sha256').update(ip).digest('hex').slice(0, 12)
 
 /** Counts one start from `ip` and reserves a pending slot for `state`. */
-export async function reservePending(store: LimitStore, ip: string, state: string, ttlSeconds: number, limits: LoginLimits, now: number = Date.now()): Promise<Reservation> {
+export async function reservePending(
+  store: LimitStore,
+  ip: string,
+  state: string,
+  ttlSeconds: number,
+  limits: LoginLimits,
+  now: number = Date.now(),
+): Promise<Reservation> {
   if (!listed(limits.exempt, ip)) {
     const rateKey = RATE_PREFIX + ip
     const hits = await store.incr(rateKey)
@@ -147,14 +171,24 @@ export async function reservePending(store: LimitStore, ip: string, state: strin
       const left = await store.ttl(rateKey)
       // -1: the key has no expiry (the first start's expire was lost); give it one.
       if (left < 0) await store.expire(rateKey, RATE_WINDOW_SECONDS)
-      return { ok: false, reason: 'rate', retryAfter: left > 0 ? left : RATE_WINDOW_SECONDS }
+      return {
+        ok: false,
+        reason: 'rate',
+        retryAfter: left > 0 ? left : RATE_WINDOW_SECONDS,
+      }
     }
   }
   await store.zremrangebyscore(PENDING_INDEX, 0, now)
-  if ((await store.zcard(PENDING_INDEX)) >= limits.pendingMax) return { ok: false, reason: 'pending-full', retryAfter: PENDING_RETRY_SECONDS }
+  if ((await store.zcard(PENDING_INDEX)) >= limits.pendingMax)
+    return {
+      ok: false,
+      reason: 'pending-full',
+      retryAfter: PENDING_RETRY_SECONDS,
+    }
   await store.zadd(PENDING_INDEX, now + ttlSeconds * 1000, state)
   return { ok: true }
 }
 
 /** Frees the slot once the pending sign-in is spent (completed or refused). */
-export const releasePending = (store: LimitStore, state: string) => store.zrem(PENDING_INDEX, state)
+export const releasePending = (store: LimitStore, state: string) =>
+  store.zrem(PENDING_INDEX, state)

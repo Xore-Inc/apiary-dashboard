@@ -12,7 +12,10 @@ import { isAdminOnlyIocKind } from '#/lib/entities'
 import { ensure } from '#/lib/query'
 import type { LoaderCache } from '#/lib/query'
 
-export async function mayReadIoc(cache: LoaderCache, kind: string): Promise<boolean> {
+export async function mayReadIoc(
+  cache: LoaderCache,
+  kind: string,
+): Promise<boolean> {
   if (!isAdminOnlyIocKind(kind)) return true
   const user = await ensure(cache, sessionUserQuery())
   return !!user?.roles.includes('admin')

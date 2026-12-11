@@ -14,7 +14,8 @@
 import { createConnection } from 'node:net'
 import type { Socket } from 'node:net'
 
-export const socketPath = () => process.env.APIARY_LIVE_SOCKET ?? '/run/apiary-live/bridge.sock'
+export const socketPath = () =>
+  process.env.APIARY_LIVE_SOCKET ?? '/run/apiary-live/bridge.sock'
 const TOKEN = /^[A-Za-z0-9_-]{16,1800}\.[A-Za-z0-9_-]{16,128}$/
 const CONN = /^(tcp|udp)-[0-9a-f]{14}$/
 const HIGH = 1024 * 1024
@@ -36,7 +37,10 @@ export class LiveHostError extends Error {
 /** "ERR <code> <reason>" as an error the page can show. */
 export function refusalOf(line: string): LiveHostError {
   const [, code = 'refused', ...rest] = line.trim().split(' ')
-  return new LiveHostError(code, rest.join(' ') || 'refused by the sandbox host')
+  return new LiveHostError(
+    code,
+    rest.join(' ') || 'refused by the sandbox host',
+  )
 }
 
 function connect(path: string): Promise<Socket> {
@@ -44,7 +48,9 @@ function connect(path: string): Promise<Socket> {
     const socket = createConnection({ path })
     const timer = setTimeout(() => {
       socket.destroy()
-      reject(new LiveHostError('unreachable', 'the sandbox host did not answer'))
+      reject(
+        new LiveHostError('unreachable', 'the sandbox host did not answer'),
+      )
     }, CONNECT_MS)
     socket.once('connect', () => {
       clearTimeout(timer)
@@ -52,13 +58,21 @@ function connect(path: string): Promise<Socket> {
     })
     socket.once('error', () => {
       clearTimeout(timer)
-      reject(new LiveHostError('unreachable', 'the sandbox host is not reachable from this dashboard'))
+      reject(
+        new LiveHostError(
+          'unreachable',
+          'the sandbox host is not reachable from this dashboard',
+        ),
+      )
     })
   })
 }
 
 /** Sends one hello and reads everything the host answers until it closes. */
-export async function oneShot(hello: string, path = socketPath()): Promise<string> {
+export async function oneShot(
+  hello: string,
+  path = socketPath(),
+): Promise<string> {
   const socket = await connect(path)
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
@@ -68,29 +82,58 @@ export async function oneShot(hello: string, path = socketPath()): Promise<strin
       size += chunk.length
       if (size > MAX_ONESHOT) {
         socket.destroy()
-        reject(new LiveHostError('too-large', 'the answer is larger than this dashboard relays'))
+        reject(
+          new LiveHostError(
+            'too-large',
+            'the answer is larger than this dashboard relays',
+          ),
+        )
         return
       }
       chunks.push(chunk)
     })
-    socket.on('error', () => reject(new LiveHostError('unreachable', 'the sandbox host closed the connection')))
+    socket.on('error', () =>
+      reject(
+        new LiveHostError(
+          'unreachable',
+          'the sandbox host closed the connection',
+        ),
+      ),
+    )
     socket.on('close', () => resolve(Buffer.concat(chunks).toString('utf8')))
     socket.write(hello)
   })
 }
 
-export type ControlAnswer = { queued: string; seconds: number; ends_by: number | null; cap_ends_by: number | null; mode: string }
+export type ControlAnswer = {
+  queued: string
+  seconds: number
+  ends_by: number | null
+  cap_ends_by: number | null
+  mode: string
+}
 
-export async function sendControl(token: string, path = socketPath()): Promise<ControlAnswer> {
-  if (!TOKEN.test(token)) throw new LiveHostError('token', 'malformed control token')
-  const answer = (await oneShot(`APIARY-CTL/1 ${token}\n`, path)).split('\n')[0] ?? ''
+export async function sendControl(
+  token: string,
+  path = socketPath(),
+): Promise<ControlAnswer> {
+  if (!TOKEN.test(token))
+    throw new LiveHostError('token', 'malformed control token')
+  const answer =
+    (await oneShot(`APIARY-CTL/1 ${token}\n`, path)).split('\n')[0] ?? ''
   if (!answer.startsWith('OK ')) throw refusalOf(answer)
   return JSON.parse(answer.slice(3)) as ControlAnswer
 }
 
-export async function fetchStream(token: string, conn: string, path = socketPath()): Promise<unknown> {
-  if (!TOKEN.test(token)) throw new LiveHostError('token', 'malformed feed token')
-  if (!CONN.test(conn)) throw new LiveHostError('conn', 'malformed connection id')
+export async function fetchStream(
+  token: string,
+  conn: string,
+  path = socketPath(),
+): Promise<unknown> {
+  if (!TOKEN.test(token))
+    throw new LiveHostError('token', 'malformed feed token')
+  if (!CONN.test(conn))
+    throw new LiveHostError('conn', 'malformed connection id')
   const answer = await oneShot(`APIARY-STREAM/1 ${token} ${conn}\n`, path)
   const cut = answer.indexOf('\n')
   const first = cut < 0 ? answer : answer.slice(0, cut)
@@ -103,8 +146,14 @@ export async function fetchStream(token: string, conn: string, path = socketPath
  * (the grant), then one `data:` frame per host line. Resolves once the host has
  * accepted the token; rejects with its refusal otherwise.
  */
-export async function openFeed(token: string, prelude: string[], signal: AbortSignal, path = socketPath()): Promise<ReadableStream<Uint8Array>> {
-  if (!TOKEN.test(token)) throw new LiveHostError('token', 'malformed feed token')
+export async function openFeed(
+  token: string,
+  prelude: string[],
+  signal: AbortSignal,
+  path = socketPath(),
+): Promise<ReadableStream<Uint8Array>> {
+  if (!TOKEN.test(token))
+    throw new LiveHostError('token', 'malformed feed token')
   const socket = await connect(path)
   const encoder = new TextEncoder()
   const queue: Uint8Array[] = []
@@ -130,7 +179,10 @@ export async function openFeed(token: string, prelude: string[], signal: AbortSi
       head += chunk.toString('utf8')
       const cut = head.indexOf('\n')
       if (cut < 0) {
-        if (head.length > 4096) reject(new LiveHostError('hello', 'the sandbox host sent no greeting'))
+        if (head.length > 4096)
+          reject(
+            new LiveHostError('hello', 'the sandbox host sent no greeting'),
+          )
         return
       }
       socket.off('data', onData)
@@ -143,7 +195,9 @@ export async function openFeed(token: string, prelude: string[], signal: AbortSi
       resolve(head.slice(cut + 1))
     }
     socket.on('data', onData)
-    socket.once('close', () => reject(new LiveHostError('closed', 'the sandbox host closed the feed')))
+    socket.once('close', () =>
+      reject(new LiveHostError('closed', 'the sandbox host closed the feed')),
+    )
     socket.write(`APIARY-FEED/1 ${token}\n`)
   })
   for (const frame of prelude) push(frame)

@@ -25,22 +25,49 @@ const RUN = /^run_[0-9a-f]{8,64}$/
 const ROUTES = new Set(['windows-sandbox', 'linux-sandbox', 'cape'])
 const feeds = admissionGate(envInt('LIVE_FEED_MAX_STREAMS', 32))
 const PER_SESSION = envInt('LIVE_FEED_MAX_STREAMS_PER_SESSION', 4)
-const SSE = { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }
-const text = (status: number, message: string) => new Response(message, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
+const SSE = {
+  'content-type': 'text/event-stream',
+  'cache-control': 'no-store',
+  connection: 'keep-alive',
+  'x-accel-buffering': 'no',
+}
+const text = (status: number, message: string) =>
+  new Response(message, {
+    status,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
 
 function holders(request: Request): Holder[] {
   const out: Holder[] = []
   const sid = sidFrom(request)
-  if (sid) out.push({ key: `feed-session:${sid}`, limit: PER_SESSION, reason: 'stream-per-session' })
+  if (sid)
+    out.push({
+      key: `feed-session:${sid}`,
+      limit: PER_SESSION,
+      reason: 'stream-per-session',
+    })
   const ip = clientIp(request)
-  if (ip !== 'unknown') out.push({ key: `feed-ip:${ip}`, limit: PER_SESSION * 4, reason: 'stream-per-ip' })
+  if (ip !== 'unknown')
+    out.push({
+      key: `feed-ip:${ip}`,
+      limit: PER_SESSION * 4,
+      reason: 'stream-per-ip',
+    })
   return out
 }
 
-export async function serveLiveFeed(request: Request, runId: string, analyzerId: string): Promise<Response> {
+export async function serveLiveFeed(
+  request: Request,
+  runId: string,
+  analyzerId: string,
+): Promise<Response> {
   const user = await resolveUser(request)
   if (!user) return text(401, 'sign in to open the live workspace')
-  if (!RUN.test(runId) || !ROUTES.has(analyzerId)) return text(404, 'no such live run')
+  if (!RUN.test(runId) || !ROUTES.has(analyzerId))
+    return text(404, 'no such live run')
   const release = feeds.admit(holders(request))
   if (release instanceof Response) return release
   request.signal.addEventListener('abort', release, { once: true })
@@ -59,7 +86,11 @@ export async function serveLiveFeed(request: Request, runId: string, analyzerId:
       session_ends_at: grant.session_ends_at,
       automation_profile: grant.automation_profile,
     }
-    const body = await openFeed(grant.token, [`event: grant\ndata: ${JSON.stringify(facts)}\n\n`], request.signal)
+    const body = await openFeed(
+      grant.token,
+      [`event: grant\ndata: ${JSON.stringify(facts)}\n\n`],
+      request.signal,
+    )
     const reader = body.getReader()
     const relayed = new ReadableStream<Uint8Array>({
       async pull(controller) {
@@ -82,12 +113,18 @@ export async function serveLiveFeed(request: Request, runId: string, analyzerId:
     if (request.signal.aborted) return new Response(null, { status: 499 })
     const api = asApiError(error)
     if (api) return text(api.status, api.message)
-    const reason = error instanceof Error ? error.message : 'the live feed is unavailable'
+    const reason =
+      error instanceof Error ? error.message : 'the live feed is unavailable'
     // A refusal from the host (run over, kill switch, busy) is not a server fault.
     return text(409, reason)
   }
 }
 
 export const Route = createFileRoute('/api/live-feed/$runId/$analyzerId')({
-  server: { handlers: { GET: ({ request, params }) => serveLiveFeed(request, params.runId, params.analyzerId) } },
+  server: {
+    handlers: {
+      GET: ({ request, params }) =>
+        serveLiveFeed(request, params.runId, params.analyzerId),
+    },
+  },
 })

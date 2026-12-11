@@ -18,14 +18,19 @@ import type { MapTileProvider, MapTiles } from './types'
 
 const OSM: MapTileProvider = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  attribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }
 
 /** Light tiles turned dark: inverted, hues turned back, contrast eased, so
  * water stays blue-ish and labels stay legible on the dark card. */
-export const DARKEN = 'invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.6)'
+export const DARKEN =
+  'invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.6)'
 
-const darkened = (light: MapTileProvider): MapTileProvider => ({ ...light, filter: DARKEN })
+const darkened = (light: MapTileProvider): MapTileProvider => ({
+  ...light,
+  filter: DARKEN,
+})
 
 /** The keyless default. */
 export const DEFAULT_MAP_TILES: MapTiles = { light: OSM, dark: darkened(OSM) }
@@ -34,17 +39,24 @@ const clean = (value: string | undefined) => (value ?? '').trim()
 
 /** Only http(s) templates: anything else would be a script or data URL in
  * an <img src>. */
-const isTileUrl = (url: string) => /^https:\/\/[^\s"'<>]+$/i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s"'<>]*$/i.test(url)
+const isTileUrl = (url: string) =>
+  /^https:\/\/[^\s"'<>]+$/i.test(url) ||
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s"'<>]*$/i.test(url)
 
 export function mapTiles(env: NodeJS.ProcessEnv = process.env): MapTiles {
   const url = clean(env.MAP_TILE_URL)
   const darkUrl = clean(env.MAP_TILE_DARK_URL)
   if (!isTileUrl(url)) {
     // No custom provider: the default, with a custom dark layer if only that is set.
-    return isTileUrl(darkUrl) ? { light: OSM, dark: provider(darkUrl, env) } : DEFAULT_MAP_TILES
+    return isTileUrl(darkUrl)
+      ? { light: OSM, dark: provider(darkUrl, env) }
+      : DEFAULT_MAP_TILES
   }
   const light = provider(url, env)
-  return { light, dark: isTileUrl(darkUrl) ? provider(darkUrl, env) : darkened(light) }
+  return {
+    light,
+    dark: isTileUrl(darkUrl) ? provider(darkUrl, env) : darkened(light),
+  }
 }
 
 function provider(url: string, env: NodeJS.ProcessEnv): MapTileProvider {

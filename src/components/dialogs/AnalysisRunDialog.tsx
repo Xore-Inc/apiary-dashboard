@@ -51,12 +51,34 @@ export function AnalysisRunDialog(props: AnalysisRunDialogProps) {
   return <OpenAnalysisRunDialog {...props} />
 }
 
-function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, initialFile, initialTab, initialMode, onQueued }: AnalysisRunDialogProps) {
+function OpenAnalysisRunDialog({
+  isOpen,
+  onOpenChange,
+  initialHash,
+  initialUrl,
+  initialFile,
+  initialTab,
+  initialMode,
+  onQueued,
+}: AnalysisRunDialogProps) {
   const toast = useToast()
-  const d = useRunDialog({ hash: initialHash, url: initialUrl, file: initialFile, tab: initialTab, mode: initialMode }, isOpen, (queued) => {
-    if (queued.github) void toast({ body: 'GitHub analysis queued: the sample is being published for scanning.' })
-    if (queued.run) onQueued?.({ run: queued.run, reused: queued.reused })
-  })
+  const d = useRunDialog(
+    {
+      hash: initialHash,
+      url: initialUrl,
+      file: initialFile,
+      tab: initialTab,
+      mode: initialMode,
+    },
+    isOpen,
+    (queued) => {
+      if (queued.github)
+        void toast({
+          body: 'GitHub analysis queued: the sample is being published for scanning.',
+        })
+      if (queued.run) onQueued?.({ run: queued.run, reused: queued.reused })
+    },
+  )
   const [failure, setFailure] = useState<string>()
   // APIARY#4228: the queue-time share links, shown once (their codes are not kept here or anywhere in plain).
   const [shares, setShares] = useState<QueuedShare[] | null>(null)
@@ -70,12 +92,23 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, 
       else onOpenChange(false)
     } catch (e) {
       // The setup stays, so the operator can retry without entering it again.
-      setFailure(e instanceof Error && e.message.startsWith('The ') ? e.message : describeError(e))
+      setFailure(
+        e instanceof Error && e.message.startsWith('The ')
+          ? e.message
+          : describeError(e),
+      )
     }
   }
 
   return (
-    <AppDialog isOpen={isOpen} onClose={() => onOpenChange(false)} kind="large" width={pro ? 1080 : 560} maxHeight="90dvh" isDirty={d.dirty}>
+    <AppDialog
+      isOpen={isOpen}
+      onClose={() => onOpenChange(false)}
+      kind="large"
+      width={pro ? 1080 : 560}
+      maxHeight="90dvh"
+      isDirty={d.dirty}
+    >
       <Layout
         height="fill"
         padding={4}
@@ -84,13 +117,35 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, 
         content={
           <LayoutContent>
             <VStack id={RUN_PANEL_ID} role="tabpanel">
-              {shares ? <SharesMade shares={shares} /> : d.state.tab === 'browser' ? <BrowserOnlyBody d={d} /> : pro ? <ProBody d={d} /> : <SimpleBody d={d} />}
+              {shares ? (
+                <SharesMade shares={shares} />
+              ) : d.state.tab === 'browser' ? (
+                <BrowserOnlyBody d={d} />
+              ) : pro ? (
+                <ProBody d={d} />
+              ) : (
+                <SimpleBody d={d} />
+              )}
             </VStack>
           </LayoutContent>
         }
         footer={
           <LayoutFooter>
-            {shares ? <Button label="Done" variant="primary" size="lg" onClick={() => onOpenChange(false)} /> : <Footer d={d} pro={pro} failure={failure} onRun={() => void run()} />}
+            {shares ? (
+              <Button
+                label="Done"
+                variant="primary"
+                size="lg"
+                onClick={() => onOpenChange(false)}
+              />
+            ) : (
+              <Footer
+                d={d}
+                pro={pro}
+                failure={failure}
+                onRun={() => void run()}
+              />
+            )}
           </LayoutFooter>
         }
       />
@@ -98,10 +153,34 @@ function OpenAnalysisRunDialog({ isOpen, onOpenChange, initialHash, initialUrl, 
   )
 }
 
-function Footer({ d, pro, failure, onRun }: { d: RunDialog; pro: boolean; failure?: string; onRun: () => void }) {
+function Footer({
+  d,
+  pro,
+  failure,
+  onRun,
+}: {
+  d: RunDialog
+  pro: boolean
+  failure?: string
+  onRun: () => void
+}) {
   const blocked = d.blockers[0]
-  const run = <Button label="Run analysis" variant="primary" size="lg" isLoading={d.busy} isDisabled={d.blockers.length > 0} onClick={onRun} width={pro ? undefined : '100%'} />
-  const status = failure ? <FieldStatus type="error" variant="detached" message={failure} /> : blocked ? <FieldStatus type="warning" variant="detached" message={blocked} /> : null
+  const run = (
+    <Button
+      label="Run analysis"
+      variant="primary"
+      size="lg"
+      isLoading={d.busy}
+      isDisabled={d.blockers.length > 0}
+      onClick={onRun}
+      width={pro ? undefined : '100%'}
+    />
+  )
+  const status = failure ? (
+    <FieldStatus type="error" variant="detached" message={failure} />
+  ) : blocked ? (
+    <FieldStatus type="warning" variant="detached" message={blocked} />
+  ) : null
   return (
     <VStack gap={2}>
       {status}
@@ -111,7 +190,16 @@ function Footer({ d, pro, failure, onRun }: { d: RunDialog; pro: boolean; failur
             <PresetBar d={d} />
           </StackItem>
         )}
-        {pro && <Button label="Auto" variant="secondary" size="lg" icon={<Icon icon={SparklesIcon} />} isDisabled={!d.catalog} onClick={d.applyAuto} />}
+        {pro && (
+          <Button
+            label="Auto"
+            variant="secondary"
+            size="lg"
+            icon={<Icon icon={SparklesIcon} />}
+            isDisabled={!d.catalog}
+            onClick={d.applyAuto}
+          />
+        )}
         {run}
       </HStack>
     </VStack>
@@ -124,14 +212,20 @@ function SharesMade({ shares }: { shares: QueuedShare[] }) {
   return (
     <VStack gap={4}>
       <Heading level={3}>Share links made</Heading>
-      <Banner status="warning" title="Copy each code now" description="An access code is shown only here. The server keeps its salted hash; five wrong codes lock that link. Signed-in users open a link without its code. Revoke a link on the run’s report." />
+      <Banner
+        status="warning"
+        title="Copy each code now"
+        description="An access code is shown only here. The server keeps its salted hash; five wrong codes lock that link. Signed-in users open a link without its code. Revoke a link on the run’s report."
+      />
       {shares.map((share, i) => (
         <Card key={share.shareId ?? i} variant="muted" padding={3}>
           {share.error || !share.token ? (
             <Text type="supporting">{`${share.label || `Link ${i + 1}`}: not created (${share.error ?? 'no token'}).`}</Text>
           ) : (
             <MetadataList orientation="vertical">
-              <MetadataListItem label="Label">{share.label || '—'}</MetadataListItem>
+              <MetadataListItem label="Label">
+                {share.label || '—'}
+              </MetadataListItem>
               <MetadataListItem label="Link">
                 <Text type="code">{`${origin}/shared/${share.token}`}</Text>
               </MetadataListItem>
@@ -142,7 +236,11 @@ function SharesMade({ shares }: { shares: QueuedShare[] }) {
                   'No code was issued: the link opens for signed-in users only.'
                 )}
               </MetadataListItem>
-              <MetadataListItem label="Expires">{share.expiresAt ? new Date(share.expiresAt).toUTCString() : '—'}</MetadataListItem>
+              <MetadataListItem label="Expires">
+                {share.expiresAt
+                  ? new Date(share.expiresAt).toUTCString()
+                  : '—'}
+              </MetadataListItem>
             </MetadataList>
           )}
         </Card>

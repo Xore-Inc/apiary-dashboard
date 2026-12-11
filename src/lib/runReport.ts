@@ -48,22 +48,37 @@ export interface ReportProcess {
 }
 
 const REGISTRY_WRITE = /(SetValue|CreateKey|DeleteKey|DeleteValue)/i
-const REGISTRY = /(OpenKey|CreateKey|SetValue|DeleteKey|DeleteValue|QueryValue|EnumerateKey|EnumerateValue|QueryKey)/i
+const REGISTRY =
+  /(OpenKey|CreateKey|SetValue|DeleteKey|DeleteValue|QueryValue|EnumerateKey|EnumerateValue|QueryKey)/i
 const MODULE = /(LdrLoadDll|LoadLibrary|LdrGetDllHandle)/i
-const NETWORK = /^(WSA|socket|connect|send|recv|getaddrinfo|GetAddrInfo|InternetConnect|InternetOpen|HttpOpenRequest|HttpSendRequest|WinHttp|DnsQuery)/i
+const NETWORK =
+  /^(WSA|socket|connect|send|recv|getaddrinfo|GetAddrInfo|InternetConnect|InternetOpen|HttpOpenRequest|HttpSendRequest|WinHttp|DnsQuery)/i
 
-const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
-const text = (value: unknown): string => (typeof value === 'string' ? value : '')
-const records = (value: unknown): Array<Record<string, unknown>> => (Array.isArray(value) ? value.filter((v): v is Record<string, unknown> => typeof v === 'object' && v !== null) : [])
-const apiNames = (process: Record<string, unknown>): string[] => records(process.calls).map((call) => text(call.api))
+const num = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? value : 0
+const text = (value: unknown): string =>
+  typeof value === 'string' ? value : ''
+const records = (value: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(value)
+    ? value.filter(
+        (v): v is Record<string, unknown> =>
+          typeof v === 'object' && v !== null,
+      )
+    : []
+const apiNames = (process: Record<string, unknown>): string[] =>
+  records(process.calls).map((call) => text(call.api))
 
 /** One `ps` line: `USER PID %CPU %MEM VSZ RSS TTY STAT START TIME COMMAND`. */
-const PS_LINE = /^(\S+)\s+(\d+)\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(.+)$/
+const PS_LINE =
+  /^(\S+)\s+(\d+)\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(.+)$/
 
 /** The processes a run added and removed, from the guest's `ps` before and after
  * the sample. A process counts as the same one only when both its pid and its
  * command line match, so a reused pid shows as one removed and one added. */
-export function psChanges(before: string[], after: string[]): { added: string[]; removed: string[] } {
+export function psChanges(
+  before: string[],
+  after: string[],
+): { added: string[]; removed: string[] } {
   const parse = (lines: string[]) => {
     const seen = new Map<string, string>()
     for (const line of lines) {
@@ -85,7 +100,10 @@ export function psChanges(before: string[], after: string[]): { added: string[];
 /** The Linux sandbox's processes: flat, since the sandbox records no parent
  * chain. `sample` is the file name the run started; the process running it is
  * the important one and the key one. */
-export function linuxProcesses(added: string[], sample: string): ReportProcess[] {
+export function linuxProcesses(
+  added: string[],
+  sample: string,
+): ReportProcess[] {
   return added.flatMap((entry, index) => {
     const match = /^(\d+)\s+(.+)$/.exec(entry.trim())
     if (!match) return []
@@ -111,7 +129,8 @@ export function linuxProcesses(added: string[], sample: string): ReportProcess[]
 }
 
 /** Programs a document or a page has no business starting: a shell, a downloader, an interpreter. */
-const SPAWNED_TOOL = /^(sh|bash|dash|zsh|curl|wget|python3?|perl|nc|ncat|socat|chmod|base64|openssl|php|node)$/
+const SPAWNED_TOOL =
+  /^(sh|bash|dash|zsh|curl|wget|python3?|perl|nc|ncat|socat|chmod|base64|openssl|php|node)$/
 
 /** The Linux desktop guest's process tree (APIARY#4182): the strace-derived list of
  * every process the run started, with its parent, nested by pid. The first process is
@@ -133,13 +152,15 @@ export function traceProcesses(tree: SandboxProcess[]): ReportProcess[] {
       depth: 0,
       counters: null,
       important: !background && (index === 0 || tool || p.origin === 'sample'),
-      verdict: index === 0 && !background ? 'key' : tool ? 'suspicious' : 'benign',
+      verdict:
+        index === 0 && !background ? 'key' : tool ? 'suspicious' : 'benign',
       children: [],
     })
   })
   const roots: ReportProcess[] = []
   for (const node of nodes.values()) {
-    const parent = node.parentPid !== null ? nodes.get(node.parentPid) : undefined
+    const parent =
+      node.parentPid !== null ? nodes.get(node.parentPid) : undefined
     if (parent && parent !== node) parent.children.push(node)
     else roots.push(node)
   }
@@ -153,17 +174,29 @@ export function traceProcesses(tree: SandboxProcess[]): ReportProcess[] {
 }
 
 /** What a CAPE process record shows: whether it wrote or deleted a file, changed the registry. */
-function activityOf(detail: Record<string, unknown> | undefined): { wrote: boolean; registryWrite: boolean } {
+function activityOf(detail: Record<string, unknown> | undefined): {
+  wrote: boolean
+  registryWrite: boolean
+} {
   if (!detail) return { wrote: false, registryWrite: false }
   const activity = (detail.file_activities ?? {}) as Record<string, unknown>
-  const wrote = [activity.write_files, activity.delete_files].some((list) => Array.isArray(list) && list.length > 0)
+  const wrote = [activity.write_files, activity.delete_files].some(
+    (list) => Array.isArray(list) && list.length > 0,
+  )
   const registryWrite = apiNames(detail).some((api) => REGISTRY_WRITE.test(api))
   return { wrote, registryWrite }
 }
 
 function countersOf(detail: Record<string, unknown>): ReportCounters {
   const activity = (detail.file_activities ?? {}) as Record<string, unknown>
-  const files = [activity.read_files, activity.write_files, activity.delete_files].reduce<number>((total, list) => total + (Array.isArray(list) ? list.length : 0), 0)
+  const files = [
+    activity.read_files,
+    activity.write_files,
+    activity.delete_files,
+  ].reduce<number>(
+    (total, list) => total + (Array.isArray(list) ? list.length : 0),
+    0,
+  )
   const apis = apiNames(detail)
   return {
     apiCalls: apis.length,
@@ -175,7 +208,11 @@ function countersOf(detail: Record<string, unknown>): ReportCounters {
 }
 
 /** The verdict rule: see ReportProcess.verdict. */
-function verdictOf(depth: number, counters: ReportCounters | null, activity: { wrote: boolean; registryWrite: boolean }): ProcessVerdict {
+function verdictOf(
+  depth: number,
+  counters: ReportCounters | null,
+  activity: { wrote: boolean; registryWrite: boolean },
+): ProcessVerdict {
   if (depth === 0) return 'key'
   const changed = activity.wrote || activity.registryWrite
   const network = (counters?.network ?? 0) > 0
@@ -187,21 +224,36 @@ function verdictOf(depth: number, counters: ReportCounters | null, activity: { w
 /** CAPE's processes: the tree from `behavior.processtree` with each process's
  * counters from `behavior.processes`. A process that CAPE lists but leaves out
  * of the tree is added at the top, so the record stays complete. */
-export function capeProcesses(report: Record<string, unknown>): ReportProcess[] {
+export function capeProcesses(
+  report: Record<string, unknown>,
+): ReportProcess[] {
   const behavior = (report.behavior ?? {}) as Record<string, unknown>
   const details = records(behavior.processes)
   const byPid = new Map<number, Record<string, unknown>>()
   for (const detail of details) byPid.set(num(detail.process_id), detail)
 
   const counted = new Set<number>()
-  const build = (node: Record<string, unknown>, depth: number, index: string, parentPid: number | null): ReportProcess => {
+  const build = (
+    node: Record<string, unknown>,
+    depth: number,
+    index: string,
+    parentPid: number | null,
+  ): ReportProcess => {
     const pid = num(node.pid)
     counted.add(pid)
     const detail = byPid.get(pid)
-    const environ = (node.environ ?? detail?.environ ?? {}) as Record<string, unknown>
+    const environ = (node.environ ?? detail?.environ ?? {}) as Record<
+      string,
+      unknown
+    >
     const counters = detail ? countersOf(detail) : null
     const activity = activityOf(detail)
-    const important = depth === 0 || (detail !== undefined && (activity.wrote || activity.registryWrite || (counters?.network ?? 0) > 0))
+    const important =
+      depth === 0 ||
+      (detail !== undefined &&
+        (activity.wrote ||
+          activity.registryWrite ||
+          (counters?.network ?? 0) > 0))
     return {
       key: `${pid}-${index}`,
       pid,
@@ -213,12 +265,16 @@ export function capeProcesses(report: Record<string, unknown>): ReportProcess[] 
       counters,
       important,
       verdict: verdictOf(depth, counters, activity),
-      children: records(node.children).map((child, i) => build(child, depth + 1, `${index}.${i}`, pid)),
+      children: records(node.children).map((child, i) =>
+        build(child, depth + 1, `${index}.${i}`, pid),
+      ),
       record: detail,
     }
   }
 
-  const tree = records(behavior.processtree).map((node, i) => build(node, 0, String(i), num(node.parent_id) || null))
+  const tree = records(behavior.processtree).map((node, i) =>
+    build(node, 0, String(i), num(node.parent_id) || null),
+  )
   const orphans = details
     .filter((detail) => !counted.has(num(detail.process_id)))
     .map((detail, i): ReportProcess => {
@@ -235,7 +291,8 @@ export function capeProcesses(report: Record<string, unknown>): ReportProcess[] 
         path: text(detail.module_path),
         depth: 0,
         counters,
-        important: activity.wrote || activity.registryWrite || counters.network > 0,
+        important:
+          activity.wrote || activity.registryWrite || counters.network > 0,
         verdict: verdictOf(1, counters, activity),
         children: [],
         record: detail,
@@ -260,5 +317,8 @@ export function flattenProcesses(nodes: ReportProcess[]): ReportProcess[] {
 
 /** How many processes the tree holds, counting every level. */
 export function countProcesses(nodes: ReportProcess[]): number {
-  return nodes.reduce((total, node) => total + 1 + countProcesses(node.children), 0)
+  return nodes.reduce(
+    (total, node) => total + 1 + countProcesses(node.children),
+    0,
+  )
 }

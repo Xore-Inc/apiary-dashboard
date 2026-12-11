@@ -44,7 +44,8 @@ import type {
 import type { ServicesWire } from '../contracts/settings'
 import { formatMeasure } from '#/lib/format'
 
-const countRows = (rows: Array<{ key: string; count: number }>): CountRow[] => rows.map((r) => ({ id: r.key, label: r.key, count: r.count }))
+const countRows = (rows: Array<{ key: string; count: number }>): CountRow[] =>
+  rows.map((r) => ({ id: r.key, label: r.key, count: r.count }))
 
 // ---- Alerts ----------------------------------------------------------------
 
@@ -96,7 +97,9 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
  * required (no serde default), so acknowledging and reopening are the same
  * call with the flag flipped. There is no bulk endpoint: acknowledging N
  * keys is N requests, so callers loop (see the slice's gaps). */
-export const alertAckBody = (acknowledged: boolean): AckAlertBody => ({ ack: acknowledged })
+export const alertAckBody = (acknowledged: boolean): AckAlertBody => ({
+  ack: acknowledged,
+})
 
 // ---- Sensors ---------------------------------------------------------------
 
@@ -105,42 +108,98 @@ export const alertAckBody = (acknowledged: boolean): AckAlertBody => ({ ack: ack
  * and nothing about a sensor's identity, ports, persona or liveness. The
  * page's Sensor wants all of those, so this returns the two fields the wire
  * can answer; the caller fills the rest (see the slice's gaps). */
-export const sensorCatalog = (wire: SensorCatalogWire): SensorSummary[] => wire.sensors.map((s) => ({ sensor: s.sensor, events: s.events }))
+export const sensorCatalog = (wire: SensorCatalogWire): SensorSummary[] =>
+  wire.sensors.map((s) => ({ sensor: s.sensor, events: s.events }))
 
 /** GET /api/v1/source-health `sensors[]` → the feed rows. The backend judges
  * ACTIVE / QUIET / STALE against each sensor's own typical rate; the page's
  * FeedState is fresh / delayed / stale / silent, so the mapping is the
  * documented one and silent is never inferred from a quiet sensor. */
-export const sensorState = (state: string): FeedState => (state === 'ACTIVE' ? 'fresh' : state === 'QUIET' ? 'delayed' : state === 'STALE' ? 'stale' : 'silent')
+export const sensorState = (state: string): FeedState =>
+  state === 'ACTIVE'
+    ? 'fresh'
+    : state === 'QUIET'
+      ? 'delayed'
+      : state === 'STALE'
+        ? 'stale'
+        : 'silent'
 
-export const sensorFeeds = (wire: Pick<SourceHealthWire, 'sensors'>): SensorFeed[] => wire.sensors.map((s) => ({ sensor: s.sensor, state: sensorState(s.state), documents: s.documents, lastSeen: s.last_seen, ...(s.modbus_pdus === undefined ? {} : { modbusPdus: s.modbus_pdus }) }))
+export const sensorFeeds = (
+  wire: Pick<SourceHealthWire, 'sensors'>,
+): SensorFeed[] =>
+  wire.sensors.map((s) => ({
+    sensor: s.sensor,
+    state: sensorState(s.state),
+    documents: s.documents,
+    lastSeen: s.last_seen,
+    ...(s.modbus_pdus === undefined ? {} : { modbusPdus: s.modbus_pdus }),
+  }))
 
 /** The backend's pipeline verdict — "disabled" / "unreachable" / a bare HTTP
  * status string / "healthy" — onto the page's running / degraded / stopped.
  * Disabled or unreachable is stopped; a 5xx status is stopped (the pipeline
  * is not delivering); any other status string is degraded; "healthy" (and
  * any future verdict the backend adds) is running. */
-export const pipelineState = (state: string): 'running' | 'degraded' | 'stopped' => {
+export const pipelineState = (
+  state: string,
+): 'running' | 'degraded' | 'stopped' => {
   if (state === 'disabled' || state === 'unreachable') return 'stopped'
   const code = Number.parseInt(state, 10)
-  return Number.isFinite(code) ? (code >= 500 ? 'stopped' : 'degraded') : 'running'
+  return Number.isFinite(code)
+    ? code >= 500
+      ? 'stopped'
+      : 'degraded'
+    : 'running'
 }
 
 /** Ingest freshness is its own verdict on the newest indexed event, not a
  * sensor rate: healthy / delayed (>2 min) / stale (>15 min) / unknown.
  * "unknown" (age -1, nothing indexed yet) is `silent`, not `stale`. */
-const ingestState = (state: string): FeedState => (state === 'healthy' ? 'fresh' : state === 'delayed' ? 'delayed' : state === 'stale' ? 'stale' : 'silent')
+const ingestState = (state: string): FeedState =>
+  state === 'healthy'
+    ? 'fresh'
+    : state === 'delayed'
+      ? 'delayed'
+      : state === 'stale'
+        ? 'stale'
+        : 'silent'
 
 export function sourceHealth(wire: SourceHealthWire): SourceHealth {
   const pipeline = wire.pipeline
   return {
-    clusterStatus: wire.cluster_status === 'green' || wire.cluster_status === 'red' ? wire.cluster_status : 'yellow',
+    clusterStatus:
+      wire.cluster_status === 'green' || wire.cluster_status === 'red'
+        ? wire.cluster_status
+        : 'yellow',
     indexedDocuments: wire.total_documents,
     feeds: sensorFeeds(wire),
-    ingest: { state: ingestState(wire.ingest.state), lastIngest: wire.ingest.last_ingest, ageSeconds: wire.ingest.age_seconds, recentDeadLetters: wire.ingest.recent_dead_letters },
-    yara: { enabled: wire.yara.enabled, lastScan: wire.yara.last_scan, rulesSha256: wire.yara.rules_sha256, samples: wire.yara.samples, matched: wire.yara.matched, errors: wire.yara.errors },
-    runtime: { uptimeSeconds: wire.runtime.uptime_seconds, rssBytes: wire.runtime.rss_bytes, vmBytes: wire.runtime.vm_bytes },
-    pipeline: { state: pipelineState(pipeline.state), acked: pipeline.acked, failed: pipeline.failed, dropped: pipeline.dropped, active: pipeline.active, decodeFailures: pipeline.decode_failures },
+    ingest: {
+      state: ingestState(wire.ingest.state),
+      lastIngest: wire.ingest.last_ingest,
+      ageSeconds: wire.ingest.age_seconds,
+      recentDeadLetters: wire.ingest.recent_dead_letters,
+    },
+    yara: {
+      enabled: wire.yara.enabled,
+      lastScan: wire.yara.last_scan,
+      rulesSha256: wire.yara.rules_sha256,
+      samples: wire.yara.samples,
+      matched: wire.yara.matched,
+      errors: wire.yara.errors,
+    },
+    runtime: {
+      uptimeSeconds: wire.runtime.uptime_seconds,
+      rssBytes: wire.runtime.rss_bytes,
+      vmBytes: wire.runtime.vm_bytes,
+    },
+    pipeline: {
+      state: pipelineState(pipeline.state),
+      acked: pipeline.acked,
+      failed: pipeline.failed,
+      dropped: pipeline.dropped,
+      active: pipeline.active,
+      decodeFailures: pipeline.decode_failures,
+    },
     deadLetters: wire.ingest.recent_dead_letters,
     unattributed24h: wire.unattributed_24h,
     payloadCapture: (wire.payload_capture ?? []).map((row) => ({
@@ -201,8 +260,18 @@ export function windowLabel(window: string, hours: number): string {
   return hours % 24 === 0 && hours > 24 ? `${hours / 24} d` : `${hours} h`
 }
 
-export function sensorOverview(wire: SensorOverviewWire, sensor: Sensor, recentEvents: HoneypotEvent[]): SensorDetail {
-  const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({ time: new Date(Date.parse(wire.last_seen) - (wire.hourly.length - 1 - i) * 3600_000).toISOString(), total, byProtocol: {} }))
+export function sensorOverview(
+  wire: SensorOverviewWire,
+  sensor: Sensor,
+  recentEvents: HoneypotEvent[],
+): SensorDetail {
+  const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({
+    time: new Date(
+      Date.parse(wire.last_seen) - (wire.hourly.length - 1 - i) * 3600_000,
+    ).toISOString(),
+    total,
+    byProtocol: {},
+  }))
   return {
     sensor,
     uniqueSources: wire.unique_sources,
@@ -212,24 +281,42 @@ export function sensorOverview(wire: SensorOverviewWire, sensor: Sensor, recentE
     measures: wire.measures.map((m) => measure(m)),
     topSources: countRows(wire.top_sources),
     topCountries: countRows(wire.top_countries),
-    topLists: wire.top_lists.map((l) => ({ label: l.label, rows: countRows(l.rows) })),
+    topLists: wire.top_lists.map((l) => ({
+      label: l.label,
+      rows: countRows(l.rows),
+    })),
     byType: [],
     recentEvents,
     reading: { what: '', columns: [], artefacts: [] },
   }
 }
 
-const UNIT_SCALE: Record<string, number> = { duration_ms: 1, duration_s: 1000, bytes: 1, count: 1 }
+const UNIT_SCALE: Record<string, number> = {
+  duration_ms: 1,
+  duration_s: 1000,
+  bytes: 1,
+  count: 1,
+}
 
 /** The wire's `unit` as the page's: durations are carried in milliseconds. */
-const unitOf = (unit: string): NonNullable<SensorMeasure['unit']> => (unit === 'duration_ms' || unit === 'duration_s' ? 'duration' : unit === 'bytes' ? 'bytes' : 'count')
+const unitOf = (unit: string): NonNullable<SensorMeasure['unit']> =>
+  unit === 'duration_ms' || unit === 'duration_s'
+    ? 'duration'
+    : unit === 'bytes'
+      ? 'bytes'
+      : 'count'
 
 /** `max` is the largest single value the aggregation saw, not a per-source
  * figure (the wire has none), so it is worded as exactly that (#288). */
 const measure = (m: SensorMeasureWire): SensorMeasure => {
   const unit = unitOf(m.unit)
   const scale = UNIT_SCALE[m.unit] ?? 1
-  return { label: m.label, value: m.total * scale, unit, peak: `largest single value ${formatMeasure(m.max * scale, unit)}` }
+  return {
+    label: m.label,
+    value: m.total * scale,
+    unit,
+    peak: `largest single value ${formatMeasure(m.max * scale, unit)}`,
+  }
 }
 
 /** GET /api/v1/sensors/{sensor}/events?limit=200. Not the shared event row:
@@ -241,9 +328,22 @@ const measure = (m: SensorMeasureWire): SensorMeasure => {
  * `type`, `eventName` and `techniques` are filled at the api seam (sensorPageEvents)
  * because they are page types or derive from the event name. `severity`
  * is never set here: the endpoint carries no ICS severity. */
-export type SensorEventGap = 'type' | 'severity' | 'eventName' | 'summary' | 'asn' | 'org' | 'techniques' | 'provider' | 'city' | 'country' | 'sessionId'
+export type SensorEventGap =
+  | 'type'
+  | 'severity'
+  | 'eventName'
+  | 'summary'
+  | 'asn'
+  | 'org'
+  | 'techniques'
+  | 'provider'
+  | 'city'
+  | 'country'
+  | 'sessionId'
 
-export function sensorEvents(wire: SensorEventsWire): Array<Omit<HoneypotEvent, SensorEventGap>> {
+export function sensorEvents(
+  wire: SensorEventsWire,
+): Array<Omit<HoneypotEvent, SensorEventGap>> {
   return wire.rows.map((row) => ({
     id: row.id,
     timestamp: row.when,
@@ -259,7 +359,12 @@ export function sensorEvents(wire: SensorEventsWire): Array<Omit<HoneypotEvent, 
  * (mailoney, http-honeypot, tanner). Their rows are bespoke shapes that no
  * page type in this repo models, so this returns the counts the pages can
  * show and the payloads verbatim; there is no page type to map them onto. */
-export const curatedSensors = (wire: CuratedSensorsWire) => ({ mailoney: wire.mailoney.length, httpRequests: wire.http_requests.length, tanner: wire.tanner.length, rows: wire })
+export const curatedSensors = (wire: CuratedSensorsWire) => ({
+  mailoney: wire.mailoney.length,
+  httpRequests: wire.http_requests.length,
+  tanner: wire.tanner.length,
+  rows: wire,
+})
 
 // ---- Fleet topology --------------------------------------------------------
 
@@ -269,25 +374,45 @@ export const curatedSensors = (wire: CuratedSensorsWire) => ({ mailoney: wire.ma
  * flow links are NAMES, and the page's Sankey wants node INDICES; the node
  * list is what makes the lookup. `value` is 1 per declared edge — the graph
  * is the fleet's shape, not a volume map. */
-export function topology(wire: TopologyWire, feeds: SensorFeed[], services: ServicesWire): Topology {
+export function topology(
+  wire: TopologyWire,
+  feeds: SensorFeed[],
+  services: ServicesWire,
+): Topology {
   const index = new Map(wire.flow.nodes.map((n, i) => [n.name, i]))
-  const containerState = new Map<string, ContainerState>(services.services.map((s) => [s.name, toContainerState(s.state)]))
+  const containerState = new Map<string, ContainerState>(
+    services.services.map((s) => [s.name, toContainerState(s.state)]),
+  )
   return {
     flow: {
       nodes: wire.flow.nodes.map((n) => ({ name: n.name })),
-      links: wire.flow.links.map((l) => ({ source: index.get(l.source) ?? 0, target: index.get(l.target) ?? 0, value: 1 })),
+      links: wire.flow.links.map((l) => ({
+        source: index.get(l.source) ?? 0,
+        target: index.get(l.target) ?? 0,
+        value: 1,
+      })),
     },
     sensors: wire.sensors.map((s) => ({
       sensor: s.sensor,
       ingress: s.ingress.filter(isIngress),
       hostnames: s.hostnames,
-      ports: s.ports.map((p) => ({ proto: p.proto === 'udp' ? 'udp' : 'tcp', public: p.public, host: p.host })),
+      ports: s.ports.map((p) => ({
+        proto: p.proto === 'udp' ? 'udp' : 'tcp',
+        public: p.public,
+        host: p.host,
+      })),
       rawIndex: s.rawIndex,
       feed: feeds.find((f) => f.sensor === s.sensor)?.state ?? 'silent',
     })),
     stacks: wire.stacks.map((s) => ({
       stack: s.stack,
-      containers: s.containers.map((c) => ({ name: c.name, state: containerState.get(c.name) ?? 'unknown', ...(exitCode(services, c.name) !== undefined ? { exitCode: exitCode(services, c.name) } : {}) })),
+      containers: s.containers.map((c) => ({
+        name: c.name,
+        state: containerState.get(c.name) ?? 'unknown',
+        ...(exitCode(services, c.name) !== undefined
+          ? { exitCode: exitCode(services, c.name) }
+          : {}),
+      })),
     })),
   }
 }
@@ -295,16 +420,30 @@ export function topology(wire: TopologyWire, feeds: SensorFeed[], services: Serv
 /** The backend reports Docker's own status strings; the page has four.
  * "created"/"removing"/"dead" are not running and not cleanly stopped, so
  * they read as `restarting`… except "dead", which has no counterpart. */
-const toContainerState = (state: string): ContainerState => (state === 'running' ? 'running' : state === 'exited' ? 'exited' : state === 'restarting' ? 'restarting' : 'unknown')
+const toContainerState = (state: string): ContainerState =>
+  state === 'running'
+    ? 'running'
+    : state === 'exited'
+      ? 'exited'
+      : state === 'restarting'
+        ? 'restarting'
+        : 'unknown'
 
 const exitCode = (services: ServicesWire, name: string): number | undefined => {
   const found = services.services.find((s) => s.name === name)
-  return found?.state === 'exited' && typeof found.exit_code === 'number' ? found.exit_code : undefined
+  return found?.state === 'exited' && typeof found.exit_code === 'number'
+    ? found.exit_code
+    : undefined
 }
 
 /** The topology's own ingress vocabulary is traefik / portbridge / tunnel-only;
  * the page adds "direct" and "+PROXY", neither of which the wire emits. */
-const isIngress = (kind: string): kind is TopologySensor['ingress'][number] => kind === 'traefik' || kind === 'portbridge' || kind === 'tunnel-only' || kind === 'direct' || kind === 'proxy'
+const isIngress = (kind: string): kind is TopologySensor['ingress'][number] =>
+  kind === 'traefik' ||
+  kind === 'portbridge' ||
+  kind === 'tunnel-only' ||
+  kind === 'direct' ||
+  kind === 'proxy'
 
 // ---- Dead letters ----------------------------------------------------------
 
@@ -316,7 +455,10 @@ const isIngress = (kind: string): kind is TopologySensor['ingress'][number] => k
  * read for documents written another way. `index` is not on the row — the
  * dead-letter writer does not record the target index — so it is left
  * empty, and the source log file is carried as `path` instead. */
-export function deadLetters(wire: { total: number; rows: DeadLetterWire[] }): DeadLetter[] {
+export function deadLetters(wire: {
+  total: number
+  rows: DeadLetterWire[]
+}): DeadLetter[] {
   return wire.rows.map(deadLetter)
 }
 
@@ -324,15 +466,34 @@ export function deadLetters(wire: { total: number; rows: DeadLetterWire[] }): De
  * holds it whole (the single-document read); otherwise the row as stored. */
 export function deadLetter(row: DeadLetterWire): DeadLetter {
   const { _doc_id: id, origin, failure, _truncated: cut, ...doc } = row
-  const truncated = Array.isArray(cut) ? cut.filter((f): f is string => typeof f === 'string') : []
-  const original = !truncated.includes('message') ? parsedObject(row.message) : null
+  const truncated = Array.isArray(cut)
+    ? cut.filter((f): f is string => typeof f === 'string')
+    : []
+  const original = !truncated.includes('message')
+    ? parsedObject(row.message)
+    : null
   const refusal = parsedObject(row['error.message'])
-  const path = str(origin?.path) || str((original?.log as { file?: { path?: unknown } } | undefined)?.file?.path)
+  const path =
+    str(origin?.path) ||
+    str(
+      (original?.log as { file?: { path?: unknown } } | undefined)?.file?.path,
+    )
   return {
     id,
     timestamp: str(row['@timestamp']),
-    reason: str(failure?.reason) || str(refusal?.reason) || str(row.reason) || str(row.error) || str(failure?.type) || str(row['error.type']),
-    source: str(origin?.logset) || str(original?.logset) || str(row.logset) || str(origin?.pipeline) || str(row.pipeline),
+    reason:
+      str(failure?.reason) ||
+      str(refusal?.reason) ||
+      str(row.reason) ||
+      str(row.error) ||
+      str(failure?.type) ||
+      str(row['error.type']),
+    source:
+      str(origin?.logset) ||
+      str(original?.logset) ||
+      str(row.logset) ||
+      str(origin?.pipeline) ||
+      str(row.pipeline),
     index: '',
     ...(path ? { path } : {}),
     ...(truncated.length ? { truncated } : {}),
@@ -345,24 +506,29 @@ const parsedObject = (text: unknown): Record<string, unknown> | null => {
   if (typeof text !== 'string' || !text.startsWith('{')) return null
   try {
     const value: unknown = JSON.parse(text)
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null
   } catch {
     return null
   }
 }
 
-const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
+const str = (v: unknown): string =>
+  typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''
 
 /** DELETE /api/v1/store/dead-letters?q= response. The wire's `deleted` is a
  * COUNT of documents purged, which is exactly what the seam returns. */
-export const purgedDeadLetters = (wire: PurgeDeadLettersWire): number => wire.deleted
+export const purgedDeadLetters = (wire: PurgeDeadLettersWire): number =>
+  wire.deleted
 
 // ---- Problem reports -------------------------------------------------------
 
 /** The page's ProblemStatus has four states; the backend accepts three.
  * "fixed" and "wontfix" have no counterpart — anything the wire reports
  * outside open/triaged/closed reads as "open" (see gaps). */
-const problemStatus = (status: string): ProblemStatus => (status === 'triaged' ? 'triaged' : status === 'closed' ? 'fixed' : 'open')
+const problemStatus = (status: string): ProblemStatus =>
+  status === 'triaged' ? 'triaged' : status === 'closed' ? 'fixed' : 'open'
 
 /** GET /api/v1/store/problem-reports?offset&size=25. `action_trail` is a list
  * of {at, kind, detail}; the page holds strings, so the detail is used and
@@ -370,7 +536,9 @@ const problemStatus = (status: string): ProblemStatus => (status === 'triaged' ?
  * query values already redacted. `hasSnapshot` is unknowable here: the store
  * EXCLUDES dom_snapshot from every list response, so this is always false
  * rather than "we checked and there is none" (see gaps). */
-export const problemReportPage = (wire: ProblemReportPageWire): ProblemReport[] =>
+export const problemReportPage = (
+  wire: ProblemReportPageWire,
+): ProblemReport[] =>
   wire.rows.map((row) => ({
     id: row.id,
     submittedAt: row.submitted_at,
@@ -381,7 +549,11 @@ export const problemReportPage = (wire: ProblemReportPageWire): ProblemReport[] 
     actual: row.actual,
     consoleErrors: row.console_errors,
     networkFailures: row.network_failures,
-    apiCalls: row.api_calls.map((c) => ({ method: c.method, path: c.url, status: c.status })),
+    apiCalls: row.api_calls.map((c) => ({
+      method: c.method,
+      path: c.url,
+      status: c.status,
+    })),
     actionTrail: row.action_trail.map((a) => a.detail),
     userAgent: row.user_agent,
     hasSnapshot: false,
@@ -392,6 +564,8 @@ export const problemReportPage = (wire: ProblemReportPageWire): ProblemReport[] 
  * those two are mapped onto the nearest state the backend accepts rather than
  * sent and rejected (see gaps). */
 export function problemStatusBody(status: ProblemStatus): ProblemStatusBody {
-  return { status: status === 'triaged' ? 'triaged' : status === 'open' ? 'open' : 'closed' }
+  return {
+    status:
+      status === 'triaged' ? 'triaged' : status === 'open' ? 'open' : 'closed',
+  }
 }
-

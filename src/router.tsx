@@ -12,7 +12,11 @@ export function getRouter() {
   // The request's CSP nonce (lib/cspNonce.server.ts), read per router: the
   // server makes one per request, inside that request's scope. The global is
   // absent in the browser, so this is undefined there.
-  const csp = (globalThis as typeof globalThis & { __APIARY_CSP__?: { current?: () => string | undefined } }).__APIARY_CSP__
+  const csp = (
+    globalThis as typeof globalThis & {
+      __APIARY_CSP__?: { current?: () => string | undefined }
+    }
+  ).__APIARY_CSP__
   // One data cache per router, so per server request (#309, lib/query.ts):
   // what the server read for this page is handed to the browser's cache
   // with the HTML and is not fetched again on hydration.
@@ -57,7 +61,9 @@ export function getRouter() {
     queryClient,
     // A failed read is the route's error (serialized by the router); the
     // cache hands over answers only, so the browser asks a failed read again.
-    dehydrateOptions: { shouldDehydrateQuery: (query) => query.state.status !== 'error' },
+    dehydrateOptions: {
+      shouldDehydrateQuery: (query) => query.state.status !== 'error',
+    },
   })
   return router
 }

@@ -22,10 +22,37 @@ export const Route = createFileRoute('/_layout/cape/')({
 })
 
 const columns: TableColumn<CapeRun>[] = [
-  { key: 'at', header: 'Analyzed', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
-  { key: 'sha', header: 'File', width: proportional(2), renderCell: (row) => <Link href={`/payloads/${row.sha}/cape`}><Text type="code">{`${row.sha.slice(0, 24)}…`}</Text></Link> },
-  { key: 'status', header: 'Status', width: pixel(144), renderCell: (row) => <RunStateToken state={row.status} /> },
-  { key: 'malscore', header: 'Malscore', width: pixel(96), align: 'end', renderCell: (row) => row.malscore.toFixed(1) },
+  {
+    key: 'at',
+    header: 'Analyzed',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.at)}</Text>
+    ),
+  },
+  {
+    key: 'sha',
+    header: 'File',
+    width: proportional(2),
+    renderCell: (row) => (
+      <Link href={`/payloads/${row.sha}/cape`}>
+        <Text type="code">{`${row.sha.slice(0, 24)}…`}</Text>
+      </Link>
+    ),
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    width: pixel(144),
+    renderCell: (row) => <RunStateToken state={row.status} />,
+  },
+  {
+    key: 'malscore',
+    header: 'Malscore',
+    width: pixel(96),
+    align: 'end',
+    renderCell: (row) => row.malscore.toFixed(1),
+  },
 ]
 
 function CapeIndexPage() {
@@ -38,7 +65,10 @@ function CapeIndexPage() {
       columns={columns}
       getHref={(row) => `/payloads/${row.sha}/cape`}
       getId={(row) => row.sha}
-      emptyState={{ title: 'No CAPE runs yet', description: 'Runs appear once the CAPE route detonates a sample.' }}
+      emptyState={{
+        title: 'No CAPE runs yet',
+        description: 'Runs appear once the CAPE route detonates a sample.',
+      }}
     />
   )
 }

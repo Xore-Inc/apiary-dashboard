@@ -8,9 +8,12 @@ import { describe, expect, it } from 'vitest'
 import { navigatesAsBrowser } from './pageSsr'
 
 describe('navigatesAsBrowser', () => {
-  const from = (headers: Record<string, string>) => navigatesAsBrowser((name) => headers[name])
+  const from = (headers: Record<string, string>) =>
+    navigatesAsBrowser((name) => headers[name])
   it('knows a browser over HTTPS or localhost, and over plain HTTP', () => {
-    expect(from({ 'sec-fetch-dest': 'document', 'upgrade-insecure-requests': '1' })).toBe(true)
+    expect(
+      from({ 'sec-fetch-dest': 'document', 'upgrade-insecure-requests': '1' }),
+    ).toBe(true)
     expect(from({ 'upgrade-insecure-requests': '1' })).toBe(true)
   })
   it('renders the whole page for fetch() and non-browser clients', () => {
@@ -20,7 +23,9 @@ describe('navigatesAsBrowser', () => {
 })
 
 const dir = join(import.meta.dirname, '../routes/_layout')
-const routes = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+const routes = readdirSync(dir).filter(
+  (f) => f.endsWith('.tsx') && !f.includes('.test.'),
+)
 
 describe('page routes', () => {
   it('render skeleton first, or only redirect', () => {
@@ -38,7 +43,12 @@ describe('page routes', () => {
   it('read their data through orPending, so "Loading forever" holds them on their skeleton', () => {
     const direct = routes.filter((file) => {
       const source = readFileSync(join(dir, file), 'utf8')
-      return source.includes('ssr: pageSsr') && !/\b(orPending|usePageQuery|usePageQueries|use[A-Z]\w*Page)\(|<Deferred\b/.test(source)
+      return (
+        source.includes('ssr: pageSsr') &&
+        !/\b(orPending|usePageQuery|usePageQueries|use[A-Z]\w*Page)\(|<Deferred\b/.test(
+          source,
+        )
+      )
     })
     expect(direct).toEqual([])
   })
@@ -46,7 +56,9 @@ describe('page routes', () => {
   it('have their own skeleton to show while loading, not the generic one', () => {
     const without = routes.filter((file) => {
       const source = readFileSync(join(dir, file), 'utf8')
-      return source.includes('ssr: pageSsr') && !/\bpendingComponent:/.test(source)
+      return (
+        source.includes('ssr: pageSsr') && !/\bpendingComponent:/.test(source)
+      )
     })
     expect(without).toEqual([])
   })

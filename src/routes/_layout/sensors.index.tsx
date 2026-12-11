@@ -9,6 +9,9 @@ export const Route = createFileRoute('/_layout/sensors/')({
   beforeLoad: async ({ context }) => {
     const catalog = await ensure(context, sensorCatalogQuery())
     // nosemgrep: AIK_ts_express_open_redirect -- a typed route template; the router encodes the param, a sensor name from the backend catalog
-    throw redirect({ to: '/sensors/$sensor', params: { sensor: catalog[0]?.sensor ?? 'cowrie' } })
+    throw redirect({
+      to: '/sensors/$sensor',
+      params: { sensor: catalog[0]?.sensor ?? 'cowrie' },
+    })
   },
 })

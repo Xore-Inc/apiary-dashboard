@@ -32,9 +32,20 @@ function Harness() {
           {
             label: 'Name',
             errors: name.trim() ? {} : { name: 'Name it first.' },
-            render: (shown) => <TextInput label="Name" value={name} onChange={setName} status={statusOf(shown, 'name')} />,
+            render: (shown) => (
+              <TextInput
+                label="Name"
+                value={name}
+                onChange={setName}
+                status={statusOf(shown, 'name')}
+              />
+            ),
           },
-          { label: 'Review', errors: {}, render: () => <p>{`About to make ${name}`}</p> },
+          {
+            label: 'Review',
+            errors: {},
+            render: () => <p>{`About to make ${name}`}</p>,
+          },
         ]}
       />
     </Theme>
@@ -56,7 +67,9 @@ describe('WizardDialog', () => {
     // hidden live region: only the visible copy counts.
     const visible = { ignore: 'script, style, [data-astryx-live-region]' }
     expect(screen.getByText('Name it first.', visible)).toBeTruthy()
-    expect(screen.getByText('One problem above needs fixing first.', visible)).toBeTruthy()
+    expect(
+      screen.getByText('One problem above needs fixing first.', visible),
+    ).toBeTruthy()
     expect(screen.queryByText(/About to make/)).toBeNull()
   })
 

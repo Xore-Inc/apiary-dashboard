@@ -15,11 +15,15 @@ export const Route = createFileRoute('/_layout/payloads/$hash/revdeck')({
 })
 
 function TabView() {
-    const run = usePayloadPage(parent.useParams().hash)?.revdeck
-    return (
-      <VStack gap={3}>
-        <RouteReadiness hash={parent.useParams().hash} analyzers={['revdeck']} />
-        {run ? <RevDeckResult run={run} /> : <Text type="supporting">RevDeck has not analyzed this sample.</Text>}
-      </VStack>
-    )
-  }
+  const run = usePayloadPage(parent.useParams().hash)?.revdeck
+  return (
+    <VStack gap={3}>
+      <RouteReadiness hash={parent.useParams().hash} analyzers={['revdeck']} />
+      {run ? (
+        <RevDeckResult run={run} />
+      ) : (
+        <Text type="supporting">RevDeck has not analyzed this sample.</Text>
+      )}
+    </VStack>
+  )
+}

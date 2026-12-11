@@ -31,18 +31,28 @@ const positiveInt = (raw: string | undefined): number | undefined => {
   return Number.isInteger(value) && value > 0 ? value : undefined
 }
 
-export type IdleTimeoutPolicy = { kind: 'seconds'; seconds: number } | { kind: 'refuse'; message: string }
+export type IdleTimeoutPolicy =
+  | { kind: 'seconds'; seconds: number }
+  | { kind: 'refuse'; message: string }
 
 export function idleTimeoutPolicy(env: Env = process.env): IdleTimeoutPolicy {
-  const backendS = Math.ceil((positiveInt(env.BACKEND_TIMEOUT_MS) ?? DEFAULT_BACKEND_TIMEOUT_MS) / 1000)
+  const backendS = Math.ceil(
+    (positiveInt(env.BACKEND_TIMEOUT_MS) ?? DEFAULT_BACKEND_TIMEOUT_MS) / 1000,
+  )
   const floor = backendS + MARGIN_S
   const raw = env[IDLE_TIMEOUT_ENV]
   if (raw === undefined || raw.trim() === '') {
-    return { kind: 'seconds', seconds: Math.min(BUN_MAX_IDLE_TIMEOUT_S, Math.max(floor, backendS * 4)) }
+    return {
+      kind: 'seconds',
+      seconds: Math.min(BUN_MAX_IDLE_TIMEOUT_S, Math.max(floor, backendS * 4)),
+    }
   }
   const seconds = positiveInt(raw)
   if (seconds === undefined || seconds > BUN_MAX_IDLE_TIMEOUT_S) {
-    return { kind: 'refuse', message: `[${IDLE_TIMEOUT_GATE_CODE}] ${IDLE_TIMEOUT_ENV}=${JSON.stringify(raw)}: use whole seconds from 1 to ${BUN_MAX_IDLE_TIMEOUT_S}` }
+    return {
+      kind: 'refuse',
+      message: `[${IDLE_TIMEOUT_GATE_CODE}] ${IDLE_TIMEOUT_ENV}=${JSON.stringify(raw)}: use whole seconds from 1 to ${BUN_MAX_IDLE_TIMEOUT_S}`,
+    }
   }
   if (seconds < floor) {
     return {
@@ -51,7 +61,10 @@ export function idleTimeoutPolicy(env: Env = process.env): IdleTimeoutPolicy {
     }
   }
   if (floor > BUN_MAX_IDLE_TIMEOUT_S) {
-    return { kind: 'refuse', message: `[${IDLE_TIMEOUT_GATE_CODE}] BACKEND_TIMEOUT_MS ${backendS} s does not fit Bun's ${BUN_MAX_IDLE_TIMEOUT_S} s idle ceiling` }
+    return {
+      kind: 'refuse',
+      message: `[${IDLE_TIMEOUT_GATE_CODE}] BACKEND_TIMEOUT_MS ${backendS} s does not fit Bun's ${BUN_MAX_IDLE_TIMEOUT_S} s idle ceiling`,
+    }
   }
   return { kind: 'seconds', seconds }
 }

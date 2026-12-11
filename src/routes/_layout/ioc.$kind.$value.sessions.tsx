@@ -15,9 +15,14 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/sessions')({
 })
 
 function TabView() {
-  const ioc = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))
+  const ioc = usePageQuery(
+    iocQuery(parent.useParams().kind, parent.useParams().value),
+  )
   // APIARY#4075: the list is the newest page; the title says how many there are.
-  const title = ioc && ioc.sessionsTotal > ioc.sessions.length ? `Sessions it appeared in, newest ${formatNumber(ioc.sessions.length)} of ${formatNumber(ioc.sessionsTotal)}` : 'Sessions it appeared in'
+  const title =
+    ioc && ioc.sessionsTotal > ioc.sessions.length
+      ? `Sessions it appeared in, newest ${formatNumber(ioc.sessions.length)} of ${formatNumber(ioc.sessionsTotal)}`
+      : 'Sessions it appeared in'
   return (
     <Panel title={title}>
       <SessionsTable sessions={ioc?.sessions} />

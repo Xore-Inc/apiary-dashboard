@@ -16,7 +16,14 @@ export const PROBE_REPORT = {
   theme: 'dark',
   elements: [],
   scope: { window: '24h', ip: [], sensor: [], port: [], signature: [] },
-  branding: { title: 'probe', author: '', headerLeft: '', headerRight: '', footerLeft: '', classification: 'TLP:AMBER' },
+  branding: {
+    title: 'probe',
+    author: '',
+    headerLeft: '',
+    headerRight: '',
+    footerLeft: '',
+    classification: 'TLP:AMBER',
+  },
   schedule: null,
   appendixLimit: 120,
   created: '',
@@ -47,7 +54,26 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   liveControl: () => [NONE, 'windows-sandbox', 'stop', 0],
   getLiveStream: () => [NONE, 'windows-sandbox', 'tcp-00000000000000'],
   getAutomationProfiles: () => [],
-  saveAutomationProfile: () => [{ id: 'profile_00000000000000000000000000000000', name: 'live authorization probe', description: '', actions: { clickDialogs: false, extraLabels: [], moveMouse: false, scroll: false, typeText: false, openDocuments: false, enableMacros: false, browseUrls: [] }, timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500 }, analyzersAfter: [], defaultsFor: [] }],
+  saveAutomationProfile: () => [
+    {
+      id: 'profile_00000000000000000000000000000000',
+      name: 'live authorization probe',
+      description: '',
+      actions: {
+        clickDialogs: false,
+        extraLabels: [],
+        moveMouse: false,
+        scroll: false,
+        typeText: false,
+        openDocuments: false,
+        enableMacros: false,
+        browseUrls: [],
+      },
+      timing: { startDelaySeconds: 0, intervalMinMs: 800, intervalMaxMs: 2500 },
+      analyzersAfter: [],
+      defaultsFor: [],
+    },
+  ],
   deleteAutomationProfile: () => ['profile_00000000000000000000000000000000'],
   abortGpuJob: () => [NONE],
   // APIARY#4146: a run that does not exist; the backend refuses before anything is queued, and a zip grant is only kept in memory.
@@ -77,7 +103,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getDeadLetters: () => [''],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.
-  getRevDeckOutput: () => [ZERO_HASH, "live-check.txt", NONE],
+  getRevDeckOutput: () => [ZERO_HASH, 'live-check.txt', NONE],
 }
 /** Calls that would change something if let through: sent only once every
  * inert call above was refused, with arguments as harmless as each allows. */
@@ -86,12 +112,40 @@ export const MATERIAL: Record<string, () => unknown[]> = {
   acknowledgeAllAlerts: () => [],
   saveReportDefinition: () => [PROBE_REPORT],
   generateReportFrom: () => [PROBE_REPORT, false],
-  createCanarytoken: () => [{ type: 'ms_word', memo: 'live authorization probe' }],
-  provisionCredential: () => [{ path: '/live-check', target: NONE, username: 'live-check', password: 'live-check', memo: 'live authorization probe', template: 'env' }],
+  createCanarytoken: () => [
+    { type: 'ms_word', memo: 'live authorization probe' },
+  ],
+  provisionCredential: () => [
+    {
+      path: '/live-check',
+      target: NONE,
+      username: 'live-check',
+      password: 'live-check',
+      memo: 'live authorization probe',
+      template: 'env',
+    },
+  ],
   startAnalysisRun: () => [{ hash: ZERO_HASH, analyzers: [] }],
   purgeDeadLetters: () => [`id:${NONE}`],
-  submitProblemReport: () => [{ page: '/alerts', expected: 'live authorization probe', actual: 'probe', actionTrail: [], consoleErrors: [], networkFailures: [], apiCalls: [], userAgent: 'live-check' }],
+  submitProblemReport: () => [
+    {
+      page: '/alerts',
+      expected: 'live authorization probe',
+      actual: 'probe',
+      actionTrail: [],
+      consoleErrors: [],
+      networkFailures: [],
+      apiCalls: [],
+      userAgent: 'live-check',
+    },
+  ],
   saveConfigSection: () => ['live-check', {}],
-  saveRunPreset: () => [{ name: 'live authorization probe', routeOptions: {}, privacy: { visibility: 'only_me', autoDeleteDays: 0 } }],
+  saveRunPreset: () => [
+    {
+      name: 'live authorization probe',
+      routeOptions: {},
+      privacy: { visibility: 'only_me', autoDeleteDays: 0 },
+    },
+  ],
   setRunPresetPrefs: () => [{ autosave: false, selectedPreset: null }],
 }

@@ -13,5 +13,13 @@ export const Route = createFileRoute('/_layout/sessions/$id/commands')({
 })
 
 function TabView() {
-  return <MiniTable title="Commands run" header="Command" rows={usePageQuery(sessionDetailQuery(parent.useParams().id))?.commands} entity="command" decode />
+  return (
+    <MiniTable
+      title="Commands run"
+      header="Command"
+      rows={usePageQuery(sessionDetailQuery(parent.useParams().id))?.commands}
+      entity="command"
+      decode
+    />
+  )
 }

@@ -34,11 +34,24 @@ export type RunState = KnownRunState | `unknown (${string})`
  * word, including an empty one, becomes `unknown (<word>)`. */
 export function runState(word: string | null | undefined): RunState {
   const value = word ?? ''
-  return (KNOWN_RUN_STATES as readonly string[]).includes(value) ? (value as KnownRunState) : `unknown (${value || 'empty'})`
+  return (KNOWN_RUN_STATES as readonly string[]).includes(value)
+    ? (value as KnownRunState)
+    : `unknown (${value || 'empty'})`
 }
 
 /** Whether a state is final: the job or run will not change again. */
-export const isTerminalRunState = (state: RunState): boolean => (['completed', 'partial', 'failed', 'aborted', 'timed_out', 'cancelled', 'skipped'] as readonly string[]).includes(state)
+export const isTerminalRunState = (state: RunState): boolean =>
+  (
+    [
+      'completed',
+      'partial',
+      'failed',
+      'aborted',
+      'timed_out',
+      'cancelled',
+      'skipped',
+    ] as readonly string[]
+  ).includes(state)
 
 /** RevDeck's own words (ghidra-worker.py `_revdeck_chat`): `complete` is a
  * normal finish, `max_turns` a forced best-effort answer after the step budget

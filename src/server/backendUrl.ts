@@ -7,10 +7,16 @@
 
 const isPrivateIPv4 = (host: string): boolean => {
   const parts = host.split('.')
-  if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) return false
+  if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part)))
+    return false
   const [a, b] = parts.map(Number)
   if (parts.some((part) => Number(part) > 255)) return false
-  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  )
 }
 
 const isPrivateIPv6 = (host: string): boolean => {
@@ -34,7 +40,10 @@ export const isInternalBackendHost = (hostname: string): boolean => {
 
 /** Why `value` may not carry the service token, or undefined when it may:
  * https to any host, or http to an internal host only. */
-export function backendUrlRefusal(name: string, value: string): string | undefined {
+export function backendUrlRefusal(
+  name: string,
+  value: string,
+): string | undefined {
   let url: URL
   try {
     url = new URL(value)

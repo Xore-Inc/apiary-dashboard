@@ -14,10 +14,10 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/why')({
 })
 
 function TabView() {
-    const d = usePageQuery(campaignQuery(parent.useParams().cidr))
-    return (
-      <Panel title="Signals two or more addresses share">
-        <SharedSignalsTable signals={d?.shared} />
-      </Panel>
-    )
-  }
+  const d = usePageQuery(campaignQuery(parent.useParams().cidr))
+  return (
+    <Panel title="Signals two or more addresses share">
+      <SharedSignalsTable signals={d?.shared} />
+    </Panel>
+  )
+}

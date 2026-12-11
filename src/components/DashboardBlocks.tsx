@@ -27,7 +27,15 @@ import { DetailContext } from './PageFrame'
  * of one record, just its heading and content, grouped by spacing (the
  * weakest container that reads as a group, DESIGN.md). Either way it is
  * the page's second heading level. */
-export function Panel({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function Panel({
+  title,
+  action,
+  children,
+}: {
+  title: ReactNode
+  action?: ReactNode
+  children: ReactNode
+}) {
   const inRecord = useContext(DetailContext)
   const body = (
     <VStack gap={4}>
@@ -48,7 +56,9 @@ export function Panel({ title, action, children }: { title: ReactNode; action?: 
   // Section would, as it bleeds out of its own parent).
   return inRecord ? (
     <VStack paddingBlockEnd={6}>
-      <Card variant="transparent" padding={0}>{body}</Card>
+      <Card variant="transparent" padding={0}>
+        {body}
+      </Card>
     </VStack>
   ) : (
     <Card>{body}</Card>
@@ -71,7 +81,13 @@ type StatTileProps = {
 /** A loading tile's lines at the loaded tile's line heights (label 20,
  * number 29, caption 20, sparkline 36 px), so nothing moves when the data
  * arrives. */
-function TileSkeletonLines({ caption, trend }: { caption: boolean; trend: boolean }) {
+function TileSkeletonLines({
+  caption,
+  trend,
+}: {
+  caption: boolean
+  trend: boolean
+}) {
   return (
     <>
       <Skeleton width={72} height={29} />
@@ -82,12 +98,20 @@ function TileSkeletonLines({ caption, trend }: { caption: boolean; trend: boolea
 }
 
 /** No change, or one too small to show at one decimal (+0.0 %). */
-const isFlat = (value: number, previous: number) => (previous === 0 ? value === 0 : Math.abs((value - previous) / previous) < 0.0005)
+const isFlat = (value: number, previous: number) =>
+  previous === 0
+    ? value === 0
+    : Math.abs((value - previous) / previous) < 0.0005
 
 /** A 24 h breakdown's title. When the breakdown counts only the latest rows of
  * the window, the title says so: "latest N of 24h" rather than a total. */
-export const windowTitle = (title: string, sampled: number | null | undefined): string =>
-  sampled ? title.replace(', 24h', `, latest ${formatNumber(sampled)} of 24h`) : title
+export const windowTitle = (
+  title: string,
+  sampled: number | null | undefined,
+): string =>
+  sampled
+    ? title.replace(', 24h', `, latest ${formatNumber(sampled)} of 24h`)
+    : title
 
 /** Stands in for a widget the backend cannot fill yet. It says so, so an
  * empty chart or table is never read as a quiet fleet. */
@@ -96,7 +120,14 @@ export function NotAvailable() {
 }
 
 /** Headline number tile. `null` is a figure the backend cannot supply yet. */
-export function StatTile({ label, value, previous, caption, trend, href }: StatTileProps) {
+export function StatTile({
+  label,
+  value,
+  previous,
+  caption,
+  trend,
+  href,
+}: StatTileProps) {
   if (value === null)
     return (
       <Card>
@@ -115,7 +146,10 @@ export function StatTile({ label, value, previous, caption, trend, href }: StatT
           <Text type="label" color="secondary">
             {label}
           </Text>
-          <TileSkeletonLines caption={caption !== undefined} trend={trend !== undefined} />
+          <TileSkeletonLines
+            caption={caption !== undefined}
+            trend={trend !== undefined}
+          />
         </VStack>
       </Card>
     )
@@ -125,14 +159,20 @@ export function StatTile({ label, value, previous, caption, trend, href }: StatT
         {label}
       </Text>
       <HStack gap={2} vAlign="center">
-        <Text size="xl" weight="semibold">{formatCompact(value)}</Text>
+        <Text size="xl" weight="semibold">
+          {formatCompact(value)}
+        </Text>
         {typeof previous === 'number' &&
           (isFlat(value, previous) ? (
             // An arrow on no change reads as a rise.
             <Text type="supporting">no change</Text>
           ) : (
             <HStack gap={1} vAlign="center">
-              <Icon icon={value > previous ? ArrowUpIcon : ArrowDownIcon} size="xsm" color="secondary" />
+              <Icon
+                icon={value > previous ? ArrowUpIcon : ArrowDownIcon}
+                size="xsm"
+                color="secondary"
+              />
               <Text type="supporting">{formatChange(value, previous)}</Text>
             </HStack>
           ))}
@@ -142,12 +182,31 @@ export function StatTile({ label, value, previous, caption, trend, href }: StatT
     </VStack>
   )
   // Raised: Astryx's cue that the whole card opens something; plain tiles stay flat.
-  return href ? <ClickableCard href={href} label={`${label}: ${formatNumber(value)}`} elevation="low">{body}</ClickableCard> : <Card>{body}</Card>
+  return href ? (
+    <ClickableCard
+      href={href}
+      label={`${label}: ${formatNumber(value)}`}
+      elevation="low"
+    >
+      {body}
+    </ClickableCard>
+  ) : (
+    <Card>{body}</Card>
+  )
 }
 
 /** Two-column "value, count" table for top-N breakdowns. One line per row,
  * so tables side by side end level; a cut value is whole in its tooltip. */
-export function CountTable({ header, label = header, rows, countHeader = 'Count', isCode = false, decode = false, linkTo, entity }: {
+export function CountTable({
+  header,
+  label = header,
+  rows,
+  countHeader = 'Count',
+  isCode = false,
+  decode = false,
+  linkTo,
+  entity,
+}: {
   header: string
   /** What screen readers call the table; defaults to the value header. */
   label?: string
@@ -172,25 +231,66 @@ export function CountTable({ header, label = header, rows, countHeader = 'Count'
       width: proportional(1),
       renderCell: (row) => {
         const text = decode ? (
-            <CommandValue raw={row.label} />
-          ) : isCode || (entity && ENTITIES[entity].isCode) ? (
-            <Text type="code" color="inherit" maxLines={1}>{row.label}</Text>
-          ) : (
-            <Text color="inherit" maxLines={1}>{row.label}</Text>
+          <CommandValue raw={row.label} />
+        ) : isCode || (entity && ENTITIES[entity].isCode) ? (
+          <Text type="code" color="inherit" maxLines={1}>
+            {row.label}
+          </Text>
+        ) : (
+          <Text color="inherit" maxLines={1}>
+            {row.label}
+          </Text>
+        )
+        if (entity)
+          return (
+            <EntityLink kind={entity} id={row.label}>
+              {text}
+            </EntityLink>
           )
-        if (entity) return <EntityLink kind={entity} id={row.label}>{text}</EntityLink>
         return linkTo ? <Link href={linkTo(row.label)}>{text}</Link> : text
       },
     },
-    { key: 'count', header: countHeader, width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.count) },
+    {
+      key: 'count',
+      header: countHeader,
+      width: pixel(88),
+      align: 'end',
+      renderCell: (row) => formatNumber(row.count),
+    },
   ]
   if (rows === null) return <NotAvailable />
-  if (!rows) return <SkeletonTable columns={columns} rows={8} density={tableDensity(prefs)} label={label} />
-  return <Table data={rows} columns={columns} idKey="id" density={tableDensity(prefs)} textOverflow="truncate" aria-label={label} />
+  if (!rows)
+    return (
+      <SkeletonTable
+        columns={columns}
+        rows={8}
+        density={tableDensity(prefs)}
+        label={label}
+      />
+    )
+  return (
+    <Table
+      data={rows}
+      columns={columns}
+      idKey="id"
+      density={tableDensity(prefs)}
+      textOverflow="truncate"
+      aria-label={label}
+    />
+  )
 }
 
 /** A titled top-N breakdown; renders a short note instead of an empty table. */
-export function MiniTable({ title, header = 'Value', countHeader, rows, isCode, decode, linkTo, entity }: {
+export function MiniTable({
+  title,
+  header = 'Value',
+  countHeader,
+  rows,
+  isCode,
+  decode,
+  linkTo,
+  entity,
+}: {
   title: string
   header?: string
   countHeader?: string
@@ -203,7 +303,16 @@ export function MiniTable({ title, header = 'Value', countHeader, rows, isCode, 
   return (
     <Panel title={title}>
       {!rows || rows.length ? (
-        <CountTable header={header} label={title} countHeader={countHeader} rows={rows} isCode={isCode} decode={decode} linkTo={linkTo} entity={entity} />
+        <CountTable
+          header={header}
+          label={title}
+          countHeader={countHeader}
+          rows={rows}
+          isCode={isCode}
+          decode={decode}
+          linkTo={linkTo}
+          entity={entity}
+        />
       ) : (
         <Text type="supporting">Nothing recorded.</Text>
       )}

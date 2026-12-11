@@ -5,8 +5,12 @@ import { Route } from './investigate.cluster'
 // The old cluster lookup answers a 301 built from its own query string
 // (APIARY#4460 triage): only a known kind may be redirected.
 type Search = { kind?: string; value?: string }
-const validate = Route.options.validateSearch as unknown as (search: Record<string, unknown>) => Search
-const beforeLoad = Route.options.beforeLoad as unknown as (ctx: { search: Search }) => unknown
+const validate = Route.options.validateSearch as unknown as (
+  search: Record<string, unknown>,
+) => Search
+const beforeLoad = Route.options.beforeLoad as unknown as (ctx: {
+  search: Search
+}) => unknown
 
 const run = (search: Record<string, unknown>) => {
   try {
@@ -29,13 +33,23 @@ describe('/investigate/cluster', () => {
 
   // APIARY#4460: off-site and scheme tricks in the value stay a same-site
   // cluster (or ASN) path; as a kind they are not known, so not found.
-  const bypasses = ['//evil.com', '\\\\evil.com', '@evil.com', 'javascript:alert(1)', '%2f%2fevil.com', '\u2044\u2044evil.com']
+  const bypasses = [
+    '//evil.com',
+    '\\\\evil.com',
+    '@evil.com',
+    'javascript:alert(1)',
+    '%2f%2fevil.com',
+    '\u2044\u2044evil.com',
+  ]
   it.each(bypasses)('keeps the redirect for %s on the dashboard', (bad) => {
     for (const kind of ['fingerprint', 'asn']) {
       const r = run({ kind, value: bad })
       expect(isRedirect(r)).toBe(true)
       const location = (r as Response).headers.get('Location') ?? ''
-      const url = new URL(location, 'https://dashboard.example/investigate/cluster')
+      const url = new URL(
+        location,
+        'https://dashboard.example/investigate/cluster',
+      )
       expect(url.origin).toBe('https://dashboard.example')
       expect(location).toMatch(/^\/(clusters|asn)\//)
     }

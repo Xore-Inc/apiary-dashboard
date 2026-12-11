@@ -21,24 +21,34 @@ type Env = Record<string, string | undefined>
 /** The signing key, or null when unset or too short to be trusted. */
 export function bindingSecret(env: Env = process.env): string | null {
   const result = readSecret('OIDC_BINDING_SECRET', env)
-  return result.kind === 'value' && result.value.length >= MIN_BINDING_SECRET_LENGTH ? result.value : null
+  return result.kind === 'value' &&
+    result.value.length >= MIN_BINDING_SECRET_LENGTH
+    ? result.value
+    : null
 }
 
 export const newBinding = (): string => randomBytes(32).toString('base64url')
 
-const mac = (value: string, secret: string) => createHmac('sha256', secret).update(value).digest('base64url')
+const mac = (value: string, secret: string) =>
+  createHmac('sha256', secret).update(value).digest('base64url')
 
-export const signBinding = (value: string, secret: string): string => `${value}.${mac(value, secret)}`
+export const signBinding = (value: string, secret: string): string =>
+  `${value}.${mac(value, secret)}`
 
 /** The bound value when the signature checks out, else null. */
-export function verifyBinding(signed: string | undefined, secret: string): string | null {
+export function verifyBinding(
+  signed: string | undefined,
+  secret: string,
+): string | null {
   if (!signed || signed.length > 256) return null
   const dot = signed.lastIndexOf('.')
   if (dot <= 0) return null
   const value = signed.slice(0, dot)
   const given = Buffer.from(signed.slice(dot + 1))
   const wanted = Buffer.from(mac(value, secret))
-  return given.length === wanted.length && timingSafeEqual(given, wanted) ? value : null
+  return given.length === wanted.length && timingSafeEqual(given, wanted)
+    ? value
+    : null
 }
 
 /** Equal values, compared in constant time. */
@@ -50,11 +60,14 @@ export function sameValue(a: string, b: string): boolean {
 
 const devHttp = () => process.env[DEV_HTTP_COOKIE_ENV] === '1'
 const cookieName = () => (devHttp() ? DEV_BINDING_COOKIE : BINDING_COOKIE)
-const attributes = (maxAge: number) => `Path=/; HttpOnly; ${devHttp() ? '' : 'Secure; '}SameSite=Lax; Max-Age=${maxAge}`
+const attributes = (maxAge: number) =>
+  `Path=/; HttpOnly; ${devHttp() ? '' : 'Secure; '}SameSite=Lax; Max-Age=${maxAge}`
 
-export const bindingCookie = (signed: string): string => `${cookieName()}=${signed}; ${attributes(BINDING_TTL_SECONDS)}`
+export const bindingCookie = (signed: string): string =>
+  `${cookieName()}=${signed}; ${attributes(BINDING_TTL_SECONDS)}`
 
-export const clearBindingCookie = (): string => `${cookieName()}=; ${attributes(0)}`
+export const clearBindingCookie = (): string =>
+  `${cookieName()}=; ${attributes(0)}`
 
 export function bindingFrom(request: Request): string | undefined {
   const wanted = cookieName()

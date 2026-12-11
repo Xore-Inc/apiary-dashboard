@@ -46,7 +46,10 @@ export const ASTRYX_THEMES: Record<AstryxTheme, DefinedTheme> = {
   y2k: y2kTheme,
 }
 
-const THEMES: Record<Exclude<Palette, AstryxTheme>, { standard: DefinedTheme; high: DefinedTheme }> = {
+const THEMES: Record<
+  Exclude<Palette, AstryxTheme>,
+  { standard: DefinedTheme; high: DefinedTheme }
+> = {
   // Claude is the default, as in APIARY: warm charcoal and ivory, copper.
   claude: { standard: neutralClaudeTheme, high: neutralClaudeHcTheme },
   slate: { standard: neutralSlateTheme, high: neutralSlateHcTheme },
@@ -63,8 +66,15 @@ const THEMES: Record<Exclude<Palette, AstryxTheme>, { standard: DefinedTheme; hi
  * build has no theme for, is the default. The wire keeps any well-shaped
  * name (preferences.rs `theme_name`), so a stored palette can be one the
  * page never offered — the old dashboard's 'default' is. */
-export function appTheme(palette: Palette | undefined, highContrast = false): DefinedTheme {
-  if (palette && Object.hasOwn(ASTRYX_THEMES, palette)) return ASTRYX_THEMES[palette as AstryxTheme]
-  const pair = (palette && Object.hasOwn(THEMES, palette) ? THEMES[palette as Exclude<Palette, AstryxTheme>] : undefined) ?? THEMES.claude
+export function appTheme(
+  palette: Palette | undefined,
+  highContrast = false,
+): DefinedTheme {
+  if (palette && Object.hasOwn(ASTRYX_THEMES, palette))
+    return ASTRYX_THEMES[palette as AstryxTheme]
+  const pair =
+    (palette && Object.hasOwn(THEMES, palette)
+      ? THEMES[palette as Exclude<Palette, AstryxTheme>]
+      : undefined) ?? THEMES.claude
   return highContrast ? pair.high : pair.standard
 }

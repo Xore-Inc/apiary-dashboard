@@ -23,13 +23,27 @@ export type Caller = SessionUser | null | undefined
 /** One call from a server function: by name, with its arguments, for the
  * request's signed-in user. */
 /** A browser's server-function call, as opposed to a page's server render. */
-const isServerFnCall = (request: Request) => new URL(request.url).pathname.startsWith('/_serverFn/')
+const isServerFnCall = (request: Request) =>
+  new URL(request.url).pathname.startsWith('/_serverFn/')
 
-export async function runForRequest(name: string, args: unknown[]): Promise<unknown> {
-  const [{ getRequest, getResponseStatus, setResponseStatus }, { resolveUser }] = await Promise.all([import('@tanstack/react-start/server'), import('#/server/identity')])
+export async function runForRequest(
+  name: string,
+  args: unknown[],
+): Promise<unknown> {
+  const [
+    { getRequest, getResponseStatus, setResponseStatus },
+    { resolveUser },
+  ] = await Promise.all([
+    import('@tanstack/react-start/server'),
+    import('#/server/identity'),
+  ])
   const request = getRequest()
   const user = await resolveUser(request)
-  const live = liveQuery(name, user, request.headers.get('x-request-id') || undefined)
+  const live = liveQuery(
+    name,
+    user,
+    request.headers.get('x-request-id') || undefined,
+  )
   if (!live) throw new Error(`unknown query ${name}`)
   try {
     return await live(...args)
@@ -53,7 +67,8 @@ export async function runForRequest(name: string, args: unknown[]): Promise<unkn
       const pageRender = !isServerFnCall(request)
       if (pageRender && error.kind === 'forbidden') {
         if (getResponseStatus() === 200) setResponseStatus(200)
-      } else if (!(pageRender && error.kind === 'expired')) setResponseStatus(error.status)
+      } else if (!(pageRender && error.kind === 'expired'))
+        setResponseStatus(error.status)
     }
     throw error
   }

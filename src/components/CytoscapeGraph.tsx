@@ -19,11 +19,26 @@ import type { ChartTheme } from '#/lib/chartTheme'
 import type { GraphLink, GraphModel } from '#/lib/graphModels'
 import { usePreferences } from '#/lib/prefs'
 
-const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
+const HIDDEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const
 
 /** The graph's nodes for a keyboard: hidden until one of them has focus,
  * then a row under the graph. */
-function GraphLinks({ label, links, onActivate }: { label: string; links: GraphLink[]; onActivate?: (id: string) => void }) {
+function GraphLinks({
+  label,
+  links,
+  onActivate,
+}: {
+  label: string
+  links: GraphLink[]
+  onActivate?: (id: string) => void
+}) {
   const [focused, setFocused] = useState(false)
   return (
     <nav
@@ -41,7 +56,14 @@ function GraphLinks({ label, links, onActivate }: { label: string; links: GraphL
               <Text type="supporting">{link.label}</Text>
             </Link>
           ) : (
-            <Button key={link.id} label={link.label} size="sm" variant={link.pressed ? 'primary' : 'secondary'} aria-pressed={link.pressed} onClick={() => onActivate?.(link.id)} />
+            <Button
+              key={link.id}
+              label={link.label}
+              size="sm"
+              variant={link.pressed ? 'primary' : 'secondary'}
+              aria-pressed={link.pressed}
+              onClick={() => onActivate?.(link.id)}
+            />
           ),
         )}
       </HStack>
@@ -83,7 +105,11 @@ export function CytoscapeGraph({
     let instance: Core | null = null
     let unsubscribe = () => {}
     let observer: ResizeObserver | null = null
-    const theme = (): ChartTheme => ({ c: domResolver(host), fontFamily: getComputedStyle(host).fontFamily, animate: !latest.current.reduced })
+    const theme = (): ChartTheme => ({
+      c: domResolver(host),
+      fontFamily: getComputedStyle(host).fontFamily,
+      animate: !latest.current.reduced,
+    })
     void (async () => {
       const cytoscape = (await import('cytoscape')).default
       if (life.disposed) return
@@ -97,7 +123,9 @@ export function CytoscapeGraph({
         boxSelectionEnabled: false,
       })
       instance = g
-      g.on('tap', 'node', (e) => latest.current.onNodeTap?.(e.target.id(), e.target as NodeSingular))
+      g.on('tap', 'node', (e) =>
+        latest.current.onNodeTap?.(e.target.id(), e.target as NodeSingular),
+      )
       g.on('mouseover', 'node', (e) => {
         const node = e.target as NodeSingular
         node.addClass('hover')
@@ -122,7 +150,9 @@ export function CytoscapeGraph({
         }
       })
       observer.observe(box)
-      unsubscribe = onThemeChange(() => g.style().fromJson(latest.current.style(theme())).update())
+      unsubscribe = onThemeChange(() =>
+        g.style().fromJson(latest.current.style(theme())).update(),
+      )
       setCy(g)
     })()
     return () => {
@@ -142,9 +172,18 @@ export function CytoscapeGraph({
   return (
     <div>
       <div ref={hostRef} style={{ position: 'relative', height }}>
-        <div ref={boxRef} role="img" aria-label={label} style={{ position: 'absolute', inset: 0 }} />
+        <div
+          ref={boxRef}
+          role="img"
+          aria-label={label}
+          style={{ position: 'absolute', inset: 0 }}
+        />
       </div>
-      <GraphLinks label={`${label}: every node`} links={model.links} onActivate={(id) => onNodeTap?.(id)} />
+      <GraphLinks
+        label={`${label}: every node`}
+        links={model.links}
+        onActivate={(id) => onNodeTap?.(id)}
+      />
     </div>
   )
 }

@@ -16,7 +16,13 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/sources')({
 function TabView() {
   return (
     <Panel title="Addresses that used it">
-      <SourcesTable sources={usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))?.group.members} />
+      <SourcesTable
+        sources={
+          usePageQuery(
+            iocQuery(parent.useParams().kind, parent.useParams().value),
+          )?.group.members
+        }
+      />
     </Panel>
   )
 }

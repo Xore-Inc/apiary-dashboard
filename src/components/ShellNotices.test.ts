@@ -3,8 +3,12 @@ import { safeHelpHref } from './ShellNotices'
 
 describe('safeHelpHref (#3978)', () => {
   it('accepts an https URL and returns its normalized form', () => {
-    expect(safeHelpHref('https://docs.example.test/help')).toBe('https://docs.example.test/help')
-    expect(safeHelpHref('  https://docs.example.test/a b  ')).toBe('https://docs.example.test/a%20b')
+    expect(safeHelpHref('https://docs.example.test/help')).toBe(
+      'https://docs.example.test/help',
+    )
+    expect(safeHelpHref('  https://docs.example.test/a b  ')).toBe(
+      'https://docs.example.test/a%20b',
+    )
   })
 
   it('gives no link for an empty value', () => {

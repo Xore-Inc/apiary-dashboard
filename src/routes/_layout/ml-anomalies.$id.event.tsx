@@ -41,7 +41,11 @@ function AnomalyEvent() {
         </MetadataListItem>
         <MetadataListItem label="Type">{event.type}</MetadataListItem>
         <MetadataListItem label="Session">
-          {event.sessionId ? <EntityLink kind="session" id={event.sessionId} /> : <Text type="supporting">—</Text>}
+          {event.sessionId ? (
+            <EntityLink kind="session" id={event.sessionId} />
+          ) : (
+            <Text type="supporting">—</Text>
+          )}
         </MetadataListItem>
         <MetadataListItem label="Index">
           <Text type="code">{a?.sourceIndex}</Text>

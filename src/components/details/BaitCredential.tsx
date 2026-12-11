@@ -27,7 +27,10 @@ export function CredentialInspector({
   const link = useDataMutation(linkCredentialTokenWrite())
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState<'rotate' | 'link' | null>(null)
-  const [error, setError] = useState<{ kind: 'rotate' | 'link'; message: string }>()
+  const [error, setError] = useState<{
+    kind: 'rotate' | 'link'
+    message: string
+  }>()
   const isAdmin = useIsAdmin()
   const linked = tokens.find((t) => t.id === credential.linkedTokenId)
   const run = async (
@@ -72,7 +75,8 @@ export function CredentialInspector({
       </MetadataList>
       <VStack gap={2}>
         <Heading level={3}>File as planted</Heading>
-        <CodeBlock isWrapped
+        <CodeBlock
+          isWrapped
           code={rendered}
           title={credential.path.split('/').at(-1)}
           hasCopyButton={false}
@@ -80,61 +84,76 @@ export function CredentialInspector({
       </VStack>
       <Divider />
       {isAdmin && (
-      <VStack gap={2}>
-        <Heading level={3}>Rotate</Heading>
-        <Text type="supporting">
-          Re-implants the file at the same path with a new password.
-        </Text>
-        <HStack gap={2} vAlign="end">
-          <StackItem size="fill">
-            <TextInput
-              label="New password"
-              isLabelHidden
-              placeholder="Blank = auto-generate"
-              value={newPassword}
-              onChange={setNewPassword}
+        <VStack gap={2}>
+          <Heading level={3}>Rotate</Heading>
+          <Text type="supporting">
+            Re-implants the file at the same path with a new password.
+          </Text>
+          <HStack gap={2} vAlign="end">
+            <StackItem size="fill">
+              <TextInput
+                label="New password"
+                isLabelHidden
+                placeholder="Blank = auto-generate"
+                value={newPassword}
+                onChange={setNewPassword}
+              />
+            </StackItem>
+            <Button
+              label="Rotate"
+              variant="secondary"
+              isLoading={busy === 'rotate'}
+              onClick={() =>
+                run('rotate', async () => {
+                  await rotate.mutateAsync([
+                    credential.id,
+                    newPassword || undefined,
+                  ])
+                  setNewPassword('')
+                })
+              }
             />
-          </StackItem>
-          <Button
-            label="Rotate"
-            variant="secondary"
-            isLoading={busy === 'rotate'}
-            onClick={() =>
-              run('rotate', async () => {
-                await rotate.mutateAsync([credential.id, newPassword || undefined])
-                setNewPassword('')
-              })
-            }
-          />
-        </HStack>
-        {error?.kind === 'rotate' && <FieldStatus type="error" variant="detached" message={error.message} />}
-      </VStack>
+          </HStack>
+          {error?.kind === 'rotate' && (
+            <FieldStatus
+              type="error"
+              variant="detached"
+              message={error.message}
+            />
+          )}
+        </VStack>
       )}
       <VStack gap={2}>
         <Heading level={3}>Linked canarytoken</Heading>
         {isAdmin ? (
-        <Selector
-          label="Linked canarytoken"
-          isLabelHidden
-          hasClear
-          placeholder="No linked token"
-          status={error?.kind === 'link' ? { type: 'error', message: error.message } : undefined}
-          value={credential.linkedTokenId ?? null}
-          onChange={(tokenId) =>
-            void run('link', () =>
-              link.mutateAsync([credential.id, tokenId ?? undefined]),
-            )
-          }
-          options={tokens.map((t) => ({
-            value: t.id,
-            label: t.memo,
-            description: t.type,
-          }))}
-        />
+          <Selector
+            label="Linked canarytoken"
+            isLabelHidden
+            hasClear
+            placeholder="No linked token"
+            status={
+              error?.kind === 'link'
+                ? { type: 'error', message: error.message }
+                : undefined
+            }
+            value={credential.linkedTokenId ?? null}
+            onChange={(tokenId) =>
+              void run('link', () =>
+                link.mutateAsync([credential.id, tokenId ?? undefined]),
+              )
+            }
+            options={tokens.map((t) => ({
+              value: t.id,
+              label: t.memo,
+              description: t.type,
+            }))}
+          />
         ) : (
           <Text>{linked ? linked.memo : 'No linked token'}</Text>
         )}
-        {linked && <ActionLink href="/canarytokens">Open canarytokens</ActionLink>}
+        {linked && (
+          <ActionLink href="/canarytokens">Open canarytokens</ActionLink>
+        )}
       </VStack>
     </VStack>
   )

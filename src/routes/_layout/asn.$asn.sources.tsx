@@ -14,10 +14,10 @@ export const Route = createFileRoute('/_layout/asn/$asn/sources')({
 })
 
 function TabView() {
-    const a = usePageQuery(asnQuery(parent.useParams().asn))
-    return (
-      <Panel title="Addresses in this autonomous system">
-        <SourcesTable sources={a?.group.members} />
-      </Panel>
-    )
-  }
+  const a = usePageQuery(asnQuery(parent.useParams().asn))
+  return (
+    <Panel title="Addresses in this autonomous system">
+      <SourcesTable sources={a?.group.members} />
+    </Panel>
+  )
+}

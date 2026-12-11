@@ -5,19 +5,36 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { Outlet, RouterProvider, createMemoryHistory, createRootRouteWithContext, createRoute, createRouter } from '@tanstack/react-router'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { isBackendGap } from '#/lib/backendGap'
 import { createQueryClient, ensure, resource, startQuery } from '#/lib/query'
 import { Deferred } from './Deferred'
 
-const panel = (data: string[] | { gap: string } | undefined) => <p>{data === undefined ? 'panel skeleton' : isBackendGap(data) ? `gap: ${data.gap}` : data.join(',')}</p>
+const panel = (data: string[] | { gap: string } | undefined) => (
+  <p>
+    {data === undefined
+      ? 'panel skeleton'
+      : isBackendGap(data)
+        ? `gap: ${data.gap}`
+        : data.join(',')}
+  </p>
+)
 
 function app(slowRead: () => Promise<string[]>) {
   const queryClient = createQueryClient()
   const fast = resource('readFast', async () => 'the page', 'normal')
   const slow = resource('readSlowPanel', slowRead, 'slow')
-  const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> })
+  const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+    component: () => <Outlet />,
+  })
   const page = createRoute({
     getParentRoute: () => root,
     path: '/page',
@@ -32,8 +49,16 @@ function app(slowRead: () => Promise<string[]>) {
       </>
     ),
   })
-  const home = createRoute({ getParentRoute: () => root, path: '/', component: () => <p>home</p> })
-  const router = createRouter({ routeTree: root.addChildren([home, page]), context: { queryClient }, history: createMemoryHistory({ initialEntries: ['/'] }) })
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    component: () => <p>home</p>,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([home, page]),
+    context: { queryClient },
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

@@ -10,8 +10,23 @@ import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import * as oidc from 'openid-client'
 import { safeReturnTo } from '#/lib/returnTo'
-import { bindingCookie, bindingFrom, bindingSecret, newBinding, sameValue, signBinding, verifyBinding, BINDING_TTL_SECONDS } from './loginBinding'
-import { clientIp, clientKey, loginLimits, releasePending, reservePending } from './loginLimits'
+import {
+  bindingCookie,
+  bindingFrom,
+  bindingSecret,
+  newBinding,
+  sameValue,
+  signBinding,
+  verifyBinding,
+  BINDING_TTL_SECONDS,
+} from './loginBinding'
+import {
+  clientIp,
+  clientKey,
+  loginLimits,
+  releasePending,
+  reservePending,
+} from './loginLimits'
 import type { LimitStore, Reservation } from './loginLimits'
 import { oidcDisabled } from './policy'
 import { redis, sessions } from './session'
@@ -27,13 +42,18 @@ const PENDING_TTL_SECONDS = BINDING_TTL_SECONDS
  * (#333). */
 export function clientId(): string {
   const id = process.env.OIDC_CLIENT_ID?.trim()
-  if (!id) throw new Error('OIDC_CLIENT_ID is unset: set the dashboard client id registered in Keycloak')
+  if (!id)
+    throw new Error(
+      'OIDC_CLIENT_ID is unset: set the dashboard client id registered in Keycloak',
+    )
   return id
 }
 
 async function clientSecret(): Promise<string> {
   const file = process.env.OIDC_CLIENT_SECRET_FILE
-  return file ? (await readFile(file, 'utf8')).trim() : (process.env.OIDC_CLIENT_SECRET ?? '')
+  return file
+    ? (await readFile(file, 'utf8')).trim()
+    : (process.env.OIDC_CLIENT_SECRET ?? '')
 }
 
 let configPromise: Promise<oidc.Configuration> | null = null
@@ -48,7 +68,9 @@ export function oidcConfig(): Promise<oidc.Configuration> {
       await clientSecret(),
       undefined,
       // Exactly "1": a plain-HTTP issuer, for a local Keycloak only.
-      process.env.OIDC_ALLOW_INSECURE === '1' ? { execute: [oidc.allowInsecureRequests] } : {},
+      process.env.OIDC_ALLOW_INSECURE === '1'
+        ? { execute: [oidc.allowInsecureRequests] }
+        : {},
     ))().catch((error: unknown) => {
     configPromise = null
     throw error
@@ -58,9 +80,11 @@ export function oidcConfig(): Promise<oidc.Configuration> {
 
 /** The origin Keycloak redirects back to: the registered public one when a
  * proxy in front changes the Host, else the request's own. */
-export const externalURL = (request: Request) => (process.env.EXTERNAL_URL ?? new URL(request.url).origin).replace(/\/$/, '')
+export const externalURL = (request: Request) =>
+  (process.env.EXTERNAL_URL ?? new URL(request.url).origin).replace(/\/$/, '')
 
-const callbackURL = (request: Request) => `${externalURL(request)}/auth/callback`
+const callbackURL = (request: Request) =>
+  `${externalURL(request)}/auth/callback`
 
 /** A sign-in start the limits or the binding key refused. */
 export class LoginRefused extends Error {
@@ -70,7 +94,11 @@ export class LoginRefused extends Error {
     /** The refused address as a log-safe key (loginLimits.clientKey), never the address. */
     readonly client: string = '',
   ) {
-    super(reason === 'binding-key' ? 'OIDC_BINDING_SECRET is unset or shorter than 32 characters' : `sign-in start refused: ${reason}`)
+    super(
+      reason === 'binding-key'
+        ? 'OIDC_BINDING_SECRET is unset or shorter than 32 characters'
+        : `sign-in start refused: ${reason}`,
+    )
   }
 }
 
@@ -78,19 +106,36 @@ export type LoginStart = { location: string; setCookie: string }
 
 /** Starts a sign-in: where to send the browser, and the binding cookie to set
  * on that same response. */
-export async function beginLogin(request: Request, store: RedisLike & LimitStore = redis()): Promise<LoginStart> {
+export async function beginLogin(
+  request: Request,
+  store: RedisLike & LimitStore = redis(),
+): Promise<LoginStart> {
   const secret = bindingSecret()
   if (!secret) throw new LoginRefused('binding-key')
   const verifier = oidc.randomPKCECodeVerifier()
   const state = randomBytes(24).toString('base64url')
   const nonce = randomBytes(24).toString('base64url')
   const bind = newBinding()
-  const returnTo = safeReturnTo(new URL(request.url).searchParams.get('return_to'))
+  const returnTo = safeReturnTo(
+    new URL(request.url).searchParams.get('return_to'),
+  )
   // Counted before any Keycloak call: a flood must not turn into discovery traffic.
   const ip = clientIp(request)
-  const reserved: Reservation = await reservePending(store, ip, state, PENDING_TTL_SECONDS, loginLimits())
-  if (!reserved.ok) throw new LoginRefused(reserved.reason, reserved.retryAfter, clientKey(ip))
-  await store.set(PENDING_PREFIX + state, JSON.stringify({ verifier, returnTo, nonce, bind }), 'EX', PENDING_TTL_SECONDS)
+  const reserved: Reservation = await reservePending(
+    store,
+    ip,
+    state,
+    PENDING_TTL_SECONDS,
+    loginLimits(),
+  )
+  if (!reserved.ok)
+    throw new LoginRefused(reserved.reason, reserved.retryAfter, clientKey(ip))
+  await store.set(
+    PENDING_PREFIX + state,
+    JSON.stringify({ verifier, returnTo, nonce, bind }),
+    'EX',
+    PENDING_TTL_SECONDS,
+  )
   const config = await oidcConfig()
   const location = oidc.buildAuthorizationUrl(config, {
     redirect_uri: callbackURL(request),
@@ -106,10 +151,16 @@ export async function beginLogin(request: Request, store: RedisLike & LimitStore
 /** What a callback resolved to: signed in, or refused. `expired` covers an
  * unknown, used or timed-out state; `mismatch` a state whose browser is not
  * the one that started it. */
-export type LoginOutcome = { kind: 'signed-in'; sid: string; returnTo: string } | { kind: 'expired' } | { kind: 'mismatch' }
+export type LoginOutcome =
+  | { kind: 'signed-in'; sid: string; returnTo: string }
+  | { kind: 'expired' }
+  | { kind: 'mismatch' }
 
 /** The callback's browser holds the cookie that the pending sign-in recorded. */
-function bindingMatches(request: Request, expected: string | undefined): boolean {
+function bindingMatches(
+  request: Request,
+  expected: string | undefined,
+): boolean {
   const secret = bindingSecret()
   if (!secret || !expected) return false
   const presented = verifyBinding(bindingFrom(request), secret)
@@ -119,26 +170,42 @@ function bindingMatches(request: Request, expected: string | undefined): boolean
 /** Finishes a sign-in. The state is spent before anything else is checked, so
  * a refused callback cannot be replayed. Throws when Keycloak refuses the code
  * or Redis does not answer. */
-export async function completeLogin(request: Request, store: RedisLike & LimitStore = redis()): Promise<LoginOutcome> {
+export async function completeLogin(
+  request: Request,
+  store: RedisLike & LimitStore = redis(),
+): Promise<LoginOutcome> {
   const url = new URL(request.url)
   const state = url.searchParams.get('state') ?? ''
   const raw = state && (await store.getdel(PENDING_PREFIX + state))
   if (!raw) return { kind: 'expired' }
   await releasePending(store, state)
-  const pending = JSON.parse(raw) as { verifier: string; returnTo: string; nonce?: string; bind?: string }
+  const pending = JSON.parse(raw) as {
+    verifier: string
+    returnTo: string
+    nonce?: string
+    bind?: string
+  }
   if (!bindingMatches(request, pending.bind)) return { kind: 'mismatch' }
   // Rebuilt on the registered origin: a proxy hop may have changed it.
   const callback = new URL(callbackURL(request))
-  url.searchParams.forEach((value, key) => callback.searchParams.set(key, value))
-  const tokens = await oidc.authorizationCodeGrant(await oidcConfig(), callback, {
-    pkceCodeVerifier: pending.verifier,
-    expectedState: state,
-    expectedNonce: pending.nonce,
-  })
+  url.searchParams.forEach((value, key) =>
+    callback.searchParams.set(key, value),
+  )
+  const tokens = await oidc.authorizationCodeGrant(
+    await oidcConfig(),
+    callback,
+    {
+      pkceCodeVerifier: pending.verifier,
+      expectedState: state,
+      expectedNonce: pending.nonce,
+    },
+  )
   const claims = tokens.claims()
   if (!claims?.sub) throw new Error('the identity provider returned no subject')
   const username = String(claims.preferred_username ?? claims.sub)
-  const access = claims.resource_access as Record<string, { roles?: string[] } | undefined> | undefined
+  const access = claims.resource_access as
+    | Record<string, { roles?: string[] } | undefined>
+    | undefined
   const session: Omit<Session, 'createdAt'> = {
     sub: claims.sub,
     username,
@@ -147,11 +214,18 @@ export async function completeLogin(request: Request, store: RedisLike & LimitSt
     role: access?.[clientId()]?.roles?.includes('admin') ? 'admin' : 'viewer',
     idToken: tokens.id_token,
   }
-  return { kind: 'signed-in', sid: await sessions.create(session), returnTo: pending.returnTo }
+  return {
+    kind: 'signed-in',
+    sid: await sessions.create(session),
+    returnTo: pending.returnTo,
+  }
 }
 
 /** Keycloak's end-session URL, so signing out ends the SSO session too. */
-export async function logoutURL(request: Request, idToken: string | undefined): Promise<string> {
+export async function logoutURL(
+  request: Request,
+  idToken: string | undefined,
+): Promise<string> {
   return oidc.buildEndSessionUrl(await oidcConfig(), {
     post_logout_redirect_uri: `${externalURL(request)}/auth/login?signed_out=1`,
     ...(idToken ? { id_token_hint: idToken } : {}),

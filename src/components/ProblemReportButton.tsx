@@ -38,11 +38,15 @@ const stamp = () => new Date().toISOString().slice(11, 19)
 
 /** The rolling record, kept from the moment the shell mounts. */
 function useCapture(enabled: boolean) {
-  const page = useRouterState({ select: (s) => s.location.pathname + s.location.searchStr })
+  const page = useRouterState({
+    select: (s) => s.location.pathname + s.location.searchStr,
+  })
   const trail = useRef<string[]>([])
   const consoleErrors = useRef<string[]>([])
   const failures = useRef<string[]>([])
-  const calls = useRef<Array<{ method: string; path: string; status: number }>>([])
+  const calls = useRef<Array<{ method: string; path: string; status: number }>>(
+    [],
+  )
 
   useEffect(() => {
     if (enabled) pushCapped(trail.current, `${stamp()} open ${page}`, MAX_TRAIL)
@@ -51,26 +55,70 @@ function useCapture(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const onClick = (event: MouseEvent) => {
-      const el = (event.target as Element | null)?.closest('button, a, [role=button], [role=menuitem], input, select')
+      const el = (event.target as Element | null)?.closest(
+        'button, a, [role=button], [role=menuitem], input, select',
+      )
       if (!el) return
-      const label = el.getAttribute('aria-label') ?? (el.textContent.trim() || null) ?? el.getAttribute('href') ?? el.tagName.toLowerCase()
-      pushCapped(trail.current, `${stamp()} click ${el.tagName.toLowerCase()} “${label.slice(0, 80)}”`, MAX_TRAIL)
+      const label =
+        el.getAttribute('aria-label') ??
+        (el.textContent.trim() || null) ??
+        el.getAttribute('href') ??
+        el.tagName.toLowerCase()
+      pushCapped(
+        trail.current,
+        `${stamp()} click ${el.tagName.toLowerCase()} “${label.slice(0, 80)}”`,
+        MAX_TRAIL,
+      )
     }
     const originalError = console.error.bind(console)
     console.error = (...args: unknown[]) => {
       try {
-        pushCapped(consoleErrors.current, `${stamp()} ${args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ')}`.slice(0, 2000), MAX_ERRORS)
+        pushCapped(
+          consoleErrors.current,
+          `${stamp()} ${args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ')}`.slice(
+            0,
+            2000,
+          ),
+          MAX_ERRORS,
+        )
       } catch {
         /* capture must never break console.error */
       }
       originalError(...args)
     }
-    const onError = (event: ErrorEvent) => pushCapped(consoleErrors.current, `${stamp()} uncaught: ${event.message}`, MAX_ERRORS)
-    const onRejection = (event: PromiseRejectionEvent) => pushCapped(consoleErrors.current, `${stamp()} unhandled rejection: ${event.reason instanceof Error ? event.reason.message : String(event.reason)}`, MAX_ERRORS)
+    const onError = (event: ErrorEvent) =>
+      pushCapped(
+        consoleErrors.current,
+        `${stamp()} uncaught: ${event.message}`,
+        MAX_ERRORS,
+      )
+    const onRejection = (event: PromiseRejectionEvent) =>
+      pushCapped(
+        consoleErrors.current,
+        `${stamp()} unhandled rejection: ${event.reason instanceof Error ? event.reason.message : String(event.reason)}`,
+        MAX_ERRORS,
+      )
     const onCall = (event: Event) => {
       const call = (event as CustomEvent<ApiCallRecord>).detail
-      pushCapped(calls.current, { method: /^(get|search|preview|resolve|validate|semanticSearch)/.test(call.name) ? 'GET' : 'POST', path: call.name, status: call.status }, MAX_CALLS)
-      if (!call.ok) pushCapped(failures.current, `${stamp()} ${call.name} -> ${call.status}${call.error ? ` (${call.error})` : ''}`, MAX_ERRORS)
+      pushCapped(
+        calls.current,
+        {
+          method: /^(get|search|preview|resolve|validate|semanticSearch)/.test(
+            call.name,
+          )
+            ? 'GET'
+            : 'POST',
+          path: call.name,
+          status: call.status,
+        },
+        MAX_CALLS,
+      )
+      if (!call.ok)
+        pushCapped(
+          failures.current,
+          `${stamp()} ${call.name} -> ${call.status}${call.error ? ` (${call.error})` : ''}`,
+          MAX_ERRORS,
+        )
     }
     document.addEventListener('click', onClick, { capture: true })
     window.addEventListener('error', onError)
@@ -120,17 +168,21 @@ export function ProblemReportButton({ enabled }: { enabled: boolean }) {
     setBusy(true)
     setError(undefined)
     try {
-      const { id } = await fileReport.mutateAsync([{
-        page: capture.page,
-        expected: expected.trim(),
-        actual: actual.trim(),
-        actionTrail: [...capture.trail.current],
-        consoleErrors: [...capture.consoleErrors.current],
-        networkFailures: [...capture.failures.current],
-        apiCalls: [...capture.calls.current],
-        domSnapshot: snapshot ? document.documentElement.outerHTML.slice(0, MAX_SNAPSHOT) : undefined,
-        userAgent: navigator.userAgent,
-      }])
+      const { id } = await fileReport.mutateAsync([
+        {
+          page: capture.page,
+          expected: expected.trim(),
+          actual: actual.trim(),
+          actionTrail: [...capture.trail.current],
+          consoleErrors: [...capture.consoleErrors.current],
+          networkFailures: [...capture.failures.current],
+          apiCalls: [...capture.calls.current],
+          domSnapshot: snapshot
+            ? document.documentElement.outerHTML.slice(0, MAX_SNAPSHOT)
+            : undefined,
+          userAgent: navigator.userAgent,
+        },
+      ])
       setFiled(id)
     } catch (e) {
       setError(describeError(e))
@@ -160,14 +212,28 @@ export function ProblemReportButton({ enabled }: { enabled: boolean }) {
           setOpen(true)
         }}
       />
-      <AppDialog isOpen={open} onClose={() => setOpen(false)} kind="form" isDirty={!filed && Boolean(expected.trim() || actual.trim())}>
+      <AppDialog
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        kind="form"
+        isDirty={!filed && Boolean(expected.trim() || actual.trim())}
+      >
         <Layout
           padding={4}
           header={<AppDialogHeader title="Report a problem" />}
           content={
             <LayoutContent>
               {filed ? (
-                <Banner status="success" title="Report filed" description="Thank you. It lands with the operators, with what led up to it attached." endContent={<ActionLink href={`/problem-reports/${filed}`}>Open the report</ActionLink>} />
+                <Banner
+                  status="success"
+                  title="Report filed"
+                  description="Thank you. It lands with the operators, with what led up to it attached."
+                  endContent={
+                    <ActionLink href={`/problem-reports/${filed}`}>
+                      Open the report
+                    </ActionLink>
+                  }
+                />
               ) : (
                 <VStack gap={4}>
                   <TextArea
@@ -176,9 +242,22 @@ export function ProblemReportButton({ enabled }: { enabled: boolean }) {
                     rows={3}
                     value={expected}
                     onChange={setExpected}
-                    status={attempted && !expected.trim() ? { type: 'error', message: 'Say what you expected, so the report can be acted on.' } : undefined}
+                    status={
+                      attempted && !expected.trim()
+                        ? {
+                            type: 'error',
+                            message:
+                              'Say what you expected, so the report can be acted on.',
+                          }
+                        : undefined
+                    }
                   />
-                  <TextArea label="What happened instead?" rows={3} value={actual} onChange={setActual} />
+                  <TextArea
+                    label="What happened instead?"
+                    rows={3}
+                    value={actual}
+                    onChange={setActual}
+                  />
                   <VStack gap={2}>
                     <Text type="label">Attached automatically</Text>
                     <VStack gap={0.5}>
@@ -188,7 +267,12 @@ export function ProblemReportButton({ enabled }: { enabled: boolean }) {
                         </Text>
                       ))}
                     </VStack>
-                    <CheckboxInput label="Include a snapshot of this page" description="What was on screen, as HTML. Credentials, tokens and cookies are removed from everything before it is stored." value={snapshot} onChange={setSnapshot} />
+                    <CheckboxInput
+                      label="Include a snapshot of this page"
+                      description="What was on screen, as HTML. Credentials, tokens and cookies are removed from everything before it is stored."
+                      value={snapshot}
+                      onChange={setSnapshot}
+                    />
                   </VStack>
                 </VStack>
               )}
@@ -197,14 +281,28 @@ export function ProblemReportButton({ enabled }: { enabled: boolean }) {
           footer={
             <LayoutFooter>
               <HStack gap={2} vAlign="center">
-                {error && <FieldStatus type="error" variant="detached" message={error} />}
+                {error && (
+                  <FieldStatus
+                    type="error"
+                    variant="detached"
+                    message={error}
+                  />
+                )}
                 <StackItem size="fill" />
                 {filed ? (
                   <Button label="Close" onClick={() => setOpen(false)} />
                 ) : (
                   <>
-                    <Button label="Cancel" variant="secondary" onClick={() => setOpen(false)} />
-                    <Button label="Send report" isLoading={busy} onClick={() => void submit()} />
+                    <Button
+                      label="Cancel"
+                      variant="secondary"
+                      onClick={() => setOpen(false)}
+                    />
+                    <Button
+                      label="Send report"
+                      isLoading={busy}
+                      onClick={() => void submit()}
+                    />
                   </>
                 )}
               </HStack>

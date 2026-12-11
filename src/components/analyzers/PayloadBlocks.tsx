@@ -5,7 +5,10 @@ import { ConfirmDialog } from '#/components/AppDialog'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
 import { useToast } from '@astryxdesign/core/Toast'
-import { ArrowDownTrayIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
+import {
+  ArrowDownTrayIcon,
+  WrenchScrewdriverIcon,
+} from '@heroicons/react/24/outline'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
@@ -21,16 +24,29 @@ import { useIsAdmin } from '#/lib/session'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 
-export const VERDICT_COLOR = { malicious: 'red', suspicious: 'orange', clean: 'green' } as const
+export const VERDICT_COLOR = {
+  malicious: 'red',
+  suspicious: 'orange',
+  clean: 'green',
+} as const
 
 export const iocColumns: TableColumn<Ioc>[] = [
-  { key: 'kind', header: 'Kind', width: pixel(88), renderCell: (row) => <Token size="sm" label={row.kind} /> },
+  {
+    key: 'kind',
+    header: 'Kind',
+    width: pixel(88),
+    renderCell: (row) => <Token size="sm" label={row.kind} />,
+  },
   {
     key: 'value',
     header: 'Indicator',
     width: proportional(1),
     renderCell: (row) =>
-      row.kind === 'ip' ? <EntityLink kind="source" id={row.value} /> : <Text type="code">{row.value}</Text>,
+      row.kind === 'ip' ? (
+        <EntityLink kind="source" id={row.value} />
+      ) : (
+        <Text type="code">{row.value}</Text>
+      ),
   },
 ]
 
@@ -53,28 +69,82 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
   }
   // One list of operator actions: the Operator actions menu shows it, and the
   // right-click menu on the same control offers the same entries at the cursor.
-  const actions: Array<{ label: string; description?: string; onClick?: () => void; isDisabled?: boolean; endContent?: ReactNode }> = [
-    { label: 'New analysis run…', description: 'Pick analyzers or a recipe for this sample', onClick: () => setAnalyzing(true) },
+  const actions: Array<{
+    label: string
+    description?: string
+    onClick?: () => void
+    isDisabled?: boolean
+    endContent?: ReactNode
+  }> = [
+    {
+      label: 'New analysis run…',
+      description: 'Pick analyzers or a recipe for this sample',
+      onClick: () => setAnalyzing(true),
+    },
     // No backend endpoint generates a payload's PDF yet (api.ts queuePayloadAction): shown, not offered.
-    { label: 'Generate PDF report', description: 'Not available yet: the backend has no PDF generation for a sample', isDisabled: true },
-    { label: 'Publish to GitHub…', description: 'Public, and sent to third-party scanners', onClick: () => setConfirmPublish(true) },
-    { label: 'Download sample', description: 'Live malware: the captured bytes, unchanged', endContent: <Icon icon={ArrowDownTrayIcon} size="sm" />, onClick: () => void window.location.assign(apiHref(`/api/payload/${encodeURIComponent(hash)}/download`)) },
+    {
+      label: 'Generate PDF report',
+      description:
+        'Not available yet: the backend has no PDF generation for a sample',
+      isDisabled: true,
+    },
+    {
+      label: 'Publish to GitHub…',
+      description: 'Public, and sent to third-party scanners',
+      onClick: () => setConfirmPublish(true),
+    },
+    {
+      label: 'Download sample',
+      description: 'Live malware: the captured bytes, unchanged',
+      endContent: <Icon icon={ArrowDownTrayIcon} size="sm" />,
+      onClick: () =>
+        void window.location.assign(
+          apiHref(`/api/payload/${encodeURIComponent(hash)}/download`),
+        ),
+    },
   ]
   return (
     <>
-      <ContextMenu triggerAs="span" size="sm" menuWidth="240px" label="Operator actions" items={actions.map(({ label, onClick, isDisabled }) => ({ label, onClick, isDisabled }))}>
+      <ContextMenu
+        triggerAs="span"
+        size="sm"
+        menuWidth="240px"
+        label="Operator actions"
+        items={actions.map(({ label, onClick, isDisabled }) => ({
+          label,
+          onClick,
+          isDisabled,
+        }))}
+      >
         <DropdownMenu
           placement="below"
           alignment="end"
           menuWidth={300}
-          button={{ label: 'Operator actions', size: 'sm', variant: 'secondary', icon: <Icon icon={WrenchScrewdriverIcon} size="sm" /> }}
+          button={{
+            label: 'Operator actions',
+            size: 'sm',
+            variant: 'secondary',
+            icon: <Icon icon={WrenchScrewdriverIcon} size="sm" />,
+          }}
         >
           {actions.map((action) => (
-            <DropdownMenuItem key={action.label} label={action.label} description={action.description} isDisabled={action.isDisabled} endContent={action.endContent} onClick={action.onClick} />
+            <DropdownMenuItem
+              key={action.label}
+              label={action.label}
+              description={action.description}
+              isDisabled={action.isDisabled}
+              endContent={action.endContent}
+              onClick={action.onClick}
+            />
           ))}
         </DropdownMenu>
       </ContextMenu>
-      <AnalysisRunDialog isOpen={analyzing} onOpenChange={setAnalyzing} initialHash={hash} onQueued={(queued) => void toast({ body: queuedMessage(queued).title })} />
+      <AnalysisRunDialog
+        isOpen={analyzing}
+        onOpenChange={setAnalyzing}
+        initialHash={hash}
+        onQueued={(queued) => void toast({ body: queuedMessage(queued).title })}
+      />
       <ConfirmDialog
         isOpen={confirmPublish}
         onOpenChange={setConfirmPublish}

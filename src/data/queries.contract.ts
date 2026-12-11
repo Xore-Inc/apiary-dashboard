@@ -107,7 +107,16 @@ import type {
   ShellConfig,
   ConfigSection,
   DashboardConfig,
-  CredentialPair, QueuedShare, Exploits, DomainIntel, RunReportKind, RunReportLlm, RunReportLlmJob, RunReportTask, RunZipGrant } from './types'
+  CredentialPair,
+  QueuedShare,
+  Exploits,
+  DomainIntel,
+  RunReportKind,
+  RunReportLlm,
+  RunReportLlmJob,
+  RunReportTask,
+  RunZipGrant,
+} from './types'
 import type { WindowParams } from '#/lib/range'
 
 export type LookupTarget =
@@ -129,7 +138,13 @@ export type ProblemReportInput = {
 
 export type PayloadAction = 'sandbox' | 'ghidra' | 'github' | 'pdf'
 
-export type ArtifactRow = { filename: string; kind: string; contentType: string; sizeBytes: number; importedAt: string }
+export type ArtifactRow = {
+  filename: string
+  kind: string
+  contentType: string
+  sizeBytes: number
+  importedAt: string
+}
 
 export interface AlertDetail {
   group: AlertGroup
@@ -154,15 +169,25 @@ export interface Queries {
   getMlAnomalies: () => Promise<MlAnomaliesData>
   acknowledgeAnomalies: (ids: string[]) => Promise<number>
   acknowledgeAllAnomalies: () => Promise<number>
-  setAnomalyDisposition: (ids: string[], status: Disposition | 'open', reason: string) => Promise<void>
+  setAnomalyDisposition: (
+    ids: string[],
+    status: Disposition | 'open',
+    reason: string,
+  ) => Promise<void>
   getLlmAnalyses: () => Promise<LlmAnalysis[]>
   semanticSearch: (query: string) => Promise<SemanticSearchResult>
   getAgentCampaigns: () => Promise<AgentCampaign[]>
   getAuthEvents: () => Promise<AuthEventsData>
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
-  getSourceProfiles: () => Promise<{ sources: SourceProfile[]; mapPoints: MapPoint[] }>
-  getNetworkCampaigns: () => Promise<{ campaigns: NetworkCampaign[]; credReuse: CredEdge[] }>
+  getSourceProfiles: () => Promise<{
+    sources: SourceProfile[]
+    mapPoints: MapPoint[]
+  }>
+  getNetworkCampaigns: () => Promise<{
+    campaigns: NetworkCampaign[]
+    credReuse: CredEdge[]
+  }>
   getInfraClusters: () => Promise<InfraCluster[]>
   getAttackers: () => Promise<AttackerEntity[]>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
@@ -181,75 +206,187 @@ export interface Queries {
     after?: string
   }) => Promise<AlertPageData>
   getOpenAlertCount: () => Promise<number>
-  setAlertsAcknowledged: (keys: string[], acknowledged: boolean) => Promise<number>
+  setAlertsAcknowledged: (
+    keys: string[],
+    acknowledged: boolean,
+  ) => Promise<number>
   acknowledgeAllAlerts: () => Promise<number>
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
   /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
-  getReputation: (query: { ips?: string[]; hashes?: string[]; domains?: string[] }) => Promise<Record<string, Reputation>>
+  getReputation: (query: {
+    ips?: string[]
+    hashes?: string[]
+    domains?: string[]
+  }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
-  searchHistory: (query: string, page?: PageRequest) => Promise<Paged<HoneypotEvent>>
+  searchHistory: (
+    query: string,
+    page?: PageRequest,
+  ) => Promise<Paged<HoneypotEvent>>
   getReports: () => Promise<ReportsData>
-  saveReportDefinition: (definition: ReportDefinition) => Promise<ReportDefinition>
+  saveReportDefinition: (
+    definition: ReportDefinition,
+  ) => Promise<ReportDefinition>
   deleteReportDefinition: (id: string) => Promise<void>
   generateReport: (definitionId: string) => Promise<GeneratedReport | null>
   deleteGeneratedReport: (id: string) => Promise<void>
   getFacets: (kind?: string, filters?: EventFilters) => Promise<Facets>
   previewReport: (definition: ReportDefinition) => Promise<ReportPreview | null>
   generatePayloadReport: (hash: string) => Promise<GeneratedReport | null>
-  generateReportFrom: (definition: ReportDefinition, keep: boolean) => Promise<{ report: GeneratedReport; definition?: ReportDefinition }>
-  getCanarytokens: () => Promise<{ types: CanaryTokenType[]; tokens: CanaryToken[]; triggers: CanaryTrigger[] }>
-  createCanarytoken: (input: { type: string; memo: string; snippet?: string; image?: { name: string; contentType: string; base64: string } }) => Promise<CanaryToken>
-  getCredentials: () => Promise<{ credentials: BaitCredential[]; tokens: CanaryToken[]; targets: string[] }>
-  provisionCredential: (input: Pick<BaitCredential, 'path' | 'target' | 'username' | 'password' | 'memo' | 'template'>) => Promise<BaitCredential>
+  generateReportFrom: (
+    definition: ReportDefinition,
+    keep: boolean,
+  ) => Promise<{ report: GeneratedReport; definition?: ReportDefinition }>
+  getCanarytokens: () => Promise<{
+    types: CanaryTokenType[]
+    tokens: CanaryToken[]
+    triggers: CanaryTrigger[]
+  }>
+  createCanarytoken: (input: {
+    type: string
+    memo: string
+    snippet?: string
+    image?: { name: string; contentType: string; base64: string }
+  }) => Promise<CanaryToken>
+  getCredentials: () => Promise<{
+    credentials: BaitCredential[]
+    tokens: CanaryToken[]
+    targets: string[]
+  }>
+  provisionCredential: (
+    input: Pick<
+      BaitCredential,
+      'path' | 'target' | 'username' | 'password' | 'memo' | 'template'
+    >,
+  ) => Promise<BaitCredential>
   rotateCredential: (id: string, password?: string) => Promise<void>
   linkCredentialToken: (id: string, tokenId?: string) => Promise<void>
   /** The payload inventory. `text` is the analysis picker's search (no window, 50 rows). `page` is the payloads list: the window it shows, and `after`, the `next` cursor of the page before (newest first, 100 rows a page). */
   /** The payload inventory: one window, newest first, a cursor per page. `kinds` and `platforms` narrow it (#430); the first page carries the option counts of the window. */
-  getPayloads: (text?: string, page?: { window?: WindowParams; after?: string; kinds?: string[]; platforms?: string[] }) => Promise<{ payloads: CapturedPayload[]; sources: CountRow[]; kinds: FacetOption[]; platforms: FacetOption[]; total: number; next: string | null }>
+  getPayloads: (
+    text?: string,
+    page?: {
+      window?: WindowParams
+      after?: string
+      kinds?: string[]
+      platforms?: string[]
+    },
+  ) => Promise<{
+    payloads: CapturedPayload[]
+    sources: CountRow[]
+    kinds: FacetOption[]
+    platforms: FacetOption[]
+    total: number
+    next: string | null
+  }>
   /** The results page: the range, and how many runs each cursor-paged store loads at most (newest first, read a page at a time on the server). */
-  getAnalysisResults: (range?: string, limit?: number) => Promise<AnalysisResultsData>
-  getAnalyzerCatalog: (hash: string, url?: string) => Promise<AnalyzerCatalog | null>
-  startAnalysisRun: (config: AnalysisRunConfig) => Promise<{ run: WorkbenchRun; reused: boolean; shares?: QueuedShare[] } | null>
-  listRunPresets: () => Promise<{ presets: RunPreset[]; prefs: RunPresetPrefs } | null>
+  getAnalysisResults: (
+    range?: string,
+    limit?: number,
+  ) => Promise<AnalysisResultsData>
+  getAnalyzerCatalog: (
+    hash: string,
+    url?: string,
+  ) => Promise<AnalyzerCatalog | null>
+  startAnalysisRun: (config: AnalysisRunConfig) => Promise<{
+    run: WorkbenchRun
+    reused: boolean
+    shares?: QueuedShare[]
+  } | null>
+  listRunPresets: () => Promise<{
+    presets: RunPreset[]
+    prefs: RunPresetPrefs
+  } | null>
   saveRunPreset: (input: SaveRunPresetInput) => Promise<RunPreset>
   deleteRunPreset: (id: string) => Promise<{ deleted: string }>
   setRunPresetPrefs: (prefs: RunPresetPrefs) => Promise<RunPresetPrefs>
   /** A new link: its token and, once, its access code (null when none could be issued). */
-  createRunShare: (runId: string, expiresInDays: number, label?: string) => Promise<{ shareId: string; expiresAt: string; token: string; code: string | null; label: string }>
-  revokeRunShare: (runId: string, shareId: string) => Promise<{ revoked: string }>
+  createRunShare: (
+    runId: string,
+    expiresInDays: number,
+    label?: string,
+  ) => Promise<{
+    shareId: string
+    expiresAt: string
+    token: string
+    code: string | null
+    label: string
+  }>
+  revokeRunShare: (
+    runId: string,
+    shareId: string,
+  ) => Promise<{ revoked: string }>
   /** Opens a share link: a signed-in caller without a code, a visitor with the link's access code. Logged on the link. */
   openSharedRun: (token: string, code?: string) => Promise<SharedRunResult>
-  getRunShareAccess: (runId: string, shareId: string) => Promise<RunShareAccess | null>
-  setRunChild: (runId: string, analyzerId: AnalyzerId, action: 'retry' | 'cancel') => Promise<WorkbenchRun | null>
+  getRunShareAccess: (
+    runId: string,
+    shareId: string,
+  ) => Promise<RunShareAccess | null>
+  setRunChild: (
+    runId: string,
+    analyzerId: AnalyzerId,
+    action: 'retry' | 'cancel',
+  ) => Promise<WorkbenchRun | null>
   /** APIARY#4220: a short-lived token to watch (and, where the run allows it, control) one running sandbox child live. Admin only. */
-  startLiveView: (runId: string, analyzerWire: string, mode: 'view' | 'interact') => Promise<LiveViewGrant>
+  startLiveView: (
+    runId: string,
+    analyzerWire: string,
+    mode: 'view' | 'interact',
+  ) => Promise<LiveViewGrant>
   /** APIARY#4338: one live control action (take control, hand back, add time, stop) on a manual or hybrid run. The run's owner or an admin. */
-  liveControl: (runId: string, analyzerWire: string, action: 'take' | 'release' | 'extend' | 'stop', seconds?: number) => Promise<LiveControlResult>
+  liveControl: (
+    runId: string,
+    analyzerWire: string,
+    action: 'take' | 'release' | 'extend' | 'stop',
+    seconds?: number,
+  ) => Promise<LiveControlResult>
   /** APIARY#4338: one connection's data, both directions, from the run's live capture. */
-  getLiveStream: (runId: string, analyzerWire: string, conn: string) => Promise<LiveStream>
+  getLiveStream: (
+    runId: string,
+    analyzerWire: string,
+    conn: string,
+  ) => Promise<LiveStream>
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
   getDomainIntel: (domain: string) => Promise<DomainIntel>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
-  saveAutomationProfile: (input: Pick<AutomationProfile, 'name' | 'description' | 'actions' | 'timing' | 'analyzersAfter' | 'defaultsFor'> & { id?: string }) => Promise<AutomationProfile>
+  saveAutomationProfile: (
+    input: Pick<
+      AutomationProfile,
+      | 'name'
+      | 'description'
+      | 'actions'
+      | 'timing'
+      | 'analyzersAfter'
+      | 'defaultsFor'
+    > & { id?: string },
+  ) => Promise<AutomationProfile>
   deleteAutomationProfile: (id: string) => Promise<{ deleted: string }>
   abortGpuJob: (jobId: string) => Promise<boolean>
   /** APIARY#4146: the run report's local-LLM summary and Sigma rule jobs, with their results. Any signed-in reader. */
   getRunReportLlm: (kind: RunReportKind, id: string) => Promise<RunReportLlm>
   /** APIARY#4146: queue the summary or the Sigma rules on the GPU queue. Administrators (viewers are read-only). */
-  requestRunReportLlm: (kind: RunReportKind, id: string, task: RunReportTask) => Promise<RunReportLlmJob>
+  requestRunReportLlm: (
+    kind: RunReportKind,
+    id: string,
+    task: RunReportTask,
+  ) => Promise<RunReportLlmJob>
   /** APIARY#4146: a one-time link to the run's data with the sample, and the password of that encrypted zip (shown once). Administrators. */
   prepareRunZip: (kind: RunReportKind, id: string) => Promise<RunZipGrant>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>
   getIpProfile: (ip: string) => Promise<IpProfile | null>
   getBlockedIps: () => Promise<string[]>
-  setIpBlocked: (ip: string, blocked: boolean, expiresDays?: number) => Promise<void>
+  setIpBlocked: (
+    ip: string,
+    blocked: boolean,
+    expiresDays?: number,
+  ) => Promise<void>
   getReplayDetail: (shasum: string) => Promise<ReplayDetail | null>
   searchAll: (query: string, limit?: number) => Promise<SearchGroup[]>
   getDeadLetters: (query: string) => Promise<DeadLetter[]>
@@ -263,29 +400,58 @@ export interface Queries {
   savePreferences: (next: Preferences) => Promise<void>
   getPreferences: () => Promise<Preferences>
   getShellConfig: () => Promise<ShellConfig>
-  validateConfig: <TSection extends ConfigSection>(section: TSection, value: DashboardConfig[TSection], fields?: string[]) => Promise<ConfigProblems>
-  saveConfigSection: <TSection extends ConfigSection>(section: TSection, value: DashboardConfig[TSection], fields?: string[]) => Promise<{ ok: true; revision: number } | { ok: false; problems: ConfigProblems }>
-  runServiceAction: (name: string, action: 'start' | 'stop' | 'restart') => Promise<void>
+  validateConfig: <TSection extends ConfigSection>(
+    section: TSection,
+    value: DashboardConfig[TSection],
+    fields?: string[],
+  ) => Promise<ConfigProblems>
+  saveConfigSection: <TSection extends ConfigSection>(
+    section: TSection,
+    value: DashboardConfig[TSection],
+    fields?: string[],
+  ) => Promise<
+    { ok: true; revision: number } | { ok: false; problems: ConfigProblems }
+  >
+  runServiceAction: (
+    name: string,
+    action: 'start' | 'stop' | 'restart',
+  ) => Promise<void>
   getServiceLogs: (name: string) => Promise<ServiceLogs | null>
   rollbackConfig: (revisionId: string) => Promise<void>
   getPayloadAnalysis: (hash: string) => Promise<PayloadAnalysis | null>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
-  revDeckAction: (sha: string, target: 'standalone' | 'embedded', action: RevDeckAction) => Promise<string>
+  revDeckAction: (
+    sha: string,
+    target: 'standalone' | 'embedded',
+    action: RevDeckAction,
+  ) => Promise<string>
   getSandboxRun: (job: string) => Promise<SandboxRun | null>
   /** CAPE's full report for one payload (`cape-analysis-v1`), verbatim: the run report reads its process tree from it (#4102). */
   getCapeRaw: (sha: string) => Promise<Record<string, unknown> | null>
-  getSandboxLiveStatus: () => Promise<{ running: boolean; job?: string; since?: string }>
+  getSandboxLiveStatus: () => Promise<{
+    running: boolean
+    job?: string
+    since?: string
+  }>
   getSandboxVncBridge: () => Promise<{ job: string; bridge: string } | null>
   /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */
   getCredentialPairs: () => Promise<CredentialPair[]>
   getGhidraAnalysis: (sha: string) => Promise<GhidraAnalysis | null>
   getArtifacts: (kind: string, key: string) => Promise<ArtifactRow[] | null>
-  getArtifactFile: (kind: string, key: string, filename: string) => Promise<ArtifactFile | null>
+  getArtifactFile: (
+    kind: string,
+    key: string,
+    filename: string,
+  ) => Promise<ArtifactFile | null>
   getRevDeckRuns: () => Promise<RevDeckRun[]>
   getRevDeckRun: (sha: string) => Promise<RevDeckRun | null>
   /** Admin-only (authorize.ts): one Rev·Deck tool output whole, from the run's transcript artifact (APIARY#4173). Null when the artifact or the key is gone. */
-  getRevDeckOutput: (sha: string, filename: string, ref: string) => Promise<string | null>
+  getRevDeckOutput: (
+    sha: string,
+    filename: string,
+    ref: string,
+  ) => Promise<string | null>
   getCapeRuns: () => Promise<CapeRun[]>
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
@@ -295,7 +461,10 @@ export interface Queries {
    * range (dash#525). `selection` is a comma list of sensors, "" for none, or
    * null for every sensor that reported in the range; names the catalog does
    * not offer are dropped. */
-  getAttackVectors: (selection: string | null, range?: string) => Promise<Unavailable<SensorVectors>>
+  getAttackVectors: (
+    selection: string | null,
+    range?: string,
+  ) => Promise<Unavailable<SensorVectors>>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceTimeline: (ip: string, range?: string) => Promise<TimelineItem[]>
@@ -303,20 +472,43 @@ export interface Queries {
   getSourceIdentity: (ip: string) => Promise<AttackerEntity | null>
   getSessionSummary: (id: string) => Promise<SessionSummary | null>
   getSessionEvents: (id: string) => Promise<HoneypotEvent[]>
-  getPayloadDelivery: (hash: string) => Promise<{ events: HoneypotEvent[]; sessions: SessionSummary[]; sources: CountRow[] }>
+  getPayloadDelivery: (hash: string) => Promise<{
+    events: HoneypotEvent[]
+    sessions: SessionSummary[]
+    sources: CountRow[]
+  }>
   getNetwork: (cidr: string) => Promise<NetworkEntity | null>
   getAsn: (asn: string) => Promise<AsnEntity | null>
   getCampaign: (cidr: string) => Promise<CampaignEntity | null>
   getCluster: (kind: string, value: string) => Promise<ClusterEntity | null>
   getIdentity: (id: string) => Promise<IdentityEntity | null>
-  getIdentityIndicators: (id: string, kind: IndicatorKind, offset: number, limit: number, query: string) => Promise<IdentityIndicatorPage | null>
+  getIdentityIndicators: (
+    id: string,
+    kind: IndicatorKind,
+    offset: number,
+    limit: number,
+    query: string,
+  ) => Promise<IdentityIndicatorPage | null>
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
   getAlertDetail: (key: string) => Promise<AlertDetail | null>
-  getAnomaly: (id: string) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>
-  getLlmAnalysis: (id: string) => Promise<{ analysis: LlmAnalysis; events: HoneypotEvent[] } | null>
-  getAgentCampaign: (id: string) => Promise<{ campaign: AgentCampaign; events: HoneypotEvent[] } | null>
+  getAnomaly: (
+    id: string,
+  ) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>
+  getLlmAnalysis: (
+    id: string,
+  ) => Promise<{ analysis: LlmAnalysis; events: HoneypotEvent[] } | null>
+  getAgentCampaign: (
+    id: string,
+  ) => Promise<{ campaign: AgentCampaign; events: HoneypotEvent[] } | null>
   getIocCatalog: () => Promise<Record<IocHubKind, IocRow[]>>
   getIoc: (kind: string, value: string) => Promise<IocEntity | null>
-  getEntityTimeline: (kind: TimelineEntity, id: string, range?: string) => Promise<TimelineItem[]>
-  getRelated: (kind: TimelineEntity | 'event', id: string) => Promise<RelatedGroup[]>
+  getEntityTimeline: (
+    kind: TimelineEntity,
+    id: string,
+    range?: string,
+  ) => Promise<TimelineItem[]>
+  getRelated: (
+    kind: TimelineEntity | 'event',
+    id: string,
+  ) => Promise<RelatedGroup[]>
 }

@@ -1,5 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { configureTime, formatChange, formatRelative, now, zoneLabel, formatClock, formatCompact, formatDateTime, formatDay, formatNumber, formatTime, formatAs, formatDurationMs, formatBytes } from './format'
+import {
+  configureTime,
+  formatChange,
+  formatRelative,
+  now,
+  zoneLabel,
+  formatClock,
+  formatCompact,
+  formatDateTime,
+  formatDay,
+  formatNumber,
+  formatTime,
+  formatAs,
+  formatDurationMs,
+  formatBytes,
+} from './format'
 import { inRange } from '#/data/shared'
 
 describe('formatters', () => {
@@ -27,7 +42,14 @@ describe('formatters', () => {
 
 describe('time preferences', () => {
   const iso = '2026-09-23T09:05:07Z'
-  afterEach(() => configureTime({ timeZone: 'UTC', hour12: false, relative: false, now: () => Date.now() }))
+  afterEach(() =>
+    configureTime({
+      timeZone: 'UTC',
+      hour12: false,
+      relative: false,
+      now: () => Date.now(),
+    }),
+  )
 
   it('shows times in the chosen zone, named', () => {
     configureTime({ timeZone: 'Europe/Berlin' })
@@ -72,7 +94,9 @@ describe('time preferences', () => {
 
 describe('formatAs', () => {
   it('joins the AS number and organization, omitting whichever is missing', () => {
-    expect(formatAs('AS64512', 'Example Hosting')).toBe('AS64512 · Example Hosting')
+    expect(formatAs('AS64512', 'Example Hosting')).toBe(
+      'AS64512 · Example Hosting',
+    )
     expect(formatAs('', 'Example Hosting')).toBe('Example Hosting')
     expect(formatAs('AS64512', '')).toBe('AS64512')
     expect(formatAs('', '')).toBe('')
@@ -84,7 +108,9 @@ describe('formatDurationMs', () => {
   it('names the two largest units', () => {
     expect(formatDurationMs(3_229_815_628)).toBe('37 d 9 h')
     expect(formatDurationMs(186_022)).toBe('3 m 6 s')
-    expect(formatDurationMs(5 * 3600_000 + 12 * 60_000 + 40_000)).toBe('5 h 12 m')
+    expect(formatDurationMs(5 * 3600_000 + 12 * 60_000 + 40_000)).toBe(
+      '5 h 12 m',
+    )
   })
 
   it('keeps short spans precise and drops a zero remainder', () => {
@@ -106,12 +132,14 @@ describe('formatBytes', () => {
 
 describe('a missing or unparseable timestamp', () => {
   // #413: an empty `at` from a wire adapter threw RangeError inside a table cell and took the whole route down.
-  it.each(['', 'not-a-date'])('renders a dash for %j in every formatter, never throws', (bad) => {
-    expect(formatDateTime(bad)).toBe('—')
-    expect(formatTime(bad)).toBe('—')
-    expect(formatDay(bad)).toBe('—')
-    expect(formatClock(bad)).toBe('—')
-    expect(formatRelative(bad)).toBe('—')
-  })
+  it.each(['', 'not-a-date'])(
+    'renders a dash for %j in every formatter, never throws',
+    (bad) => {
+      expect(formatDateTime(bad)).toBe('—')
+      expect(formatTime(bad)).toBe('—')
+      expect(formatDay(bad)).toBe('—')
+      expect(formatClock(bad)).toBe('—')
+      expect(formatRelative(bad)).toBe('—')
+    },
+  )
 })
-

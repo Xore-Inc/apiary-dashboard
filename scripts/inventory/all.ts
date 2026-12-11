@@ -16,20 +16,35 @@ import { renderSlices } from './slices'
 
 const root = process.argv[2]
 if (!root) {
-  console.error('usage: bun scripts/inventory/all.ts <canonical frontend-next dir>')
+  console.error(
+    'usage: bun scripts/inventory/all.ts <canonical frontend-next dir>',
+  )
   process.exit(1)
 }
 const out = join(import.meta.dirname, '..', '..', 'docs/migration')
-// nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `out` is fixed (docs/migration) and every call passes a literal file name
-const write = (name: string, text: string) => writeFileSync(join(out, name), text)
+const write = (name: string, text: string) =>
+  // nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `out` is fixed (docs/migration) and every call passes a literal file name
+  writeFileSync(join(out, name), text)
 
 const fns = inventory(root)
 const routes = routeInventory(root, fns)
 write('server-functions.json', `${JSON.stringify(fns, null, 2)}\n`)
 write('routes.json', `${JSON.stringify(routes, null, 2)}\n`)
-write('server-functions.md', renderInventory(fns, (fn) => sliceRef(sliceOfFn(fn, routes)), (fn) => rewriteOwners(sliceOfFn(fn, routes), fn)))
-write('routes.md', renderRoutes(routes, (route) => sliceRef(sliceOfRoute(route))))
+write(
+  'server-functions.md',
+  renderInventory(
+    fns,
+    (fn) => sliceRef(sliceOfFn(fn, routes)),
+    (fn) => rewriteOwners(sliceOfFn(fn, routes), fn),
+  ),
+)
+write(
+  'routes.md',
+  renderRoutes(routes, (route) => sliceRef(sliceOfRoute(route))),
+)
 write('slices.md', renderSlices(fns, routes))
 write('route-matrix.md', renderMatrix())
 write('components.md', renderComponentMatrix())
-console.log(`${fns.length} server functions, ${routes.length} page routes, inventory written`)
+console.log(
+  `${fns.length} server functions, ${routes.length} page routes, inventory written`,
+)

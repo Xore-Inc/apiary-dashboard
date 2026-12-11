@@ -282,8 +282,26 @@ export interface ExploitsWire {
   cve_events: number
   technique_events: number
   techniques_total: number
-  matrices: Array<{ domain: string; tactics: Array<{ id: string; name: string; order: number; techniques: ExploitTechniqueWire[] }> }>
-  knowledge: Array<{ source: string; upstream: string; version: string; upstream_release: string; retrieved_at: string; loaded_at: string; licence: string; licence_url: string; rows: number }>
+  matrices: Array<{
+    domain: string
+    tactics: Array<{
+      id: string
+      name: string
+      order: number
+      techniques: ExploitTechniqueWire[]
+    }>
+  }>
+  knowledge: Array<{
+    source: string
+    upstream: string
+    version: string
+    upstream_release: string
+    retrieved_at: string
+    loaded_at: string
+    licence: string
+    licence_url: string
+    rows: number
+  }>
 }
 
 // ---- GET /api/v1/recordings --------------------------------------------------

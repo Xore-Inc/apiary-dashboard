@@ -18,9 +18,18 @@ const ADMIN_PANES = PANEL_GROUPS[1].panels
 
 export const Route = createFileRoute('/_layout/admin')({
   ssr: pageSsr,
-  staticData: { viewTabs: searchTabs({ label: 'Administration', param: 'pane', tabs: () => ADMIN_PANES.map((panel) => ({ id: panel.id, label: panel.label })) }) },
+  staticData: {
+    viewTabs: searchTabs({
+      label: 'Administration',
+      param: 'pane',
+      tabs: () =>
+        ADMIN_PANES.map((panel) => ({ id: panel.id, label: panel.label })),
+    }),
+  },
   validateSearch: (search: Record<string, unknown>): { pane?: PaneId } => ({
-    pane: ADMIN_PANES.some((panel) => panel.id === search.pane) ? (search.pane as PaneId) : undefined,
+    pane: ADMIN_PANES.some((panel) => panel.id === search.pane)
+      ? (search.pane as PaneId)
+      : undefined,
   }),
   // A viewer has no administration to see; the server refuses every write
   // here for them anyway.
@@ -37,9 +46,16 @@ function AdminPage() {
   const { pane = ADMIN_PANES[0].id } = Route.useSearch()
   const data = usePageQuery(settingsQuery())
   return (
-    <PageFrame title="Administration" description="Settings that affect everyone: branding, defaults, operations, users and the record of changes.">
+    <PageFrame
+      title="Administration"
+      description="Settings that affect everyone: branding, defaults, operations, users and the record of changes."
+    >
       <SettingsPanelHeading panel={pane} />
-      {data ? <AdminPanelView pane={pane} initial={data} /> : <SkeletonPanels count={2} lines={6} />}
+      {data ? (
+        <AdminPanelView pane={pane} initial={data} />
+      ) : (
+        <SkeletonPanels count={2} lines={6} />
+      )}
     </PageFrame>
   )
 }

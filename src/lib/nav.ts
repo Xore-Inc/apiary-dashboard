@@ -51,7 +51,11 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Overview', to: '/', icon: HomeIcon },
       { label: 'Alerts', to: '/alerts', icon: BellIcon },
-      { label: 'Source & pipeline health', to: '/source-health', icon: SignalIcon },
+      {
+        label: 'Source & pipeline health',
+        to: '/source-health',
+        icon: SignalIcon,
+      },
       { label: 'Fleet topology', to: '/topology', icon: Square3Stack3DIcon },
       { label: 'Sensor detail', to: '/sensors', icon: ServerStackIcon },
     ],
@@ -59,11 +63,27 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Detections',
     items: [
-      { label: 'Sigma detections', to: '/detections', icon: ShieldExclamationIcon },
+      {
+        label: 'Sigma detections',
+        to: '/detections',
+        icon: ShieldExclamationIcon,
+      },
       { label: 'ML anomalies', to: '/ml-anomalies', icon: CpuChipIcon },
-      { label: 'LLM analysis', to: '/llm-analysis', icon: ChatBubbleLeftRightIcon },
-      { label: 'Agent campaigns', to: '/agent-campaigns', icon: CommandLineIcon },
-      { label: 'Auth-failure events', to: '/auth-events', icon: LockClosedIcon },
+      {
+        label: 'LLM analysis',
+        to: '/llm-analysis',
+        icon: ChatBubbleLeftRightIcon,
+      },
+      {
+        label: 'Agent campaigns',
+        to: '/agent-campaigns',
+        icon: CommandLineIcon,
+      },
+      {
+        label: 'Auth-failure events',
+        to: '/auth-events',
+        icon: LockClosedIcon,
+      },
     ],
   },
   {
@@ -72,7 +92,11 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Event explorer', to: '/events', icon: ListBulletIcon },
       { label: 'Event history', to: '/history', icon: ArchiveBoxIcon },
       { label: 'Session recordings', to: '/recordings', icon: PlayCircleIcon },
-      { label: 'Kill-chain analytics', to: '/kill-chain', icon: PresentationChartLineIcon },
+      {
+        label: 'Kill-chain analytics',
+        to: '/kill-chain',
+        icon: PresentationChartLineIcon,
+      },
     ],
   },
   {
@@ -81,7 +105,11 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Attack sources', to: '/ips', icon: GlobeAltIcon },
       { label: 'Attacker identities', to: '/attackers', icon: FingerPrintIcon },
       { label: 'Campaigns', to: '/campaigns', icon: ShareIcon },
-      { label: 'Infrastructure clusters', to: '/clusters', icon: Squares2X2Icon },
+      {
+        label: 'Infrastructure clusters',
+        to: '/clusters',
+        icon: Squares2X2Icon,
+      },
       { label: 'Indicators', to: '/iocs', icon: HashtagIcon },
       { label: 'Watchlist', to: '/watchlist', icon: BookmarkIcon },
     ],
@@ -91,9 +119,17 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Captured payloads', to: '/payloads', icon: DocumentIcon },
       { label: 'New analysis', to: '/analysis/new', icon: BeakerIcon },
-      { label: 'Analysis results', to: '/payload-workbench/results', icon: ChartBarSquareIcon },
+      {
+        label: 'Analysis results',
+        to: '/payload-workbench/results',
+        icon: ChartBarSquareIcon,
+      },
       // Generate, History, Templates and Library are its top-bar tabs.
-      { label: 'Reports studio', to: '/reports/generate', icon: DocumentPlusIcon },
+      {
+        label: 'Reports studio',
+        to: '/reports/generate',
+        icon: DocumentPlusIcon,
+      },
       { label: 'Canarytokens', to: '/canarytokens', icon: FlagIcon },
       { label: 'Bait credentials', to: '/credentials', icon: KeyIcon },
     ],
@@ -161,7 +197,11 @@ const ALL_ITEMS = NAV_SECTIONS.flatMap((section) => section.items)
 /** The sidebar entry a pathname rolls up to: detail pages highlight (and
  * breadcrumb under) their parent. */
 export function navHrefFor(pathname: string): string {
-  if (pathname.startsWith('/payload-analysis') || pathname.startsWith('/payloads/')) return '/payloads'
+  if (
+    pathname.startsWith('/payload-analysis') ||
+    pathname.startsWith('/payloads/')
+  )
+    return '/payloads'
   // Analyzer lists and their result pages all roll up to Analysis results.
   if (
     pathname.startsWith('/payload-workbench/') ||
@@ -171,23 +211,47 @@ export function navHrefFor(pathname: string): string {
   ) {
     return '/payload-workbench/results'
   }
-  if (pathname.startsWith('/sessions/') || pathname.startsWith('/event/') || pathname.startsWith('/events/')) return '/events'
+  if (
+    pathname.startsWith('/sessions/') ||
+    pathname.startsWith('/event/') ||
+    pathname.startsWith('/events/')
+  )
+    return '/events'
   if (pathname.startsWith('/sensors/')) return '/sensors'
-  if (pathname.startsWith('/investigate/ip/') || pathname.startsWith('/sources/')) return '/ips'
-  if (pathname.startsWith('/investigate/cidr/') || pathname.startsWith('/networks/') || pathname.startsWith('/campaigns/')) {
+  if (
+    pathname.startsWith('/investigate/ip/') ||
+    pathname.startsWith('/sources/')
+  )
+    return '/ips'
+  if (
+    pathname.startsWith('/investigate/cidr/') ||
+    pathname.startsWith('/networks/') ||
+    pathname.startsWith('/campaigns/')
+  ) {
     return '/campaigns'
   }
-  if (pathname.startsWith('/investigate/cluster') || pathname.startsWith('/clusters/') || pathname.startsWith('/asn/')) {
+  if (
+    pathname.startsWith('/investigate/cluster') ||
+    pathname.startsWith('/clusters/') ||
+    pathname.startsWith('/asn/')
+  ) {
     return '/clusters'
   }
   if (pathname.startsWith('/identities/')) return '/attackers'
   if (pathname.startsWith('/tty-replay/')) return '/recordings'
   // The studio's pages are tabs of its one entry.
-  if (pathname === '/reports' || pathname.startsWith('/reports/')) return '/reports/generate'
+  if (pathname === '/reports' || pathname.startsWith('/reports/'))
+    return '/reports/generate'
   // Dead letters and problem reports are tabs of Source & pipeline health.
-  if (/^\/(dead-letters|problem-reports)(\/|$)/.test(pathname)) return '/source-health'
+  if (/^\/(dead-letters|problem-reports)(\/|$)/.test(pathname))
+    return '/source-health'
   // Indicator pages and the per-execution command list belong to the hub.
-  if (pathname.startsWith('/ioc/') || pathname === '/commands' || pathname === '/investigate/lookup') return '/iocs'
+  if (
+    pathname.startsWith('/ioc/') ||
+    pathname === '/commands' ||
+    pathname === '/investigate/lookup'
+  )
+    return '/iocs'
   // Any other detail page rolls up to the list it lives under.
   const list = ALL_ITEMS.map((item) => item.to)
     .filter((to) => to !== '/' && pathname.startsWith(`${to}/`))
@@ -221,7 +285,8 @@ export function pageFor(pathname: string): string {
   }
   if (PAGE_LABELS[pathname]) return PAGE_LABELS[pathname]
   // A sensor page is named after its sensor.
-  if (pathname.startsWith('/sensors/')) return decodeURIComponent(pathname.split('/')[2])
+  if (pathname.startsWith('/sensors/'))
+    return decodeURIComponent(pathname.split('/')[2])
   for (const [prefix, label] of PAGE_PREFIXES) {
     if (pathname.startsWith(prefix)) return label
   }

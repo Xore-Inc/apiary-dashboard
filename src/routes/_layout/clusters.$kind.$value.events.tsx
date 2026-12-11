@@ -13,6 +13,8 @@ export const Route = createFileRoute('/_layout/clusters/$kind/$value/events')({
 })
 
 function TabView() {
-    const c = usePageQuery(clusterQuery(parent.useParams().kind, parent.useParams().value))
-    return <RangeEvents events={c?.group.events} />
-  }
+  const c = usePageQuery(
+    clusterQuery(parent.useParams().kind, parent.useParams().value),
+  )
+  return <RangeEvents events={c?.group.events} />
+}

@@ -25,12 +25,25 @@ export const Route = createFileRoute('/_layout/topology')({
   pendingComponent: TopologyPage,
 })
 
-const INGRESS_COLOR = { portbridge: 'blue', traefik: 'purple', 'tunnel-only': 'orange', direct: 'gray', proxy: 'teal' } as const
+const INGRESS_COLOR = {
+  portbridge: 'blue',
+  traefik: 'purple',
+  'tunnel-only': 'orange',
+  direct: 'gray',
+  proxy: 'teal',
+} as const
 /** Labels for the ingress kinds whose wire name reads badly as a badge. */
-const INGRESS_LABEL: Partial<Record<TopologySensor['ingress'][number], string>> = { proxy: '+PROXY', 'tunnel-only': 'tunnel only' }
+const INGRESS_LABEL: Partial<
+  Record<TopologySensor['ingress'][number], string>
+> = { proxy: '+PROXY', 'tunnel-only': 'tunnel only' }
 
 const exposureColumns: TableColumn<TopologySensor>[] = [
-  { key: 'sensor', header: 'Sensor', width: pixel(160), renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} /> },
+  {
+    key: 'sensor',
+    header: 'Sensor',
+    width: pixel(160),
+    renderCell: (row) => <EntityLink kind="sensor" id={row.sensor} />,
+  },
   {
     key: 'ingress',
     header: 'Ingress',
@@ -39,10 +52,17 @@ const exposureColumns: TableColumn<TopologySensor>[] = [
       <VStack gap={1}>
         <HStack gap={1}>
           {row.ingress.map((kind) => (
-            <Token key={kind} size="sm" color={INGRESS_COLOR[kind]} label={INGRESS_LABEL[kind] ?? kind} />
+            <Token
+              key={kind}
+              size="sm"
+              color={INGRESS_COLOR[kind]}
+              label={INGRESS_LABEL[kind] ?? kind}
+            />
           ))}
         </HStack>
-        {row.hostnames.length > 0 && <Text type="supporting">{row.hostnames.join(' · ')}</Text>}
+        {row.hostnames.length > 0 && (
+          <Text type="supporting">{row.hostnames.join(' · ')}</Text>
+        )}
       </VStack>
     ),
   },
@@ -56,18 +76,35 @@ const exposureColumns: TableColumn<TopologySensor>[] = [
       ) : (
         <HStack gap={1} wrap="wrap">
           {row.ports.map((port) => (
-            <Token key={`${port.proto}-${port.public}`} size="sm" label={`${port.public} → ${port.host}/${port.proto}`} />
+            <Token
+              key={`${port.proto}-${port.public}`}
+              size="sm"
+              label={`${port.public} → ${port.host}/${port.proto}`}
+            />
           ))}
         </HStack>
       ),
   },
-  { key: 'rawIndex', header: 'Raw index', width: pixel(168), renderCell: (row) => <Text type="code">{row.rawIndex}</Text> },
-  { key: 'feed', header: 'Feed', width: pixel(112), renderCell: (row) => <FeedStateLabel state={row.feed} /> },
+  {
+    key: 'rawIndex',
+    header: 'Raw index',
+    width: pixel(168),
+    renderCell: (row) => <Text type="code">{row.rawIndex}</Text>,
+  },
+  {
+    key: 'feed',
+    header: 'Feed',
+    width: pixel(112),
+    renderCell: (row) => <FeedStateLabel state={row.feed} />,
+  },
 ]
 
 function TopologyPage() {
   const topology = usePageQuery(topologyQuery())
-  const containers = topology?.stacks.reduce((sum, s) => sum + s.containers.length, 0)
+  const containers = topology?.stacks.reduce(
+    (sum, s) => sum + s.containers.length,
+    0,
+  )
 
   return (
     <PageFrame
@@ -89,18 +126,45 @@ function TopologyPage() {
     >
       <VStack gap={6}>
         <Panel title="How a byte flows">
-          <Text color="secondary">Ingress path → sensor → Filebeat → raw index → worker → derived index → the dashboard.</Text>
-          {topology ? <FlowSankey flow={topology.flow} height={480} /> : <SkeletonBlock height={480} />}
+          <Text color="secondary">
+            Ingress path → sensor → Filebeat → raw index → worker → derived
+            index → the dashboard.
+          </Text>
+          {topology ? (
+            <FlowSankey flow={topology.flow} height={480} />
+          ) : (
+            <SkeletonBlock height={480} />
+          )}
           <Text type="supporting">
-            Every public path crosses the VPS: if it restarts, new attack traffic stops reaching every decoy at once, while
-            already-captured logs keep indexing from disk.
+            Every public path crosses the VPS: if it restarts, new attack
+            traffic stops reaching every decoy at once, while already-captured
+            logs keep indexing from disk.
           </Text>
         </Panel>
 
         <Panel title="Exposure">
-          <Text color="secondary">Per sensor: the ports an attacker can reach, the path they arrive by, and whether the sensor is still feeding.</Text>
-          {topology ? <Table data={topology.sensors} columns={exposureColumns} idKey="sensor" density="compact" /> : <SkeletonTable columns={exposureColumns} rows={10} density="compact" />}
-          <Text type="supporting">+PROXY means the upstream sends PROXY protocol v1, so the sensor sees the real client address.</Text>
+          <Text color="secondary">
+            Per sensor: the ports an attacker can reach, the path they arrive
+            by, and whether the sensor is still feeding.
+          </Text>
+          {topology ? (
+            <Table
+              data={topology.sensors}
+              columns={exposureColumns}
+              idKey="sensor"
+              density="compact"
+            />
+          ) : (
+            <SkeletonTable
+              columns={exposureColumns}
+              rows={10}
+              density="compact"
+            />
+          )}
+          <Text type="supporting">
+            +PROXY means the upstream sends PROXY protocol v1, so the sensor
+            sees the real client address.
+          </Text>
         </Panel>
 
         <VStack gap={3}>
@@ -111,7 +175,12 @@ function TopologyPage() {
               <Panel key={stack.stack} title={stack.stack}>
                 <VStack gap={1.5}>
                   {stack.containers.map((container) => (
-                    <ContainerStateLabel key={container.name} name={container.name} state={container.state} exitCode={container.exitCode} />
+                    <ContainerStateLabel
+                      key={container.name}
+                      name={container.name}
+                      state={container.state}
+                      exitCode={container.exitCode}
+                    />
                   ))}
                 </VStack>
               </Panel>

@@ -24,7 +24,10 @@ export function PresetBar({ d }: { d: RunDialog }) {
       <Selector
         label="Preset"
         placeholder="No preset"
-        options={[{ value: '', label: 'No preset (this setup)' }, ...d.presets.map((p) => ({ value: p.id, label: p.name }))]}
+        options={[
+          { value: '', label: 'No preset (this setup)' },
+          ...d.presets.map((p) => ({ value: p.id, label: p.name })),
+        ]}
         value={d.selectedPreset ? d.selectedPreset.id : ''}
         onChange={(v: string) => void d.applyPreset(v)}
         width={220}
@@ -37,7 +40,19 @@ export function PresetBar({ d }: { d: RunDialog }) {
         width={320}
         content={
           <VStack gap={3}>
-            <TextInput label="Name for the new preset" value={name} onChange={(v) => d.patch({ presetName: v })} status={tooLong ? { type: 'error', message: 'Keep the name to 80 characters.' } : undefined} />
+            <TextInput
+              label="Name for the new preset"
+              value={name}
+              onChange={(v) => d.patch({ presetName: v })}
+              status={
+                tooLong
+                  ? {
+                      type: 'error',
+                      message: 'Keep the name to 80 characters.',
+                    }
+                  : undefined
+              }
+            />
             <Button
               label="Save preset"
               variant="primary"
@@ -50,13 +65,27 @@ export function PresetBar({ d }: { d: RunDialog }) {
           </VStack>
         }
       >
-        <IconButton label="Save as a new preset" icon={<Icon icon={PlusIcon} />} variant="secondary" />
+        <IconButton
+          label="Save as a new preset"
+          icon={<Icon icon={PlusIcon} />}
+          variant="secondary"
+        />
       </Popover>
-      {d.selectedPreset && !d.prefs.autosave && <Button label={`Update ${d.selectedPreset.name}`} variant="secondary" onClick={d.updatePreset} />}
+      {d.selectedPreset && !d.prefs.autosave && (
+        <Button
+          label={`Update ${d.selectedPreset.name}`}
+          variant="secondary"
+          onClick={d.updatePreset}
+        />
+      )}
       <CheckboxInput
         label="Autosave"
         value={d.prefs.autosave}
-        onChange={(on) => void d.setPrefs.mutateAsync([{ autosave: on, selectedPreset: d.prefs.selectedPreset }])}
+        onChange={(on) =>
+          void d.setPrefs.mutateAsync([
+            { autosave: on, selectedPreset: d.prefs.selectedPreset },
+          ])
+        }
         isDisabled={!d.selectedPreset}
         disabledMessage="Pick a preset first."
       />

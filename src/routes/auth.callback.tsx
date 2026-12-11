@@ -10,9 +10,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AuthProblem } from '#/components/auth/AuthFrame'
 
-type CallbackSearch = { code?: string; error?: string; error_description?: string }
+type CallbackSearch = {
+  code?: string
+  error?: string
+  error_description?: string
+}
 
-const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
+const text = (value: unknown) =>
+  typeof value === 'string' && value !== '' ? value : undefined
 
 export const Route = createFileRoute('/auth/callback')({
   validateSearch: (search: Record<string, unknown>): CallbackSearch => ({
@@ -23,7 +28,11 @@ export const Route = createFileRoute('/auth/callback')({
   server: {
     handlers: {
       GET: async ({ request, next }) => {
-        const [{ oidcConfigured }, { recordNamedEvent }, { safeLogText, providerReason }] = await Promise.all([
+        const [
+          { oidcConfigured },
+          { recordNamedEvent },
+          { safeLogText, providerReason },
+        ] = await Promise.all([
           import('#/server/policy'),
           import('#/server/obs'),
           import('#/server/logText'),
@@ -34,12 +43,22 @@ export const Route = createFileRoute('/auth/callback')({
         // The provider's own text is untrusted: escaped and capped before it
         // reaches the log, and reduced to a bounded label for the counter.
         if (params.has('error')) {
-          console.warn(`[auth] the identity provider refused a sign-in: ${safeLogText(params.get('error'))}`, safeLogText(params.get('error_description') ?? ''))
-          recordNamedEvent('auth_callback_failed', { reason: `provider_${providerReason(params.get('error') ?? '')}` })
+          console.warn(
+            `[auth] the identity provider refused a sign-in: ${safeLogText(params.get('error'))}`,
+            safeLogText(params.get('error_description') ?? ''),
+          )
+          recordNamedEvent('auth_callback_failed', {
+            reason: `provider_${providerReason(params.get('error') ?? '')}`,
+          })
         }
         // No state: one of the failure pages below, rendered by the router.
         if (!params.has('state')) return next()
-        const [{ completeLogin }, { sessionCookie }, { clearBindingCookie }, { returnAfterSignIn: serverReturnAfterSignIn }] = await Promise.all([
+        const [
+          { completeLogin },
+          { sessionCookie },
+          { clearBindingCookie },
+          { returnAfterSignIn: serverReturnAfterSignIn },
+        ] = await Promise.all([
           import('#/server/oidc.server'),
           import('#/server/session'),
           import('#/server/loginBinding'),
@@ -48,7 +67,8 @@ export const Route = createFileRoute('/auth/callback')({
         // The binding cookie is spent with the state, whatever the outcome.
         const respond = (location: string, cookies: string[] = []) => {
           const headers = new Headers({ location })
-          for (const cookie of [...cookies, clearBindingCookie()]) headers.append('set-cookie', cookie)
+          for (const cookie of [...cookies, clearBindingCookie()])
+            headers.append('set-cookie', cookie)
           return new Response(null, { status: 303, headers })
         }
         const fail = (reason: string) => {
@@ -60,13 +80,20 @@ export const Route = createFileRoute('/auth/callback')({
           if (outcome.kind === 'expired') return fail('expired')
           if (outcome.kind === 'mismatch') {
             // The code came back to a browser that did not start this sign-in.
-            recordNamedEvent('auth_callback_failed', { reason: 'binding_mismatch' })
+            recordNamedEvent('auth_callback_failed', {
+              reason: 'binding_mismatch',
+            })
             return respond('/auth/callback?code=mismatch')
           }
           recordNamedEvent('auth_callback_completed', {})
-          return respond(serverReturnAfterSignIn(outcome.returnTo), [sessionCookie(outcome.sid)])
+          return respond(serverReturnAfterSignIn(outcome.returnTo), [
+            sessionCookie(outcome.sid),
+          ])
         } catch (error) {
-          console.warn('[auth] sign-in could not be completed:', safeLogText(error))
+          console.warn(
+            '[auth] sign-in could not be completed:',
+            safeLogText(error),
+          )
           return fail('failed')
         }
       },
@@ -79,13 +106,37 @@ export const Route = createFileRoute('/auth/callback')({
 function Callback() {
   const { code, error } = Route.useSearch()
   if (error) {
-    return <AuthProblem heading="Sign-in was not completed" detail={`The identity provider refused this sign-in attempt (${error}). This usually means the attempt expired or was already used.`} retryHref="/auth/login" />
+    return (
+      <AuthProblem
+        heading="Sign-in was not completed"
+        detail={`The identity provider refused this sign-in attempt (${error}). This usually means the attempt expired or was already used.`}
+        retryHref="/auth/login"
+      />
+    )
   }
   if (code === 'mismatch') {
-    return <AuthProblem heading="Sign-in was refused" detail="This sign-in did not start in this browser, so it was not completed. Start the sign-in again from this browser." retryHref="/auth/login" />
+    return (
+      <AuthProblem
+        heading="Sign-in was refused"
+        detail="This sign-in did not start in this browser, so it was not completed. Start the sign-in again from this browser."
+        retryHref="/auth/login"
+      />
+    )
   }
   if (code === 'failed') {
-    return <AuthProblem heading="Sign-in could not be completed" detail="The identity provider did not accept the token exchange. If this keeps happening, the Keycloak tier may be degraded." retryHref="/auth/login" />
+    return (
+      <AuthProblem
+        heading="Sign-in could not be completed"
+        detail="The identity provider did not accept the token exchange. If this keeps happening, the Keycloak tier may be degraded."
+        retryHref="/auth/login"
+      />
+    )
   }
-  return <AuthProblem heading="Login attempt expired" detail="This sign-in took too long or was already completed. Start again to continue." retryHref="/auth/login" />
+  return (
+    <AuthProblem
+      heading="Login attempt expired"
+      detail="This sign-in took too long or was already completed. Start again to continue."
+      retryHref="/auth/login"
+    />
+  )
 }

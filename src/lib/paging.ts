@@ -15,17 +15,28 @@ export const pageParam = (value: unknown): number | undefined => {
 }
 
 /** The slice for a page, at a page size. */
-export const pageSlice = (rowsPerPage: number, page: number | undefined): Required<PageRequest> => ({ offset: ((page ?? 1) - 1) * rowsPerPage, limit: rowsPerPage })
+export const pageSlice = (
+  rowsPerPage: number,
+  page: number | undefined,
+): Required<PageRequest> => ({
+  offset: ((page ?? 1) - 1) * rowsPerPage,
+  limit: rowsPerPage,
+})
 
 /** The loader's request: the page size from the (cached) preferences. */
-export async function pageRequest(cache: LoaderCache, page: number | undefined): Promise<Required<PageRequest>> {
+export async function pageRequest(
+  cache: LoaderCache,
+  page: number | undefined,
+): Promise<Required<PageRequest>> {
   const { rowsPerPage } = await ensure(cache, preferencesQuery())
   return pageSlice(rowsPerPage, page)
 }
 
 /** The page's request, the same as its loader's; undefined until the
  * preferences are in the cache (the loader has put them there). */
-export function usePageRequest(page: number | undefined): Required<PageRequest> | undefined {
+export function usePageRequest(
+  page: number | undefined,
+): Required<PageRequest> | undefined {
   const rowsPerPage = useQuery(preferencesQuery()).data?.rowsPerPage
   return rowsPerPage === undefined ? undefined : pageSlice(rowsPerPage, page)
 }

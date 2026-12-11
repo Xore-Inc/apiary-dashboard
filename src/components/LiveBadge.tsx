@@ -16,14 +16,36 @@ export function LiveBadge({ compact = false }: { compact?: boolean }) {
   const prefs = usePreferences()
   const { paused, connectionHealthy } = useLiveState(prefs?.autoRefresh)
   const [variant, label, tooltip] = paused
-    ? (['neutral', 'Paused', 'Live updates are paused. Click to resume.'] as const)
+    ? ([
+        'neutral',
+        'Paused',
+        'Live updates are paused. Click to resume.',
+      ] as const)
     : connectionHealthy
-      ? (['success', 'Live', 'New events arrive as they happen. Click to pause.'] as const)
-      : (['error', 'Stalled', 'The live stream is not connected. Pages still load; nothing new arrives.'] as const)
+      ? ([
+          'success',
+          'Live',
+          'New events arrive as they happen. Click to pause.',
+        ] as const)
+      : ([
+          'error',
+          'Stalled',
+          'The live stream is not connected. Pages still load; nothing new arrives.',
+        ] as const)
   return (
-    <Button label={label} variant="ghost" size={compact ? 'md' : 'sm'} tooltip={tooltip} onClick={toggleLive}>
+    <Button
+      label={label}
+      variant="ghost"
+      size={compact ? 'md' : 'sm'}
+      tooltip={tooltip}
+      onClick={toggleLive}
+    >
       <HStack gap={1.5} vAlign="center">
-        <StatusDot variant={variant} label={label} isPulsing={variant === 'success'} />
+        <StatusDot
+          variant={variant}
+          label={label}
+          isPulsing={variant === 'success'}
+        />
         {/* A phone's top bar has no room for the word; the dot, its tooltip and
             its name still say it. */}
         {!compact && <Text type="supporting">{label}</Text>}

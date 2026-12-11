@@ -12,7 +12,7 @@
  * @jsxRuntime automatic
  */
 
-import type {IconRegistry} from '@astryxdesign/core/Icon';
+import type { IconRegistry } from '@astryxdesign/core/Icon'
 
 import {
   X,
@@ -43,12 +43,12 @@ import {
   Wrench,
   Square,
   Mic,
-} from 'lucide-react';
+} from 'lucide-react'
 
 const iconProps = {
   size: '1em',
   'aria-hidden': true as const,
-};
+}
 
 export const neutralIconRegistry: IconRegistry = {
   close: <X {...iconProps} />,
@@ -79,4 +79,4 @@ export const neutralIconRegistry: IconRegistry = {
   wrench: <Wrench {...iconProps} />,
   stop: <Square {...iconProps} />,
   microphone: <Mic {...iconProps} />,
-};
+}

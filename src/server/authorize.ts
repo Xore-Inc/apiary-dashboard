@@ -13,14 +13,17 @@ import type { SessionUser } from '#/data/types'
  * refused `getSessionUser` as "no one is signed in", and the pages before
  * sign-in render with built-in default preferences (data/resources.ts). The
  * tests prove the set holds exactly this one. */
-export const PUBLIC_QUERIES: ReadonlySet<string> = new Set<string>(['openSharedRun'])
+export const PUBLIC_QUERIES: ReadonlySet<string> = new Set<string>([
+  'openSharedRun',
+])
 
 /** The reads: what the backend answers on GET. A viewer may make these and
  * nothing else (APIARY#3857): viewers are strictly read-only, so every other
  * query, a new one included, is admin-only by default. `previewReport` and
  * `validateConfig` change nothing but are POSTs the backend refuses to a
  * viewer, so they are not reads here. */
-export const isRead = (query: string): boolean => /^(get|search|semanticSearch)/.test(query) || query === 'resolveHash'
+export const isRead = (query: string): boolean =>
+  /^(get|search|semanticSearch)/.test(query) || query === 'resolveHash'
 
 /** Reads only an admin may make: watching a live detonation through its VNC
  * bridge (dash#305) is at least as sensitive as starting one. The rest follow
@@ -43,7 +46,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
 ])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */
-export const isAdminOnly = (query: string): boolean => !PUBLIC_QUERIES.has(query) && (ADMIN_READS.has(query) || !isRead(query))
+export const isAdminOnly = (query: string): boolean =>
+  !PUBLIC_QUERIES.has(query) && (ADMIN_READS.has(query) || !isRead(query))
 
 export type Decision = 'allowed' | 'sign-in' | 'admin-only'
 

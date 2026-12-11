@@ -52,7 +52,10 @@ export const STRIPPED_IDENTITY_PREFIXES: readonly string[] = [
 
 const isIdentityHeader = (name: string): boolean => {
   const lower = name.toLowerCase()
-  return STRIPPED_IDENTITY_HEADERS.includes(lower) || STRIPPED_IDENTITY_PREFIXES.some((prefix) => lower.startsWith(prefix))
+  return (
+    STRIPPED_IDENTITY_HEADERS.includes(lower) ||
+    STRIPPED_IDENTITY_PREFIXES.some((prefix) => lower.startsWith(prefix))
+  )
 }
 
 /** Removes every identity-looking header from `headers` in place and returns
@@ -69,7 +72,18 @@ export function stripIdentityHeaders(headers: Headers): string[] {
 /** What a log line may say about one stripped request: at most 20 names of
  * at most 64 characters each (the names are attacker-chosen text), and the
  * path with a share link's token cut off. */
-export function strippedEventFields(stripped: readonly string[], path: string): Record<string, unknown> {
-  const safePath = path.startsWith('/shared/') ? '/shared/[token]' : path.slice(0, 256)
-  return { 'http.request.headers': stripped.slice(0, 20).map((name) => name.slice(0, 64)), 'http.request.headers_count': stripped.length, 'url.path': safePath }
+export function strippedEventFields(
+  stripped: readonly string[],
+  path: string,
+): Record<string, unknown> {
+  const safePath = path.startsWith('/shared/')
+    ? '/shared/[token]'
+    : path.slice(0, 256)
+  return {
+    'http.request.headers': stripped
+      .slice(0, 20)
+      .map((name) => name.slice(0, 64)),
+    'http.request.headers_count': stripped.length,
+    'url.path': safePath,
+  }
 }

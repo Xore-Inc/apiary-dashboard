@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BINDING_COOKIE, bindingCookie, bindingFrom, bindingSecret, clearBindingCookie, DEV_BINDING_COOKIE, newBinding, sameValue, signBinding, verifyBinding } from './loginBinding'
+import {
+  BINDING_COOKIE,
+  bindingCookie,
+  bindingFrom,
+  bindingSecret,
+  clearBindingCookie,
+  DEV_BINDING_COOKIE,
+  newBinding,
+  sameValue,
+  signBinding,
+  verifyBinding,
+} from './loginBinding'
 
 const SECRET = 'k'.repeat(40)
 
@@ -10,7 +21,9 @@ describe('login binding cookie', () => {
     const value = newBinding()
     const signed = signBinding(value, SECRET)
     expect(verifyBinding(signed, SECRET)).toBe(value)
-    expect(verifyBinding(signed, 'other-key-that-is-also-long-enough-000')).toBeNull()
+    expect(
+      verifyBinding(signed, 'other-key-that-is-also-long-enough-000'),
+    ).toBeNull()
   })
 
   it('refuses a tampered value, a tampered signature, and malformed input', () => {
@@ -31,16 +44,26 @@ describe('login binding cookie', () => {
   })
 
   it('sets a __Host- cookie over TLS and a plain one for development HTTP', () => {
-    expect(bindingCookie('v.s')).toBe(`${BINDING_COOKIE}=v.s; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`)
-    expect(clearBindingCookie()).toBe(`${BINDING_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`)
+    expect(bindingCookie('v.s')).toBe(
+      `${BINDING_COOKIE}=v.s; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
+    )
+    expect(clearBindingCookie()).toBe(
+      `${BINDING_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+    )
     vi.stubEnv('APIARY_DEV_HTTP_COOKIE', '1')
-    expect(bindingCookie('v.s').startsWith(`${DEV_BINDING_COOKIE}=v.s; Path=/; HttpOnly; SameSite=Lax`)).toBe(true)
+    expect(
+      bindingCookie('v.s').startsWith(
+        `${DEV_BINDING_COOKIE}=v.s; Path=/; HttpOnly; SameSite=Lax`,
+      ),
+    ).toBe(true)
     expect(bindingCookie('v.s')).not.toContain('Secure')
     vi.unstubAllEnvs()
   })
 
   it('reads its own cookie out of a Cookie header', () => {
-    const request = new Request('http://x/auth/callback', { headers: { cookie: `theme=dark; ${BINDING_COOKIE}=v.s; other=1` } })
+    const request = new Request('http://x/auth/callback', {
+      headers: { cookie: `theme=dark; ${BINDING_COOKIE}=v.s; other=1` },
+    })
     expect(bindingFrom(request)).toBe('v.s')
     expect(bindingFrom(new Request('http://x/'))).toBeUndefined()
   })

@@ -55,19 +55,31 @@ import type {
   Severity,
 } from '../types'
 
-const SEVERITIES: readonly string[] = ['critical', 'high', 'medium', 'low', 'info']
+const SEVERITIES: readonly string[] = [
+  'critical',
+  'high',
+  'medium',
+  'low',
+  'info',
+]
 
 /** Store rows are free-form text: anything outside the scale reads as info. */
-export const toSeverity = (s: string | undefined): Severity => (SEVERITIES.includes(s ?? '') ? (s as Severity) : 'info')
+export const toSeverity = (s: string | undefined): Severity =>
+  SEVERITIES.includes(s ?? '') ? (s as Severity) : 'info'
 
-const toCount = (kv: DashboardKv): CountRow => ({ id: kv.key, label: kv.key, count: kv.count })
+const toCount = (kv: DashboardKv): CountRow => ({
+  id: kv.key,
+  label: kv.key,
+  count: kv.count,
+})
 
 /** A dashboard key/count list as the page's `CountRow`s, in the wire's order. */
 export const toCountRows = (kvs: DashboardKv[]): CountRow[] => kvs.map(toCount)
 
 /** "" on the wire (a Python None, or an empty string the writer defaulted)
  * means absent. */
-const opt = (s: string | null | undefined): string | undefined => (s ? s : undefined)
+const opt = (s: string | null | undefined): string | undefined =>
+  s ? s : undefined
 
 // ---- Overview --------------------------------------------------------------
 
@@ -125,21 +137,64 @@ export function rangeOverviewTiles(
  * payloads tiles have no counterpart on this endpoint at all. */
 export function toOverviewKpis(k: OverviewKpis): Kpi[] {
   return [
-    { id: 'events', label: 'Events', value: k.last24h, previous: k.previous24h, trend: k.hourly },
+    {
+      id: 'events',
+      label: 'Events',
+      value: k.last24h,
+      previous: k.previous24h,
+      trend: k.hourly,
+    },
     // APIARY#3851 splits these two into the 24h windows. An older backend
     // has only the 48h figure: shown as that, with no trend, never as a
     // made-up "no change".
     typeof k.unique_ips_24h === 'number'
-      ? { id: 'sources', label: 'Unique sources', value: k.unique_ips_24h, previous: k.unique_ips_previous24h ?? null, trend: [] }
-      : { id: 'sources', label: 'Unique sources', value: k.unique_ips, previous: null, trend: [], caption: 'Last 48h' },
+      ? {
+          id: 'sources',
+          label: 'Unique sources',
+          value: k.unique_ips_24h,
+          previous: k.unique_ips_previous24h ?? null,
+          trend: [],
+        }
+      : {
+          id: 'sources',
+          label: 'Unique sources',
+          value: k.unique_ips,
+          previous: null,
+          trend: [],
+          caption: 'Last 48h',
+        },
     // APIARY#3558. A backend older than that sends no session count: the
     // tile is then left out, and the page renders it as not available.
     ...(typeof k.sessions_24h === 'number'
-      ? [{ id: 'sessions', label: 'Sessions', value: k.sessions_24h, previous: typeof k.sessions_previous24h === 'number' ? k.sessions_previous24h : null, trend: [] }]
+      ? [
+          {
+            id: 'sessions',
+            label: 'Sessions',
+            value: k.sessions_24h,
+            previous:
+              typeof k.sessions_previous24h === 'number'
+                ? k.sessions_previous24h
+                : null,
+            trend: [],
+          },
+        ]
       : []),
     typeof k.logins_24h === 'number'
-      ? { id: 'logins', label: 'Successful logins', value: k.logins_24h, previous: k.logins_previous24h ?? null, trend: [] }
-      : { id: 'logins', label: 'Successful logins', value: k.logins, previous: null, trend: [], caption: 'Last 48h' },
+      ? {
+          id: 'logins',
+          label: 'Successful logins',
+          value: k.logins_24h,
+          previous: k.logins_previous24h ?? null,
+          trend: [],
+        }
+      : {
+          id: 'logins',
+          label: 'Successful logins',
+          value: k.logins,
+          previous: null,
+          trend: [],
+          caption: 'Last 48h',
+        },
   ]
 }
 
@@ -148,7 +203,11 @@ export function toOverviewKpis(k: OverviewKpis): Kpi[] {
  * the panel says not available rather than drawing an empty day. */
 export function toProtocolTimeline(k: OverviewKpis): TimeBucket[] | null {
   if (!Array.isArray(k.hourly_by_protocol)) return null
-  return k.hourly_by_protocol.map((bucket) => ({ time: bucket.hour, total: bucket.total, byProtocol: { ...bucket.counts } }))
+  return k.hourly_by_protocol.map((bucket) => ({
+    time: bucket.hour,
+    total: bucket.total,
+    byProtocol: { ...bucket.counts },
+  }))
 }
 
 /** The window's protocols, busiest first, from the same 24 buckets. `other`
@@ -157,8 +216,13 @@ export function toTopProtocols(k: OverviewKpis): string[] | null {
   const timeline = toProtocolTimeline(k)
   if (!timeline) return null
   const totals = new Map<string, number>()
-  for (const bucket of timeline) for (const [protocol, count] of Object.entries(bucket.byProtocol)) totals.set(protocol, (totals.get(protocol) ?? 0) + count)
-  return [...totals].filter(([protocol, count]) => protocol !== 'other' && count > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([protocol]) => protocol)
+  for (const bucket of timeline)
+    for (const [protocol, count] of Object.entries(bucket.byProtocol))
+      totals.set(protocol, (totals.get(protocol) ?? 0) + count)
+  return [...totals]
+    .filter(([protocol, count]) => protocol !== 'other' && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([protocol]) => protocol)
 }
 
 const FEED_STATE: Record<Dashboard['sensors'][number]['state'], FeedState> = {
@@ -176,23 +240,25 @@ const FEED_STATE: Record<Dashboard['sensors'][number]['state'], FeedState> = {
  * campaigns come from /campaigns. `logins` is a bare number on the wire
  * and `OverviewViews` has no home for it. */
 export type DashboardViews = {
-  [K in
-    | 'heatmap'
-    | 'mapPoints'
-    | 'feeds'
-    | 'protocols'
-    | 'topIps'
-    | 'topPorts'
-    | 'countries'
-    | 'asns'
-    | 'providers'
-    | 'credentials'
-    | 'commands'
-    | 'clients'
-    | 'fingerprints'
-    | 'paths'
-    | 'alerts'
-    | 'alertCategories']: NonNullable<OverviewViews[K]>
+  [
+    K in
+      | 'heatmap'
+      | 'mapPoints'
+      | 'feeds'
+      | 'protocols'
+      | 'topIps'
+      | 'topPorts'
+      | 'countries'
+      | 'asns'
+      | 'providers'
+      | 'credentials'
+      | 'commands'
+      | 'clients'
+      | 'fingerprints'
+      | 'paths'
+      | 'alerts'
+      | 'alertCategories'
+  ]: NonNullable<OverviewViews[K]>
 }
 
 /** GET /api/v1/overview/dashboard. `pct` and `label` on a heat cell are
@@ -201,9 +267,23 @@ export type DashboardViews = {
  * drill-down URLs the page builds from the label itself. */
 export function toOverviewViews(d: Dashboard): DashboardViews {
   return {
-    heatmap: d.heatmap.map((r) => ({ sensor: r.sensor, cells: r.cells.map((c) => c.count) })),
-    mapPoints: d.map_points.map((p) => ({ country: p.country, lat: p.lat, lon: p.lon, events: p.events, ips: p.ips })),
-    feeds: d.sensors.map((s) => ({ sensor: s.name, state: FEED_STATE[s.state], documents: s.count, lastSeen: s.last_seen })),
+    heatmap: d.heatmap.map((r) => ({
+      sensor: r.sensor,
+      cells: r.cells.map((c) => c.count),
+    })),
+    mapPoints: d.map_points.map((p) => ({
+      country: p.country,
+      lat: p.lat,
+      lon: p.lon,
+      events: p.events,
+      ips: p.ips,
+    })),
+    feeds: d.sensors.map((s) => ({
+      sensor: s.name,
+      state: FEED_STATE[s.state],
+      documents: s.count,
+      lastSeen: s.last_seen,
+    })),
     protocols: d.protocols.map(toCount),
     topIps: d.top_ips.map(toCount),
     topPorts: d.top_ports.map(toCount),
@@ -224,7 +304,10 @@ export function toOverviewViews(d: Dashboard): DashboardViews {
  * rows by event count, highest first (aggregates.rs, `_count` desc) over the
  * last 10 days, so the first `limit` ARE the top sources of that window. Only the fields the wire carries: no ASN, org, risk score,
  * tags, provider or city. An empty country on the wire is absent, not ''. */
-export const overviewSources = (wire: SourcesPageWire, limit: number): OverviewSource[] =>
+export const overviewSources = (
+  wire: SourcesPageWire,
+  limit: number,
+): OverviewSource[] =>
   wire.rows.slice(0, limit).map((row) => ({
     ip: row.ip,
     ...(row.country ? { country: row.country } : {}),
@@ -235,17 +318,30 @@ export const overviewSources = (wire: SourcesPageWire, limit: number): OverviewS
 
 /** GET /api/v1/charts/{bar chart} (`categories` and `values` in step) → one
  * `CountRow` per category. An empty category is a real key, kept as is. */
-export const barRows = (bar: Bar): CountRow[] => bar.categories.map((label, i) => ({ id: label, label, count: bar.values[i] ?? 0 }))
+export const barRows = (bar: Bar): CountRow[] =>
+  bar.categories.map((label, i) => ({
+    id: label,
+    label,
+    count: bar.values[i] ?? 0,
+  }))
 
 /** GET /api/v1/charts/{pie chart} → one `CountRow` per slice. */
-export const pieRows = (points: PiePoint[]): CountRow[] => points.map((p) => ({ id: p.name, label: p.name, count: p.value }))
+export const pieRows = (points: PiePoint[]): CountRow[] =>
+  points.map((p) => ({ id: p.name, label: p.name, count: p.value }))
 
 /** GET /api/v1/charts/{series chart} (one `Series` per source or direction)
  * → the page's `SeriesPoint`s: one row per instant, with one key per series
  * name, so a new series shows up with no page change. Instants are sorted. */
 export const seriesPoints = (series: Series[]): SeriesPoint[] => {
-  const byName = new Map(series.map((s) => [s.name, new Map(s.points.map((p) => [p.time, p.value]))]))
-  const times = [...new Set(series.flatMap((s) => s.points.map((p) => p.time)))].sort()
+  const byName = new Map(
+    series.map((s) => [
+      s.name,
+      new Map(s.points.map((p) => [p.time, p.value])),
+    ]),
+  )
+  const times = [
+    ...new Set(series.flatMap((s) => s.points.map((p) => p.time))),
+  ].sort()
   return times.map((time) => {
     const point: SeriesPoint = { time }
     for (const [name, values] of byName) {
@@ -263,8 +359,16 @@ export const seriesPoints = (series: Series[]): SeriesPoint[] => {
  * `networkCampaigns` maps the same endpoint to the full page type, and
  * #76 documents the three fields that full mapping has to invent). This one
  * stays a Pick so a field this card does not render cannot creep in. */
-export function toCampaignSummary(row: CampaignRow): Pick<NetworkCampaign, 'cidr' | 'events' | 'uniqueIps' | 'sensors' | 'last'> {
-  return { cidr: row.cidr, events: row.events, uniqueIps: row.unique_ips, sensors: row.sensors, last: row.last }
+export function toCampaignSummary(
+  row: CampaignRow,
+): Pick<NetworkCampaign, 'cidr' | 'events' | 'uniqueIps' | 'sensors' | 'last'> {
+  return {
+    cidr: row.cidr,
+    events: row.events,
+    uniqueIps: row.unique_ips,
+    sensors: row.sensors,
+    last: row.last,
+  }
 }
 
 /** GET /api/v1/payloads?size=15 → the captured-payload count, which is all
@@ -288,7 +392,16 @@ export const toPayloadCount = (page: { total: number }): number => page.total
  * scope for #74. A never-configured deployment returns
  * `{revision: 0, payload: {}}`, so the block is absent and every field
  * reads as its empty string. */
-export function toPresentation(doc: ConfigDoc): Pick<DashboardConfig['presentation'], 'dashboardTitle' | 'dashboardSubtitle' | 'footerText' | 'bannerText' | 'bannerSeverity'> {
+export function toPresentation(
+  doc: ConfigDoc,
+): Pick<
+  DashboardConfig['presentation'],
+  | 'dashboardTitle'
+  | 'dashboardSubtitle'
+  | 'footerText'
+  | 'bannerText'
+  | 'bannerSeverity'
+> {
   const p = doc.payload.presentation ?? {}
   const sev = p.banner_severity ?? ''
   return {
@@ -296,7 +409,9 @@ export function toPresentation(doc: ConfigDoc): Pick<DashboardConfig['presentati
     dashboardSubtitle: p.dashboard_subtitle ?? '',
     footerText: p.footer_text ?? '',
     bannerText: p.banner_text ?? '',
-    bannerSeverity: (['info', 'success', 'warning', 'danger'].includes(sev) ? sev : '') as DashboardConfig['presentation']['bannerSeverity'],
+    bannerSeverity: (['info', 'success', 'warning', 'danger'].includes(sev)
+      ? sev
+      : '') as DashboardConfig['presentation']['bannerSeverity'],
   }
 }
 
@@ -320,10 +435,18 @@ export type MlAnomalyGap = 'folded'
  *
  * `srcPort` is not on `MlAnomaly` (the page has no source port here), and
  * `community_id` is not either — both are wire fields with no page home. */
-export function toMlAnomaly(row: MlAnomalyRow & { _doc_id: string }, ack?: MlAckRecord): Omit<MlAnomaly, MlAnomalyGap> {
+export function toMlAnomaly(
+  row: MlAnomalyRow & { _doc_id: string },
+  ack?: MlAckRecord,
+): Omit<MlAnomaly, MlAnomalyGap> {
   const s = row.model_scores ?? {}
   const score = (name: string): number => s[name] ?? 0
-  const status: AnomalyStatus = row.status && row.status !== 'open' ? row.status : ack?.Acknowledged ? 'acknowledged' : 'open'
+  const status: AnomalyStatus =
+    row.status && row.status !== 'open'
+      ? row.status
+      : ack?.Acknowledged
+        ? 'acknowledged'
+        : 'open'
   return {
     id: row._doc_id,
     timestamp: row['@timestamp'],
@@ -331,7 +454,11 @@ export function toMlAnomaly(row: MlAnomalyRow & { _doc_id: string }, ack?: MlAck
     compositeScore: row.composite_score,
     // A detector that did not fire is a stored null, not a 0.0 — the
     // worker is explicit about this (#1969) — so an absent score reads 0.
-    modelScores: { isolationForest: score('isolation_forest'), lstmAe: score('lstm_ae'), hbos: score('hbos') },
+    modelScores: {
+      isolationForest: score('isolation_forest'),
+      lstmAe: score('lstm_ae'),
+      hbos: score('hbos'),
+    },
     srcIp: opt(row.src_ip),
     country: opt(row.src_country),
     explanation: row.explanation,
@@ -349,7 +476,11 @@ export function toMlAnomaly(row: MlAnomalyRow & { _doc_id: string }, ack?: MlAck
 }
 
 /** GET /api/v1/store/ml-anomalies + /ml-anomalies/acks → the page's rows. */
-export const toMlAnomalies = (page: StorePage<MlAnomalyRow>, acks: MlAcks): Array<Omit<MlAnomaly, MlAnomalyGap>> => page.rows.map((r) => toMlAnomaly(r, acks[r._doc_id]))
+export const toMlAnomalies = (
+  page: StorePage<MlAnomalyRow>,
+  acks: MlAcks,
+): Array<Omit<MlAnomaly, MlAnomalyGap>> =>
+  page.rows.map((r) => toMlAnomaly(r, acks[r._doc_id]))
 
 /** GET /api/v1/ml-anomalies/stats → the open backlog. The endpoint's
  * `total` is all-time and `open` is that total minus the dispositioned ∪
@@ -374,12 +505,21 @@ export function toModelHealth(h: MlModelHealth): ModelHealth {
 /** POST /api/v1/ml-anomalies/ack body for one id. `ack: false` un-acks,
  * which is how the page's toggle reopens a row; `MlAnomaliesData` never
  * carries that choice, so the caller passes it. */
-export const mlAckBody = (key: string, ack: boolean, actor?: string): { key: string; ack: boolean; actor?: string } => ({ key, ack, ...(actor ? { actor } : {}) })
+export const mlAckBody = (
+  key: string,
+  ack: boolean,
+  actor?: string,
+): { key: string; ack: boolean; actor?: string } => ({
+  key,
+  ack,
+  ...(actor ? { actor } : {}),
+})
 
 /** POST /api/v1/ml-anomalies/ack → how many of the requested ids are now
  * acknowledged. The seam's `acknowledgeAnomalies(ids)` returns the count
  * it changed, and this reads it back off the records the POST wrote. */
-export const toAckedCount = (records: MlAckRecord[]): number => records.filter((r) => r.Acknowledged).length
+export const toAckedCount = (records: MlAckRecord[]): number =>
+  records.filter((r) => r.Acknowledged).length
 
 /** POST /api/v1/ml-anomalies/ack-all → how many changed. The sweep covers
  * the whole index, not the loaded page, so this is the seam's
@@ -391,15 +531,27 @@ export const toAckAllCount = (r: MlAckAllResponse): number => r.changed
  * disposition the backend accepts (DISPOSITION_STATUSES is the three
  * verdicts; 'open' is the retraction). Nothing is lost on save: the page
  * type's only other status value is the ack, which the sidecar owns. */
-export function mlDispositionBody(key: string, status: AnomalyStatus, reason?: string, actor?: string): { key: string; status: MlStatus; reason?: string; actor?: string } {
-  if (status === 'acknowledged') throw new Error(`acknowledged is not a disposition: ${key}`)
-  return { key, status, ...(reason !== undefined ? { reason } : {}), ...(actor ? { actor } : {}) }
+export function mlDispositionBody(
+  key: string,
+  status: AnomalyStatus,
+  reason?: string,
+  actor?: string,
+): { key: string; status: MlStatus; reason?: string; actor?: string } {
+  if (status === 'acknowledged')
+    throw new Error(`acknowledged is not a disposition: ${key}`)
+  return {
+    key,
+    status,
+    ...(reason !== undefined ? { reason } : {}),
+    ...(actor ? { actor } : {}),
+  }
 }
 
 /** POST /api/v1/ml-anomalies/disposition → the status the backend recorded.
  * The response echoes what was sent, so this is a confirmation read rather
  * than a re-read of the row. */
-export const toDispositionStatus = (r: MlDispositionResponse): AnomalyStatus => r.status
+export const toDispositionStatus = (r: MlDispositionResponse): AnomalyStatus =>
+  r.status
 
 // ---- LLM analysis ----------------------------------------------------------
 
@@ -414,13 +566,19 @@ const CONFIDENCE: readonly string[] = ['low', 'medium', 'high']
  * record — reads as `report`, which is the page's catch-all analysis
  * shape. `confidence` is a string on the wire ("" when the worker filled
  * none) and only the three bands are kept. */
-export function toLlmAnalysis(row: LlmAnalysisRow & { _doc_id: string }): LlmAnalysis {
+export function toLlmAnalysis(
+  row: LlmAnalysisRow & { _doc_id: string },
+): LlmAnalysis {
   return {
     id: row.analysis_id || row._doc_id,
     timestamp: row['@timestamp'],
-    docType: (DOC_TYPES.includes(row.doc_type) ? row.doc_type : 'report') as LlmDocType,
+    docType: (DOC_TYPES.includes(row.doc_type)
+      ? row.doc_type
+      : 'report') as LlmDocType,
     severity: toSeverity(row.severity),
-    confidence: CONFIDENCE.includes(row.confidence) ? (row.confidence as LlmAnalysis['confidence']) : undefined,
+    confidence: CONFIDENCE.includes(row.confidence)
+      ? (row.confidence as LlmAnalysis['confidence'])
+      : undefined,
     intent: row.intent,
     summary: row.summary,
     sessionId: opt(row.session_id),
@@ -477,7 +635,12 @@ export function toAgentCampaign(row: AgentCampaignRow): AgentCampaign {
         rule: m.rule,
         reason: m.reason,
         trustBoundary: m.trust_boundary,
-        decodeChain: m.decode_chain.map((d) => ({ transform: d.transform, inputSha256: d.input_sha256, outputSha256: d.output_sha256, outputLen: d.output_len })),
+        decodeChain: m.decode_chain.map((d) => ({
+          transform: d.transform,
+          inputSha256: d.input_sha256,
+          outputSha256: d.output_sha256,
+          outputLen: d.output_len,
+        })),
       })),
     })),
   }
@@ -486,7 +649,9 @@ export function toAgentCampaign(row: AgentCampaignRow): AgentCampaign {
 // ---- Auth-failure events ---------------------------------------------------
 
 /** GET /api/v1/store/auth-events row → AuthFailure. */
-export function toAuthFailure(row: AuthEventRow & { _doc_id: string }): AuthFailure {
+export function toAuthFailure(
+  row: AuthEventRow & { _doc_id: string },
+): AuthFailure {
   // username and redirect_uri are nested under `details` by the
   // auth-events-worker, not at the top level.
   const details = row.details ?? {}
@@ -510,7 +675,10 @@ const vectorRow = (row: AttackVectorBucketWire): VectorRow => ({
   id: row.key,
   label: row.key,
   count: row.count,
-  bySensor: (row.by_sensor ?? []).map((split) => ({ sensor: split.sensor, count: split.count })),
+  bySensor: (row.by_sensor ?? []).map((split) => ({
+    sensor: split.sensor,
+    count: split.count,
+  })),
 })
 
 /** GET /api/v1/attack-vectors?sensor=a,b → the overview's vectors of the

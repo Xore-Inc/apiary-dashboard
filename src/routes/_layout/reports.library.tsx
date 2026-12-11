@@ -40,7 +40,8 @@ function LibraryPage() {
   const [confirm, setConfirm] = useState<ReportDefinition | null>(null)
   const isAdmin = useIsAdmin()
   const [generated, setGenerated] = useState<GeneratedReport | null>(null)
-  const lastRun = (id: string) => data?.generated.find((r) => r.definitionId === id)?.createdAt
+  const lastRun = (id: string) =>
+    data?.generated.find((r) => r.definitionId === id)?.createdAt
 
   const act = async (id: string, write: () => Promise<unknown>) => {
     setBusy(id)
@@ -53,8 +54,20 @@ function LibraryPage() {
   }
 
   const columns: TableColumn<ReportDefinition>[] = [
-    { key: 'name', header: 'Definition', width: proportional(2), renderCell: (row) => <Text weight="semibold">{row.name}</Text> },
-    { key: 'template', header: 'Template', width: pixel(168), renderCell: (row) => data?.templates.find((t) => t.id === row.template)?.name ?? row.template },
+    {
+      key: 'name',
+      header: 'Definition',
+      width: proportional(2),
+      renderCell: (row) => <Text weight="semibold">{row.name}</Text>,
+    },
+    {
+      key: 'template',
+      header: 'Template',
+      width: pixel(168),
+      renderCell: (row) =>
+        data?.templates.find((t) => t.id === row.template)?.name ??
+        row.template,
+    },
     {
       key: 'schedule',
       header: 'Runs',
@@ -62,20 +75,54 @@ function LibraryPage() {
       renderCell: (row) => (
         <VStack gap={0}>
           <Text>{describeSchedule(row.schedule)}</Text>
-          {row.schedule?.nextRunAt && <Text type="supporting">{`next ${formatDateTime(row.schedule.nextRunAt)}`}</Text>}
+          {row.schedule?.nextRunAt && (
+            <Text type="supporting">{`next ${formatDateTime(row.schedule.nextRunAt)}`}</Text>
+          )}
         </VStack>
       ),
     },
-    { key: 'created', header: 'Last generated', width: pixel(184), renderCell: (row) => <Text type="supporting">{lastRun(row.id) ? formatDateTime(lastRun(row.id)!) : 'never'}</Text> },
+    {
+      key: 'created',
+      header: 'Last generated',
+      width: pixel(184),
+      renderCell: (row) => (
+        <Text type="supporting">
+          {lastRun(row.id) ? formatDateTime(lastRun(row.id)!) : 'never'}
+        </Text>
+      ),
+    },
     {
       key: 'id',
       header: '',
       width: pixel(256),
       renderCell: (row) => (
         <HStack gap={1}>
-          {isAdmin && <Button label="Generate now" size="sm" isLoading={busy === row.id} onClick={() => void act(row.id, async () => setGenerated(await generate.mutateAsync([row.id])))} />}
-          <Button label="Edit" size="sm" variant="secondary" href={`/reports/generate?from=${row.id}`} />
-          {isAdmin && <Button label="Delete" size="sm" variant="ghost" onClick={() => setConfirm(row)} />}
+          {isAdmin && (
+            <Button
+              label="Generate now"
+              size="sm"
+              isLoading={busy === row.id}
+              onClick={() =>
+                void act(row.id, async () =>
+                  setGenerated(await generate.mutateAsync([row.id])),
+                )
+              }
+            />
+          )}
+          <Button
+            label="Edit"
+            size="sm"
+            variant="secondary"
+            href={`/reports/generate?from=${row.id}`}
+          />
+          {isAdmin && (
+            <Button
+              label="Delete"
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirm(row)}
+            />
+          )}
         </HStack>
       ),
     },
@@ -88,7 +135,9 @@ function LibraryPage() {
         description="Definitions kept for reuse. Scheduled ones run on their own; any of them can be generated now or reopened in the wizard."
         actions={
           <HStack gap={2} vAlign="center">
-            {error && <FieldStatus type="error" variant="detached" message={error} />}
+            {error && (
+              <FieldStatus type="error" variant="detached" message={error} />
+            )}
             <Button label="New definition" size="sm" href="/reports/generate" />
           </HStack>
         }
@@ -99,7 +148,11 @@ function LibraryPage() {
               title={`Generated “${generated.title}”`}
               isDismissable
               onDismiss={() => setGenerated(null)}
-              endContent={<ActionLink href={`/reports/generated/${generated.id}`}>Open the report</ActionLink>}
+              endContent={
+                <ActionLink href={`/reports/generated/${generated.id}`}>
+                  Open the report
+                </ActionLink>
+              }
             />
           )
         }
@@ -107,7 +160,11 @@ function LibraryPage() {
         columns={columns}
         getId={(row) => row.id}
         getHref={(row) => `/reports/definitions/${row.id}`}
-        emptyState={{ title: 'No saved definitions', description: 'Generate a report and keep it as a definition to see it here.' }}
+        emptyState={{
+          title: 'No saved definitions',
+          description:
+            'Generate a report and keep it as a definition to see it here.',
+        }}
       />
       <ConfirmDialog
         isOpen={confirm !== null}
@@ -118,7 +175,9 @@ function LibraryPage() {
         isActionLoading={busy === confirm?.id}
         onAction={async () => {
           if (!confirm) return
-          await act(confirm.id, () => deleteDefinition.mutateAsync([confirm.id]))
+          await act(confirm.id, () =>
+            deleteDefinition.mutateAsync([confirm.id]),
+          )
           setConfirm(null)
         }}
       />

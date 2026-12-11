@@ -15,17 +15,32 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { adminSignedIn, adminStatePath, base, done, fail, info, launch, pass, shot, shots } from './lib'
+import {
+  adminSignedIn,
+  adminStatePath,
+  base,
+  done,
+  fail,
+  info,
+  launch,
+  pass,
+  shot,
+  shots,
+} from './lib'
 import { analyzerStates, dialogOf, pickSample, toPro } from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 if (!adminStatePath) {
-  info('dialog-options: SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE to run it)')
+  info(
+    'dialog-options: SKIPPED, no administrator session (set BETA_ADMIN_STORAGE_STATE to run it)',
+  )
   process.exit(0)
 }
 const PE = process.env.SAMPLE_PE?.trim() ?? ''
 if (!/^[0-9a-f]{64}$/.test(PE)) {
-  console.log('SKIP SAMPLE_PE must name a captured PE (64 lower-case hex characters)')
+  console.log(
+    'SKIP SAMPLE_PE must name a captured PE (64 lower-case hex characters)',
+  )
   process.exit(2)
 }
 const UPLOAD = process.env.UPLOAD === '1'
@@ -43,16 +58,36 @@ async function step(label: string, run: () => Promise<void>): Promise<void> {
     await run()
     pass(label)
   } catch (error) {
-    fail(label, error instanceof Error ? error.message.split('\n')[0] : String(error))
-    await page.screenshot({ path: shot(`fail-${label}`) }).catch(() => undefined)
+    fail(
+      label,
+      error instanceof Error ? error.message.split('\n')[0] : String(error),
+    )
+    await page
+      .screenshot({ path: shot(`fail-${label}`) })
+      .catch(() => undefined)
   }
 }
 
-const settleDialog = (dialog: Locator) => page.waitForFunction(() => !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(document.querySelector('dialog[open]')?.textContent ?? ''), null, { timeout: 60_000 }).then(() => dialog)
+const settleDialog = (dialog: Locator) =>
+  page
+    .waitForFunction(
+      () =>
+        !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(
+          document.querySelector('dialog[open]')?.textContent ?? '',
+        ),
+      null,
+      { timeout: 60_000 },
+    )
+    .then(() => dialog)
 
 async function entry(): Promise<void> {
-  await page.goto(`${base}/analysis/new`, { waitUntil: 'load', timeout: 90_000 })
-  await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined)
+  await page.goto(`${base}/analysis/new`, {
+    waitUntil: 'load',
+    timeout: 90_000,
+  })
+  await page
+    .waitForLoadState('networkidle', { timeout: 30_000 })
+    .catch(() => undefined)
 }
 
 async function openUrl(url: string, browserOnly = false): Promise<Locator> {
@@ -66,12 +101,19 @@ async function openUrl(url: string, browserOnly = false): Promise<Locator> {
       await page.getByLabel('Address', { exact: true }).first().fill(url)
       await page.getByRole('button', { name: 'Analyze URL' }).click()
     }
-    if (await dialog.waitFor({ timeout: 5000 }).then(() => true, () => false)) break
+    if (
+      await dialog.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      )
+    )
+      break
   }
   return settleDialog(dialog)
 }
 
-const runButton = (dialog: Locator) => dialog.getByRole('button', { name: 'Run analysis' })
+const runButton = (dialog: Locator) =>
+  dialog.getByRole('button', { name: 'Run analysis' })
 const close = async () => {
   await page.keyboard.press('Escape')
   const discard = page.getByRole('button', { name: /Discard|Close without/ })
@@ -81,21 +123,29 @@ const close = async () => {
 await step('url-run-offers-the-images-browsers', async () => {
   const dialog = await openUrl('https://example.com/')
   const text = await dialog.textContent()
-  if (/arrives with URL mode|#4221/.test(text ?? '')) throw new Error('the dialog still says URL mode arrives later')
+  if (/arrives with URL mode|#4221/.test(text ?? ''))
+    throw new Error('the dialog still says URL mode arrives later')
   await toPro(dialog)
   const states = await analyzerStates(dialog)
-  if (!states['Windows sandbox']?.checked) throw new Error(`Auto did not pick the Windows sandbox for a link: ${JSON.stringify(states)}`)
-  if (states['Static analysis']?.checked) throw new Error('static analysis was picked for a link')
+  if (!states['Windows sandbox']?.checked)
+    throw new Error(
+      `Auto did not pick the Windows sandbox for a link: ${JSON.stringify(states)}`,
+    )
+  if (states['Static analysis']?.checked)
+    throw new Error('static analysis was picked for a link')
   const select = dialog.getByRole('combobox', { name: 'Browser', exact: true })
-  if (await select.isDisabled()) throw new Error('the browser select is disabled for a URL run')
+  if (await select.isDisabled())
+    throw new Error('the browser select is disabled for a URL run')
   await select.click()
   const listbox = page.getByRole('listbox').last()
   for (const name of ['Microsoft Edge', 'Mozilla Firefox']) {
     const option = listbox.getByRole('option', { name: new RegExp(name) })
-    if ((await option.getAttribute('aria-disabled')) === 'true') throw new Error(`${name} is not offered on win11`)
+    if ((await option.getAttribute('aria-disabled')) === 'true')
+      throw new Error(`${name} is not offered on win11`)
   }
   await page.keyboard.press('Escape')
-  if (await runButton(dialog).isDisabled()) throw new Error('Run is disabled for a valid URL run')
+  if (await runButton(dialog).isDisabled())
+    throw new Error('Run is disabled for a valid URL run')
   await page.screenshot({ path: shot('url-pro') })
 })
 
@@ -106,58 +156,110 @@ await step('image-inventory-tabs-list-the-golden-image', async () => {
   const count = Number(/\((\d+)\)/.exec(label)?.[1] ?? '0')
   if (count < 5) throw new Error(`Applications lists ${count}`)
   await apps.click()
-  await dialog.getByRole('cell', { name: 'Microsoft Edge', exact: true }).waitFor({ timeout: 10_000 })
+  await dialog
+    .getByRole('cell', { name: 'Microsoft Edge', exact: true })
+    .waitFor({ timeout: 10_000 })
   await dialog.getByRole('tab', { name: /^Hot fixes \(\d+\)/ }).click()
-  await dialog.getByRole('tabpanel').getByText(/Cumulative update|KB\d+/).first().waitFor({ timeout: 10_000 })
+  await dialog
+    .getByRole('tabpanel')
+    .getByText(/Cumulative update|KB\d+/)
+    .first()
+    .waitFor({ timeout: 10_000 })
   await page.screenshot({ path: shot('image-tabs') })
   await close()
 })
 
 await step('browser-only-check-is-runnable', async () => {
   const dialog = await openUrl('https://example.com/', true)
-  await dialog.getByRole('heading', { name: 'Network' }).waitFor({ timeout: 15_000 })
+  await dialog
+    .getByRole('heading', { name: 'Network' })
+    .waitFor({ timeout: 15_000 })
   const guarded = dialog.getByRole('radio', { name: /Guarded internet/ })
-  if (!(await guarded.isChecked())) throw new Error('the Browser-only check does not default to the guarded network')
+  if (!(await guarded.isChecked()))
+    throw new Error(
+      'the Browser-only check does not default to the guarded network',
+    )
   if (await runButton(dialog).isDisabled()) {
-    const status = await dialog.locator('[role="status"], [data-status]').allTextContents()
+    const status = await dialog
+      .locator('[role="status"], [data-status]')
+      .allTextContents()
     throw new Error(`Run is disabled: ${status.join(' | ')}`)
   }
   await page.screenshot({ path: shot('browser-only') })
   await close()
 })
 
-await step('statictools-is-selectable-alone-and-auto-delete-covers-every-analyzer', async () => {
-  await entry()
-  const dialog = dialogOf(page)
-  await page.getByRole('button', { name: 'Choose a captured sample' }).click({ timeout: 30_000 })
-  await dialog.waitFor({ timeout: 15_000 })
-  await pickSample(page, dialog, PE)
-  await toPro(dialog)
-  const box = dialog.getByRole('checkbox', { name: /^Static tools/ }).first()
-  if ((await box.isDisabled()) || (await box.getAttribute('aria-disabled')) === 'true') throw new Error('Static tools cannot be ticked on its own')
-  const text = (await dialog.textContent()) ?? ''
-  if (!/every artifact of every analyzer/.test(text)) throw new Error('the auto-delete text does not say it covers every analyzer')
-  await dialog.getByRole('radio', { name: /^Link/ }).click()
-  await dialog.getByLabel('Label for link 1').waitFor({ timeout: 5000 })
-  await page.screenshot({ path: shot('statictools-link') })
-  await close()
-})
+await step(
+  'statictools-is-selectable-alone-and-auto-delete-covers-every-analyzer',
+  async () => {
+    await entry()
+    const dialog = dialogOf(page)
+    await page
+      .getByRole('button', { name: 'Choose a captured sample' })
+      .click({ timeout: 30_000 })
+    await dialog.waitFor({ timeout: 15_000 })
+    await pickSample(page, dialog, PE)
+    await toPro(dialog)
+    const box = dialog.getByRole('checkbox', { name: /^Static tools/ }).first()
+    if (
+      (await box.isDisabled()) ||
+      (await box.getAttribute('aria-disabled')) === 'true'
+    )
+      throw new Error('Static tools cannot be ticked on its own')
+    const text = (await dialog.textContent()) ?? ''
+    if (!/every artifact of every analyzer/.test(text))
+      throw new Error(
+        'the auto-delete text does not say it covers every analyzer',
+      )
+    await dialog.getByRole('radio', { name: /^Link/ }).click()
+    await dialog.getByLabel('Label for link 1').waitFor({ timeout: 5000 })
+    await page.screenshot({ path: shot('statictools-link') })
+    await close()
+  },
+)
 
 if (UPLOAD) {
   const dir = shots
   const token = randomBytes(12).toString('hex')
   const sampleFile = join(dir, `upload-${token}.txt`)
   writeFileSync(sampleFile, `APIARY dialog-options live check ${token}\n`)
-  const sampleSha = createHash('sha256').update(`APIARY dialog-options live check ${token}\n`).digest('hex')
+  const sampleSha = createHash('sha256')
+    .update(`APIARY dialog-options live check ${token}\n`)
+    .digest('hex')
   const eml = join(dir, `mail-${token}.eml`)
   const attachment = Buffer.from(`attachment ${token}\n`).toString('base64')
-  writeFileSync(eml, ['From: Test <test@example.com>', 'To: soc@example.com', `Subject: dialog-options ${token}`, 'Date: Wed, 2 Dec 2026 10:00:00 +0000', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="b1"', '', '--b1', 'Content-Type: text/plain', '', `See https://example.com/${token} please`, '--b1', 'Content-Type: text/plain', `Content-Disposition: attachment; filename="note-${token}.txt"`, 'Content-Transfer-Encoding: base64', '', attachment, '--b1--', ''].join('\r\n'))
+  writeFileSync(
+    eml,
+    [
+      'From: Test <test@example.com>',
+      'To: soc@example.com',
+      `Subject: dialog-options ${token}`,
+      'Date: Wed, 2 Dec 2026 10:00:00 +0000',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="b1"',
+      '',
+      '--b1',
+      'Content-Type: text/plain',
+      '',
+      `See https://example.com/${token} please`,
+      '--b1',
+      'Content-Type: text/plain',
+      `Content-Disposition: attachment; filename="note-${token}.txt"`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      attachment,
+      '--b1--',
+      '',
+    ].join('\r\n'),
+  )
 
   await step('an-unknown-file-is-uploaded-under-its-sha256', async () => {
     await entry()
     await page.locator('input[type="file"]').first().setInputFiles(sampleFile)
     const dialog = await settleDialog(dialogOf(page))
-    await dialog.getByText('Not among the captured samples', { exact: true }).waitFor({ timeout: 30_000 })
+    await dialog
+      .getByText('Not among the captured samples', { exact: true })
+      .waitFor({ timeout: 30_000 })
     await dialog.getByRole('button', { name: 'Upload and analyze' }).click()
     await dialog.getByText(sampleSha).waitFor({ timeout: 60_000 })
     await page.screenshot({ path: shot('upload') })
@@ -169,12 +271,21 @@ if (UPLOAD) {
     await page.locator('input[type="file"]').first().setInputFiles(eml)
     const dialog = await settleDialog(dialogOf(page))
     await dialog.getByRole('button', { name: 'Upload and analyze' }).click()
-    await dialog.getByText(/EML · .*1 attachment\(s\), 1 link\(s\)/).waitFor({ timeout: 60_000 })
-    await dialog.getByRole('combobox', { name: /Analyze a part of the email/ }).click()
-    await page.getByRole('option', { name: new RegExp(`Link https://example.com/${token}`) }).click()
+    await dialog
+      .getByText(/EML · .*1 attachment\(s\), 1 link\(s\)/)
+      .waitFor({ timeout: 60_000 })
+    await dialog
+      .getByRole('combobox', { name: /Analyze a part of the email/ })
+      .click()
+    await page
+      .getByRole('option', {
+        name: new RegExp(`Link https://example.com/${token}`),
+      })
+      .click()
     await dialog.getByLabel('Address').first().waitFor({ timeout: 10_000 })
     const value = await dialog.getByLabel('Address').first().inputValue()
-    if (value !== `https://example.com/${token}`) throw new Error(`the link target is ${value}`)
+    if (value !== `https://example.com/${token}`)
+      throw new Error(`the link target is ${value}`)
     await page.screenshot({ path: shot('email') })
     await close()
   })
@@ -185,7 +296,9 @@ if (UPLOAD) {
     // URL runs take no tools; a Windows file run does.
     await dialog.getByText('Sample', { exact: true }).first().click()
     await pickSample(page, dialog, PE)
-    const windows = dialog.getByRole('checkbox', { name: /^Windows sandbox/ }).first()
+    const windows = dialog
+      .getByRole('checkbox', { name: /^Windows sandbox/ })
+      .first()
     if (!(await windows.isChecked())) await windows.click()
     // CAPE places no files in its guest, so it would (rightly) disable the tools tab.
     const cape = dialog.getByRole('checkbox', { name: /^CAPE/ }).first()
@@ -193,8 +306,13 @@ if (UPLOAD) {
     await dialog.getByRole('tab', { name: /^Tools collection/ }).click()
     const tool = join(dir, `tool-${token}.txt`)
     writeFileSync(tool, `tool ${token}\n`)
-    await dialog.locator('#run-image-panel input[type="file"]').setInputFiles(tool)
-    await dialog.getByText(`tool-${token}.txt`).first().waitFor({ timeout: 60_000 })
+    await dialog
+      .locator('#run-image-panel input[type="file"]')
+      .setInputFiles(tool)
+    await dialog
+      .getByText(`tool-${token}.txt`)
+      .first()
+      .waitFor({ timeout: 60_000 })
     await page.screenshot({ path: shot('tools') })
     await close()
   })
@@ -204,20 +322,35 @@ if (PROOF_LINK) {
   await step('a-link-run-shows-its-share-link-and-code-once', async () => {
     await entry()
     const dialog = dialogOf(page)
-    await page.getByRole('button', { name: 'Choose a captured sample' }).click({ timeout: 30_000 })
+    await page
+      .getByRole('button', { name: 'Choose a captured sample' })
+      .click({ timeout: 30_000 })
     await pickSample(page, dialog, PE)
     await toPro(dialog)
-    for (const name of ['Ghidra', 'CAPE', 'Windows sandbox', 'Rev·Deck', 'Static tools']) {
-      const box = dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) }).first()
+    for (const name of [
+      'Ghidra',
+      'CAPE',
+      'Windows sandbox',
+      'Rev·Deck',
+      'Static tools',
+    ]) {
+      const box = dialog
+        .getByRole('checkbox', { name: new RegExp(`^${name}`) })
+        .first()
       if ((await box.count()) && (await box.isChecked())) await box.click()
     }
     await dialog.getByRole('radio', { name: /^Link/ }).click()
-    await dialog.getByLabel('Label for link 1').fill('dialog-options live check')
+    await dialog
+      .getByLabel('Label for link 1')
+      .fill('dialog-options live check')
     await runButton(dialog).click()
     // The heading, not the Link option's "share links made now" (getByText is case-insensitive).
-    await dialog.getByRole('heading', { name: 'Share links made', exact: true }).waitFor({ timeout: 60_000 })
+    await dialog
+      .getByRole('heading', { name: 'Share links made', exact: true })
+      .waitFor({ timeout: 60_000 })
     const code = await dialog.locator('code, [class*="code"]').allTextContents()
-    if (!code.some((c) => /\/shared\//.test(c))) throw new Error('no share link shown')
+    if (!code.some((c) => /\/shared\//.test(c)))
+      throw new Error('no share link shown')
     // No screenshot here: the page shows the link's access code.
     await dialog.getByRole('button', { name: 'Done' }).click()
   })

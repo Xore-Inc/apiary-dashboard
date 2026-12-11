@@ -34,19 +34,27 @@ export function textReport(model: RunReportModel): string {
     ...header(model),
     '',
     'Key findings',
-    ...(model.findings.length ? model.findings.map((f) => `- ${f}`) : ['- none recorded']),
+    ...(model.findings.length
+      ? model.findings.map((f) => `- ${f}`)
+      : ['- none recorded']),
     '',
     `Processes (${processes.length})`,
-    ...processes.map((p) => `- pid ${p.pid} ${p.name} [${p.verdict}] ${p.commandLine}`.trimEnd()),
+    ...processes.map((p) =>
+      `- pid ${p.pid} ${p.name} [${p.verdict}] ${p.commandLine}`.trimEnd(),
+    ),
     '',
     `Indicators (${model.iocs.length})`,
-    ...model.iocs.map((i) => `- ${IOC_LABEL[i.kind]}: ${i.value} (${i.source})`),
+    ...model.iocs.map(
+      (i) => `- ${IOC_LABEL[i.kind]}: ${i.value} (${i.source})`,
+    ),
     '',
     `ATT&CK techniques (${model.techniques.length})`,
     ...model.techniques.map((t) => `- ${t.id} ${t.name} (${t.source})`),
     '',
     'Malware configuration',
-    ...(model.config.length ? model.config.map((c) => `- ${c.label}: ${c.value}`) : ['- none extracted']),
+    ...(model.config.length
+      ? model.config.map((c) => `- ${c.label}: ${c.value}`)
+      : ['- none extracted']),
     '',
   ]
   return lines.join('\n')
@@ -76,9 +84,20 @@ export function jsonSummary(model: RunReportModel): string {
       verdict: p.verdict,
       counters: p.counters,
     })),
-    indicators: model.iocs.map((i) => ({ type: i.kind, value: i.value, source: i.source })),
-    techniques: model.techniques.map((t) => ({ id: t.id, name: t.name, source: t.source })),
-    configuration: model.config.map((c) => ({ label: c.label, value: c.value })),
+    indicators: model.iocs.map((i) => ({
+      type: i.kind,
+      value: i.value,
+      source: i.source,
+    })),
+    techniques: model.techniques.map((t) => ({
+      id: t.id,
+      name: t.name,
+      source: t.source,
+    })),
+    configuration: model.config.map((c) => ({
+      label: c.label,
+      value: c.value,
+    })),
     not_recorded: model.notes,
   }
   return `${JSON.stringify(summary, null, 2)}\n`
@@ -109,7 +128,11 @@ export function stixBundle(model: RunReportModel, ctx: ExportContext): string {
     pattern: STIX_PATTERN[i.kind](i.value),
     pattern_type: 'stix',
     valid_from: ctx.now,
-    labels: [model.verdict === 'malicious' ? 'malicious-activity' : 'suspicious-activity'],
+    labels: [
+      model.verdict === 'malicious'
+        ? 'malicious-activity'
+        : 'suspicious-activity',
+    ],
   }))
   const attacks = model.techniques.map((t) => ({
     type: 'attack-pattern',
@@ -143,7 +166,12 @@ const MISP_TYPE: Record<IocKind, { type: string; category: string }> = {
 
 /** A MISP event: one attribute per indicator, the techniques as tags, and the sample's verdict as the threat level. */
 export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
-  const threat = model.verdict === 'malicious' ? '1' : model.verdict === 'suspicious' ? '2' : '3'
+  const threat =
+    model.verdict === 'malicious'
+      ? '1'
+      : model.verdict === 'suspicious'
+        ? '2'
+        : '3'
   const event = {
     Event: {
       uuid: ctx.uuid(),
@@ -160,7 +188,9 @@ export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
         to_ids: true,
         comment: `Seen in ${i.source}`,
       })),
-      Tag: model.techniques.map((t) => ({ name: `mitre-attack-pattern:${t.id}` })),
+      Tag: model.techniques.map((t) => ({
+        name: `mitre-attack-pattern:${t.id}`,
+      })),
     },
   }
   return `${JSON.stringify(event, null, 2)}\n`
@@ -168,7 +198,11 @@ export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
 
 /** One process in a tree layout: depth down, leaves spread across. Deterministic. */
 export type LaidOut = { process: ReportProcess; x: number; y: number }
-export function layoutProcesses(roots: ReportProcess[], gapX = 150, gapY = 90): LaidOut[] {
+export function layoutProcesses(
+  roots: ReportProcess[],
+  gapX = 150,
+  gapY = 90,
+): LaidOut[] {
   const out: LaidOut[] = []
   let leaf = 0
   const place = (node: ReportProcess, depth: number): number => {
@@ -187,8 +221,15 @@ export function layoutProcesses(roots: ReportProcess[], gapX = 150, gapY = 90): 
   return out
 }
 
-const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c)
+const XML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+const escapeXml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c)
 
 /** The process graph as a standalone SVG file: boxes with name and pid, lines from parent to child. */
 export function processSvg(model: RunReportModel): string {
@@ -201,7 +242,9 @@ export function processSvg(model: RunReportModel): string {
     .flatMap((parent) =>
       parent.process.children.map((child) => {
         const c = byKey.get(child.key)
-        return c ? `<line x1="${parent.x + 70}" y1="${parent.y + 50}" x2="${c.x + 70}" y2="${c.y}" stroke="#888" />` : ''
+        return c
+          ? `<line x1="${parent.x + 70}" y1="${parent.y + 50}" x2="${c.x + 70}" y2="${c.y}" stroke="#888" />`
+          : ''
       }),
     )
   const nodes = laid.map(

@@ -149,7 +149,13 @@ export interface SandboxRunPageWire {
  * source_* aggregation fields appear only with aggs=sources. */
 export interface PayloadSearchPageWire {
   total: number
-  rows: Array<{ _doc_id: string; Hash?: string; Kind?: string; SizeH?: string; Sources?: string[] }>
+  rows: Array<{
+    _doc_id: string
+    Hash?: string
+    Kind?: string
+    SizeH?: string
+    Sources?: string[]
+  }>
   source_buckets?: Array<{ key: string; doc_count: number }>
   source_other?: number
 }

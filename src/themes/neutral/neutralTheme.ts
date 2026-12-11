@@ -1,14 +1,11 @@
-import {
-  defineTheme,
-  defineSyntaxTheme,
-} from '@astryxdesign/core/theme';
-import type {TokenValue} from '@astryxdesign/core/theme';
-import {neutralIconRegistry} from './icons';
-import {neutralPaletteRefs} from './neutralPaletteRefs.generated';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import type { TokenValue } from '@astryxdesign/core/theme'
+import { neutralIconRegistry } from './icons'
+import { neutralPaletteRefs } from './neutralPaletteRefs.generated'
 
-const {blue, cyan, green, neutral, orange, pink, purple, red, teal, yellow} =
-  neutralPaletteRefs;
-const withAlpha = (color: string, alpha: string) => `${color}${alpha}`;
+const { blue, cyan, green, neutral, orange, pink, purple, red, teal, yellow } =
+  neutralPaletteRefs
+const withAlpha = (color: string, alpha: string) => `${color}${alpha}`
 
 const neutralSyntax = defineSyntaxTheme({
   name: 'astryx-neutral',
@@ -28,7 +25,7 @@ const neutralSyntax = defineSyntaxTheme({
     punctuation: [neutral.light[45], neutral.dark[65]],
     background: [neutral.light[100], neutral.dark[5]],
   },
-});
+})
 
 const neutralLocalTokens: Record<string, TokenValue> = {
   '--astryx-theme-neutral-color-status-fill-accent': ['#0074e2', '#6d9cfe'],
@@ -56,14 +53,14 @@ const neutralLocalTokens: Record<string, TokenValue> = {
     withAlpha(red.light[70], '1A'),
     withAlpha(red.dark[65], '1A'),
   ],
-};
+}
 
 const statusFill = {
   accent: 'var(--astryx-theme-neutral-color-status-fill-accent)',
   success: 'var(--astryx-theme-neutral-color-status-fill-success)',
   warning: 'var(--astryx-theme-neutral-color-status-fill-warning)',
   error: 'var(--astryx-theme-neutral-color-status-fill-error)',
-} as const;
+} as const
 
 export const neutralTheme = defineTheme({
   name: 'neutral',
@@ -74,7 +71,7 @@ export const neutralTheme = defineTheme({
   // platform default for code.
   // Scale: base=14, ratio=1.2. Bold weights on h3/h4 for subsection hierarchy.
   typography: {
-    scale: {base: 14, ratio: 1.2},
+    scale: { base: 14, ratio: 1.2 },
     body: {
       family: 'Figtree',
       fallbacks:
@@ -84,7 +81,7 @@ export const neutralTheme = defineTheme({
       family: 'Figtree',
       fallbacks:
         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-      weights: {3: 'bold', 4: 'bold'},
+      weights: { 3: 'bold', 4: 'bold' },
     },
     code: {
       family: 'ui-monospace',
@@ -96,7 +93,7 @@ export const neutralTheme = defineTheme({
   // Motion: snappier than default to match shadcn/Tailwind conventions.
   // Produces: fast-min=95ms, fast=125ms, fast-max=165ms,
   //           medium-min=225ms, medium=300ms, medium-max=400ms.
-  motion: {fast: 125, medium: 300, slow: 700, ratio: 0.75},
+  motion: { fast: 125, medium: 300, slow: 700, ratio: 0.75 },
 
   syntax: neutralSyntax,
 
@@ -288,7 +285,18 @@ export const neutralTheme = defineTheme({
     // a focused field or selector was all but invisible. Full accent, as
     // every other control's focus ring (WCAG 2.4.7).
     ...Object.fromEntries(
-      ['selector', 'text-input', 'number-input', 'text-area', 'typeahead'].map((component) => [component, { base: { ':focus-within': { boxShadow: 'inset 0 0 0 2px var(--color-accent)' } } }]),
+      ['selector', 'text-input', 'number-input', 'text-area', 'typeahead'].map(
+        (component) => [
+          component,
+          {
+            base: {
+              ':focus-within': {
+                boxShadow: 'inset 0 0 0 2px var(--color-accent)',
+              },
+            },
+          },
+        ],
+      ),
     ),
     button: {
       'variant:destructive': {
@@ -366,15 +374,15 @@ export const neutralTheme = defineTheme({
     },
 
     'status-dot': {
-      'variant:success': {backgroundColor: statusFill.success},
-      'variant:warning': {backgroundColor: statusFill.warning},
-      'variant:error': {backgroundColor: statusFill.error},
-      'variant:accent': {backgroundColor: statusFill.accent},
+      'variant:success': { backgroundColor: statusFill.success },
+      'variant:warning': { backgroundColor: statusFill.warning },
+      'variant:error': { backgroundColor: statusFill.error },
+      'variant:accent': { backgroundColor: statusFill.accent },
     },
 
     'avatar-status-dot': {
-      'variant:success': {backgroundColor: statusFill.success},
-      'variant:error': {backgroundColor: statusFill.error},
+      'variant:success': { backgroundColor: statusFill.success },
+      'variant:error': { backgroundColor: statusFill.error },
     },
 
     // A disabled selectable card (a viewer's read-only theme cards in
@@ -448,10 +456,10 @@ export const neutralTheme = defineTheme({
     },
 
     'step-indicator': {
-      'status:accent': {'--color-accent': statusFill.accent},
-      'status:success': {'--color-success': statusFill.success},
-      'status:warning': {'--color-warning': statusFill.warning},
-      'status:error': {'--color-error': statusFill.error},
+      'status:accent': { '--color-accent': statusFill.accent },
+      'status:success': { '--color-success': statusFill.success },
+      'status:warning': { '--color-warning': statusFill.warning },
+      'status:error': { '--color-error': statusFill.error },
     },
 
     switch: {
@@ -495,4 +503,4 @@ export const neutralTheme = defineTheme({
   },
 
   icons: neutralIconRegistry,
-});
+})

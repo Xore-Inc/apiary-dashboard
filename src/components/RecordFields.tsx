@@ -105,7 +105,10 @@ function Group({ group }: { group: FieldGroup }) {
       trigger={
         <Text type="label">{`${group.title} · ${formatNumber(group.rows.length)}`}</Text>
       }
-      defaultIsOpen={group.id !== 'ingest' && !(group.id === 'feeds' && group.rows.length > 16)}
+      defaultIsOpen={
+        group.id !== 'ingest' &&
+        !(group.id === 'feeds' && group.rows.length > 16)
+      }
     >
       <MetadataList label={{ position: 'start', width: 184 }}>
         {group.rows.map((row) => (

@@ -30,9 +30,24 @@ export function livePayloadOf(token: string): LivePayload | null {
   if (!TOKEN.test(token)) return null
   try {
     const body = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')
-    const json = JSON.parse(Buffer.from(body, 'base64').toString('utf8')) as Record<string, unknown>
-    if (typeof json.run !== 'string' || typeof json.actor !== 'string' || typeof json.exp !== 'number' || typeof json.route !== 'string' || typeof json.mode !== 'string') return null
-    return { run: json.run, route: json.route, actor: json.actor, mode: json.mode, exp: json.exp }
+    const json = JSON.parse(
+      Buffer.from(body, 'base64').toString('utf8'),
+    ) as Record<string, unknown>
+    if (
+      typeof json.run !== 'string' ||
+      typeof json.actor !== 'string' ||
+      typeof json.exp !== 'number' ||
+      typeof json.route !== 'string' ||
+      typeof json.mode !== 'string'
+    )
+      return null
+    return {
+      run: json.run,
+      route: json.route,
+      actor: json.actor,
+      mode: json.mode,
+      exp: json.exp,
+    }
   } catch {
     return null
   }
@@ -40,13 +55,20 @@ export function livePayloadOf(token: string): LivePayload | null {
 
 /** The token from `Sec-WebSocket-Protocol: apiary-live.v1, <token>`, or null. */
 export function tokenFromProtocols(header: string | null): string | null {
-  const parts = (header ?? '').split(',').map((p) => p.trim()).filter(Boolean)
-  if (parts.length !== 2 || parts[0] !== LIVE_PROTOCOL || !TOKEN.test(parts[1])) return null
+  const parts = (header ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length !== 2 || parts[0] !== LIVE_PROTOCOL || !TOKEN.test(parts[1]))
+    return null
   return parts[1]
 }
 
 /** The page's own origin: EXTERNAL_URL behind the proxy, else the request's host. */
-export function sameOrigin(request: Request, external = process.env.EXTERNAL_URL): boolean {
+export function sameOrigin(
+  request: Request,
+  external = process.env.EXTERNAL_URL,
+): boolean {
   const origin = request.headers.get('origin')
   if (!origin) return false
   try {
@@ -58,11 +80,23 @@ export function sameOrigin(request: Request, external = process.env.EXTERNAL_URL
   }
 }
 
-export type LiveAuth = (request: Request, token: string) => Promise<{ ok: true; session: string } | { ok: false; status: number; reason: string }>
+export type LiveAuth = (
+  request: Request,
+  token: string,
+) => Promise<
+  { ok: true; session: string } | { ok: false; status: number; reason: string }
+>
 
-type Upstream = { write: (data: Uint8Array | string) => number; end: () => void }
+type Upstream = {
+  write: (data: Uint8Array | string) => number
+  end: () => void
+}
 
-type Ws = { data: LiveData; send: (data: Uint8Array) => number; close: (code?: number, reason?: string) => void }
+type Ws = {
+  data: LiveData
+  send: (data: Uint8Array) => number
+  close: (code?: number, reason?: string) => void
+}
 
 export interface LiveData {
   token: string
@@ -122,25 +156,67 @@ export function drainLive(): number {
   return live.length
 }
 
-const refuse = (status: number, reason: string) => new Response(reason, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
+const refuse = (status: number, reason: string) =>
+  new Response(reason, {
+    status,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
 
 /** The upgrade: undefined when the socket was taken over, else the refusal. */
 export async function upgradeLive(
   request: Request,
-  server: { upgrade: (request: Request, options: { data: LiveData; headers: Record<string, string> }) => boolean },
+  server: {
+    upgrade: (
+      request: Request,
+      options: { data: LiveData; headers: Record<string, string> },
+    ) => boolean
+  },
   authorize: LiveAuth,
 ): Promise<Response | undefined> {
-  if (request.method !== 'GET' || request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return refuse(426, 'the live view is a WebSocket')
+  if (
+    request.method !== 'GET' ||
+    request.headers.get('upgrade')?.toLowerCase() !== 'websocket'
+  )
+    return refuse(426, 'the live view is a WebSocket')
   if (!sameOrigin(request)) return refuse(403, 'cross-origin live view refused')
-  const token = tokenFromProtocols(request.headers.get('sec-websocket-protocol'))
+  const token = tokenFromProtocols(
+    request.headers.get('sec-websocket-protocol'),
+  )
   if (!token) return refuse(400, 'no live view token')
   const auth = await authorize(request, token)
   if (!auth.ok) return refuse(auth.status, auth.reason)
-  if (draining) return refuse(503, 'this dashboard instance is restarting; try again in a moment')
-  if (total >= MAX_TOTAL) return refuse(503, 'too many live views open on this server')
-  if ((open.get(auth.session) ?? 0) >= MAX_PER_SESSION) return refuse(429, 'this session already has the most live views it may open')
-  const data: LiveData = { token, session: auth.session, ready: false, closed: false, hello: new Uint8Array(), toBridge: [] }
-  if (server.upgrade(request, { data, headers: { 'Sec-WebSocket-Protocol': LIVE_PROTOCOL, 'Cache-Control': 'no-store' } })) {
+  if (draining)
+    return refuse(
+      503,
+      'this dashboard instance is restarting; try again in a moment',
+    )
+  if (total >= MAX_TOTAL)
+    return refuse(503, 'too many live views open on this server')
+  if ((open.get(auth.session) ?? 0) >= MAX_PER_SESSION)
+    return refuse(
+      429,
+      'this session already has the most live views it may open',
+    )
+  const data: LiveData = {
+    token,
+    session: auth.session,
+    ready: false,
+    closed: false,
+    hello: new Uint8Array(),
+    toBridge: [],
+  }
+  if (
+    server.upgrade(request, {
+      data,
+      headers: {
+        'Sec-WebSocket-Protocol': LIVE_PROTOCOL,
+        'Cache-Control': 'no-store',
+      },
+    })
+  ) {
     take(auth.session)
     return undefined
   }
@@ -170,13 +246,24 @@ function pump(d: LiveData) {
 }
 
 /** The bridge's first line: "OK <mode> <seconds>" or "ERR <code> <reason>". */
-export function parseHello(line: string): { ok: true; mode: string } | { ok: false; reason: string } {
-  const [word, code = '', ...rest] = line.trim().split(' ') as [string, string | undefined, ...string[]]
+export function parseHello(
+  line: string,
+): { ok: true; mode: string } | { ok: false; reason: string } {
+  const [word, code = '', ...rest] = line.trim().split(' ') as [
+    string,
+    string | undefined,
+    ...string[],
+  ]
   if (word === 'OK') return { ok: true, mode: code || 'view' }
-  return { ok: false, reason: `${code || 'refused'}: ${rest.join(' ') || 'refused by the live bridge'}` }
+  return {
+    ok: false,
+    reason: `${code || 'refused'}: ${rest.join(' ') || 'refused by the live bridge'}`,
+  }
 }
 
-export function liveWebSocket(socketPath = process.env.APIARY_LIVE_SOCKET ?? '/run/apiary-live/bridge.sock') {
+export function liveWebSocket(
+  socketPath = process.env.APIARY_LIVE_SOCKET ?? '/run/apiary-live/bridge.sock',
+) {
   const finish = (ws: Ws, code: number, reason: string) => {
     if (ws.data.closed) return
     ws.data.closed = true
@@ -209,11 +296,14 @@ export function liveWebSocket(socketPath = process.env.APIARY_LIVE_SOCKET ?? '/r
             const buf = concat(ws.data.hello, chunk)
             const nl = buf.indexOf(10)
             if (nl < 0) {
-              if (buf.length > 4096) finish(ws, 1011, 'live bridge answered garbage')
+              if (buf.length > 4096)
+                finish(ws, 1011, 'live bridge answered garbage')
               else ws.data.hello = buf
               return
             }
-            const hello = parseHello(new TextDecoder().decode(buf.subarray(0, nl)))
+            const hello = parseHello(
+              new TextDecoder().decode(buf.subarray(0, nl)),
+            )
             if (!hello.ok) return finish(ws, 4403, hello.reason)
             ws.data.ready = true
             ws.data.hello = new Uint8Array()
@@ -238,10 +328,16 @@ export function liveWebSocket(socketPath = process.env.APIARY_LIVE_SOCKET ?? '/r
     },
     message(ws: Ws, message: string | Uint8Array) {
       if (ws.data.closed) return
-      const bytes = typeof message === 'string' ? new TextEncoder().encode(message) : message
+      const bytes =
+        typeof message === 'string'
+          ? new TextEncoder().encode(message)
+          : message
       ws.data.toBridge.push(bytes)
       if (!ws.data.ready) {
-        if (ws.data.toBridge.reduce((n, c) => n + c.length, 0) > MAX_EARLY_BYTES) finish(ws, 1008, 'too much input before the session opened')
+        if (
+          ws.data.toBridge.reduce((n, c) => n + c.length, 0) > MAX_EARLY_BYTES
+        )
+          finish(ws, 1008, 'too much input before the session opened')
         return
       }
       pump(ws.data)

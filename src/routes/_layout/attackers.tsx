@@ -31,8 +31,20 @@ const columns: TableColumn<AttackerEntity>[] = [
       </Text>
     ),
   },
-  { key: 'ips', header: 'IPs', width: pixel(56), align: 'end', renderCell: (row) => row.ips.length },
-  { key: 'events', header: 'Events', width: pixel(80), align: 'end', renderCell: (row) => formatNumber(row.events) },
+  {
+    key: 'ips',
+    header: 'IPs',
+    width: pixel(56),
+    align: 'end',
+    renderCell: (row) => row.ips.length,
+  },
+  {
+    key: 'events',
+    header: 'Events',
+    width: pixel(80),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.events),
+  },
   {
     key: 'sensors',
     header: 'Sensors',
@@ -42,18 +54,27 @@ const columns: TableColumn<AttackerEntity>[] = [
         {row.sensors.slice(0, 2).map((sensor) => (
           <Token key={sensor} label={sensor} size="sm" />
         ))}
-        {row.sensors.length > 2 && <Text type="supporting">+{row.sensors.length - 2}</Text>}
+        {row.sensors.length > 2 && (
+          <Text type="supporting">+{row.sensors.length - 2}</Text>
+        )}
       </HStack>
     ),
   },
-  { key: 'last', header: 'Last', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.last)}</Text> },
+  {
+    key: 'last',
+    header: 'Last',
+    width: pixel(96),
+    renderCell: (row) => <Text type="supporting">{formatTime(row.last)}</Text>,
+  },
   {
     key: 'verdicts',
     header: 'Flags',
     width: pixel(152),
     renderCell: (row) => (
       <HStack gap={1}>
-        {row.verdicts.length > 0 && <Token label="verdict" size="sm" color="purple" />}
+        {row.verdicts.length > 0 && (
+          <Token label="verdict" size="sm" color="purple" />
+        )}
         {row.scan && <Token label={row.scan} size="sm" color="orange" />}
       </HStack>
     ),
@@ -69,7 +90,9 @@ function AttackersPage() {
       description="Durable entities merged across IP churn by shared fingerprint, payload, and credential signals."
       actions={
         <>
-          <Text type="supporting"><Pending>{attackers && `${attackers.length} identities`}</Pending></Text>
+          <Text type="supporting">
+            <Pending>{attackers && `${attackers.length} identities`}</Pending>
+          </Text>
           <Token label={`${merged} merged across >1 IP`} size="sm" />
         </>
       }
@@ -79,7 +102,8 @@ function AttackersPage() {
       getHref={(row) => entityHref('identity', row.id)!}
       emptyState={{
         title: 'No attacker entities yet',
-        description: 'IPs sharing two or more strong signals merge into durable entities as traffic accumulates.',
+        description:
+          'IPs sharing two or more strong signals merge into durable entities as traffic accumulates.',
       }}
     />
   )

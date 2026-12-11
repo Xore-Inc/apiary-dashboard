@@ -7,7 +7,12 @@
  */
 import { useState } from 'react'
 import { Link } from '@astryxdesign/core/Link'
-import { Table, pixel, proportional, useTableRowExpansion } from '@astryxdesign/core/Table'
+import {
+  Table,
+  pixel,
+  proportional,
+  useTableRowExpansion,
+} from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { EntityLink } from '#/components/EntityLink'
@@ -17,8 +22,16 @@ import { formatNumber } from '#/lib/format'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 /** The event explorer's filters for one value: the sensors, the value, the range. */
-export function vectorHref(param: 'port' | 'proto', value: string, sensors: string[], range: string | undefined): string {
-  const search = new URLSearchParams({ sensor: sensors.join(','), [param]: value })
+export function vectorHref(
+  param: 'port' | 'proto',
+  value: string,
+  sensors: string[],
+  range: string | undefined,
+): string {
+  const search = new URLSearchParams({
+    sensor: sensors.join(','),
+    [param]: value,
+  })
   if (range) search.set('range', range)
   return `/events?${search.toString().replaceAll('%2C', ',')}`
 }
@@ -44,17 +57,66 @@ function contributors(row: VectorRow): string {
 
 type Split = { id: string; sensor: string; count: number }
 
-function SplitTable({ row, param, range, label }: { row: VectorRow; param: 'port' | 'proto'; range: string | undefined; label: string }) {
+function SplitTable({
+  row,
+  param,
+  range,
+  label,
+}: {
+  row: VectorRow
+  param: 'port' | 'proto'
+  range: string | undefined
+  label: string
+}) {
   const prefs = usePreferences()
   const columns: TableColumn<Split>[] = [
-    { key: 'sensor', header: 'Sensor', width: proportional(1), renderCell: (split) => <EntityLink kind="sensor" id={split.sensor} /> },
-    { key: 'count', header: 'Events', width: pixel(96), align: 'end', renderCell: (split) => <Link href={vectorHref(param, row.label, [split.sensor], range)}>{formatNumber(split.count)}</Link> },
-    { key: 'share', header: 'Share', width: pixel(72), align: 'end', renderCell: (split) => <Text type="supporting">{share(split.count, row.count)}</Text> },
+    {
+      key: 'sensor',
+      header: 'Sensor',
+      width: proportional(1),
+      renderCell: (split) => <EntityLink kind="sensor" id={split.sensor} />,
+    },
+    {
+      key: 'count',
+      header: 'Events',
+      width: pixel(96),
+      align: 'end',
+      renderCell: (split) => (
+        <Link href={vectorHref(param, row.label, [split.sensor], range)}>
+          {formatNumber(split.count)}
+        </Link>
+      ),
+    },
+    {
+      key: 'share',
+      header: 'Share',
+      width: pixel(72),
+      align: 'end',
+      renderCell: (split) => (
+        <Text type="supporting">{share(split.count, row.count)}</Text>
+      ),
+    },
   ]
-  return <Table data={row.bySensor.map((split) => ({ id: split.sensor, ...split }))} columns={columns} idKey="id" density={tableDensity(prefs)} textOverflow="truncate" aria-label={`${label} ${row.label}, by sensor`} />
+  return (
+    <Table
+      data={row.bySensor.map((split) => ({ id: split.sensor, ...split }))}
+      columns={columns}
+      idKey="id"
+      density={tableDensity(prefs)}
+      textOverflow="truncate"
+      aria-label={`${label} ${row.label}, by sensor`}
+    />
+  )
 }
 
-export function AttackVectorTable({ header, label, rows, param, sensors, range }: {
+export function AttackVectorTable({
+  header,
+  label,
+  rows,
+  param,
+  sensors,
+  range,
+}: {
   header: string
   label: string
   rows: VectorRow[] | null
@@ -76,15 +138,51 @@ export function AttackVectorTable({ header, label, rows, param, sensors, range }
       }),
     getRowKey: (row) => row.id,
     getIsItemExpandable: (row) => row.bySensor.length > 0,
-    renderExpanded: (row) => <SplitTable row={row} param={param} range={range} label={label} />,
+    renderExpanded: (row) => (
+      <SplitTable row={row} param={param} range={range} label={label} />
+    ),
     hasRowClickExpansion: true,
   })
   if (rows === null) return <NotAvailable />
   if (rows.length === 0) return <Text type="supporting">Nothing recorded.</Text>
   const columns: TableColumn<VectorRow & Record<string, unknown>>[] = [
-    { key: 'label', header, width: proportional(1), renderCell: (row) => <Link href={vectorHref(param, row.label, sensors, range)}>{row.label}</Link> },
-    { key: 'bySensor', header: 'Sensors', width: proportional(1), renderCell: (row) => <Text type="supporting" maxLines={1}>{contributors(row)}</Text> },
-    { key: 'count', header: 'Count', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.count) },
+    {
+      key: 'label',
+      header,
+      width: proportional(1),
+      renderCell: (row) => (
+        <Link href={vectorHref(param, row.label, sensors, range)}>
+          {row.label}
+        </Link>
+      ),
+    },
+    {
+      key: 'bySensor',
+      header: 'Sensors',
+      width: proportional(1),
+      renderCell: (row) => (
+        <Text type="supporting" maxLines={1}>
+          {contributors(row)}
+        </Text>
+      ),
+    },
+    {
+      key: 'count',
+      header: 'Count',
+      width: pixel(88),
+      align: 'end',
+      renderCell: (row) => formatNumber(row.count),
+    },
   ]
-  return <Table data={rows} columns={columns} idKey="id" density={tableDensity(prefs)} textOverflow="truncate" aria-label={label} plugins={{ expansion }} />
+  return (
+    <Table
+      data={rows}
+      columns={columns}
+      idKey="id"
+      density={tableDensity(prefs)}
+      textOverflow="truncate"
+      aria-label={label}
+      plugins={{ expansion }}
+    />
+  )
 }

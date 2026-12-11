@@ -12,8 +12,14 @@ import { queryNames } from '../src/data/backend'
 import { isRead } from '../src/data/readOnly'
 
 const root = join(import.meta.dirname, '..')
-const contractSource = readFileSync(join(root, 'src/data/queries.contract.ts'), 'utf8')
-const types = [...contractSource.matchAll(/^export (?:type|interface) (\w+)/gm)].map((m) => m[1]).filter((name) => name !== 'Queries').sort()
+const contractSource = readFileSync(
+  join(root, 'src/data/queries.contract.ts'),
+  'utf8',
+)
+const types = [...contractSource.matchAll(/^export (?:type|interface) (\w+)/gm)]
+  .map((m) => m[1])
+  .filter((name) => name !== 'Queries')
+  .sort()
 
 export function renderQueries(): string {
   const names = queryNames().sort()
@@ -50,7 +56,9 @@ if (import.meta.main) {
   const next = renderQueries()
   if (process.argv.includes('--check')) {
     if (readFileSync(path, 'utf8') !== next) {
-      console.error('src/data/queries.ts is stale: run bun scripts/gen-queries.ts')
+      console.error(
+        'src/data/queries.ts is stale: run bun scripts/gen-queries.ts',
+      )
       process.exit(1)
     }
   } else {

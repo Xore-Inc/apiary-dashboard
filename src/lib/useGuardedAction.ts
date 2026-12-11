@@ -5,7 +5,7 @@ import { describeError } from './actionError'
  * leaving an unhandled rejection behind a button that did nothing. */
 export function useGuardedAction() {
   const [error, setError] = useState<string>()
-  const guard = async <T,>(write: () => Promise<T>): Promise<T | undefined> => {
+  const guard = async <T>(write: () => Promise<T>): Promise<T | undefined> => {
     setError(undefined)
     try {
       return await write()

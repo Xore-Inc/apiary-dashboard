@@ -27,22 +27,32 @@ export function routeEntries(
 ): Array<{ path: string; type: string }> {
   const start = tree.indexOf('export interface FileRoutesByFullPath')
   const block = tree.slice(start, tree.indexOf('\n}', start))
-  return [...block.matchAll(/^\s+'([^']+)': typeof (\w+)/gm)].map((match) => ({ path: match[1], type: match[2] }))
+  return [...block.matchAll(/^\s+'([^']+)': typeof (\w+)/gm)].map((match) => ({
+    path: match[1],
+    type: match[2],
+  }))
 }
 
-export const routePaths = (tree?: string): string[] => routeEntries(tree).map((route) => route.path)
-const generatedTypes = new Map(routeEntries().map((route) => [route.path, route.type]))
+export const routePaths = (tree?: string): string[] =>
+  routeEntries(tree).map((route) => route.path)
+const generatedTypes = new Map(
+  routeEntries().map((route) => [route.path, route.type]),
+)
 
 const trimIndexSlash = (path: string) =>
   path.length > 1 ? path.replace(/\/$/, '') : path
 
-export function routePolicy(path: string, type = generatedTypes.get(path)): RoutePolicy {
+export function routePolicy(
+  path: string,
+  type = generatedTypes.get(path),
+): RoutePolicy {
   const route = trimIndexSlash(path)
   if (['/auth/login', '/auth/callback', '/healthz', '/readyz'].includes(route))
     return 'public'
   if (route === '/auth/logout') return 'same-origin'
   if (route === '/metrics') return 'service-token'
-  if (route === '/export/portbridge-manual-blackhole.txt') return 'session-or-token'
+  if (route === '/export/portbridge-manual-blackhole.txt')
+    return 'session-or-token'
   if (route === '/admin') return 'admin-page'
   if (route === '/shared/$token') return 'share-code'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
@@ -54,11 +64,14 @@ export function routePolicy(path: string, type = generatedTypes.get(path)): Rout
   // APIARY#3976, dash#546: run artifacts (captures, TLS keys, screenshots,
   // diagnostics, a Ghidra run's files) are admin only, on both file routes.
   if (route === '/api/artifact/$kind/$key/$filename') return 'admin-handler'
-  if (route === '/api/run-artifact/$runId/$analyzerId/$kind') return 'admin-handler'
+  if (route === '/api/run-artifact/$runId/$analyzerId/$kind')
+    return 'admin-handler'
   if (route === '/api/live-view/authorize') return 'internal'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'
-  throw new Error(`No authorization policy for ${path} (${type ?? 'unknown route type'})`)
+  throw new Error(
+    `No authorization policy for ${path} (${type ?? 'unknown route type'})`,
+  )
 }
 
 const ROUTE_ACCESS: Record<
@@ -90,16 +103,19 @@ const ROUTE_ACCESS: Record<
     enforcement: 'network boundary; backend service token',
   },
   'share-code': {
-    anonymous: 'code prompt only; the redacted report of that one run with the link\'s valid access code',
+    anonymous:
+      "code prompt only; the redacted report of that one run with the link's valid access code",
     viewer: 'allow (signed link)',
     admin: 'allow (signed link)',
-    enforcement: 'HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
+    enforcement:
+      'HMAC token (server/runShare.ts), the share record, and the access code checked, counted and logged by the backend (run_share_access.rs); five wrong codes lock the link, the BFF limits attempts per address',
   },
   'session-or-token': {
     anonymous: '401 (or signed pull)',
     viewer: 'allow',
     admin: 'allow',
-    enforcement: '`x-export-assertion` signed by the VPS\'s `vps-export` identity (APIARY#4432); the retired `x-export-token` = `EXPORT_TOKEN` only under `EXPORT_IDENTITY_MODE=observe`; else session with `getBlockedIps` access',
+    enforcement:
+      "`x-export-assertion` signed by the VPS's `vps-export` identity (APIARY#4432); the retired `x-export-token` = `EXPORT_TOKEN` only under `EXPORT_IDENTITY_MODE=observe`; else session with `getBlockedIps` access",
   },
   page: {
     anonymous: '307 sign-in',
@@ -129,7 +145,8 @@ const ROUTE_ACCESS: Record<
     anonymous: '404',
     viewer: '404',
     admin: '404',
-    enforcement: 'in-process only: `server.ts` calls it with the per-process `LIVE_RELAY_INTERNAL` header before a live view upgrade, and it then refuses no session 401 and a viewer 403',
+    enforcement:
+      'in-process only: `server.ts` calls it with the per-process `LIVE_RELAY_INTERNAL` header before a live view upgrade, and it then refuses no session 401 and a viewer 403',
   },
 }
 
@@ -182,7 +199,7 @@ export function renderAuthorizationMatrix(
       .sort()
       .map(
         (name) =>
-          `| \`${name}\` | ${name === 'openSharedRun' ? 'allow with the link\'s access code' : decision(name, null)} | ${decision(name, viewer)} | ${decision(name, admin)} |`,
+          `| \`${name}\` | ${name === 'openSharedRun' ? "allow with the link's access code" : decision(name, null)} | ${decision(name, viewer)} | ${decision(name, admin)} |`,
       ),
     '',
   ].join('\n')

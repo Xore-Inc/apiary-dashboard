@@ -6,5 +6,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { runZipFile, serveDownload } from '#/data/downloads'
 
 export const Route = createFileRoute('/api/run-zip/$kind/$id')({
-  server: { handlers: { GET: ({ request, params }) => serveDownload(request, runZipFile(params.kind, params.id)) } },
+  server: {
+    handlers: {
+      GET: ({ request, params }) =>
+        serveDownload(request, runZipFile(params.kind, params.id)),
+    },
+  },
 })

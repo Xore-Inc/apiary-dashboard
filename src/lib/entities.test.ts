@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { asHref, clusterHref, entityHref, isClusterKind, isEntityValue, isRedactedSecret } from './entities'
+import {
+  asHref,
+  clusterHref,
+  entityHref,
+  isClusterKind,
+  isEntityValue,
+  isRedactedSecret,
+} from './entities'
 
 describe('AS links', () => {
   it.each([
@@ -22,22 +29,43 @@ describe('AS links', () => {
 
 describe('cluster links', () => {
   it('keeps the kind and the value inside their own path segments', () => {
-    expect(clusterHref('fingerprint', 't13d1516h2_8daaf6152771_02713d6af862')).toBe('/clusters/fingerprint/t13d1516h2_8daaf6152771_02713d6af862')
+    expect(
+      clusterHref('fingerprint', 't13d1516h2_8daaf6152771_02713d6af862'),
+    ).toBe('/clusters/fingerprint/t13d1516h2_8daaf6152771_02713d6af862')
     // /investigate/cluster redirects to this from its query string: a kind
     // that walks out of /clusters/ would turn that into a redirect anywhere.
     for (const kind of ['../../auth/logout?', 'x/y', 'a#b', '?q']) {
-      const url = new URL(clusterHref(kind, 'v'), 'https://dashboard.example/investigate/cluster')
+      const url = new URL(
+        clusterHref(kind, 'v'),
+        'https://dashboard.example/investigate/cluster',
+      )
       expect(url.origin).toBe('https://dashboard.example')
-      expect(url.pathname.split('/')).toEqual(['', 'clusters', encodeURIComponent(kind), 'v'])
+      expect(url.pathname.split('/')).toEqual([
+        '',
+        'clusters',
+        encodeURIComponent(kind),
+        'v',
+      ])
       expect(url.search + url.hash).toBe('')
     }
   })
 
   // Off-site and scheme tricks in the value (or the kind) stay one encoded
   // path segment: the link never leaves /clusters/ or /asn/ (APIARY#4460).
-  const bypasses = ['//evil.com', '\\\\evil.com', '@evil.com', 'javascript:alert(1)', '%2f%2fevil.com', '\u2044\u2044evil.com']
+  const bypasses = [
+    '//evil.com',
+    '\\\\evil.com',
+    '@evil.com',
+    'javascript:alert(1)',
+    '%2f%2fevil.com',
+    '\u2044\u2044evil.com',
+  ]
   it.each(bypasses)('keeps %s inside the cluster pages', (bad) => {
-    for (const [kind, value] of [['fingerprint', bad], ['asn', bad], [bad, 'v']]) {
+    for (const [kind, value] of [
+      ['fingerprint', bad],
+      ['asn', bad],
+      [bad, 'v'],
+    ]) {
       const href = clusterHref(kind, value)
       const url = new URL(href, 'https://dashboard.example/investigate/cluster')
       expect(url.origin).toBe('https://dashboard.example')
@@ -48,8 +76,24 @@ describe('cluster links', () => {
   })
 
   it('knows the cluster kinds, and nothing else', () => {
-    for (const kind of ['fingerprint', 'payload', 'asn', 'provider', 'credential']) expect(isClusterKind(kind)).toBe(true)
-    for (const kind of ['..', '.', '', 'ip', '../../auth/logout?', undefined, 7]) expect(isClusterKind(kind)).toBe(false)
+    for (const kind of [
+      'fingerprint',
+      'payload',
+      'asn',
+      'provider',
+      'credential',
+    ])
+      expect(isClusterKind(kind)).toBe(true)
+    for (const kind of [
+      '..',
+      '.',
+      '',
+      'ip',
+      '../../auth/logout?',
+      undefined,
+      7,
+    ])
+      expect(isClusterKind(kind)).toBe(false)
   })
 })
 

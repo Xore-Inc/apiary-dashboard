@@ -57,19 +57,55 @@ type FilterSelectProps = {
 // Long lists stay responsive; the search narrows past this.
 const MAX_ROWS = 200
 
-const labelOf = (options: FilterOption[], value: string) => options.find((o) => o.value === value)?.label ?? value
+const labelOf = (options: FilterOption[], value: string) =>
+  options.find((o) => o.value === value)?.label ?? value
 
 /** "cowrie, dionaea" or "cowrie, +2". */
-function summary(options: FilterOption[], value: string[], allLabel?: string): string | undefined {
+function summary(
+  options: FilterOption[],
+  value: string[],
+  allLabel?: string,
+): string | undefined {
   if (value.length === 0) return undefined
-  if (allLabel && options.length > 0 && options.every((o) => value.includes(o.value))) return allLabel
+  if (
+    allLabel &&
+    options.length > 0 &&
+    options.every((o) => value.includes(o.value))
+  )
+    return allLabel
   const labels = value.map((v) => labelOf(options, v))
-  return labels.length <= 2 ? labels.join(', ') : `${labels[0]}, +${labels.length - 1}`
+  return labels.length <= 2
+    ? labels.join(', ')
+    : `${labels[0]}, +${labels.length - 1}`
 }
 
-type FilterListProps = { options: FilterOption[]; value: string[]; onChange: (value: string[]) => void; close: () => void; mode: 'multiple' | 'single'; allowCustom: boolean; initialQuery: string; label: string; onSearch?: (text: string) => void; searchHint?: string; hasSelectAll: boolean }
+type FilterListProps = {
+  options: FilterOption[]
+  value: string[]
+  onChange: (value: string[]) => void
+  close: () => void
+  mode: 'multiple' | 'single'
+  allowCustom: boolean
+  initialQuery: string
+  label: string
+  onSearch?: (text: string) => void
+  searchHint?: string
+  hasSelectAll: boolean
+}
 
-function FilterList({ options, value, onChange, close, mode, allowCustom, initialQuery, label, onSearch, searchHint, hasSelectAll }: FilterListProps) {
+function FilterList({
+  options,
+  value,
+  onChange,
+  close,
+  mode,
+  allowCustom,
+  initialQuery,
+  label,
+  onSearch,
+  searchHint,
+  hasSelectAll,
+}: FilterListProps) {
   const [query, setQuery] = useState(initialQuery)
   const serverSearch = Boolean(onSearch)
   const needle = query.trim().toLowerCase()
@@ -85,10 +121,27 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
   }, [])
   // Selected values first, so what is on stays in view while narrowing.
   const matches = useMemo(() => {
-    const hits = serverSearch ? options : options.filter((o) => !needle || o.value.toLowerCase().includes(needle) || (o.label ?? '').toLowerCase().includes(needle))
-    return [...hits.filter((o) => value.includes(o.value)), ...hits.filter((o) => !value.includes(o.value))]
+    const hits = serverSearch
+      ? options
+      : options.filter(
+          (o) =>
+            !needle ||
+            o.value.toLowerCase().includes(needle) ||
+            (o.label ?? '').toLowerCase().includes(needle),
+        )
+    return [
+      ...hits.filter((o) => value.includes(o.value)),
+      ...hits.filter((o) => !value.includes(o.value)),
+    ]
   }, [options, needle, value, serverSearch])
-  const custom = allowCustom && !serverSearch && needle && !options.some((o) => o.value.toLowerCase() === needle) && !value.includes(query.trim()) ? query.trim() : undefined
+  const custom =
+    allowCustom &&
+    !serverSearch &&
+    needle &&
+    !options.some((o) => o.value.toLowerCase() === needle) &&
+    !value.includes(query.trim())
+      ? query.trim()
+      : undefined
   const extra = value.filter((v) => !options.some((o) => o.value === v))
 
   const toggle = (v: string) => {
@@ -108,7 +161,9 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
         size="sm"
         hasAutoFocus
         hasClear
-        placeholder={searchHint ?? `Search ${formatNumber(options.length)} values`}
+        placeholder={
+          searchHint ?? `Search ${formatNumber(options.length)} values`
+        }
         value={query}
         onChange={(text) => {
           setQuery(text)
@@ -121,13 +176,54 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
       />
       <HStack gap={2} vAlign="center">
         <StackItem size="fill">
-          <Text type="supporting">{serverSearch ? (needle ? `${formatNumber(matches.length)} found` : 'Type to search the whole inventory') : needle ? `${formatNumber(matches.length)} of ${formatNumber(options.length)} match` : `${formatNumber(options.length)} values`}</Text>
+          <Text type="supporting">
+            {serverSearch
+              ? needle
+                ? `${formatNumber(matches.length)} found`
+                : 'Type to search the whole inventory'
+              : needle
+                ? `${formatNumber(matches.length)} of ${formatNumber(options.length)} match`
+                : `${formatNumber(options.length)} values`}
+          </Text>
         </StackItem>
-        {mode === 'multiple' && needle && matches.length > 0 && <Button label="Select matches" size="sm" variant="ghost" onClick={() => onChange([...new Set([...value, ...matches.map((m) => m.value)])])} />}
-        {mode === 'multiple' && hasSelectAll && !needle && options.some((o) => !value.includes(o.value)) && <Button label="Select all" size="sm" variant="ghost" onClick={() => onChange(options.map((o) => o.value))} />}
-        {value.length > 0 && <Button label={hasSelectAll ? 'Select none' : 'Clear'} size="sm" variant="ghost" onClick={() => onChange([])} />}
+        {mode === 'multiple' && needle && matches.length > 0 && (
+          <Button
+            label="Select matches"
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              onChange([...new Set([...value, ...matches.map((m) => m.value)])])
+            }
+          />
+        )}
+        {mode === 'multiple' &&
+          hasSelectAll &&
+          !needle &&
+          options.some((o) => !value.includes(o.value)) && (
+            <Button
+              label="Select all"
+              size="sm"
+              variant="ghost"
+              onClick={() => onChange(options.map((o) => o.value))}
+            />
+          )}
+        {value.length > 0 && (
+          <Button
+            label={hasSelectAll ? 'Select none' : 'Clear'}
+            size="sm"
+            variant="ghost"
+            onClick={() => onChange([])}
+          />
+        )}
       </HStack>
-      {custom && <Button label={`Add “${custom}”`} size="sm" variant="secondary" onClick={() => toggle(custom)} />}
+      {custom && (
+        <Button
+          label={`Add “${custom}”`}
+          size="sm"
+          variant="secondary"
+          onClick={() => toggle(custom)}
+        />
+      )}
       <div style={{ maxHeight: 320, overflowY: 'auto' }}>
         {matches.length + extra.length > 0 && (
           <CheckboxList
@@ -138,37 +234,82 @@ function FilterList({ options, value, onChange, close, mode, allowCustom, initia
             onChange={(next) => {
               // One row changes per click: find it and toggle, so single mode
               // can replace instead of add.
-              const changed = next.find((v) => !value.includes(v)) ?? value.find((v) => !next.includes(v))
+              const changed =
+                next.find((v) => !value.includes(v)) ??
+                value.find((v) => !next.includes(v))
               if (changed) toggle(changed)
             }}
           >
             {extra.map((v) => (
-              <CheckboxListItem key={v} value={v} label={v} endContent={<Text type="supporting">typed</Text>} />
+              <CheckboxListItem
+                key={v}
+                value={v}
+                label={v}
+                endContent={<Text type="supporting">typed</Text>}
+              />
             ))}
             {matches.slice(0, MAX_ROWS).map((o) => (
-              <CheckboxListItem key={o.value} value={o.value} label={o.label ?? o.value} endContent={o.count === undefined ? undefined : <Text type="supporting">{formatNumber(o.count)}</Text>} />
+              <CheckboxListItem
+                key={o.value}
+                value={o.value}
+                label={o.label ?? o.value}
+                endContent={
+                  o.count === undefined ? undefined : (
+                    <Text type="supporting">{formatNumber(o.count)}</Text>
+                  )
+                }
+              />
             ))}
           </CheckboxList>
         )}
-        {matches.length === 0 && !custom && <Text type="supporting">No value matches “{query}”.</Text>}
-        {matches.length > MAX_ROWS && <Text type="supporting">{`Showing ${MAX_ROWS} of ${formatNumber(matches.length)}; type to narrow.`}</Text>}
+        {matches.length === 0 && !custom && (
+          <Text type="supporting">No value matches “{query}”.</Text>
+        )}
+        {matches.length > MAX_ROWS && (
+          <Text type="supporting">{`Showing ${MAX_ROWS} of ${formatNumber(matches.length)}; type to narrow.`}</Text>
+        )}
       </div>
     </VStack>
   )
 }
 
-
-export function FilterSelect({ label, options, value, onChange, mode = 'multiple', placeholder, description, isLabelHidden, size = 'md', width, allowCustom = false, status, onSearch, searchHint, hasSelectAll = false, allLabel }: FilterSelectProps) {
+export function FilterSelect({
+  label,
+  options,
+  value,
+  onChange,
+  mode = 'multiple',
+  placeholder,
+  description,
+  isLabelHidden,
+  size = 'md',
+  width,
+  allowCustom = false,
+  status,
+  onSearch,
+  searchHint,
+  hasSelectAll = false,
+  allLabel,
+}: FilterSelectProps) {
   const handle = useRef<ComplexSelectorHandle>(null)
   const triggerLabel = summary(options, value, allLabel)
-  const triggerText = triggerLabel ?? placeholder ?? (mode === 'single' ? 'Pick one' : 'Any')
+  const triggerText =
+    triggerLabel ?? placeholder ?? (mode === 'single' ? 'Pick one' : 'Any')
   // A ref, not state: the popup mounts in the same tick as the key press and
   // must read the key then, not after a re-render.
   const seed = useRef('')
 
   // A printable key on the closed trigger opens it with that key searched.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (handle.current?.isOpen() || event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || event.key === ' ') return
+    if (
+      handle.current?.isOpen() ||
+      event.key.length !== 1 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.key === ' '
+    )
+      return
     event.preventDefault()
     seed.current = event.key
     handle.current?.open()
@@ -197,7 +338,21 @@ export function FilterSelect({ label, options, value, onChange, mode = 'multiple
         {(current, commit, close, state) =>
           // Only while open: the list can be long, and each opening starts a
           // fresh search from whatever key opened it.
-          state.isOpen ? <FilterList options={options} value={current} onChange={commit} close={close} mode={mode} allowCustom={allowCustom} initialQuery={seed.current} label={label} onSearch={onSearch} searchHint={searchHint} hasSelectAll={hasSelectAll} /> : null
+          state.isOpen ? (
+            <FilterList
+              options={options}
+              value={current}
+              onChange={commit}
+              close={close}
+              mode={mode}
+              allowCustom={allowCustom}
+              initialQuery={seed.current}
+              label={label}
+              onSearch={onSearch}
+              searchHint={searchHint}
+              hasSelectAll={hasSelectAll}
+            />
+          ) : null
         }
       </ComplexSelector>
     </div>
@@ -206,8 +361,17 @@ export function FilterSelect({ label, options, value, onChange, mode = 'multiple
 
 /** Values kept in one search param as a comma list (?sensor=a,b), so single
  * deep links like ?sensor=a keep working. */
-export const listParam = (raw: unknown): string[] => (typeof raw === 'string' && raw ? raw.split(',').filter(Boolean) : typeof raw === 'number' ? [String(raw)] : [])
-export const toParam = (values: string[]): string | undefined => (values.length ? values.join(',') : undefined)
+export const listParam = (raw: unknown): string[] =>
+  typeof raw === 'string' && raw
+    ? raw.split(',').filter(Boolean)
+    : typeof raw === 'number'
+      ? [String(raw)]
+      : []
+export const toParam = (values: string[]): string | undefined =>
+  values.length ? values.join(',') : undefined
 /** Like toParam, but a single number stays a number, so the URL reads
  * ?port=22 rather than the router's quoted ?port="22". */
-export const toNumericParam = (values: string[]): string | number | undefined => (values.length === 1 && /^\d+$/.test(values[0]) ? Number(values[0]) : toParam(values))
+export const toNumericParam = (values: string[]): string | number | undefined =>
+  values.length === 1 && /^\d+$/.test(values[0])
+    ? Number(values[0])
+    : toParam(values)

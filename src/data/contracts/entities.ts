@@ -10,7 +10,18 @@
 import type { KeyCountWire, RepBadgeWire, SessionBucketWire } from './sources'
 
 /** The eleven indicator kinds entity_details.rs `IOC_KINDS` defines. */
-export type IocKindWire = 'hash' | 'domain' | 'url' | 'credential' | 'command' | 'fingerprint' | 'cve' | 'technique' | 'signature' | 'username' | 'password'
+export type IocKindWire =
+  | 'hash'
+  | 'domain'
+  | 'url'
+  | 'credential'
+  | 'command'
+  | 'fingerprint'
+  | 'cve'
+  | 'technique'
+  | 'signature'
+  | 'username'
+  | 'password'
 
 /** entity_details.rs `IocRow::to_json`. `sources` is distinct `source.ip`. */
 export interface IocCatalogRowWire {
@@ -48,7 +59,14 @@ export interface ReputationEntryWire {
  * and every source's entry. An indicator no source knows is absent. */
 export interface ReputationWire {
   checked_at: string
-  rows: Record<string, { level: RepBadgeWire['level']; flagged: number; sources: ReputationEntryWire[] }>
+  rows: Record<
+    string,
+    {
+      level: RepBadgeWire['level']
+      flagged: number
+      sources: ReputationEntryWire[]
+    }
+  >
 }
 
 /** GET /api/v1/ioc/catalog — every kind present, busiest value first;
@@ -69,7 +87,14 @@ export interface IocEventSummaryWire {
   sensor: string
   src_ip: string
   country: string
-  kind: 'connection' | 'login' | 'command' | 'download' | 'http' | 'alert' | null
+  kind:
+    | 'connection'
+    | 'login'
+    | 'command'
+    | 'download'
+    | 'http'
+    | 'alert'
+    | null
   proto: string
   detail: string
   session: string
@@ -169,7 +194,14 @@ export interface ReportPreviewWire {
   sources: number
   sensors: number
   sessions: number
-  sections: Array<{ id: string; label: string; rows: number; pages: number; columns: [string, string]; sample: Array<[string, string]> }>
+  sections: Array<{
+    id: string
+    label: string
+    rows: number
+    pages: number
+    columns: [string, string]
+    sample: Array<[string, string]>
+  }>
   pages: number
   /** reports_data.rs `PreviewEmptyFilter`, absent when every filter matched. */
   empty_filter?: { field: string; message: string }

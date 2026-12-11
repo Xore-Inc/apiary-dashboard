@@ -67,7 +67,9 @@ export function RecordList<T extends Record<string, unknown>>({
   const prefs = usePreferences()
   const pageSize = pageSizeProp ?? prefs?.rowsPerPage ?? 25
   const navigate = useNavigate()
-  const location = useLocation({ select: (l) => ({ href: l.href, searchStr: l.searchStr }) })
+  const location = useLocation({
+    select: (l) => ({ href: l.href, searchStr: l.searchStr }),
+  })
   const listHref = location.href
   // The page number is remembered per list address, so Back from an entity
   // page lands on the same page of the same filtered list.
@@ -89,16 +91,27 @@ export function RecordList<T extends Record<string, unknown>>({
   const total = paging ? paging.total : (rows?.length ?? 0)
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   // A page past the end (the filters now match fewer rows): go to the last.
-  const pastTheEnd = rows !== undefined && paging !== undefined && rows.length === 0 && total > 0
+  const pastTheEnd =
+    rows !== undefined && paging !== undefined && rows.length === 0 && total > 0
   useEffect(() => {
-    if (pastTheEnd) void navigate({ to: '.', search: ((prev: Record<string, unknown>) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined })) as never, replace: true })
+    if (pastTheEnd)
+      void navigate({
+        to: '.',
+        search: ((prev: Record<string, unknown>) => ({
+          ...prev,
+          page: pageCount > 1 ? pageCount : undefined,
+        })) as never,
+        replace: true,
+      })
   }, [pastTheEnd, pageCount, navigate])
   // A new tab (or a copied link) starts without router state, so a row's
   // address carries the app-wide range.
   const range = new URLSearchParams(location.searchStr).get('range')
   const addressOf = (row: T) => {
     const href = getHref(row)
-    return range ? `${href}${href.includes('?') ? '&' : '?'}range=${range}` : href
+    return range
+      ? `${href}${href.includes('?') ? '&' : '?'}range=${range}`
+      : href
   }
   const openRow = (row: T, { newTab: modified }: { newTab: boolean }) => {
     const href = getHref(row)
@@ -110,13 +123,18 @@ export function RecordList<T extends Record<string, unknown>>({
       return
     }
     // Prev/next steps through the rows at hand: the whole list, or this page.
-    saveListContext({ listHref, listTitle: title, hrefs: (rows ?? []).map(getHref) })
+    saveListContext({
+      listHref,
+      listTitle: title,
+      hrefs: (rows ?? []).map(getHref),
+    })
     void navigate({ href })
   }
   // The link cell is the row's real link: the keyboard, a screen reader,
   // middle-click and "copy link" all reach the entity through it. A plain
   // click on it, or anywhere on the row, still opens the row the app's way.
-  const linkKey = linkColumn === false ? undefined : (linkColumn ?? columns[0]?.key)
+  const linkKey =
+    linkColumn === false ? undefined : (linkColumn ?? columns[0]?.key)
   // Rows preload on hover or focus (the router's intent default), not as
   // they scroll into view: on production a list render then fired five
   // entity reads at once, and the backend's limiter shed some (503,
@@ -136,7 +154,9 @@ export function RecordList<T extends Record<string, unknown>>({
                 openRow(row, { newTab: event.metaKey || event.ctrlKey })
               }}
             >
-              {column.renderCell ? column.renderCell(row) : String(row[column.key] ?? '')}
+              {column.renderCell
+                ? column.renderCell(row)
+                : String(row[column.key] ?? '')}
             </Link>
           ),
         },
@@ -145,21 +165,63 @@ export function RecordList<T extends Record<string, unknown>>({
     onActivate: openRow,
     focusable: linkKey === undefined,
     menu: (row) => [
-      { id: 'open', label: 'Open', onSelect: () => openRow(row, { newTab: false }) },
-      { id: 'open-new-tab', label: 'Open in new tab', onSelect: () => openRow(row, { newTab: true }) },
-      { id: 'copy-link', label: 'Copy link', onSelect: () => void navigator.clipboard.writeText(new URL(addressOf(row), window.location.origin).href) },
+      {
+        id: 'open',
+        label: 'Open',
+        onSelect: () => openRow(row, { newTab: false }),
+      },
+      {
+        id: 'open-new-tab',
+        label: 'Open in new tab',
+        onSelect: () => openRow(row, { newTab: true }),
+      },
+      {
+        id: 'copy-link',
+        label: 'Copy link',
+        onSelect: () =>
+          void navigator.clipboard.writeText(
+            new URL(addressOf(row), window.location.origin).href,
+          ),
+      },
     ],
   })
 
   // Every hook runs before this: the same list goes from skeleton to rows
   // (after hydration).
-  if (!rows) return <ListFrame title={title} description={description} actions={actions} summary={summary} toolbar={toolbar} body={<SkeletonTable columns={columns} rows={Math.min(pageSize, SKELETON_ROWS)} density={tableDensity(prefs)} withCount />} />
-  const currentPage = paging ? Math.floor(paging.offset / pageSize) + 1 : Math.min(page, pageCount)
-  const visible = paging ? rows : rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  if (!rows)
+    return (
+      <ListFrame
+        title={title}
+        description={description}
+        actions={actions}
+        summary={summary}
+        toolbar={toolbar}
+        body={
+          <SkeletonTable
+            columns={columns}
+            rows={Math.min(pageSize, SKELETON_ROWS)}
+            density={tableDensity(prefs)}
+            withCount
+          />
+        }
+      />
+    )
+  const currentPage = paging
+    ? Math.floor(paging.offset / pageSize) + 1
+    : Math.min(page, pageCount)
+  const visible = paging
+    ? rows
+    : rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const goToPage = (next: number) => {
     if (!paging) return setPage(next)
     // Any list route may be paged, so the typed routes do not all know ?page=.
-    void navigate({ to: '.', search: ((prev: Record<string, unknown>) => ({ ...prev, page: next > 1 ? next : undefined })) as never })
+    void navigate({
+      to: '.',
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        page: next > 1 ? next : undefined,
+      })) as never,
+    })
   }
 
   return (
@@ -171,38 +233,41 @@ export function RecordList<T extends Record<string, unknown>>({
       toolbar={toolbar}
       body={
         <>
-            {total === 0 ? (
-              <EmptyState icon={<Icon icon={InboxIcon} size="lg" />} {...emptyState} />
-            ) : (
-              <VStack gap={3}>
-                {/* Also keeps the table from being the content's first child,
+          {total === 0 ? (
+            <EmptyState
+              icon={<Icon icon={InboxIcon} size="lg" />}
+              {...emptyState}
+            />
+          ) : (
+            <VStack gap={3}>
+              {/* Also keeps the table from being the content's first child,
                     which Astryx bleeds up under the page header. */}
-                <Text type="supporting">
-                  {formatNumber(total)} {total === 1 ? 'record' : 'records'}
-                  {pageCount > 1 ? ` · page ${currentPage} of ${pageCount}` : ''}
-                </Text>
-                <Table
-                  data={visible}
-                  columns={linkedColumns}
-                  idKey={getId}
-                  density={tableDensity(prefs)}
-                  textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
-                  hasHover
-                  plugins={{ activation }}
-                />
-                {pageCount > 1 && (
-                  <HStack hAlign="end">
-                    <Pagination
-                      page={currentPage}
-                      onChange={goToPage}
-                      totalItems={total}
-                      pageSize={pageSize}
-                      variant="count"
-                    />
-                  </HStack>
-                )}
-              </VStack>
-            )}
+              <Text type="supporting">
+                {formatNumber(total)} {total === 1 ? 'record' : 'records'}
+                {pageCount > 1 ? ` · page ${currentPage} of ${pageCount}` : ''}
+              </Text>
+              <Table
+                data={visible}
+                columns={linkedColumns}
+                idKey={getId}
+                density={tableDensity(prefs)}
+                textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
+                hasHover
+                plugins={{ activation }}
+              />
+              {pageCount > 1 && (
+                <HStack hAlign="end">
+                  <Pagination
+                    page={currentPage}
+                    onChange={goToPage}
+                    totalItems={total}
+                    pageSize={pageSize}
+                    variant="count"
+                  />
+                </HStack>
+              )}
+            </VStack>
+          )}
         </>
       }
     />
@@ -211,9 +276,28 @@ export function RecordList<T extends Record<string, unknown>>({
 
 /** The page around the table: the one page frame, filters pinned in it,
  * then the summary band and the table. */
-function ListFrame({ title, description, actions, summary, toolbar, body }: { title: string; description?: string; actions?: ReactNode; summary?: ReactNode; toolbar?: ReactNode; body: ReactNode }) {
+function ListFrame({
+  title,
+  description,
+  actions,
+  summary,
+  toolbar,
+  body,
+}: {
+  title: string
+  description?: string
+  actions?: ReactNode
+  summary?: ReactNode
+  toolbar?: ReactNode
+  body: ReactNode
+}) {
   return (
-    <PageFrame title={title} description={description} actions={actions} toolbar={toolbar}>
+    <PageFrame
+      title={title}
+      description={description}
+      actions={actions}
+      toolbar={toolbar}
+    >
       <VStack gap={5}>
         {summary}
         {body}

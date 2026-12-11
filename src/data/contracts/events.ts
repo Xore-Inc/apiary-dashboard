@@ -62,7 +62,13 @@ export interface EventPivots {
 export type EventSeverityWire = 'critical' | 'high' | 'medium' | 'low'
 
 /** events.rs `kind_from_source`'s closed set. */
-export type EventKindWire = 'connection' | 'login' | 'command' | 'download' | 'http' | 'alert'
+export type EventKindWire =
+  | 'connection'
+  | 'login'
+  | 'command'
+  | 'download'
+  | 'http'
+  | 'alert'
 
 /** events.rs `EventRow`. `port` is a string even when the port is numeric
  * (`destination.port`, falling back to `honeypot.port` then

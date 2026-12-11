@@ -13,5 +13,12 @@ export const Route = createFileRoute('/_layout/sources/$ip/payloads')({
 })
 
 function TabView() {
-  return <MiniTable title="Payloads delivered" header="SHA-256" rows={usePageQuery(ipProfileQuery(parent.useParams().ip))?.payloads} entity="payload" />
+  return (
+    <MiniTable
+      title="Payloads delivered"
+      header="SHA-256"
+      rows={usePageQuery(ipProfileQuery(parent.useParams().ip))?.payloads}
+      entity="payload"
+    />
+  )
 }

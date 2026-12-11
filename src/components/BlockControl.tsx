@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { setIpBlockedWrite } from '#/data/writes'
@@ -22,7 +25,13 @@ export const BLOCK_DURATIONS = [
 export const DEFAULT_BLOCK_DAYS = 7
 
 /** Add or remove an address on the portbridge manual blackhole list. */
-export function BlockControl({ ip, blocked }: { ip: string; blocked: boolean }) {
+export function BlockControl({
+  ip,
+  blocked,
+}: {
+  ip: string
+  blocked: boolean
+}) {
   const setBlocked = useDataMutation(setIpBlockedWrite())
   const isAdmin = useIsAdmin()
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -52,10 +61,21 @@ export function BlockControl({ ip, blocked }: { ip: string; blocked: boolean }) 
             'Removes the address from the manual blackhole list. New connections reach the sensors again.'
           ) : (
             <VStack gap={3}>
-              <Text>Drops new connections from this address at portbridge. Nothing already logged is affected.</Text>
-              <SegmentedControl label="Block duration" value={String(days)} onChange={(value) => setDays(Number(value))}>
+              <Text>
+                Drops new connections from this address at portbridge. Nothing
+                already logged is affected.
+              </Text>
+              <SegmentedControl
+                label="Block duration"
+                value={String(days)}
+                onChange={(value) => setDays(Number(value))}
+              >
                 {BLOCK_DURATIONS.map((d) => (
-                  <SegmentedControlItem key={d.value} value={d.value} label={d.label} />
+                  <SegmentedControlItem
+                    key={d.value}
+                    value={d.value}
+                    label={d.label}
+                  />
                 ))}
               </SegmentedControl>
             </VStack>
@@ -68,7 +88,11 @@ export function BlockControl({ ip, blocked }: { ip: string; blocked: boolean }) 
           setBusy(true)
           setError(undefined)
           try {
-            await setBlocked.mutateAsync([ip, !blocked, blocked ? undefined : days])
+            await setBlocked.mutateAsync([
+              ip,
+              !blocked,
+              blocked ? undefined : days,
+            ])
           } catch (e) {
             setError(describeError(e))
           } finally {

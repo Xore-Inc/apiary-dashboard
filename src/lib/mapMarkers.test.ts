@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MapPoint } from '#/data/types'
-import { busiest, clusterMarkers, markerHref, markerLabel, markerRadius, worldZoom } from './mapMarkers'
+import {
+  busiest,
+  clusterMarkers,
+  markerHref,
+  markerLabel,
+  markerRadius,
+  worldZoom,
+} from './mapMarkers'
 
 const points: MapPoint[] = [
   { country: 'DE', lat: 51, lon: 10, events: 400 },
@@ -8,7 +15,9 @@ const points: MapPoint[] = [
   { country: 'US', lat: 38, lon: -97, events: 900 },
 ]
 // A crude projection: 4 px per degree, like a world map ~1440 px wide.
-const project = (scale: number) => (lat: number, lon: number): [number, number] => [lon * scale, -lat * scale]
+const project =
+  (scale: number) =>
+  (lat: number, lon: number): [number, number] => [lon * scale, -lat * scale]
 
 describe('map markers', () => {
   it('sizes markers by area, 4 to 26 px', () => {
@@ -39,10 +48,20 @@ describe('map markers', () => {
   })
 
   it('pulses only the busiest few', () => {
-    const many = Array.from({ length: 8 }, (_, i) => ({ country: `C${i}`, lat: i * 20 - 70, lon: i * 40 - 160, events: i + 1 }))
+    const many = Array.from({ length: 8 }, (_, i) => ({
+      country: `C${i}`,
+      lat: i * 20 - 70,
+      lon: i * 40 - 160,
+      events: i + 1,
+    }))
     const markers = clusterMarkers(many, false, project(4))
     const pulse = busiest(markers)
-    expect(markers.filter((m) => pulse.has(m.key)).map((m) => m.countries[0]).sort()).toEqual(['C3', 'C4', 'C5', 'C6', 'C7'])
+    expect(
+      markers
+        .filter((m) => pulse.has(m.key))
+        .map((m) => m.countries[0])
+        .sort(),
+    ).toEqual(['C3', 'C4', 'C5', 'C6', 'C7'])
   })
 
   it('opens on the zoom where the world fills the card without gutters', () => {
@@ -70,7 +89,11 @@ describe('map markers', () => {
   })
 
   it('names at most five countries', () => {
-    const many: MapPoint[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((c, i) => ({ country: c, lat: 10 + i * 0.1, lon: 10, events: 1 }))
-    expect(markerLabel(clusterMarkers(many, true, project(4))[0])).toBe('7 origins in A, B, C, D, E and 2 more: 7 events')
+    const many: MapPoint[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(
+      (c, i) => ({ country: c, lat: 10 + i * 0.1, lon: 10, events: 1 }),
+    )
+    expect(markerLabel(clusterMarkers(many, true, project(4))[0])).toBe(
+      '7 origins in A, B, C, D, E and 2 more: 7 events',
+    )
   })
 })

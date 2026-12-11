@@ -12,7 +12,13 @@ afterEach(cleanup)
 describe('EntityLink', () => {
   it('links a command to its indicator page', () => {
     render(<EntityLink kind="command" id="uname -a" />)
-    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href')?.includes(encodeURIComponent('uname -a')))).toBe(true)
+    expect(
+      screen
+        .getAllByRole('link')
+        .some((a) =>
+          a.getAttribute('href')?.includes(encodeURIComponent('uname -a')),
+        ),
+    ).toBe(true)
   })
 
   it('shows a value with a NUL byte without a link', () => {

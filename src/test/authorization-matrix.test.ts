@@ -18,9 +18,18 @@ describe('authorization matrix document', () => {
   })
 
   it('lets a visitor with no session reach only the sign-in flow, the health probes and the code-gated share page (Xore, 2026-12-01)', () => {
-    const open = routePaths().filter((path) => ['public', 'network'].includes(routePolicy(path)))
-    expect(open.sort()).toEqual(['/auth/callback', '/auth/login', '/healthz', '/readyz'])
-    expect(routePaths().filter((path) => routePolicy(path) === 'share-code')).toEqual(['/shared/$token'])
+    const open = routePaths().filter((path) =>
+      ['public', 'network'].includes(routePolicy(path)),
+    )
+    expect(open.sort()).toEqual([
+      '/auth/callback',
+      '/auth/login',
+      '/healthz',
+      '/readyz',
+    ])
+    expect(
+      routePaths().filter((path) => routePolicy(path) === 'share-code'),
+    ).toEqual(['/shared/$token'])
   })
 
   it('covers every server query and stays generated', () => {

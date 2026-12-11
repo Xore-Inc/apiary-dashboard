@@ -5,7 +5,18 @@
 // evidence shows the widest window reaches further than the default.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/time-range.ts
-import { ERROR_TITLES, base, check, done, info, launch, requireSession, settle, shot, signedIn } from './lib'
+import {
+  ERROR_TITLES,
+  base,
+  check,
+  done,
+  info,
+  launch,
+  requireSession,
+  settle,
+  shot,
+  signedIn,
+} from './lib'
 
 const browser = await launch()
 const context = await signedIn(browser)
@@ -17,21 +28,36 @@ const open = async (path: string) => {
   await requireSession(page, browser)
   return page.evaluate(() => document.body.innerText)
 }
-const hasPicker = (text: string) => text.includes('Time range:') || text.includes('Time range')
-const errorOf = (text: string) => ERROR_TITLES.find((title) => text.includes(title))
+const hasPicker = (text: string) =>
+  text.includes('Time range:') || text.includes('Time range')
+const errorOf = (text: string) =>
+  ERROR_TITLES.find((title) => text.includes(title))
 
 // The explorer: one picker, no duplicate time dropdown.
 let text = await open('/events')
 check(hasPicker(text), 'the explorer shows the app-wide time range')
 check(!text.includes('Any time'), 'the explorer has no second time dropdown')
-const total = (value: string) => value.match(/(\d[\d,]*)\s+(events?|results?)/i)?.[1]?.replace(/,/g, '')
+const total = (value: string) =>
+  value.match(/(\d[\d,]*)\s+(events?|results?)/i)?.[1]?.replace(/,/g, '')
 
-for (const range of ['1h', '24h', 'all', '2026-11-01T00:00Z..2026-11-08T00:00Z']) {
+for (const range of [
+  '1h',
+  '24h',
+  'all',
+  '2026-11-01T00:00Z..2026-11-08T00:00Z',
+]) {
   text = await open(`/events?range=${encodeURIComponent(range)}`)
-  check(!errorOf(text), `the explorer loads for range ${range}`, errorOf(text) ?? '')
+  check(
+    !errorOf(text),
+    `the explorer loads for range ${range}`,
+    errorOf(text) ?? '',
+  )
   const count = total(text)
   info(`range ${range}: explorer total ${count ?? 'not shown'}`)
-  await page.screenshot({ path: shot(`events-${range.replace(/[^a-z0-9]+/gi, '_')}`), fullPage: false })
+  await page.screenshot({
+    path: shot(`events-${range.replace(/[^a-z0-9]+/gi, '_')}`),
+    fullPage: false,
+  })
 }
 
 // Routes that read no window: no picker at all.

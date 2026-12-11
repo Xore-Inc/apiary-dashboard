@@ -13,6 +13,6 @@ export const Route = createFileRoute('/_layout/asn/$asn/events')({
 })
 
 function TabView() {
-    const a = usePageQuery(asnQuery(parent.useParams().asn))
-    return <RangeEvents events={a?.group.events} />
-  }
+  const a = usePageQuery(asnQuery(parent.useParams().asn))
+  return <RangeEvents events={a?.group.events} />
+}

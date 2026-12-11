@@ -10,10 +10,13 @@
 
 /** One-hue charts draw in the theme's data ink (a palette's accent); themes
  * that don't set it keep the first categorical slot. */
-export const DATA_INK = 'var(--color-data-ink, var(--color-data-categorical-blue))'
+export const DATA_INK =
+  'var(--color-data-ink, var(--color-data-categorical-blue))'
 
 /** The validated categorical order (blue, orange, teal, purple, pink). */
-export const PALETTE = ['blue', 'orange', 'teal', 'purple', 'pink'].map((c) => `var(--color-data-categorical-${c})`)
+export const PALETTE = ['blue', 'orange', 'teal', 'purple', 'pink'].map(
+  (c) => `var(--color-data-categorical-${c})`,
+)
 
 export const TOKENS = {
   text: 'var(--color-text-primary)',
@@ -25,7 +28,8 @@ export const TOKENS = {
 } as const
 
 /** A shade of the data ink over the card: `pct` percent ink. */
-export const inkShade = (pct: number) => `color-mix(in srgb, ${DATA_INK} ${pct}%, var(--color-background-card))`
+export const inkShade = (pct: number) =>
+  `color-mix(in srgb, ${DATA_INK} ${pct}%, var(--color-background-card))`
 
 export interface ChartTheme {
   /** Any CSS colour expression, as a literal the canvas can paint. */
@@ -41,7 +45,11 @@ export function echartsTheme(t: ChartTheme) {
   const axis = {
     axisLine: { show: false, lineStyle: { color: t.c(TOKENS.border) } },
     axisTick: { show: false },
-    axisLabel: { color: t.c(TOKENS.textSecondary), fontSize: 12, fontFamily: t.fontFamily },
+    axisLabel: {
+      color: t.c(TOKENS.textSecondary),
+      fontSize: 12,
+      fontFamily: t.fontFamily,
+    },
     splitLine: { lineStyle: { color: t.c(TOKENS.border) } },
   }
   return {
@@ -51,8 +59,13 @@ export function echartsTheme(t: ChartTheme) {
     tooltip: {
       backgroundColor: t.c(TOKENS.card),
       borderColor: t.c(TOKENS.border),
-      textStyle: { color: t.c(TOKENS.text), fontFamily: t.fontFamily, fontSize: 12 },
-      extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);',
+      textStyle: {
+        color: t.c(TOKENS.text),
+        fontFamily: t.fontFamily,
+        fontSize: 12,
+      },
+      extraCssText:
+        'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);',
     },
     categoryAxis: axis,
     valueAxis: axis,
@@ -68,7 +81,8 @@ export function escapeHtml(text: unknown): string {
 }
 
 /** A colour swatch for a tooltip row. */
-export const swatch = (color: string) => `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${escapeHtml(color)}"></span>`
+export const swatch = (color: string) =>
+  `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${escapeHtml(color)}"></span>`
 
 /** What the resolved colours depend on: the theme, mode and palette Astryx
  * syncs onto <html>, and the system scheme (for a mode that follows it). */
@@ -76,8 +90,13 @@ export const THEME_ATTRIBUTES = ['data-theme', 'data-astryx-theme', 'class']
 
 function themeSignature(): string {
   const html = document.documentElement
-  const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
-  return [...THEME_ATTRIBUTES.map((a) => html.getAttribute(a) ?? ''), dark].join('|')
+  const dark =
+    typeof matchMedia === 'function' &&
+    matchMedia('(prefers-color-scheme: dark)').matches
+  return [
+    ...THEME_ATTRIBUTES.map((a) => html.getAttribute(a) ?? ''),
+    dark,
+  ].join('|')
 }
 
 // One resolution per theme, shared by every chart on the page: resolving
@@ -107,7 +126,10 @@ function toRgba(computed: string): string {
  * var(), light-dark() and color-mix()), all read after one recalculation,
  * and a 1×1 canvas turns whatever colour space that is into rgba().
  * `prefetch` is resolved up front in that one batch. */
-export function domResolver(host: HTMLElement, prefetch: readonly string[] = []): (css: string) => string {
+export function domResolver(
+  host: HTMLElement,
+  prefetch: readonly string[] = [],
+): (css: string) => string {
   const signature = themeSignature()
   let cache = caches.get(signature)
   if (!cache) caches.set(signature, (cache = new Map()))
@@ -125,7 +147,9 @@ export function domResolver(host: HTMLElement, prefetch: readonly string[] = [])
     host.appendChild(box)
     const computed = probes.map((probe) => getComputedStyle(probe).color)
     box.remove()
-    missing.forEach((css, i) => known.set(css, computed[i] ? toRgba(computed[i]) : css))
+    missing.forEach((css, i) =>
+      known.set(css, computed[i] ? toRgba(computed[i]) : css),
+    )
   }
   resolve([...Object.values(TOKENS), ...PALETTE, ...prefetch])
   return (css) => {
@@ -136,7 +160,8 @@ export function domResolver(host: HTMLElement, prefetch: readonly string[] = [])
 
 /** What a theme change looks like to a chart: the colours it would resolve
  * now. Two equal keys draw the same pixels, so no repaint is needed. */
-export const themeKey = (t: ChartTheme) => [...Object.values(TOKENS), ...PALETTE].map(t.c).join('|') + t.fontFamily
+export const themeKey = (t: ChartTheme) =>
+  [...Object.values(TOKENS), ...PALETTE].map(t.c).join('|') + t.fontFamily
 
 let canvasSupport: boolean | undefined
 /** Whether this DOM can paint a canvas: false in the unit tests' jsdom,
@@ -159,8 +184,14 @@ export function onThemeChange(onChange: () => void): () => void {
     frame = requestAnimationFrame(onChange)
   }
   const mutations = new MutationObserver(fire)
-  mutations.observe(document.documentElement, { attributes: true, attributeFilter: [...THEME_ATTRIBUTES, 'data-motion'] })
-  const scheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+  mutations.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: [...THEME_ATTRIBUTES, 'data-motion'],
+  })
+  const scheme =
+    typeof matchMedia === 'function'
+      ? matchMedia('(prefers-color-scheme: dark)')
+      : null
   scheme?.addEventListener('change', fire)
   return () => {
     cancelAnimationFrame(frame)

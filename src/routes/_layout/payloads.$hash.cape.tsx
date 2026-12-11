@@ -15,11 +15,15 @@ export const Route = createFileRoute('/_layout/payloads/$hash/cape')({
 })
 
 function TabView() {
-    const run = usePayloadPage(parent.useParams().hash)?.cape
-    return (
-      <VStack gap={3}>
-        <RouteReadiness hash={parent.useParams().hash} analyzers={['cape']} />
-        {run ? <CapeResult run={run} /> : <Text type="supporting">CAPE has not detonated this sample.</Text>}
-      </VStack>
-    )
-  }
+  const run = usePayloadPage(parent.useParams().hash)?.cape
+  return (
+    <VStack gap={3}>
+      <RouteReadiness hash={parent.useParams().hash} analyzers={['cape']} />
+      {run ? (
+        <CapeResult run={run} />
+      ) : (
+        <Text type="supporting">CAPE has not detonated this sample.</Text>
+      )}
+    </VStack>
+  )
+}

@@ -14,11 +14,29 @@
 // The token is never logged, never in a URL, and never in an error message
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
-import { mergeRuns, runsFromCape, runsFromGhidra, runsFromGithub, runsFromGpu, runsFromRevDeck, runsFromSandbox, runsFromWorkbench, runsFromYara } from './analysisPaths'
+import {
+  mergeRuns,
+  runsFromCape,
+  runsFromGhidra,
+  runsFromGithub,
+  runsFromGpu,
+  runsFromRevDeck,
+  runsFromSandbox,
+  runsFromWorkbench,
+  runsFromYara,
+} from './analysisPaths'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ApiError, asApiError } from './errors'
-import { ACTOR_ASSERTION_HEADER, actorOf as sessionIdentityOf, mintActorAssertion } from '#/server/actorAssertion'
-import { SERVICE_ASSERTION_HEADER, backendAudience, mintServiceAssertion } from '#/server/serviceAssertion'
+import {
+  ACTOR_ASSERTION_HEADER,
+  actorOf as sessionIdentityOf,
+  mintActorAssertion,
+} from '#/server/actorAssertion'
+import {
+  SERVICE_ASSERTION_HEADER,
+  backendAudience,
+  mintServiceAssertion,
+} from '#/server/serviceAssertion'
 import {
   commandsQuery,
   eventDetail,
@@ -62,7 +80,14 @@ import {
 } from './adapters/monitor'
 import type { EventRowGap } from './adapters/events'
 import type { SensorEventGap } from './adapters/operations'
-import { generateReportResult, generatedReportPage, reportDefinitionBody, reportDefinitions, reportTemplates, savedReportDefinition } from './adapters/reports'
+import {
+  generateReportResult,
+  generatedReportPage,
+  reportDefinitionBody,
+  reportDefinitions,
+  reportTemplates,
+  savedReportDefinition,
+} from './adapters/reports'
 import {
   attackers,
   attackCoverage,
@@ -115,7 +140,25 @@ import {
   credentialList,
   decodedBase64Length,
 } from './adapters/tools'
-import { DEFAULT_PREFERENCES_WIRE, capturedMail, preferences, preferencesPatch, preferencesQuery, preferencesWriteBody, configProblems, configRollbackBody, configSectionBody, configSectionPath, configValidateBody, problemReportBody, problemReports, problemStatusPatch, serviceLogs, settingsData, shellConfig } from './adapters/settings'
+import {
+  DEFAULT_PREFERENCES_WIRE,
+  capturedMail,
+  preferences,
+  preferencesPatch,
+  preferencesQuery,
+  preferencesWriteBody,
+  configProblems,
+  configRollbackBody,
+  configSectionBody,
+  configSectionPath,
+  configValidateBody,
+  problemReportBody,
+  problemReports,
+  problemStatusPatch,
+  serviceLogs,
+  settingsData,
+  shellConfig,
+} from './adapters/settings'
 import type { DashboardViews } from './adapters/monitor'
 import { readingOf } from '#/lib/sensorSpecs'
 import { authorize } from '#/server/authorize'
@@ -151,11 +194,48 @@ import {
   yaraRuns,
 } from './adapters/evidence'
 import type { ApiErrorKind } from './errors'
-import type { EventPageWire, EventsQueryWire, ExploitsWire, FilterValuesWire, RecordingsPageWire, ReplayWire, SearchResultWire, SessionDetailWire } from './contracts/explorer'
-import type { EventKindWire, EventRow, EventsPage as EventsPageWire } from './contracts/events'
-import type { EntityRelatedWire, EntityTimelineWire, FacetsWire, IocCatalogWire, IocDetailWire, ReportPreviewWire, ReputationWire } from './contracts/entities'
-import { IOC_KINDS, entityId, entityRange, entityRelated, entityTimeline, facets, iocCatalog, reportPreview, reputation, summaryRow } from './adapters/entities'
-import type { ChartName, Charts, FlowGraph, Series as SeriesWire } from './contracts/charts'
+import type {
+  EventPageWire,
+  EventsQueryWire,
+  ExploitsWire,
+  FilterValuesWire,
+  RecordingsPageWire,
+  ReplayWire,
+  SearchResultWire,
+  SessionDetailWire,
+} from './contracts/explorer'
+import type {
+  EventKindWire,
+  EventRow,
+  EventsPage as EventsPageWire,
+} from './contracts/events'
+import type {
+  EntityRelatedWire,
+  EntityTimelineWire,
+  FacetsWire,
+  IocCatalogWire,
+  IocDetailWire,
+  ReportPreviewWire,
+  ReputationWire,
+} from './contracts/entities'
+import {
+  IOC_KINDS,
+  entityId,
+  entityRange,
+  entityRelated,
+  entityTimeline,
+  facets,
+  iocCatalog,
+  reportPreview,
+  reputation,
+  summaryRow,
+} from './adapters/entities'
+import type {
+  ChartName,
+  Charts,
+  FlowGraph,
+  Series as SeriesWire,
+} from './contracts/charts'
 import type {
   CanaryFiredPageWire,
   CanaryTokenTypeWire,
@@ -185,7 +265,23 @@ import type {
   TopologySensorWire,
   TopologyWire,
 } from './contracts/operations'
-import type { AuditWire, ConfigHistoryWire, ConfigValidateWire, ConfigWire, MailWire, PreferencesDocWire, PreferencesWire, ProblemReportCreatedWire, ProblemReportsPageWire, ReporterStatsWire, ServiceActionWireResponse, ServiceLogsWire, ServicesWire, StorageWire, UsersWire } from './contracts/settings'
+import type {
+  AuditWire,
+  ConfigHistoryWire,
+  ConfigValidateWire,
+  ConfigWire,
+  MailWire,
+  PreferencesDocWire,
+  PreferencesWire,
+  ProblemReportCreatedWire,
+  ProblemReportsPageWire,
+  ReporterStatsWire,
+  ServiceActionWireResponse,
+  ServiceLogsWire,
+  ServicesWire,
+  StorageWire,
+  UsersWire,
+} from './contracts/settings'
 import type {
   AgentCampaignRow,
   AuthEventRow,
@@ -242,12 +338,25 @@ import type {
   AutomationProfilesWire,
   LiveFeedGrantWire,
 } from './contracts/evidence'
-import { automationProfileBody, automationProfileOf, automationProfilesOf, runPresetBody, runPresetOf, runPresetPrefsOf, runShareAccessOf, sharedRunViewOf } from './adapters/runOptions'
+import {
+  automationProfileBody,
+  automationProfileOf,
+  automationProfilesOf,
+  runPresetBody,
+  runPresetOf,
+  runPresetPrefsOf,
+  runShareAccessOf,
+  sharedRunViewOf,
+} from './adapters/runOptions'
 import { clientNetwork, reserveCodeAttempt } from '../server/shareAccess'
 import { clientIp } from '../server/loginLimits'
 import { redis } from '../server/session'
 import { oidcConfigured } from '../server/policy'
-import { resolveSharedRun, signShareToken, readShareSecret } from '../server/runShare'
+import {
+  resolveSharedRun,
+  signShareToken,
+  readShareSecret,
+} from '../server/runShare'
 import { readFileSync } from 'node:fs'
 import type {
   AttackerEntityWire,
@@ -275,7 +384,47 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
-import type { LiveStream, AnalysisResult, AnalysisSource, AnalysisSourceGap, ResultsCursors, AttackerEntity, CapeRun, ClusterEntity, CountRow, EventType, GhidraAnalysis, GithubAnalysis, GpuJob, IdentityIndicatorPage, IndicatorKind, HoneypotEvent, IocHubKind, RelatedGroup, RevDeckAction, RevDeckRun, SandboxRun, TimelineEntity, Kpi, MlAnomaly, Paged, Preferences, ScorePoint, Sensor, SensorFields, SessionUser, ShellConfig, SourceProfile, WorkbenchRecipe, WorkbenchRun, QueuedShare, Detections, FeedFreshness, FeedQuota, FeedSource } from './types'
+import type {
+  LiveStream,
+  AnalysisResult,
+  AnalysisSource,
+  AnalysisSourceGap,
+  ResultsCursors,
+  AttackerEntity,
+  CapeRun,
+  ClusterEntity,
+  CountRow,
+  EventType,
+  GhidraAnalysis,
+  GithubAnalysis,
+  GpuJob,
+  IdentityIndicatorPage,
+  IndicatorKind,
+  HoneypotEvent,
+  IocHubKind,
+  RelatedGroup,
+  RevDeckAction,
+  RevDeckRun,
+  SandboxRun,
+  TimelineEntity,
+  Kpi,
+  MlAnomaly,
+  Paged,
+  Preferences,
+  ScorePoint,
+  Sensor,
+  SensorFields,
+  SessionUser,
+  ShellConfig,
+  SourceProfile,
+  WorkbenchRecipe,
+  WorkbenchRun,
+  QueuedShare,
+  Detections,
+  FeedFreshness,
+  FeedQuota,
+  FeedSource,
+} from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
 const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
@@ -285,10 +434,17 @@ const TIMEOUT_MS = envInt('BACKEND_TIMEOUT_MS', 30_000)
  * anything past that is shed at once as `overloaded` instead of piling up
  * sockets behind a growing queue. The live stream is not counted here — it
  * holds its connection for minutes and has its own gate (api.live.ts). */
-function laneOf(name: 'page' | 'download', maxInflight: number, maxQueue: number) {
+function laneOf(
+  name: 'page' | 'download',
+  maxInflight: number,
+  maxQueue: number,
+) {
   let inflight = 0
   const waiting: Array<() => void> = []
-  return async function limited<T>(endpoint: string, call: () => Promise<T>): Promise<T> {
+  return async function limited<T>(
+    endpoint: string,
+    call: () => Promise<T>,
+  ): Promise<T> {
     if (inflight >= maxInflight) {
       if (waiting.length >= maxQueue) {
         recordShed(name === 'page' ? 'queue-full' : 'download-queue-full')
@@ -308,19 +464,29 @@ function laneOf(name: 'page' | 'download', maxInflight: number, maxQueue: number
 }
 
 /** Page reads: the shared queue. */
-const pageLane = laneOf('page', envInt('BACKEND_MAX_INFLIGHT', 25), envInt('BACKEND_MAX_QUEUE', 50))
+const pageLane = laneOf(
+  'page',
+  envInt('BACKEND_MAX_INFLIGHT', 25),
+  envInt('BACKEND_MAX_QUEUE', 50),
+)
 /** Downloads a user asked for (a report, an artifact, an export): a lane of
  * their own, so a burst of background page queries can never shed a file the
  * user is waiting on. It is bounded too, so a flood of downloads cannot
  * starve the pages either. */
-const downloadLane = laneOf('download', envInt('BACKEND_DOWNLOAD_MAX_INFLIGHT', 6), envInt('BACKEND_DOWNLOAD_MAX_QUEUE', 10))
+const downloadLane = laneOf(
+  'download',
+  envInt('BACKEND_DOWNLOAD_MAX_INFLIGHT', 6),
+  envInt('BACKEND_DOWNLOAD_MAX_QUEUE', 10),
+)
 /** The endpoints that are downloads, by the name the call is made under. */
 const DOWNLOAD_ENDPOINTS = new Set(['serveDownload', 'getArtifactFile'])
-const limited = <T,>(endpoint: string, call: () => Promise<T>): Promise<T> => (DOWNLOAD_ENDPOINTS.has(endpoint) ? downloadLane : pageLane)(endpoint, call)
+const limited = <T>(endpoint: string, call: () => Promise<T>): Promise<T> =>
+  (DOWNLOAD_ENDPOINTS.has(endpoint) ? downloadLane : pageLane)(endpoint, call)
 
 /** This process has a backend to talk to. A running server always does
  * (`backendUrlPolicy`); a test or a script may not. */
-export const isLiveBackend = (env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env.BACKEND_URL?.trim())
+export const isLiveBackend = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  Boolean(env.BACKEND_URL?.trim())
 
 /** The backend's base URL. `mounted` selects the MOUNTED instance — the only
  * container with the host-side sandbox/Ghidra/GitHub-analysis request-spool
@@ -332,13 +498,22 @@ export const isLiveBackend = (env: NodeJS.ProcessEnv = process.env): boolean => 
  * silently shows an operator an empty list. Unset falls back to BACKEND_URL: a
  * deployment that has collapsed the two into one instance still works, it just
  * loses the distinction. */
-const baseURL = (env: NodeJS.ProcessEnv = process.env, mounted = false, endpoint = 'backend'): string => {
+const baseURL = (
+  env: NodeJS.ProcessEnv = process.env,
+  mounted = false,
+  endpoint = 'backend',
+): string => {
   const standard = env.BACKEND_URL?.trim()
   // A running server always has one (backendUrlPolicy); a script or a route
   // reached without it is refused the same way liveQuery refuses, not a 500.
-  if (!standard) throw new ApiError('unavailable', endpoint, { detail: 'BACKEND_URL is not configured' })
+  if (!standard)
+    throw new ApiError('unavailable', endpoint, {
+      detail: 'BACKEND_URL is not configured',
+    })
   const mountedURL = mounted ? env.BACKEND_MOUNTED_URL?.trim() : undefined
-  const [name, chosen] = mountedURL ? ['BACKEND_MOUNTED_URL', mountedURL] : ['BACKEND_URL', standard]
+  const [name, chosen] = mountedURL
+    ? ['BACKEND_MOUNTED_URL', mountedURL]
+    : ['BACKEND_URL', standard]
   // Every call attaches SERVICE_TOKEN: checked here as well as at boot, so a
   // script or test that skipped the boot policy still never sends the token
   // over plain http to a public host.
@@ -351,20 +526,59 @@ const baseURL = (env: NodeJS.ProcessEnv = process.env, mounted = false, endpoint
  * maps to. Every real endpoint answers 200 with its envelope, so this is
  * only reachable through a fixture or a proxy that swapped the body. */
 const EMPTY_PAGE = { total: 0, offset: 0, rows: [] }
-const EMPTY_VALUES: FilterValuesWire = { sensors: [], countries: [], cities: [], protos: [], ports: [], kinds: [] }
+const EMPTY_VALUES: FilterValuesWire = {
+  sensors: [],
+  countries: [],
+  cities: [],
+  protos: [],
+  ports: [],
+  kinds: [],
+}
 
 /** A source-health document with nothing in it: the degraded answer a 200
  * with no body maps to. Every endpoint here answers 200 with its full
  * envelope, so this is reachable only through a fixture or a proxy that
  * swapped the body — never through a failed call, which throws. */
 const EMPTY_HEALTH: SourceHealthWire = {
-  cluster_status: 'unreachable', total_documents: 0, sensors: [],
-  yara: { enabled: false, last_scan: '', rules_sha256: '', samples: 0, matched: 0, errors: 0 },
+  cluster_status: 'unreachable',
+  total_documents: 0,
+  sensors: [],
+  yara: {
+    enabled: false,
+    last_scan: '',
+    rules_sha256: '',
+    samples: 0,
+    matched: 0,
+    errors: 0,
+  },
   runtime: { uptime_seconds: 0, rss_bytes: 0, vm_bytes: 0 },
-  ingest: { state: 'unknown', last_ingest: '', age_seconds: -1, recent_dead_letters: 0 },
+  ingest: {
+    state: 'unknown',
+    last_ingest: '',
+    age_seconds: -1,
+    recent_dead_letters: 0,
+  },
   dead_letters: 0,
-  pipeline: { state: 'unreachable', acked: 0, failed: 0, dropped: 0, active: 0, decode_failures: 0 },
-  webhook: { available: false, reason: '', state: 'unknown', target: '', messages: 0, consecutive_failures: 0, failure_threshold: 0, last_success: null, last_failure: null, updated_at: '' },
+  pipeline: {
+    state: 'unreachable',
+    acked: 0,
+    failed: 0,
+    dropped: 0,
+    active: 0,
+    decode_failures: 0,
+  },
+  webhook: {
+    available: false,
+    reason: '',
+    state: 'unknown',
+    target: '',
+    messages: 0,
+    consecutive_failures: 0,
+    failure_threshold: 0,
+    last_success: null,
+    last_failure: null,
+    updated_at: '',
+  },
   unattributed_24h: 0,
 }
 
@@ -380,7 +594,15 @@ const EMPTY_HEALTH: SourceHealthWire = {
  * backend will not talk to us", so it is `unavailable` — 502, retryable —
  * with the tier's own words in the detail. */
 const kindOf = (status: number): ApiErrorKind =>
-  status === 403 ? 'forbidden' : status === 423 ? 'locked' : status === 503 ? 'overloaded' : status === 400 || status === 422 ? 'invalid' : 'unavailable'
+  status === 403
+    ? 'forbidden'
+    : status === 423
+      ? 'locked'
+      : status === 503
+        ? 'overloaded'
+        : status === 400 || status === 422
+          ? 'invalid'
+          : 'unavailable'
 
 /** GET against the Rust tier, or null for the 404 a detail endpoint answers
  * when nothing carries the id.
@@ -389,13 +611,24 @@ const kindOf = (status: number): ApiErrorKind =>
  * the timeout, and any non-2xx alike. That is the whole point: an events
  * list that renders empty because the backend was down reads as "no
  * activity", and an operator cannot tell that from a quiet fleet. */
-async function get<T>(endpoint: string, path: string, search: SearchParams = {}, opts: { mounted?: boolean; user?: Caller } = {}): Promise<T | null> {
-  if (opts.user || opts.mounted || !SHARED_READ.test(path) || READ_TTL_MS <= 0) return request<T>(endpoint, path, { method: 'GET', search, ...opts })
+async function get<T>(
+  endpoint: string,
+  path: string,
+  search: SearchParams = {},
+  opts: { mounted?: boolean; user?: Caller } = {},
+): Promise<T | null> {
+  if (opts.user || opts.mounted || !SHARED_READ.test(path) || READ_TTL_MS <= 0)
+    return request<T>(endpoint, path, { method: 'GET', search, ...opts })
   const key = `${path}?${queryOf(search).toString()}`
   const hit = readCache.get(key)
-  if (hit && (hit.pending || hit.at + READ_TTL_MS > Date.now())) return hit.value as Promise<T | null>
+  if (hit && (hit.pending || hit.at + READ_TTL_MS > Date.now()))
+    return hit.value as Promise<T | null>
   const value = request<T>(endpoint, path, { method: 'GET', search })
-  const entry = { at: Date.now(), pending: true, value: value as Promise<unknown> }
+  const entry = {
+    at: Date.now(),
+    pending: true,
+    value: value as Promise<unknown>,
+  }
   readCache.set(key, entry)
   if (readCache.size > READ_CACHE_MAX) {
     const oldest = readCache.keys().next()
@@ -428,44 +661,72 @@ const SHARED_READ = /^\/api\/v1\/(charts\/|overview\/|sources$|source-health$)/
 const READ_TTL_MS = (() => {
   // Not envInt: 0 is meaningful here (off), where envInt reads it as unset.
   const configured = process.env.BACKEND_READ_CACHE_TTL_MS
-  const value = configured === undefined || configured.trim() === '' ? 15_000 : Number(configured)
+  const value =
+    configured === undefined || configured.trim() === ''
+      ? 15_000
+      : Number(configured)
   return Number.isFinite(value) && value >= 0 ? value : 15_000
 })()
 const READ_CACHE_MAX = 256
-const readCache = new Map<string, { at: number; pending: boolean; value: Promise<unknown> }>()
+const readCache = new Map<
+  string,
+  { at: number; pending: boolean; value: Promise<unknown> }
+>()
 
 /** A binary body, for the file routes (artifacts.rs and the rest serve the
  * stored bytes, not a JSON envelope). Same failure contract as `get`: a 404
  * is "no such file", anything else throws. */
-async function raw(path: string, opts: { mounted?: boolean; user?: Caller; search?: SearchParams } = {}, endpoint = 'getArtifactFile'): Promise<Response> {
+async function raw(
+  path: string,
+  opts: { mounted?: boolean; user?: Caller; search?: SearchParams } = {},
+  endpoint = 'getArtifactFile',
+): Promise<Response> {
   const query = queryOf(opts.search)
   let response: Response
   try {
-    response = await limited(endpoint, () => fetch(`${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`, { headers: credentialHeaders(opts.user, 'GET', path, opts.mounted), signal: AbortSignal.timeout(TIMEOUT_MS) }))
+    response = await limited(endpoint, () =>
+      fetch(
+        `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`,
+        {
+          headers: credentialHeaders(opts.user, 'GET', path, opts.mounted),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        },
+      ),
+    )
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
   }
-  if (!response.ok && response.status !== 404) throw new ApiError(kindOf(response.status), endpoint, await detailOf(response))
+  if (!response.ok && response.status !== 404)
+    throw new ApiError(
+      kindOf(response.status),
+      endpoint,
+      await detailOf(response),
+    )
   return response
 }
 
 /** What any call may send as a query string. The named shape is #75's; the
  * loose record is the settings slice's params, which have no shared shape
  * worth a type. */
-type SearchParams = EventsQueryWire | Record<string, string | number | undefined>
+type SearchParams =
+  | EventsQueryWire
+  | Record<string, string | number | undefined>
 
 /** `request` builds its query this way; `raw` needs the same, and a dropped
  * param on an export is a download of the wrong rows. */
 const queryOf = (search: SearchParams = {}): URLSearchParams => {
   const query = new URLSearchParams()
-  for (const [key, value] of Object.entries(search)) if (value !== undefined && value !== '') query.set(key, String(value))
+  for (const [key, value] of Object.entries(search))
+    if (value !== undefined && value !== '') query.set(key, String(value))
   return query
 }
 
 /** What a file route answers: the bytes and the type to serve them under.
  * `found: false` is the 404 an endpoint gives when nothing carries the id. */
-export type RawFile = { found: true; body: Uint8Array; contentType: string } | { found: false }
+export type RawFile =
+  | { found: true; body: Uint8Array; contentType: string }
+  | { found: false }
 
 /** GET a file the dashboard hands over — a recording, a payload's bytes, a
  * CSV export — as bytes rather than as JSON, for the download routes
@@ -490,10 +751,20 @@ export type RawFile = { found: true; body: Uint8Array; contentType: string } | {
  * view), or `undefined` only for a machine read with no operator behind it.
  * A download sent without the user reached the backend as the trusted
  * internal caller, which no admin-only rule applies to. */
-export async function getRaw(endpoint: string, path: string, user: Caller, search: SearchParams = {}): Promise<RawFile> {
+export async function getRaw(
+  endpoint: string,
+  path: string,
+  user: Caller,
+  search: SearchParams = {},
+): Promise<RawFile> {
   const response = await raw(path, { search, user }, endpoint)
   if (response.status === 404) return { found: false }
-  return { found: true, body: new Uint8Array(await response.arrayBuffer()), contentType: response.headers.get('content-type') ?? 'application/octet-stream' }
+  return {
+    found: true,
+    body: new Uint8Array(await response.arrayBuffer()),
+    contentType:
+      response.headers.get('content-type') ?? 'application/octet-stream',
+  }
 }
 
 /** The per-user signal the Rust tier trusts (canonical L107-112: the
@@ -509,7 +780,12 @@ export async function getRaw(endpoint: string, path: string, user: Caller, searc
  * `enforce`. A user with no known username (not built from a session) falls
  * back to the display name. */
 const actorHeaders = (user: Caller): Record<string, string> =>
-  user ? { 'x-actor-username': sessionIdentityOf(user)?.username ?? user.name, 'x-actor-role': user.roles[0] ?? '' } : {}
+  user
+    ? {
+        'x-actor-username': sessionIdentityOf(user)?.username ?? user.name,
+        'x-actor-role': user.roles[0] ?? '',
+      }
+    : {}
 
 /** The credential for one call (APIARY#4422, #4424), plus the request's one
  * id across the hop chain (canonical `x-request-id`) when the call runs inside
@@ -523,19 +799,44 @@ const actorHeaders = (user: Caller): Record<string, string> =>
  *   `x-service-assertion`, ALONE, with no bearer and no actor header;
  * - otherwise the bearer alone, as before. A backend under
  *   IDENTITY_MODE=strict refuses that, and logs it below strict. */
-const credentialHeaders = (user: Caller, method: string, path: string, mounted = false, plainActor = true): Record<string, string> => {
+const credentialHeaders = (
+  user: Caller,
+  method: string,
+  path: string,
+  mounted = false,
+  plainActor = true,
+): Record<string, string> => {
   const requestId = requestScope.getStore()?.requestId
-  const hop: Record<string, string> = requestId ? { 'x-request-id': requestId } : {}
+  const hop: Record<string, string> = requestId
+    ? { 'x-request-id': requestId }
+    : {}
   const aud = backendAudience(mounted)
   const caller = user ?? callerOf()
-  const assertion = mintActorAssertion(caller, method, path, Date.now(), process.env, aud)
-  if (assertion) return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...actorHeaders(user), [ACTOR_ASSERTION_HEADER]: assertion, ...hop }
+  const assertion = mintActorAssertion(
+    caller,
+    method,
+    path,
+    Date.now(),
+    process.env,
+    aud,
+  )
+  if (assertion)
+    return {
+      'x-service-token': secretValue('SERVICE_TOKEN'),
+      ...actorHeaders(user),
+      [ACTOR_ASSERTION_HEADER]: assertion,
+      ...hop,
+    }
   // Only a call with nobody behind it is the service's: an operator whose
   // assertion could not be minted (no actor key, the dev fixture) keeps the
   // bearer path below, never borrows the service identity.
   const service = caller ? undefined : mintServiceAssertion(method, path, aud)
   if (service) return { [SERVICE_ASSERTION_HEADER]: service, ...hop }
-  return { 'x-service-token': secretValue('SERVICE_TOKEN'), ...(plainActor ? actorHeaders(user) : {}), ...hop }
+  return {
+    'x-service-token': secretValue('SERVICE_TOKEN'),
+    ...(plainActor ? actorHeaders(user) : {}),
+    ...hop,
+  }
 }
 
 /** One call to the Rust tier, GET or POST, mounted or not.
@@ -551,20 +852,38 @@ const credentialHeaders = (user: Caller, method: string, path: string, mounted =
  * non-2xx — throws. That is the whole point: an analysis list that renders
  * empty because the backend was down reads as "no analyses", and an
  * operator cannot tell that from a quiet fleet. */
-async function request<T>(endpoint: string, path: string, opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; search?: SearchParams; body?: unknown; mounted?: boolean; user?: Caller; missing?: 'null' | 'throw' }): Promise<T | null> {
+async function request<T>(
+  endpoint: string,
+  path: string,
+  opts: {
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+    search?: SearchParams
+    body?: unknown
+    mounted?: boolean
+    user?: Caller
+    missing?: 'null' | 'throw'
+  },
+): Promise<T | null> {
   const query = queryOf(opts.search)
   const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
   let response: Response
   try {
-    response = await limited(endpoint, () => fetch(url, {
-      method: opts.method,
-      // Only a request that carries a body declares a content type: a
-      // bodyless PUT/PATCH declares none, so the tier is not invited to
-      // reject an empty body against a header that promised JSON.
-      headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), ...credentialHeaders(opts.user, opts.method, path, opts.mounted) },
-      ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    }))
+    response = await limited(endpoint, () =>
+      fetch(url, {
+        method: opts.method,
+        // Only a request that carries a body declares a content type: a
+        // bodyless PUT/PATCH declares none, so the tier is not invited to
+        // reject an empty body against a header that promised JSON.
+        headers: {
+          ...(opts.body === undefined
+            ? {}
+            : { 'content-type': 'application/json' }),
+          ...credentialHeaders(opts.user, opts.method, path, opts.mounted),
+        },
+        ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }),
+    )
   } catch (error) {
     // Shed by the limiter: already the right refusal.
     if (error instanceof ApiError) throw error
@@ -575,7 +894,14 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
   if (response.status === 404 && opts.missing !== 'throw') return null
   if (!response.ok) {
     const retryAfter = Number(response.headers.get('retry-after'))
-    throw new ApiError(response.status === 404 ? 'missing' : kindOf(response.status), endpoint, { ...(Number.isFinite(retryAfter) ? { retryAfter } : {}), ...(await detailOf(response)) })
+    throw new ApiError(
+      response.status === 404 ? 'missing' : kindOf(response.status),
+      endpoint,
+      {
+        ...(Number.isFinite(retryAfter) ? { retryAfter } : {}),
+        ...(await detailOf(response)),
+      },
+    )
   }
   // 204 and an empty 200 carry nothing; the writes that answer `Json(doc)`
   // are read back by the page from its own reload.
@@ -585,8 +911,17 @@ async function request<T>(endpoint: string, path: string, opts: { method: 'GET' 
 
 /** POST to the Rust tier, for a write whose answer the caller does not need
  * (or checks itself for null: a 404 or an empty body). */
-const post = async <T>(endpoint: string, path: string, body: unknown, opts: { mounted?: boolean; user?: Caller } = {}): Promise<T> => {
-  const answer = await request<T>(endpoint, path, { method: 'POST', body, ...opts })
+const post = async <T>(
+  endpoint: string,
+  path: string,
+  body: unknown,
+  opts: { mounted?: boolean; user?: Caller } = {},
+): Promise<T> => {
+  const answer = await request<T>(endpoint, path, {
+    method: 'POST',
+    body,
+    ...opts,
+  })
   return answer as T
 }
 
@@ -594,9 +929,22 @@ const post = async <T>(endpoint: string, path: string, body: unknown, opts: { mo
  * refusal (the record is gone, or not the caller's), and an empty 2xx body
  * is the backend misbehaving, said as such: neither becomes a null that the
  * caller then reads a field off ("null is not an object"). */
-const postValue = async <T>(endpoint: string, path: string, body: unknown, opts: { mounted?: boolean; user?: Caller } = {}): Promise<T> => {
-  const answer = await request<T>(endpoint, path, { method: 'POST', body, ...opts, missing: 'throw' })
-  if (answer === null) throw new ApiError('unavailable', endpoint, { detail: 'the backend answered with no body' })
+const postValue = async <T>(
+  endpoint: string,
+  path: string,
+  body: unknown,
+  opts: { mounted?: boolean; user?: Caller } = {},
+): Promise<T> => {
+  const answer = await request<T>(endpoint, path, {
+    method: 'POST',
+    body,
+    ...opts,
+    missing: 'throw',
+  })
+  if (answer === null)
+    throw new ApiError('unavailable', endpoint, {
+      detail: 'the backend answered with no body',
+    })
   return answer
 }
 
@@ -625,7 +973,12 @@ const postValue = async <T>(endpoint: string, path: string, body: unknown, opts:
  * closes when the client goes away and a frame is never held waiting on the
  * next one. `signal` is the caller's — the request's own abort, which is how
  * a disconnect upstream stops the poller rather than leaking it. */
-async function stream(endpoint: string, path: string, signal: AbortSignal, user?: Caller): Promise<Response> {
+async function stream(
+  endpoint: string,
+  path: string,
+  signal: AbortSignal,
+  user?: Caller,
+): Promise<Response> {
   const url = `${baseURL(process.env, false, endpoint)}${path}`
   let response: Response
   try {
@@ -633,7 +986,10 @@ async function stream(endpoint: string, path: string, signal: AbortSignal, user?
     // an admin the full feed and a viewer the redacted one. Never the plain
     // actor headers without it: the backend refuses an actor claim with no
     // assertion, which would cut the feed instead of degrading it.
-    response = await fetch(url, { headers: credentialHeaders(user, 'GET', path, false, false), signal })
+    response = await fetch(url, {
+      headers: credentialHeaders(user, 'GET', path, false, false),
+      signal,
+    })
   } catch {
     // Unreachable or refused. The upstream sent no status, so there is none
     // to pass through — same ApiError the JSON path raises, which the route
@@ -642,7 +998,12 @@ async function stream(endpoint: string, path: string, signal: AbortSignal, user?
   }
   // A refusal is passed up as-is (the route renders the status); a 200 with
   // no body is not a stream, and EventSource would hang on it forever.
-  if (!response.ok || !response.body) throw new ApiError(kindOf(response.status), endpoint, await detailOf(response))
+  if (!response.ok || !response.body)
+    throw new ApiError(
+      kindOf(response.status),
+      endpoint,
+      await detailOf(response),
+    )
   return response
 }
 
@@ -655,7 +1016,11 @@ async function detailOf(response: Response): Promise<{ detail?: string }> {
 }
 
 /** The page's event list, off one wire page. */
-const paged = (wire: { total: number; offset: number; rows: EventRow[] }): Paged<HoneypotEvent> => ({
+const paged = (wire: {
+  total: number
+  offset: number
+  rows: EventRow[]
+}): Paged<HoneypotEvent> => ({
   total: wire.total,
   // events.rs clamps the requested offset to 10_000 - size, so paging must
   // follow the offset the response reports rather than the one asked for.
@@ -709,7 +1074,10 @@ function typeOfKind(kind: EventKindWire, name: string): EventType {
   switch (kind) {
     case 'login': {
       const named = TYPE_OF_EVENT[name]
-      return named === 'login.success' || /\.success$|^login_success$/.test(name) ? 'login.success' : 'login.failed'
+      return named === 'login.success' ||
+        /\.success$|^login_success$/.test(name)
+        ? 'login.success'
+        : 'login.failed'
     }
     case 'command':
       return 'command.input'
@@ -742,7 +1110,11 @@ function pageEvent(row: EventRow): HoneypotEvent {
   // Typed as exactly the gap the row cannot fill, so a renamed page field
   // fails the compiler here rather than reaching a page undefined.
   const gap: Omit<Pick<HoneypotEvent, EventRowGap>, 'organization'> = {
-    type: row.kind ? typeOfKind(row.kind, name) : row.pivots.alert ? 'ids.alert' : (TYPE_OF_EVENT[name] ?? 'connection'),
+    type: row.kind
+      ? typeOfKind(row.kind, name)
+      : row.pivots.alert
+        ? 'ids.alert'
+        : (TYPE_OF_EVENT[name] ?? 'connection'),
     eventName: name,
   }
   // The one cast in this module, and the compiler forces it:
@@ -769,15 +1141,27 @@ function pageEvent(row: EventRow): HoneypotEvent {
 const getCanarytokens: Backend['getCanarytokens'] = async () => {
   const [types, page, fired] = await Promise.all([
     get<CanaryTokenTypeWire[]>('getCanarytokens', '/api/v1/canarytokens/types'),
-    get<CanarytokenStorePageWire>('getCanarytokens', '/api/v1/store/canarytokens', { offset: 0, size: 25 }),
-    get<CanaryFiredPageWire>('getCanarytokens', '/api/v1/events', { sensor: 'canarytokens', size: 50, since: '365d' }),
+    get<CanarytokenStorePageWire>(
+      'getCanarytokens',
+      '/api/v1/store/canarytokens',
+      { offset: 0, size: 25 },
+    ),
+    get<CanaryFiredPageWire>('getCanarytokens', '/api/v1/events', {
+      sensor: 'canarytokens',
+      size: 50,
+      since: '365d',
+    }),
   ])
   // `types` is code, not data: canarytokens.rs `types` answers a static table
   // (L96-107), never 404s and never carries a bodyless 200, so the `?? []`
   // is unreachable through any endpoint the Rust tier really has. It is here
   // for the same reason every other `??` in this file is: a fixture or a
   // proxy that swapped the body must not become a crash.
-  return { types: canaryTokenTypes(types ?? []), tokens: canarytokenStorePage(page ?? { total: 0, rows: [] }).tokens, triggers: canaryTriggers(fired ?? { total: 0, offset: 0, rows: [] }) }
+  return {
+    types: canaryTokenTypes(types ?? []),
+    tokens: canarytokenStorePage(page ?? { total: 0, rows: [] }).tokens,
+    triggers: canaryTriggers(fired ?? { total: 0, offset: 0, rows: [] }),
+  }
 }
 
 /** POST /api/v1/canarytokens (canarytokens.rs `create`, L154).
@@ -797,17 +1181,35 @@ const getCanarytokens: Backend['getCanarytokens'] = async () => {
 const createCanarytoken: Backend['createCanarytoken'] = async (input) => {
   if (input.image) {
     const size = decodedBase64Length(input.image.base64)
-    const problem = size === undefined ? 'The image is not valid base64.' : !input.image.name ? 'The image needs a file name.' : canaryImageProblem({ type: input.image.contentType, size })
-    if (problem) throw new ApiError('invalid', 'createCanarytoken', { detail: problem })
+    const problem =
+      size === undefined
+        ? 'The image is not valid base64.'
+        : !input.image.name
+          ? 'The image needs a file name.'
+          : canaryImageProblem({ type: input.image.contentType, size })
+    if (problem)
+      throw new ApiError('invalid', 'createCanarytoken', { detail: problem })
   }
   await guardReadOnly('createCanarytoken')
-  const wire = await postValue<CreatedCanarytokenWire>('createCanarytoken', '/api/v1/canarytokens', {
-    token_type: input.type,
-    memo: input.memo,
-    created_by: sessionIdentityOf(callerOf())?.username ?? '',
-    ...(input.snippet ? { include_text_snippet: true, text_snippet: input.snippet } : {}),
-    ...(input.image ? { file_base64: input.image.base64, file_name: input.image.name, file_content_type: input.image.contentType } : {}),
-  })
+  const wire = await postValue<CreatedCanarytokenWire>(
+    'createCanarytoken',
+    '/api/v1/canarytokens',
+    {
+      token_type: input.type,
+      memo: input.memo,
+      created_by: sessionIdentityOf(callerOf())?.username ?? '',
+      ...(input.snippet
+        ? { include_text_snippet: true, text_snippet: input.snippet }
+        : {}),
+      ...(input.image
+        ? {
+            file_base64: input.image.base64,
+            file_name: input.image.name,
+            file_content_type: input.image.contentType,
+          }
+        : {}),
+    },
+  )
   return createdCanarytoken(wire)
 }
 
@@ -833,8 +1235,15 @@ const getCredentials: Backend['getCredentials'] = async () => {
     get<CredentialListWire>('getCredentials', '/api/v1/credentials'),
     get<CanarytokenListWire>('getCredentials', '/api/v1/canarytokens'),
   ])
-  if (list && !list.available) throw new ApiError('unavailable', 'getCredentials', { detail: list.error || 'credentials are unavailable' })
-  return { credentials: credentialList(list ?? { available: true, credentials: [] }), tokens: canarytokenList(tokens ?? { tokens: [] }), targets: [CREDENTIAL_TARGET] }
+  if (list && !list.available)
+    throw new ApiError('unavailable', 'getCredentials', {
+      detail: list.error || 'credentials are unavailable',
+    })
+  return {
+    credentials: credentialList(list ?? { available: true, credentials: [] }),
+    tokens: canarytokenList(tokens ?? { tokens: [] }),
+    targets: [CREDENTIAL_TARGET],
+  }
 }
 
 /** The one implant target `credentials.rs` implements (L157, and the
@@ -853,16 +1262,20 @@ const CREDENTIAL_TARGET = 'cowrie_honeyfs'
 const provisionCredential: Backend['provisionCredential'] = async (input) => {
   await guardReadOnly('provisionCredential')
   const { subject, username } = await sessionOf()
-  const wire = await postValue<CredentialRecordWire>('provisionCredential', '/api/v1/credentials', {
-    path: input.path,
-    username: input.username,
-    password: input.password,
-    memo: input.memo,
-    target: input.target || CREDENTIAL_TARGET,
-    ...(input.template ? { content_template: input.template } : {}),
-    actor_subject: subject,
-    actor_username: username,
-  })
+  const wire = await postValue<CredentialRecordWire>(
+    'provisionCredential',
+    '/api/v1/credentials',
+    {
+      path: input.path,
+      username: input.username,
+      password: input.password,
+      memo: input.memo,
+      target: input.target || CREDENTIAL_TARGET,
+      ...(input.template ? { content_template: input.template } : {}),
+      actor_subject: subject,
+      actor_username: username,
+    },
+  )
   return baitCredential(wire)
 }
 
@@ -882,15 +1295,34 @@ const provisionCredential: Backend['provisionCredential'] = async (input) => {
 const rotateCredential: Backend['rotateCredential'] = async (id, password) => {
   await guardReadOnly('rotateCredential')
   const { subject, username } = await sessionOf()
-  await post<CredentialRecordWire>('rotateCredential', `/api/v1/credentials/${encodeURIComponent(id)}/rotate`, { ...(password ? { password } : {}), actor_subject: subject, actor_username: username })
+  await post<CredentialRecordWire>(
+    'rotateCredential',
+    `/api/v1/credentials/${encodeURIComponent(id)}/rotate`,
+    {
+      ...(password ? { password } : {}),
+      actor_subject: subject,
+      actor_username: username,
+    },
+  )
 }
 
-const linkCredentialToken: Backend['linkCredentialToken'] = async (id, tokenId) => {
+const linkCredentialToken: Backend['linkCredentialToken'] = async (
+  id,
+  tokenId,
+) => {
   await guardReadOnly('linkCredentialToken')
   const { subject, username } = await sessionOf()
   // "" is how the handler unlinks (credentials.rs L353-360): it trims the
   // field, and an empty token_id skips the existence check and stores "".
-  await post<CredentialRecordWire>('linkCredentialToken', `/api/v1/credentials/${encodeURIComponent(id)}/link-token`, { token_id: tokenId ?? '', actor_subject: subject, actor_username: username })
+  await post<CredentialRecordWire>(
+    'linkCredentialToken',
+    `/api/v1/credentials/${encodeURIComponent(id)}/link-token`,
+    {
+      token_id: tokenId ?? '',
+      actor_subject: subject,
+      actor_username: username,
+    },
+  )
 }
 
 // ---- the settings slice -----------------------------------------------------
@@ -913,11 +1345,26 @@ const linkCredentialToken: Backend['linkCredentialToken'] = async (id, tokenId) 
  * this re-resolves the session the funnel already resolved. One extra store
  * read on the slice's writes, against correctness we would otherwise have to
  * fake. */
-async function sessionOf(): Promise<{ user: SessionUser | null; subject: string; username: string }> {
+async function sessionOf(): Promise<{
+  user: SessionUser | null
+  subject: string
+  username: string
+}> {
   try {
-    const [{ getRequest }, { sessions, sidFrom }, { userOf }] = await Promise.all([import('@tanstack/react-start/server'), import('#/server/session'), import('#/server/identity')])
+    const [{ getRequest }, { sessions, sidFrom }, { userOf }] =
+      await Promise.all([
+        import('@tanstack/react-start/server'),
+        import('#/server/session'),
+        import('#/server/identity'),
+      ])
     const session = await sessions.get(sidFrom(getRequest()))
-    return session ? { user: userOf(session), subject: session.sub, username: session.username } : { user: null, subject: '', username: '' }
+    return session
+      ? {
+          user: userOf(session),
+          subject: session.sub,
+          username: session.username,
+        }
+      : { user: null, subject: '', username: '' }
   } catch {
     return { user: null, subject: '', username: '' }
   }
@@ -939,11 +1386,23 @@ async function sessionOf(): Promise<{ user: SessionUser | null; subject: string;
  * `getPreferences` and `savePreferences` share. */
 const getSettings: Backend['getSettings'] = async () => {
   const session = await sessionOf()
-  const [config, users, history, audit, services, reporter, storage, templates, stored] = await Promise.all([
+  const [
+    config,
+    users,
+    history,
+    audit,
+    services,
+    reporter,
+    storage,
+    templates,
+    stored,
+  ] = await Promise.all([
     get<ConfigWire>('getSettings', '/api/v1/config'),
     get<UsersWire>('getSettings', '/api/v1/users'),
     // Config history is admin-only (APIARY#3976); a viewer's page has none.
-    isAdminCaller() ? get<ConfigHistoryWire>('getSettings', '/api/v1/config/history') : Promise.resolve(null),
+    isAdminCaller()
+      ? get<ConfigHistoryWire>('getSettings', '/api/v1/config/history')
+      : Promise.resolve(null),
     get<AuditWire>('getSettings', '/api/v1/audit', { limit: 100 }),
     get<ServicesWire>('getSettings', '/api/v1/services'),
     get<ReporterStatsWire>('getSettings', '/api/v1/reporter-stats'),
@@ -956,7 +1415,8 @@ const getSettings: Backend['getSettings'] = async () => {
     // one this process holds, so the identity panel names who is signed in.
     user: session.user ?? ANONYMOUS_USER,
     config: config ?? { revision: 0, payload: {} },
-    templates: reportTemplates(templates ?? { templates: [], elements: [] }).templates,
+    templates: reportTemplates(templates ?? { templates: [], elements: [] })
+      .templates,
     users: users ?? { users: [] },
     // The signed-in operator's stored document, the same read `getPreferences`
     // makes. The dialog seeds its form from this, and `savePreferences` diffs
@@ -966,7 +1426,12 @@ const getSettings: Backend['getSettings'] = async () => {
     history: history ?? { entries: [] },
     audit: audit ?? { events: [] },
     reporter: reporter ?? { available: false },
-    storage: storage ?? { cluster_status: 'unreachable', index_count: 0, doc_count: 0, store_bytes: 0 },
+    storage: storage ?? {
+      cluster_status: 'unreachable',
+      index_count: 0,
+      doc_count: 0,
+      store_bytes: 0,
+    },
   })
 }
 
@@ -979,7 +1444,8 @@ const getSettings: Backend['getSettings'] = async () => {
  * and the sign-in page renders exactly as a fresh operator's would. Once
  * signed in, the subject comes from the session record (`sessionOf`), and
  * the first read projects the operator into the preferences store. */
-const getPreferences: Backend['getPreferences'] = async () => preferences(await storedPreferencesWire(await sessionOf(), 'getPreferences'))
+const getPreferences: Backend['getPreferences'] = async () =>
+  preferences(await storedPreferencesWire(await sessionOf(), 'getPreferences'))
 
 /** The signed-in operator's stored preferences document, as the wire has it:
  * the one baseline `getPreferences`, `getSettings` and `savePreferences` all
@@ -989,9 +1455,17 @@ const getPreferences: Backend['getPreferences'] = async () => preferences(await 
  * empty subject). A stored document the wire does not have (null) answers
  * the same defaults, as a first-time operator's would. Any other failure
  * throws, through `get`. */
-async function storedPreferencesWire(session: Awaited<ReturnType<typeof sessionOf>>, endpoint: string): Promise<PreferencesDocWire> {
+async function storedPreferencesWire(
+  session: Awaited<ReturnType<typeof sessionOf>>,
+  endpoint: string,
+): Promise<PreferencesDocWire> {
   if (!session.subject) return DEFAULT_PREFERENCES_WIRE
-  const wire = await get<PreferencesWire>(endpoint, '/api/v1/preferences', { ...preferencesQuery(session.subject, { username: session.username, role: session.user?.roles[0] }) })
+  const wire = await get<PreferencesWire>(endpoint, '/api/v1/preferences', {
+    ...preferencesQuery(session.subject, {
+      username: session.username,
+      role: session.user?.roles[0],
+    }),
+  })
   return wire ? wire.preferences : DEFAULT_PREFERENCES_WIRE
 }
 
@@ -999,9 +1473,13 @@ async function storedPreferencesWire(session: Awaited<ReturnType<typeof sessionO
  * page hands over its whole `Preferences`, so the diff is what says which
  * fields the operator changed; `preferencesPatch` then drops the page-only
  * fields (`notifyCanary`, `mapBasemap`) so they never reach the wire. */
-const changedPreferences = (next: Preferences, stored: Preferences): Partial<Preferences> => {
+const changedPreferences = (
+  next: Preferences,
+  stored: Preferences,
+): Partial<Preferences> => {
   const changed: Partial<Preferences> = {}
-  for (const key of Object.keys(next) as Array<keyof Preferences>) if (next[key] !== stored[key]) Object.assign(changed, { [key]: next[key] })
+  for (const key of Object.keys(next) as Array<keyof Preferences>)
+    if (next[key] !== stored[key]) Object.assign(changed, { [key]: next[key] })
   return changed
 }
 
@@ -1016,9 +1494,17 @@ const changedPreferences = (next: Preferences, stored: Preferences): Partial<Pre
 const savePreferences: Backend['savePreferences'] = async (next) => {
   const session = await sessionOf()
   if (!session.subject) throw new ApiError('expired', 'savePreferences')
-  const patch = preferencesPatch(changedPreferences(next, preferences(await storedPreferencesWire(session, 'savePreferences'))))
+  const patch = preferencesPatch(
+    changedPreferences(
+      next,
+      preferences(await storedPreferencesWire(session, 'savePreferences')),
+    ),
+  )
   if (Object.keys(patch).length === 0) return
-  await request<PreferencesWire>('savePreferences', '/api/v1/preferences', { method: 'PUT', body: preferencesWriteBody(session.subject, patch, session.username) })
+  await request<PreferencesWire>('savePreferences', '/api/v1/preferences', {
+    method: 'PUT',
+    body: preferencesWriteBody(session.subject, patch, session.username),
+  })
 }
 
 /** What the identity panel shows for a caller no session resolved: a call
@@ -1043,10 +1529,15 @@ const ANONYMOUS_USER: SessionUser = { name: '—', email: '', roles: [] }
  * a missing button, never a wrong one. */
 const getShellConfig: Backend['getShellConfig'] = async () => {
   const wire = await get<ConfigWire>('getShellConfig', '/api/v1/config')
-  return { ...shellConfig(wire ?? { revision: 0, payload: {} }, deploymentLinks()), map: mapTiles() }
+  return {
+    ...shellConfig(wire ?? { revision: 0, payload: {} }, deploymentLinks()),
+    map: mapTiles(),
+  }
 }
 
-function deploymentLinks(env: NodeJS.ProcessEnv = process.env): ShellConfig['links'] {
+function deploymentLinks(
+  env: NodeJS.ProcessEnv = process.env,
+): ShellConfig['links'] {
   const domain = (env.HONEYPOT_DOMAIN ?? '').trim().replace(/\.+$/, '')
   const base = (tool: string, explicit: string | undefined) => {
     const trimmed = (explicit ?? '').trim()
@@ -1055,18 +1546,33 @@ function deploymentLinks(env: NodeJS.ProcessEnv = process.env): ShellConfig['lin
   const kibana = base('kibana', env.KIBANA_PUBLIC_URL)
   const evebox = base('evebox', env.EVEBOX_PUBLIC_URL)
   const arkime = base('arkime', env.ARKIME_PUBLIC_URL)
-  return { ...(kibana ? { kibana } : {}), ...(evebox ? { evebox } : {}), ...(arkime ? { arkime } : {}) }
+  return {
+    ...(kibana ? { kibana } : {}),
+    ...(evebox ? { evebox } : {}),
+    ...(arkime ? { arkime } : {}),
+  }
 }
 
 /** POST /api/v1/config/validate — the persist-nothing preview the debounced
  * editor asks for. A refused section is a 200 carrying `problems`, which is
  * a result and not an error; only an unreachable validator throws, and the
  * page treats that as "no preview" (its save still decides). */
-const validateConfig: Backend['validateConfig'] = async (section, value, fields) => {
+const validateConfig: Backend['validateConfig'] = async (
+  section,
+  value,
+  fields,
+) => {
   // The validator refuses an empty patch; nothing to send is nothing to fix.
   const body = configValidateBody(section, value, fields)
-  if (Object.keys(Object.values(body)[0] as Record<string, unknown>).length === 0) return {}
-  const wire = await request<ConfigValidateWire>('validateConfig', '/api/v1/config/validate', { method: 'POST', body })
+  if (
+    Object.keys(Object.values(body)[0] as Record<string, unknown>).length === 0
+  )
+    return {}
+  const wire = await request<ConfigValidateWire>(
+    'validateConfig',
+    '/api/v1/config/validate',
+    { method: 'POST', body },
+  )
   return configProblems(wire ?? { ok: true, problems: [] })
 }
 
@@ -1083,11 +1589,23 @@ const validateConfig: Backend['validateConfig'] = async (section, value, fields)
  * on the separate `/config/validate` route — so a refusal here is a genuine
  * fault, and it is thrown rather than dressed up as a per-field problem the
  * page would show against the wrong field. */
-const saveConfigSection: Backend['saveConfigSection'] = async (section, value, fields) => {
+const saveConfigSection: Backend['saveConfigSection'] = async (
+  section,
+  value,
+  fields,
+) => {
   await guardReadOnly('saveConfigSection')
   const { subject, username } = await sessionOf()
   const path = configSectionPath(section)
-  const wire = await request<ConfigWire>('saveConfigSection', `/api/v1/config/${path}`, { method: 'PUT', search: { actor_subject: subject, actor_username: username }, body: configSectionBody(section, value, fields) })
+  const wire = await request<ConfigWire>(
+    'saveConfigSection',
+    `/api/v1/config/${path}`,
+    {
+      method: 'PUT',
+      search: { actor_subject: subject, actor_username: username },
+      body: configSectionBody(section, value, fields),
+    },
+  )
   return { ok: true, revision: wire?.revision ?? 0 }
 }
 
@@ -1100,9 +1618,15 @@ const saveConfigSection: Backend['saveConfigSection'] = async (section, value, f
 const rollbackConfig: Backend['rollbackConfig'] = async (revisionId) => {
   await guardReadOnly('rollbackConfig')
   const revision = configRollbackBody(revisionId)
-  if (!revision) throw new ApiError('invalid', 'rollbackConfig', { detail: `${revisionId} is not a revision` })
+  if (!revision)
+    throw new ApiError('invalid', 'rollbackConfig', {
+      detail: `${revisionId} is not a revision`,
+    })
   const { subject, username } = await sessionOf()
-  await request<ConfigWire>('rollbackConfig', '/api/v1/config/rollback', { method: 'POST', body: { ...revision, actor_subject: subject, actor_username: username } })
+  await request<ConfigWire>('rollbackConfig', '/api/v1/config/rollback', {
+    method: 'POST',
+    body: { ...revision, actor_subject: subject, actor_username: username },
+  })
 }
 
 /** POST /api/v1/services/{name}/{action}.
@@ -1118,15 +1642,28 @@ const rollbackConfig: Backend['rollbackConfig'] = async (revisionId) => {
 const runServiceAction: Backend['runServiceAction'] = async (name, action) => {
   await guardReadOnly('runServiceAction')
   const { subject, username } = await sessionOf()
-  const wire = await request<ServiceActionWireResponse>('runServiceAction', `/api/v1/services/${encodeURIComponent(name)}/${action}`, { method: 'POST', search: { actor_subject: subject, actor_username: username } })
-  if (wire && wire.ok === false) throw new ApiError('unavailable', 'runServiceAction', { detail: wire.error })
+  const wire = await request<ServiceActionWireResponse>(
+    'runServiceAction',
+    `/api/v1/services/${encodeURIComponent(name)}/${action}`,
+    {
+      method: 'POST',
+      search: { actor_subject: subject, actor_username: username },
+    },
+  )
+  if (wire && wire.ok === false)
+    throw new ApiError('unavailable', 'runServiceAction', {
+      detail: wire.error,
+    })
 }
 
 /** GET /api/v1/mail/{id} — one document serves both the summary and the
  * detailed read. A 404 is the page's own "no message for this session",
  * which is an answer about the session rather than a failure. */
 const getMail: Backend['getMail'] = async (sessionId) => {
-  const wire = await get<MailWire>('getMail', `/api/v1/mail/${encodeURIComponent(sessionId)}`)
+  const wire = await get<MailWire>(
+    'getMail',
+    `/api/v1/mail/${encodeURIComponent(sessionId)}`,
+  )
   return wire ? capturedMail(wire) : null
 }
 
@@ -1135,7 +1672,11 @@ const getMail: Backend['getMail'] = async (sessionId) => {
  * the POST and the PATCH under `/api/v1/problem-reports`, exactly as
  * canonical's own page reads them. `size` is the handler's own cap. */
 const getProblemReports: Backend['getProblemReports'] = async () => {
-  const wire = await get<ProblemReportsPageWire>('getProblemReports', '/api/v1/store/problem-reports', { offset: 0, size: 100 })
+  const wire = await get<ProblemReportsPageWire>(
+    'getProblemReports',
+    '/api/v1/store/problem-reports',
+    { offset: 0, size: 100 },
+  )
   return problemReports(wire ?? { total: 0, rows: [] })
 }
 
@@ -1145,7 +1686,15 @@ const getProblemReports: Backend['getProblemReports'] = async () => {
 const submitProblemReport: Backend['submitProblemReport'] = async (input) => {
   await guardReadOnly('submitProblemReport')
   const { subject, username } = await sessionOf()
-  const wire = await request<ProblemReportCreatedWire>('submitProblemReport', '/api/v1/problem-reports', { method: 'POST', search: { actor_subject: subject, actor_username: username }, body: problemReportBody(input) })
+  const wire = await request<ProblemReportCreatedWire>(
+    'submitProblemReport',
+    '/api/v1/problem-reports',
+    {
+      method: 'POST',
+      search: { actor_subject: subject, actor_username: username },
+      body: problemReportBody(input),
+    },
+  )
   return { id: wire?.id ?? '' }
 }
 
@@ -1154,7 +1703,11 @@ const submitProblemReport: Backend['submitProblemReport'] = async (input) => {
  * equivalent by the adapter, so the page's four statuses stay reachable. */
 const setProblemStatus: Backend['setProblemStatus'] = async (id, status) => {
   await guardReadOnly('setProblemStatus')
-  await request<null>('setProblemStatus', `/api/v1/problem-reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: problemStatusPatch(status) })
+  await request<null>(
+    'setProblemStatus',
+    `/api/v1/problem-reports/${encodeURIComponent(id)}`,
+    { method: 'PATCH', body: problemStatusPatch(status) },
+  )
 }
 
 /** Read-only mode: a non-read write is refused with a 423 while
@@ -1199,8 +1752,15 @@ async function guardReadOnly(name: string): Promise<void> {
  *
  * `null` means the tier had no answer: 404 (no such route or attacker) and
  * any 5xx both land here, and the route turns both into its 502. */
-export async function liveChart<TChart extends ChartName>(name: TChart, search: URLSearchParams): Promise<Charts[TChart] | null> {
-  return get<Charts[TChart]>(`chart/${name}`, `/api/v1/charts/${name}`, Object.fromEntries(search))
+export async function liveChart<TChart extends ChartName>(
+  name: TChart,
+  search: URLSearchParams,
+): Promise<Charts[TChart] | null> {
+  return get<Charts[TChart]>(
+    `chart/${name}`,
+    `/api/v1/charts/${name}`,
+    Object.fromEntries(search),
+  )
 }
 
 /** GET /api/v1/topology — the one slice the browser sees: `flow`.
@@ -1234,7 +1794,10 @@ export async function liveTopologyFlow(): Promise<FlowGraph | null> {
  * as they pass — see its `translated`, and `liveRow` below for the mapping.
  * What this function returns is the upstream body untouched; the framing is
  * the route's business because the route owns the contract it serves. */
-export async function openLiveStream(signal: AbortSignal, user?: Caller): Promise<Response> {
+export async function openLiveStream(
+  signal: AbortSignal,
+  user?: Caller,
+): Promise<Response> {
   return stream('live', '/api/v1/live', signal, user)
 }
 
@@ -1264,8 +1827,19 @@ export const liveRow = pageEvent
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
 const getSourceProfiles: Backend['getSourceProfiles'] = async () => {
-  const [sources, points] = await Promise.all([get<SourcesPageWire>('getSourceProfiles', '/api/v1/sources', { offset: 0, size: 1000 }), getDashboardSlice('getSourceProfiles', 'map_points')])
-  return { sources: sourceProfiles(sources ?? { total_unique: 0, truncated: false, rows: [] }), mapPoints: points }
+  const [sources, points] = await Promise.all([
+    get<SourcesPageWire>('getSourceProfiles', '/api/v1/sources', {
+      offset: 0,
+      size: 1000,
+    }),
+    getDashboardSlice('getSourceProfiles', 'map_points'),
+  ])
+  return {
+    sources: sourceProfiles(
+      sources ?? { total_unique: 0, truncated: false, rows: [] },
+    ),
+    mapPoints: points,
+  }
 }
 
 /** GET /api/v1/overview/dashboard?parts=map_points — the world map's pins.
@@ -1275,13 +1849,24 @@ const getSourceProfiles: Backend['getSourceProfiles'] = async () => {
  * selector (dashboard.rs `allowed_aggs`, L88), not a second route. A
  * second registration of the path would be the same request with the same
  * body, which is exactly what a shared seam entry prevents. */
-const getDashboardSlice = async (endpoint: string, part: string) => mapPoints((await get<MapPointsWire>(endpoint, '/api/v1/overview/dashboard', { parts: part })) ?? { map_points: [] } as unknown as MapPointsWire)
+const getDashboardSlice = async (endpoint: string, part: string) =>
+  mapPoints(
+    (await get<MapPointsWire>(endpoint, '/api/v1/overview/dashboard', {
+      parts: part,
+    })) ?? ({ map_points: [] } as unknown as MapPointsWire),
+  )
 
 /** GET /api/v1/attackers?offset&size — the attacker-entity store, one page
  * per the page's own loader. `size` is capped at 100 by
  * `store_search_body` (stores.rs L124) whatever is asked for, so the ask
  * is the cap rather than a number the handler will silently reduce. */
-const getAttackers: Backend['getAttackers'] = async () => attackers((await get<AttackerPageWire>('getAttackers', '/api/v1/attackers', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })
+const getAttackers: Backend['getAttackers'] = async () =>
+  attackers(
+    (await get<AttackerPageWire>('getAttackers', '/api/v1/attackers', {
+      offset: 0,
+      size: 100,
+    })) ?? { total: 0, rows: [] },
+  )
 
 /** GET /api/v1/campaigns and GET /api/v1/cred-reuse — the campaign list and
  * the credential-reuse edges, joined because the page reads one loader.
@@ -1292,15 +1877,28 @@ const getAttackers: Backend['getAttackers'] = async () => attackers((await get<A
 const getNetworkCampaigns: Backend['getNetworkCampaigns'] = async () => {
   // The reused credential pairs are admin-only (APIARY#3976); a viewer sees the campaigns alone.
   const [page, edges] = await Promise.all([
-    get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', { size: 100 }),
-    isAdminCaller() ? get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse') : Promise.resolve(null),
+    get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', {
+      size: 100,
+    }),
+    isAdminCaller()
+      ? get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse')
+      : Promise.resolve(null),
   ])
-  return { campaigns: networkCampaigns(page ?? { total: 0, rows: [] }), credReuse: credReuse(edges ?? []) }
+  return {
+    campaigns: networkCampaigns(page ?? { total: 0, rows: [] }),
+    credReuse: credReuse(edges ?? []),
+  }
 }
 
 /** GET /api/v1/clusters?offset&size — the attacker-cluster store. Same
  * 100-row cap as the other store pages above. */
-const getInfraClusters: Backend['getInfraClusters'] = async () => infraClusters((await get<ClusterPageWire>('getInfraClusters', '/api/v1/clusters', { offset: 0, size: 100 })) ?? { total: 0, rows: [] })
+const getInfraClusters: Backend['getInfraClusters'] = async () =>
+  infraClusters(
+    (await get<ClusterPageWire>('getInfraClusters', '/api/v1/clusters', {
+      offset: 0,
+      size: 100,
+    })) ?? { total: 0, rows: [] },
+  )
 
 /** GET /api/v1/charts/{attck-coverage,kill-chain-sankey,campaign-timeline} —
  * the kill-chain page's three charts. Three documents: the ATT&CK grid, the
@@ -1308,7 +1906,9 @@ const getInfraClusters: Backend['getInfraClusters'] = async () => infraClusters(
  * page shows all three at once. */
 /** GET /api/v1/exploits (APIARY#4076). */
 const getExploits: Backend['getExploits'] = async (range = '30d') => {
-  const wire = await get<ExploitsWire>('getExploits', '/api/v1/exploits', { range })
+  const wire = await get<ExploitsWire>('getExploits', '/api/v1/exploits', {
+    range,
+  })
   if (!wire) throw new ApiError('unavailable', 'getExploits')
   return exploits(wire)
 }
@@ -1319,10 +1919,19 @@ const getKillChain: Backend['getKillChain'] = async (since) => {
   const [grid, sankey, timeline] = await Promise.all([
     get<AttckGridWire>('getKillChain', '/api/v1/charts/attck-coverage', window),
     get<SankeyWire>('getKillChain', '/api/v1/charts/kill-chain-sankey', window),
-    get<CampaignTimelineWire[]>('getKillChain', '/api/v1/charts/campaign-timeline'),
+    get<CampaignTimelineWire[]>(
+      'getKillChain',
+      '/api/v1/charts/campaign-timeline',
+    ),
   ])
-  const coverage = attackCoverage(grid ?? { tactics: [], techniques: [], cells: [] })
-  return { ...coverage, flow: killChainFlow(sankey ?? { nodes: [], links: [] }), timeline: campaignTimeline(timeline ?? []) }
+  const coverage = attackCoverage(
+    grid ?? { tactics: [], techniques: [], cells: [] },
+  )
+  return {
+    ...coverage,
+    flow: killChainFlow(sankey ?? { nodes: [], links: [] }),
+    timeline: campaignTimeline(timeline ?? []),
+  }
 }
 
 /** GET /api/v1/investigate/ip/{ip}, joined with the two endpoints the page
@@ -1341,13 +1950,29 @@ const getKillChain: Backend['getKillChain'] = async (since) => {
  * simply leaves the link off. */
 const getIpProfile: Backend['getIpProfile'] = async (ip) => {
   const [wire, block, entities] = await Promise.all([
-    get<IpProfileWire>('getIpProfile', `/api/v1/investigate/ip/${encodeURIComponent(ip)}`),
-    get<IpBlockWire>('getIpProfile', `/api/v1/ip-block/${encodeURIComponent(ip)}`),
-    get<AttackerPageWire>('getIpProfile', '/api/v1/attackers', { offset: 0, size: 100, ip }),
+    get<IpProfileWire>(
+      'getIpProfile',
+      `/api/v1/investigate/ip/${encodeURIComponent(ip)}`,
+    ),
+    get<IpBlockWire>(
+      'getIpProfile',
+      `/api/v1/ip-block/${encodeURIComponent(ip)}`,
+    ),
+    get<AttackerPageWire>('getIpProfile', '/api/v1/attackers', {
+      offset: 0,
+      size: 100,
+      ip,
+    }),
   ])
   if (!wire) return null
   const record = block ? ipBlockRecord(block) : null
-  return { ...ipProfile(wire), blocked: Boolean(record), ...(record ? { block: record } : {}), events: wire.events.map(pageEvent), ...(entities?.rows[0] ? { attackerId: entities.rows[0].id } : {}) }
+  return {
+    ...ipProfile(wire),
+    blocked: Boolean(record),
+    ...(record ? { block: record } : {}),
+    events: wire.events.map(pageEvent),
+    ...(entities?.rows[0] ? { attackerId: entities.rows[0].id } : {}),
+  }
 }
 
 /** POST /api/v1/ip-block — the block toggle, admin-only (authorize.ts:14),
@@ -1359,9 +1984,17 @@ const getIpProfile: Backend['getIpProfile'] = async (ip) => {
  *
  * The returned record is dropped, exactly as `setAlertsAcknowledged` drops
  * its envelope, because the page re-reads the profile it came from. */
-const setIpBlocked: Backend['setIpBlocked'] = async (ip, blocked, expiresDays) => {
+const setIpBlocked: Backend['setIpBlocked'] = async (
+  ip,
+  blocked,
+  expiresDays,
+) => {
   await guardReadOnly('setIpBlocked')
-  await post('setIpBlocked', '/api/v1/ip-block', setIpBlockBody(ip, blocked, expiresDays))
+  await post(
+    'setIpBlocked',
+    '/api/v1/ip-block',
+    setIpBlockBody(ip, blocked, expiresDays),
+  )
 }
 
 /** GET /api/v1/investigate/cidr/{cidr} — a network's members, events and
@@ -1379,14 +2012,20 @@ const setIpBlocked: Backend['setIpBlocked'] = async (ip, blocked, expiresDays) =
  * member's row: the correlation endpoint carries no address attributes, and
  * the address itself is public data already on the row. */
 const getNetwork: Backend['getNetwork'] = async (cidr) => {
-  const wire = await get<CidrCorrelationWire>('getNetwork', `/api/v1/investigate/cidr/${encodeURIComponent(cidr)}`)
+  const wire = await get<CidrCorrelationWire>(
+    'getNetwork',
+    `/api/v1/investigate/cidr/${encodeURIComponent(cidr)}`,
+  )
   if (!wire) return null
   const events = wire.correlation.records.map(pageEvent)
   const group = correlationGroup(wire.correlation, events)
   if (!group.members.length) return null
   // Quoted: an unquoted `/` opens a Lucene regex, and the store answers
   // that with a 400 the gateway turns into a 502 for the whole page.
-  const page = await get<CampaignPageWire>('getNetwork', '/api/v1/campaigns', { size: 100, q: `cidr:"${cidr}"` })
+  const page = await get<CampaignPageWire>('getNetwork', '/api/v1/campaigns', {
+    size: 100,
+    q: `cidr:"${cidr}"`,
+  })
   // `networkCampaigns` maps the store page, so the prefix's own campaign is
   // the first row or nothing: a store page that does not hold it is a
   // prefix the correlator never scored, and the page says so.
@@ -1414,14 +2053,25 @@ const getNetwork: Backend['getNetwork'] = async (cidr) => {
  * not listed as a member; the identity's own `ips` still names it. A 404 on
  * the document is "no such identity", the page's null. */
 const getIdentity: Backend['getIdentity'] = async (id) => {
-  const doc = await get<IdentityDocWire>('getIdentity', `/api/v1/investigate/identity/${encodeURIComponent(id)}`)
+  const doc = await get<IdentityDocWire>(
+    'getIdentity',
+    `/api/v1/investigate/identity/${encodeURIComponent(id)}`,
+  )
   if (!doc) return null
   const ips = doc.ips.slice(0, MEMBER_LIMIT)
   const identity = previewIndicators(attacker(doc))
-  if (!ips.length) return { identity, group: membersGroup([], [], 0), shared: [] }
-  const [events, members] = await Promise.all([eventsWire('getIdentity', { ips: ips.join(','), since: '365d' }), memberProfiles('getIdentity', ips)])
+  if (!ips.length)
+    return { identity, group: membersGroup([], [], 0), shared: [] }
+  const [events, members] = await Promise.all([
+    eventsWire('getIdentity', { ips: ips.join(','), since: '365d' }),
+    memberProfiles('getIdentity', ips),
+  ])
   const rows = paged(events).rows
-  return { identity, group: membersGroup(members, rows, events.total), shared: sharedSignals(rows) }
+  return {
+    identity,
+    group: membersGroup(members, rows, events.total),
+    shared: sharedSignals(rows),
+  }
 }
 
 /** How many values of each indicator list the identity document carries.
@@ -1433,12 +2083,19 @@ const INDICATOR_PREVIEW = 25
 /** The most values one `getIdentityIndicators` page returns. */
 const INDICATOR_PAGE_MAX = 200
 
-const INDICATOR_KINDS: readonly IndicatorKind[] = ['fingerprints', 'payloads', 'credentials', 'sensors']
+const INDICATOR_KINDS: readonly IndicatorKind[] = [
+  'fingerprints',
+  'payloads',
+  'credentials',
+  'sensors',
+]
 
 /** The identity with each indicator list cut to its preview, and the full
  * counts beside it. */
 function previewIndicators(entity: AttackerEntity): AttackerEntity {
-  const counts = Object.fromEntries(INDICATOR_KINDS.map((kind) => [kind, entity[kind].length])) as Record<IndicatorKind, number>
+  const counts = Object.fromEntries(
+    INDICATOR_KINDS.map((kind) => [kind, entity[kind].length]),
+  ) as Record<IndicatorKind, number>
   return {
     ...entity,
     fingerprints: entity.fingerprints.slice(0, INDICATOR_PREVIEW),
@@ -1452,16 +2109,32 @@ function previewIndicators(entity: AttackerEntity): AttackerEntity {
 /** One page of an identity's indicator list (`kind`), filtered by a
  * case-insensitive substring. A kind this backend does not know is no page;
  * `limit` is clamped to INDICATOR_PAGE_MAX. */
-const getIdentityIndicators: Backend['getIdentityIndicators'] = async (id, kind, offset, limit, query) => {
+const getIdentityIndicators: Backend['getIdentityIndicators'] = async (
+  id,
+  kind,
+  offset,
+  limit,
+  query,
+) => {
   if (!INDICATOR_KINDS.includes(kind)) return null
-  const doc = await get<IdentityDocWire>('getIdentityIndicators', `/api/v1/investigate/identity/${encodeURIComponent(id)}`)
+  const doc = await get<IdentityDocWire>(
+    'getIdentityIndicators',
+    `/api/v1/investigate/identity/${encodeURIComponent(id)}`,
+  )
   if (!doc) return null
   const values = attacker(doc)[kind]
   const needle = query.trim().slice(0, 200).toLowerCase()
-  const matching = needle ? values.filter((value) => value.toLowerCase().includes(needle)) : values
+  const matching = needle
+    ? values.filter((value) => value.toLowerCase().includes(needle))
+    : values
   const size = Math.min(Math.max(1, Math.floor(limit) || 1), INDICATOR_PAGE_MAX)
   const start = Math.max(0, Math.floor(offset) || 0)
-  const page: IdentityIndicatorPage = { total: matching.length, offset: start, limit: size, rows: matching.slice(start, start + size) }
+  const page: IdentityIndicatorPage = {
+    total: matching.length,
+    offset: start,
+    limit: size,
+    rows: matching.slice(start, start + size),
+  }
   return page
 }
 
@@ -1475,17 +2148,35 @@ const SOURCES_IPS_MAX = 50
  * GET /api/v1/investigate/ip/{ip} once per address, about seven Elasticsearch
  * searches each, up to 50 a page. An address with no events in the 10-day
  * window has no row and is left out. Members come back in the order given. */
-async function memberProfiles(endpoint: string, ips: string[]): Promise<SourceProfile[]> {
-  const sources = await get<SourcesPageWire>(endpoint, '/api/v1/sources', { offset: 0, size: 1000 })
-  const profiles = new Map(sourceProfiles(listOf(endpoint, sources)).map((row) => [row.ip, row]))
+async function memberProfiles(
+  endpoint: string,
+  ips: string[],
+): Promise<SourceProfile[]> {
+  const sources = await get<SourcesPageWire>(endpoint, '/api/v1/sources', {
+    offset: 0,
+    size: 1000,
+  })
+  const profiles = new Map(
+    sourceProfiles(listOf(endpoint, sources)).map((row) => [row.ip, row]),
+  )
   const missing = [...new Set(ips)].filter((ip) => !profiles.has(ip))
-  const chunks = Array.from({ length: Math.ceil(missing.length / SOURCES_IPS_MAX) }, (_, i) => missing.slice(i * SOURCES_IPS_MAX, (i + 1) * SOURCES_IPS_MAX))
-  const answers = await Promise.all(chunks.map((chunk) => get<SourcesPageWire>(endpoint, '/api/v1/sources', { ips: chunk.join(',') })))
+  const chunks = Array.from(
+    { length: Math.ceil(missing.length / SOURCES_IPS_MAX) },
+    (_, i) => missing.slice(i * SOURCES_IPS_MAX, (i + 1) * SOURCES_IPS_MAX),
+  )
+  const answers = await Promise.all(
+    chunks.map((chunk) =>
+      get<SourcesPageWire>(endpoint, '/api/v1/sources', {
+        ips: chunk.join(','),
+      }),
+    ),
+  )
   // Only the addresses asked for: a backend that predates `ips=` would answer
   // with its top list, and none of that belongs to this page's members.
   const wanted = new Set(missing)
   for (const answer of answers) {
-    for (const row of sourceProfiles(listOf(endpoint, answer))) if (wanted.has(row.ip)) profiles.set(row.ip, row)
+    for (const row of sourceProfiles(listOf(endpoint, answer)))
+      if (wanted.has(row.ip)) profiles.set(row.ip, row)
   }
   return ips.flatMap((ip) => profiles.get(ip) ?? [])
 }
@@ -1501,9 +2192,15 @@ async function memberProfiles(endpoint: string, ips: string[]): Promise<SourcePr
 const getAsn: Backend['getAsn'] = async (id) => {
   const label = asLabel(id)
   if (!label) return null
-  const wire = await get<AsnWire>('getAsn', `/api/v1/investigate/asn/${encodeURIComponent(label)}`)
+  const wire = await get<AsnWire>(
+    'getAsn',
+    `/api/v1/investigate/asn/${encodeURIComponent(label)}`,
+  )
   if (!wire) return null
-  const ips = wire.sources.map((row) => String(row.key)).filter((ip) => ip !== '').slice(0, MEMBER_LIMIT)
+  const ips = wire.sources
+    .map((row) => String(row.key))
+    .filter((ip) => ip !== '')
+    .slice(0, MEMBER_LIMIT)
   const [events, members] = await Promise.all([
     eventsWire('getAsn', { asn: String(wire.asn), since: '365d' }),
     ips.length ? memberProfiles('getAsn', ips) : Promise.resolve([]),
@@ -1512,7 +2209,11 @@ const getAsn: Backend['getAsn'] = async (id) => {
   return {
     asn: label,
     orgs: wire.organization ? [wire.organization] : [],
-    group: { ...group, ...(wire.first ? { first: wire.first } : {}), ...(wire.last ? { last: wire.last } : {}) },
+    group: {
+      ...group,
+      ...(wire.first ? { first: wire.first } : {}),
+      ...(wire.last ? { last: wire.last } : {}),
+    },
   }
 }
 
@@ -1524,12 +2225,24 @@ const getAsn: Backend['getAsn'] = async (id) => {
  * no events in the window has no correlation: the group is empty rather than
  * invented. A 404 on the document is the page's null. */
 const getCampaign: Backend['getCampaign'] = async (id) => {
-  const doc = await get<CampaignDocWire>('getCampaign', `/api/v1/investigate/campaign/${encodeURIComponent(id)}`)
+  const doc = await get<CampaignDocWire>(
+    'getCampaign',
+    `/api/v1/investigate/campaign/${encodeURIComponent(id)}`,
+  )
   if (!doc) return null
-  const wire = await get<CidrCorrelationWire>('getCampaign', `/api/v1/investigate/cidr/${encodeURIComponent(doc.cidr)}`)
+  const wire = await get<CidrCorrelationWire>(
+    'getCampaign',
+    `/api/v1/investigate/cidr/${encodeURIComponent(doc.cidr)}`,
+  )
   const events = wire ? wire.correlation.records.map(pageEvent) : []
-  const group = wire ? correlationGroup(wire.correlation, events) : membersGroup([], [], 0)
-  return { campaign: networkCampaign(doc), group, shared: sharedSignals(events) }
+  const group = wire
+    ? correlationGroup(wire.correlation, events)
+    : membersGroup([], [], 0)
+  return {
+    campaign: networkCampaign(doc),
+    group,
+    shared: sharedSignals(events),
+  }
 }
 
 /** GET /api/v1/investigate/cluster?kind=&value= — the same endpoint
@@ -1555,7 +2268,11 @@ const getCluster: Backend['getCluster'] = async (kind, value) => {
  * exactly what the page shows; a 404 is "no such entity", the
  * page's null. */
 const getIdentityFusion: Backend['getIdentityFusion'] = async (id) => {
-  const wire = await get<FusionWire>('getIdentityFusion', '/api/v1/charts/attacker-fusion', { id })
+  const wire = await get<FusionWire>(
+    'getIdentityFusion',
+    '/api/v1/charts/attacker-fusion',
+    { id },
+  )
   return wire ? identityFusion(wire) : null
 }
 
@@ -1574,7 +2291,11 @@ const resolveHash: Backend['resolveHash'] = async (value) => {
   const wanted = value.toLowerCase().replace(/^hassh:/, '')
   for (const kind of ['payload', 'fingerprint']) {
     const wire = await clusterCorrelation('resolveHash', kind, value)
-    if (wire?.correlation.total && wire.value.toLowerCase().replace(/^hassh:/, '') === wanted) return { kind: 'cluster', clusterKind: wire.kind, value: wire.value }
+    if (
+      wire?.correlation.total &&
+      wire.value.toLowerCase().replace(/^hassh:/, '') === wanted
+    )
+      return { kind: 'cluster', clusterKind: wire.kind, value: wire.value }
   }
   return { kind: 'not-found', value }
 }
@@ -1585,15 +2306,28 @@ const resolveHash: Backend['resolveHash'] = async (value) => {
  * differently through a packed path segment than through a query string.
  * A 400 (a kind the membership filter does not know) is a 400 for this
  * page too, not a silent empty cluster. */
-const clusterCorrelation = (endpoint: string, kind: string, value: string): Promise<ClusterCorrelationWire | null> => get<ClusterCorrelationWire>(endpoint, '/api/v1/investigate/cluster', { kind, value })
-
+const clusterCorrelation = (
+  endpoint: string,
+  kind: string,
+  value: string,
+): Promise<ClusterCorrelationWire | null> =>
+  get<ClusterCorrelationWire>(endpoint, '/api/v1/investigate/cluster', {
+    kind,
+    value,
+  })
 
 /** GET /api/v1/sensors/catalog. A terms aggregation over a 14-day window
  * (sensors.rs `catalog`, L428): a name, an event count and a last-seen, and
  * nothing about a sensor's identity. The page's `SensorSummary` is exactly
  * that pair, so this is the whole answer — `last_seen` has no field to land
  * in and is dropped rather than invented onto the summary. */
-const getSensorCatalog: Backend['getSensorCatalog'] = async () => sensorCatalog((await get<SensorCatalogWire>('getSensorCatalog', '/api/v1/sensors/catalog')) ?? { window: '', sensors: [] })
+const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
+  sensorCatalog(
+    (await get<SensorCatalogWire>(
+      'getSensorCatalog',
+      '/api/v1/sensors/catalog',
+    )) ?? { window: '', sensors: [] },
+  )
 
 /** GET /api/v1/sensors/{sensor}/overview (sensors.rs `overview`, L707) and
  * GET /api/v1/sensors/{sensor}/events?limit=200 (`events`, L482).
@@ -1607,8 +2341,15 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () => sensorCatalog(
  * reason — the overview bundle carries neither (see the slice's gaps). */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   const [overview, events, health, exposure] = await Promise.all([
-    get<SensorOverviewWire>('getSensorDetail', `/api/v1/sensors/${encodeURIComponent(id)}/overview`),
-    get<SensorEventsWire>('getSensorDetail', `/api/v1/sensors/${encodeURIComponent(id)}/events`, { limit: 200 }),
+    get<SensorOverviewWire>(
+      'getSensorDetail',
+      `/api/v1/sensors/${encodeURIComponent(id)}/overview`,
+    ),
+    get<SensorEventsWire>(
+      'getSensorDetail',
+      `/api/v1/sensors/${encodeURIComponent(id)}/events`,
+      { limit: 200 },
+    ),
     get<SourceHealthWire>('getSensorDetail', '/api/v1/source-health'),
     get<TopologyWire>('getSensorDetail', '/api/v1/topology'),
   ])
@@ -1617,7 +2358,14 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   const row = exposure?.sensors.find((s) => s.sensor === id)
   return sensorOverview(
     overview,
-    sensorOf(id, overview.events, overview.first_seen, overview.last_seen, feed?.state, row),
+    sensorOf(
+      id,
+      overview.events,
+      overview.first_seen,
+      overview.last_seen,
+      feed?.state,
+      row,
+    ),
     sensorPageEvents(events ?? { sensor: id, total: 0, rows: [] }),
   )
 }
@@ -1651,7 +2399,10 @@ const sensorPageEvents = (wire: SensorEventsWire): HoneypotEvent[] =>
     // selection is still what runs; the Pick is only the type it earned,
     // and `sensorEvents` is the one place that lists which fields
     // the endpoint really fills.
-    const filled = row as Pick<HoneypotEvent, 'id' | 'timestamp' | 'sensor' | 'srcIp' | 'srcPort' | 'dstPort' | 'fields'>
+    const filled = row as Pick<
+      HoneypotEvent,
+      'id' | 'timestamp' | 'sensor' | 'srcIp' | 'srcPort' | 'dstPort' | 'fields'
+    >
     const name = sensorEventName(filled.fields)
     const gap: Pick<HoneypotEvent, SensorEventGap> = {
       type: TYPE_OF_EVENT[name] ?? 'connection',
@@ -1676,15 +2427,30 @@ const sensorEventName = (fields: SensorFields): string => {
  * the host leg is what the header lists; `status` is the health page's own
  * verdict, not an inference. `name` falls back to the id because the wire
  * carries only the id everywhere. */
-const sensorOf = (id: string, events: number, firstSeen: string, lastSeen: string, state: string | undefined, exposure: TopologySensorWire | undefined): Sensor => ({
+const sensorOf = (
+  id: string,
+  events: number,
+  firstSeen: string,
+  lastSeen: string,
+  state: string | undefined,
+  exposure: TopologySensorWire | undefined,
+): Sensor => ({
   id,
   name: id,
   kind: '',
   what: '',
   protocols: [...new Set(exposure?.ports.map((p) => p.proto) ?? [])],
-  ports: (exposure?.ports ?? []).map((p) => ({ proto: p.proto === 'udp' ? 'udp' : 'tcp', port: p.host })),
+  ports: (exposure?.ports ?? []).map((p) => ({
+    proto: p.proto === 'udp' ? 'udp' : 'tcp',
+    port: p.host,
+  })),
   location: '',
-  status: state === 'ACTIVE' ? 'online' : state === 'QUIET' || state === 'STALE' ? 'degraded' : 'offline',
+  status:
+    state === 'ACTIVE'
+      ? 'online'
+      : state === 'QUIET' || state === 'STALE'
+        ? 'degraded'
+        : 'offline',
   eventsLast24h: events,
   lastSeen,
   ...(firstSeen ? { firstSeen } : {}),
@@ -1700,14 +2466,25 @@ const sensorOf = (id: string, events: number, firstSeen: string, lastSeen: strin
 const getAlerts: Backend['getAlerts'] = async (page) => {
   // One page of 100, newest first, in the window (APIARY#426): the cursor walks the whole list,
   // so the page reaches the oldest alert. Each row is its own group (one document per alert).
-  const wire = (await get<AlertPageWire>('getAlerts', '/api/v1/alerts', { size: 100, paging: 'cursor', after: page?.after, ...(page?.window ?? {}) })) ?? { total: 0, rows: [] }
+  const wire = (await get<AlertPageWire>('getAlerts', '/api/v1/alerts', {
+    size: 100,
+    paging: 'cursor',
+    after: page?.after,
+    ...(page?.window ?? {}),
+  })) ?? { total: 0, rows: [] }
   return { groups: alertPage(wire), total: wire.total, next: wire.next ?? null }
 }
 
 /** The shell bell's count (AlertBell, polled every minute). One request,
  * and the rows are the ones the alerts page would read anyway, so the count
  * is filtered here rather than by a second endpoint that does not exist. */
-const getOpenAlertCount: Backend['getOpenAlertCount'] = async () => ((await get<AlertPageWire>('getOpenAlertCount', '/api/v1/alerts', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).rows.filter((row) => !row.Acknowledged).length
+const getOpenAlertCount: Backend['getOpenAlertCount'] = async () =>
+  (
+    (await get<AlertPageWire>('getOpenAlertCount', '/api/v1/alerts', {
+      offset: 0,
+      size: 100,
+    })) ?? { total: 0, rows: [] }
+  ).rows.filter((row) => !row.Acknowledged).length
 
 /** POST /api/v1/alerts/{key}/ack (stores.rs `acknowledge`, L461) — one key
  * per call, so acknowledging N is N requests. The ack direction rides in the
@@ -1721,11 +2498,18 @@ const getOpenAlertCount: Backend['getOpenAlertCount'] = async () => ((await get<
  * for the rest. A key the store does not hold answers 200 regardless
  * (the handler's `update_doc` does not read what it wrote), so a stale key
  * counts as changed rather than as a failure. */
-const setAlertsAcknowledged: Backend['setAlertsAcknowledged'] = async (keys, acknowledged) => {
+const setAlertsAcknowledged: Backend['setAlertsAcknowledged'] = async (
+  keys,
+  acknowledged,
+) => {
   await guardReadOnly('setAlertsAcknowledged')
   let changed = 0
   for (const key of keys) {
-    await request<AckAlertWire>('setAlertsAcknowledged', `/api/v1/alerts/${encodeURIComponent(key)}/ack`, { method: 'POST', body: alertAckBody(acknowledged), user: callerOf() })
+    await request<AckAlertWire>(
+      'setAlertsAcknowledged',
+      `/api/v1/alerts/${encodeURIComponent(key)}/ack`,
+      { method: 'POST', body: alertAckBody(acknowledged), user: callerOf() },
+    )
     changed += 1
   }
   return changed
@@ -1736,8 +2520,15 @@ const setAlertsAcknowledged: Backend['setAlertsAcknowledged'] = async (keys, ack
  * is no server-side scope=all to ask for. One POST per key, as above. */
 const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async () => {
   await guardReadOnly('acknowledgeAllAlerts')
-  const page = (await get<AlertPageWire>('acknowledgeAllAlerts', '/api/v1/alerts', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }
-  return setAlertsAcknowledged(page.rows.filter((row) => !row.Acknowledged).map((row) => row.Key), true)
+  const page = (await get<AlertPageWire>(
+    'acknowledgeAllAlerts',
+    '/api/v1/alerts',
+    { offset: 0, size: 100 },
+  )) ?? { total: 0, rows: [] }
+  return setAlertsAcknowledged(
+    page.rows.filter((row) => !row.Acknowledged).map((row) => row.Key),
+    true,
+  )
 }
 
 /** One alert group's page. The store has no "by key" read — only the paged
@@ -1746,7 +2537,10 @@ const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async () => {
  * is a 404, which is the page's own not-found. */
 const getAlertDetail: Backend['getAlertDetail'] = async (key) => {
   // Found by its key, not on the newest page (APIARY#426): the list now pages to the oldest alert.
-  const page = await get<AlertPageWire>('getAlertDetail', '/api/v1/alerts', { size: 1, q: `Key:"${key.replace(/["\\]/g, '\\$&')}"` })
+  const page = await get<AlertPageWire>('getAlertDetail', '/api/v1/alerts', {
+    size: 1,
+    q: `Key:"${key.replace(/["\\]/g, '\\$&')}"`,
+  })
   const row = page?.rows.find((r) => r.Key === key)
   if (!row) return null
   const text = `${row.Message} ${row.Link}`
@@ -1766,7 +2560,11 @@ const getAlertDetail: Backend['getAlertDetail'] = async (key) => {
  * document, including the webhook delivery health the page type has no field
  * for (typed and tested in contracts/operations.ts, deliberately not added
  * to types.ts — per scope). */
-const getSourceHealth: Backend['getSourceHealth'] = async () => sourceHealth((await get<SourceHealthWire>('getSourceHealth', '/api/v1/source-health')) ?? EMPTY_HEALTH)
+const getSourceHealth: Backend['getSourceHealth'] = async () =>
+  sourceHealth(
+    (await get<SourceHealthWire>('getSourceHealth', '/api/v1/source-health')) ??
+      EMPTY_HEALTH,
+  )
 
 /** GET /api/v1/topology, joined with the two endpoints that carry liveness:
  * /api/v1/source-health for each sensor's feed and /api/v1/services for each
@@ -1785,7 +2583,11 @@ const getTopology: Backend['getTopology'] = async () => {
     get<ServicesWire>('getTopology', '/api/v1/services'),
   ])
   if (!shape) throw new ApiError('unavailable', 'getTopology')
-  return topology(shape, sensorFeeds(health ?? EMPTY_HEALTH), services ?? { available: false, services: [] })
+  return topology(
+    shape,
+    sensorFeeds(health ?? EMPTY_HEALTH),
+    services ?? { available: false, services: [] },
+  )
 }
 
 /** GET /api/v1/store/dead-letters — the generic, allowlisted store
@@ -1799,14 +2601,25 @@ const getTopology: Backend['getTopology'] = async () => {
  * 404 is the store's "unknown store", so the fallback is a handler that
  * exists rather than one that does not: an empty body still maps to an empty
  * list, and anything else throws. */
-const getDeadLetters: Backend['getDeadLetters'] = async (query) => deadLetters((await get<{ total: number; rows: DeadLetterWire[] }>('getDeadLetters', '/api/v1/store/dead-letters', { offset: 0, size: 100, q: query.trim() || undefined })) ?? { total: 0, rows: [] })
+const getDeadLetters: Backend['getDeadLetters'] = async (query) =>
+  deadLetters(
+    (await get<{ total: number; rows: DeadLetterWire[] }>(
+      'getDeadLetters',
+      '/api/v1/store/dead-letters',
+      { offset: 0, size: 100, q: query.trim() || undefined },
+    )) ?? { total: 0, rows: [] },
+  )
 
 /** GET /api/v1/services/{name}/logs?lines=200 (services adapter): the
  * container's last lines, as canonical's `fetchServiceLogs` read them. A
  * container that does not exist (404) or that the adapter does not serve
  * (its 403, relayed) has no logs to show: null. */
 const getServiceLogs: Backend['getServiceLogs'] = async (name) => {
-  const wire = await get<ServiceLogsWire>('getServiceLogs', `/api/v1/services/${encodeURIComponent(name)}/logs`, { lines: 200 }).catch((error: unknown) => {
+  const wire = await get<ServiceLogsWire>(
+    'getServiceLogs',
+    `/api/v1/services/${encodeURIComponent(name)}/logs`,
+    { lines: 200 },
+  ).catch((error: unknown) => {
     if (error instanceof ApiError && error.kind === 'forbidden') return null
     throw error
   })
@@ -1816,7 +2629,10 @@ const getServiceLogs: Backend['getServiceLogs'] = async (name) => {
 /** GET /api/v1/store/dead-letters/{id} (entity_details.rs `store_detail`,
  * APIARY#3846): the whole document, which the list cuts. 404 is null. */
 const getDeadLetter: Backend['getDeadLetter'] = async (id) => {
-  const wire = await get<Omit<DeadLetterWire, '_doc_id'>>('getDeadLetter', `/api/v1/store/dead-letters/${encodeURIComponent(id)}`)
+  const wire = await get<Omit<DeadLetterWire, '_doc_id'>>(
+    'getDeadLetter',
+    `/api/v1/store/dead-letters/${encodeURIComponent(id)}`,
+  )
   return wire ? deadLetter({ ...wire, _doc_id: id }) : null
 }
 
@@ -1831,7 +2647,15 @@ const getDeadLetter: Backend['getDeadLetter'] = async (id) => {
  * fetch by `liveQuery`. */
 const purgeDeadLetters: Backend['purgeDeadLetters'] = async (query) => {
   await guardReadOnly('purgeDeadLetters')
-  const wire = await request<PurgeDeadLettersWire>('purgeDeadLetters', '/api/v1/store/dead-letters', { method: 'DELETE', search: { q: query.trim() || undefined }, user: callerOf() })
+  const wire = await request<PurgeDeadLettersWire>(
+    'purgeDeadLetters',
+    '/api/v1/store/dead-letters',
+    {
+      method: 'DELETE',
+      search: { q: query.trim() || undefined },
+      user: callerOf(),
+    },
+  )
   return purgedDeadLetters(wire ?? { deleted: 0 })
 }
 
@@ -1855,7 +2679,11 @@ const getReports: Backend['getReports'] = async () => {
   const [templates, definitions, generated] = await Promise.all([
     get<ReportTemplatesWire>('getReports', '/api/v1/reports/templates'),
     get<ReportDefinitionsWire>('getReports', '/api/v1/reports/definitions'),
-    get<GeneratedReportPageWire>('getReports', '/api/v1/store/generated-reports', { offset: 0, size: 100 }),
+    get<GeneratedReportPageWire>(
+      'getReports',
+      '/api/v1/store/generated-reports',
+      { offset: 0, size: 100 },
+    ),
   ])
   const { reports } = generatedReportPage(generated ?? { total: 0, rows: [] })
   return {
@@ -1878,21 +2706,37 @@ const getReports: Backend['getReports'] = async () => {
  *
  * The response envelope is the stored definition, and the page re-reads the
  * studio after a save, so what comes back is not merged over the draft. */
-const saveReportDefinition: Backend['saveReportDefinition'] = async (definition) => {
+const saveReportDefinition: Backend['saveReportDefinition'] = async (
+  definition,
+) => {
   await guardReadOnly('saveReportDefinition')
   const body = reportDefinitionBody(definition)
   const wire = definition.id
-    ? await request<ReportDefinitionEnvelopeWire>('saveReportDefinition', `/api/v1/reports/definitions/${encodeURIComponent(definition.id)}`, { method: 'PUT', body })
-    : await post<ReportDefinitionEnvelopeWire>('saveReportDefinition', '/api/v1/reports/definitions', body)
+    ? await request<ReportDefinitionEnvelopeWire>(
+        'saveReportDefinition',
+        `/api/v1/reports/definitions/${encodeURIComponent(definition.id)}`,
+        { method: 'PUT', body },
+      )
+    : await post<ReportDefinitionEnvelopeWire>(
+        'saveReportDefinition',
+        '/api/v1/reports/definitions',
+        body,
+      )
   if (!wire) throw new ApiError('unavailable', 'saveReportDefinition')
   return savedReportDefinition(wire)
 }
 
 /** DELETE /api/v1/reports/definitions/{id}. Answers `{ deleted: id }`; the
  * page's own type is `void`, so there is nothing to adapt. */
-const deleteReportDefinition: Backend['deleteReportDefinition'] = async (id) => {
+const deleteReportDefinition: Backend['deleteReportDefinition'] = async (
+  id,
+) => {
   await guardReadOnly('deleteReportDefinition')
-  await request<ReportDeletedWire>('deleteReportDefinition', `/api/v1/reports/definitions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  await request<ReportDeletedWire>(
+    'deleteReportDefinition',
+    `/api/v1/reports/definitions/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
 }
 
 /** POST /api/v1/reports/definitions/{id}/generate — the "Generate now"
@@ -1901,7 +2745,11 @@ const deleteReportDefinition: Backend['deleteReportDefinition'] = async (id) => 
  * takes `Option<Json<GenerateBody>>`, which is why an empty POST is legal. */
 const generateReport: Backend['generateReport'] = async (definitionId) => {
   await guardReadOnly('generateReport')
-  const wire = await postValue<GenerateReportWire>('generateReport', `/api/v1/reports/definitions/${encodeURIComponent(definitionId)}/generate`, {})
+  const wire = await postValue<GenerateReportWire>(
+    'generateReport',
+    `/api/v1/reports/definitions/${encodeURIComponent(definitionId)}/generate`,
+    {},
+  )
   return generateReportResult(wire)
 }
 
@@ -1909,7 +2757,11 @@ const generateReport: Backend['generateReport'] = async (definitionId) => {
  * `void`. */
 const deleteGeneratedReport: Backend['deleteGeneratedReport'] = async (id) => {
   await guardReadOnly('deleteGeneratedReport')
-  await request<ReportDeletedWire>('deleteGeneratedReport', `/api/v1/reports/generated/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  await request<ReportDeletedWire>(
+    'deleteGeneratedReport',
+    `/api/v1/reports/generated/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
 }
 
 /** POST /api/v1/payloads/{hash}/report (lib.rs:670, `generate_payload_report`)
@@ -1920,9 +2772,15 @@ const deleteGeneratedReport: Backend['deleteGeneratedReport'] = async (id) => {
  * An ephemeral payload-scoped definition the backend builds itself and never
  * persists, so the returned report carries no `definitionId` — the history
  * page's own "one-off" label. */
-const generatePayloadReport: Backend['generatePayloadReport'] = async (hash) => {
+const generatePayloadReport: Backend['generatePayloadReport'] = async (
+  hash,
+) => {
   await guardReadOnly('generatePayloadReport')
-  const wire = await postValue<GenerateReportWire>('generatePayloadReport', `/api/v1/payloads/${encodeURIComponent(hash)}/report`, {})
+  const wire = await postValue<GenerateReportWire>(
+    'generatePayloadReport',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/report`,
+    {},
+  )
   return generateReportResult(wire)
 }
 
@@ -1945,9 +2803,14 @@ const generatePayloadReport: Backend['generatePayloadReport'] = async (hash) => 
  * correctness question.
  *
  * A live deployment has no draft preview to show: see `previewReport`. */
-const generateReportFrom: Backend['generateReportFrom'] = async (definition, keep) => {
+const generateReportFrom: Backend['generateReportFrom'] = async (
+  definition,
+  keep,
+) => {
   // A one-off is created, so it carries no id: `create_definition` 400s one.
-  const saved = await saveReportDefinition(keep ? definition : { ...definition, id: '' })
+  const saved = await saveReportDefinition(
+    keep ? definition : { ...definition, id: '' },
+  )
   // `generateReport` is nullable in the contract; here the definition was
   // just saved, so a miss is a 404 it throws on, and a null cannot happen.
   const report = await generateReport(saved.id)
@@ -1958,7 +2821,11 @@ const generateReportFrom: Backend['generateReportFrom'] = async (definition, kee
 }
 
 const getEvents: Backend['getEvents'] = async (filters) => {
-  const rows = await get<EventsPageWire>('getEvents', '/api/v1/events', eventsQueryWindowed(filters, filters))
+  const rows = await get<EventsPageWire>(
+    'getEvents',
+    '/api/v1/events',
+    eventsQueryWindowed(filters, filters),
+  )
   // Built here rather than with `eventsPage`, which maps the rows straight
   // through `toHoneypotEvent` and would leave the seven gap fields — the
   // explorer's Severity column among them — undefined on every live row.
@@ -1969,9 +2836,20 @@ const getEvents: Backend['getEvents'] = async (filters) => {
 
 /** GET /api/v1/filter-values: the sensors, countries, protocols and ports the
  * event filters offer, keys only. */
-const getFilterValues: Backend['getFilterValues'] = async () => filterValues((await get<FilterValuesWire>('getFilterValues', '/api/v1/filter-values')) ?? EMPTY_VALUES)
+const getFilterValues: Backend['getFilterValues'] = async () =>
+  filterValues(
+    (await get<FilterValuesWire>('getFilterValues', '/api/v1/filter-values')) ??
+      EMPTY_VALUES,
+  )
 
-const getCommands: Backend['getCommands'] = async (page) => paged((await get<EventsPageWire>('getCommands', '/api/v1/events', commandsQuery(page))) ?? EMPTY_PAGE)
+const getCommands: Backend['getCommands'] = async (page) =>
+  paged(
+    (await get<EventsPageWire>(
+      'getCommands',
+      '/api/v1/events',
+      commandsQuery(page),
+    )) ?? EMPTY_PAGE,
+  )
 
 const searchHistory: Backend['searchHistory'] = async (query, page) => {
   // The page's query is a history search: free text over a wide window, not
@@ -1980,12 +2858,23 @@ const searchHistory: Backend['searchHistory'] = async (query, page) => {
   // three ASCII alphanumerics, inside events.rs's accepted `since` shape
   // (any value outside it is silently dropped for a 10-day window).
   if (!query.trim()) return { rows: [], total: 0, offset: 0 }
-  const params: EventsQueryWire = { ...eventsQuery({}), ...eventsQueryWindowed({}, page ?? {}), q: query.trim(), since: '90d' }
-  return paged((await get<EventsPageWire>('searchHistory', '/api/v1/events', params)) ?? EMPTY_PAGE)
+  const params: EventsQueryWire = {
+    ...eventsQuery({}),
+    ...eventsQueryWindowed({}, page ?? {}),
+    q: query.trim(),
+    since: '90d',
+  }
+  return paged(
+    (await get<EventsPageWire>('searchHistory', '/api/v1/events', params)) ??
+      EMPTY_PAGE,
+  )
 }
 
 const getEventDetail: Backend['getEventDetail'] = async (id) => {
-  const wire = await get<EventPageWire>('getEventDetail', `/api/v1/event/${encodeURIComponent(id)}`)
+  const wire = await get<EventPageWire>(
+    'getEventDetail',
+    `/api/v1/event/${encodeURIComponent(id)}`,
+  )
   if (!wire) return null
   // The detail endpoint's relations are four-field samples, so the three
   // tabs read the same relations as list rows: the event's session and flow
@@ -1996,14 +2885,22 @@ const getEventDetail: Backend['getEventDetail'] = async (id) => {
   const [own, session, connection, source] = await Promise.all([
     relationRows({ q: `_id:"${luceneQuoted(id)}"`, since }, 1),
     wire.session ? relationRows({ session: wire.session, since }) : [],
-    wire.community_id ? relationRows({ community_id: wire.community_id, since }) : [],
+    wire.community_id
+      ? relationRows({ community_id: wire.community_id, since })
+      : [],
     wire.src_ip ? relationRows({ ip: wire.src_ip, since: '24h' }) : [],
   ])
   const row = own.find((candidate) => candidate.id === id) ?? detailRow(wire)
-  const others = (rows: EventRow[]) => rows.filter((candidate) => candidate.id !== id).slice(0, RELATION_SIZE).map(pageEvent)
+  const others = (rows: EventRow[]) =>
+    rows
+      .filter((candidate) => candidate.id !== id)
+      .slice(0, RELATION_SIZE)
+      .map(pageEvent)
   // The session's terminal recording: cowrie names it on the row that closed
   // the session, so the event's own row or any row of its session can carry it.
-  const recording = [row, ...session].map((candidate) => candidate.pivots.tty_replay).find(Boolean)
+  const recording = [row, ...session]
+    .map((candidate) => candidate.pivots.tty_replay)
+    .find(Boolean)
   return {
     ...eventDetail(wire, row, readingOf(wire.sensor)),
     // `eventDetail` returns the caller's row through `toHoneypotEvent`,
@@ -2021,18 +2918,30 @@ const RELATION_SIZE = 25
 
 /** One relation as list rows, newest first. A relation that fails leaves
  * its tab empty rather than failing the event page. */
-const relationRows = async (search: EventsQueryWire, size = RELATION_SIZE + 1): Promise<EventRow[]> =>
-  (await get<EventsPageWire>('getEventDetail', '/api/v1/events', { offset: 0, size, ...search }).catch(() => null))?.rows ?? []
+const relationRows = async (
+  search: EventsQueryWire,
+  size = RELATION_SIZE + 1,
+): Promise<EventRow[]> =>
+  (
+    await get<EventsPageWire>('getEventDetail', '/api/v1/events', {
+      offset: 0,
+      size,
+      ...search,
+    }).catch(() => null)
+  )?.rows ?? []
 
 /** The events list's `since` that still reaches an event this old: whole
  * days, plus one. An unreadable time reads the list's own default. */
 const sinceEvent = (time: string): string | undefined => {
   const age = Date.now() - Date.parse(time)
-  return Number.isFinite(age) ? `${Math.max(1, Math.ceil(age / 86_400_000) + 1)}d` : undefined
+  return Number.isFinite(age)
+    ? `${Math.max(1, Math.ceil(age / 86_400_000) + 1)}d`
+    : undefined
 }
 
 /** A value for inside a Lucene phrase: backslash and quote escaped. */
-const luceneQuoted = (value: string): string => value.replace(/[\\"]/g, (c) => `\\${c}`)
+const luceneQuoted = (value: string): string =>
+  value.replace(/[\\"]/g, (c) => `\\${c}`)
 
 /** The row shape `toHoneypotEvent` reads, rebuilt from what
  * GET /api/v1/event/{id} actually serves.
@@ -2056,14 +2965,33 @@ const detailRow = (wire: EventPageWire): EventRow => ({
   detail: '',
   session: wire.session,
   pivots: {
-    persona: '', site: '', asset: '', fingerprint: '', fingerprint_kind: '', command: '', user: '', pass: '', path: '', shasum: '',
-    asn: '', org: '', provider: '', alert: '', category: '', payload_class: '', tty_replay: '', ics_severity: '',
+    persona: '',
+    site: '',
+    asset: '',
+    fingerprint: '',
+    fingerprint_kind: '',
+    command: '',
+    user: '',
+    pass: '',
+    path: '',
+    shasum: '',
+    asn: '',
+    org: '',
+    provider: '',
+    alert: '',
+    category: '',
+    payload_class: '',
+    tty_replay: '',
+    ics_severity: '',
   },
   record: wire.record,
 })
 
 const getSessionDetail: Backend['getSessionDetail'] = async (id) => {
-  const wire = await get<SessionDetailWire>('getSessionDetail', `/api/v1/sessions/${encodeURIComponent(id)}`)
+  const wire = await get<SessionDetailWire>(
+    'getSessionDetail',
+    `/api/v1/sessions/${encodeURIComponent(id)}`,
+  )
   if (!wire) return null
   const detail = sessionDetail(wire)
   // `sequences` (the two curated multi-step detections) have no page field
@@ -2075,20 +3003,35 @@ const getRecordings: Backend['getRecordings'] = async (ip) => {
   // The recordings page counts `rows.length`, not a total, so this asks for
   // one full page — the handler's own cap is 100 — rather than pretending
   // to page something the page does not page.
-  const wire = await get<RecordingsPageWire>('getRecordings', '/api/v1/recordings', { offset: 0, size: 100, ip })
+  const wire = await get<RecordingsPageWire>(
+    'getRecordings',
+    '/api/v1/recordings',
+    { offset: 0, size: 100, ip },
+  )
   return recordingRows(wire ?? { total: 0, rows: [] })
 }
 
 const getReplayDetail: Backend['getReplayDetail'] = async (shasum) => {
   const [wire, page] = await Promise.all([
-    get<ReplayWire>('getReplayDetail', `/api/v1/recordings/${encodeURIComponent(shasum)}`),
-    get<RecordingsPageWire>('getReplayDetail', '/api/v1/recordings', { offset: 0, size: 100 }),
+    get<ReplayWire>(
+      'getReplayDetail',
+      `/api/v1/recordings/${encodeURIComponent(shasum)}`,
+    ),
+    get<RecordingsPageWire>('getReplayDetail', '/api/v1/recordings', {
+      offset: 0,
+      size: 100,
+    }),
   ])
   // One recording is shared by every session that produced the same bytes,
   // so the sessions are the rows carrying this shasum. The attacker block
   // needs /api/v1/investigate/ip/{ip}, which is the sources slice's seam, so
   // it stays null.
-  return replayDetail(wire, recordingRows(page ?? { total: 0, rows: [] }).filter((row) => row.shasum === shasum))
+  return replayDetail(
+    wire,
+    recordingRows(page ?? { total: 0, rows: [] }).filter(
+      (row) => row.shasum === shasum,
+    ),
+  )
 }
 
 const searchAll: Backend['searchAll'] = async (query) => {
@@ -2096,7 +3039,9 @@ const searchAll: Backend['searchAll'] = async (query) => {
   // The wire groups its own hits and caps each group at 8, carrying the rest
   // as a count plus an overflow link — which is `moreHref`. It ranks nothing;
   // groups arrive in the handler's fixed order.
-  const wire = await get<SearchResultWire>('searchAll', '/api/v1/search', { q: query.trim() })
+  const wire = await get<SearchResultWire>('searchAll', '/api/v1/search', {
+    q: query.trim(),
+  })
   return searchGroups(wire ?? { query, redirect: null, groups: [], total: 0 })
 }
 
@@ -2112,7 +3057,10 @@ const searchAll: Backend['searchAll'] = async (query) => {
  * `guardReadOnly`'s config read has already suspended the request — long
  * enough for another request's assignment to land. A save/restore on exit
  * does not help; the interleave is inside the await, not at the boundary. */
-const requestScope = new AsyncLocalStorage<{ user: Caller; requestId: string }>()
+const requestScope = new AsyncLocalStorage<{
+  user: Caller
+  requestId: string
+}>()
 
 /** The operator of the request being served — undefined for the trusted
  * internal caller, which is what `actorHeaders` omits headers for. */
@@ -2120,7 +3068,8 @@ const callerOf = (): Caller => requestScope.getStore()?.user
 
 /** Whether the request's caller is an admin, for the admin-only reads that
  * ride inside a viewer-visible query (APIARY#3976). */
-const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? false
+const isAdminCaller = (): boolean =>
+  callerOf()?.roles.includes('admin') ?? false
 
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
@@ -2129,13 +3078,42 @@ const isAdminCaller = (): boolean => callerOf()?.roles.includes('admin') ?? fals
  * The config's options are keyed by analyzer id, each the three numbers the
  * backend validates; the body adapter sends them as they are. */
 const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
-  const wire = await postValue<CreateWorkbenchRunWire>('startAnalysisRun', '/api/v1/workbench/runs', createWorkbenchRunBody(config.hash, config.analyzers, config.options, undefined, config.runOptions, config.privacy, config.wireRoutes, config.target, config.tools), { mounted: true, user: callerOf() })
+  const wire = await postValue<CreateWorkbenchRunWire>(
+    'startAnalysisRun',
+    '/api/v1/workbench/runs',
+    createWorkbenchRunBody(
+      config.hash,
+      config.analyzers,
+      config.options,
+      undefined,
+      config.runOptions,
+      config.privacy,
+      config.wireRoutes,
+      config.target,
+      config.tools,
+    ),
+    { mounted: true, user: callerOf() },
+  )
   // APIARY#4228: each queue-time link's token is signed here, as for a link
   // made on the report; its code comes back once and is never stored here.
   const shares: QueuedShare[] = (wire.shares ?? []).map((s) => {
-    if (!s.share) return { label: s.label ?? '', error: s.error ?? 'not created' }
-    const token = signShareToken({ run: wire.run.id, share: s.share.id, exp: Math.floor(Date.parse(s.share.expires_at) / 1000) }, shareSecret())
-    return { label: s.share.label ?? '', shareId: s.share.id, expiresAt: s.share.expires_at, token, code: s.code ?? null }
+    if (!s.share)
+      return { label: s.label ?? '', error: s.error ?? 'not created' }
+    const token = signShareToken(
+      {
+        run: wire.run.id,
+        share: s.share.id,
+        exp: Math.floor(Date.parse(s.share.expires_at) / 1000),
+      },
+      shareSecret(),
+    )
+    return {
+      label: s.share.label ?? '',
+      shareId: s.share.id,
+      expiresAt: s.share.expires_at,
+      token,
+      code: s.code ?? null,
+    }
   })
   return { run: workbenchRun(wire.run), reused: wire.reused, shares }
 }
@@ -2145,19 +3123,34 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
  * backend as it arrives: nothing is buffered here. The route checks the
  * session (admin) and the size before calling this; the backend checks the
  * verified actor, the size and the rate again. */
-export async function streamUpload(kind: 'sample' | 'tool', filename: string, body: ReadableStream<Uint8Array>, length: number, user: Caller, signal: AbortSignal): Promise<Response> {
+export async function streamUpload(
+  kind: 'sample' | 'tool',
+  filename: string,
+  body: ReadableStream<Uint8Array>,
+  length: number,
+  user: Caller,
+  signal: AbortSignal,
+): Promise<Response> {
   const endpoint = kind === 'sample' ? 'uploadPayload' : 'uploadRunTool'
-  const path = kind === 'sample' ? '/api/v1/payloads/upload' : '/api/v1/workbench/tools'
+  const path =
+    kind === 'sample' ? '/api/v1/payloads/upload' : '/api/v1/workbench/tools'
   try {
     return await limited(endpoint, () =>
-      fetch(`${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/octet-stream', 'content-length': String(length), ...credentialHeaders(user, 'POST', path, true) },
-        body,
-        // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
-        duplex: 'half',
-        signal,
-      }),
+      fetch(
+        `${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/octet-stream',
+            'content-length': String(length),
+            ...credentialHeaders(user, 'POST', path, true),
+          },
+          body,
+          // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
+          duplex: 'half',
+          signal,
+        },
+      ),
     )
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -2166,7 +3159,8 @@ export async function streamUpload(kind: 'sample' | 'tool', filename: string, bo
 }
 
 /** The share secret, read from the environment or its 0600 file (server/runShare.ts). */
-const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(path, 'utf8'))
+const shareSecret = () =>
+  readShareSecret(process.env, (path) => readFileSync(path, 'utf8'))
 
 /** A share record on the run, then the signed token that names it (#4102). The
  * token and the access code go back once; the backend keeps only the code's
@@ -2175,9 +3169,26 @@ const shareSecret = () => readShareSecret(process.env, (path) => readFileSync(pa
  * instance that holds the live view key, beside the sandbox spools. The
  * backend decides owner/admin and whether control is granted; the BFF only
  * forwards the session's actor. */
-type LiveSessionWire = { token: string; run_id: string; analyzer_id: string; mode: string; interaction_allowed?: boolean; expires_at: string; session_ends_at: string }
-const startLiveView: Backend['startLiveView'] = async (runId, analyzerWire, mode) => {
-  const wire = await postValue<LiveSessionWire>('startLiveView', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live`, { analyzer_id: analyzerWire, mode }, { mounted: true, user: callerOf() })
+type LiveSessionWire = {
+  token: string
+  run_id: string
+  analyzer_id: string
+  mode: string
+  interaction_allowed?: boolean
+  expires_at: string
+  session_ends_at: string
+}
+const startLiveView: Backend['startLiveView'] = async (
+  runId,
+  analyzerWire,
+  mode,
+) => {
+  const wire = await postValue<LiveSessionWire>(
+    'startLiveView',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live`,
+    { analyzer_id: analyzerWire, mode },
+    { mounted: true, user: callerOf() },
+  )
   return {
     token: wire.token,
     runId: wire.run_id,
@@ -2192,24 +3203,63 @@ const startLiveView: Backend['startLiveView'] = async (runId, analyzerWire, mode
 /** APIARY#4338: a feed token for one running sandbox child (live_view.rs
  * `create_feed_session`), for the SSE relay and the stream viewer. Mounted,
  * like the live view: that instance holds the key. Never cached. */
-export async function liveFeedGrant(runId: string, analyzerWire: string, user: Caller): Promise<LiveFeedGrantWire> {
-  const wire = await request<LiveFeedGrantWire>('liveFeedGrant', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/feed`, { method: 'GET', search: { analyzer_id: analyzerWire }, mounted: true, user })
-  if (!wire) throw new ApiError('invalid', 'liveFeedGrant', { detail: 'no such run in your scope' })
+export async function liveFeedGrant(
+  runId: string,
+  analyzerWire: string,
+  user: Caller,
+): Promise<LiveFeedGrantWire> {
+  const wire = await request<LiveFeedGrantWire>(
+    'liveFeedGrant',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/feed`,
+    {
+      method: 'GET',
+      search: { analyzer_id: analyzerWire },
+      mounted: true,
+      user,
+    },
+  )
+  if (!wire)
+    throw new ApiError('invalid', 'liveFeedGrant', {
+      detail: 'no such run in your scope',
+    })
   return wire
 }
 
-const liveControl: Backend['liveControl'] = async (runId, analyzerWire, action, seconds = 0) => {
-  const wire = await postValue<{ token: string }>('liveControl', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/control`, { analyzer_id: analyzerWire, action, seconds }, { mounted: true, user: callerOf() })
+const liveControl: Backend['liveControl'] = async (
+  runId,
+  analyzerWire,
+  action,
+  seconds = 0,
+) => {
+  const wire = await postValue<{ token: string }>(
+    'liveControl',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/live/control`,
+    { analyzer_id: analyzerWire, action, seconds },
+    { mounted: true, user: callerOf() },
+  )
   const { sendControl } = await import('#/server/liveSocket')
   const answer = await sendControl(wire.token)
-  return { queued: answer.queued, seconds: answer.seconds, endsBy: answer.ends_by ?? null, capEndsBy: answer.cap_ends_by ?? null, mode: answer.mode }
+  return {
+    queued: answer.queued,
+    seconds: answer.seconds,
+    endsBy: answer.ends_by ?? null,
+    capEndsBy: answer.cap_ends_by ?? null,
+    mode: answer.mode,
+  }
 }
 
-const getLiveStream: Backend['getLiveStream'] = async (runId, analyzerWire, conn) => {
+const getLiveStream: Backend['getLiveStream'] = async (
+  runId,
+  analyzerWire,
+  conn,
+) => {
   const grant = await liveFeedGrant(runId, analyzerWire, callerOf())
   const { fetchStream } = await import('#/server/liveSocket')
   const answer = (await fetchStream(grant.token, conn)) as LiveStream
-  return { ...answer, messages: Array.isArray(answer.messages) ? answer.messages : [] }
+  return {
+    ...answer,
+    messages: Array.isArray(answer.messages) ? answer.messages : [],
+  }
 }
 
 /** GET /api/v1/feeds (APIARY#4339): every upstream rule and knowledge feed. */
@@ -2219,12 +3269,18 @@ const getFeeds: Backend['getFeeds'] = async () => {
 }
 
 const asText = (v: unknown) => (typeof v === 'string' ? v : '')
-const asNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const asTexts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const asNumber = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null
+const asTexts = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 const FEED_STATES = ['fresh', 'failed', 'stale', 'disabled'] as const
 
-export function feedFreshnessOf(wire: Record<string, unknown> | null): FeedFreshness {
-  const rows = Array.isArray(wire?.sources) ? (wire.sources as Array<Record<string, unknown>>) : []
+export function feedFreshnessOf(
+  wire: Record<string, unknown> | null,
+): FeedFreshness {
+  const rows = Array.isArray(wire?.sources)
+    ? (wire.sources as Array<Record<string, unknown>>)
+    : []
   return {
     checkedAt: asText(wire?.checked_at),
     available: wire?.available === true,
@@ -2242,10 +3298,18 @@ export function feedFreshnessOf(wire: Record<string, unknown> | null): FeedFresh
       schedule: asText(r.schedule),
       staleAfterHours: asNumber(r.stale_after_hours) ?? 0,
       ageHours: asNumber(r.age_hours),
-      state: (FEED_STATES as readonly string[]).includes(asText(r.state)) ? (asText(r.state) as FeedSource['state']) : 'stale',
+      state: (FEED_STATES as readonly string[]).includes(asText(r.state))
+        ? (asText(r.state) as FeedSource['state'])
+        : 'stale',
       licence: asText(r.licence),
       rows: asNumber(r.rows),
-      counts: Object.fromEntries(Object.entries(r.counts && typeof r.counts === 'object' ? (r.counts as Record<string, unknown>) : {}).filter((e): e is [string, number] => typeof e[1] === 'number')),
+      counts: Object.fromEntries(
+        Object.entries(
+          r.counts && typeof r.counts === 'object'
+            ? (r.counts as Record<string, unknown>)
+            : {},
+        ).filter((e): e is [string, number] => typeof e[1] === 'number'),
+      ),
       quota: feedQuotaOf(r.quota),
     })),
   }
@@ -2261,7 +3325,8 @@ function feedQuotaOf(v: unknown): FeedQuota | null {
     window: asText(q.window) || 'day',
     limit,
     used: asNumber(q.used) ?? 0,
-    remaining: asNumber(q.remaining) ?? Math.max(0, limit - (asNumber(q.used) ?? 0)),
+    remaining:
+      asNumber(q.remaining) ?? Math.max(0, limit - (asNumber(q.used) ?? 0)),
     intervalS: asNumber(q.interval_s) ?? 0,
     backoffUntil: asText(q.backoff_until) || null,
   }
@@ -2272,29 +3337,50 @@ const getReputation: Backend['getReputation'] = async (query) => {
   const search: Record<string, string> = {}
   if (query.ips?.length) search.ips = query.ips.slice(0, 100).join(',')
   if (query.hashes?.length) search.hashes = query.hashes.slice(0, 100).join(',')
-  if (query.domains?.length) search.domains = query.domains.slice(0, 100).join(',')
+  if (query.domains?.length)
+    search.domains = query.domains.slice(0, 100).join(',')
   if (!Object.keys(search).length) return {}
-  const wire = await get<ReputationWire>('getReputation', '/api/v1/reputation', search)
+  const wire = await get<ReputationWire>(
+    'getReputation',
+    '/api/v1/reputation',
+    search,
+  )
   return wire ? reputation(wire) : {}
 }
 
 /** GET /api/v1/detections (APIARY#4339): stored Sigma hits and the per-rule rollup. */
 const getDetections: Backend['getDetections'] = async (filter) => {
-  const search: SearchParams = { range: filter.range ?? '7d', size: String(filter.size ?? 100) }
+  const search: SearchParams = {
+    range: filter.range ?? '7d',
+    size: String(filter.size ?? 100),
+  }
   if (filter.sessionId) search.session_id = filter.sessionId
   if (filter.eventId) search.event_id = filter.eventId
   if (filter.ruleId) search.rule_id = filter.ruleId
   if (filter.level) search.level = filter.level
-  return detectionsOf(await get<Record<string, unknown>>('getDetections', '/api/v1/detections', search))
+  return detectionsOf(
+    await get<Record<string, unknown>>(
+      'getDetections',
+      '/api/v1/detections',
+      search,
+    ),
+  )
 }
 
 export function detectionsOf(wire: Record<string, unknown> | null): Detections {
-  const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
-  const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(obj) : [])
+  const obj = (v: unknown): Record<string, unknown> =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : {}
+  const list = (v: unknown) =>
+    Array.isArray(v) ? (v as unknown[]).map(obj) : []
   return {
     range: asText(wire?.range),
     total: asNumber(wire?.total) ?? 0,
-    levels: list(wire?.levels).map((l) => ({ key: asText(l.key), count: asNumber(l.count) ?? 0 })),
+    levels: list(wire?.levels).map((l) => ({
+      key: asText(l.key),
+      count: asNumber(l.count) ?? 0,
+    })),
     rules: list(wire?.rules).map((r) => ({
       id: asText(r.id),
       title: asText(r.title),
@@ -2331,7 +3417,12 @@ export function detectionsOf(wire: Record<string, unknown> | null): Detections {
         srcIp: asText(obj(d.source).ip),
         dstPort: asNumber(obj(d.destination).port),
         target: asText(obj(d.detection).target),
-        excerpt: Object.fromEntries(Object.entries(excerpt).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])),
+        excerpt: Object.fromEntries(
+          Object.entries(excerpt).map(([k, v]) => [
+            k,
+            typeof v === 'string' ? v : JSON.stringify(v),
+          ]),
+        ),
       }
     }),
   }
@@ -2340,13 +3431,19 @@ export function detectionsOf(wire: Record<string, unknown> | null): Detections {
 /** GET /api/v1/attack/techniques (APIARY#4338): the knowledge index's rows. */
 const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
   if (!ids.length) return []
-  const wire = await get<{ techniques: Array<Record<string, unknown>> }>('getAttackTechniques', '/api/v1/attack/techniques', { ids: ids.slice(0, 64).join(',') })
+  const wire = await get<{ techniques: Array<Record<string, unknown>> }>(
+    'getAttackTechniques',
+    '/api/v1/attack/techniques',
+    { ids: ids.slice(0, 64).join(',') },
+  )
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   return (wire?.techniques ?? []).map((t) => ({
     id: str(t.id),
     name: str(t.name),
     url: str(t.url),
-    tactics: Array.isArray(t.tactic_names) ? t.tactic_names.filter((x): x is string => typeof x === "string") : [],
+    tactics: Array.isArray(t.tactic_names)
+      ? t.tactic_names.filter((x): x is string => typeof x === 'string')
+      : [],
   }))
 }
 
@@ -2355,14 +3452,33 @@ const getAttackTechniques: Backend['getAttackTechniques'] = async (ids) => {
  * paces; a refusal (no RDAP for the TLD, budget spent) is an answer, not an error. */
 const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
-  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  const strs = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
   let wire: Record<string, unknown> | null
   try {
-    wire = await get<Record<string, unknown>>('getDomainIntel', '/api/v1/intel/rdap', { domain })
+    wire = await get<Record<string, unknown>>(
+      'getDomainIntel',
+      '/api/v1/intel/rdap',
+      { domain },
+    )
   } catch (error) {
     const api = asApiError(error)
     if (!api) throw error
-    return { available: false, domain, created: '', updated: '', expires: '', ageDays: null, registrar: '', registrant: '', status: [], nameservers: [], rdapServer: '', fromCache: false, reason: api.detail || `the lookup failed (${api.kind})` }
+    return {
+      available: false,
+      domain,
+      created: '',
+      updated: '',
+      expires: '',
+      ageDays: null,
+      registrar: '',
+      registrant: '',
+      status: [],
+      nameservers: [],
+      rdapServer: '',
+      fromCache: false,
+      reason: api.detail || `the lookup failed (${api.kind})`,
+    }
   }
   return {
     available: wire?.available === true,
@@ -2383,30 +3499,67 @@ const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
 
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
 const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
-  const wire = await get<AutomationProfilesWire>('getAutomationProfiles', '/api/v1/workbench/automation-profiles', {}, { mounted: true, user: callerOf() })
+  const wire = await get<AutomationProfilesWire>(
+    'getAutomationProfiles',
+    '/api/v1/workbench/automation-profiles',
+    {},
+    { mounted: true, user: callerOf() },
+  )
   return wire ? automationProfilesOf(wire) : null
 }
 
-const saveAutomationProfile: Backend['saveAutomationProfile'] = async (input) => {
-  const path = input.id ? `/api/v1/workbench/automation-profiles/${encodeURIComponent(input.id)}` : '/api/v1/workbench/automation-profiles'
-  const wire = await request<{ profile: AutomationProfileWire }>('saveAutomationProfile', path, { method: input.id ? 'PUT' : 'POST', body: automationProfileBody(input), mounted: true, user: callerOf() })
+const saveAutomationProfile: Backend['saveAutomationProfile'] = async (
+  input,
+) => {
+  const path = input.id
+    ? `/api/v1/workbench/automation-profiles/${encodeURIComponent(input.id)}`
+    : '/api/v1/workbench/automation-profiles'
+  const wire = await request<{ profile: AutomationProfileWire }>(
+    'saveAutomationProfile',
+    path,
+    {
+      method: input.id ? 'PUT' : 'POST',
+      body: automationProfileBody(input),
+      mounted: true,
+      user: callerOf(),
+    },
+  )
   if (!wire) throw new Error('The profile was not saved.')
   return automationProfileOf({ ...wire.profile, editable: true })
 }
 
-const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (id) => {
-  const wire = await request<{ deleted: string }>('deleteAutomationProfile', `/api/v1/workbench/automation-profiles/${encodeURIComponent(id)}`, { method: 'DELETE', mounted: true, user: callerOf() })
+const deleteAutomationProfile: Backend['deleteAutomationProfile'] = async (
+  id,
+) => {
+  const wire = await request<{ deleted: string }>(
+    'deleteAutomationProfile',
+    `/api/v1/workbench/automation-profiles/${encodeURIComponent(id)}`,
+    { method: 'DELETE', mounted: true, user: callerOf() },
+  )
   return wire ?? { deleted: id }
 }
 
 /** APIARY#4338: a run's PCAP or TLS key log, streamed from the mounted backend. */
-export async function streamRunArtifact(runId: string, analyzerWire: string, kind: string, user: Caller, signal: AbortSignal, range: string | null = null): Promise<Response> {
+export async function streamRunArtifact(
+  runId: string,
+  analyzerWire: string,
+  kind: string,
+  user: Caller,
+  signal: AbortSignal,
+  range: string | null = null,
+): Promise<Response> {
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(analyzerWire)}/${encodeURIComponent(kind)}`
   // A single byte range only (the web-page analysis reads one body); anything else is dropped.
-  const ranged: Record<string, string> = range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
+  const ranged: Record<string, string> =
+    range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () => fetch(`${baseURL(process.env, true, endpoint)}${path}`, { headers: { ...credentialHeaders(user, 'GET', path, true), ...ranged }, signal }))
+    return await limited(endpoint, () =>
+      fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+        headers: { ...credentialHeaders(user, 'GET', path, true), ...ranged },
+        signal,
+      }),
+    )
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -2418,13 +3571,22 @@ export async function streamRunArtifact(runId: string, analyzerWire: string, kin
  * headers and the body stream are handed through as they are, so the browser's
  * player can seek and nothing is buffered here. No timeout on the body: a long
  * recording may take its time; the request's own abort ends the upstream read. */
-export async function streamRunRecording(runId: string, analyzerWire: string, range: string | null, user: Caller, signal: AbortSignal): Promise<Response> {
+export async function streamRunRecording(
+  runId: string,
+  analyzerWire: string,
+  range: string | null,
+  user: Caller,
+  signal: AbortSignal,
+): Promise<Response> {
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/recording/${encodeURIComponent(analyzerWire)}`
   try {
     return await limited(endpoint, () =>
       fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
-        headers: { ...credentialHeaders(user, 'GET', path, true), ...(range ? { range } : {}) },
+        headers: {
+          ...credentialHeaders(user, 'GET', path, true),
+          ...(range ? { range } : {}),
+        },
         signal,
       }),
     )
@@ -2434,21 +3596,50 @@ export async function streamRunRecording(runId: string, analyzerWire: string, ra
   }
 }
 
-const createRunShare: Backend['createRunShare'] = async (runId, expiresInDays, label = '') => {
-  const wire = await postValue<{ share?: RunShareWire; code?: string | null }>('createRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`, { expires_in_days: expiresInDays, label }, { user: callerOf() })
+const createRunShare: Backend['createRunShare'] = async (
+  runId,
+  expiresInDays,
+  label = '',
+) => {
+  const wire = await postValue<{ share?: RunShareWire; code?: string | null }>(
+    'createRunShare',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares`,
+    { expires_in_days: expiresInDays, label },
+    { user: callerOf() },
+  )
   // dash#557: a refusal throws above (`missing`, `forbidden`, ...); an answer
   // without a share is the backend misbehaving, said as such, never a
   // property read off null.
-  if (!wire.share?.id || !wire.share.expires_at) throw new ApiError('unavailable', 'createRunShare', { detail: 'the backend answered without a share link' })
+  if (!wire.share?.id || !wire.share.expires_at)
+    throw new ApiError('unavailable', 'createRunShare', {
+      detail: 'the backend answered without a share link',
+    })
   const expiresAt = wire.share.expires_at
-  const token = signShareToken({ run: runId, share: wire.share.id, exp: Math.floor(Date.parse(expiresAt) / 1000) }, shareSecret())
-  return { shareId: wire.share.id, expiresAt, token, code: wire.code ?? null, label: wire.share.label ?? '' }
+  const token = signShareToken(
+    {
+      run: runId,
+      share: wire.share.id,
+      exp: Math.floor(Date.parse(expiresAt) / 1000),
+    },
+    shareSecret(),
+  )
+  return {
+    shareId: wire.share.id,
+    expiresAt,
+    token,
+    code: wire.code ?? null,
+    label: wire.share.label ?? '',
+  }
 }
 
 const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
   // dash#557: a 404 is a refusal here (the run is not the caller's), never
   // "revoked".
-  const wire = await request<{ revoked: string }>('revokeRunShare', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}`, { method: 'DELETE', user: callerOf(), missing: 'throw' })
+  const wire = await request<{ revoked: string }>(
+    'revokeRunShare',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}`,
+    { method: 'DELETE', user: callerOf(), missing: 'throw' },
+  )
   return wire ?? { revoked: shareId }
 }
 
@@ -2457,7 +3648,10 @@ async function visitor(): Promise<{ ip: string; userAgent: string }> {
   try {
     const { getRequest } = await import('@tanstack/react-start/server')
     const request = getRequest()
-    return { ip: clientIp(request), userAgent: request.headers.get('user-agent') ?? '' }
+    return {
+      ip: clientIp(request),
+      userAgent: request.headers.get('user-agent') ?? '',
+    }
   } catch {
     // Outside a request (tests, scripts): one shared bucket, as clientIp does.
     return { ip: 'unknown', userAgent: '' }
@@ -2498,7 +3692,16 @@ const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
         // `viewer` is only read by a backend that predates that). A code
         // holder has no operator behind them: the call is signed with this
         // tier's own service identity, which names no viewer.
-        return await request<SharedRunViewWire>('openSharedRun', path, { method: 'POST', user, body: { viewer, code: user ? '' : code, client: clientNetwork(ip), user_agent: userAgent.slice(0, 300) } })
+        return await request<SharedRunViewWire>('openSharedRun', path, {
+          method: 'POST',
+          user,
+          body: {
+            viewer,
+            code: user ? '' : code,
+            client: clientNetwork(ip),
+            user_agent: userAgent.slice(0, 300),
+          },
+        })
       } catch (error) {
         const api = asApiError(error)
         if (api?.kind === 'forbidden') return { refused: 'code' as const }
@@ -2506,61 +3709,136 @@ const openSharedRun: Backend['openSharedRun'] = async (token, code = '') => {
         throw error
       }
     },
-    log: (event) => console.info(JSON.stringify({ event: 'run-share.access', via: user ? 'user' : 'code', ...event })),
+    log: (event) =>
+      console.info(
+        JSON.stringify({
+          event: 'run-share.access',
+          via: user ? 'user' : 'code',
+          ...event,
+        }),
+      ),
   })
   if (outcome.kind === 'refused') return { ok: false, reason: outcome.reason }
   return { ok: true, view: sharedRunViewOf(outcome.view as SharedRunViewWire) }
 }
 
 /** One link's counts, lock state and access log, for the run's owner or an admin (#4102). */
-const getRunShareAccess: Backend['getRunShareAccess'] = async (runId, shareId) => {
-  const wire = await get<RunShareAccessWire>('getRunShareAccess', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}/access`, {}, { user: callerOf() })
+const getRunShareAccess: Backend['getRunShareAccess'] = async (
+  runId,
+  shareId,
+) => {
+  const wire = await get<RunShareAccessWire>(
+    'getRunShareAccess',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/shares/${encodeURIComponent(shareId)}/access`,
+    {},
+    { user: callerOf() },
+  )
   return wire ? runShareAccessOf(wire) : null
 }
 
 /** GET /api/v1/workbench/presets: the caller's presets and autosave flag (#4102). */
 const listRunPresets: Backend['listRunPresets'] = async () => {
-  const wire = await get<RunPresetListWire>('listRunPresets', '/api/v1/workbench/presets', {}, { mounted: true, user: callerOf() })
-  return wire ? { presets: wire.presets.map(runPresetOf), prefs: runPresetPrefsOf(wire.prefs) } : null
+  const wire = await get<RunPresetListWire>(
+    'listRunPresets',
+    '/api/v1/workbench/presets',
+    {},
+    { mounted: true, user: callerOf() },
+  )
+  return wire
+    ? {
+        presets: wire.presets.map(runPresetOf),
+        prefs: runPresetPrefsOf(wire.prefs),
+      }
+    : null
 }
 
 /** POST a new preset, or PUT over one the caller owns (#4102). */
 const saveRunPreset: Backend['saveRunPreset'] = async (input) => {
   const body = runPresetBody(input)
-  const path = input.id ? `/api/v1/workbench/presets/${encodeURIComponent(input.id)}` : '/api/v1/workbench/presets'
-  const wire = await request<RunPresetEnvelopeWire>('saveRunPreset', path, { method: input.id ? 'PUT' : 'POST', body, mounted: true, user: callerOf() })
+  const path = input.id
+    ? `/api/v1/workbench/presets/${encodeURIComponent(input.id)}`
+    : '/api/v1/workbench/presets'
+  const wire = await request<RunPresetEnvelopeWire>('saveRunPreset', path, {
+    method: input.id ? 'PUT' : 'POST',
+    body,
+    mounted: true,
+    user: callerOf(),
+  })
   if (!wire) throw new Error('The preset was not saved.')
   return runPresetOf(wire.preset)
 }
 
 const deleteRunPreset: Backend['deleteRunPreset'] = async (id) => {
-  const wire = await request<{ deleted: string }>('deleteRunPreset', `/api/v1/workbench/presets/${encodeURIComponent(id)}`, { method: 'DELETE', mounted: true, user: callerOf() })
+  const wire = await request<{ deleted: string }>(
+    'deleteRunPreset',
+    `/api/v1/workbench/presets/${encodeURIComponent(id)}`,
+    { method: 'DELETE', mounted: true, user: callerOf() },
+  )
   return wire ?? { deleted: id }
 }
 
 const setRunPresetPrefs: Backend['setRunPresetPrefs'] = async (prefs) => {
-  const wire = await request<RunPresetPrefsEnvelopeWire>('setRunPresetPrefs', '/api/v1/workbench/preset-prefs', { method: 'PUT', body: { autosave: prefs.autosave, selected_preset: prefs.selectedPreset }, mounted: true, user: callerOf() })
+  const wire = await request<RunPresetPrefsEnvelopeWire>(
+    'setRunPresetPrefs',
+    '/api/v1/workbench/preset-prefs',
+    {
+      method: 'PUT',
+      body: { autosave: prefs.autosave, selected_preset: prefs.selectedPreset },
+      mounted: true,
+      user: callerOf(),
+    },
+  )
   if (!wire) throw new Error('The preference was not saved.')
   return runPresetPrefsOf(wire.prefs)
 }
 
-const setRunChild: Backend['setRunChild'] = async (runId, analyzerId, action) => {
-  const wire = await postValue<WorkbenchRunEnvelopeWire>('setRunChild', `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`, {}, { mounted: true, user: callerOf() })
+const setRunChild: Backend['setRunChild'] = async (
+  runId,
+  analyzerId,
+  action,
+) => {
+  const wire = await postValue<WorkbenchRunEnvelopeWire>(
+    'setRunChild',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`,
+    {},
+    { mounted: true, user: callerOf() },
+  )
   return workbenchRun(wire.run)
 }
 
 const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
-  const wire = await postValue<GpuAbortWire>('abortGpuJob', `/api/v1/gpu-queue/${encodeURIComponent(jobId)}/abort`, {}, { mounted: true, user: callerOf() })
+  const wire = await postValue<GpuAbortWire>(
+    'abortGpuJob',
+    `/api/v1/gpu-queue/${encodeURIComponent(jobId)}/abort`,
+    {},
+    { mounted: true, user: callerOf() },
+  )
   return wire.abort_requested
 }
 
 /** APIARY#4146: GET /api/v1/run-reports/{kind}/{id}/llm (run_report_llm.rs), any signed-in reader. */
 const getRunReportLlm: Backend['getRunReportLlm'] = async (kind, id) =>
-  runReportLlm(await get<RunReportLlmWire>('getRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm`, {}, { user: callerOf() }))
+  runReportLlm(
+    await get<RunReportLlmWire>(
+      'getRunReportLlm',
+      `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm`,
+      {},
+      { user: callerOf() },
+    ),
+  )
 
 /** APIARY#4146: POST /api/v1/run-reports/{kind}/{id}/llm/{task}. A job already queued or running is the answer. */
-const requestRunReportLlm: Backend['requestRunReportLlm'] = async (kind, id, task) => {
-  const wire = await postValue<RunReportLlmRequestWire>('requestRunReportLlm', `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm/${encodeURIComponent(task)}`, {}, { user: callerOf() })
+const requestRunReportLlm: Backend['requestRunReportLlm'] = async (
+  kind,
+  id,
+  task,
+) => {
+  const wire = await postValue<RunReportLlmRequestWire>(
+    'requestRunReportLlm',
+    `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/llm/${encodeURIComponent(task)}`,
+    {},
+    { user: callerOf() },
+  )
   return runReportLlmJob(wire.job)
 }
 
@@ -2569,9 +3847,14 @@ const prepareRunZip: Backend['prepareRunZip'] = async (kind, id) => {
   const { grantSampleZip, validRun } = await import('#/server/runZip')
   const user = callerOf()
   if (!user) throw new ApiError('expired', 'prepareRunZip')
-  if (!validRun(kind, id)) throw new ApiError('invalid', 'prepareRunZip', { detail: 'no such run' })
+  if (!validRun(kind, id))
+    throw new ApiError('invalid', 'prepareRunZip', { detail: 'no such run' })
   const grant = grantSampleZip(kind, id, user)
-  return { href: `/api/run-zip/${encodeURIComponent(kind)}/${encodeURIComponent(id)}?token=${grant.token}`, password: grant.password, expiresAt: grant.expiresAt }
+  return {
+    href: `/api/run-zip/${encodeURIComponent(kind)}/${encodeURIComponent(id)}?token=${grant.token}`,
+    password: grant.password,
+    expiresAt: grant.expiresAt,
+  }
 }
 
 /** GET /api/v1/payloads. Without `text` this is the payload page's list:
@@ -2597,10 +3880,23 @@ const getPayloads: Backend['getPayloads'] = async (text, page) => {
       platform: page.platforms?.length ? page.platforms.join(',') : undefined,
       ...(page.window ?? {}),
     }
-    return capturedPayloads((await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? { total: 0, rows: [] })
+    return capturedPayloads(
+      (await get<PayloadPageWire>(
+        'getPayloads',
+        '/api/v1/payloads',
+        search,
+      )) ?? { total: 0, rows: [] },
+    )
   }
-  const search = q ? { offset: 0, size: 50, q } : { offset: 0, size: 100, aggs: 'sources' }
-  return capturedPayloads((await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? { total: 0, rows: [] })
+  const search = q
+    ? { offset: 0, size: 50, q }
+    : { offset: 0, size: 100, aggs: 'sources' }
+  return capturedPayloads(
+    (await get<PayloadPageWire>('getPayloads', '/api/v1/payloads', search)) ?? {
+      total: 0,
+      rows: [],
+    },
+  )
 }
 
 /** GET /api/v1/payloads/{hash}. The detail doc is its own envelope — the
@@ -2609,12 +3905,21 @@ const getPayloads: Backend['getPayloads'] = async (text, page) => {
  * reduced over the whole envelope. `risk` is the risk the static-analysis
  * doc itself carries; there is no endpoint that scores it separately. */
 const getPayloadAnalysis: Backend['getPayloadAnalysis'] = async (hash) => {
-  const wire = await get<PayloadDetailWire>('getPayloadAnalysis', `/api/v1/payloads/${encodeURIComponent(hash)}`)
+  const wire = await get<PayloadDetailWire>(
+    'getPayloadAnalysis',
+    `/api/v1/payloads/${encodeURIComponent(hash)}`,
+  )
   if (!wire) return null
   // No inventory row is not "no such payload": the backend answers 404 for that. It means the file left the
   // store while its analyses stayed (APIARY#4078), so the page renders them with a note instead of not-found.
-  const payload = wire.inventory ? capturedPayload({ ...wire.inventory, _doc_id: hash }) : absentPayload(wire.hash || hash, wire.size_bytes)
-  return payloadAnalysis(wire, payload, wire.analysis?.Analysis?.StaticRiskScore ?? 0)
+  const payload = wire.inventory
+    ? capturedPayload({ ...wire.inventory, _doc_id: hash })
+    : absentPayload(wire.hash || hash, wire.size_bytes)
+  return payloadAnalysis(
+    wire,
+    payload,
+    wire.analysis?.Analysis?.StaticRiskScore ?? 0,
+  )
 }
 
 /** GET /api/v1/sandbox/{job}, and for a Windows run the golden image it
@@ -2623,14 +3928,28 @@ const getPayloadAnalysis: Backend['getPayloadAnalysis'] = async (hash) => {
  * mounted reads. An unconfigured image, or one the backend cannot answer
  * for, leaves the note off. */
 /** The full CAPE report for one payload, verbatim (detail.rs `cape_raw`). Not mounted: the main backend serves it. */
-const getCapeRaw: Backend['getCapeRaw'] = (sha) => get<Record<string, unknown>>('getCapeRaw', `/api/v1/cape/${encodeURIComponent(sha)}/raw`)
+const getCapeRaw: Backend['getCapeRaw'] = (sha) =>
+  get<Record<string, unknown>>(
+    'getCapeRaw',
+    `/api/v1/cape/${encodeURIComponent(sha)}/raw`,
+  )
 
 const getSandboxRun: Backend['getSandboxRun'] = async (job) => {
-  const wire = await get<SandboxRunDetailWire>('getSandboxRun', `/api/v1/sandbox/${encodeURIComponent(job)}`, {}, { mounted: true })
+  const wire = await get<SandboxRunDetailWire>(
+    'getSandboxRun',
+    `/api/v1/sandbox/${encodeURIComponent(job)}`,
+    {},
+    { mounted: true },
+  )
   if (!wire) return null
   const run = sandboxRun(wire)
   if (run.route.name !== 'windows-kvm') return run
-  const status = await get<Record<string, unknown> & { configured: boolean }>('getSandboxRun', '/api/v1/sandbox/golden-image-status', {}, { mounted: true }).catch(() => null)
+  const status = await get<Record<string, unknown> & { configured: boolean }>(
+    'getSandboxRun',
+    '/api/v1/sandbox/golden-image-status',
+    {},
+    { mounted: true },
+  ).catch(() => null)
   const image = status ? goldenImageStatus(status) : undefined
   return image ? { ...run, goldenImage: image } : run
 }
@@ -2641,7 +3960,12 @@ const getSandboxRun: Backend['getSandboxRun'] = async (job) => {
  * bridge configured, no request dir, no live detonation — so a 404 reads
  * as not-running rather than as an error, which is what it means. */
 const getSandboxLiveStatus: Backend['getSandboxLiveStatus'] = async () => {
-  const wire = await get<SandboxVncStatusWire>('getSandboxLiveStatus', '/api/v1/sandbox/vnc', {}, { mounted: true })
+  const wire = await get<SandboxVncStatusWire>(
+    'getSandboxLiveStatus',
+    '/api/v1/sandbox/vnc',
+    {},
+    { mounted: true },
+  )
   return wire ? { running: true, job: wire.sha256 } : { running: false }
 }
 
@@ -2651,36 +3975,76 @@ const getSandboxLiveStatus: Backend['getSandboxLiveStatus'] = async () => {
  * the bridge is. The bridge itself drops keyboard, pointer and clipboard
  * messages; the viewer is view-only on top. */
 const getSandboxVncBridge: Backend['getSandboxVncBridge'] = async () => {
-  const wire = await get<SandboxVncStatusWire>('getSandboxVncBridge', '/api/v1/sandbox/vnc', {}, { mounted: true })
+  const wire = await get<SandboxVncStatusWire>(
+    'getSandboxVncBridge',
+    '/api/v1/sandbox/vnc',
+    {},
+    { mounted: true },
+  )
   return wire?.bridge_ws ? { job: wire.sha256, bridge: wire.bridge_ws } : null
 }
 
 /** The admin-only credential pairs (D4). The BFF refuses the query to a viewer
  * (authorize.ts); the backend answers the pairs with their counts. */
-type CredentialPairsWire = { pairs: Array<{ username: string; password: string; count: number }> }
+type CredentialPairsWire = {
+  pairs: Array<{ username: string; password: string; count: number }>
+}
 const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
-  const wire = await get<CredentialPairsWire>('getCredentialPairs', '/api/v1/overview/credential-pairs')
-  return (wire?.pairs ?? []).map((pair) => ({ username: pair.username, password: pair.password, count: pair.count }))
+  const wire = await get<CredentialPairsWire>(
+    'getCredentialPairs',
+    '/api/v1/overview/credential-pairs',
+  )
+  return (wire?.pairs ?? []).map((pair) => ({
+    username: pair.username,
+    password: pair.password,
+    count: pair.count,
+  }))
 }
 
 const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
-  const wire = await get<GhidraRunDetailWire>('getGhidraAnalysis', `/api/v1/ghidra/${encodeURIComponent(sha)}`, undefined, { mounted: true })
+  const wire = await get<GhidraRunDetailWire>(
+    'getGhidraAnalysis',
+    `/api/v1/ghidra/${encodeURIComponent(sha)}`,
+    undefined,
+    { mounted: true },
+  )
   return wire ? ghidraAnalysis(wire) : null
 }
 
 const getCapeRun: Backend['getCapeRun'] = async (sha) => {
-  const wire = await get<CapeRunWire>('getCapeRun', `/api/v1/cape/${encodeURIComponent(sha)}`)
+  const wire = await get<CapeRunWire>(
+    'getCapeRun',
+    `/api/v1/cape/${encodeURIComponent(sha)}`,
+  )
   return wire ? capeRun(wire) : null
 }
 
-const getCapeRuns: Backend['getCapeRuns'] = async () => capeRuns((await get<CapeRunPageWire>('getCapeRuns', '/api/v1/store/cape', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
+const getCapeRuns: Backend['getCapeRuns'] = async () =>
+  capeRuns(
+    (await get<CapeRunPageWire>('getCapeRuns', '/api/v1/store/cape', {
+      offset: 0,
+      size: 25,
+    })) ?? { total: 0, rows: [] },
+  )
 
 const getGithubAnalysis: Backend['getGithubAnalysis'] = async (sha) => {
-  const wire = await get<GithubAnalysisWire>('getGithubAnalysis', `/api/v1/github-analysis/${encodeURIComponent(sha)}`, undefined, { mounted: true })
+  const wire = await get<GithubAnalysisWire>(
+    'getGithubAnalysis',
+    `/api/v1/github-analysis/${encodeURIComponent(sha)}`,
+    undefined,
+    { mounted: true },
+  )
   return wire ? githubAnalysis(wire) : null
 }
 
-const getGithubAnalyses: Backend['getGithubAnalyses'] = async () => githubAnalysisPage((await get<GithubAnalysisPageWire>('getGithubAnalyses', '/api/v1/store/github-analysis', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
+const getGithubAnalyses: Backend['getGithubAnalyses'] = async () =>
+  githubAnalysisPage(
+    (await get<GithubAnalysisPageWire>(
+      'getGithubAnalyses',
+      '/api/v1/store/github-analysis',
+      { offset: 0, size: 25 },
+    )) ?? { total: 0, rows: [] },
+  )
 
 /** GET /api/v1/revdeck/{sha} (detail.rs `revdeck_run`) serves the doc's
  * `revdeck` field, which is the producer's own output (`{exit_status,
@@ -2690,32 +4054,78 @@ const getGithubAnalyses: Backend['getGithubAnalyses'] = async () => githubAnalys
  * analyzed this sample" for every run (APIARY#4078); a response with the extra
  * level (`{revdeck: wrapper}`) is still read. A failed run has `revdeck: null`
  * and no answer. */
-type RevDeckWrapperWire = { revdeck?: RevDeckRunWire | null; sha256?: string; requested_at?: string; completed_at?: string }
-const hasRevDeckAnswer = (value: unknown): value is RevDeckWrapperWire => typeof value === 'object' && value !== null && 'revdeck' in value
+type RevDeckWrapperWire = {
+  revdeck?: RevDeckRunWire | null
+  sha256?: string
+  requested_at?: string
+  completed_at?: string
+}
+const hasRevDeckAnswer = (value: unknown): value is RevDeckWrapperWire =>
+  typeof value === 'object' && value !== null && 'revdeck' in value
 const getRevDeckRun: Backend['getRevDeckRun'] = async (sha) => {
-  const wire = await get<RevDeckWrapperWire>('getRevDeckRun', `/api/v1/revdeck/${encodeURIComponent(sha)}`)
+  const wire = await get<RevDeckWrapperWire>(
+    'getRevDeckRun',
+    `/api/v1/revdeck/${encodeURIComponent(sha)}`,
+  )
   const wrapper = hasRevDeckAnswer(wire?.revdeck) ? wire.revdeck : wire
   const run = wrapper?.revdeck
-  if (wire) return run ? revDeckRun(run, wrapper.sha256 ?? sha, wrapper.completed_at ?? wrapper.requested_at ?? '') : null
+  if (wire)
+    return run
+      ? revDeckRun(
+          run,
+          wrapper.sha256 ?? sha,
+          wrapper.completed_at ?? wrapper.requested_at ?? '',
+        )
+      : null
   // APIARY#4338 part C: most runs are the Rev·Deck part of a Ghidra analysis
   // (the GPU queue's `embedded` mode), which revdeck-analysis-v1 never holds.
-  const ghidra = await get<GhidraRunDetailWire>('getRevDeckRun', `/api/v1/ghidra/${encodeURIComponent(sha)}`, undefined, { mounted: true })
+  const ghidra = await get<GhidraRunDetailWire>(
+    'getRevDeckRun',
+    `/api/v1/ghidra/${encodeURIComponent(sha)}`,
+    undefined,
+    { mounted: true },
+  )
   const g = ghidra?.ghidra
-  return g?.revdeck?.answer ? revDeckRun(g.revdeck, sha, g.completed_at || g.requested_at, 'embedded') : null
+  return g?.revdeck?.answer
+    ? revDeckRun(g.revdeck, sha, g.completed_at || g.requested_at, 'embedded')
+    : null
 }
 
 /** APIARY#4338 part C: steer a Rev·Deck run. The backend validates the action
  * and drops a marker into the Ghidra request spool; the analysis worker queues
  * the turn on the GPU queue. Administrators only (backend `revdeck_actions.rs`). */
 const revDeckAction: Backend['revDeckAction'] = async (sha, target, action) => {
-  if (!/^[0-9a-f]{64}$/.test(sha)) throw new ApiError('invalid', 'revDeckAction', { detail: 'not a sample hash' })
-  const body = action.action === 'approve' || action.action === 'skip'
-    ? { action: action.action, target, step: { tool: action.step.tool, ...(action.step.function ? { function: action.step.function } : {}), ...(action.step.args ? { args: action.step.args } : {}) } }
-    : { ...action, target }
-  await post<{ queued: boolean }>('revDeckAction', `/api/v1/revdeck/${sha}/actions`, body, { mounted: true, user: callerOf() })
+  if (!/^[0-9a-f]{64}$/.test(sha))
+    throw new ApiError('invalid', 'revDeckAction', {
+      detail: 'not a sample hash',
+    })
+  const body =
+    action.action === 'approve' || action.action === 'skip'
+      ? {
+          action: action.action,
+          target,
+          step: {
+            tool: action.step.tool,
+            ...(action.step.function ? { function: action.step.function } : {}),
+            ...(action.step.args ? { args: action.step.args } : {}),
+          },
+        }
+      : { ...action, target }
+  await post<{ queued: boolean }>(
+    'revDeckAction',
+    `/api/v1/revdeck/${sha}/actions`,
+    body,
+    { mounted: true, user: callerOf() },
+  )
   const labels: Record<RevDeckAction['action'], string> = {
-    ask: 'Question queued for Rev·Deck', approve: 'Step approved', skip: 'Step skipped', continue: 'Rev·Deck continues automatically',
-    finish: 'Verdict requested', stop: 'Rev·Deck run stopped', mode: 'Follow-up mode changed', budget: 'Follow-up budget changed',
+    ask: 'Question queued for Rev·Deck',
+    approve: 'Step approved',
+    skip: 'Step skipped',
+    continue: 'Rev·Deck continues automatically',
+    finish: 'Verdict requested',
+    stop: 'Rev·Deck run stopped',
+    mode: 'Follow-up mode changed',
+    budget: 'Follow-up budget changed',
   }
   return labels[action.action]
 }
@@ -2727,19 +4137,42 @@ const revDeckAction: Backend['revDeckAction'] = async (sha, target, action) => {
  * and key come from the record, so both are checked against the only shapes
  * the worker writes before they reach a URL. */
 const REVDECK_ARTIFACT = /^[0-9a-f]{64}_(?:ghidra_)?revdeck_transcript\.json$/
-const getRevDeckOutput: Backend['getRevDeckOutput'] = async (sha, filename, ref) => {
-  if (!/^[0-9a-f]{64}$/.test(sha) || !REVDECK_ARTIFACT.test(filename) || !filename.startsWith(sha) || !/^o\d{1,6}$/.test(ref)) return null
-  const response = await raw(`/api/v1/artifacts/ghidra/${sha}/${filename}`, {}, 'getRevDeckOutput')
+const getRevDeckOutput: Backend['getRevDeckOutput'] = async (
+  sha,
+  filename,
+  ref,
+) => {
+  if (
+    !/^[0-9a-f]{64}$/.test(sha) ||
+    !REVDECK_ARTIFACT.test(filename) ||
+    !filename.startsWith(sha) ||
+    !/^o\d{1,6}$/.test(ref)
+  )
+    return null
+  const response = await raw(
+    `/api/v1/artifacts/ghidra/${sha}/${filename}`,
+    {},
+    'getRevDeckOutput',
+  )
   if (response.status === 404) return null
   const doc = (await response.json()) as { outputs?: Record<string, unknown> }
   const output = doc.outputs?.[ref]
   return typeof output === 'string' ? output : null
 }
 
-const getRevDeckRuns: Backend['getRevDeckRuns'] = async () => revDeckRuns((await get<RevDeckRunPageWire>('getRevDeckRuns', '/api/v1/store/revdeck', { offset: 0, size: 25 })) ?? { total: 0, rows: [] })
+const getRevDeckRuns: Backend['getRevDeckRuns'] = async () =>
+  revDeckRuns(
+    (await get<RevDeckRunPageWire>('getRevDeckRuns', '/api/v1/store/revdeck', {
+      offset: 0,
+      size: 25,
+    })) ?? { total: 0, rows: [] },
+  )
 
 const getArtifacts: Backend['getArtifacts'] = async (kind, key) => {
-  const wire = await get<ArtifactListWire>('getArtifacts', `/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`)
+  const wire = await get<ArtifactListWire>(
+    'getArtifacts',
+    `/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`,
+  )
   return wire ? artifactRows(wire) : null
 }
 
@@ -2749,15 +4182,32 @@ const getArtifacts: Backend['getArtifacts'] = async (kind, key) => {
  * request read as a blob, and the page's `contentType` comes off that
  * header rather than a second lookup. A 404 is the store's own "no such
  * artifact", which is this query's null. */
-const getArtifactFile: Backend['getArtifactFile'] = async (kind, key, filename) => {
-  const response = await raw(`/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/${encodeURIComponent(filename)}`)
+const getArtifactFile: Backend['getArtifactFile'] = async (
+  kind,
+  key,
+  filename,
+) => {
+  const response = await raw(
+    `/api/v1/artifacts/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/${encodeURIComponent(filename)}`,
+  )
   if (response.status === 404) return null
-  return { filename, kind, contentType: response.headers.get('content-type') ?? 'application/octet-stream', body: new Uint8Array(await response.arrayBuffer()) }
+  return {
+    filename,
+    kind,
+    contentType:
+      response.headers.get('content-type') ?? 'application/octet-stream',
+    body: new Uint8Array(await response.arrayBuffer()),
+  }
 }
 
 const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash, url) => {
   // APIARY#4221: the catalog for a URL target (checked by the backend, never fetched).
-  const wire = await get<AnalyzerCatalogWire>('getAnalyzerCatalog', '/api/v1/workbench/analyzers', url ? { url } : { hash }, { mounted: true })
+  const wire = await get<AnalyzerCatalogWire>(
+    'getAnalyzerCatalog',
+    '/api/v1/workbench/analyzers',
+    url ? { url } : { hash },
+    { mounted: true },
+  )
   return wire ? analyzerCatalog(wire) : null
 }
 
@@ -2768,13 +4218,42 @@ const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash, url) => {
  * the report route is the generated-reports store, a different thing —
  * so that one action is refused as unavailable rather than claiming it
  * started (the menu shows it disabled). */
-const queuePayloadAction: Backend['queuePayloadAction'] = async (hash, action) => {
-  if (action === 'pdf') throw new ApiError('unavailable', 'queuePayloadAction', { detail: 'PDF report generation has no backend endpoint yet: nothing was queued' })
+const queuePayloadAction: Backend['queuePayloadAction'] = async (
+  hash,
+  action,
+) => {
+  if (action === 'pdf')
+    throw new ApiError('unavailable', 'queuePayloadAction', {
+      detail:
+        'PDF report generation has no backend endpoint yet: nothing was queued',
+    })
   const mounted = { mounted: true, user: callerOf() }
-  if (action === 'sandbox') await post<SandboxSubmitWire>('queuePayloadAction', '/api/v1/sandbox/submit', { hash }, mounted)
-  else if (action === 'ghidra') await post<GhidraSubmitWire>('queuePayloadAction', '/api/v1/ghidra/submit', { hash }, mounted)
-  else await post<GithubAnalysisSubmitWire>('queuePayloadAction', '/api/v1/github-analysis/submit', { hash, confirm: 'publish' }, mounted)
-  const labels = { sandbox: 'Sandbox detonation queued', ghidra: 'Ghidra decompilation queued on the GPU queue', github: 'Submitted for GitHub publication and scanning' } as const
+  if (action === 'sandbox')
+    await post<SandboxSubmitWire>(
+      'queuePayloadAction',
+      '/api/v1/sandbox/submit',
+      { hash },
+      mounted,
+    )
+  else if (action === 'ghidra')
+    await post<GhidraSubmitWire>(
+      'queuePayloadAction',
+      '/api/v1/ghidra/submit',
+      { hash },
+      mounted,
+    )
+  else
+    await post<GithubAnalysisSubmitWire>(
+      'queuePayloadAction',
+      '/api/v1/github-analysis/submit',
+      { hash, confirm: 'publish' },
+      mounted,
+    )
+  const labels = {
+    sandbox: 'Sandbox detonation queued',
+    ghidra: 'Ghidra decompilation queued on the GPU queue',
+    github: 'Submitted for GitHub publication and scanning',
+  } as const
   return labels[action]
 }
 
@@ -2815,13 +4294,23 @@ type AnalysisGap = AnalysisSourceGap & { error: unknown }
 /** Runs one source's read and mapping. A failure is recorded in `gaps` and
  * the fallback is used, so one source never fails the whole composite. (A
  * signed-out caller never reaches here: authorize() refuses the whole call.) */
-async function readSource<T>(id: AnalysisSource, gaps: AnalysisGap[], fallback: T, read: () => Promise<T>): Promise<T> {
+async function readSource<T>(
+  id: AnalysisSource,
+  gaps: AnalysisGap[],
+  fallback: T,
+  read: () => Promise<T>,
+): Promise<T> {
   try {
     return await read()
   } catch (error) {
-    const label = ANALYSIS_SOURCES.find((source) => source.id === id)?.label ?? id
+    const label =
+      ANALYSIS_SOURCES.find((source) => source.id === id)?.label ?? id
     const api = asApiError(error)
-    const reason = api ? `${api.status} ${api.kind}${api.detail ? `: ${api.detail}` : ''}` : error instanceof Error ? error.message.slice(0, 200) : 'the response could not be read'
+    const reason = api
+      ? `${api.status} ${api.kind}${api.detail ? `: ${api.detail}` : ''}`
+      : error instanceof Error
+        ? error.message.slice(0, 200)
+        : 'the response could not be read'
     gaps.push({ source: id, label, reason, error })
     return fallback
   }
@@ -2832,7 +4321,10 @@ const RESULT_PAGE = 100
 /** The most workbench runs one list answers (backend workbench_domain.rs MAX_RUNS). */
 const WORKBENCH_RUNS_MAX = 500
 
-const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) => {
+const getAnalysisResults: Backend['getAnalysisResults'] = async (
+  range,
+  limit,
+) => {
   // The workbench orchestrator surface is spool-mounted (canonical L68).
   // Both of these scope to ONE operator, read from `x-actor-username`:
   // workbench_api.rs #3110 removed the `owner` query field as the access
@@ -2849,15 +4341,22 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
   // out or holds a row the adapters cannot read drops out and is named in
   // `missing`; the rest of the page still shows.
   const gaps: AnalysisGap[] = []
-  const source = <T,>(id: AnalysisSource, fallback: T, read: () => Promise<T>) => readSource(id, gaps, fallback, read)
+  const source = <T>(id: AnalysisSource, fallback: T, read: () => Promise<T>) =>
+    readSource(id, gaps, fallback, read)
   // Every page of a cursor-paged store, newest first, until `want` rows are in hand.
-  const walk = async <TWire extends { total?: number; rows?: unknown[] }>(path: string): Promise<{ wires: TWire[]; next: string | null; total: number }> => {
+  const walk = async <TWire extends { total?: number; rows?: unknown[] }>(
+    path: string,
+  ): Promise<{ wires: TWire[]; next: string | null; total: number }> => {
     const wires: TWire[] = []
     let cursor: string | undefined
     let rows = 0
     let total = 0
     for (;;) {
-      const wire = await get<TWire & { next?: string | null }>('getAnalysisResults', path, { size: RESULT_PAGE, paging: 'cursor', after: cursor, ...window })
+      const wire = await get<TWire & { next?: string | null }>(
+        'getAnalysisResults',
+        path,
+        { size: RESULT_PAGE, paging: 'cursor', after: cursor, ...window },
+      )
       if (!wire) break
       wires.push(wire)
       total = wire.total ?? total
@@ -2867,72 +4366,188 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
     }
     return { wires, next: cursor ?? null, total }
   }
-  const [gpu, workbench, recipes, yara, sandbox, ghidra, cape, revdeck, github] = await Promise.all([
-    source<{ queue: GpuJob[]; results: AnalysisResult[] }>('gpu-queue', { queue: [], results: [] }, async () => {
-      const wire = (await get<GpuQueueWire>('getAnalysisResults', '/api/v1/gpu-queue')) ?? []
-      return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
-    }),
+  const [
+    gpu,
+    workbench,
+    recipes,
+    yara,
+    sandbox,
+    ghidra,
+    cape,
+    revdeck,
+    github,
+  ] = await Promise.all([
+    source<{ queue: GpuJob[]; results: AnalysisResult[] }>(
+      'gpu-queue',
+      { queue: [], results: [] },
+      async () => {
+        const wire =
+          (await get<GpuQueueWire>(
+            'getAnalysisResults',
+            '/api/v1/gpu-queue',
+          )) ?? []
+        return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
+      },
+    ),
     // The run list, walked by its cursor like the stores (dash#554), newest
     // first, until `want` runs are in hand: every run on record is reachable
     // through "Show more", and `next` says exactly whether more remain. A
     // backend that predates the cursor answers one page with no `next`; that
     // answer is read as before (as many as the page wants, at most
     // WORKBENCH_RUNS_MAX, a full one flagged as capped below).
-    source<{ runs: WorkbenchRun[]; next: string | null; paged: boolean }>('workbench', { runs: [], next: null, paged: false }, async () => {
-      const runs: WorkbenchRun[] = []
-      let cursor: string | undefined
-      let cursorPaged = false
-      for (;;) {
-        const wire: WorkbenchRunListWire | null = await get<WorkbenchRunListWire>('getAnalysisResults', '/api/v1/workbench/runs', { limit: cursorPaged ? RESULT_PAGE : workbenchLimit, paging: 'cursor', after: cursor, ...window }, mounted)
-        if (!wire) break
-        cursorPaged = cursorPaged || wire.next !== undefined
-        runs.push(...workbenchRuns(wire))
-        cursor = cursorPaged ? (wire.next ?? undefined) : undefined
-        // The backend hands out a cursor whenever a page is full, the last
-        // one included: the count says whether anything is actually left.
-        if (cursorPaged && typeof wire.total === 'number' && runs.length >= wire.total) cursor = undefined
-        if (!cursor || runs.length >= want) break
-      }
-      return { runs, next: cursor ?? null, paged: cursorPaged }
-    }),
-    source<WorkbenchRecipe[]>('recipes', [], async () => savedWorkbenchRecipes((await get<WorkbenchRecipeListWire>('getAnalysisResults', '/api/v1/workbench/recipes', {}, mounted)) ?? { recipes: [] })),
-    source<{ items: AnalysisResult[]; next: string | null; total: number }>('yara', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
-      return { items: walked.wires.flatMap((wire) => yaraRuns(wire)), next: walked.next, total: walked.total }
-    }),
+    source<{ runs: WorkbenchRun[]; next: string | null; paged: boolean }>(
+      'workbench',
+      { runs: [], next: null, paged: false },
+      async () => {
+        const runs: WorkbenchRun[] = []
+        let cursor: string | undefined
+        let cursorPaged = false
+        for (;;) {
+          const wire: WorkbenchRunListWire | null =
+            await get<WorkbenchRunListWire>(
+              'getAnalysisResults',
+              '/api/v1/workbench/runs',
+              {
+                limit: cursorPaged ? RESULT_PAGE : workbenchLimit,
+                paging: 'cursor',
+                after: cursor,
+                ...window,
+              },
+              mounted,
+            )
+          if (!wire) break
+          cursorPaged = cursorPaged || wire.next !== undefined
+          runs.push(...workbenchRuns(wire))
+          cursor = cursorPaged ? (wire.next ?? undefined) : undefined
+          // The backend hands out a cursor whenever a page is full, the last
+          // one included: the count says whether anything is actually left.
+          if (
+            cursorPaged &&
+            typeof wire.total === 'number' &&
+            runs.length >= wire.total
+          )
+            cursor = undefined
+          if (!cursor || runs.length >= want) break
+        }
+        return { runs, next: cursor ?? null, paged: cursorPaged }
+      },
+    ),
+    source<WorkbenchRecipe[]>('recipes', [], async () =>
+      savedWorkbenchRecipes(
+        (await get<WorkbenchRecipeListWire>(
+          'getAnalysisResults',
+          '/api/v1/workbench/recipes',
+          {},
+          mounted,
+        )) ?? { recipes: [] },
+      ),
+    ),
+    source<{ items: AnalysisResult[]; next: string | null; total: number }>(
+      'yara',
+      { items: [], next: null, total: 0 },
+      async () => {
+        const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
+        return {
+          items: walked.wires.flatMap((wire) => yaraRuns(wire)),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
     // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra
     // run has no workbench record, and its document is the only trace it left.
-    source<{ items: SandboxRun[]; next: string | null; total: number }>('sandbox', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<SandboxRunPageWire>('/api/v1/store/sandbox-runs')
-      return { items: walked.wires.flatMap((wire) => sandboxRunPage(wire).runs), next: walked.next, total: walked.total }
-    }),
-    source<{ items: GhidraAnalysis[]; next: string | null; total: number }>('ghidra', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<GhidraRunPageWire>('/api/v1/store/ghidra-runs')
-      return { items: walked.wires.flatMap((wire) => ghidraRunPage(wire).runs), next: walked.next, total: walked.total }
-    }),
-    source<{ items: CapeRun[]; next: string | null; total: number }>('cape', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<CapeRunPageWire>('/api/v1/store/cape')
-      return { items: walked.wires.flatMap((wire) => capeRuns(wire)), next: walked.next, total: walked.total }
-    }),
-    source<{ items: RevDeckRun[]; next: string | null; total: number }>('revdeck', { items: [], next: null, total: 0 }, async () => {
-      const walked = await walk<RevDeckRunPageWire>('/api/v1/store/revdeck')
-      return { items: walked.wires.flatMap((wire) => revDeckRuns(wire)), next: walked.next, total: walked.total }
-    }),
-    source<{ items: GithubAnalysis[]; next: string | null; total: number }>('github', { items: [], next: null, total: 0 }, async () => {
-      // The store's raw rows go through the adapter like the list page's: read
-      // as they stood, a row with no nested result rendered as
-      // "github:undefined" and crashed the results page on its hash.
-      const walked = await walk<GithubAnalysisPageWire>('/api/v1/store/github-analysis')
-      return { items: walked.wires.flatMap((wire) => githubAnalysisPage(wire)), next: walked.next, total: walked.total }
-    }),
+    source<{ items: SandboxRun[]; next: string | null; total: number }>(
+      'sandbox',
+      { items: [], next: null, total: 0 },
+      async () => {
+        const walked = await walk<SandboxRunPageWire>(
+          '/api/v1/store/sandbox-runs',
+        )
+        return {
+          items: walked.wires.flatMap((wire) => sandboxRunPage(wire).runs),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
+    source<{ items: GhidraAnalysis[]; next: string | null; total: number }>(
+      'ghidra',
+      { items: [], next: null, total: 0 },
+      async () => {
+        const walked = await walk<GhidraRunPageWire>(
+          '/api/v1/store/ghidra-runs',
+        )
+        return {
+          items: walked.wires.flatMap((wire) => ghidraRunPage(wire).runs),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
+    source<{ items: CapeRun[]; next: string | null; total: number }>(
+      'cape',
+      { items: [], next: null, total: 0 },
+      async () => {
+        const walked = await walk<CapeRunPageWire>('/api/v1/store/cape')
+        return {
+          items: walked.wires.flatMap((wire) => capeRuns(wire)),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
+    source<{ items: RevDeckRun[]; next: string | null; total: number }>(
+      'revdeck',
+      { items: [], next: null, total: 0 },
+      async () => {
+        const walked = await walk<RevDeckRunPageWire>('/api/v1/store/revdeck')
+        return {
+          items: walked.wires.flatMap((wire) => revDeckRuns(wire)),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
+    source<{ items: GithubAnalysis[]; next: string | null; total: number }>(
+      'github',
+      { items: [], next: null, total: 0 },
+      async () => {
+        // The store's raw rows go through the adapter like the list page's: read
+        // as they stood, a row with no nested result rendered as
+        // "github:undefined" and crashed the results page on its hash.
+        const walked = await walk<GithubAnalysisPageWire>(
+          '/api/v1/store/github-analysis',
+        )
+        return {
+          items: walked.wires.flatMap((wire) => githubAnalysisPage(wire)),
+          next: walked.next,
+          total: walked.total,
+        }
+      },
+    ),
   ])
   // Every source failing is the backend being unreachable, not a partial page:
   // that answer goes to the error boundary as it always has.
   if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
   const next: ResultsCursors = {}
-  if (workbench.paged ? workbench.next : workbench.runs.length >= workbenchLimit) next.workbench = workbench.next ?? 'capped'
-  const totals: Partial<Record<'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github', number>> = {}
-  for (const [id, staged] of [['yara', yara], ['sandbox', sandbox], ['ghidra', ghidra], ['cape', cape], ['revdeck', revdeck], ['github', github]] as const) {
+  if (
+    workbench.paged ? workbench.next : workbench.runs.length >= workbenchLimit
+  )
+    next.workbench = workbench.next ?? 'capped'
+  const totals: Partial<
+    Record<
+      'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github',
+      number
+    >
+  > = {}
+  for (const [id, staged] of [
+    ['yara', yara],
+    ['sandbox', sandbox],
+    ['ghidra', ghidra],
+    ['cape', cape],
+    ['revdeck', revdeck],
+    ['github', github],
+  ] as const) {
     if (staged.next) next[id] = staged.next
     totals[id] = staged.total
   }
@@ -2954,7 +4569,11 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (range, limit) =
       runsFromYara(yara.items),
       runsFromGithub(github.items),
     ),
-    missing: gaps.map((gap) => ({ source: gap.source, label: gap.label, reason: gap.reason })),
+    missing: gaps.map((gap) => ({
+      source: gap.source,
+      label: gap.label,
+      reason: gap.reason,
+    })),
     next,
     totals,
   }
@@ -2986,24 +4605,53 @@ const getOverview: Backend['getOverview'] = async (range) => {
   // The KPI strip follows the range (APIARY#426); the default range is the endpoint's own 24-hour answer.
   // The protocol timeline and the sessions tile stay on that 24-hour answer, and say so.
   const windowed = range !== undefined && range !== DEFAULT_RANGE
-  const [kpis, span, payloads, recent, sources, catalog, countries] = await Promise.all([
-    get<OverviewKpis>('getOverview', '/api/v1/overview/kpis'),
-    windowed ? get<RangeOverviewKpisWire>('getOverview', '/api/v1/overview/kpis', eventWindow(range)) : Promise.resolve(null),
-    get<PayloadPageWire>('getOverview', '/api/v1/payloads', { offset: 0, size: 15 }),
-    get<EventsPageWire>('getOverview', '/api/v1/events', { offset: 0, size: 18 }),
-    get<SourcesPageWire>('getOverview', '/api/v1/sources', { offset: 0, size: TOP_SOURCES }),
-    get<SensorCatalogWire>('getOverview', '/api/v1/sensors/catalog'),
-    // `parts` narrows the search, but the body still carries every key; only
-    // `countries` is read here.
-    get<Pick<Dashboard, 'countries'>>('getOverview', '/api/v1/overview/dashboard', { parts: 'countries' }),
-  ])
+  const [kpis, span, payloads, recent, sources, catalog, countries] =
+    await Promise.all([
+      get<OverviewKpis>('getOverview', '/api/v1/overview/kpis'),
+      windowed
+        ? get<RangeOverviewKpisWire>(
+            'getOverview',
+            '/api/v1/overview/kpis',
+            eventWindow(range),
+          )
+        : Promise.resolve(null),
+      get<PayloadPageWire>('getOverview', '/api/v1/payloads', {
+        offset: 0,
+        size: 15,
+      }),
+      get<EventsPageWire>('getOverview', '/api/v1/events', {
+        offset: 0,
+        size: 18,
+      }),
+      get<SourcesPageWire>('getOverview', '/api/v1/sources', {
+        offset: 0,
+        size: TOP_SOURCES,
+      }),
+      get<SensorCatalogWire>('getOverview', '/api/v1/sensors/catalog'),
+      // `parts` narrows the search, but the body still carries every key; only
+      // `countries` is read here.
+      get<Pick<Dashboard, 'countries'>>(
+        'getOverview',
+        '/api/v1/overview/dashboard',
+        { parts: 'countries' },
+      ),
+    ])
   return {
     // No server-side "generated at": every endpoint answers with its own
     // timestamps, so this is the stamp of the read.
     generatedAt: new Date().toISOString(),
     // A missing leg is a broken endpoint, not an empty fleet: its tiles are
     // null (not available), and the other legs still fill the overview.
-    kpis: (span && range ? rangeOverviewTiles(kpis ? toOverviewKpis(kpis) : KPI_GAPS, span, range) : kpis ? toOverviewKpis(kpis) : KPI_GAPS).concat(payloads ? kpiTile('payloads', 'Payloads captured', toPayloadCount(payloads)) : kpiGap('payloads', 'Payloads captured')),
+    kpis: (span && range
+      ? rangeOverviewTiles(kpis ? toOverviewKpis(kpis) : KPI_GAPS, span, range)
+      : kpis
+        ? toOverviewKpis(kpis)
+        : KPI_GAPS
+    ).concat(
+      payloads
+        ? kpiTile('payloads', 'Payloads captured', toPayloadCount(payloads))
+        : kpiGap('payloads', 'Payloads captured'),
+    ),
     // The 24 h rollup split by protocol (APIARY#3558); null on an older
     // backend, which has no such field, rather than approximated.
     timeline: kpis ? toProtocolTimeline(kpis) : null,
@@ -3027,13 +4675,31 @@ const getOverview: Backend['getOverview'] = async (range) => {
 /** The KPI tile a `/api/v1/payloads` doc count fills. A store total is
  * all-time: captioned so, with no previous figure and no trend, rather than
  * a "no change" the data does not say. */
-const kpiTile = (id: string, label: string, value: number): Kpi => ({ id, label, value, previous: null, trend: [], caption: 'All time' })
+const kpiTile = (id: string, label: string, value: number): Kpi => ({
+  id,
+  label,
+  value,
+  previous: null,
+  trend: [],
+  caption: 'All time',
+})
 
 /** A tile whose endpoint did not answer: null, rendered as not available. */
-const kpiGap = (id: string, label: string): Kpi => ({ id, label, value: null, previous: null, trend: [] })
+const kpiGap = (id: string, label: string): Kpi => ({
+  id,
+  label,
+  value: null,
+  previous: null,
+  trend: [],
+})
 
 /** The three tiles `/overview/kpis` fills, when that endpoint is missing. */
-const KPI_GAPS: Kpi[] = [kpiGap('events', 'Events'), kpiGap('sources', 'Unique sources'), kpiGap('sessions', 'Sessions'), kpiGap('logins', 'Successful logins')]
+const KPI_GAPS: Kpi[] = [
+  kpiGap('events', 'Events'),
+  kpiGap('sources', 'Unique sources'),
+  kpiGap('sessions', 'Sessions'),
+  kpiGap('logins', 'Successful logins'),
+]
 
 /** GET /api/v1/overview/dashboard — the four of the eighteen views tabs.
  *
@@ -3055,11 +4721,39 @@ const KPI_GAPS: Kpi[] = [kpiGap('events', 'Events'), kpiGap('sources', 'Unique s
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
 const getOverviewViews: Backend['getOverviewViews'] = async () => {
-  const chart = <TChart extends ChartName>(name: TChart) => liveChart(name, new URLSearchParams())
-  const [dashboard, payloads, campaigns, osDistribution, tcpClusters, icsFunctions, decoyRequests, decoyClients, ja4h, ja4l, ja4x, tls, ssh, endlessh, cves, mlBacklog, netflowBytes, netflowPackets, anomalyTrend] = await Promise.all([
+  const chart = <TChart extends ChartName>(name: TChart) =>
+    liveChart(name, new URLSearchParams())
+  const [
+    dashboard,
+    payloads,
+    campaigns,
+    osDistribution,
+    tcpClusters,
+    icsFunctions,
+    decoyRequests,
+    decoyClients,
+    ja4h,
+    ja4l,
+    ja4x,
+    tls,
+    ssh,
+    endlessh,
+    cves,
+    mlBacklog,
+    netflowBytes,
+    netflowPackets,
+    anomalyTrend,
+  ] = await Promise.all([
     get<Dashboard>('getOverviewViews', '/api/v1/overview/dashboard'),
-    get<PayloadPageWire>('getOverviewViews', '/api/v1/payloads', { offset: 0, size: 15, aggs: 'sources' }),
-    get<CampaignPageWire>('getOverviewViews', '/api/v1/campaigns', { offset: 0, size: 15 }),
+    get<PayloadPageWire>('getOverviewViews', '/api/v1/payloads', {
+      offset: 0,
+      size: 15,
+      aggs: 'sources',
+    }),
+    get<CampaignPageWire>('getOverviewViews', '/api/v1/campaigns', {
+      offset: 0,
+      size: 15,
+    }),
     chart('os-distribution'),
     chart('tcp-stack-clusters'),
     chart('ics-functions'),
@@ -3113,7 +4807,13 @@ const rangeStart = (range: string | undefined): number | null => {
   const window = eventWindow(range)
   if ('from' in window) return Date.parse(window.from)
   if (window.since === 'all') return null
-  const hours: Record<string, number> = { '1h': 1, '6h': 6, '24h': 24, '7d': 168, '30d': 720 }
+  const hours: Record<string, number> = {
+    '1h': 1,
+    '6h': 6,
+    '24h': 24,
+    '7d': 168,
+    '30d': 720,
+  }
   return Date.now() - (hours[window.since] ?? 24) * 3_600_000
 }
 
@@ -3126,36 +4826,80 @@ const rangeStart = (range: string | undefined): number | null => {
  * names reaches the endpoint. Unavailable when the catalog has no answer; a
  * selection whose own read has no answer has unavailable vectors, and the
  * sensors it can switch to are still named. */
-const getAttackVectors: Backend['getAttackVectors'] = async (selection, range) => {
-  const catalog = await get<SensorCatalogWire>('getAttackVectors', '/api/v1/sensors/catalog')
+const getAttackVectors: Backend['getAttackVectors'] = async (
+  selection,
+  range,
+) => {
+  const catalog = await get<SensorCatalogWire>(
+    'getAttackVectors',
+    '/api/v1/sensors/catalog',
+  )
   if (!catalog) return null
   const since = rangeStart(range ?? undefined)
   const sensors = catalog.sensors
-    .filter((row) => !NO_VECTORS.has(row.sensor) && row.events > 0 && (since === null || Date.parse(row.last_seen) >= since))
+    .filter(
+      (row) =>
+        !NO_VECTORS.has(row.sensor) &&
+        row.events > 0 &&
+        (since === null || Date.parse(row.last_seen) >= since),
+    )
     .sort((a, b) => b.last_seen.localeCompare(a.last_seen))
     .map((row) => row.sensor)
-  const wanted = typeof selection === 'string' ? new Set(selection.split(',').filter(Boolean)) : null
-  const selected = wanted ? sensors.filter((sensor) => wanted.has(sensor)) : sensors
+  const wanted =
+    typeof selection === 'string'
+      ? new Set(selection.split(',').filter(Boolean))
+      : null
+  const selected = wanted
+    ? sensors.filter((sensor) => wanted.has(sensor))
+    : sensors
   if (selected.length === 0) return { sensors, selected, vectors: null }
-  const wire = await get<AttackVectorsWire>('getAttackVectors', '/api/v1/attack-vectors', { sensor: selected.join(','), ...eventWindow(range ?? undefined) })
+  const wire = await get<AttackVectorsWire>(
+    'getAttackVectors',
+    '/api/v1/attack-vectors',
+    { sensor: selected.join(','), ...eventWindow(range ?? undefined) },
+  )
   return { sensors, selected, vectors: wire ? attackVectorRows(wire) : null }
 }
 
 /** Maps a chart the route answered, and passes its `null` (no route) through as unavailable. */
-const mapped = <TWire, TRow>(wire: TWire | null, map: (w: TWire) => TRow): TRow | null => (wire === null ? null : map(wire))
+const mapped = <TWire, TRow>(
+  wire: TWire | null,
+  map: (w: TWire) => TRow,
+): TRow | null => (wire === null ? null : map(wire))
 
 /** The dashboard-endpoint fields, all unavailable when that endpoint has no answer. */
 const DASHBOARD_GAPS: { [K in keyof DashboardViews]: null } = {
-  heatmap: null, mapPoints: null, feeds: null, protocols: null, topIps: null, topPorts: null, countries: null, asns: null, providers: null,
-  credentials: null, commands: null, clients: null, fingerprints: null, paths: null, alerts: null, alertCategories: null,
+  heatmap: null,
+  mapPoints: null,
+  feeds: null,
+  protocols: null,
+  topIps: null,
+  topPorts: null,
+  countries: null,
+  asns: null,
+  providers: null,
+  credentials: null,
+  commands: null,
+  clients: null,
+  fingerprints: null,
+  paths: null,
+  alerts: null,
+  alertCategories: null,
 }
 
 /** The page's own `CountRow` rollup: group by a key, count, keep the top
  * `limit`: three lines, no shared helper exists for the seam. */
-const counted = (values: Array<string | undefined>, limit: number): CountRow[] => {
+const counted = (
+  values: Array<string | undefined>,
+  limit: number,
+): CountRow[] => {
   const counts = new Map<string, number>()
-  for (const value of values) if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1)
-  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([label, count]) => ({ id: label, label, count }))
+  for (const value of values)
+    if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1)
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([label, count]) => ({ id: label, label, count }))
 }
 
 /** The Lucene window the old dashboard sent for "last 24 hours". */
@@ -3178,12 +4922,20 @@ const WINDOW_ROWS = 500
  * when that is fewer than the total. A failed read is unavailable, not zero. */
 const getMlAnomalies: Backend['getMlAnomalies'] = async () => {
   const [page, acks, stats, health, scores, day] = await Promise.all([
-    get<StorePage<MlAnomalyRow>>('getMlAnomalies', '/api/v1/store/ml-anomalies', { offset: 0, size: 100 }),
+    get<StorePage<MlAnomalyRow>>(
+      'getMlAnomalies',
+      '/api/v1/store/ml-anomalies',
+      { offset: 0, size: 100 },
+    ),
     get<MlAcks>('getMlAnomalies', '/api/v1/ml-anomalies/acks'),
     get<MlAnomalyStats>('getMlAnomalies', '/api/v1/ml-anomalies/stats'),
     get<MlModelHealth[]>('getMlAnomalies', '/api/v1/ml-health'),
     get<SeriesWire[]>('getMlAnomalies', '/api/v1/charts/ml-anomaly-scores'),
-    get<StorePage<MlAnomalyRow>>('getMlAnomalies', '/api/v1/store/ml-anomalies', { offset: 0, size: WINDOW_ROWS, q: WINDOW_24H }),
+    get<StorePage<MlAnomalyRow>>(
+      'getMlAnomalies',
+      '/api/v1/store/ml-anomalies',
+      { offset: 0, size: WINDOW_ROWS, q: WINDOW_24H },
+    ),
   ])
   const anomalies = toMlAnomalies(page ?? { total: 0, rows: [] }, acks ?? {})
   return {
@@ -3200,10 +4952,27 @@ const getMlAnomalies: Backend['getMlAnomalies'] = async () => {
     anomalies: anomalies.map((a) => ({ ...a, folded: 1 }) as MlAnomaly),
     total24h: day ? day.total : null,
     openBacklog: toOpenBacklog(stats ?? { total: 0, open: 0 }),
-    bySeverity: day && counted(day.rows.map((r) => toSeverity(r.severity)), 5),
-    topSources: day && counted(day.rows.map((r) => r.src_ip ?? undefined), 10),
-    eventTypes: day && counted(day.rows.map((r) => r.event_type ?? undefined), 10).map((row) => row.label),
-    ...(day && day.total > day.rows.length ? { breakdownRows: day.rows.length } : {}),
+    bySeverity:
+      day &&
+      counted(
+        day.rows.map((r) => toSeverity(r.severity)),
+        5,
+      ),
+    topSources:
+      day &&
+      counted(
+        day.rows.map((r) => r.src_ip ?? undefined),
+        10,
+      ),
+    eventTypes:
+      day &&
+      counted(
+        day.rows.map((r) => r.event_type ?? undefined),
+        10,
+      ).map((row) => row.label),
+    ...(day && day.total > day.rows.length
+      ? { breakdownRows: day.rows.length }
+      : {}),
     scoreTimeline: scorePoints(scores ?? []),
     modelHealth: (health ?? []).map(toModelHealth),
   }
@@ -3218,10 +4987,23 @@ const getMlAnomalies: Backend['getMlAnomalies'] = async () => {
  * them, which is the same reason the adapter's `modelScores` is a fixed object.
  */
 const scorePoints = (series: SeriesWire[]): ScorePoint[] => {
-  const byModel = new Map(series.map((s) => [s.name, new Map(s.points.map((p) => [p.time, p.value]))]))
-  const times = [...new Set(series.flatMap((s) => s.points.map((p) => p.time)))].sort()
-  const scoreOf = (name: string, time: string): number => byModel.get(name)?.get(time) ?? 0
-  return times.map((time) => ({ time, isolationForest: scoreOf('isolation_forest', time), lstmAe: scoreOf('lstm_ae', time), hbos: scoreOf('hbos', time) }))
+  const byModel = new Map(
+    series.map((s) => [
+      s.name,
+      new Map(s.points.map((p) => [p.time, p.value])),
+    ]),
+  )
+  const times = [
+    ...new Set(series.flatMap((s) => s.points.map((p) => p.time))),
+  ].sort()
+  const scoreOf = (name: string, time: string): number =>
+    byModel.get(name)?.get(time) ?? 0
+  return times.map((time) => ({
+    time,
+    isolationForest: scoreOf('isolation_forest', time),
+    lstmAe: scoreOf('lstm_ae', time),
+    hbos: scoreOf('hbos', time),
+  }))
 }
 
 /** POST /api/v1/ml-anomalies/ack-all (detail.rs `ml_anomaly_ack_all`, L754).
@@ -3236,12 +5018,17 @@ const scorePoints = (series: SeriesWire[]): ScorePoint[] => {
  * verdict with an acknowledgement), so a live `changed` can be lower than the
  * number of open rows on screen. That is the backend's own answer, not a
  * count of what was skipped. */
-const acknowledgeAllAnomalies: Backend['acknowledgeAllAnomalies'] = async () => {
-  await guardReadOnly('acknowledgeAllAnomalies')
-  const actor = await actorOf()
-  const wire = await postValue<MlAckAllResponse>('acknowledgeAllAnomalies', '/api/v1/ml-anomalies/ack-all', actor ? { actor } : {})
-  return toAckAllCount(wire)
-}
+const acknowledgeAllAnomalies: Backend['acknowledgeAllAnomalies'] =
+  async () => {
+    await guardReadOnly('acknowledgeAllAnomalies')
+    const actor = await actorOf()
+    const wire = await postValue<MlAckAllResponse>(
+      'acknowledgeAllAnomalies',
+      '/api/v1/ml-anomalies/ack-all',
+      actor ? { actor } : {},
+    )
+    return toAckAllCount(wire)
+  }
 
 /** The actor `detail.rs` stamps onto the ack and disposition documents. The
  * Rust tier has no session concept, so it is a body field on the stated trust
@@ -3267,7 +5054,14 @@ const acknowledgeAnomalies: Backend['acknowledgeAnomalies'] = async (ids) => {
   await guardReadOnly('acknowledgeAnomalies')
   const actor = await actorOf()
   const records: MlAckRecord[] = []
-  for (const key of ids) records.push(await post<MlAckRecord>('acknowledgeAnomalies', '/api/v1/ml-anomalies/ack', mlAckBody(key, true, actor)))
+  for (const key of ids)
+    records.push(
+      await post<MlAckRecord>(
+        'acknowledgeAnomalies',
+        '/api/v1/ml-anomalies/ack',
+        mlAckBody(key, true, actor),
+      ),
+    )
   return toAckedCount(records)
 }
 
@@ -3278,16 +5072,32 @@ const acknowledgeAnomalies: Backend['acknowledgeAnomalies'] = async (ids) => {
  * refuses 'acknowledged': the backend's closed set is the three verdicts plus
  * the 'open' retraction, and the ack lives only in the sidecar, so nothing the
  * page can send is lost. */
-const setAnomalyDisposition: Backend['setAnomalyDisposition'] = async (ids, status, reason) => {
+const setAnomalyDisposition: Backend['setAnomalyDisposition'] = async (
+  ids,
+  status,
+  reason,
+) => {
   await guardReadOnly('setAnomalyDisposition')
   const actor = await actorOf()
-  for (const key of ids) await post<MlDispositionResponse>('setAnomalyDisposition', '/api/v1/ml-anomalies/disposition', mlDispositionBody(key, status, reason, actor))
+  for (const key of ids)
+    await post<MlDispositionResponse>(
+      'setAnomalyDisposition',
+      '/api/v1/ml-anomalies/disposition',
+      mlDispositionBody(key, status, reason, actor),
+    )
 }
 
 /** GET /api/v1/store/llm-analysis (stores.rs `generic` over the
  * `llm-analysis` allowlist key, L491) — the page's own list, unpaged. The handler clamps `size` to 100 (L128), so that is the page size
  * asked for rather than one this seam invents. */
-const getLlmAnalyses: Backend['getLlmAnalyses'] = async () => ((await get<StorePage<LlmAnalysisRow>>('getLlmAnalyses', '/api/v1/store/llm-analysis', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).rows.map(toLlmAnalysis)
+const getLlmAnalyses: Backend['getLlmAnalyses'] = async () =>
+  (
+    (await get<StorePage<LlmAnalysisRow>>(
+      'getLlmAnalyses',
+      '/api/v1/store/llm-analysis',
+      { offset: 0, size: 100 },
+    )) ?? { total: 0, rows: [] }
+  ).rows.map(toLlmAnalysis)
 
 /** GET /api/v1/llm-search?q= (llm_search.rs `search`) — always HTTP 200, and
  * `available: false` is an ANSWER about the deployment (embeddings not
@@ -3299,19 +5109,33 @@ const getLlmAnalyses: Backend['getLlmAnalyses'] = async () => ((await get<StoreP
  * than as a failed call. */
 const semanticSearch: Backend['semanticSearch'] = async (query) => {
   if (!query.trim()) return { available: true, hits: [] }
-  return toSemanticSearch((await get<LlmSearchResponse>('semanticSearch', '/api/v1/llm-search', { q: query.trim() })) ?? { available: false, reason: 'the backend returned no body' })
+  return toSemanticSearch(
+    (await get<LlmSearchResponse>('semanticSearch', '/api/v1/llm-search', {
+      q: query.trim(),
+    })) ?? { available: false, reason: 'the backend returned no body' },
+  )
 }
 
 /** GET /api/v1/store/agent-campaigns (stores.rs `generic` over the
  * `agent-campaigns` allowlist key, L500) — the page's list, unpaged and
  * clamped to the handler's own 100. */
-const getAgentCampaigns: Backend['getAgentCampaigns'] = async () => ((await get<StorePage<AgentCampaignRow>>('getAgentCampaigns', '/api/v1/store/agent-campaigns', { offset: 0, size: 100 })) ?? { total: 0, rows: [] }).rows.map(toAgentCampaign)
+const getAgentCampaigns: Backend['getAgentCampaigns'] = async () =>
+  (
+    (await get<StorePage<AgentCampaignRow>>(
+      'getAgentCampaigns',
+      '/api/v1/store/agent-campaigns',
+      { offset: 0, size: 100 },
+    )) ?? { total: 0, rows: [] }
+  ).rows.map(toAgentCampaign)
 
 /** GET /api/v1/store/agent-campaigns/{id}. PR #3535 did not add the brief's
  * `/campaigns/{id}/events`; the nested evidence stays on `campaign.events`,
  * while the full-event tab remains empty rather than making one call per id. */
 const getAgentCampaign: Backend['getAgentCampaign'] = async (id) => {
-  const row = await get<AgentCampaignRow>('getAgentCampaign', `/api/v1/store/agent-campaigns/${encodeURIComponent(id)}`)
+  const row = await get<AgentCampaignRow>(
+    'getAgentCampaign',
+    `/api/v1/store/agent-campaigns/${encodeURIComponent(id)}`,
+  )
   if (!row) return null
   return { campaign: toAgentCampaign(row), events: [] }
 }
@@ -3319,27 +5143,60 @@ const getAgentCampaign: Backend['getAgentCampaign'] = async (id) => {
 /** GET /api/v1/store/llm-analysis/{id}. Related evidence keeps using the
  * existing session/events endpoints according to the analysis scope. */
 const getLlmAnalysis: Backend['getLlmAnalysis'] = async (id) => {
-  const row = await get<LlmAnalysisRow>('getLlmAnalysis', `/api/v1/store/llm-analysis/${encodeURIComponent(id)}`)
+  const row = await get<LlmAnalysisRow>(
+    'getLlmAnalysis',
+    `/api/v1/store/llm-analysis/${encodeURIComponent(id)}`,
+  )
   if (!row) return null
   const analysis = toLlmAnalysis({ ...row, _doc_id: id })
-  if (analysis.sessionId) return { analysis, events: (await getSessionDetail(analysis.sessionId))?.events ?? [] }
-  const search = analysis.payloadSha256 ? { shasum: analysis.payloadSha256 } : analysis.srcIp ? { ip: analysis.srcIp } : null
-  const events = search ? paged((await get<EventsPageWire>('getLlmAnalysis', '/api/v1/events', { offset: 0, size: 100, ...search })) ?? EMPTY_PAGE).rows : []
+  if (analysis.sessionId)
+    return {
+      analysis,
+      events: (await getSessionDetail(analysis.sessionId))?.events ?? [],
+    }
+  const search = analysis.payloadSha256
+    ? { shasum: analysis.payloadSha256 }
+    : analysis.srcIp
+      ? { ip: analysis.srcIp }
+      : null
+  const events = search
+    ? paged(
+        (await get<EventsPageWire>('getLlmAnalysis', '/api/v1/events', {
+          offset: 0,
+          size: 100,
+          ...search,
+        })) ?? EMPTY_PAGE,
+      ).rows
+    : []
   return { analysis, events }
 }
 
 /** GET /api/v1/store/ml-anomalies/{id}. The acknowledgement remains in its
  * sidecar, and the source event remains on the existing event endpoint. */
 const getAnomaly: Backend['getAnomaly'] = async (id) => {
-  const row = await get<MlAnomalyRow>('getAnomaly', `/api/v1/store/ml-anomalies/${encodeURIComponent(id)}`)
+  const row = await get<MlAnomalyRow>(
+    'getAnomaly',
+    `/api/v1/store/ml-anomalies/${encodeURIComponent(id)}`,
+  )
   if (!row) return null
   const [acks, detail] = await Promise.all([
     get<MlAcks>('getAnomaly', '/api/v1/ml-anomalies/acks'),
     // The event alone: the anomaly page shows no relation tabs.
-    row.source_event_id ? get<EventPageWire>('getAnomaly', `/api/v1/event/${encodeURIComponent(row.source_event_id)}`) : null,
+    row.source_event_id
+      ? get<EventPageWire>(
+          'getAnomaly',
+          `/api/v1/event/${encodeURIComponent(row.source_event_id)}`,
+        )
+      : null,
   ])
-  const [anomaly] = toMlAnomalies({ total: 1, rows: [{ ...row, _doc_id: id }] }, acks ?? {})
-  return { anomaly: { ...anomaly, folded: 1 } as MlAnomaly, event: detail ? pageEvent(detailRow(detail)) : null }
+  const [anomaly] = toMlAnomalies(
+    { total: 1, rows: [{ ...row, _doc_id: id }] },
+    acks ?? {},
+  )
+  return {
+    anomaly: { ...anomaly, folded: 1 } as MlAnomaly,
+    event: detail ? pageEvent(detailRow(detail)) : null,
+  }
 }
 
 /** GET /api/v1/store/auth-events: the list the page shows, and the 24 h
@@ -3351,16 +5208,35 @@ const getAnomaly: Backend['getAnomaly'] = async (id) => {
  * exposes a Keycloak-event aggregation. */
 const getAuthEvents: Backend['getAuthEvents'] = async () => {
   const [page, day] = await Promise.all([
-    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', { offset: 0, size: 100 }),
-    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', { offset: 0, size: WINDOW_ROWS, q: WINDOW_24H }),
+    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', {
+      offset: 0,
+      size: 100,
+    }),
+    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', {
+      offset: 0,
+      size: WINDOW_ROWS,
+      q: WINDOW_24H,
+    }),
   ])
   const inWindow = day ? day.rows.map(toAuthFailure) : null
   return {
     events: (page ?? { total: 0, rows: [] }).rows.map(toAuthFailure),
     failed24h: day ? day.total : null,
-    byClient: inWindow && counted(inWindow.map((e) => e.clientId), 10),
-    topSources: inWindow && counted(inWindow.map((e) => e.ip), 10),
-    ...(day && day.total > day.rows.length ? { breakdownRows: day.rows.length } : {}),
+    byClient:
+      inWindow &&
+      counted(
+        inWindow.map((e) => e.clientId),
+        10,
+      ),
+    topSources:
+      inWindow &&
+      counted(
+        inWindow.map((e) => e.ip),
+        10,
+      ),
+    ...(day && day.total > day.rows.length
+      ? { breakdownRows: day.rows.length }
+      : {}),
   }
 }
 
@@ -3368,7 +5244,10 @@ const getAuthEvents: Backend['getAuthEvents'] = async () => {
  * route this tier calls that the backend does not register; it must never
  * read as an empty list. */
 const listOf = <T>(endpoint: string, wire: T | null): T => {
-  if (wire === null) throw new ApiError('unavailable', endpoint, { detail: 'the list did not answer' })
+  if (wire === null)
+    throw new ApiError('unavailable', endpoint, {
+      detail: 'the list did not answer',
+    })
   return wire
 }
 
@@ -3379,20 +5258,36 @@ const EVENT_LIST_SIZE = 100
  * timelines): All time and a custom span read as the widest preset, 30 days. An
  * omitted or unparseable `since` would fall back to the handler's 10 days
  * (events.rs `since_to_range`), so the preset is always sent. */
-const sinceOf = (range?: string): { since: string } => ({ since: presetRange(range) })
+const sinceOf = (range?: string): { since: string } => ({
+  since: presetRange(range),
+})
 
 /** GET /api/v1/events — the wire page the source and session reads derive from. */
-const eventsWire = async (endpoint: string, search: EventsQueryWire): Promise<EventsPageWire> =>
-  listOf(endpoint, await get<EventsPageWire>(endpoint, '/api/v1/events', { offset: 0, size: EVENT_LIST_SIZE, ...search }))
+const eventsWire = async (
+  endpoint: string,
+  search: EventsQueryWire,
+): Promise<EventsPageWire> =>
+  listOf(
+    endpoint,
+    await get<EventsPageWire>(endpoint, '/api/v1/events', {
+      offset: 0,
+      size: EVENT_LIST_SIZE,
+      ...search,
+    }),
+  )
 
 /** GET /api/v1/events?ip=&since= — the source's events. The page's list, and
  * the most recent 100 of them: the handler's ceiling. */
-const getSourceEvents: Backend['getSourceEvents'] = async (ip, range) => paged(await eventsWire('getSourceEvents', { ip, ...eventWindow(range) })).rows
+const getSourceEvents: Backend['getSourceEvents'] = async (ip, range) =>
+  paged(await eventsWire('getSourceEvents', { ip, ...eventWindow(range) })).rows
 
 /** GET /api/v1/events?ip=&since= as the source's timeline (sourceTimeline).
  * Only this source's events: see the adapter for what the backend does not
  * serve for a source yet. */
-const getSourceTimeline: Backend['getSourceTimeline'] = async (ip, range) => sourceTimeline((await eventsWire('getSourceTimeline', { ip, ...eventWindow(range) })).rows)
+const getSourceTimeline: Backend['getSourceTimeline'] = async (ip, range) =>
+  sourceTimeline(
+    (await eventsWire('getSourceTimeline', { ip, ...eventWindow(range) })).rows,
+  )
 
 /** GET /api/v1/sources/{ip}/sessions (APIARY#3557) — the server-side session
  * aggregation, so a session whose events fall past the 100-row event window
@@ -3405,10 +5300,18 @@ const getSourceSessions: Backend['getSourceSessions'] = async (ip, range) => {
   const window = sinceOf(range)
   const events = eventsWire('getSourceSessions', { ip, ...window })
   const [buckets, rows] = await Promise.all([
-    get<SourceSessionsWire>('getSourceSessions', `/api/v1/sources/${encodeURIComponent(ip)}/sessions`, { range: window.since }),
+    get<SourceSessionsWire>(
+      'getSourceSessions',
+      `/api/v1/sources/${encodeURIComponent(ip)}/sessions`,
+      { range: window.since },
+    ),
     events,
   ])
-  return sessionBuckets(listOf('getSourceSessions', buckets).rows, paged(rows).rows, ip)
+  return sessionBuckets(
+    listOf('getSourceSessions', buckets).rows,
+    paged(rows).rows,
+    ip,
+  )
 }
 
 /** GET /api/v1/investigate/session/{id}/summary (APIARY#3557) — one session's
@@ -3417,7 +5320,10 @@ const getSourceSessions: Backend['getSourceSessions'] = async (ip, range) => {
  * The summary counts events, sensors and distinct commands, not event kinds,
  * so the per-kind counts are absent. 404 is "no such session". */
 const getSessionSummary: Backend['getSessionSummary'] = async (id) => {
-  const wire = await get<SessionSummaryWire>('getSessionSummary', `/api/v1/investigate/session/${encodeURIComponent(id)}/summary`)
+  const wire = await get<SessionSummaryWire>(
+    'getSessionSummary',
+    `/api/v1/investigate/session/${encodeURIComponent(id)}/summary`,
+  )
   if (!wire) return null
   return {
     id: wire.id,
@@ -3430,7 +5336,10 @@ const getSessionSummary: Backend['getSessionSummary'] = async (id) => {
 }
 
 /** GET /api/v1/events?session= — one session's events. */
-const getSessionEvents: Backend['getSessionEvents'] = async (sessionId) => paged(await eventsWire('getSessionEvents', { session: sessionId, since: '365d' })).rows
+const getSessionEvents: Backend['getSessionEvents'] = async (sessionId) =>
+  paged(
+    await eventsWire('getSessionEvents', { session: sessionId, since: '365d' }),
+  ).rows
 
 /** GET /api/v1/payloads/{id}/delivery (APIARY#3557) — the exact sessions and
  * sources that carried a payload, aggregated server-side — and
@@ -3441,17 +5350,32 @@ const getSessionEvents: Backend['getSessionEvents'] = async (sessionId) => paged
  * falls back to the rows, which are then empty too. */
 const getPayloadDelivery: Backend['getPayloadDelivery'] = async (hash) => {
   const [delivery, page] = await Promise.all([
-    get<PayloadDeliveryWire>('getPayloadDelivery', `/api/v1/payloads/${encodeURIComponent(hash)}/delivery`),
+    get<PayloadDeliveryWire>(
+      'getPayloadDelivery',
+      `/api/v1/payloads/${encodeURIComponent(hash)}/delivery`,
+    ),
     eventsWire('getPayloadDelivery', { shasum: hash, since: '365d' }),
   ])
   const events = paged(page).rows
-  if (!delivery) return { events, sessions: sessionSummaries(events), sources: sourceCounts(events) }
-  return { events, sessions: sessionBuckets(delivery.sessions, events), sources: keyCounts(delivery.sources) }
+  if (!delivery)
+    return {
+      events,
+      sessions: sessionSummaries(events),
+      sources: sourceCounts(events),
+    }
+  return {
+    events,
+    sessions: sessionBuckets(delivery.sessions, events),
+    sources: keyCounts(delivery.sources),
+  }
 }
 
 /** The /24 an IPv4 address belongs to, named as the correlator names its
  * campaigns (correlator.rs `ip_prefix` at 24). Null for anything else. */
-const cidr24 = (ip: string): string | null => (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip) ? `${ip.split('.').slice(0, 3).join('.')}.0/24` : null)
+const cidr24 = (ip: string): string | null =>
+  /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)
+    ? `${ip.split('.').slice(0, 3).join('.')}.0/24`
+    : null
 
 /** GET /api/v1/sources/{ip}/network (APIARY#3557: AS number, organization,
  * country), GET /api/v1/sources (the addresses in the same /24) and
@@ -3469,30 +5393,68 @@ const getSourceNetwork: Backend['getSourceNetwork'] = async (ip) => {
   if (!cidr) return null
   const path = encodeURIComponent(ip)
   const [network, sources, campaigns] = await Promise.all([
-    get<SourceNetworkWire>('getSourceNetwork', `/api/v1/sources/${path}/network`),
-    get<SourcesPageWire>('getSourceNetwork', '/api/v1/sources', { offset: 0, size: 1000 }),
-    get<CampaignPageWire>('getSourceNetwork', '/api/v1/campaigns', { size: 100 }),
+    get<SourceNetworkWire>(
+      'getSourceNetwork',
+      `/api/v1/sources/${path}/network`,
+    ),
+    get<SourcesPageWire>('getSourceNetwork', '/api/v1/sources', {
+      offset: 0,
+      size: 1000,
+    }),
+    get<CampaignPageWire>('getSourceNetwork', '/api/v1/campaigns', {
+      size: 100,
+    }),
   ])
-  const profile = network ? null : await get<IpProfileWire>('getSourceNetwork', `/api/v1/investigate/ip/${path}`)
+  const profile = network
+    ? null
+    : await get<IpProfileWire>(
+        'getSourceNetwork',
+        `/api/v1/investigate/ip/${path}`,
+      )
   if (!network && !profile) return null
   const asn = network ? asLabel(network.asn) : asLabel(profile?.as_number)
-  const org = network ? network.organization : (profile?.as_organization ?? profile?.asn)
+  const org = network
+    ? network.organization
+    : (profile?.as_organization ?? profile?.asn)
   const country = network ? network.country : profile?.country
-  const neighbours = sourceProfiles(listOf('getSourceNetwork', sources)).filter((p) => p.ip !== ip && cidr24(p.ip) === cidr)
-  const campaign = networkCampaigns(listOf('getSourceNetwork', campaigns)).find((c) => c.cidr === cidr)
+  const neighbours = sourceProfiles(listOf('getSourceNetwork', sources)).filter(
+    (p) => p.ip !== ip && cidr24(p.ip) === cidr,
+  )
+  const campaign = networkCampaigns(listOf('getSourceNetwork', campaigns)).find(
+    (c) => c.cidr === cidr,
+  )
   // Absent attributes are left out, never carried as '' or a placeholder.
-  return { cidr, ...(asn ? { asn } : {}), ...(org ? { org } : {}), ...(country ? { country } : {}), neighbours, ...(campaign ? { campaign } : {}) }
+  return {
+    cidr,
+    ...(asn ? { asn } : {}),
+    ...(org ? { org } : {}),
+    ...(country ? { country } : {}),
+    neighbours,
+    ...(campaign ? { campaign } : {}),
+  }
 }
 
 /** GET /api/v1/sources/{ip}/identities — the attacker document the address
  * belongs to. A 404 is "no identity for this address", which is the answer. */
 const getSourceIdentity: Backend['getSourceIdentity'] = async (ip) => {
-  const row = await get<AttackerEntityWire>('getSourceIdentity', `/api/v1/sources/${encodeURIComponent(ip)}/identities`)
+  const row = await get<AttackerEntityWire>(
+    'getSourceIdentity',
+    `/api/v1/sources/${encodeURIComponent(ip)}/identities`,
+  )
   return row ? attacker(row) : null
 }
 
 /** GET /api/v1/investigate/blocked-ips → the addresses whose block holds now. */
-const getBlockedIps: Backend['getBlockedIps'] = async () => activeBlockIps(listOf('getBlockedIps', await get<BlockedIpsWire>('getBlockedIps', '/api/v1/investigate/blocked-ips')))
+const getBlockedIps: Backend['getBlockedIps'] = async () =>
+  activeBlockIps(
+    listOf(
+      'getBlockedIps',
+      await get<BlockedIpsWire>(
+        'getBlockedIps',
+        '/api/v1/investigate/blocked-ips',
+      ),
+    ),
+  )
 
 // ---- queries with no backend route yet: they throw, they never answer empty ----
 
@@ -3501,8 +5463,16 @@ const getBlockedIps: Backend['getBlockedIps'] = async () => activeBlockIps(listO
  * first, as the backend already merges them. 500 items, the handler's cap.
  * A 404 (an identity or campaign that does not exist) is an empty timeline:
  * the entity page itself answers not-found for it. */
-const getEntityTimeline: Backend['getEntityTimeline'] = async (kind, id, range) => {
-  const wire = await get<EntityTimelineWire>('getEntityTimeline', `/api/v1/entities/${encodeURIComponent(entityId(kind, id))}/timeline`, { ...entityRange(range), limit: 500 })
+const getEntityTimeline: Backend['getEntityTimeline'] = async (
+  kind,
+  id,
+  range,
+) => {
+  const wire = await get<EntityTimelineWire>(
+    'getEntityTimeline',
+    `/api/v1/entities/${encodeURIComponent(entityId(kind, id))}/timeline`,
+    { ...entityRange(range), limit: 500 },
+  )
   return wire ? entityTimeline(wire) : []
 }
 
@@ -3514,14 +5484,36 @@ const getEntityTimeline: Backend['getEntityTimeline'] = async (kind, id, range) 
  * source address (GET /api/v1/event/{id} names both). */
 const getRelated: Backend['getRelated'] = async (kind, id) => {
   if (kind === 'event') {
-    const event = await get<EventPageWire>('getRelated', `/api/v1/event/${encodeURIComponent(id)}`)
+    const event = await get<EventPageWire>(
+      'getRelated',
+      `/api/v1/event/${encodeURIComponent(id)}`,
+    )
     if (!event) return []
     const own: RelatedGroup[] = [
-      { kind: 'source', label: 'Source IP', items: event.src_ip ? [{ id: event.src_ip }] : [] },
-      { kind: 'session', label: 'Session', items: event.session ? [{ id: event.session }] : [] },
-      { kind: 'sensor', label: 'Sensor', items: event.sensor ? [{ id: event.sensor }] : [] },
+      {
+        kind: 'source',
+        label: 'Source IP',
+        items: event.src_ip ? [{ id: event.src_ip }] : [],
+      },
+      {
+        kind: 'session',
+        label: 'Session',
+        items: event.session ? [{ id: event.session }] : [],
+      },
+      {
+        kind: 'sensor',
+        label: 'Sensor',
+        items: event.sensor ? [{ id: event.sensor }] : [],
+      },
     ].filter((group) => group.items.length > 0)
-    return event.src_ip ? [...own, ...(await relatedOf('source', event.src_ip)).filter((group) => group.kind !== 'sensor')] : own
+    return event.src_ip
+      ? [
+          ...own,
+          ...(await relatedOf('source', event.src_ip)).filter(
+            (group) => group.kind !== 'sensor',
+          ),
+        ]
+      : own
   }
   return relatedOf(kind, id)
 }
@@ -3529,8 +5521,15 @@ const getRelated: Backend['getRelated'] = async (kind, id) => {
 /** The related panel's window; the panel names it (components/Related.tsx `RELATED_TITLE`). */
 const RELATED_RANGE = '7d'
 
-const relatedOf = async (kind: TimelineEntity, id: string): Promise<RelatedGroup[]> => {
-  const wire = await get<EntityRelatedWire>('getRelated', `/api/v1/entities/${encodeURIComponent(entityId(kind, id))}/related`, { range: RELATED_RANGE })
+const relatedOf = async (
+  kind: TimelineEntity,
+  id: string,
+): Promise<RelatedGroup[]> => {
+  const wire = await get<EntityRelatedWire>(
+    'getRelated',
+    `/api/v1/entities/${encodeURIComponent(entityId(kind, id))}/related`,
+    { range: RELATED_RANGE },
+  )
   return wire ? entityRelated(wire) : []
 }
 
@@ -3542,17 +5541,27 @@ const relatedOf = async (kind: TimelineEntity, id: string): Promise<RelatedGroup
  * is the page's not-found. */
 const getIoc: Backend['getIoc'] = async (kind, value) => {
   if (!IOC_KINDS.includes(kind as IocHubKind)) return null
-  const wire = await get<IocDetailWire>('getIoc', `/api/v1/ioc/${encodeURIComponent(kind)}/${encodeURIComponent(value)}`, { range: '30d' })
+  const wire = await get<IocDetailWire>(
+    'getIoc',
+    `/api/v1/ioc/${encodeURIComponent(kind)}/${encodeURIComponent(value)}`,
+    { range: '30d' },
+  )
   if (!wire) return null
   const events = wire.recent_events.map((row) => pageEvent(summaryRow(row)))
-  const ips = wire.sources.map((row) => String(row.key)).filter((ip) => ip !== '')
+  const ips = wire.sources
+    .map((row) => String(row.key))
+    .filter((ip) => ip !== '')
   const members = ips.length ? await memberProfiles('getIoc', ips) : []
   const group = membersGroup(members, events, wire.events)
   return {
     kind: wire.kind,
     value: wire.value,
     events,
-    group: { ...group, ...(wire.first_seen ? { first: wire.first_seen } : {}), ...(wire.last_seen ? { last: wire.last_seen } : {}) },
+    group: {
+      ...group,
+      ...(wire.first_seen ? { first: wire.first_seen } : {}),
+      ...(wire.last_seen ? { last: wire.last_seen } : {}),
+    },
     sessions: sessionBuckets(wire.sessions, events),
     payloads: keyCounts(wire.payloads),
     eventsTotal: wire.events,
@@ -3566,15 +5575,26 @@ const getIoc: Backend['getIoc'] = async (kind, value) => {
 /** GET /api/v1/ioc/catalog (APIARY#3572) — every kind, the 100 busiest values
  * of each (the handler's cap) over 30 days. */
 const getIocCatalog: Backend['getIocCatalog'] = async () => {
-  const wire = await get<IocCatalogWire>('getIocCatalog', '/api/v1/ioc/catalog', { size: 100, range: '30d' })
+  const wire = await get<IocCatalogWire>(
+    'getIocCatalog',
+    '/api/v1/ioc/catalog',
+    { size: 100, range: '30d' },
+  )
   if (!wire) throw new ApiError('unavailable', 'getIocCatalog')
   return iocCatalog(wire)
 }
 
 /** GET /api/v1/facets/events (APIARY#3569) — every value each filter can
  * take, over the same filters and window /api/v1/events lists. */
-const getFacets: Backend['getFacets'] = async (kind = 'events', filters = {}) => {
-  const wire = await get<FacetsWire>('getFacets', `/api/v1/facets/${encodeURIComponent(kind)}`, eventsQuery(filters))
+const getFacets: Backend['getFacets'] = async (
+  kind = 'events',
+  filters = {},
+) => {
+  const wire = await get<FacetsWire>(
+    'getFacets',
+    `/api/v1/facets/${encodeURIComponent(kind)}`,
+    eventsQuery(filters),
+  )
   if (!wire) throw new ApiError('unavailable', 'getFacets')
   return facets(wire)
 }
@@ -3585,7 +5605,11 @@ const getFacets: Backend['getFacets'] = async (kind = 'events', filters = {}) =>
  * reads that as no preview (`null`) and shows the structure only. */
 const previewReport: Backend['previewReport'] = async (definition) => {
   try {
-    const wire = await post<ReportPreviewWire | null>('previewReport', '/api/v1/reports/preview', reportDefinitionBody(definition))
+    const wire = await post<ReportPreviewWire | null>(
+      'previewReport',
+      '/api/v1/reports/preview',
+      reportDefinitionBody(definition),
+    )
     return wire ? reportPreview(wire) : null
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'invalid') return null
@@ -3765,16 +5789,25 @@ const LIVE: Backend = {
  *
  * The authorization decision (src/server/authorize.ts) is applied before
  * anything is fetched, so a refused call never reaches the backend. */
-export function liveQuery(name: string, user: Caller, requestId: string = crypto.randomUUID()): ((...args: unknown[]) => Promise<unknown>) | undefined {
+export function liveQuery(
+  name: string,
+  user: Caller,
+  requestId: string = crypto.randomUUID(),
+): ((...args: unknown[]) => Promise<unknown>) | undefined {
   if (!Object.hasOwn(LIVE, name)) return undefined
-  const query = LIVE[name as keyof Backend] as (...args: unknown[]) => Promise<unknown>
+  const query = LIVE[name as keyof Backend] as (
+    ...args: unknown[]
+  ) => Promise<unknown>
   return async (...args) => {
     if (user !== undefined) {
       const decision = authorize(name, user)
       if (decision === 'sign-in') throw new ApiError('expired', name)
       if (decision === 'admin-only') throw new ApiError('forbidden', name)
     }
-    if (!isLiveBackend()) throw new ApiError('unavailable', name, { detail: 'BACKEND_URL is not configured' })
+    if (!isLiveBackend())
+      throw new ApiError('unavailable', name, {
+        detail: 'BACKEND_URL is not configured',
+      })
     // The mounted mutations read the actor off the request's scope rather
     // than taking it as a parameter: the contract's signatures carry no
     // caller. run(), not an assignment — see requestScope.

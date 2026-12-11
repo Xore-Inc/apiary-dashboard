@@ -16,9 +16,18 @@ import { flattenProcesses } from '#/lib/runReport'
 import type { ThreatRow } from '#/lib/runNetwork'
 
 export type FindingClass = 'malicious' | 'suspicious' | 'key'
-export const FINDING_CLASSES: FindingClass[] = ['malicious', 'suspicious', 'key']
+export const FINDING_CLASSES: FindingClass[] = [
+  'malicious',
+  'suspicious',
+  'key',
+]
 
-export type FindingItem = { id: string; label: string; detail: string; href?: string }
+export type FindingItem = {
+  id: string
+  label: string
+  detail: string
+  href?: string
+}
 export type FindingRow = {
   id: 'processes' | 'signatures' | 'network' | 'mitre'
   label: string
@@ -27,14 +36,27 @@ export type FindingRow = {
   cells: Record<FindingClass, FindingItem[]>
 }
 
-export type SignatureInput = { name: string; severity: number; description: string }
+export type SignatureInput = {
+  name: string
+  severity: number
+  description: string
+}
 export type TechniqueInput = { id: string; name: string; signature?: string }
 
-const empty = (): Record<FindingClass, FindingItem[]> => ({ malicious: [], suspicious: [], key: [] })
+const empty = (): Record<FindingClass, FindingItem[]> => ({
+  malicious: [],
+  suspicious: [],
+  key: [],
+})
 
-export const classOfSeverity = (severity: number): FindingClass => (severity >= 3 ? 'malicious' : severity === 2 ? 'suspicious' : 'key')
+export const classOfSeverity = (severity: number): FindingClass =>
+  severity >= 3 ? 'malicious' : severity === 2 ? 'suspicious' : 'key'
 
-const CLASS_OF_VERDICT: Partial<Record<ProcessVerdict, FindingClass>> = { malicious: 'malicious', suspicious: 'suspicious', key: 'key' }
+const CLASS_OF_VERDICT: Partial<Record<ProcessVerdict, FindingClass>> = {
+  malicious: 'malicious',
+  suspicious: 'suspicious',
+  key: 'key',
+}
 
 export function findingsMatrix(input: {
   processes: ReportProcess[]
@@ -76,21 +98,43 @@ export function findingsMatrix(input: {
     })
   }
 
-  const severityOf = new Map(input.signatures.map((s) => [s.name, s.severity] as const))
+  const severityOf = new Map(
+    input.signatures.map((s) => [s.name, s.severity] as const),
+  )
   const mitreCells = empty()
   for (const technique of input.techniques) {
-    const cls = technique.signature !== undefined && severityOf.has(technique.signature) ? classOfSeverity(severityOf.get(technique.signature) ?? 0) : 'key'
+    const cls =
+      technique.signature !== undefined && severityOf.has(technique.signature)
+        ? classOfSeverity(severityOf.get(technique.signature) ?? 0)
+        : 'key'
     mitreCells[cls].push({
       id: `${technique.id}-${technique.signature ?? ''}`,
       label: technique.id,
-      detail: technique.signature ? `${technique.name} (from ${technique.signature})` : technique.name,
+      detail: technique.signature
+        ? `${technique.name} (from ${technique.signature})`
+        : technique.name,
     })
   }
 
   return [
     { id: 'processes', label: 'Processes', note: '', cells: processCells },
-    { id: 'signatures', label: 'Signatures', note: input.signaturesNote, cells: signatureCells },
-    { id: 'network', label: 'Network threats', note: input.networkNote, cells: networkCells },
-    { id: 'mitre', label: 'MITRE techniques', note: input.mitreNote, cells: mitreCells },
+    {
+      id: 'signatures',
+      label: 'Signatures',
+      note: input.signaturesNote,
+      cells: signatureCells,
+    },
+    {
+      id: 'network',
+      label: 'Network threats',
+      note: input.networkNote,
+      cells: networkCells,
+    },
+    {
+      id: 'mitre',
+      label: 'MITRE techniques',
+      note: input.mitreNote,
+      cells: mitreCells,
+    },
   ]
 }

@@ -15,7 +15,12 @@ import type { ReactNode } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { AppDialog, AppDialogHeader } from './AppDialog'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
-import { Layout, LayoutContent, LayoutFooter, LayoutHeader } from '@astryxdesign/core/Layout'
+import {
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  LayoutHeader,
+} from '@astryxdesign/core/Layout'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Step, Stepper } from '@astryxdesign/core/Stepper'
 import { describeError } from '#/lib/actionError'
@@ -42,9 +47,21 @@ type WizardDialogProps = {
   isDirty?: boolean
 }
 
-const blockedMessage = (count: number) => (count === 1 ? 'One problem above needs fixing first.' : `${count} problems above need fixing first.`)
+const blockedMessage = (count: number) =>
+  count === 1
+    ? 'One problem above needs fixing first.'
+    : `${count} problems above need fixing first.`
 
-export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, onFinish, width, isDirty }: WizardDialogProps) {
+export function WizardDialog({
+  title,
+  isOpen,
+  onOpenChange,
+  steps,
+  finishLabel,
+  onFinish,
+  width,
+  isDirty,
+}: WizardDialogProps) {
   const [step, setStep] = useState(0)
   const [attempted, setAttempted] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
@@ -58,7 +75,8 @@ export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, 
     }
     onOpenChange(open)
   }
-  const shown = (index: number) => (attempted.has(index) ? steps[index].errors : {})
+  const shown = (index: number) =>
+    attempted.has(index) ? steps[index].errors : {}
   const current = Math.min(step, steps.length - 1)
   const currentErrors = shown(current)
   const isLast = current === steps.length - 1
@@ -84,7 +102,13 @@ export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, 
   }
 
   return (
-    <AppDialog isOpen={isOpen} onClose={() => close(false)} kind="wizard" width={width} isDirty={isDirty ?? step > 0}>
+    <AppDialog
+      isOpen={isOpen}
+      onClose={() => close(false)}
+      kind="wizard"
+      width={width}
+      isDirty={isDirty ?? step > 0}
+    >
       <Layout
         height="fill"
         padding={4}
@@ -93,9 +117,21 @@ export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, 
           <>
             <AppDialogHeader title={title} hasDivider={false} />
             <LayoutHeader hasDivider={false}>
-              <Stepper activeStep={current} orientation="horizontal" density="compact" label={`${title} progress`}>
+              <Stepper
+                activeStep={current}
+                orientation="horizontal"
+                density="compact"
+                label={`${title} progress`}
+              >
                 {steps.map((s, i) => (
-                  <Step key={s.label} step={i} label={s.label} status={Object.keys(shown(i)).length > 0 ? 'error' : undefined} />
+                  <Step
+                    key={s.label}
+                    step={i}
+                    label={s.label}
+                    status={
+                      Object.keys(shown(i)).length > 0 ? 'error' : undefined
+                    }
+                  />
                 ))}
               </Stepper>
             </LayoutHeader>
@@ -109,11 +145,33 @@ export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, 
         footer={
           <LayoutFooter>
             <HStack gap={2} vAlign="center">
-              <Button label="Back" variant="secondary" isDisabled={current === 0 || busy} onClick={() => setStep(Math.max(0, current - 1))} />
+              <Button
+                label="Back"
+                variant="secondary"
+                isDisabled={current === 0 || busy}
+                onClick={() => setStep(Math.max(0, current - 1))}
+              />
               <StackItem size="fill" />
-              {Object.keys(currentErrors).length > 0 && <FieldStatus type="error" variant="detached" message={blockedMessage(Object.keys(currentErrors).length)} />}
-              {failure && isLast && <FieldStatus type="error" variant="detached" message={failure} />}
-              <Button label={isLast ? finishLabel : 'Continue'} variant="primary" isLoading={busy} onClick={() => void next()} />
+              {Object.keys(currentErrors).length > 0 && (
+                <FieldStatus
+                  type="error"
+                  variant="detached"
+                  message={blockedMessage(Object.keys(currentErrors).length)}
+                />
+              )}
+              {failure && isLast && (
+                <FieldStatus
+                  type="error"
+                  variant="detached"
+                  message={failure}
+                />
+              )}
+              <Button
+                label={isLast ? finishLabel : 'Continue'}
+                variant="primary"
+                isLoading={busy}
+                onClick={() => void next()}
+              />
             </HStack>
           </LayoutFooter>
         }
@@ -123,4 +181,5 @@ export function WizardDialog({ title, isOpen, onOpenChange, steps, finishLabel, 
 }
 
 /** `{ type: 'error', message }` for a field's message, if it has one. */
-export const statusOf = (shown: Record<string, string>, key: string) => (shown[key] ? { type: 'error' as const, message: shown[key] } : undefined)
+export const statusOf = (shown: Record<string, string>, key: string) =>
+  shown[key] ? { type: 'error' as const, message: shown[key] } : undefined

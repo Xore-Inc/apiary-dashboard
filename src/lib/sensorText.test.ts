@@ -5,15 +5,25 @@ import { sensorSubtitle, sensorSummary } from './sensorText'
 // subtitle rendered "· · tcp" and the summary began with a bare period.
 describe('sensorSubtitle', () => {
   it('drops the parts the backend does not know', () => {
-    expect(sensorSubtitle({ kind: '', location: '', protocols: ['tcp'] })).toBe('tcp')
+    expect(sensorSubtitle({ kind: '', location: '', protocols: ['tcp'] })).toBe(
+      'tcp',
+    )
   })
 
   it('joins what is known', () => {
-    expect(sensorSubtitle({ kind: 'SSH honeypot', location: 'vps', protocols: ['tcp', 'udp'] })).toBe('SSH honeypot · vps · tcp, udp')
+    expect(
+      sensorSubtitle({
+        kind: 'SSH honeypot',
+        location: 'vps',
+        protocols: ['tcp', 'udp'],
+      }),
+    ).toBe('SSH honeypot · vps · tcp, udp')
   })
 
   it('is absent, not an empty string, when nothing is known', () => {
-    expect(sensorSubtitle({ kind: '', location: '', protocols: [] })).toBeUndefined()
+    expect(
+      sensorSubtitle({ kind: '', location: '', protocols: [] }),
+    ).toBeUndefined()
   })
 })
 

@@ -21,7 +21,12 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { ActionLink } from '#/components/ActionLink'
 import { EntityLink } from '#/components/EntityLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
-import { formatAbsoluteDateTime, formatDateTime, formatDurationMs, formatNumber } from '#/lib/format'
+import {
+  formatAbsoluteDateTime,
+  formatDateTime,
+  formatDurationMs,
+  formatNumber,
+} from '#/lib/format'
 import { countProcesses, importantOnly } from '#/lib/runReport'
 import type { ReportProcess } from '#/lib/runReport'
 import type { RunReportModel, RunVerdict } from '#/lib/runReportModel'
@@ -34,10 +39,25 @@ import { ResultsMenu } from '#/components/report/ResultsMenu'
 import { RecordingPanel } from '#/components/report/RecordingPanel'
 import { ReportLlmPanel } from '#/components/report/LlmPanels'
 
-const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = { malicious: 'red', suspicious: 'orange', benign: 'green', unknown: 'gray' }
+const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = {
+  malicious: 'red',
+  suspicious: 'orange',
+  benign: 'green',
+  unknown: 'gray',
+}
 
 /** The report's areas (APIARY#4338 addendum 2): one page each, linked from the summary. */
-export const REPORT_AREAS = ['summary', 'processes', 'network', 'iocs', 'attack', 'graph', 'config', 'sigma', 'actions'] as const
+export const REPORT_AREAS = [
+  'summary',
+  'processes',
+  'network',
+  'iocs',
+  'attack',
+  'graph',
+  'config',
+  'sigma',
+  'actions',
+] as const
 export type ReportArea = (typeof REPORT_AREAS)[number]
 
 const AREA_TITLE: Record<ReportArea, string> = {
@@ -58,7 +78,11 @@ function areaCount(model: RunReportModel, area: ReportArea): string {
     case 'processes':
       return formatNumber(model.processCount)
     case 'network':
-      return formatNumber(model.network.http.length + model.network.dns.length + model.network.connections.length)
+      return formatNumber(
+        model.network.http.length +
+          model.network.dns.length +
+          model.network.connections.length,
+      )
     case 'iocs':
       return formatNumber(model.iocs.length)
     case 'attack':
@@ -82,11 +106,20 @@ export function RunReport({ model }: { model: RunReportModel }) {
       <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
         <VStack gap={4}>
           <KeyFindings matrix={model.matrix} />
-          {model.recording ? <RecordingPanel view={model.recording} label={`Screen recording of ${model.title}`} /> : null}
+          {model.recording ? (
+            <RecordingPanel
+              view={model.recording}
+              label={`Screen recording of ${model.title}`}
+            />
+          ) : null}
           <Panel title="Summary">
             <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
               {model.stats.map((stat) => (
-                <StatTile key={stat.label} label={stat.label} value={stat.value} />
+                <StatTile
+                  key={stat.label}
+                  label={stat.label}
+                  value={stat.value}
+                />
               ))}
             </Grid>
           </Panel>
@@ -105,7 +138,9 @@ export function RunReport({ model }: { model: RunReportModel }) {
             <VStack gap={2}>
               {REPORT_AREAS.map((area) => (
                 <HStack key={area} gap={2} vAlign="center" hAlign="between">
-                  <ActionLink href={`${model.basePath}/area/${area}`}>{AREA_TITLE[area]}</ActionLink>
+                  <ActionLink href={`${model.basePath}/area/${area}`}>
+                    {AREA_TITLE[area]}
+                  </ActionLink>
                   <Text type="supporting">{areaCount(model, area)}</Text>
                 </HStack>
               ))}
@@ -130,19 +165,31 @@ export function RunReport({ model }: { model: RunReportModel }) {
 }
 
 /** One area of the report on its own page. */
-export function RunReportArea({ model, area }: { model: RunReportModel; area: ReportArea }) {
+export function RunReportArea({
+  model,
+  area,
+}: {
+  model: RunReportModel
+  area: ReportArea
+}) {
   return (
     <VStack gap={4}>
       <HStack gap={3} wrap="wrap" vAlign="center">
         <Heading level={2} accessibilityLevel={1}>
           {`${AREA_TITLE[area]}: ${model.title}`}
         </Heading>
-        <Token size="sm" color={VERDICT_COLOR[model.verdict]} label={model.verdictLabel} />
+        <Token
+          size="sm"
+          color={VERDICT_COLOR[model.verdict]}
+          label={model.verdictLabel}
+        />
       </HStack>
       <HStack gap={3} wrap="wrap" vAlign="center">
         <ActionLink href={model.basePath}>Back to the summary</ActionLink>
         {REPORT_AREAS.filter((a) => a !== area).map((a) => (
-          <ActionLink key={a} href={`${model.basePath}/area/${a}`}>{AREA_TITLE[a]}</ActionLink>
+          <ActionLink key={a} href={`${model.basePath}/area/${a}`}>
+            {AREA_TITLE[a]}
+          </ActionLink>
         ))}
       </HStack>
       {area === 'processes' && (
@@ -173,7 +220,11 @@ function RunReportHeader({ model }: { model: RunReportModel }) {
         <Heading level={2} accessibilityLevel={1}>
           {model.title}
         </Heading>
-        <Token size="sm" color={VERDICT_COLOR[model.verdict]} label={model.verdictLabel} />
+        <Token
+          size="sm"
+          color={VERDICT_COLOR[model.verdict]}
+          label={model.verdictLabel}
+        />
         <Text weight="semibold">{model.score}</Text>
       </HStack>
       <Text type="supporting">{model.ticker}</Text>
@@ -186,8 +237,14 @@ function RunReportHeader({ model }: { model: RunReportModel }) {
           </HStack>
         </MetadataListItem>
         <MetadataListItem label="OS and arch">{model.osArch}</MetadataListItem>
-        <MetadataListItem label="Started">{model.startedAt ? formatDateTime(model.startedAt) : 'Not recorded'}</MetadataListItem>
-        <MetadataListItem label="Duration">{model.durationSeconds ? formatDurationMs(model.durationSeconds * 1000) : 'Not recorded'}</MetadataListItem>
+        <MetadataListItem label="Started">
+          {model.startedAt ? formatDateTime(model.startedAt) : 'Not recorded'}
+        </MetadataListItem>
+        <MetadataListItem label="Duration">
+          {model.durationSeconds
+            ? formatDurationMs(model.durationSeconds * 1000)
+            : 'Not recorded'}
+        </MetadataListItem>
       </MetadataList>
       {model.tags.length > 0 && (
         <HStack gap={1} wrap="wrap" vAlign="center">
@@ -199,15 +256,30 @@ function RunReportHeader({ model }: { model: RunReportModel }) {
       <HStack gap={2} wrap="wrap" vAlign="center">
         <RunOptionsPopover model={model} />
         <ResultsMenu model={model} />
-        <Button label="Restart with the same options" variant="secondary" size="sm" isDisabled tooltip="Restart arrives with the run-options presets in the next slice of the run report." />
-        <Button label="Share this report" variant="secondary" size="sm" isDisabled tooltip="Share links are made from the run's row on Analysis results. Here they arrive with the next slice." />
+        <Button
+          label="Restart with the same options"
+          variant="secondary"
+          size="sm"
+          isDisabled
+          tooltip="Restart arrives with the run-options presets in the next slice of the run report."
+        />
+        <Button
+          label="Share this report"
+          variant="secondary"
+          size="sm"
+          isDisabled
+          tooltip="Share links are made from the run's row on Analysis results. Here they arrive with the next slice."
+        />
       </HStack>
     </VStack>
   )
 }
 
 function RunOptionsPopover({ model }: { model: RunReportModel }) {
-  const rows = (title: string, items: Array<{ label: string; value: string }>) => (
+  const rows = (
+    title: string,
+    items: Array<{ label: string; value: string }>,
+  ) => (
     <VStack gap={1}>
       <Text weight="semibold">{title}</Text>
       {items.length === 0 ? (
@@ -224,7 +296,16 @@ function RunOptionsPopover({ model }: { model: RunReportModel }) {
     </VStack>
   )
   return (
-    <Popover label="Run options" placement="below" content={<VStack gap={3}>{rows('Requested', model.requested)}{rows('Applied on the host', model.applied)}</VStack>}>
+    <Popover
+      label="Run options"
+      placement="below"
+      content={
+        <VStack gap={3}>
+          {rows('Requested', model.requested)}
+          {rows('Applied on the host', model.applied)}
+        </VStack>
+      }
+    >
       <Button label="Run options" variant="secondary" size="sm" />
     </Popover>
   )
@@ -232,27 +313,54 @@ function RunOptionsPopover({ model }: { model: RunReportModel }) {
 
 /** The process tree, with the "only important" view. The important view keeps
  * every important process and the chain of parents that leads to it. */
-export function ProcessTree({ processes, basePath }: { processes: ReportProcess[]; basePath: string }) {
+export function ProcessTree({
+  processes,
+  basePath,
+}: {
+  processes: ReportProcess[]
+  basePath: string
+}) {
   const [onlyImportant, setOnlyImportant] = useState(false)
   const shown = onlyImportant ? importantOnly(processes) : processes
   const total = countProcesses(processes)
   const shownCount = countProcesses(shown)
-  if (processes.length === 0) return <Text type="supporting">No processes were recorded for this run.</Text>
+  if (processes.length === 0)
+    return (
+      <Text type="supporting">No processes were recorded for this run.</Text>
+    )
   return (
     <VStack gap={3}>
       <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
-        <Text type="supporting">{onlyImportant ? `${formatNumber(shownCount)} of ${formatNumber(total)} processes` : `${formatNumber(total)} processes`}</Text>
-        <Switch label="Only important" value={onlyImportant} onChange={setOnlyImportant} />
+        <Text type="supporting">
+          {onlyImportant
+            ? `${formatNumber(shownCount)} of ${formatNumber(total)} processes`
+            : `${formatNumber(total)} processes`}
+        </Text>
+        <Switch
+          label="Only important"
+          value={onlyImportant}
+          onChange={setOnlyImportant}
+        />
       </HStack>
-      <TreeList items={shown.map((process) => toTreeItem(process, basePath))} density="compact" />
+      <TreeList
+        items={shown.map((process) => toTreeItem(process, basePath))}
+        density="compact"
+      />
       {processes.some((p) => p.counters === null) && (
-        <Banner status="info" title="Counters are not recorded here" description="This sandbox records the process list only, so the rows show no per-process counters." />
+        <Banner
+          status="info"
+          title="Counters are not recorded here"
+          description="This sandbox records the process list only, so the rows show no per-process counters."
+        />
       )}
     </VStack>
   )
 }
 
-function toTreeItem(process: ReportProcess, basePath: string): TreeListItemData {
+function toTreeItem(
+  process: ReportProcess,
+  basePath: string,
+): TreeListItemData {
   const counters = process.counters
   return {
     id: process.key,
@@ -260,7 +368,9 @@ function toTreeItem(process: ReportProcess, basePath: string): TreeListItemData 
       <HStack gap={2} wrap="wrap" vAlign="center">
         <Text weight="semibold">{process.name || 'unnamed'}</Text>
         <Text type="code">{`pid ${process.pid}`}</Text>
-        {process.important && <Token size="sm" color="orange" label="important" />}
+        {process.important && (
+          <Token size="sm" color="orange" label="important" />
+        )}
       </HStack>
     ),
     description: process.commandLine || process.path || undefined,
@@ -271,13 +381,18 @@ function toTreeItem(process: ReportProcess, basePath: string): TreeListItemData 
     ),
     href: `${basePath}/process/${process.pid}`,
     isExpanded: true,
-    children: process.children.length > 0 ? process.children.map((child) => toTreeItem(child, basePath)) : undefined,
+    children:
+      process.children.length > 0
+        ? process.children.map((child) => toTreeItem(child, basePath))
+        : undefined,
   }
 }
 
 /** The summary page's short form: who drove, how many actions, the link to all of them. */
 function ActionsSummary({ model }: { model: RunReportModel }) {
-  const who = model.control.find((r) => r.label === 'Who drove') ?? model.control.find((r) => r.label === 'Who drives')
+  const who =
+    model.control.find((r) => r.label === 'Who drove') ??
+    model.control.find((r) => r.label === 'Who drives')
   const analyst = model.actions.filter((a) => a.by === 'analyst').length
   const automation = model.actions.filter((a) => a.by === 'automation').length
   return (
@@ -288,7 +403,9 @@ function ActionsSummary({ model }: { model: RunReportModel }) {
           ? `${formatNumber(model.actions.length)} recorded actions: ${formatNumber(analyst)} by the analyst, ${formatNumber(automation)} by the automation, ${formatNumber(model.actions.length - analyst - automation)} by the sandbox.`
           : 'No action was recorded for this run.'}
       </Text>
-      <ActionLink href={`${model.basePath}/area/actions`}>All actions, commands and applied options</ActionLink>
+      <ActionLink href={`${model.basePath}/area/actions`}>
+        All actions, commands and applied options
+      </ActionLink>
     </VStack>
   )
 }
@@ -307,7 +424,10 @@ function Actions({ model }: { model: RunReportModel }) {
     <VStack gap={3}>
       <Text weight="semibold">Who drove the guest</Text>
       {model.control.length === 0 ? (
-        <Text type="supporting">This run recorded no control mode (runs from before live control, or a sandbox without it).</Text>
+        <Text type="supporting">
+          This run recorded no control mode (runs from before live control, or a
+          sandbox without it).
+        </Text>
       ) : (
         <MetadataList orientation="vertical">
           {model.control.map((item) => (
@@ -320,7 +440,9 @@ function Actions({ model }: { model: RunReportModel }) {
       <Text weight="semibold">{`Analyst and automation actions (${formatNumber(model.actions.length)})`}</Text>
       {model.actions.length === 0 ? (
         <Text type="supporting">
-          No action was recorded for this run. The action log is kept for runs started with live video (who drove, take control, hand back, added time, stop) and, on Windows, for the guest automation's steps.
+          No action was recorded for this run. The action log is kept for runs
+          started with live video (who drove, take control, hand back, added
+          time, stop) and, on Windows, for the guest automation's steps.
         </Text>
       ) : (
         <Table
@@ -334,8 +456,16 @@ function Actions({ model }: { model: RunReportModel }) {
               width: pixel(168),
               renderCell: (a: ActionRow) => (
                 <VStack gap={0}>
-                  <Text type="code">{a.at !== null ? formatAbsoluteDateTime(new Date(a.at * 1000).toISOString()) : a.rawTime || '—'}</Text>
-                  {a.at !== null && start !== null && <Text type="supporting">{`${a.at - start >= 0 ? '+' : '-'}${Math.abs(a.at - start).toFixed(1)} s`}</Text>}
+                  <Text type="code">
+                    {a.at !== null
+                      ? formatAbsoluteDateTime(
+                          new Date(a.at * 1000).toISOString(),
+                        )
+                      : a.rawTime || '—'}
+                  </Text>
+                  {a.at !== null && start !== null && (
+                    <Text type="supporting">{`${a.at - start >= 0 ? '+' : '-'}${Math.abs(a.at - start).toFixed(1)} s`}</Text>
+                  )}
                 </VStack>
               ),
             },
@@ -343,7 +473,23 @@ function Actions({ model }: { model: RunReportModel }) {
               key: 'by',
               header: 'By',
               width: pixel(140),
-              renderCell: (a: ActionRow) => <Token size="sm" color={a.by === 'analyst' ? 'orange' : a.by === 'automation' ? 'green' : 'gray'} label={a.by === 'analyst' && a.actor ? `${a.actor} (analyst)` : a.by} />,
+              renderCell: (a: ActionRow) => (
+                <Token
+                  size="sm"
+                  color={
+                    a.by === 'analyst'
+                      ? 'orange'
+                      : a.by === 'automation'
+                        ? 'green'
+                        : 'gray'
+                  }
+                  label={
+                    a.by === 'analyst' && a.actor
+                      ? `${a.actor} (analyst)`
+                      : a.by
+                  }
+                />
+              ),
             },
             {
               key: 'text',
@@ -353,7 +499,10 @@ function Actions({ model }: { model: RunReportModel }) {
                 <VStack gap={1}>
                   <Text>{a.text}</Text>
                   {Object.entries(a.detail).map(([key, value]) => (
-                    <Text key={key} type="supporting">{`${key}: ${detailValue(value)}`}</Text>
+                    <Text
+                      key={key}
+                      type="supporting"
+                    >{`${key}: ${detailValue(value)}`}</Text>
                   ))}
                 </VStack>
               ),
@@ -362,7 +511,11 @@ function Actions({ model }: { model: RunReportModel }) {
         />
       )}
       {model.actions.length > 0 && (
-        <Collapsible trigger={<Text weight="semibold">{`The action log as stored (${formatNumber(model.actions.length)} entries, JSON)`}</Text>}>
+        <Collapsible
+          trigger={
+            <Text weight="semibold">{`The action log as stored (${formatNumber(model.actions.length)} entries, JSON)`}</Text>
+          }
+        >
           <CodeBlock code={json} language="json" />
         </Collapsible>
       )}
@@ -390,7 +543,9 @@ function Actions({ model }: { model: RunReportModel }) {
       )}
       <Text weight="semibold">Options the host applied</Text>
       {model.applied.length === 0 ? (
-        <Text type="supporting">The host did not report what it applied for this run.</Text>
+        <Text type="supporting">
+          The host did not report what it applied for this run.
+        </Text>
       ) : (
         <MetadataList orientation="vertical">
           {model.applied.map((item) => (

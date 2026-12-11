@@ -17,20 +17,22 @@ export const Route = createFileRoute('/_layout/llm-analysis/$id/behaviors')({
 })
 
 function TabView() {
-    const analysis = usePageQuery(llmAnalysisQuery(parent.useParams().id))?.analysis
-    if (!analysis) return <SkeletonPanels count={2} />
-    const { behaviors } = analysis
-    return (
-      <Panel title="Behaviors the model named">
-        {behaviors.length ? (
-          <HStack gap={1} wrap="wrap">
-            {behaviors.map((b) => (
-              <Token key={b} size="sm" color="purple" label={b} />
-            ))}
-          </HStack>
-        ) : (
-          <Text type="supporting">The model named no behaviors.</Text>
-        )}
-      </Panel>
-    )
-  }
+  const analysis = usePageQuery(
+    llmAnalysisQuery(parent.useParams().id),
+  )?.analysis
+  if (!analysis) return <SkeletonPanels count={2} />
+  const { behaviors } = analysis
+  return (
+    <Panel title="Behaviors the model named">
+      {behaviors.length ? (
+        <HStack gap={1} wrap="wrap">
+          {behaviors.map((b) => (
+            <Token key={b} size="sm" color="purple" label={b} />
+          ))}
+        </HStack>
+      ) : (
+        <Text type="supporting">The model named no behaviors.</Text>
+      )}
+    </Panel>
+  )
+}

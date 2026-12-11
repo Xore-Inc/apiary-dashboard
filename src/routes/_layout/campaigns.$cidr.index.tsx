@@ -17,7 +17,8 @@ const parent = getRouteApi('/_layout/campaigns/$cidr')
 export const Route = createFileRoute('/_layout/campaigns/$cidr/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) => startQuery(context, relatedQuery('campaign', params.cidr)),
+  loader: ({ params, context }) =>
+    startQuery(context, relatedQuery('campaign', params.cidr)),
   component: CampaignOverview,
   pendingComponent: CampaignOverview,
 })
@@ -43,11 +44,22 @@ function CampaignOverview() {
           {c?.asns.map((asn) => (
             <EntityLink key={asn} kind="asn" id={asn} />
           ))}
-          <Text type="supporting"><Pending width={320}>{c && `${c.dstIpsTouched} destinations · ${c.portsTouched} ports · ${c.payloads} payloads · ${c.alerts} alerts`}</Pending></Text>
+          <Text type="supporting">
+            <Pending width={320}>
+              {c &&
+                `${c.dstIpsTouched} destinations · ${c.portsTouched} ports · ${c.payloads} payloads · ${c.alerts} alerts`}
+            </Pending>
+          </Text>
         </HStack>
       </Panel>
-      <GroupOverview group={group} base={`/campaigns/${encodeURIComponent(cidr)}`} sourcesTab="sources" />
-      <Deferred query={relatedQuery('campaign', Route.useParams().cidr)}>{(groups) => <RelatedPanel center={cidr} groups={groups} />}</Deferred>
+      <GroupOverview
+        group={group}
+        base={`/campaigns/${encodeURIComponent(cidr)}`}
+        sourcesTab="sources"
+      />
+      <Deferred query={relatedQuery('campaign', Route.useParams().cidr)}>
+        {(groups) => <RelatedPanel center={cidr} groups={groups} />}
+      </Deferred>
     </VStack>
   )
 }

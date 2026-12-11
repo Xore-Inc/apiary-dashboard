@@ -25,7 +25,13 @@ const ROW_COLOR: Record<MarkerKind, string> = {
 }
 
 /** Event marks over the run's seconds, with the playhead at `position`. */
-export function markerStripOption(markers: Marker[], start: number, duration: number, position: number, t: ChartTheme): EChartsOption {
+export function markerStripOption(
+  markers: Marker[],
+  start: number,
+  duration: number,
+  position: number,
+  t: ChartTheme,
+): EChartsOption {
   const rows = MARKER_ROWS.filter((r) => markers.some((m) => m.kind === r.kind))
   return {
     grid: { top: 4, right: 8, bottom: 4, left: 72 },
@@ -34,14 +40,27 @@ export function markerStripOption(markers: Marker[], start: number, duration: nu
       confine: true,
       backgroundColor: t.c(TOKENS.card),
       borderColor: t.c(TOKENS.border),
-      textStyle: { color: t.c(TOKENS.text), fontFamily: t.fontFamily, fontSize: 12 },
+      textStyle: {
+        color: t.c(TOKENS.text),
+        fontFamily: t.fontFamily,
+        fontSize: 12,
+      },
       formatter: (p: unknown) => {
-        const v = (p as { data?: { name?: string; value?: [number, string] } }).data
-        return v ? `+${v.value?.[0]?.toFixed(1)} s · ${String(v.name ?? '').replace(/[<>&]/g, '')}` : ''
+        const v = (p as { data?: { name?: string; value?: [number, string] } })
+          .data
+        return v
+          ? `+${v.value?.[0]?.toFixed(1)} s · ${String(v.name ?? '').replace(/[<>&]/g, '')}`
+          : ''
       },
     },
     xAxis: { type: 'value', min: 0, max: Math.max(1, duration), show: false },
-    yAxis: { type: 'category', data: rows.map((r) => r.label), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: t.c(TOKENS.textSecondary), fontSize: 11 } },
+    yAxis: {
+      type: 'category',
+      data: rows.map((r) => r.label),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: t.c(TOKENS.textSecondary), fontSize: 11 },
+    },
     series: [
       ...rows.map((r) => ({
         type: 'scatter' as const,
@@ -49,7 +68,12 @@ export function markerStripOption(markers: Marker[], start: number, duration: nu
         symbol: 'rect',
         symbolSize: [3, 10],
         itemStyle: { color: t.c(ROW_COLOR[r.kind]) },
-        data: markers.filter((m) => m.kind === r.kind).map((m) => ({ name: m.label, value: [Math.max(0, m.t - start), r.label] })),
+        data: markers
+          .filter((m) => m.kind === r.kind)
+          .map((m) => ({
+            name: m.label,
+            value: [Math.max(0, m.t - start), r.label],
+          })),
       })),
       {
         type: 'scatter' as const,
@@ -70,8 +94,15 @@ export function markerStripOption(markers: Marker[], start: number, duration: nu
 }
 
 /** CPU (percent) and guest memory in use (percent, else the host-side RSS in MiB) as bars over time. */
-export function resourceBarsOption(points: StatPoint[], key: 'cpu' | 'mem', start: number, t: ChartTheme): EChartsOption {
-  const values = points.map((p) => (key === 'cpu' ? (p.cpu ?? 0) : (p.memPct ?? (p.rssKib ?? 0) / 1024)))
+export function resourceBarsOption(
+  points: StatPoint[],
+  key: 'cpu' | 'mem',
+  start: number,
+  t: ChartTheme,
+): EChartsOption {
+  const values = points.map((p) =>
+    key === 'cpu' ? (p.cpu ?? 0) : (p.memPct ?? (p.rssKib ?? 0) / 1024),
+  )
   const percent = key === 'cpu' || points.some((p) => p.memPct !== null)
   return {
     grid: { top: 2, right: 2, bottom: 2, left: 2 },
@@ -80,16 +111,34 @@ export function resourceBarsOption(points: StatPoint[], key: 'cpu' | 'mem', star
       confine: true,
       backgroundColor: t.c(TOKENS.card),
       borderColor: t.c(TOKENS.border),
-      textStyle: { color: t.c(TOKENS.text), fontFamily: t.fontFamily, fontSize: 12 },
+      textStyle: {
+        color: t.c(TOKENS.text),
+        fontFamily: t.fontFamily,
+        fontSize: 12,
+      },
       formatter: (params: unknown) => {
-        const p = (params as Array<{ dataIndex: number; value: number } | undefined>)[0]
+        const p = (
+          params as Array<{ dataIndex: number; value: number } | undefined>
+        )[0]
         if (!p) return ''
         const at = points[p.dataIndex]?.t ?? start
         return `+${Math.max(0, at - start).toFixed(0)} s · ${p.value.toFixed(percent ? 0 : 1)}${percent ? ' %' : ' MiB'}`
       },
     },
     xAxis: { type: 'category', show: false, data: points.map((_, i) => i) },
-    yAxis: { type: 'value', show: false, min: 0, max: percent ? 100 : undefined },
-    series: [{ type: 'bar', data: values, barCategoryGap: '20%', itemStyle: { color: t.c(key === 'cpu' ? DATA_INK : PALETTE[2]) } }],
+    yAxis: {
+      type: 'value',
+      show: false,
+      min: 0,
+      max: percent ? 100 : undefined,
+    },
+    series: [
+      {
+        type: 'bar',
+        data: values,
+        barCategoryGap: '20%',
+        itemStyle: { color: t.c(key === 'cpu' ? DATA_INK : PALETTE[2]) },
+      },
+    ],
   }
 }

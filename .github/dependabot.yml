@@ -5,11 +5,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Europe/Berlin
     groups:
       actions-compatible:
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
     labels: [dependencies]
 
@@ -23,6 +23,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:30"
+      time: '04:30'
       timezone: Europe/Berlin
     labels: [dependencies]

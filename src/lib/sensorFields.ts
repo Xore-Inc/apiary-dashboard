@@ -4,11 +4,17 @@
 import type { FieldValue, SensorFields } from '#/data/types'
 
 /** Read a dotted path, trying each alternative name in order. */
-export function readField(fields: SensorFields, ref: string | string[]): FieldValue | undefined {
+export function readField(
+  fields: SensorFields,
+  ref: string | string[],
+): FieldValue | undefined {
   for (const name of Array.isArray(ref) ? ref : [ref]) {
     let value: FieldValue | undefined = fields
     for (const part of name.split('.')) {
-      value = value !== null && typeof value === 'object' && !Array.isArray(value) ? value[part] : undefined
+      value =
+        value !== null && typeof value === 'object' && !Array.isArray(value)
+          ? value[part]
+          : undefined
       if (value === undefined) break
     }
     if (value !== undefined && value !== null && value !== '') return value
@@ -20,7 +26,8 @@ export function readField(fields: SensorFields, ref: string | string[]): FieldVa
 export function fieldText(value: FieldValue | undefined): string {
   if (value === undefined || value === null) return ''
   if (typeof value === 'string') return value
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value)
   return JSON.stringify(value)
 }
 

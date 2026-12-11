@@ -12,11 +12,24 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BrowserContext } from 'playwright-core'
-import { ERROR_TITLES, SKELETON, base, check, done, info, launch, requireSession, shots, signedIn } from './lib'
+import {
+  ERROR_TITLES,
+  SKELETON,
+  base,
+  check,
+  done,
+  info,
+  launch,
+  requireSession,
+  shots,
+  signedIn,
+} from './lib'
 
 const file = process.env.SAMPLES ?? join(shots, 'samples.json')
 if (!existsSync(file)) {
-  console.log(`SKIP no samples file (${file}): run crawl.ts first, or set SAMPLES`)
+  console.log(
+    `SKIP no samples file (${file}): run crawl.ts first, or set SAMPLES`,
+  )
   process.exit(2)
 }
 const samples: string[] = JSON.parse(readFileSync(file, 'utf8'))
@@ -27,10 +40,16 @@ const LOADED_MS = 60_000
 // One page per route, whatever its id.
 const routeOf = (path: string) => {
   const segments = path.split('?')[0].split('/')
-  return segments.map((segment, i) => (i === 2 && segments.length > 2 && segment ? ':id' : segment)).join('/')
+  return segments
+    .map((segment, i) =>
+      i === 2 && segments.length > 2 && segment ? ':id' : segment,
+    )
+    .join('/')
 }
 const byRoute = new Map<string, string>()
-for (const path of samples) if (!SKIP.test(path) && !byRoute.has(routeOf(path))) byRoute.set(routeOf(path), path)
+for (const path of samples)
+  if (!SKIP.test(path) && !byRoute.has(routeOf(path)))
+    byRoute.set(routeOf(path), path)
 const pages = [...byRoute.values()]
 
 const browser = await launch()
@@ -52,19 +71,27 @@ async function visit(ctx: BrowserContext, path: string) {
     // The page's title: PageFrame draws it a size smaller, as an h2 with
     // aria-level 1 (#367), so an h1 selector alone never matched (and
     // Playwright's role lookup takes an hN's own level, not its aria-level).
-    await page.locator('h1, [aria-level="1"]').first().waitFor({ timeout: FIRST_PAINT_MS })
+    await page
+      .locator('h1, [aria-level="1"]')
+      .first()
+      .waitFor({ timeout: FIRST_PAINT_MS })
   } catch {
     findings.push(`${path}: no page title within ${FIRST_PAINT_MS / 1000} s`)
     await page.close()
     return
   }
   try {
-    await page.waitForFunction((selector) => document.querySelectorAll(selector).length === 0, SKELETON, { timeout: LOADED_MS })
+    await page.waitForFunction(
+      (selector) => document.querySelectorAll(selector).length === 0,
+      SKELETON,
+      { timeout: LOADED_MS },
+    )
   } catch {
     findings.push(`${path}: skeleton still showing after ${LOADED_MS / 1000} s`)
   }
   const text = await page.locator('main, body').first().innerText()
-  for (const title of ERROR_TITLES) if (text.includes(title)) findings.push(`${path}: shows "${title}"`)
+  for (const title of ERROR_TITLES)
+    if (text.includes(title)) findings.push(`${path}: shows "${title}"`)
   for (const error of errors) findings.push(`${path}: ${error}`)
   await page.close()
 }
@@ -72,16 +99,24 @@ async function visit(ctx: BrowserContext, path: string) {
 const queue = [...pages]
 await Promise.all(
   Array.from({ length: Number(process.env.PARALLEL ?? 2) }, async () => {
-    for (let path = queue.shift(); path; path = queue.shift()) await visit(context, path)
+    for (let path = queue.shift(); path; path = queue.shift())
+      await visit(context, path)
   }),
 )
 info(`checked ${pages.length} kinds of page`)
-check(findings.length === 0, 'every kind of page paints, then replaces its skeletons with data', findings.slice(0, 20).join('; '))
+check(
+  findings.length === 0,
+  'every kind of page paints, then replaces its skeletons with data',
+  findings.slice(0, 20).join('; '),
+)
 
 {
   const page = await context.newPage()
   // Its HTTP 404 is crawl.ts's fixed answer; here, what the browser shows.
-  await page.goto(`${base}/sources/10.0.0.1`, { waitUntil: 'load', timeout: 90_000 })
+  await page.goto(`${base}/sources/10.0.0.1`, {
+    waitUntil: 'load',
+    timeout: 90_000,
+  })
   const shown = await page
     .getByText('Nothing to show')
     .locator('visible=true')

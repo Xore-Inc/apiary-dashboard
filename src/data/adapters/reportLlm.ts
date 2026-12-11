@@ -2,22 +2,39 @@
 // documents as the page reads them. The drainer (report_llm.py) writes the
 // result; this keeps every rule and the whole summary, and drops nothing but
 // what the page has no use for.
-import type { RunReportLlm, RunReportLlmJob, RunReportSigmaRule } from '#/data/types'
-import type { RunReportLlmJobWire, RunReportLlmWire } from '#/data/contracts/evidence'
+import type {
+  RunReportLlm,
+  RunReportLlmJob,
+  RunReportSigmaRule,
+} from '#/data/types'
+import type {
+  RunReportLlmJobWire,
+  RunReportLlmWire,
+} from '#/data/contracts/evidence'
 import { runState } from '#/data/runState'
 
-const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-const text = (value: unknown): string => (typeof value === 'string' ? value : '')
-const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
-const strings = (value: unknown): string[] => list(value).filter((v): v is string => typeof v === 'string')
+const text = (value: unknown): string =>
+  typeof value === 'string' ? value : ''
+const num = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null
+const strings = (value: unknown): string[] =>
+  list(value).filter((v): v is string => typeof v === 'string')
 
 function sigmaRule(value: unknown): RunReportSigmaRule {
   const row = record(value)
   return {
     title: text(row.title),
     level: text(row.level),
-    logsource: Object.fromEntries(Object.entries(record(row.logsource)).filter((e): e is [string, string] => typeof e[1] === 'string')),
+    logsource: Object.fromEntries(
+      Object.entries(record(row.logsource)).filter(
+        (e): e is [string, string] => typeof e[1] === 'string',
+      ),
+    ),
     tags: strings(row.tags),
     rule: text(row.rule),
     query: strings(row.query),
@@ -54,15 +71,32 @@ export function runReportLlmJob(wire: RunReportLlmJobWire): RunReportLlmJob {
       done && wire.job_type === 'sandbox-report-sigma'
         ? {
             rules: list(result.rules).map(sigmaRule),
-            rejected: list(result.rejected).map((r) => ({ title: text(record(r).title), errors: strings(record(r).errors) })),
-            linter: { tool: text(linter.tool), pysigma: text(linter.pysigma), attackData: text(linter.attack_data), validators: list(linter.validators).length },
+            rejected: list(result.rejected).map((r) => ({
+              title: text(record(r).title),
+              errors: strings(record(r).errors),
+            })),
+            linter: {
+              tool: text(linter.tool),
+              pysigma: text(linter.pysigma),
+              attackData: text(linter.attack_data),
+              validators: list(linter.validators).length,
+            },
             evidenceCut: result.evidence_cut === true,
-            seconds: attempts.reduce<number | null>((sum, a) => (num(a.seconds) === null ? sum : (sum ?? 0) + (num(a.seconds) ?? 0)), null),
+            seconds: attempts.reduce<number | null>(
+              (sum, a) =>
+                num(a.seconds) === null
+                  ? sum
+                  : (sum ?? 0) + (num(a.seconds) ?? 0),
+              null,
+            ),
           }
         : null,
   }
 }
 
 export function runReportLlm(wire: RunReportLlmWire | null): RunReportLlm {
-  return { summary: wire?.summary ? runReportLlmJob(wire.summary) : null, sigma: wire?.sigma ? runReportLlmJob(wire.sigma) : null }
+  return {
+    summary: wire?.summary ? runReportLlmJob(wire.summary) : null,
+    sigma: wire?.sigma ? runReportLlmJob(wire.sigma) : null,
+  }
 }

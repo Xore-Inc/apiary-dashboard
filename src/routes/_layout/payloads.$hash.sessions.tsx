@@ -15,7 +15,9 @@ export const Route = createFileRoute('/_layout/payloads/$hash/sessions')({
 function TabView() {
   return (
     <Panel title="Sessions that downloaded it">
-      <SessionsTable sessions={usePayloadPage(parent.useParams().hash)?.delivery.sessions} />
+      <SessionsTable
+        sessions={usePayloadPage(parent.useParams().hash)?.delivery.sessions}
+      />
     </Panel>
   )
 }

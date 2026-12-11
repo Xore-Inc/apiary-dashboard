@@ -7,7 +7,13 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LinkProvider } from '@astryxdesign/core/Link'
 import { Theme } from '@astryxdesign/core/theme'
-import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { neutralTheme } from '#/themes/neutral/neutral-family'
 import { RecordList } from './RecordList'
 import { RouterLink } from './RouterLink'
@@ -22,7 +28,10 @@ const rows: Row[] = [
 
 /** The list, and a detail route whose loader stands for the entity reads a
  * row's page makes (a server function per row). Preloading as the app has it. */
-function renderList(listRows: Row[] = rows, onThingLoad: (id: string) => void = () => {}) {
+function renderList(
+  listRows: Row[] = rows,
+  onThingLoad: (id: string) => void = () => {},
+) {
   const root = createRootRoute()
   const list = createRoute({
     getParentRoute: () => root,
@@ -41,8 +50,20 @@ function renderList(listRows: Row[] = rows, onThingLoad: (id: string) => void = 
       />
     ),
   })
-  const thing = createRoute({ getParentRoute: () => root, path: '/things/$id', loader: ({ params }) => { onThingLoad(params.id) }, component: () => <p>thing page</p> })
-  const router = createRouter({ routeTree: root.addChildren([list, thing]), history: createMemoryHistory({ initialEntries: ['/things'] }), defaultPreload: 'intent', defaultPreloadStaleTime: 0 })
+  const thing = createRoute({
+    getParentRoute: () => root,
+    path: '/things/$id',
+    loader: ({ params }) => {
+      onThingLoad(params.id)
+    },
+    component: () => <p>thing page</p>,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([list, thing]),
+    history: createMemoryHistory({ initialEntries: ['/things'] }),
+    defaultPreload: 'intent',
+    defaultPreloadStaleTime: 0,
+  })
   render(
     <Theme theme={neutralTheme}>
       <LinkProvider component={RouterLink}>
@@ -86,10 +107,18 @@ describe('RecordList', () => {
       }
     } as unknown as typeof IntersectionObserver
     try {
-      const many = Array.from({ length: 8 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, colour: 'teal' }))
+      const many = Array.from({ length: 8 }, (_, i) => ({
+        id: `r${i}`,
+        name: `Row ${i}`,
+        colour: 'teal',
+      }))
       renderList(many)
       await screen.findByRole('link', { name: 'Row 0' })
-      expect([...observed].filter((el) => el.getAttribute('href')?.startsWith('/things/'))).toEqual([])
+      expect(
+        [...observed].filter((el) =>
+          el.getAttribute('href')?.startsWith('/things/'),
+        ),
+      ).toEqual([])
     } finally {
       window.IntersectionObserver = original
     }
@@ -102,7 +131,10 @@ describe('RecordList', () => {
     window.IntersectionObserver = class {
       constructor(private readonly callback: IntersectionObserverCallback) {}
       observe(el: Element) {
-        this.callback([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver)
+        this.callback(
+          [{ isIntersecting: true, target: el } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        )
       }
       unobserve() {}
       disconnect() {}
@@ -112,7 +144,11 @@ describe('RecordList', () => {
     } as unknown as typeof IntersectionObserver
     try {
       const loaded: string[] = []
-      const many = Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, colour: 'teal' }))
+      const many = Array.from({ length: 20 }, (_, i) => ({
+        id: `r${i}`,
+        name: `Row ${i}`,
+        colour: 'teal',
+      }))
       renderList(many, (id) => loaded.push(id))
       await screen.findByRole('link', { name: 'Row 0' })
       await new Promise((resolve) => setTimeout(resolve, 100))

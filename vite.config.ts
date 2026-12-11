@@ -27,13 +27,24 @@ if (process.argv.includes('dev')) {
  * connecting. A noVNC upgrade that changes the line fails the build here
  * instead of silently bringing the cost back. */
 function novncWithoutTopLevelAwait(): Plugin {
-  const line = 'supportsWebCodecsH264Decode = await _checkWebCodecsH264DecodeSupport();'
+  const line =
+    'supportsWebCodecsH264Decode = await _checkWebCodecsH264DecodeSupport();'
   return {
     name: 'apiary:novnc-no-tla',
     transform(code, id) {
-      if (!id.replace(/\\/g, '/').endsWith('@novnc/novnc/core/util/browser.js')) return null
-      if (!code.includes(line)) throw new Error('noVNC util/browser.js changed: revisit novncWithoutTopLevelAwait in vite.config.ts')
-      return { code: code.replace(line, '_checkWebCodecsH264DecodeSupport().then((supported) => { supportsWebCodecsH264Decode = supported });'), map: null }
+      if (!id.replace(/\\/g, '/').endsWith('@novnc/novnc/core/util/browser.js'))
+        return null
+      if (!code.includes(line))
+        throw new Error(
+          'noVNC util/browser.js changed: revisit novncWithoutTopLevelAwait in vite.config.ts',
+        )
+      return {
+        code: code.replace(
+          line,
+          '_checkWebCodecsH264DecodeSupport().then((supported) => { supportsWebCodecsH264Decode = supported });',
+        ),
+        map: null,
+      }
     },
   }
 }
@@ -42,14 +53,26 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   // Console piping off: with Vite's own client-console forwarding it echoes
   // every browser error between client and server without end.
-  plugins: [novncWithoutTopLevelAwait(), devtools({ consolePiping: { enabled: false } }), tailwindcss(), tanstackStart({
+  plugins: [
+    novncWithoutTopLevelAwait(),
+    devtools({ consolePiping: { enabled: false } }),
+    tailwindcss(),
+    tanstackStart({
       router: {
         routeFileIgnorePattern: '\\.test\\.',
         // A page is its own pending state (its layout with skeletons), so
         // the component and the pending component ship as one chunk.
-        codeSplittingOptions: { defaultBehavior: [['component', 'pendingComponent'], ['errorComponent'], ['notFoundComponent']] },
+        codeSplittingOptions: {
+          defaultBehavior: [
+            ['component', 'pendingComponent'],
+            ['errorComponent'],
+            ['notFoundComponent'],
+          ],
+        },
       },
-    }), viteReact()],
+    }),
+    viteReact(),
+  ],
 })
 
 export default config

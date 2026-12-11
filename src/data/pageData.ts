@@ -18,25 +18,45 @@ import {
 
 // ---- a payload and every analysis of it -------------------------------------
 
-const payloadReads = (hash: string) => [payloadAnalysisQuery(hash), capeRunQuery(hash), revDeckRunQuery(hash), githubAnalysisQuery(hash), payloadDeliveryQuery(hash)] as const
+const payloadReads = (hash: string) =>
+  [
+    payloadAnalysisQuery(hash),
+    capeRunQuery(hash),
+    revDeckRunQuery(hash),
+    githubAnalysisQuery(hash),
+    payloadDeliveryQuery(hash),
+  ] as const
 
 /** Null when no payload has this hash (the loader's not-found). */
-const payloadPage = ([analysis, cape, revdeck, github, delivery]: Awaited<ReturnType<typeof loadPayloadParts>>) => (analysis ? { analysis, cape, revdeck, github, delivery } : null)
+const payloadPage = ([analysis, cape, revdeck, github, delivery]: Awaited<
+  ReturnType<typeof loadPayloadParts>
+>) => (analysis ? { analysis, cape, revdeck, github, delivery } : null)
 
-const loadPayloadParts = (cache: LoaderCache, hash: string) => ensureAll(cache, payloadReads(hash))
+const loadPayloadParts = (cache: LoaderCache, hash: string) =>
+  ensureAll(cache, payloadReads(hash))
 
-export const loadPayloadPage = async (cache: LoaderCache, hash: string) => payloadPage(await loadPayloadParts(cache, hash))
+export const loadPayloadPage = async (cache: LoaderCache, hash: string) =>
+  payloadPage(await loadPayloadParts(cache, hash))
 
-export const usePayloadPage = (hash: string) => usePageQueries(payloadReads(hash), payloadPage)
+export const usePayloadPage = (hash: string) =>
+  usePageQueries(payloadReads(hash), payloadPage)
 
 // ---- a sensor, with its feed's health and its exposure in the topology -------
 
-const sensorReads = (sensor: string) => [sensorDetailQuery(sensor), sensorCatalogQuery(), sourceHealthQuery(), topologyQuery()] as const
+const sensorReads = (sensor: string) =>
+  [
+    sensorDetailQuery(sensor),
+    sensorCatalogQuery(),
+    sourceHealthQuery(),
+    topologyQuery(),
+  ] as const
 
 /** Null when no sensor has this name (the loader's not-found). */
 const sensorPage =
   (sensor: string) =>
-  ([detail, catalog, health, topology]: Awaited<ReturnType<typeof loadSensorParts>>) =>
+  ([detail, catalog, health, topology]: Awaited<
+    ReturnType<typeof loadSensorParts>
+  >) =>
     detail
       ? {
           detail,
@@ -46,8 +66,11 @@ const sensorPage =
         }
       : null
 
-const loadSensorParts = (cache: LoaderCache, sensor: string) => ensureAll(cache, sensorReads(sensor))
+const loadSensorParts = (cache: LoaderCache, sensor: string) =>
+  ensureAll(cache, sensorReads(sensor))
 
-export const loadSensorPage = async (cache: LoaderCache, sensor: string) => sensorPage(sensor)(await loadSensorParts(cache, sensor))
+export const loadSensorPage = async (cache: LoaderCache, sensor: string) =>
+  sensorPage(sensor)(await loadSensorParts(cache, sensor))
 
-export const useSensorPage = (sensor: string) => usePageQueries(sensorReads(sensor), sensorPage(sensor))
+export const useSensorPage = (sensor: string) =>
+  usePageQueries(sensorReads(sensor), sensorPage(sensor))

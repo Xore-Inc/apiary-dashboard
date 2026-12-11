@@ -15,7 +15,11 @@ import { Panel } from '#/components/DashboardBlocks'
 import { RecordList } from '#/components/RecordList'
 import { SeverityToken } from '#/components/SeverityToken'
 import { semanticSearch } from '#/data/queries'
-import type { LlmAnalysis, SemanticHit, SemanticSearchResult } from '#/data/types'
+import type {
+  LlmAnalysis,
+  SemanticHit,
+  SemanticSearchResult,
+} from '#/data/types'
 import { formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { EvidenceLink } from '#/components/details/LlmAnalysis'
@@ -31,7 +35,14 @@ export const Route = createFileRoute('/_layout/llm-analysis/')({
 })
 
 const columns: TableColumn<LlmAnalysis>[] = [
-  { key: 'timestamp', header: 'Analyzed', width: pixel(96), renderCell: (row) => <Text type="supporting">{formatTime(row.timestamp)}</Text> },
+  {
+    key: 'timestamp',
+    header: 'Analyzed',
+    width: pixel(96),
+    renderCell: (row) => (
+      <Text type="supporting">{formatTime(row.timestamp)}</Text>
+    ),
+  },
   {
     key: 'docType',
     header: 'Type',
@@ -43,26 +54,49 @@ const columns: TableColumn<LlmAnalysis>[] = [
       </HStack>
     ),
   },
-  { key: 'severity', header: 'Severity (AI)', width: pixel(104), renderCell: (row) => <SeverityToken severity={row.severity} /> },
+  {
+    key: 'severity',
+    header: 'Severity (AI)',
+    width: pixel(104),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
   { key: 'intent', header: 'Intent', width: pixel(136) },
   {
     key: 'summary',
     header: 'Summary',
     width: proportional(3),
-    renderCell: (row) => (row.summary ? row.summary : <Text type="supporting">(no summary)</Text>),
+    renderCell: (row) =>
+      row.summary ? row.summary : <Text type="supporting">(no summary)</Text>,
   },
-  { key: 'sessionId', header: 'Evidence', width: pixel(88), renderCell: (row) => <EvidenceLink row={row} /> },
+  {
+    key: 'sessionId',
+    header: 'Evidence',
+    width: pixel(88),
+    renderCell: (row) => <EvidenceLink row={row} />,
+  },
 ]
 
 const hitColumns: TableColumn<SemanticHit>[] = [
-  { key: 'score', header: 'Score', width: pixel(72), align: 'end', renderCell: (row) => row.score.toFixed(3) },
-  { key: 'severity', header: 'Severity', width: pixel(96), renderCell: (row) => <SeverityToken severity={row.severity} /> },
+  {
+    key: 'score',
+    header: 'Score',
+    width: pixel(72),
+    align: 'end',
+    renderCell: (row) => row.score.toFixed(3),
+  },
+  {
+    key: 'severity',
+    header: 'Severity',
+    width: pixel(96),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
   { key: 'summary', header: 'Summary', width: proportional(3) },
   {
     key: 'sessionId',
     header: 'Session',
     width: pixel(152),
-    renderCell: (row) => (row.sessionId ? <EntityLink kind="session" id={row.sessionId} /> : '—'),
+    renderCell: (row) =>
+      row.sessionId ? <EntityLink kind="session" id={row.sessionId} /> : '—',
   },
 ]
 
@@ -87,7 +121,8 @@ function SemanticSearch() {
   return (
     <Panel title="Semantic search">
       <Text color="secondary">
-        Search session summaries by meaning rather than keywords. Results are AI-generated and unverified.
+        Search session summaries by meaning rather than keywords. Results are
+        AI-generated and unverified.
       </Text>
       <HStack gap={2} vAlign="end">
         <StackItem size="fill">
@@ -100,14 +135,31 @@ function SemanticSearch() {
             onEnter={submit}
           />
         </StackItem>
-        <Button label="Run search" variant="secondary" isLoading={busy} isDisabled={!query.trim()} onClick={submit} />
+        <Button
+          label="Run search"
+          variant="secondary"
+          isLoading={busy}
+          isDisabled={!query.trim()}
+          onClick={submit}
+        />
       </HStack>
-      {result && !result.available && <Text color="secondary">{result.reason}</Text>}
+      {result && !result.available && (
+        <Text color="secondary">{result.reason}</Text>
+      )}
       {result?.available && result.hits.length === 0 && (
-        <EmptyState isCompact title="No semantic matches" description={`Nothing close to “${submitted}”.`} />
+        <EmptyState
+          isCompact
+          title="No semantic matches"
+          description={`Nothing close to “${submitted}”.`}
+        />
       )}
       {result?.available && result.hits.length > 0 && (
-        <Table data={result.hits} columns={hitColumns} idKey="id" density="compact" />
+        <Table
+          data={result.hits}
+          columns={hitColumns}
+          idKey="id"
+          density="compact"
+        />
       )}
     </Panel>
   )
@@ -120,7 +172,11 @@ function LlmAnalysisPage() {
     <RecordList
       title="LLM analysis"
       description="Model-annotated sessions, payloads, and reports. Every judgment here is AI-guessed and unverified until a human confirms it."
-      actions={<Text type="supporting"><Pending>{rows && `${rows.length} analyses`}</Pending></Text>}
+      actions={
+        <Text type="supporting">
+          <Pending>{rows && `${rows.length} analyses`}</Pending>
+        </Text>
+      }
       summary={
         <VStack gap={4}>
           <SemanticSearch />
@@ -135,7 +191,10 @@ function LlmAnalysisPage() {
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => `/llm-analysis/${encodeURIComponent(row.id)}`}
-      emptyState={{ title: 'No LLM analysis documents yet', description: 'llm-worker writes one per analysed event batch.' }}
+      emptyState={{
+        title: 'No LLM analysis documents yet',
+        description: 'llm-worker writes one per analysed event batch.',
+      }}
     />
   )
 }

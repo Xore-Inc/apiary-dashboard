@@ -148,7 +148,14 @@ export function flatten(
 
 // ---- Groups ---------------------------------------------------------------
 
-export type GroupId = 'sensor' | 'connection' | 'enrichment' | 'feeds' | 'attck' | 'ingest' | 'other'
+export type GroupId =
+  | 'sensor'
+  | 'connection'
+  | 'enrichment'
+  | 'feeds'
+  | 'attck'
+  | 'ingest'
+  | 'other'
 
 export const GROUP_TITLES: Record<GroupId, string> = {
   sensor: 'What the sensor recorded',
@@ -1798,7 +1805,10 @@ const DNP3_ZEEK: Record<string, CodeName> = Object.fromEntries(
 )
 
 /** A table lookup that admits a miss (the tables are partial). */
-const get = <T,>(table: Record<string | number, T>, key: string | number): T | undefined => table[key]
+const get = <T>(
+  table: Record<string | number, T>,
+  key: string | number,
+): T | undefined => table[key]
 
 const at = (node: unknown, path: string[]): unknown =>
   path.reduce<unknown>(
@@ -2133,7 +2143,8 @@ export function recordKind(record: Record<string, unknown>): {
 } {
   const pick = (...paths: string[][]) =>
     paths.map((p) => at(record, p)).find((v) => typeof v === 'string' && v) as
-      string | undefined
+      | string
+      | undefined
   const sensor =
     pick(['event', 'sensor'], ['honeypot', 'sensor'], ['logset']) ?? ''
   const zeekFile = pick(['log', 'file', 'path'])?.match(

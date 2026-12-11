@@ -14,6 +14,10 @@ export default defineConfig({
     // sessions, never a Redis the machine happens to run.
     // The shared read cache (api.ts) is off by default here so each test's
     // stubbed answer is the one read; api.readCache.test.ts turns it on.
-    env: { APIARY_ALLOW_UNAUTH_DEV: '1', OIDC_SESSION_REDIS_URL: '', BACKEND_READ_CACHE_TTL_MS: '0' },
+    env: {
+      APIARY_ALLOW_UNAUTH_DEV: '1',
+      OIDC_SESSION_REDIS_URL: '',
+      BACKEND_READ_CACHE_TTL_MS: '0',
+    },
   },
 })

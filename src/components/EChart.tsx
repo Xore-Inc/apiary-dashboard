@@ -12,10 +12,15 @@ import type { EChartsOption, ECElementEvent } from 'echarts'
 import type { EChartsType } from 'echarts/core'
 import type * as EChartsLib from '#/lib/echarts'
 import { usePreferences } from '#/lib/prefs'
-import { THEME_ATTRIBUTES, canvasWorks, domResolver, echartsTheme, themeKey } from '#/lib/chartTheme'
+import {
+  THEME_ATTRIBUTES,
+  canvasWorks,
+  domResolver,
+  echartsTheme,
+  themeKey,
+} from '#/lib/chartTheme'
 import type { ChartTheme } from '#/lib/chartTheme'
 import { CHART_COLORS } from '#/lib/chartOptions'
-
 
 type EChartsModule = typeof EChartsLib
 
@@ -63,8 +68,14 @@ export function EChart({
     const theme = (): ChartTheme | null => {
       const host = hostRef.current
       if (!host) return null
-      const osReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-      return { c: domResolver(host, CHART_COLORS), fontFamily: getComputedStyle(host).fontFamily, animate: !latest.current.reduced && !osReduced }
+      const osReduced =
+        typeof matchMedia === 'function' &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      return {
+        c: domResolver(host, CHART_COLORS),
+        fontFamily: getComputedStyle(host).fontFamily,
+        animate: !latest.current.reduced && !osReduced,
+      }
     }
 
     /** Paints the current option; re-creates the instance when the theme's
@@ -82,13 +93,19 @@ export function EChart({
       if (!chart || key !== paintedKey) {
         chart?.dispose()
         echartsModule.echarts.registerTheme('apiary', echartsTheme(t))
-        chart = echartsModule.echarts.init(box, 'apiary', { renderer: 'canvas' })
+        chart = echartsModule.echarts.init(box, 'apiary', {
+          renderer: 'canvas',
+        })
         chart.on('click', (event) => latest.current.onItemClick?.(event))
         paintedKey = key
       }
       const option = latest.current.build(t)
       chart.setOption(
-        { animation: t.animate, aria: { enabled: true, label: { description: latest.current.label } }, ...option },
+        {
+          animation: t.animate,
+          aria: { enabled: true, label: { description: latest.current.label } },
+          ...option,
+        },
         { notMerge: true },
       )
       if (latest.current.patch) chart.setOption(latest.current.patch)
@@ -107,8 +124,14 @@ export function EChart({
       frame = requestAnimationFrame(() => void paint(true))
     }
     const mutations = new MutationObserver(onTheme)
-    mutations.observe(document.documentElement, { attributes: true, attributeFilter: [...THEME_ATTRIBUTES, 'data-motion'] })
-    const scheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+    mutations.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [...THEME_ATTRIBUTES, 'data-motion'],
+    })
+    const scheme =
+      typeof matchMedia === 'function'
+        ? matchMedia('(prefers-color-scheme: dark)')
+        : null
     scheme?.addEventListener('change', onTheme)
     return () => {
       disposed = true
@@ -132,8 +155,16 @@ export function EChart({
   }, [patch])
 
   return (
-    <div ref={hostRef} style={{ position: 'relative', width: width ?? '100%', height }}>
-      <div ref={boxRef} role="img" aria-label={label} style={{ width: '100%', height }} />
+    <div
+      ref={hostRef}
+      style={{ position: 'relative', width: width ?? '100%', height }}
+    >
+      <div
+        ref={boxRef}
+        role="img"
+        aria-label={label}
+        style={{ width: '100%', height }}
+      />
     </div>
   )
 }

@@ -10,7 +10,9 @@ import { RelatedPanel } from './Related'
 
 const detail = 'not available from the backend yet (Xore/APIARY#3554)'
 
-const wrap = (node: React.ReactNode) => <Theme theme={neutralTheme}>{node}</Theme>
+const wrap = (node: React.ReactNode) => (
+  <Theme theme={neutralTheme}>{node}</Theme>
+)
 
 afterEach(cleanup)
 
@@ -24,12 +26,16 @@ describe('a panel whose data is unavailable', () => {
   it('names what is missing in the timeline, not the empty-range message', () => {
     render(wrap(<Timeline items={{ gap: detail }} />))
     expect(screen.getByText('Not available from the backend yet')).toBeTruthy()
-    expect(screen.queryByText('Nothing happened in this time range.')).toBeNull()
+    expect(
+      screen.queryByText('Nothing happened in this time range.'),
+    ).toBeNull()
   })
 
   it('still shows the empty message for a timeline the backend answered with no items', () => {
     render(wrap(<Timeline items={[]} />))
-    expect(screen.getByText('Nothing happened in this time range.')).toBeTruthy()
+    expect(
+      screen.getByText('Nothing happened in this time range.'),
+    ).toBeTruthy()
     expect(screen.queryByText('Not available from the backend yet')).toBeNull()
   })
 })

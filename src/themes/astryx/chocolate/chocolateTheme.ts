@@ -6,8 +6,8 @@
  * Uses Fraunces for headings and Albert Sans for body text.
  */
 
-import {defineTheme, defineSyntaxTheme} from '@astryxdesign/core/theme';
-import {chocolateIconRegistry} from './icons';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import { chocolateIconRegistry } from './icons'
 
 /** Chocolate syntax palette — warm browns and amber tones. */
 const chocolateSyntax = defineSyntaxTheme({
@@ -30,13 +30,13 @@ const chocolateSyntax = defineSyntaxTheme({
     punctuation: ['#9e622e', '#cb884d'], // 4.84:1 / 6.12:1
     background: ['#FFFCF7', '#1c1610'],
   },
-});
+})
 
 export const chocolateTheme = defineTheme({
   name: 'chocolate',
 
   typography: {
-    scale: {base: 14, ratio: 1.2},
+    scale: { base: 14, ratio: 1.2 },
     body: {
       family: 'Albert Sans',
       fallbacks:
@@ -45,7 +45,7 @@ export const chocolateTheme = defineTheme({
     heading: {
       family: 'Fraunces',
       fallbacks: 'Georgia, "Times New Roman", Times, serif',
-      weights: {3: 'bold', 4: 'bold'},
+      weights: { 3: 'bold', 4: 'bold' },
     },
     code: {
       family: 'JetBrains Mono',
@@ -53,7 +53,7 @@ export const chocolateTheme = defineTheme({
     },
   },
 
-  motion: {fast: 125, medium: 300, slow: 700, ratio: 0.75},
+  motion: { fast: 125, medium: 300, slow: 700, ratio: 0.75 },
 
   syntax: chocolateSyntax,
 
@@ -226,4 +226,4 @@ export const chocolateTheme = defineTheme({
   },
 
   icons: chocolateIconRegistry,
-});
+})

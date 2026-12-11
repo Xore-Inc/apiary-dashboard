@@ -28,7 +28,9 @@ export interface ShareClaims {
 }
 
 export type VerifyFailure = 'malformed' | 'signature' | 'expired'
-export type VerifyResult = { ok: true; claims: ShareClaims } | { ok: false; reason: VerifyFailure }
+export type VerifyResult =
+  | { ok: true; claims: ShareClaims }
+  | { ok: false; reason: VerifyFailure }
 
 /** A minimum the secret must meet before links are signed with it. */
 export const MIN_SECRET_LENGTH = 32
@@ -39,8 +41,12 @@ function mac(payload: string, secret: string): Buffer {
   return createHmac('sha256', secret).update(payload).digest()
 }
 
-export function signShareToken(claims: Omit<ShareClaims, 'v'>, secret: string): string {
-  if (secret.length < MIN_SECRET_LENGTH) throw new Error('share link secret is too short')
+export function signShareToken(
+  claims: Omit<ShareClaims, 'v'>,
+  secret: string,
+): string {
+  if (secret.length < MIN_SECRET_LENGTH)
+    throw new Error('share link secret is too short')
   const payload = b64(Buffer.from(JSON.stringify({ v: 1, ...claims })))
   return `${payload}.${b64(mac(payload, secret))}`
 }
@@ -48,17 +54,31 @@ export function signShareToken(claims: Omit<ShareClaims, 'v'>, secret: string): 
 const isClaims = (value: unknown): value is ShareClaims => {
   if (typeof value !== 'object' || value === null) return false
   const c = value as Record<string, unknown>
-  return c.v === 1 && typeof c.run === 'string' && c.run.length > 0 && typeof c.share === 'string' && c.share.length > 0 && typeof c.exp === 'number' && Number.isInteger(c.exp)
+  return (
+    c.v === 1 &&
+    typeof c.run === 'string' &&
+    c.run.length > 0 &&
+    typeof c.share === 'string' &&
+    c.share.length > 0 &&
+    typeof c.exp === 'number' &&
+    Number.isInteger(c.exp)
+  )
 }
 
 /** Checks the signature first, then the expiry. Any change to the payload breaks the signature. */
-export function verifyShareToken(token: string, secret: string, nowSeconds: number): VerifyResult {
+export function verifyShareToken(
+  token: string,
+  secret: string,
+  nowSeconds: number,
+): VerifyResult {
   const parts = token.split('.')
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, reason: 'malformed' }
+  if (parts.length !== 2 || !parts[0] || !parts[1])
+    return { ok: false, reason: 'malformed' }
   const [payload, signature] = parts
   const expected = mac(payload, secret)
   const given = Buffer.from(signature, 'base64url')
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { ok: false, reason: 'signature' }
+  if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    return { ok: false, reason: 'signature' }
   let claims: unknown
   try {
     claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
@@ -71,21 +91,36 @@ export function verifyShareToken(token: string, secret: string, nowSeconds: numb
 }
 
 /** The secret from the environment, or the 0600 file it points at. Throws when neither is usable. */
-export function readShareSecret(env: Record<string, string | undefined>, readFile: (path: string) => string): string {
+export function readShareSecret(
+  env: Record<string, string | undefined>,
+  readFile: (path: string) => string,
+): string {
   const direct = env.SHARE_LINK_SECRET?.trim()
   const file = env.SHARE_LINK_SECRET_FILE?.trim()
   const secret = direct || (file ? readFile(file).trim() : '')
-  if (secret.length < MIN_SECRET_LENGTH) throw new Error('share links are not configured on this host')
+  if (secret.length < MIN_SECRET_LENGTH)
+    throw new Error('share links are not configured on this host')
   return secret
 }
 
-export type SharedRefusal = VerifyFailure | 'unavailable' | 'code' | 'locked' | 'rate'
+export type SharedRefusal =
+  | VerifyFailure
+  | 'unavailable'
+  | 'code'
+  | 'locked'
+  | 'rate'
 
 /** The backend's refusal of an open: a wrong or missing code, or a link locked
  * after repeated wrong codes. */
 export type OpenRefusal = { refused: 'code' | 'locked' }
-const isOpenRefusal = (value: unknown): value is OpenRefusal => typeof value === 'object' && value !== null && 'refused' in value && typeof (value as OpenRefusal).refused === 'string'
-export type SharedOutcome = { kind: 'ok'; view: unknown } | { kind: 'refused'; reason: SharedRefusal }
+const isOpenRefusal = (value: unknown): value is OpenRefusal =>
+  typeof value === 'object' &&
+  value !== null &&
+  'refused' in value &&
+  typeof (value as OpenRefusal).refused === 'string'
+export type SharedOutcome =
+  | { kind: 'ok'; view: unknown }
+  | { kind: 'refused'; reason: SharedRefusal }
 
 export interface SharedDeps {
   secret: string
@@ -93,7 +128,10 @@ export interface SharedDeps {
   /** The backend's redacted view, null when the share is revoked, past its record
    * expiry, or unknown (the backend answers 404 for all three), or its refusal of
    * the code. */
-  fetchView: (run: string, share: string) => Promise<unknown | null | OpenRefusal>
+  fetchView: (
+    run: string,
+    share: string,
+  ) => Promise<unknown | null | OpenRefusal>
   /** A signed-in caller opens without a code. Default: signed in. */
   signedIn?: boolean
   /** The access code a visitor typed. */
@@ -101,11 +139,18 @@ export interface SharedDeps {
   /** Counts one code attempt against the visitor's address; false when over the limit. */
   reserveAttempt?: () => Promise<boolean>
   /** Called once per attempt. Never receives the token itself. */
-  log: (event: { outcome: 'ok' | SharedRefusal; run?: string; share?: string }) => void
+  log: (event: {
+    outcome: 'ok' | SharedRefusal
+    run?: string
+    share?: string
+  }) => void
 }
 
 /** Resolves a link to the report it may show, or says why not. */
-export async function resolveSharedRun(token: string, deps: SharedDeps): Promise<SharedOutcome> {
+export async function resolveSharedRun(
+  token: string,
+  deps: SharedDeps,
+): Promise<SharedOutcome> {
   const verified = verifyShareToken(token, deps.secret, deps.nowSeconds)
   if (!verified.ok) {
     deps.log({ outcome: verified.reason })

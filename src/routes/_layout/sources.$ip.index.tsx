@@ -32,16 +32,52 @@ function SourceOverview() {
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
-        <StatTile label="Events" value={p?.source.events} href={`${base}/events`} />
-        <StatTile label="Logins" value={p?.source.logins} href={`/events?ip=${ip}&kind=login`} />
-        <StatTile label="Sessions" value={p?.source.sessions} href={`${base}/sessions`} />
-        <StatTile label="Sensors reached" value={p?.correlation.distinctSensors} href={`${base}/breakdown`} />
-        <StatTile label="Tunnel connections" value={p?.correlation.tunnelConnections} caption={p ? osGuessCaption(p.correlation.tunnelOsGuesses) : ''} />
-        <StatTile label="ATT&CK techniques" value={p?.techniques.length} href={`${base}/behavior`} />
+        <StatTile
+          label="Events"
+          value={p?.source.events}
+          href={`${base}/events`}
+        />
+        <StatTile
+          label="Logins"
+          value={p?.source.logins}
+          href={`/events?ip=${ip}&kind=login`}
+        />
+        <StatTile
+          label="Sessions"
+          value={p?.source.sessions}
+          href={`${base}/sessions`}
+        />
+        <StatTile
+          label="Sensors reached"
+          value={p?.correlation.distinctSensors}
+          href={`${base}/breakdown`}
+        />
+        <StatTile
+          label="Tunnel connections"
+          value={p?.correlation.tunnelConnections}
+          caption={p ? osGuessCaption(p.correlation.tunnelOsGuesses) : ''}
+        />
+        <StatTile
+          label="ATT&CK techniques"
+          value={p?.techniques.length}
+          href={`${base}/behavior`}
+        />
       </Grid>
-      <Deferred query={reputationQuery({ ips: [ip] })}>{(data) => <ReputationPanel what="address" data={data} indicator={ip} />}</Deferred>
-      <EventsPanel title="Newest events" events={p?.events.slice(0, 5)} action={<ActionLink href={`${base}/events`}>All events</ActionLink>} />
-      <Deferred query={relatedQuery('source', Route.useParams().ip)}>{(groups) => <RelatedPanel center={parent.useParams().ip} groups={groups} />}</Deferred>
+      <Deferred query={reputationQuery({ ips: [ip] })}>
+        {(data) => (
+          <ReputationPanel what="address" data={data} indicator={ip} />
+        )}
+      </Deferred>
+      <EventsPanel
+        title="Newest events"
+        events={p?.events.slice(0, 5)}
+        action={<ActionLink href={`${base}/events`}>All events</ActionLink>}
+      />
+      <Deferred query={relatedQuery('source', Route.useParams().ip)}>
+        {(groups) => (
+          <RelatedPanel center={parent.useParams().ip} groups={groups} />
+        )}
+      </Deferred>
     </VStack>
   )
 }

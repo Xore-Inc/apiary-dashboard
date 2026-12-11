@@ -16,9 +16,12 @@ describe('clientNetwork', () => {
 describe('reserveCodeAttempt', () => {
   it('allows the limit per address in one fixed window, then refuses', async () => {
     const redis = fakeRedis()
-    for (let i = 0; i < 3; i++) expect(await reserveCodeAttempt(redis, '203.0.113.7', 3)).toBe(true)
+    for (let i = 0; i < 3; i++)
+      expect(await reserveCodeAttempt(redis, '203.0.113.7', 3)).toBe(true)
     expect(await reserveCodeAttempt(redis, '203.0.113.7', 3)).toBe(false)
     expect(await reserveCodeAttempt(redis, '203.0.113.8', 3)).toBe(true)
-    expect(redis.expires.filter(([key]) => key.endsWith('203.0.113.7'))).toHaveLength(1)
+    expect(
+      redis.expires.filter(([key]) => key.endsWith('203.0.113.7')),
+    ).toHaveLength(1)
   })
 })

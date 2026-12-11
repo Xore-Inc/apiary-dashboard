@@ -14,10 +14,12 @@ export const Route = createFileRoute('/_layout/clusters/$kind/$value/members')({
 })
 
 function TabView() {
-    const c = usePageQuery(clusterQuery(parent.useParams().kind, parent.useParams().value))
-    return (
-      <Panel title="Addresses that share it">
-        <SourcesTable sources={c?.group.members} />
-      </Panel>
-    )
-  }
+  const c = usePageQuery(
+    clusterQuery(parent.useParams().kind, parent.useParams().value),
+  )
+  return (
+    <Panel title="Addresses that share it">
+      <SourcesTable sources={c?.group.members} />
+    </Panel>
+  )
+}

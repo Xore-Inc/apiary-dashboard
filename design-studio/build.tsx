@@ -19,41 +19,76 @@ const resolvePackage = (spec: string) => Bun.resolveSync(spec, root)
 
 // The stylesheets the app imports (src/styles.css), minus Tailwind, which the
 // specimens do not use.
-const imports = [...read('src/styles.css').matchAll(/@import "([^"]+)";/g)].map((m) => m[1]).filter((spec) => spec !== 'tailwindcss')
+const imports = [...read('src/styles.css').matchAll(/@import "([^"]+)";/g)]
+  .map((m) => m[1])
+  .filter((spec) => spec !== 'tailwindcss')
 const inlineFonts = (css: string, from: string) =>
   css.replace(/src:\s*url\(([^)]+\.woff2)\)[^;]*;/g, (_, file: string) => {
-    const data = readFileSync(join(dirname(from), file.replace(/^\.\//, ''))).toString('base64')
+    const data = readFileSync(
+      join(dirname(from), file.replace(/^\.\//, '')),
+    ).toString('base64')
     return `src: url(data:font/woff2;base64,${data}) format('woff2');`
   })
 const styles = imports
   .map((spec) => {
-    const path = spec.startsWith('./') ? join(root, 'src', spec) : resolvePackage(spec)
+    const path = spec.startsWith('./')
+      ? join(root, 'src', spec)
+      : resolvePackage(spec)
     return `/* ${spec} */\n${inlineFonts(readFileSync(path, 'utf8'), path)}`
   })
   .join('\n')
 
 // Every theme Settings offers, and the wrapper the Theme provider renders
 // for each in each mode: the toolbar swaps between these.
-const palettes = [...(Object.keys(APIARY_PALETTES) as Palette[]), ...(Object.keys(ASTRYX_THEMES) as Palette[])]
-const wrapper = (palette: Palette, mode: 'light' | 'dark', highContrast: boolean) => {
+const palettes = [
+  ...(Object.keys(APIARY_PALETTES) as Palette[]),
+  ...(Object.keys(ASTRYX_THEMES) as Palette[]),
+]
+const wrapper = (
+  palette: Palette,
+  mode: 'light' | 'dark',
+  highContrast: boolean,
+) => {
   const html = renderToStaticMarkup(
     <Theme theme={appTheme(palette, highContrast)} mode={mode}>
       <i />
     </Theme>,
   )
-  const [, className, theme] = /class="([^"]*)" data-astryx-theme="([^"]*)"/.exec(html)!
+  const [, className, theme] =
+    /class="([^"]*)" data-astryx-theme="([^"]*)"/.exec(html)!
   return { className, theme }
 }
 const themes = Object.fromEntries(
-  palettes.map((p) => [p, Object.fromEntries((['light', 'dark'] as const).flatMap((mode) => [false, true].map((hc) => [`${mode}${hc ? '-hc' : ''}`, wrapper(p, mode, hc)])))]),
+  palettes.map((p) => [
+    p,
+    Object.fromEntries(
+      (['light', 'dark'] as const).flatMap((mode) =>
+        [false, true].map((hc) => [
+          `${mode}${hc ? '-hc' : ''}`,
+          wrapper(p, mode, hc),
+        ]),
+      ),
+    ),
+  ]),
 )
-const label = (p: string) => (p in ASTRYX_THEMES ? `Astryx ${p === 'y2k' ? 'Y2K' : p[0].toUpperCase() + p.slice(1)}` : p[0].toUpperCase() + p.slice(1))
+const label = (p: string) =>
+  p in ASTRYX_THEMES
+    ? `Astryx ${p === 'y2k' ? 'Y2K' : p[0].toUpperCase() + p.slice(1)}`
+    : p[0].toUpperCase() + p.slice(1)
 
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escape = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const start = themes.claude.light
 
 const nav = GROUPS.map(
-  (g) => `<p class="studio-nav-group">${escape(g.title)}</p>` + g.specimens.map((s) => `<a href="#${s.id}">${escape(s.name)}<span>${s.variants.length}</span></a>`).join(''),
+  (g) =>
+    `<p class="studio-nav-group">${escape(g.title)}</p>` +
+    g.specimens
+      .map(
+        (s) =>
+          `<a href="#${s.id}">${escape(s.name)}<span>${s.variants.length}</span></a>`,
+      )
+      .join(''),
 ).join('')
 
 const sections = GROUPS.map(
@@ -158,4 +193,6 @@ apply();
 `
 
 writeFileSync(join(import.meta.dir, 'index.html'), html)
-console.log(`design-studio/index.html: ${count} specimens, ${palettes.length} themes, ${(html.length / 1024 / 1024).toFixed(1)} MB`)
+console.log(
+  `design-studio/index.html: ${count} specimens, ${palettes.length} themes, ${(html.length / 1024 / 1024).toFixed(1)} MB`,
+)

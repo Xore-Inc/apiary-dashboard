@@ -14,7 +14,16 @@ export const Route = createFileRoute('/_layout/networks/$cidr/events')({
 })
 
 function TabView() {
-    const n = usePageQuery(networkQuery(parent.useParams().cidr))
-    const { cidr } = parent.useParams()
-    return <RangeEvents events={n?.group.events} action={<ActionLink href={`/events?q=${encodeURIComponent(cidr)}`}>Event explorer</ActionLink>} />
-  }
+  const n = usePageQuery(networkQuery(parent.useParams().cidr))
+  const { cidr } = parent.useParams()
+  return (
+    <RangeEvents
+      events={n?.group.events}
+      action={
+        <ActionLink href={`/events?q=${encodeURIComponent(cidr)}`}>
+          Event explorer
+        </ActionLink>
+      }
+    />
+  )
+}

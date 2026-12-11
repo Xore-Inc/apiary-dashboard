@@ -8,7 +8,10 @@ import { Pagination } from '@astryxdesign/core/Pagination'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Link } from '@astryxdesign/core/Link'
 import { List, ListItem } from '@astryxdesign/core/List'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
@@ -18,9 +21,24 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { getRouteApi } from '@tanstack/react-router'
 import { inRange } from '#/data/queries'
 import { identityIndicatorsQuery } from '#/data/resources'
-import type { HoneypotEvent, IndicatorKind, SessionSummary, SharedSignal, SourceGroup, SourceProfile, TimelineItem, TimelineKind } from '#/data/types'
+import type {
+  HoneypotEvent,
+  IndicatorKind,
+  SessionSummary,
+  SharedSignal,
+  SourceGroup,
+  SourceProfile,
+  TimelineItem,
+  TimelineKind,
+} from '#/data/types'
 import { rangeLabel } from '#/lib/range'
-import { formatClock, formatDateTime, formatDay, formatNumber, now } from '#/lib/format'
+import {
+  formatClock,
+  formatDateTime,
+  formatDay,
+  formatNumber,
+  now,
+} from '#/lib/format'
 import { isBackendGap } from '#/lib/backendGap'
 import type { BackendGap } from '#/lib/backendGap'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
@@ -42,7 +60,13 @@ const KIND_LABEL: Record<TimelineKind, string> = {
 
 /** Everything that happened, newest first, grouped by hour; filter by kind.
  * Each item links to its own page. */
-export function Timeline({ items: loaded, empty = 'Nothing happened in this time range.' }: { items: TimelineItem[] | BackendGap | undefined; empty?: string }) {
+export function Timeline({
+  items: loaded,
+  empty = 'Nothing happened in this time range.',
+}: {
+  items: TimelineItem[] | BackendGap | undefined
+  empty?: string
+}) {
   const [kind, setKind] = useState<'all' | TimelineKind>('all')
   if (isBackendGap(loaded)) return <PanelBackendGap detail={loaded.gap} />
   // Still loading: a few hours of entries as skeletons.
@@ -75,10 +99,19 @@ export function Timeline({ items: loaded, empty = 'Nothing happened in this time
       {kinds.length > 1 && (
         // Many kinds do not fit a phone: the control scrolls in its own row.
         <StackItem isScrollable>
-          <SegmentedControl label="Timeline kinds" size="sm" value={kind} onChange={(value) => setKind(value as 'all' | TimelineKind)}>
+          <SegmentedControl
+            label="Timeline kinds"
+            size="sm"
+            value={kind}
+            onChange={(value) => setKind(value as 'all' | TimelineKind)}
+          >
             <SegmentedControlItem value="all" label={`All (${items.length})`} />
             {kinds.map((k) => (
-              <SegmentedControlItem key={k} value={k} label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`} />
+              <SegmentedControlItem
+                key={k}
+                value={k}
+                label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`}
+              />
             ))}
           </SegmentedControl>
         </StackItem>
@@ -95,15 +128,25 @@ export function Timeline({ items: loaded, empty = 'Nothing happened in this time
                 // Titles carry attacker strings (long paths without spaces): they break anywhere.
                 label={
                   <Text color="inherit" maxLines={2} wordBreak="break-all">
-                    {item.href ? <Link href={item.href}>{item.title}</Link> : item.title}
+                    {item.href ? (
+                      <Link href={item.href}>{item.title}</Link>
+                    ) : (
+                      item.title
+                    )}
                   </Text>
                 }
                 description={item.detail}
-                startContent={<Text type="supporting">{formatClock(item.at)}</Text>}
+                startContent={
+                  <Text type="supporting">{formatClock(item.at)}</Text>
+                }
                 endContent={
                   <HStack gap={1}>
-                    {kinds.length > 1 && <Token size="sm" label={KIND_LABEL[item.kind]} />}
-                    {item.severity && <SeverityToken severity={item.severity} />}
+                    {kinds.length > 1 && (
+                      <Token size="sm" label={KIND_LABEL[item.kind]} />
+                    )}
+                    {item.severity && (
+                      <SeverityToken severity={item.severity} />
+                    )}
                   </HStack>
                 }
               />
@@ -111,26 +154,91 @@ export function Timeline({ items: loaded, empty = 'Nothing happened in this time
           </List>
         </VStack>
       ))}
-      {shown.length > 300 && <Text type="supporting">Showing the newest 300 of {formatNumber(shown.length)}.</Text>}
+      {shown.length > 300 && (
+        <Text type="supporting">
+          Showing the newest 300 of {formatNumber(shown.length)}.
+        </Text>
+      )}
     </VStack>
   )
 }
 
 const sessionColumns: TableColumn<SessionSummary>[] = [
-  { key: 'id', header: 'Session', width: pixel(152), renderCell: (row) => <EntityLink kind="session" id={row.id} /> },
-  { key: 'first', header: 'Started', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.first)}</Text> },
+  {
+    key: 'id',
+    header: 'Session',
+    width: pixel(152),
+    renderCell: (row) => <EntityLink kind="session" id={row.id} />,
+  },
+  {
+    key: 'first',
+    header: 'Started',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.first)}</Text>
+    ),
+  },
   { key: 'events', header: 'Events', width: pixel(72), align: 'end' },
-  { key: 'logins', header: 'Logins', width: pixel(72), align: 'end', renderCell: (row) => (row.logins === undefined ? '—' : formatNumber(row.logins)) },
-  { key: 'commands', header: 'Commands', width: pixel(88), align: 'end', renderCell: (row) => (row.commands === undefined ? '—' : formatNumber(row.commands)) },
-  { key: 'downloads', header: 'Downloads', width: pixel(96), align: 'end', renderCell: (row) => (row.downloads === undefined ? '—' : formatNumber(row.downloads)) },
-  { key: 'sensors', header: 'Sensors', width: proportional(2), renderCell: (row) => (row.sensors.length ? row.sensors.join(' ') : '—') },
-  { key: 'recordingShasum', header: 'Recording', width: pixel(96), renderCell: (row) => (row.recordingShasum ? <EntityLink kind="recording" id={row.recordingShasum}>replay</EntityLink> : '—') },
+  {
+    key: 'logins',
+    header: 'Logins',
+    width: pixel(72),
+    align: 'end',
+    renderCell: (row) =>
+      row.logins === undefined ? '—' : formatNumber(row.logins),
+  },
+  {
+    key: 'commands',
+    header: 'Commands',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) =>
+      row.commands === undefined ? '—' : formatNumber(row.commands),
+  },
+  {
+    key: 'downloads',
+    header: 'Downloads',
+    width: pixel(96),
+    align: 'end',
+    renderCell: (row) =>
+      row.downloads === undefined ? '—' : formatNumber(row.downloads),
+  },
+  {
+    key: 'sensors',
+    header: 'Sensors',
+    width: proportional(2),
+    renderCell: (row) => (row.sensors.length ? row.sensors.join(' ') : '—'),
+  },
+  {
+    key: 'recordingShasum',
+    header: 'Recording',
+    width: pixel(96),
+    renderCell: (row) =>
+      row.recordingShasum ? (
+        <EntityLink kind="recording" id={row.recordingShasum}>
+          replay
+        </EntityLink>
+      ) : (
+        '—'
+      ),
+  },
 ]
 
-export function SessionsTable({ sessions }: { sessions: SessionSummary[] | undefined }) {
-  if (!sessions) return <SkeletonTable columns={sessionColumns} rows={8} density="compact" />
+export function SessionsTable({
+  sessions,
+}: {
+  sessions: SessionSummary[] | undefined
+}) {
+  if (!sessions)
+    return <SkeletonTable columns={sessionColumns} rows={8} density="compact" />
   return sessions.length ? (
-    <Table data={sessions} columns={sessionColumns} idKey="id" density="compact" hasHover />
+    <Table
+      data={sessions}
+      columns={sessionColumns}
+      idKey="id"
+      density="compact"
+      hasHover
+    />
   ) : (
     <Text type="supporting">No sessions in this time range.</Text>
   )
@@ -142,10 +250,16 @@ const VALUE_PAGE = 25
 
 type EntityKind = Parameters<typeof EntityLink>[0]['kind']
 
-const INDICATOR_ENTITY: Record<IndicatorKind, EntityKind> = { fingerprints: 'fingerprint', payloads: 'payload', credentials: 'credential', sensors: 'sensor' }
+const INDICATOR_ENTITY: Record<IndicatorKind, EntityKind> = {
+  fingerprints: 'fingerprint',
+  payloads: 'payload',
+  credentials: 'credential',
+  sensors: 'sensor',
+}
 
 /** The value a search matches, case-insensitively, as a substring. */
-const matchesValue = (needle: string) => (value: string) => value.toLowerCase().includes(needle)
+const matchesValue = (needle: string) => (value: string) =>
+  value.toLowerCase().includes(needle)
 
 /** The value of `input` after `ms` without a change: a search that waits for the typing to settle. */
 function useSettled<T>(input: T, ms: number): T {
@@ -159,7 +273,18 @@ function useSettled<T>(input: T, ms: number): T {
 
 /** One indicator list: a search field, one page of values as entity links,
  * and the pager. Shared by the client-paged and the server-paged lists. */
-function ValuePanel({ title, kind, count, rows, total, page, onPage, query, onQuery, empty }: {
+function ValuePanel({
+  title,
+  kind,
+  count,
+  rows,
+  total,
+  page,
+  onPage,
+  query,
+  onQuery,
+  empty,
+}: {
   title: string
   kind: EntityKind
   /** The total shown in the heading; undefined while it loads. */
@@ -176,9 +301,20 @@ function ValuePanel({ title, kind, count, rows, total, page, onPage, query, onQu
 }) {
   const label = title.toLowerCase()
   return (
-    <Panel title={count === undefined ? title : `${title} (${formatNumber(count)})`}>
+    <Panel
+      title={count === undefined ? title : `${title} (${formatNumber(count)})`}
+    >
       <VStack gap={2}>
-        <TextInput label={`Search ${label}`} isLabelHidden placeholder={`Search ${label}`} size="sm" width="100%" hasClear value={query} onChange={onQuery} />
+        <TextInput
+          label={`Search ${label}`}
+          isLabelHidden
+          placeholder={`Search ${label}`}
+          size="sm"
+          width="100%"
+          hasClear
+          value={query}
+          onChange={onQuery}
+        />
         {rows === undefined ? (
           <VStack gap={1.5}>
             {[0, 1, 2, 3].map((i) => (
@@ -188,13 +324,25 @@ function ValuePanel({ title, kind, count, rows, total, page, onPage, query, onQu
         ) : rows.length ? (
           <VStack gap={1}>
             {rows.map((v) => (
-              <EntityLink key={v} kind={kind} id={v}>{kind === 'command' ? <CommandValue raw={v} /> : undefined}</EntityLink>
+              <EntityLink key={v} kind={kind} id={v}>
+                {kind === 'command' ? <CommandValue raw={v} /> : undefined}
+              </EntityLink>
             ))}
           </VStack>
         ) : (
-          <Text type="supporting">{query.trim() ? 'Nothing matches this search.' : empty}</Text>
+          <Text type="supporting">
+            {query.trim() ? 'Nothing matches this search.' : empty}
+          </Text>
         )}
-        {total > VALUE_PAGE && <Pagination page={page} onChange={onPage} totalItems={total} pageSize={VALUE_PAGE} variant="count" />}
+        {total > VALUE_PAGE && (
+          <Pagination
+            page={page}
+            onChange={onPage}
+            totalItems={total}
+            pageSize={VALUE_PAGE}
+            variant="count"
+          />
+        )}
       </VStack>
     </Panel>
   )
@@ -202,7 +350,17 @@ function ValuePanel({ title, kind, count, rows, total, page, onPage, query, onQu
 
 /** An indicator list already loaded in full on the page: searched and paged
  * on the client, so only one page of links is ever rendered. */
-export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: { title: string; kind: EntityKind; values: string[] | undefined; empty?: string }) {
+export function ValueList({
+  title,
+  kind,
+  values,
+  empty = 'Nothing recorded.',
+}: {
+  title: string
+  kind: EntityKind
+  values: string[] | undefined
+  empty?: string
+}) {
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const matching = useMemo(() => {
@@ -212,7 +370,10 @@ export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: 
   }, [values, query])
   const pageCount = Math.max(1, Math.ceil((matching?.length ?? 0) / VALUE_PAGE))
   const current = Math.min(page, pageCount)
-  const rows = useMemo(() => matching?.slice((current - 1) * VALUE_PAGE, current * VALUE_PAGE), [matching, current])
+  const rows = useMemo(
+    () => matching?.slice((current - 1) * VALUE_PAGE, current * VALUE_PAGE),
+    [matching, current],
+  )
   return (
     <ValuePanel
       title={title}
@@ -234,12 +395,29 @@ export function ValueList({ title, kind, values, empty = 'Nothing recorded.' }: 
 
 /** One indicator list of an attacker identity, paged and searched on the
  * server (`getIdentityIndicators`): the page never holds the full list. */
-export function IndicatorList({ title, kind, identity, count, empty = 'Nothing recorded.' }: { title: string; kind: IndicatorKind; identity: string; /** The full count of the list, from the identity document. */ count: number | undefined; empty?: string }) {
+export function IndicatorList({
+  title,
+  kind,
+  identity,
+  count,
+  empty = 'Nothing recorded.',
+}: {
+  title: string
+  kind: IndicatorKind
+  identity: string
+  /** The full count of the list, from the identity document. */ count:
+    | number
+    | undefined
+  empty?: string
+}) {
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const settled = useSettled(query.trim(), 250)
   const offset = (page - 1) * VALUE_PAGE
-  const { data } = useQuery({ ...identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled), placeholderData: keepPreviousData })
+  const { data } = useQuery({
+    ...identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled),
+    placeholderData: keepPreviousData,
+  })
   return (
     <ValuePanel
       title={title}
@@ -272,52 +450,144 @@ export const eventTimeline = (events: HoneypotEvent[]): TimelineItem[] =>
     at: e.timestamp,
     kind: 'event',
     title: e.summary ?? '—',
-    detail: [e.srcIp, e.sensor, e.protocol && `${e.protocol.toUpperCase()} ${e.dstPort}`].filter(Boolean).join(' · '),
+    detail: [
+      e.srcIp,
+      e.sensor,
+      e.protocol && `${e.protocol.toUpperCase()} ${e.dstPort}`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     severity: e.severity,
     href: `/events/${e.id}`,
   }))
 
 /** A group's events inside the app-wide range, as a timeline. */
-export function RangeTimeline({ events }: { events: HoneypotEvent[] | undefined }) {
+export function RangeTimeline({
+  events,
+}: {
+  events: HoneypotEvent[] | undefined
+}) {
   const range = useRange()
   if (!events) return <SkeletonBlock height={320} />
-  return <Timeline items={eventTimeline(events.filter((e) => inRange(e.timestamp, range, now())))} />
+  return (
+    <Timeline
+      items={eventTimeline(
+        events.filter((e) => inRange(e.timestamp, range, now())),
+      )}
+    />
+  )
 }
 
 /** A group's events inside the app-wide range, newest first. */
-export function RangeEvents({ events, action }: { events: HoneypotEvent[] | undefined; action?: React.ReactNode }) {
+export function RangeEvents({
+  events,
+  action,
+}: {
+  events: HoneypotEvent[] | undefined
+  action?: React.ReactNode
+}) {
   const range = useRange()
-  if (!events) return <EventsPanel title={`Events · ${rangeLabel(range).toLowerCase()}`} events={undefined} showSource action={action} />
+  if (!events)
+    return (
+      <EventsPanel
+        title={`Events · ${rangeLabel(range).toLowerCase()}`}
+        events={undefined}
+        showSource
+        action={action}
+      />
+    )
   const shown = events.filter((e) => inRange(e.timestamp, range, now()))
   return (
     <VStack gap={2}>
-      <EventsPanel title={`Events · ${rangeLabel(range).toLowerCase()} (${formatNumber(shown.length)})`} events={shown.slice(0, 200)} showSource action={action} empty="No events in this time range." />
-      {shown.length > 200 && <Text type="supporting">Showing the newest 200. Open the Event explorer for all of them.</Text>}
+      <EventsPanel
+        title={`Events · ${rangeLabel(range).toLowerCase()} (${formatNumber(shown.length)})`}
+        events={shown.slice(0, 200)}
+        showSource
+        action={action}
+        empty="No events in this time range."
+      />
+      {shown.length > 200 && (
+        <Text type="supporting">
+          Showing the newest 200. Open the Event explorer for all of them.
+        </Text>
+      )}
     </VStack>
   )
 }
 
 const sourceColumns: TableColumn<SourceProfile>[] = [
-  { key: 'ip', header: 'Address', width: pixel(152), renderCell: (row) => <EntityLink kind="source" id={row.ip} /> },
+  {
+    key: 'ip',
+    header: 'Address',
+    width: pixel(152),
+    renderCell: (row) => <EntityLink kind="source" id={row.ip} />,
+  },
   { key: 'country', header: 'Country', width: pixel(80) },
   { key: 'org', header: 'Provider', width: proportional(1) },
   { key: 'events', header: 'Events', width: pixel(80), align: 'end' },
   { key: 'sessions', header: 'Sessions', width: pixel(88), align: 'end' },
-  { key: 'sensors', header: 'Sensors', width: proportional(2), renderCell: (row) => (row.sensors.length ? row.sensors.join(' ') : '—') },
-  { key: 'last', header: 'Last seen', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.last)}</Text> },
+  {
+    key: 'sensors',
+    header: 'Sensors',
+    width: proportional(2),
+    renderCell: (row) => (row.sensors.length ? row.sensors.join(' ') : '—'),
+  },
+  {
+    key: 'last',
+    header: 'Last seen',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.last)}</Text>
+    ),
+  },
 ]
 
 /** Source IPs, busiest first, each opening its own page. */
-export function SourcesTable({ sources, empty = 'No source addresses.' }: { sources: SourceProfile[] | undefined; empty?: string }) {
-  if (!sources) return <SkeletonTable columns={sourceColumns} rows={10} density="compact" />
-  return sources.length ? <Table data={sources} columns={sourceColumns} idKey="ip" density="compact" hasHover /> : <Text type="supporting">{empty}</Text>
+export function SourcesTable({
+  sources,
+  empty = 'No source addresses.',
+}: {
+  sources: SourceProfile[] | undefined
+  empty?: string
+}) {
+  if (!sources)
+    return <SkeletonTable columns={sourceColumns} rows={10} density="compact" />
+  return sources.length ? (
+    <Table
+      data={sources}
+      columns={sourceColumns}
+      idKey="ip"
+      density="compact"
+      hasHover
+    />
+  ) : (
+    <Text type="supporting">{empty}</Text>
+  )
 }
 
-const SIGNAL_KIND = { credential: 'credential', fingerprint: 'fingerprint', payload: 'payload', network: 'network', asn: 'asn' } as const
+const SIGNAL_KIND = {
+  credential: 'credential',
+  fingerprint: 'fingerprint',
+  payload: 'payload',
+  network: 'network',
+  asn: 'asn',
+} as const
 
 const signalColumns: TableColumn<SharedSignal>[] = [
-  { key: 'kind', header: 'Signal', width: pixel(112), renderCell: (row) => <Token size="sm" label={row.kind} /> },
-  { key: 'value', header: 'Value', width: proportional(2), renderCell: (row) => <EntityLink kind={SIGNAL_KIND[row.kind]} id={row.value} /> },
+  {
+    key: 'kind',
+    header: 'Signal',
+    width: pixel(112),
+    renderCell: (row) => <Token size="sm" label={row.kind} />,
+  },
+  {
+    key: 'value',
+    header: 'Value',
+    width: proportional(2),
+    renderCell: (row) => (
+      <EntityLink kind={SIGNAL_KIND[row.kind]} id={row.value} />
+    ),
+  },
   {
     key: 'members',
     header: 'Shared by',
@@ -327,17 +597,29 @@ const signalColumns: TableColumn<SharedSignal>[] = [
         {row.members.slice(0, 4).map((ip) => (
           <EntityLink key={ip} kind="source" id={ip} />
         ))}
-        {row.members.length > 4 && <Text type="supporting">+{row.members.length - 4}</Text>}
+        {row.members.length > 4 && (
+          <Text type="supporting">+{row.members.length - 4}</Text>
+        )}
       </HStack>
     ),
   },
 ]
 
 /** Why these addresses are one group: the signals two or more share. */
-export function SharedSignalsTable({ signals }: { signals: SharedSignal[] | undefined }) {
-  if (!signals) return <SkeletonTable columns={signalColumns} rows={5} density="compact" />
+export function SharedSignalsTable({
+  signals,
+}: {
+  signals: SharedSignal[] | undefined
+}) {
+  if (!signals)
+    return <SkeletonTable columns={signalColumns} rows={5} density="compact" />
   return signals.length ? (
-    <Table data={signals} columns={signalColumns} idKey="id" density="compact" />
+    <Table
+      data={signals}
+      columns={signalColumns}
+      idKey="id"
+      density="compact"
+    />
   ) : (
     <Text type="supporting">No signal is shared by two or more members.</Text>
   )
@@ -345,23 +627,66 @@ export function SharedSignalsTable({ signals }: { signals: SharedSignal[] | unde
 
 /** p0f's OS guesses over the portbridge tunnel, as a tile caption. */
 export function osGuessCaption(guesses: string[]): string {
-  return guesses.length ? `p0f: ${guesses.slice(0, 3).join(', ')}` : 'no p0f OS guess'
+  return guesses.length
+    ? `p0f: ${guesses.slice(0, 3).join(', ')}`
+    : 'no p0f OS guess'
 }
 
 /** What a group page opens with: the headline numbers and its newest
  * events. The leaderboards live on the Breakdown tab. `sourcesTab` and
  * `eventsTab` name this entity's tabs for those lists, when it has them. */
-export function GroupOverview({ group, base, sourcesTab, eventsTab }: { group: SourceGroup | undefined; base: string; sourcesTab?: string; eventsTab?: string }) {
+export function GroupOverview({
+  group,
+  base,
+  sourcesTab,
+  eventsTab,
+}: {
+  group: SourceGroup | undefined
+  base: string
+  sourcesTab?: string
+  eventsTab?: string
+}) {
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
-        <StatTile label="Source IPs" value={group?.members.length} href={sourcesTab && `${base}/${sourcesTab}`} />
-        <StatTile label="Events" value={group?.events.length} href={eventsTab && `${base}/${eventsTab}`} />
-        <StatTile label="Total matches" value={group?.totalMatches} caption="honeypot, Suricata, portbridge" />
-        <StatTile label="Tunnel connections" value={group?.tunnelConnections} caption={group ? osGuessCaption(group.tunnelOsGuesses) : ''} />
-        <StatTile label="Sensors reached" value={group && (group.sensorsTotal ?? group.sensors.length)} href={`${base}/breakdown`} />
+        <StatTile
+          label="Source IPs"
+          value={group?.members.length}
+          href={sourcesTab && `${base}/${sourcesTab}`}
+        />
+        <StatTile
+          label="Events"
+          value={group?.events.length}
+          href={eventsTab && `${base}/${eventsTab}`}
+        />
+        <StatTile
+          label="Total matches"
+          value={group?.totalMatches}
+          caption="honeypot, Suricata, portbridge"
+        />
+        <StatTile
+          label="Tunnel connections"
+          value={group?.tunnelConnections}
+          caption={group ? osGuessCaption(group.tunnelOsGuesses) : ''}
+        />
+        <StatTile
+          label="Sensors reached"
+          value={group && (group.sensorsTotal ?? group.sensors.length)}
+          href={`${base}/breakdown`}
+        />
       </Grid>
-      <EventsPanel title="Newest events" events={group?.events.slice(0, 5)} rows={5} showSource action={eventsTab && <ActionLink href={`${base}/${eventsTab}`}>All events</ActionLink>} empty="No events." />
+      <EventsPanel
+        title="Newest events"
+        events={group?.events.slice(0, 5)}
+        rows={5}
+        showSource
+        action={
+          eventsTab && (
+            <ActionLink href={`${base}/${eventsTab}`}>All events</ActionLink>
+          )
+        }
+        empty="No events."
+      />
     </VStack>
   )
 }
@@ -370,12 +695,43 @@ export function GroupOverview({ group, base, sourcesTab, eventsTab }: { group: S
 export function GroupBreakdown({ group }: { group: SourceGroup | undefined }) {
   return (
     <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-      <MiniTable title="Sensors" header="Sensor" rows={group?.sensors} entity="sensor" />
-      <MiniTable title="Targeted ports" header="Port" rows={group?.ports} entity="port" />
-      <MiniTable title="Credentials tried" header="user:password" rows={group?.credentials.slice(0, 10)} entity="credential" />
-      <MiniTable title="Commands" header="Command" rows={group?.commands.slice(0, 10)} entity="command" decode />
-      <MiniTable title="Networks" header="Prefix" rows={group?.networks.slice(0, 10)} entity="network" />
-      <MiniTable title="Countries" header="Country" rows={group?.countries} entity="country" />
+      <MiniTable
+        title="Sensors"
+        header="Sensor"
+        rows={group?.sensors}
+        entity="sensor"
+      />
+      <MiniTable
+        title="Targeted ports"
+        header="Port"
+        rows={group?.ports}
+        entity="port"
+      />
+      <MiniTable
+        title="Credentials tried"
+        header="user:password"
+        rows={group?.credentials.slice(0, 10)}
+        entity="credential"
+      />
+      <MiniTable
+        title="Commands"
+        header="Command"
+        rows={group?.commands.slice(0, 10)}
+        entity="command"
+        decode
+      />
+      <MiniTable
+        title="Networks"
+        header="Prefix"
+        rows={group?.networks.slice(0, 10)}
+        entity="network"
+      />
+      <MiniTable
+        title="Countries"
+        header="Country"
+        rows={group?.countries}
+        entity="country"
+      />
     </Grid>
   )
 }
@@ -386,7 +742,13 @@ export function SkeletonBlock({ height }: { height: number }) {
 }
 
 /** A detail page's body still loading: `count` panels of skeleton lines. */
-export function SkeletonPanels({ count = 2, lines = 5 }: { count?: number; lines?: number }) {
+export function SkeletonPanels({
+  count = 2,
+  lines = 5,
+}: {
+  count?: number
+  lines?: number
+}) {
   return (
     <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
       {Array.from({ length: count }, (_panel, i) => (
@@ -414,7 +776,20 @@ export function SkeletonLines({ count = 4 }: { count?: number }) {
 }
 
 /** A record as JSON, or a skeleton of its height while it loads. */
-export function JsonBlock({ value, maxHeight = 640 }: { value: unknown; maxHeight?: number }) {
+export function JsonBlock({
+  value,
+  maxHeight = 640,
+}: {
+  value: unknown
+  maxHeight?: number
+}) {
   if (value === undefined) return <Skeleton height={Math.min(maxHeight, 360)} />
-  return <CodeBlock isWrapped code={JSON.stringify(value, null, 2)} language="json" maxHeight={maxHeight} />
+  return (
+    <CodeBlock
+      isWrapped
+      code={JSON.stringify(value, null, 2)}
+      language="json"
+      maxHeight={maxHeight}
+    />
+  )
 }

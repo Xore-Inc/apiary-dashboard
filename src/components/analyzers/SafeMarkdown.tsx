@@ -12,7 +12,11 @@ import { Text } from '@astryxdesign/core/Text'
 import type { ReactNode } from 'react'
 
 const textOf = (node: ReactNode): string =>
-  typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('') : ''
+  typeof node === 'string' || typeof node === 'number'
+    ? String(node)
+    : Array.isArray(node)
+      ? node.map(textOf).join('')
+      : ''
 
 function InertLink({ href, children }: { href: string; children: ReactNode }) {
   const label = textOf(children)
@@ -30,14 +34,32 @@ function InertLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 function InertImage({ src, alt }: { src: string; alt: string }) {
-  return <Text type="supporting" display="inline">{`[image${alt ? `: ${alt}` : ''}${src ? ` · ${src}` : ''}]`}</Text>
+  return (
+    <Text
+      type="supporting"
+      display="inline"
+    >{`[image${alt ? `: ${alt}` : ''}${src ? ` · ${src}` : ''}]`}</Text>
+  )
 }
 
-const COMPONENTS: Partial<MarkdownComponents> = { link: InertLink, image: InertImage }
+const COMPONENTS: Partial<MarkdownComponents> = {
+  link: InertLink,
+  image: InertImage,
+}
 
-export function SafeMarkdown({ children, headingLevelStart = 4 }: { children: string; headingLevelStart?: 1 | 2 | 3 | 4 | 5 | 6 }) {
+export function SafeMarkdown({
+  children,
+  headingLevelStart = 4,
+}: {
+  children: string
+  headingLevelStart?: 1 | 2 | 3 | 4 | 5 | 6
+}) {
   return (
-    <Markdown density="compact" headingLevelStart={headingLevelStart} components={COMPONENTS}>
+    <Markdown
+      density="compact"
+      headingLevelStart={headingLevelStart}
+      components={COMPONENTS}
+    >
       {children}
     </Markdown>
   )

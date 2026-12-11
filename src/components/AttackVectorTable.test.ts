@@ -12,7 +12,11 @@ describe('attack-vector rows', () => {
   })
 
   it('drills into the events of the sensors, the value and the range', () => {
-    expect(vectorHref('port', '2222', ['cowrie', 'endlessh'], '7d')).toBe('/events?sensor=cowrie,endlessh&port=2222&range=7d')
-    expect(vectorHref('proto', 'ssh', ['cowrie'], undefined)).toBe('/events?sensor=cowrie&proto=ssh')
+    expect(vectorHref('port', '2222', ['cowrie', 'endlessh'], '7d')).toBe(
+      '/events?sensor=cowrie,endlessh&port=2222&range=7d',
+    )
+    expect(vectorHref('proto', 'ssh', ['cowrie'], undefined)).toBe(
+      '/events?sensor=cowrie&proto=ssh',
+    )
   })
 })

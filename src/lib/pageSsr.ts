@@ -14,8 +14,11 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 
-export const navigatesAsBrowser = (header: (name: string) => string | undefined): boolean =>
-  header('sec-fetch-dest') === 'document' || header('upgrade-insecure-requests') === '1'
+export const navigatesAsBrowser = (
+  header: (name: string) => string | undefined,
+): boolean =>
+  header('sec-fetch-dest') === 'document' ||
+  header('upgrade-insecure-requests') === '1'
 
 const isBrowserNavigation = createIsomorphicFn()
   .server(() => navigatesAsBrowser(getRequestHeader))

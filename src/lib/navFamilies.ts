@@ -2,12 +2,21 @@
 // family shows the same tabs, with itself selected, and the sidebar keeps a
 // single entry for the family. A tab with sections is a dropdown under its
 // top-bar entry (the Astryx TopNav "Multiple Dropdowns" block).
-import { BoltIcon, ListBulletIcon, TableCellsIcon, TvIcon } from '@heroicons/react/24/outline'
+import {
+  BoltIcon,
+  ListBulletIcon,
+  TableCellsIcon,
+  TvIcon,
+} from '@heroicons/react/24/outline'
 import { linkTabs } from '#/components/ViewTabs'
 import type { ViewTab, ViewTabsFn } from '#/components/ViewTabs'
 
 /** The tab whose page (or one of whose section pages) this path is. */
-function currentOf(tabs: ViewTab[], pathname: string, search: Record<string, unknown>): { value: string; section?: string } {
+function currentOf(
+  tabs: ViewTab[],
+  pathname: string,
+  search: Record<string, unknown>,
+): { value: string; section?: string } {
   const matches = (href: string) => {
     const [path, query = ''] = href.split('?') as [string, string?]
     if (path !== pathname) return false
@@ -18,14 +27,24 @@ function currentOf(tabs: ViewTab[], pathname: string, search: Record<string, unk
   }
   const scored = tabs.flatMap((tab) => [
     ...(tab.href ? [{ tab: tab.id, section: undefined, href: tab.href }] : []),
-    ...(tab.sections ?? []).flatMap((s) => (s.href ? [{ tab: tab.id, section: s.id, href: s.href }] : [])),
+    ...(tab.sections ?? []).flatMap((s) =>
+      s.href ? [{ tab: tab.id, section: s.id, href: s.href }] : [],
+    ),
   ])
-  const [hit] = scored.filter((c) => matches(c.href)).sort((a, b) => b.href.length - a.href.length) as Array<(typeof scored)[number] | undefined>
+  const [hit] = scored
+    .filter((c) => matches(c.href))
+    .sort((a, b) => b.href.length - a.href.length) as Array<
+    (typeof scored)[number] | undefined
+  >
   return hit ? { value: hit.tab, section: hit.section } : { value: tabs[0].id }
 }
 
 function family(label: string, tabs: ViewTab[]): ViewTabsFn {
-  return linkTabs({ label, tabs: () => tabs, current: ({ pathname, search }) => currentOf(tabs, pathname, search) })
+  return linkTabs({
+    label,
+    tabs: () => tabs,
+    current: ({ pathname, search }) => currentOf(tabs, pathname, search),
+  })
 }
 
 // ---- Reports studio ---------------------------------------------------------
@@ -52,7 +71,12 @@ export const ANALYSIS_TABS: ViewTab[] = [
     id: 'sandbox',
     label: 'Sandbox',
     sections: [
-      { id: 'results', label: 'Results', icon: TableCellsIcon, href: `${RESULTS}?tab=sandbox` },
+      {
+        id: 'results',
+        label: 'Results',
+        icon: TableCellsIcon,
+        href: `${RESULTS}?tab=sandbox`,
+      },
       { id: 'live', label: 'Live view', icon: TvIcon, href: '/sandbox/vnc' },
     ],
   },
@@ -63,11 +87,15 @@ export const ANALYSIS_TABS: ViewTab[] = [
 ]
 
 /** Analysis results tabs, with the results page's own counts when loaded. */
-export function analysisTabs(counts?: (id: string, data: unknown) => number | undefined): ViewTabsFn {
+export function analysisTabs(
+  counts?: (id: string, data: unknown) => number | undefined,
+): ViewTabsFn {
   return linkTabs({
     label: 'Analysis results views',
-    tabs: (data) => ANALYSIS_TABS.map((tab) => ({ ...tab, count: counts?.(tab.id, data) })),
-    current: ({ pathname, search }) => currentOf(ANALYSIS_TABS, pathname, search),
+    tabs: (data) =>
+      ANALYSIS_TABS.map((tab) => ({ ...tab, count: counts?.(tab.id, data) })),
+    current: ({ pathname, search }) =>
+      currentOf(ANALYSIS_TABS, pathname, search),
   })
 }
 
@@ -87,8 +115,18 @@ export const healthTabs = family('Source & pipeline health views', HEALTH_TABS)
 /** The per-execution command list is a section of the Commands indicator:
  * the unique commands, or every time one ran. */
 export const COMMAND_SECTIONS = [
-  { id: 'unique', label: 'Unique commands', icon: BoltIcon, href: '/iocs?kind=command' },
-  { id: 'executed', label: 'Every execution', icon: ListBulletIcon, href: '/commands' },
+  {
+    id: 'unique',
+    label: 'Unique commands',
+    icon: BoltIcon,
+    href: '/iocs?kind=command',
+  },
+  {
+    id: 'executed',
+    label: 'Every execution',
+    icon: ListBulletIcon,
+    href: '/commands',
+  },
 ] as const
 
 /** The indicator hub's kinds, as its top-bar tabs name them. */
@@ -105,12 +143,20 @@ export const IOC_KINDS = [
 ] as const
 
 /** A kind's tab; Commands is a dropdown of its two sections. */
-export const iocKindTab = (kind: (typeof IOC_KINDS)[number], count?: number): ViewTab => ({
+export const iocKindTab = (
+  kind: (typeof IOC_KINDS)[number],
+  count?: number,
+): ViewTab => ({
   id: kind.id,
   label: kind.label,
   count,
-  ...(kind.id === 'command' ? { sections: COMMAND_SECTIONS } : { href: kind.id === 'hash' ? '/iocs' : `/iocs?kind=${kind.id}` }),
+  ...(kind.id === 'command'
+    ? { sections: COMMAND_SECTIONS }
+    : { href: kind.id === 'hash' ? '/iocs' : `/iocs?kind=${kind.id}` }),
 })
 
 /** The hub's tabs on the pages nested under it (every command execution). */
-export const indicatorTabs = family('Indicator kinds', IOC_KINDS.map((kind) => iocKindTab(kind)))
+export const indicatorTabs = family(
+  'Indicator kinds',
+  IOC_KINDS.map((kind) => iocKindTab(kind)),
+)

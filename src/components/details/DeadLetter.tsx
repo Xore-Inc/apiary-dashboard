@@ -14,7 +14,9 @@ export function DeadLetterDetail({ row }: { row: DeadLetter }) {
         <MetadataListItem label="Time">
           {formatDateTime(row.timestamp)}
         </MetadataListItem>
-        {row.source && <MetadataListItem label="Source">{row.source}</MetadataListItem>}
+        {row.source && (
+          <MetadataListItem label="Source">{row.source}</MetadataListItem>
+        )}
         {row.path && (
           <MetadataListItem label="Log file">
             <Text type="code">{row.path}</Text>
@@ -26,10 +28,15 @@ export function DeadLetterDetail({ row }: { row: DeadLetter }) {
           </MetadataListItem>
         )}
       </MetadataList>
-      <CodeBlock isWrapped
+      <CodeBlock
+        isWrapped
         code={JSON.stringify(row.document, null, 2)}
         language="json"
-        title={row.truncated?.length ? 'Original document (preview)' : 'Original document'}
+        title={
+          row.truncated?.length
+            ? 'Original document (preview)'
+            : 'Original document'
+        }
       />
     </VStack>
   )

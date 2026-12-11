@@ -14,7 +14,13 @@ import { anomalyQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/ml-anomalies/$id')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'ML anomaly views', basePath: (params) => `/ml-anomalies/${encodeURIComponent(params.id)}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'ML anomaly views',
+      basePath: (params) => `/ml-anomalies/${encodeURIComponent(params.id)}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const detail = await ensure(context, anomalyQuery(params.id))
     if (!detail) throw notFound()
@@ -36,23 +42,32 @@ function AnomalyLayout() {
       kind="ML anomaly"
       title={<Pending width={320}>{a && a.explanation}</Pending>}
       basePath={`/ml-anomalies/${encodeURIComponent(id)}`}
-      tokens={a && (<>
-          <SeverityToken severity={a.severity} />
-          <StatusToken status={a.status} />
-        </>)}
+      tokens={
+        a && (
+          <>
+            <SeverityToken severity={a.severity} />
+            <StatusToken status={a.status} />
+          </>
+        )
+      }
       facts={[
-        { label: 'Composite score', value: a && (a.compositeScore.toFixed(2))},
-        { label: 'Threshold', value: a && (a.thresholdAtScoring.toFixed(2))},
-        { label: 'Time', value: a && (formatDateTime(a.timestamp))},
+        { label: 'Composite score', value: a && a.compositeScore.toFixed(2) },
+        { label: 'Threshold', value: a && a.thresholdAtScoring.toFixed(2) },
+        { label: 'Time', value: a && formatDateTime(a.timestamp) },
         {
           label: 'Source',
-          value: a && (a.srcIp ? (
-            <EntityLink kind="source" id={a.srcIp} />
-          ) : (
-            'unattributed'
-          )),
+          value:
+            a &&
+            (a.srcIp ? (
+              <EntityLink kind="source" id={a.srcIp} />
+            ) : (
+              'unattributed'
+            )),
         },
-        { label: 'Sensor', value: a && (<EntityLink kind="sensor" id={a.sensor} />)},
+        {
+          label: 'Sensor',
+          value: a && <EntityLink kind="sensor" id={a.sensor} />,
+        },
       ]}
     >
       <Outlet />

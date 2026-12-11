@@ -1,28 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import { customSpan, defaultRangeOf, eventWindow, isRange, presetRange, rangeLabel, spanOf, timeScopeOf, weekCapped, weekRangeOf } from './range'
+import {
+  customSpan,
+  defaultRangeOf,
+  eventWindow,
+  isRange,
+  presetRange,
+  rangeLabel,
+  spanOf,
+  timeScopeOf,
+  weekCapped,
+  weekRangeOf,
+} from './range'
 
 describe('the app-wide time range', () => {
   const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
 
   it('accepts the presets, All time and an ordered custom span', () => {
-    for (const value of ['1h', '6h', '24h', '7d', '30d', 'all', span]) expect(isRange(value)).toBe(true)
+    for (const value of ['1h', '6h', '24h', '7d', '30d', 'all', span])
+      expect(isRange(value)).toBe(true)
     expect(isRange('365d')).toBe(false)
     expect(isRange('2026-11-08T00:00Z..2026-11-01T00:00Z')).toBe(false)
     expect(isRange('2026-11-01..2026-11-08')).toBe(false)
   })
 
   it('reads a custom span into its two instants', () => {
-    expect(customSpan(span)).toEqual({ from: '2026-11-01T00:00Z', to: '2026-11-08T00:00Z' })
+    expect(customSpan(span)).toEqual({
+      from: '2026-11-01T00:00Z',
+      to: '2026-11-08T00:00Z',
+    })
     expect(customSpan('7d')).toBeUndefined()
   })
 
   it('writes a span in whole UTC minutes', () => {
-    expect(spanOf(new Date('2026-11-01T00:00:42Z'), new Date('2026-11-08T12:30:00Z'))).toBe('2026-11-01T00:00Z..2026-11-08T12:30Z')
+    expect(
+      spanOf(
+        new Date('2026-11-01T00:00:42Z'),
+        new Date('2026-11-08T12:30:00Z'),
+      ),
+    ).toBe('2026-11-01T00:00Z..2026-11-08T12:30Z')
   })
 
   it('sends a custom span as absolute bounds and All time as no bound', () => {
     // RFC 3339 with seconds: the backend refuses the minute form.
-    expect(eventWindow(span)).toEqual({ from: '2026-11-01T00:00:00.000Z', to: '2026-11-08T00:00:00.000Z' })
+    expect(eventWindow(span)).toEqual({
+      from: '2026-11-01T00:00:00.000Z',
+      to: '2026-11-08T00:00:00.000Z',
+    })
     expect(eventWindow('all')).toEqual({ since: 'all' })
     expect(eventWindow('7d')).toEqual({ since: '7d' })
     expect(eventWindow(undefined)).toEqual({ since: '24h' })

@@ -39,7 +39,9 @@ export type TimeScope = 'none' | 'presets' | 'week' | 'full'
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
 
 /** A custom span's two ends, when the value is one and is ordered. */
-export function customSpan(range: string | undefined): { from: string; to: string } | undefined {
+export function customSpan(
+  range: string | undefined,
+): { from: string; to: string } | undefined {
   if (!range || !range.includes('..')) return undefined
   const [from, to] = range.split('..')
   if (!INSTANT.test(from) || !INSTANT.test(to)) return undefined
@@ -53,24 +55,33 @@ export function spanOf(from: Date, to: Date): CustomRange {
   return `${iso(from)}..${iso(to)}`
 }
 
-export const isRange = (value: unknown): value is RangeId => typeof value === 'string' && (PRESETS.some((r) => r.id === value) || customSpan(value) !== undefined)
+export const isRange = (value: unknown): value is RangeId =>
+  typeof value === 'string' &&
+  (PRESETS.some((r) => r.id === value) || customSpan(value) !== undefined)
 
 export function rangeLabel(range: RangeId | undefined): string {
-  if (!range || PRESETS.some((r) => r.id === range)) return PRESETS.find((r) => r.id === (range ?? DEFAULT_RANGE))!.label
+  if (!range || PRESETS.some((r) => r.id === range))
+    return PRESETS.find((r) => r.id === (range ?? DEFAULT_RANGE))!.label
   const span = customSpan(range)
-  return span ? `${formatAbsoluteDateTime(span.from)} to ${formatAbsoluteDateTime(span.to)}` : PRESETS.find((r) => r.id === DEFAULT_RANGE)!.label
+  return span
+    ? `${formatAbsoluteDateTime(span.from)} to ${formatAbsoluteDateTime(span.to)}`
+    : PRESETS.find((r) => r.id === DEFAULT_RANGE)!.label
 }
 
 /** The short name a compact control shows. */
 export function rangeShort(range: RangeId | undefined): string {
-  if (!range || PRESETS.some((r) => r.id === range)) return range ?? DEFAULT_RANGE
+  if (!range || PRESETS.some((r) => r.id === range))
+    return range ?? DEFAULT_RANGE
   return 'Custom'
 }
 
 /** Each route that reads the range, and the scope it reads it at. A pattern
  * matches a pathname segment by segment; `:name` matches any one segment. Every
  * other route is 'none': it reads no window, so the picker is not shown. */
-const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }> = [
+const TIME_SCOPES: Array<{
+  pattern: string
+  scope: Exclude<TimeScope, 'none'>
+}> = [
   // The explorer and a source's events and timeline: one events read, which takes All time and a custom span.
   { pattern: '/events', scope: 'full' },
   { pattern: '/sources/:ip/events', scope: 'full' },
@@ -101,12 +112,18 @@ const TIME_SCOPES: Array<{ pattern: string; scope: Exclude<TimeScope, 'none'> }>
 const matches = (pattern: string, pathname: string): boolean => {
   const want = pattern.split('/').filter(Boolean)
   const have = pathname.split('/').filter(Boolean)
-  return want.length === have.length && want.every((segment, i) => segment.startsWith(':') || segment === have[i])
+  return (
+    want.length === have.length &&
+    want.every((segment, i) => segment.startsWith(':') || segment === have[i])
+  )
 }
 
 /** Where a route's time control stands. */
 export function timeScopeOf(pathname: string): TimeScope {
-  return TIME_SCOPES.find((entry) => matches(entry.pattern, pathname))?.scope ?? 'none'
+  return (
+    TIME_SCOPES.find((entry) => matches(entry.pattern, pathname))?.scope ??
+    'none'
+  )
 }
 
 /** The range a route shows when the URL names none: All time where the page's
@@ -118,7 +135,10 @@ const DEFAULT_RANGES: Array<{ pattern: string; range: PresetId }> = [
 ]
 
 export function defaultRangeOf(pathname: string): PresetId {
-  return DEFAULT_RANGES.find((entry) => matches(entry.pattern, pathname))?.range ?? DEFAULT_RANGE
+  return (
+    DEFAULT_RANGES.find((entry) => matches(entry.pattern, pathname))?.range ??
+    DEFAULT_RANGE
+  )
 }
 
 /** The backend window for a range: a relative `since` for the presets, `all`
@@ -129,7 +149,11 @@ export type WindowParams = { since: string } | { from: string; to: string }
 export function eventWindow(range: string | undefined): WindowParams {
   const span = customSpan(range)
   // The backend reads RFC 3339 (with seconds): the span's minute form is widened here.
-  if (span) return { from: new Date(span.from).toISOString(), to: new Date(span.to).toISOString() }
+  if (span)
+    return {
+      from: new Date(span.from).toISOString(),
+      to: new Date(span.to).toISOString(),
+    }
   if (range === 'all') return { since: 'all' }
   return { since: range && WINDOWED.has(range) ? range : DEFAULT_RANGE }
 }

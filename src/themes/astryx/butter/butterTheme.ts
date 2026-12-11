@@ -17,8 +17,8 @@
  * change.
  */
 
-import {defineTheme, defineSyntaxTheme} from '@astryxdesign/core/theme';
-import {butterIconRegistry} from './icons';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import { butterIconRegistry } from './icons'
 
 /** Butter syntax palette — T25 / T80 of each color's ramp. */
 const butterSyntax = defineSyntaxTheme({
@@ -39,13 +39,13 @@ const butterSyntax = defineSyntaxTheme({
     punctuation: ['#605f52', '#adac9e'],
     background: ['#FDFBE4', '#131107'],
   },
-});
+})
 
 export const butterTheme = defineTheme({
   name: 'butter',
 
   typography: {
-    scale: {base: 14, ratio: 1.25},
+    scale: { base: 14, ratio: 1.25 },
     body: {
       family: 'Outfit',
       fallbacks:
@@ -55,7 +55,7 @@ export const butterTheme = defineTheme({
       family: 'Outfit',
       fallbacks:
         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-      weights: {3: 'bold', 4: 'bold'},
+      weights: { 3: 'bold', 4: 'bold' },
     },
     code: {
       family: 'JetBrains Mono',
@@ -63,7 +63,7 @@ export const butterTheme = defineTheme({
     },
   },
 
-  motion: {fast: 125, medium: 300, slow: 700, ratio: 0.75},
+  motion: { fast: 125, medium: 300, slow: 700, ratio: 0.75 },
 
   syntax: butterSyntax,
 
@@ -472,9 +472,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     'text-area': {
       base: {
@@ -482,9 +482,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     'number-input': {
       base: {
@@ -492,9 +492,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     'date-input': {
       base: {
@@ -502,9 +502,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     'time-input': {
       base: {
@@ -512,9 +512,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     selector: {
       base: {
@@ -522,9 +522,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     'multi-selector': {
       base: {
@@ -532,9 +532,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     typeahead: {
       base: {
@@ -542,9 +542,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
     tokenizer: {
       base: {
@@ -552,9 +552,9 @@ export const butterTheme = defineTheme({
         paddingInline: 'var(--spacing-3)',
         borderColor: 'var(--color-border)',
       },
-      'status:success': {'--color-success': '#91D143'},
-      'status:warning': {'--color-warning': '#ffc502'},
-      'status:error': {'--color-error': '#d42a1f'},
+      'status:success': { '--color-success': '#91D143' },
+      'status:warning': { '--color-warning': '#ffc502' },
+      'status:error': { '--color-error': '#d42a1f' },
     },
 
     // Display sizes use Sarina — the signature buttery display
@@ -576,7 +576,7 @@ export const butterTheme = defineTheme({
   },
 
   icons: butterIconRegistry,
-});
+})
 
 /**
  * Raw tonal palettes — generated from design-spec source hexes via the
@@ -919,4 +919,4 @@ export const butterPalettes = {
     95: '#ccff88',
     100: '#ffffff',
   },
-} as const;
+} as const

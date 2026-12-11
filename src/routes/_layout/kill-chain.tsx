@@ -4,7 +4,11 @@ import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { weekRangeOf } from '#/lib/range'
-import { CampaignTimeline, CoverageHeatmap, FlowSankey } from '#/components/charts'
+import {
+  CampaignTimeline,
+  CoverageHeatmap,
+  FlowSankey,
+} from '#/components/charts'
 import { Panel } from '#/components/DashboardBlocks'
 import { SkeletonBlock } from '#/components/EntityBlocks'
 import { PageFrame } from '#/components/PageFrame'
@@ -47,21 +51,39 @@ function KillChainPage() {
       <VStack gap={6}>
         <Panel title="Kill-chain flow">
           <Text color="secondary">
-            Each attacker session contributes one flow unit between every pair of tactics its traffic touched, in
-            kill-chain order.
+            Each attacker session contributes one flow unit between every pair
+            of tactics its traffic touched, in kill-chain order.
           </Text>
-          {data ? <FlowSankey flow={data.flow} /> : <SkeletonBlock height={360} />}
+          {data ? (
+            <FlowSankey flow={data.flow} />
+          ) : (
+            <SkeletonBlock height={360} />
+          )}
         </Panel>
-        <Panel title="Campaign timeline" action={<ActionLink href="/campaigns">All campaigns</ActionLink>}>
-          <Text color="secondary">Current network campaigns, from first to last observed activity. Every campaign on record; the range does not narrow this list.</Text>
-          {data ? <CampaignTimeline rows={data.timeline} /> : <SkeletonBlock height={240} />}
+        <Panel
+          title="Campaign timeline"
+          action={<ActionLink href="/campaigns">All campaigns</ActionLink>}
+        >
+          <Text color="secondary">
+            Current network campaigns, from first to last observed activity.
+            Every campaign on record; the range does not narrow this list.
+          </Text>
+          {data ? (
+            <CampaignTimeline rows={data.timeline} />
+          ) : (
+            <SkeletonBlock height={240} />
+          )}
         </Panel>
         <Panel title="ATT&CK coverage">
           <Text color="secondary">
-            Every technique this deployment has evidence for, grouped by tactic. Darker cells mean more observed
-            events, not more severe activity.
+            Every technique this deployment has evidence for, grouped by tactic.
+            Darker cells mean more observed events, not more severe activity.
           </Text>
-          {data ? <CoverageHeatmap tactics={data.tactics} cells={data.coverage} /> : <SkeletonBlock height={420} />}
+          {data ? (
+            <CoverageHeatmap tactics={data.tactics} cells={data.coverage} />
+          ) : (
+            <SkeletonBlock height={420} />
+          )}
         </Panel>
       </VStack>
     </PageFrame>

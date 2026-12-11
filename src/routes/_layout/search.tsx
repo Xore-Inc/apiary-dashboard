@@ -39,34 +39,71 @@ function SearchPage() {
   const run = () => void navigate({ search: { q: draft.trim() || undefined } })
 
   return (
-    <PageFrame title="Search" description="Grouped matches across everything the dashboard shows: sources, networks, campaigns, alerts, anomalies, payloads, reports, and more.">
+    <PageFrame
+      title="Search"
+      description="Grouped matches across everything the dashboard shows: sources, networks, campaigns, alerts, anomalies, payloads, reports, and more."
+    >
       <VStack gap={5}>
         <HStack gap={2} vAlign="end">
           <StackItem size="fill">
-            <TextInput label="Search" isLabelHidden placeholder="IP, session, hash, credential, command…" value={draft} onChange={setDraft} onEnter={run} />
+            <TextInput
+              label="Search"
+              isLabelHidden
+              placeholder="IP, session, hash, credential, command…"
+              value={draft}
+              onChange={setDraft}
+              onEnter={run}
+            />
           </StackItem>
           <Button label="Search" onClick={run} />
         </HStack>
         {!q ? (
-          <EmptyState icon={<Icon icon={MagnifyingGlassIcon} size="lg" />} title="Search everything" description="Try an IP prefix like 198.51, a username like root, or a family like Mirai." />
+          <EmptyState
+            icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}
+            title="Search everything"
+            description="Try an IP prefix like 198.51, a username like root, or a family like Mirai."
+          />
         ) : !groups ? (
           <SkeletonPanels count={4} lines={5} />
         ) : groups.length === 0 ? (
-          <EmptyState icon={<Icon icon={MagnifyingGlassIcon} size="lg" />} title={`Nothing matched “${q}”`} description="Try a shorter term, or look it up as an indicator." />
+          <EmptyState
+            icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}
+            title={`Nothing matched “${q}”`}
+            description="Try a shorter term, or look it up as an indicator."
+          />
         ) : (
           <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
             {groups.map((group) => (
-              <Panel key={group.id} title={group.title} action={<Token size="sm" label={String(group.total)} />}>
+              <Panel
+                key={group.id}
+                title={group.title}
+                action={<Token size="sm" label={String(group.total)} />}
+              >
                 <List density="compact" hasDividers>
                   {group.items.map((item) => (
                     <ListItem
                       key={`${item.href}-${item.label}`}
-                      label={<Link href={item.href}><Text type="code" maxLines={1}>{item.label}</Text></Link>}
+                      label={
+                        <Link href={item.href}>
+                          <Text type="code" maxLines={1}>
+                            {item.label}
+                          </Text>
+                        </Link>
+                      }
                       description={item.detail}
                     />
                   ))}
                 </List>
-                {group.total > group.items.length && (group.moreHref ? <ActionLink href={group.moreHref}>{`${group.total - group.items.length} more`}</ActionLink> : <Text type="supporting">{group.total - group.items.length} more not shown</Text>)}
+                {group.total > group.items.length &&
+                  (group.moreHref ? (
+                    <ActionLink
+                      href={group.moreHref}
+                    >{`${group.total - group.items.length} more`}</ActionLink>
+                  ) : (
+                    <Text type="supporting">
+                      {group.total - group.items.length} more not shown
+                    </Text>
+                  ))}
               </Panel>
             ))}
           </Grid>

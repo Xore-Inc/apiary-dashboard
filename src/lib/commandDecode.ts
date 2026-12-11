@@ -50,7 +50,12 @@ export const DECODE_LIMITS = {
 function hasNonPrintable(text: string): boolean {
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0
-    if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || (code >= 0x7f && code <= 0x9f) || code === 0xfffd) return true
+    if (
+      (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0xfffd
+    )
+      return true
   }
   return false
 }
@@ -62,7 +67,8 @@ const URL_RUN = /(?:%[0-9a-fA-F]{2})+/g
 /** An even run of at least 16 hex digits, not glued to other word characters. */
 const PLAIN_HEX = /(?<![0-9A-Za-z])(?:[0-9a-fA-F]{2}){8,}(?![0-9A-Za-z])/g
 /** A base64-alphabet token of at least 16 characters, with optional padding. */
-const BASE64_TOKEN = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])/g
+const BASE64_TOKEN =
+  /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])/g
 const BASE64_DECODE_CONTEXT = /base64\s+(?:-d|--decode|-D)\b/
 const OCTAL_CONTEXT = /\bprintf\b|\becho\s+-[a-zA-Z]*e/
 
@@ -90,18 +96,25 @@ export function hexDump(bytes: Uint8Array): string {
   const lines: string[] = []
   for (let offset = 0; offset < shown.length; offset += 16) {
     const row = shown.subarray(offset, offset + 16)
-    const hex = Array.from(row, (b) => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ')
-    const ascii = Array.from(row, (b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.')).join('')
+    const hex = Array.from(row, (b) => b.toString(16).padStart(2, '0'))
+      .join(' ')
+      .padEnd(47, ' ')
+    const ascii = Array.from(row, (b) =>
+      b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.',
+    ).join('')
     lines.push(`${offset.toString(16).padStart(8, '0')}  ${hex}  |${ascii}|`)
   }
-  if (bytes.length > shown.length) lines.push(`... ${bytes.length - shown.length} more bytes`)
+  if (bytes.length > shown.length)
+    lines.push(`... ${bytes.length - shown.length} more bytes`)
   return lines.join('\n')
 }
 
 const placeholder = (count: number) => `<non-printable: ${count} bytes>`
 
 function hexBytes(hex: string): Uint8Array {
-  return Uint8Array.from({ length: hex.length / 2 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
+  return Uint8Array.from({ length: hex.length / 2 }, (_, i) =>
+    parseInt(hex.slice(i * 2, i * 2 + 2), 16),
+  )
 }
 
 /** What one run turns into: its text, or `null` to keep the run as captured. */
@@ -110,7 +123,11 @@ type Convert = (run: string) => string | null
 /** Replaces every match of `pattern` in the undecoded and decoded pieces alike
  * (a decoded value can decode again), splitting pieces at the matches. A
  * replacement is always a decoded piece; the text around it keeps its own flag. */
-function mapRuns(pieces: DecodedSegment[], pattern: RegExp, convert: Convert): DecodedSegment[] {
+function mapRuns(
+  pieces: DecodedSegment[],
+  pattern: RegExp,
+  convert: Convert,
+): DecodedSegment[] {
   const out: DecodedSegment[] = []
   for (const piece of pieces) {
     let last = 0
@@ -118,11 +135,16 @@ function mapRuns(pieces: DecodedSegment[], pattern: RegExp, convert: Convert): D
       const start = match.index
       const replacement = convert(match[0])
       if (replacement === null) continue
-      if (start > last) out.push({ text: piece.text.slice(last, start), decoded: piece.decoded })
+      if (start > last)
+        out.push({
+          text: piece.text.slice(last, start),
+          decoded: piece.decoded,
+        })
       out.push({ text: replacement, decoded: true })
       last = start + match[0].length
     }
-    if (last < piece.text.length) out.push({ text: piece.text.slice(last), decoded: piece.decoded })
+    if (last < piece.text.length)
+      out.push({ text: piece.text.slice(last), decoded: piece.decoded })
     else if (last === 0 && piece.text.length === 0) out.push(piece)
   }
   return out
@@ -130,7 +152,11 @@ function mapRuns(pieces: DecodedSegment[], pattern: RegExp, convert: Convert): D
 
 /** One decoded run: its text, or `null` when it should stay as captured. The
  * caller says whether a non-printable run becomes a placeholder. */
-function printableOrPlaceholder(bytes: Uint8Array, placeholderOk: boolean, pass: Pass): string | null {
+function printableOrPlaceholder(
+  bytes: Uint8Array,
+  placeholderOk: boolean,
+  pass: Pass,
+): string | null {
   const plain = printableText(bytes)
   if (plain !== null) return plain
   if (!placeholderOk) return null
@@ -138,18 +164,29 @@ function printableOrPlaceholder(bytes: Uint8Array, placeholderOk: boolean, pass:
   return placeholder(bytes.length)
 }
 
-function decodeBase64Token(token: string, inPipeline: boolean): Uint8Array | null {
+function decodeBase64Token(
+  token: string,
+  inPipeline: boolean,
+): Uint8Array | null {
   const body = token.replace(/=+$/, '')
   if (body.length % 4 === 1) return null
   if (token.includes('=') && token.length % 4 !== 0) return null
   // A real blob mixes upper and lower case with digits or symbols. Hex
   // digests, lower-case paths and plain words do not qualify.
-  if (!/[A-Z]/.test(body) || !/[a-z]/.test(body) || !/[0-9+/]/.test(body) || /^[0-9a-fA-F]+$/.test(body)) return null
+  if (
+    !/[A-Z]/.test(body) ||
+    !/[a-z]/.test(body) ||
+    !/[0-9+/]/.test(body) ||
+    /^[0-9a-fA-F]+$/.test(body)
+  )
+    return null
   try {
     const binary = atob(body + '='.repeat((4 - (body.length % 4)) % 4))
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
     // Binary is reported only where a decode was asked for, or for a long blob.
-    return printableText(bytes) !== null || inPipeline || token.length >= 64 ? bytes : null
+    return printableText(bytes) !== null || inPipeline || token.length >= 64
+      ? bytes
+      : null
   } catch {
     return null
   }
@@ -165,19 +202,29 @@ function decodePass(pieces: DecodedSegment[], pass: Pass): DecodedSegment[] {
   }
 
   let next = mapRuns(pieces, ESCAPE_RUN, (run) => {
-    const out = printableOrPlaceholder(hexBytes(run.replace(/\\x/g, '')), true, pass)
+    const out = printableOrPlaceholder(
+      hexBytes(run.replace(/\\x/g, '')),
+      true,
+      pass,
+    )
     if (out !== null) note('hex')
     return out
   })
   if (octal) {
     next = mapRuns(next, OCTAL_RUN, (run) => {
-      const out = printableOrPlaceholder(Uint8Array.from(run.split('\\').slice(1), (o) => parseInt(o, 8)), true, pass)
+      const out = printableOrPlaceholder(
+        Uint8Array.from(run.split('\\').slice(1), (o) => parseInt(o, 8)),
+        true,
+        pass,
+      )
       if (out !== null) note('octal')
       return out
     })
   }
   next = mapRuns(next, URL_RUN, (run) => {
-    const bytes = Uint8Array.from(run.split('%').slice(1), (h) => parseInt(h, 16))
+    const bytes = Uint8Array.from(run.split('%').slice(1), (h) =>
+      parseInt(h, 16),
+    )
     const plain = printableText(bytes)
     if (plain === null) return null
     note('URL')
@@ -204,7 +251,14 @@ function decodePass(pieces: DecodedSegment[], pass: Pass): DecodedSegment[] {
 /** Decodes a captured value. Returns `decoded: null` when nothing decoded
  * (or the value is too long to decode). */
 export function decodeCommand(raw: string): CommandDecoding {
-  const none: CommandDecoding = { raw, decoded: null, segments: [], layers: [], nonPrintable: false, hexDump: null }
+  const none: CommandDecoding = {
+    raw,
+    decoded: null,
+    segments: [],
+    layers: [],
+    nonPrintable: false,
+    hexDump: null,
+  }
   if (raw.length === 0 || raw.length > DECODE_LIMITS.maxInput) return none
 
   let pieces: DecodedSegment[] = [{ text: raw, decoded: false }]
@@ -214,7 +268,12 @@ export function decodeCommand(raw: string): CommandDecoding {
     const pass: Pass = { layers: [], nonPrintable: null, changed: false }
     const next = decodePass(pieces, pass)
     const nextText = next.map((piece) => piece.text).join('')
-    if (!pass.changed || nextText === pieces.map((piece) => piece.text).join('') || nextText.length > DECODE_LIMITS.maxOutput) break
+    if (
+      !pass.changed ||
+      nextText === pieces.map((piece) => piece.text).join('') ||
+      nextText.length > DECODE_LIMITS.maxOutput
+    )
+      break
     pieces = next
     layers.push(...pass.layers)
     dump ??= pass.nonPrintable
@@ -234,7 +293,9 @@ export function decodeCommand(raw: string): CommandDecoding {
 /** The label for a decoded value, e.g. "decoded (hex → text)". */
 export function decodedLabel(decoding: CommandDecoding): string {
   const how = decoding.layers.join(' + ')
-  return decoding.nonPrintable ? `decoded (${how} → text, non-printable bytes as hex dump)` : `decoded (${how} → text)`
+  return decoding.nonPrintable
+    ? `decoded (${how} → text, non-printable bytes as hex dump)`
+    : `decoded (${how} → text)`
 }
 
 /** A short one-line headline for a command or indicator value: the decoded

@@ -9,10 +9,27 @@
 //
 //   BETA_URL=… BETA_STORAGE_STATE=<viewer> BETA_ADMIN_STORAGE_STATE=<admin> bun e2e/live/viewer-credentials.ts
 import type { BrowserContext, Page } from 'playwright-core'
-import { adminSignedIn, adminStatePath, base, check, discover, done, info, launch, origin, requireSession, settle, shot, signedIn, SKELETON } from './lib'
+import {
+  adminSignedIn,
+  adminStatePath,
+  base,
+  check,
+  discover,
+  done,
+  info,
+  launch,
+  origin,
+  requireSession,
+  settle,
+  shot,
+  signedIn,
+  SKELETON,
+} from './lib'
 
 if (!adminStatePath) {
-  console.log('SKIP needs BETA_ADMIN_STORAGE_STATE: the passwords to look for come from the administrator view')
+  console.log(
+    'SKIP needs BETA_ADMIN_STORAGE_STATE: the passwords to look for come from the administrator view',
+  )
   process.exit(2)
 }
 
@@ -22,7 +39,10 @@ const REDACTED = '[redacted]'
 const PROBE = /^[A-Za-z0-9@._!#$%*-]{6,64}$/
 
 /** Everything the browser receives from the dashboard while `visit` runs: documents and server-function answers. */
-async function received(context: BrowserContext, visit: (page: Page) => Promise<void>): Promise<string> {
+async function received(
+  context: BrowserContext,
+  visit: (page: Page) => Promise<void>,
+): Promise<string> {
   const bodies: string[] = []
   const page = await context.newPage()
   page.on('response', (response) => {
@@ -30,9 +50,16 @@ async function received(context: BrowserContext, visit: (page: Page) => Promise<
     // Static bundles are the app's code, the same for every role: a probe found there is a word, not a leak.
     if (new URL(response.url()).pathname.startsWith('/assets/')) return
     const type = response.headers()['content-type'] ?? ''
-    if (!/json|html|text|javascript|seroval|event-stream/.test(type) && !response.url().includes('/_serverFn/')) return
+    if (
+      !/json|html|text|javascript|seroval|event-stream/.test(type) &&
+      !response.url().includes('/_serverFn/')
+    )
+      return
     bodies.push(`\n--- ${response.url()}\n`)
-    response.text().then((text) => bodies.push(text), () => {})
+    response.text().then(
+      (text) => bodies.push(text),
+      () => {},
+    )
   })
   await visit(page)
   await settle(page)
@@ -43,7 +70,13 @@ async function received(context: BrowserContext, visit: (page: Page) => Promise<
 
 const open = async (page: Page, path: string) => {
   await page.goto(base + path, { waitUntil: 'load', timeout: 90_000 })
-  await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, SKELETON, { timeout: 45_000 }).catch(() => {})
+  await page
+    .waitForFunction(
+      (s) => document.querySelectorAll(s).length === 0,
+      SKELETON,
+      { timeout: 45_000 },
+    )
+    .catch(() => {})
   await settle(page)
 }
 
@@ -51,7 +84,8 @@ const open = async (page: Page, path: string) => {
  * password half of `user / pass` or `user:pass`. Inside a longer word (a domain, an IDS signature
  * that names a Mirai default, an account that happens to equal someone's password) it is not. */
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const standsAlone = (body: string, value: string) => new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`).test(body)
+const standsAlone = (body: string, value: string) =>
+  new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`).test(body)
 
 const browser = await launch()
 
@@ -60,13 +94,32 @@ const viewer = await signedIn(browser)
 const finder = await viewer.newPage()
 await finder.goto(`${base}/events`, { waitUntil: 'load', timeout: 90_000 })
 await requireSession(finder, browser)
-const identities = await discover(finder, '/attackers', /^\/identities\/[^/?#]+$/, 2)
-const sessions = await discover(finder, '/events?kind=login', /^\/sessions\/[^/?#]+$/, 2)
-const events = await discover(finder, '/events?kind=login', /^\/events\/[^/?#]+$/, 2)
+const identities = await discover(
+  finder,
+  '/attackers',
+  /^\/identities\/[^/?#]+$/,
+  2,
+)
+const sessions = await discover(
+  finder,
+  '/events?kind=login',
+  /^\/sessions\/[^/?#]+$/,
+  2,
+)
+const events = await discover(
+  finder,
+  '/events?kind=login',
+  /^\/events\/[^/?#]+$/,
+  2,
+)
 await finder.close()
 // The identities' indicator pages carry the captured passwords an administrator reads;
 // without one the check would prove nothing, so finding none is a failure, not a pass.
-check(identities.length > 0, 'attacker identities to compare are listed on /attackers', identities.join(', ') || 'none found')
+check(
+  identities.length > 0,
+  'attacker identities to compare are listed on /attackers',
+  identities.join(', ') || 'none found',
+)
 const pages = [
   '/events?kind=login',
   '/iocs?kind=credential',
@@ -86,12 +139,29 @@ const admin = await adminSignedIn(browser)
 const adminBody = await received(admin, async (page) => {
   for (const path of pages) await open(page, path)
 })
-const pairs = [...adminBody.matchAll(/([^\s"'\\<>]{1,64}) \/ ([^\s"'\\<>]{1,64})/g)].map((m) => ({ user: m[1], pass: m[2] }))
-const fields = [...adminBody.matchAll(/\\?"(?:password|canonical_pass|pass)\\?"\s*:\s*\\?"([^"\\]{1,64})\\?"/g)].map((m) => m[1])
+const pairs = [
+  ...adminBody.matchAll(/([^\s"'\\<>]{1,64}) \/ ([^\s"'\\<>]{1,64})/g),
+].map((m) => ({ user: m[1], pass: m[2] }))
+const fields = [
+  ...adminBody.matchAll(
+    /\\?"(?:password|canonical_pass|pass)\\?"\s*:\s*\\?"([^"\\]{1,64})\\?"/g,
+  ),
+].map((m) => m[1])
 const accounts = new Set(pairs.map((p) => p.user))
-const probes = [...new Set([...pairs.map((p) => p.pass), ...fields])].filter((p) => p !== REDACTED && PROBE.test(p) && !accounts.has(p) && !/^(admin|root|user|guest|password|login)$/i.test(p) && standsAlone(adminBody, p))
+const probes = [...new Set([...pairs.map((p) => p.pass), ...fields])].filter(
+  (p) =>
+    p !== REDACTED &&
+    PROBE.test(p) &&
+    !accounts.has(p) &&
+    !/^(admin|root|user|guest|password|login)$/i.test(p) &&
+    standsAlone(adminBody, p),
+)
 info(`${probes.length} distinct captured password(s) seen by the administrator`)
-check(probes.length > 0, 'the administrator reads captured passwords on these pages', `${probes.length} probe value(s)`)
+check(
+  probes.length > 0,
+  'the administrator reads captured passwords on these pages',
+  `${probes.length} probe value(s)`,
+)
 await admin.close()
 
 // 3. The same pages, and a password indicator, as the viewer.
@@ -101,19 +171,41 @@ const viewerBody = await received(viewer, async (page) => {
 })
 const leaked = probes.filter((p) => standsAlone(viewerBody, p))
 for (const value of leaked.slice(0, 8)) {
-  const at = viewerBody.search(new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`)) + 1
-  info(`leak context on ${leakSite(viewerBody, value)}: …${viewerBody.slice(Math.max(0, at - 90), at).replace(/\s+/g, ' ')}<value>${viewerBody.slice(at + value.length, at + value.length + 40).replace(/\s+/g, ' ')}…`)
+  const at =
+    viewerBody.search(
+      new RegExp(`(?:["\\[:]|/ )${escape(value)}(?:["\\]\\\\])`),
+    ) + 1
+  info(
+    `leak context on ${leakSite(viewerBody, value)}: …${viewerBody.slice(Math.max(0, at - 90), at).replace(/\s+/g, ' ')}<value>${viewerBody.slice(at + value.length, at + value.length + 40).replace(/\s+/g, ' ')}…`,
+  )
 }
-check(leaked.length === 0, 'no captured password reaches the viewer', leaked.length ? `${leaked.length} leaked, e.g. on ${leakSite(viewerBody, leaked[0])}` : `${probes.length} value(s) absent`)
-check(viewerBody.includes(`/ ${REDACTED}`) || !pairs.length, 'the viewer still reads the accounts, as user / [redacted]')
+check(
+  leaked.length === 0,
+  'no captured password reaches the viewer',
+  leaked.length
+    ? `${leaked.length} leaked, e.g. on ${leakSite(viewerBody, leaked[0])}`
+    : `${probes.length} value(s) absent`,
+)
+check(
+  viewerBody.includes(`/ ${REDACTED}`) || !pairs.length,
+  'the viewer still reads the accounts, as user / [redacted]',
+)
 
 const refusal = await viewer.newPage()
 const probe = probes[0]
 if (probe) {
   await open(refusal, `/ioc/password/${encodeURIComponent(probe)}`)
   const text = await refusal.evaluate(() => document.body.innerText)
-  check(!text.includes(probe) || /administrator|not allowed|forbidden|admin/i.test(text), 'a password indicator page shows the viewer no password', text.slice(0, 120).replace(/\s+/g, ' '))
-  await refusal.screenshot({ path: shot('viewer-password-indicator'), fullPage: false })
+  check(
+    !text.includes(probe) ||
+      /administrator|not allowed|forbidden|admin/i.test(text),
+    'a password indicator page shows the viewer no password',
+    text.slice(0, 120).replace(/\s+/g, ' '),
+  )
+  await refusal.screenshot({
+    path: shot('viewer-password-indicator'),
+    fullPage: false,
+  })
 }
 await viewer.close()
 await done(browser)
@@ -122,5 +214,7 @@ await done(browser)
 function leakSite(body: string, value: string): string {
   const at = body.indexOf(value)
   const header = body.lastIndexOf('\n--- ', at)
-  return header >= 0 ? body.slice(header + 5, body.indexOf('\n', header + 5)).split('?')[0] : 'an unknown response'
+  return header >= 0
+    ? body.slice(header + 5, body.indexOf('\n', header + 5)).split('?')[0]
+    : 'an unknown response'
 }

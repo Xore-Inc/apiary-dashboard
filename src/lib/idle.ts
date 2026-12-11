@@ -7,7 +7,13 @@
  */
 export type IdleHandle = { cancel: () => void }
 
-export function whenIdle(run: () => void, { timeout = 2000, fallbackMs = 350 }: { timeout?: number; fallbackMs?: number } = {}): IdleHandle {
+export function whenIdle(
+  run: () => void,
+  {
+    timeout = 2000,
+    fallbackMs = 350,
+  }: { timeout?: number; fallbackMs?: number } = {},
+): IdleHandle {
   if (typeof requestIdleCallback === 'function') {
     const id = requestIdleCallback(run, { timeout })
     return {

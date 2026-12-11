@@ -16,15 +16,17 @@ import { SLICES, issueNumbers, sliceOfFn } from './slice-map'
 import type { Slice } from './slice-map'
 
 const dir = join(import.meta.dirname, '..', '..', 'docs/migration')
-// nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `dir` is fixed (docs/migration) and both call sites pass a literal file name
-const read = <T>(name: string): T => JSON.parse(readFileSync(join(dir, name), 'utf8')) as T
+const read = <T>(name: string): T =>
+  // nosemgrep: AIK_ts_generic_path_traversal -- developer CLI; `dir` is fixed (docs/migration) and both call sites pass a literal file name
+  JSON.parse(readFileSync(join(dir, name), 'utf8')) as T
 
 function body(slice: Slice, fns: ServerFn[], routes: RouteInventory[]): string {
   const rows = ROWS.filter((r) => slice.routes.includes(r.source))
   const pages = routes.filter((r) => slice.routes.includes(r.route))
   const own = fns.filter((f) => sliceOfFn(f, routes) === slice.key)
   const states = [...new Set(pages.flatMap((p) => p.states))]
-  const fnLine = (f: ServerFn) => `- \`${f.file.replace(/^src\//, '')}#${f.name}\` ${f.method}, ${f.permission}${f.backend.length ? `: ${f.backend.map((b) => `\`${b}\``).join(', ')}` : ''}`
+  const fnLine = (f: ServerFn) =>
+    `- \`${f.file.replace(/^src\//, '')}#${f.name}\` ${f.method}, ${f.permission}${f.backend.length ? `: ${f.backend.map((b) => `\`${b}\``).join(', ')}` : ''}`
   return [
     `Part of #6 (Phase 2). Workflow: ${slice.workflow}`,
     '',
@@ -32,24 +34,37 @@ function body(slice: Slice, fns: ServerFn[], routes: RouteInventory[]): string {
     '',
     '## Routes',
     '',
-    ...rows.map((r) => `- \`${r.source}\` → ${r.destination.map((d) => `\`${d}\``).join(', ') || '—'} (${r.status})${r.note ? `: ${r.note}` : ''}`),
+    ...rows.map(
+      (r) =>
+        `- \`${r.source}\` → ${r.destination.map((d) => `\`${d}\``).join(', ') || '—'} (${r.status})${r.note ? `: ${r.note}` : ''}`,
+    ),
     '',
     `## Server functions (${own.length})`,
     '',
     ...(own.length ? own.map(fnLine) : ['- none']),
     '',
-    ...(states.length ? ['## User-visible states to keep', '', states.map((s) => `- ${s}`).join('\n'), ''] : []),
+    ...(states.length
+      ? [
+          '## User-visible states to keep',
+          '',
+          states.map((s) => `- ${s}`).join('\n'),
+          '',
+        ]
+      : []),
     '## Done when',
     '',
     '- Every route above reads and writes through real server functions or handlers, with typed search and path params.',
     '- Permissions match the canonical ones (admin checks in the handler, session and same-origin in the middleware), with tests for a viewer, an admin and no session.',
-    '- Loading, empty, error, retry, redirect and session-expiry states behave as canonical\'s do.',
+    "- Loading, empty, error, retry, redirect and session-expiry states behave as canonical's do.",
     '- Unit and integration checks pass, and the live checks (`e2e/live/`) pass against production.',
     '- The inventory rows above are marked real.',
   ].join('\n')
 }
 
-export function renderSlices(fns: ServerFn[], routes: RouteInventory[]): string {
+export function renderSlices(
+  fns: ServerFn[],
+  routes: RouteInventory[],
+): string {
   const numbers = issueNumbers()
   const lines = [
     '# Migration slices',
@@ -61,7 +76,9 @@ export function renderSlices(fns: ServerFn[], routes: RouteInventory[]): string 
   ]
   for (const s of SLICES) {
     const own = fns.filter((f) => sliceOfFn(f, routes) === s.key)
-    lines.push(`| ${s.title.replace(' (existing issue)', '')} | ${numbers[s.key] ? `#${numbers[s.key]}` : '—'} | ${s.routes.length} | ${own.length} | ${own.filter((f) => f.method === 'POST').length} | wired |`)
+    lines.push(
+      `| ${s.title.replace(' (existing issue)', '')} | ${numbers[s.key] ? `#${numbers[s.key]}` : '—'} | ${s.routes.length} | ${own.length} | ${own.filter((f) => f.method === 'POST').length} | wired |`,
+    )
   }
   lines.push('')
   return lines.join('\n')
@@ -70,25 +87,54 @@ export function renderSlices(fns: ServerFn[], routes: RouteInventory[]): string 
 if (import.meta.main) {
   const fns = read<ServerFn[]>('server-functions.json')
   const routes = read<RouteInventory[]>('routes.json')
-  const canonical = readFileSync(join(dir, 'canonical-routes.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'))
+  const canonical = readFileSync(join(dir, 'canonical-routes.txt'), 'utf8')
+    .split('\n')
+    .filter((l) => l && !l.startsWith('#'))
   const assigned = SLICES.flatMap((s) => s.routes)
   const unassigned = canonical.filter((r) => !assigned.includes(r))
   const doubled = assigned.filter((r, i) => assigned.indexOf(r) !== i)
-  if (unassigned.length || doubled.length || assigned.length !== canonical.length) {
-    console.error({ unassigned, doubled, assigned: assigned.length, canonical: canonical.length })
+  if (
+    unassigned.length ||
+    doubled.length ||
+    assigned.length !== canonical.length
+  ) {
+    console.error({
+      unassigned,
+      doubled,
+      assigned: assigned.length,
+      canonical: canonical.length,
+    })
     process.exit(1)
   }
   if (process.argv.includes('--create')) {
     const numbers = issueNumbers()
     for (const s of SLICES) {
       if (numbers[s.key]) continue
-      const result = Bun.spawnSync(['gh', 'issue', 'create', '--title', `Slice: ${s.title}`, '--label', 'migration', '--label', 'enhancement', '--body', body(s, fns, routes)])
+      const result = Bun.spawnSync([
+        'gh',
+        'issue',
+        'create',
+        '--title',
+        `Slice: ${s.title}`,
+        '--label',
+        'migration',
+        '--label',
+        'enhancement',
+        '--body',
+        body(s, fns, routes),
+      ])
       const url = result.stdout.toString().trim()
       const number = Number(/\/issues\/(\d+)$/.exec(url)?.[1])
-      if (!number) throw new Error(`gh issue create failed for ${s.key}: ${result.stderr.toString()}`)
+      if (!number)
+        throw new Error(
+          `gh issue create failed for ${s.key}: ${result.stderr.toString()}`,
+        )
       numbers[s.key] = number
       const { security: _, ...kept } = numbers
-      writeFileSync(join(dir, 'slices.json'), `${JSON.stringify(kept, null, 2)}\n`)
+      writeFileSync(
+        join(dir, 'slices.json'),
+        `${JSON.stringify(kept, null, 2)}\n`,
+      )
       console.log(`${s.key}: #${number}`)
     }
   }

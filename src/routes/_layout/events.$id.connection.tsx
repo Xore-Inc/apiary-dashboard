@@ -6,9 +6,19 @@ import { eventDetailQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/events/$id')
 
-export const Route = createFileRoute('/_layout/events/$id/connection')({ ssr: pageSsr, component: Tab, pendingComponent: Tab })
+export const Route = createFileRoute('/_layout/events/$id/connection')({
+  ssr: pageSsr,
+  component: Tab,
+  pendingComponent: Tab,
+})
 
 function Tab() {
   const d = usePageQuery(eventDetailQuery(parent.useParams().id))
-  return <EventsPanel title="The rest of this connection" events={d?.connection} empty="No other event on this connection." />
+  return (
+    <EventsPanel
+      title="The rest of this connection"
+      events={d?.connection}
+      empty="No other event on this connection."
+    />
+  )
 }

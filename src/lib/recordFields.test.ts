@@ -444,7 +444,12 @@ describe('rows, groups and labels', () => {
     expect(groupOf('zeek.func').group).toBe('sensor')
     expect(groupOf('source.geo.city_name').group).toBe('enrichment')
     expect(groupOf('threat.enrichments.feed.name').group).toBe('feeds')
-    expect(labelOf('threat.enrichments.feed.name', 'threat.enrichments[1].feed.name')).toBe('Match 2 › feed › name')
+    expect(
+      labelOf(
+        'threat.enrichments.feed.name',
+        'threat.enrichments[1].feed.name',
+      ),
+    ).toBe('Match 2 › feed › name')
     expect(groupOf('threat.technique.id').group).toBe('attck')
     expect(groupOf('log.file.path').group).toBe('ingest')
     expect(groupOf('something.new').group).toBe('other')

@@ -7,9 +7,16 @@
 
 const MAX = 120
 
-export function eventTitle(event: { headline?: string; summary?: string; sensor: string; type?: string }): string {
+export function eventTitle(event: {
+  headline?: string
+  summary?: string
+  sensor: string
+  type?: string
+}): string {
   const head = event.headline ?? firstSegment(event.summary ?? '')
-  return [head, event.sensor, event.type].filter((part): part is string => !!part && part.trim() !== '').join(' · ')
+  return [head, event.sensor, event.type]
+    .filter((part): part is string => !!part && part.trim() !== '')
+    .join(' · ')
 }
 
 /** Fallback when the backend sent no headline: the summary up to its first

@@ -17,13 +17,24 @@ import { eventTitle } from '#/lib/eventTitle'
 
 export const Route = createFileRoute('/_layout/events/$id')({
   ssr: pageSsr,
-  staticData: { viewTabs: entityTabs({ label: 'Event views', basePath: (params) => `/events/${encodeURIComponent(params.id)}`, tabs: tabsFor }) },
+  staticData: {
+    viewTabs: entityTabs({
+      label: 'Event views',
+      basePath: (params) => `/events/${encodeURIComponent(params.id)}`,
+      tabs: tabsFor,
+    }),
+  },
   loader: async ({ params, context }) => {
     const detail = await ensure(context, eventDetailQuery(params.id))
     if (!detail) throw notFound()
     return detail
   },
-  notFoundComponent: () => <NotFound title="Event" description="No event has this id. It may have aged out of the index." />,
+  notFoundComponent: () => (
+    <NotFound
+      title="Event"
+      description="No event has this id. It may have aged out of the index."
+    />
+  ),
   component: EventLayout,
   pendingComponent: EventLayout,
 })
@@ -42,8 +53,15 @@ function EventLayout() {
       actions={
         loaded && (
           <>
-            {loaded.recordingShasum && <RecordingDownloads shasum={loaded.recordingShasum} />}
-            <OpenInMenu links={[...eventToolLinks(loaded.event, links), ...loaded.hashes.slice(0, 1).map((h) => virusTotalLink(h))]} />
+            {loaded.recordingShasum && (
+              <RecordingDownloads shasum={loaded.recordingShasum} />
+            )}
+            <OpenInMenu
+              links={[
+                ...eventToolLinks(loaded.event, links),
+                ...loaded.hashes.slice(0, 1).map((h) => virusTotalLink(h)),
+              ]}
+            />
           </>
         )
       }
@@ -63,10 +81,22 @@ function EventLayout() {
 
 /** The top-bar tabs: static until the loader data arrives, then with counts. */
 function tabsFor(loaded: unknown): ViewTab[] {
-  if (!loaded) return [{ id: 'overview', label: 'Overview' }, { id: 'session', label: 'Session' }, { id: 'connection', label: 'Connection' }, { id: 'source', label: 'Source' }, { id: 'iocs', label: 'Indicators' }, { id: 'detections', label: 'Detections' }, { id: 'raw', label: 'Raw' }]
+  if (!loaded)
+    return [
+      { id: 'overview', label: 'Overview' },
+      { id: 'session', label: 'Session' },
+      { id: 'connection', label: 'Connection' },
+      { id: 'source', label: 'Source' },
+      { id: 'iocs', label: 'Indicators' },
+      { id: 'detections', label: 'Detections' },
+      { id: 'raw', label: 'Raw' },
+    ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { event, session, connection, source, hashes } = data
-  const iocs = hashes?.length + [event?.username, event?.password, event?.command].filter(Boolean).length + 3
+  const iocs =
+    hashes?.length +
+    [event?.username, event?.password, event?.command].filter(Boolean).length +
+    3
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'session', label: 'Session', count: session.length },

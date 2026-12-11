@@ -8,7 +8,9 @@ import { flattenProcesses } from '#/lib/runReport'
 import { ProcessPage } from '#/components/report/ProcessPage'
 import { Text } from '@astryxdesign/core/Text'
 
-export const Route = createFileRoute('/_layout/reports/cape/$sha_/process/$pid')({
+export const Route = createFileRoute(
+  '/_layout/reports/cape/$sha_/process/$pid',
+)({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
     const raw = await ensure(context, capeRawQuery(params.sha))
@@ -24,7 +26,10 @@ function CapeProcessRoute() {
   const raw = usePageQuery(capeRawQuery(sha))
   if (!raw) return null
   const model = capeReportModel(raw, sha)
-  const process = flattenProcesses(model.processes).find((p) => String(p.pid) === pid)
-  if (!process) return <Text type="supporting">This run has no process with that pid.</Text>
+  const process = flattenProcesses(model.processes).find(
+    (p) => String(p.pid) === pid,
+  )
+  if (!process)
+    return <Text type="supporting">This run has no process with that pid.</Text>
   return <ProcessPage model={model} process={process} />
 }

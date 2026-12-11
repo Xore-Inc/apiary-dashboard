@@ -28,7 +28,10 @@ export function sensorParam(raw: unknown): string | undefined {
 }
 
 /** The offered sensors a param selects, in the offered order. */
-export function selectedSensors(raw: string | undefined, offered: string[]): string[] {
+export function selectedSensors(
+  raw: string | undefined,
+  offered: string[],
+): string[] {
   if (raw === undefined) return offered
   const wanted = new Set(raw.split(',').filter(Boolean))
   return offered.filter((sensor) => wanted.has(sensor))
@@ -36,7 +39,8 @@ export function selectedSensors(raw: string | undefined, offered: string[]): str
 
 /** The param that stands for a selection: absent for every offered sensor. */
 export function paramOf(next: string[], offered: string[]): string | undefined {
-  if (offered.length > 0 && offered.every((sensor) => next.includes(sensor))) return undefined
+  if (offered.length > 0 && offered.every((sensor) => next.includes(sensor)))
+    return undefined
   return next.join(',')
 }
 
@@ -47,14 +51,29 @@ export function useSetSensors(param: SensorParam, offered: string[]) {
   return (next: string[]) =>
     void navigate({
       to: '.',
-      search: ((prev: Record<string, unknown>) => ({ ...prev, [param]: paramOf(next, offered) })) as never,
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        [param]: paramOf(next, offered),
+      })) as never,
       replace: true,
       resetScroll: false,
     })
 }
 
 /** The picker: the panel's action. */
-export function SensorPicker({ label, offered, selected, onChange, counts }: { label: string; offered: string[]; selected: string[]; onChange: (next: string[]) => void; counts?: Map<string, number> }) {
+export function SensorPicker({
+  label,
+  offered,
+  selected,
+  onChange,
+  counts,
+}: {
+  label: string
+  offered: string[]
+  selected: string[]
+  onChange: (next: string[]) => void
+  counts?: Map<string, number>
+}) {
   return (
     <FilterSelect
       label={label}
@@ -73,13 +92,26 @@ export function SensorPicker({ label, offered, selected, onChange, counts }: { l
 
 /** The selection as chips, each removable, under the panel's title. Every
  * offered sensor is the default and needs no chips: the picker names it. */
-export function SensorChips({ offered, selected, onChange }: { offered: string[]; selected: string[]; onChange: (next: string[]) => void }) {
+export function SensorChips({
+  offered,
+  selected,
+  onChange,
+}: {
+  offered: string[]
+  selected: string[]
+  onChange: (next: string[]) => void
+}) {
   if (offered.length === 0) return null
   if (selected.length === 0) {
     return (
       <HStack gap={2} wrap="wrap" vAlign="center">
         <Text type="supporting">No sensor selected.</Text>
-        <Button label="Select all" size="sm" variant="ghost" onClick={() => onChange(offered)} />
+        <Button
+          label="Select all"
+          size="sm"
+          variant="ghost"
+          onClick={() => onChange(offered)}
+        />
       </HStack>
     )
   }
@@ -87,9 +119,20 @@ export function SensorChips({ offered, selected, onChange }: { offered: string[]
   return (
     <HStack gap={1.5} wrap="wrap" vAlign="center">
       {selected.map((sensor) => (
-        <Token key={sensor} size="sm" color="blue" label={sensor} onRemove={() => onChange(selected.filter((s) => s !== sensor))} />
+        <Token
+          key={sensor}
+          size="sm"
+          color="blue"
+          label={sensor}
+          onRemove={() => onChange(selected.filter((s) => s !== sensor))}
+        />
       ))}
-      <Button label="Select all" size="sm" variant="ghost" onClick={() => onChange(offered)} />
+      <Button
+        label="Select all"
+        size="sm"
+        variant="ghost"
+        onClick={() => onChange(offered)}
+      />
     </HStack>
   )
 }

@@ -7,20 +7,45 @@
  */
 import type { MitmBody, MitmFlow, NetGw } from '#/data/types'
 
-const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
-const text = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '')
-const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
-const counts = (value: unknown): Record<string, number> => Object.fromEntries(Object.entries(record(value)).flatMap(([k, v]) => (num(v) === null ? [] : [[k, num(v) as number]])))
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+const text = (value: unknown): string =>
+  typeof value === 'string'
+    ? value
+    : typeof value === 'number'
+      ? String(value)
+      : ''
+const num = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null
+const counts = (value: unknown): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(record(value)).flatMap(([k, v]) =>
+      num(v) === null ? [] : [[k, num(v) as number]],
+    ),
+  )
 
 function headers(value: unknown): Array<{ name: string; value: string }> {
   if (!Array.isArray(value)) return []
-  return value.flatMap((pair) => (Array.isArray(pair) && pair.length >= 1 ? [{ name: text(pair[0]), value: text(pair[1]) }] : []))
+  return value.flatMap((pair) =>
+    Array.isArray(pair) && pair.length >= 1
+      ? [{ name: text(pair[0]), value: text(pair[1]) }]
+      : [],
+  )
 }
 
 function body(value: unknown): MitmBody | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return null
   const b = record(value)
-  return { size: num(b.size) ?? 0, decodedSize: num(b.decoded_size) ?? num(b.size) ?? 0, sha256: text(b.sha256), previewB64: text(b.preview_b64), truncated: b.truncated === true }
+  return {
+    size: num(b.size) ?? 0,
+    decodedSize: num(b.decoded_size) ?? num(b.size) ?? 0,
+    sha256: text(b.sha256),
+    previewB64: text(b.preview_b64),
+    truncated: b.truncated === true,
+  }
 }
 
 export function mitmFlowOf(value: unknown): MitmFlow {
@@ -54,19 +79,39 @@ export function mitmFlowOf(value: unknown): MitmFlow {
 
 /** The page's `NetGw` for a document's `netgw` object; undefined when the document has none (a run from before phase 3). */
 export function netGwOf(value: unknown): NetGw | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return undefined
   const n = record(value)
   const egress = record(n.egress)
   const guard = record(n.guard)
-  const mitm = typeof n.mitm === 'object' && n.mitm !== null && !Array.isArray(n.mitm) ? record(n.mitm) : null
-  const keys = mitm && typeof mitm.ssl_keys === 'object' && mitm.ssl_keys !== null ? record(mitm.ssl_keys) : null
-  const flows = mitm && Array.isArray(mitm.flows) ? mitm.flows.map(mitmFlowOf) : []
+  const mitm =
+    typeof n.mitm === 'object' && n.mitm !== null && !Array.isArray(n.mitm)
+      ? record(n.mitm)
+      : null
+  const keys =
+    mitm && typeof mitm.ssl_keys === 'object' && mitm.ssl_keys !== null
+      ? record(mitm.ssl_keys)
+      : null
+  const flows =
+    mitm && Array.isArray(mitm.flows) ? mitm.flows.map(mitmFlowOf) : []
   return {
     mode: text(n.mode) || 'isolated',
     tlsIntercept: n.tls_intercept === true,
     torExitCountry: text(n.tor_exit_country) || 'any',
     egress: { verdict: text(egress.verdict), summary: record(egress.summary) },
-    guard: { gatewayDrops: counts(guard.gateway_drops), hostGuardDrops: counts(guard.host_guard_drops) },
-    mitm: mitm ? { flowCount: num(mitm.flow_count) ?? flows.length, flows, sslKeys: keys && text(keys.file) ? { file: text(keys.file), bytes: num(keys.bytes) ?? 0 } : null } : null,
+    guard: {
+      gatewayDrops: counts(guard.gateway_drops),
+      hostGuardDrops: counts(guard.host_guard_drops),
+    },
+    mitm: mitm
+      ? {
+          flowCount: num(mitm.flow_count) ?? flows.length,
+          flows,
+          sslKeys:
+            keys && text(keys.file)
+              ? { file: text(keys.file), bytes: num(keys.bytes) ?? 0 }
+              : null,
+        }
+      : null,
   }
 }

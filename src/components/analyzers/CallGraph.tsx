@@ -12,12 +12,26 @@ import type { GhidraFunction } from '#/data/types'
 import { callGraph, callGraphLit, callGraphStyle } from '#/lib/graphModels'
 import { CytoscapeGraph } from '../CytoscapeGraph'
 
-export function CallGraph({ functions, selected, onSelect }: { functions: GhidraFunction[]; selected?: string; onSelect: (name: string) => void }) {
+export function CallGraph({
+  functions,
+  selected,
+  onSelect,
+}: {
+  functions: GhidraFunction[]
+  selected?: string
+  onSelect: (name: string) => void
+}) {
   const [filter, setFilter] = useState('')
   // The layout depends on the functions only; selection is a class.
   const model = useMemo(() => callGraph(functions), [functions])
-  const links = useMemo(() => model.links.map((l) => ({ ...l, pressed: l.id === `fn:${selected}` })), [model, selected])
-  const focus = selected ? functions.find((f) => f.name === selected) : undefined
+  const links = useMemo(
+    () =>
+      model.links.map((l) => ({ ...l, pressed: l.id === `fn:${selected}` })),
+    [model, selected],
+  )
+  const focus = selected
+    ? functions.find((f) => f.name === selected)
+    : undefined
   const decorate = useCallback(
     (cy: Core) => {
       const lit = callGraphLit(functions, selected, filter)
@@ -28,8 +42,14 @@ export function CallGraph({ functions, selected, onSelect }: { functions: Ghidra
           node.toggleClass('selected', name === selected)
         })
         cy.edges().forEach((edge) => {
-          const [a, b] = [edge.source().data('name') as string, edge.target().data('name') as string]
-          const on = lit.has(a) && lit.has(b) && (!selected || a === selected || b === selected)
+          const [a, b] = [
+            edge.source().data('name') as string,
+            edge.target().data('name') as string,
+          ]
+          const on =
+            lit.has(a) &&
+            lit.has(b) &&
+            (!selected || a === selected || b === selected)
           edge.toggleClass('dim', !on)
           edge.toggleClass('near', on && !!selected)
         })
@@ -40,7 +60,15 @@ export function CallGraph({ functions, selected, onSelect }: { functions: Ghidra
   const height = Math.min(720, Math.max(320, functions.length * 28 + 140))
   return (
     <VStack gap={2}>
-      <TextInput label="Filter functions" isLabelHidden placeholder="Filter by name" size="sm" width={240} value={filter} onChange={setFilter} />
+      <TextInput
+        label="Filter functions"
+        isLabelHidden
+        placeholder="Filter by name"
+        size="sm"
+        width={240}
+        value={filter}
+        onChange={setFilter}
+      />
       <CytoscapeGraph
         model={{ ...model, links }}
         style={callGraphStyle}
@@ -49,7 +77,11 @@ export function CallGraph({ functions, selected, onSelect }: { functions: Ghidra
         decorate={decorate}
         onNodeTap={(id) => onSelect(id.replace(/^fn:/, ''))}
       />
-      <Text type="supporting">{focus ? `${focus.name}: called by ${focus.callers.length || 'nothing'}, calls ${focus.callees.length || 'nothing'}. Select another function, or the same one again to clear.` : 'Select a function to see only its callers and callees. Drag to pan, scroll to zoom.'}</Text>
+      <Text type="supporting">
+        {focus
+          ? `${focus.name}: called by ${focus.callers.length || 'nothing'}, calls ${focus.callees.length || 'nothing'}. Select another function, or the same one again to clear.`
+          : 'Select a function to see only its callers and callees. Drag to pan, scroll to zoom.'}
+      </Text>
     </VStack>
   )
 }

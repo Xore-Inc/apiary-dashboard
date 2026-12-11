@@ -30,7 +30,11 @@ function stubFetch(answer: () => Response | Promise<Response>) {
   return calls
 }
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
 
 beforeEach(() => {
   process.env.SERVICE_TOKEN = 'test-token'
@@ -49,7 +53,10 @@ describe('the shared read cache', () => {
   it('shares one in-flight source-health read between concurrent callers', async () => {
     const { liveQuery } = await freshApi('15000')
     const calls = stubFetch(() => json(healthWire))
-    const health = liveQuery('getSourceHealth', undefined) as Backend['getSourceHealth']
+    const health = liveQuery(
+      'getSourceHealth',
+      undefined,
+    ) as Backend['getSourceHealth']
     const [a, b, c] = await Promise.all([health(), health(), health()])
     expect(calls.filter((p) => p === '/api/v1/source-health')).toHaveLength(1)
     expect(a).toEqual(b)
@@ -60,7 +67,10 @@ describe('the shared read cache', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const { liveQuery } = await freshApi('15000')
     const calls = stubFetch(() => json(healthWire))
-    const health = liveQuery('getSourceHealth', undefined) as Backend['getSourceHealth']
+    const health = liveQuery(
+      'getSourceHealth',
+      undefined,
+    ) as Backend['getSourceHealth']
     await health()
     await health()
     expect(calls).toHaveLength(1)
@@ -72,8 +82,13 @@ describe('the shared read cache', () => {
   it('never serves a failure from the cache', async () => {
     const { liveQuery } = await freshApi('15000')
     let fail = true
-    const calls = stubFetch(() => (fail ? new Response('down', { status: 502 }) : json(healthWire)))
-    const health = liveQuery('getSourceHealth', undefined) as Backend['getSourceHealth']
+    const calls = stubFetch(() =>
+      fail ? new Response('down', { status: 502 }) : json(healthWire),
+    )
+    const health = liveQuery(
+      'getSourceHealth',
+      undefined,
+    ) as Backend['getSourceHealth']
     await expect(health()).rejects.toThrow()
     fail = false
     await expect(health()).resolves.toBeTruthy()
@@ -83,7 +98,10 @@ describe('the shared read cache', () => {
   it('is off when the TTL is zero', async () => {
     const { liveQuery } = await freshApi('0')
     const calls = stubFetch(() => json(healthWire))
-    const health = liveQuery('getSourceHealth', undefined) as Backend['getSourceHealth']
+    const health = liveQuery(
+      'getSourceHealth',
+      undefined,
+    ) as Backend['getSourceHealth']
     await health()
     await health()
     expect(calls).toHaveLength(2)

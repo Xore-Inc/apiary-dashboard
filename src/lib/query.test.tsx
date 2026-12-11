@@ -5,13 +5,32 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { QueryClientProvider, dehydrate, hydrate } from '@tanstack/react-query'
-import { Outlet, RouterProvider, createMemoryHistory, createRootRouteWithContext, createRoute, createRouter } from '@tanstack/react-router'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import { FRESHNESS, createQueryClient, ensure, resource, startQuery, usePageQuery } from './query'
+import {
+  FRESHNESS,
+  createQueryClient,
+  ensure,
+  resource,
+  startQuery,
+  usePageQuery,
+} from './query'
 import { PENDING_TIMING } from './pending'
 
-const staleTimeOf = (client: QueryClient, options: { queryKey: readonly unknown[]; staleTime: (q: never) => number }) =>
-  options.staleTime(client.getQueryCache().find({ queryKey: options.queryKey }) as never)
+const staleTimeOf = (
+  client: QueryClient,
+  options: { queryKey: readonly unknown[]; staleTime: (q: never) => number },
+) =>
+  options.staleTime(
+    client.getQueryCache().find({ queryKey: options.queryKey }) as never,
+  )
 
 describe('freshness classes', () => {
   it('live is asked again on every visit, normal after 30 s, slow after minutes', () => {
@@ -20,7 +39,11 @@ describe('freshness classes', () => {
     expect(FRESHNESS.slow.staleTime).toBeGreaterThanOrEqual(60_000)
     expect(FRESHNESS.slow.gcTime).toBeGreaterThan(FRESHNESS.normal.gcTime)
     // Only the live class refetches when the tab comes back.
-    expect(Object.entries(FRESHNESS).filter(([, f]) => f.refetchOnWindowFocus).map(([k]) => k)).toEqual(['live'])
+    expect(
+      Object.entries(FRESHNESS)
+        .filter(([, f]) => f.refetchOnWindowFocus)
+        .map(([k]) => k),
+    ).toEqual(['live'])
   })
 
   it('a resource carries its class, and a backend gap is never reused', async () => {
@@ -89,14 +112,25 @@ describe('ensure', () => {
   it('a preload of a page not cached yet fetches it, so the click finds it', async () => {
     const queryClient = createQueryClient()
     const read = vi.fn(async () => 'cold')
-    expect(await ensure({ queryClient, preload: true }, resource('readCold', read, 'live')())).toBe('cold')
+    expect(
+      await ensure(
+        { queryClient, preload: true },
+        resource('readCold', read, 'live')(),
+      ),
+    ).toBe('cold')
     expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('live answers are asked again on focus unless only seconds old', () => {
-    const refocus = FRESHNESS.live.refetchOnWindowFocus as (q: { state: { dataUpdatedAt: number } }) => boolean
-    expect(refocus({ state: { dataUpdatedAt: Date.now() - 2_000 } })).toBe(false)
-    expect(refocus({ state: { dataUpdatedAt: Date.now() - 60_000 } })).toBe(true)
+    const refocus = FRESHNESS.live.refetchOnWindowFocus as (q: {
+      state: { dataUpdatedAt: number }
+    }) => boolean
+    expect(refocus({ state: { dataUpdatedAt: Date.now() - 2_000 } })).toBe(
+      false,
+    )
+    expect(refocus({ state: { dataUpdatedAt: Date.now() - 60_000 } })).toBe(
+      true,
+    )
   })
 
   it('a slow read is started without waiting, and shared with the next ask', async () => {
@@ -137,10 +171,18 @@ describe('server to browser', () => {
 
 // A small app with the dashboard's router timing: a page whose pending
 // component is its own skeleton, read with usePageQuery.
-function app(read: (id: string) => Promise<string>, timing: { defaultPendingMs: number; defaultPendingMinMs: number } = PENDING_TIMING) {
+function app(
+  read: (id: string) => Promise<string>,
+  timing: {
+    defaultPendingMs: number
+    defaultPendingMinMs: number
+  } = PENDING_TIMING,
+) {
   const queryClient = createQueryClient()
   const thing = resource('readPage', read, 'normal')
-  const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> })
+  const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+    component: () => <Outlet />,
+  })
   const Page = () => {
     const { id } = page.useParams()
     const value = usePageQuery(thing(id))
@@ -149,7 +191,8 @@ function app(read: (id: string) => Promise<string>, timing: { defaultPendingMs: 
   const page = createRoute({
     getParentRoute: () => root,
     path: '/things/$id',
-    loader: ({ params, context }) => ensure(context.queryClient, thing(params.id)),
+    loader: ({ params, context }) =>
+      ensure(context.queryClient, thing(params.id)),
     component: Page,
     // Marked, so a test can tell the router's pending state from the page.
     pendingComponent: () => (
@@ -159,7 +202,11 @@ function app(read: (id: string) => Promise<string>, timing: { defaultPendingMs: 
       </>
     ),
   })
-  const home = createRoute({ getParentRoute: () => root, path: '/', component: () => <p>home</p> })
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    component: () => <p>home</p>,
+  })
   const router = createRouter({
     routeTree: root.addChildren([home, page]),
     context: { queryClient },
@@ -179,8 +226,14 @@ describe('navigation', () => {
       return `thing ${id}`
     })
     const painted: string[] = []
-    const observer = new MutationObserver(() => painted.push(document.body.textContent))
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+    const observer = new MutationObserver(() =>
+      painted.push(document.body.textContent),
+    )
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
     render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
@@ -198,23 +251,37 @@ describe('navigation', () => {
     await act(() => router.navigate({ href: '/things/1' }))
     await screen.findByText('thing 1')
     // Neither the page's skeleton nor the router's pending state.
-    expect(painted.some((t) => t.includes('skeleton') || t.includes('pending'))).toBe(false)
+    expect(
+      painted.some((t) => t.includes('skeleton') || t.includes('pending')),
+    ).toBe(false)
     expect(calls).toBe(1)
     observer.disconnect()
   })
 
   it('(the old timing, pendingMs 0, painted the pending state even on a cache hit)', async () => {
-    const { router, queryClient } = app(async (id) => `thing ${id}`, { defaultPendingMs: 0, defaultPendingMinMs: 250 })
+    const { router, queryClient } = app(async (id) => `thing ${id}`, {
+      defaultPendingMs: 0,
+      defaultPendingMinMs: 250,
+    })
     render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     )
     await screen.findByText('home')
-    await queryClient.query({ queryKey: ['readPage', '1'], queryFn: async () => 'thing 1' })
+    await queryClient.query({
+      queryKey: ['readPage', '1'],
+      queryFn: async () => 'thing 1',
+    })
     const painted: string[] = []
-    const observer = new MutationObserver(() => painted.push(document.body.textContent))
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+    const observer = new MutationObserver(() =>
+      painted.push(document.body.textContent),
+    )
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
     await act(() => router.navigate({ href: '/things/1' }))
     await screen.findByText('thing 1')
     expect(painted.some((t) => t.includes('pending'))).toBe(true)

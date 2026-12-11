@@ -14,7 +14,9 @@ let reauthing = false
 export function beginReauth(here: Here = window.location): boolean {
   if (reauthing || here.pathname.startsWith('/auth/')) return false
   reauthing = true
-  here.assign(`/auth/login?return_to=${encodeURIComponent(here.pathname + here.search + here.hash)}`)
+  here.assign(
+    `/auth/login?return_to=${encodeURIComponent(here.pathname + here.search + here.hash)}`,
+  )
   return true
 }
 
@@ -23,8 +25,13 @@ export const resetReauth = () => {
   reauthing = false
 }
 
-export const sessionAwareFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+export const sessionAwareFetch = async (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> => {
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  )
   headers.set(CSRF_HEADER, '1')
   const response = await fetch(input, { ...init, headers })
   if (response.status === 401 && typeof window !== 'undefined') beginReauth()

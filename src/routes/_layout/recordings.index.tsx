@@ -25,14 +25,45 @@ export const Route = createFileRoute('/_layout/recordings/')({
 })
 
 const columns: TableColumn<Recording>[] = [
-  { key: 'when', header: <ZoneHeader label="Closed" />, width: pixel(128), renderCell: (row) => <Text type="supporting">{formatClock(row.when)}</Text> },
-  { key: 'srcIp', header: 'Source', width: pixel(136), renderCell: (row) => row.srcIp ?? '—' },
-  { key: 'country', header: 'Country', width: pixel(80), renderCell: (row) => row.country ?? '—' },
-  { key: 'session', header: 'Session', width: proportional(2), renderCell: (row) => <Text type="code">{row.session}</Text> },
-  { key: 'sizeBytes', header: 'Size', width: pixel(88), align: 'end', renderCell: (row) => `${(row.sizeBytes / 1024).toFixed(1)} KB` },
-  { key: 'durationMs', header: 'Duration', width: pixel(104), align: 'end', renderCell: (row) => `${(row.durationMs / 1000).toFixed(1)} s` },
+  {
+    key: 'when',
+    header: <ZoneHeader label="Closed" />,
+    width: pixel(128),
+    renderCell: (row) => <Text type="supporting">{formatClock(row.when)}</Text>,
+  },
+  {
+    key: 'srcIp',
+    header: 'Source',
+    width: pixel(136),
+    renderCell: (row) => row.srcIp ?? '—',
+  },
+  {
+    key: 'country',
+    header: 'Country',
+    width: pixel(80),
+    renderCell: (row) => row.country ?? '—',
+  },
+  {
+    key: 'session',
+    header: 'Session',
+    width: proportional(2),
+    renderCell: (row) => <Text type="code">{row.session}</Text>,
+  },
+  {
+    key: 'sizeBytes',
+    header: 'Size',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => `${(row.sizeBytes / 1024).toFixed(1)} KB`,
+  },
+  {
+    key: 'durationMs',
+    header: 'Duration',
+    width: pixel(104),
+    align: 'end',
+    renderCell: (row) => `${(row.durationMs / 1000).toFixed(1)} s`,
+  },
 ]
-
 
 function RecordingsPage() {
   const recordings = usePageQuery(recordingsQuery(Route.useLoaderDeps().ip))
@@ -43,8 +74,20 @@ function RecordingsPage() {
       description="Terminal recordings of interactive honeypot sessions. Many sessions share one recording because bot traffic repeats itself."
       actions={
         <>
-          <Text type="supporting"><Pending>{recordings && `${formatNumber(recordings.length)} recordings`}</Pending></Text>
-          {ip && <Token label={`ip: ${ip}`} size="sm" color="blue" href="/recordings" description="Clear the IP filter" />}
+          <Text type="supporting">
+            <Pending>
+              {recordings && `${formatNumber(recordings.length)} recordings`}
+            </Pending>
+          </Text>
+          {ip && (
+            <Token
+              label={`ip: ${ip}`}
+              size="sm"
+              color="blue"
+              href="/recordings"
+              description="Clear the IP filter"
+            />
+          )}
         </>
       }
       rows={recordings}

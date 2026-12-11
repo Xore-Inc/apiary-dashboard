@@ -1,7 +1,10 @@
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { useCallback, useMemo, useState } from 'react'
 import { Grid } from '@astryxdesign/core/Grid'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { useNavigate } from '@tanstack/react-router'
@@ -35,10 +38,14 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
             <VStack key={item.id} gap={0.5}>
               {isKind(group.kind) ? (
                 <EntityLink kind={group.kind} id={item.id}>
-                  <Text maxLines={2} wordBreak="break-all">{item.label ?? item.id}</Text>
+                  <Text maxLines={2} wordBreak="break-all">
+                    {item.label ?? item.id}
+                  </Text>
                 </EntityLink>
               ) : (
-                <Text maxLines={2} wordBreak="break-all">{item.label ?? item.id}</Text>
+                <Text maxLines={2} wordBreak="break-all">
+                  {item.label ?? item.id}
+                </Text>
               )}
               {item.note && <Text type="supporting">{item.note}</Text>}
             </VStack>
@@ -52,10 +59,19 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
 /** The entity in the middle, everything related around it, one colour per
  * kind, each kind kept together, on cytoscape (dash#305). Every node opens
  * its page. */
-function RelationGraph({ center, groups }: { center: string; groups: RelatedGroup[] }) {
+function RelationGraph({
+  center,
+  groups,
+}: {
+  center: string
+  groups: RelatedGroup[]
+}) {
   const navigate = useNavigate()
   const model = useMemo(() => relatedGraph(center, groups), [center, groups])
-  const style = useCallback((t: ChartTheme) => relatedStyle(t, groups.length), [groups.length])
+  const style = useCallback(
+    (t: ChartTheme) => relatedStyle(t, groups.length),
+    [groups.length],
+  )
   return (
     <VStack gap={2}>
       <CytoscapeGraph
@@ -71,7 +87,15 @@ function RelationGraph({ center, groups }: { center: string; groups: RelatedGrou
       <HStack gap={3} wrap="wrap">
         {groups.map((group, g) => (
           <HStack key={`${group.kind}-${group.label}`} gap={1} vAlign="center">
-            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: groupColor(g) }} />
+            <span
+              aria-hidden="true"
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                backgroundColor: groupColor(g),
+              }}
+            />
             <Text type="supporting">{group.label}</Text>
           </HStack>
         ))}
@@ -85,7 +109,13 @@ function RelationGraph({ center, groups }: { center: string; groups: RelatedGrou
 const RELATED_TITLE = 'Related, last 7 days'
 
 /** Everything else this entity touches, as a list or a graph. */
-export function RelatedPanel({ center, groups }: { center: string; groups: RelatedGroup[] | BackendGap | undefined }) {
+export function RelatedPanel({
+  center,
+  groups,
+}: {
+  center: string
+  groups: RelatedGroup[] | BackendGap | undefined
+}) {
   const [view, setView] = useState<'list' | 'graph'>('list')
   if (isBackendGap(groups))
     return (
@@ -104,13 +134,22 @@ export function RelatedPanel({ center, groups }: { center: string; groups: Relat
     <Panel
       title={RELATED_TITLE}
       action={
-        <SegmentedControl label="Related view" size="sm" value={view} onChange={(value) => setView(value as 'list' | 'graph')}>
+        <SegmentedControl
+          label="Related view"
+          size="sm"
+          value={view}
+          onChange={(value) => setView(value as 'list' | 'graph')}
+        >
           <SegmentedControlItem value="list" label="List" />
           <SegmentedControlItem value="graph" label="Graph" />
         </SegmentedControl>
       }
     >
-      {view === 'list' ? <RelatedList groups={groups} /> : <RelationGraph center={center} groups={groups} />}
+      {view === 'list' ? (
+        <RelatedList groups={groups} />
+      ) : (
+        <RelationGraph center={center} groups={groups} />
+      )}
     </Panel>
   )
 }

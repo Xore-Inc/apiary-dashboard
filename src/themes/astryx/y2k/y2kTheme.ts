@@ -7,8 +7,8 @@
  * Core neutral: H=75 C=8 (warm cream neutral derived from #FFF6ED)
  */
 
-import {defineTheme, defineSyntaxTheme} from '@astryxdesign/core/theme';
-import {y2kIconRegistry} from './icons';
+import { defineTheme, defineSyntaxTheme } from '@astryxdesign/core/theme'
+import { y2kIconRegistry } from './icons'
 
 const y2kSyntax = defineSyntaxTheme({
   name: 'astryx-y2k',
@@ -28,13 +28,13 @@ const y2kSyntax = defineSyntaxTheme({
     punctuation: ['#5e5e5e', '#ababab'],
     background: ['#FFF6ED', '#190f00'],
   },
-});
+})
 
 export const y2kTheme = defineTheme({
   name: 'y2k',
 
   typography: {
-    scale: {base: 16, ratio: 1.25},
+    scale: { base: 16, ratio: 1.25 },
     body: {
       family: 'Poppins',
       fallbacks:
@@ -51,9 +51,9 @@ export const y2kTheme = defineTheme({
     },
   },
 
-  radius: {base: 4, multiplier: 0},
+  radius: { base: 4, multiplier: 0 },
 
-  motion: {fast: 100, medium: 250, slow: 600, ratio: 0.8},
+  motion: { fast: 100, medium: 250, slow: 600, ratio: 0.8 },
 
   syntax: y2kSyntax,
 
@@ -356,7 +356,7 @@ export const y2kTheme = defineTheme({
   },
 
   icons: y2kIconRegistry,
-});
+})
 
 /**
  * Raw tonal palettes — every color at every tone step (0-100 in 5s).
@@ -612,4 +612,4 @@ export const y2kPalettes = {
     95: '#b6ffe1',
     100: '#ffffff',
   },
-} as const;
+} as const

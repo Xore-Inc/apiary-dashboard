@@ -12,7 +12,7 @@ name: Bun dependency update
 
 on:
   schedule:
-    - cron: "15 4 * * 1"
+    - cron: '15 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ concurrency:
   group: bun-update
 
 env:
-  BUN_VERSION: "1.4.5"
+  BUN_VERSION: '1.4.5'
   BRANCH: deps/bun-update
 
 jobs:

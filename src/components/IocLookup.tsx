@@ -22,14 +22,27 @@ const URL_SHAPE = /^https?:\/\//i
 const DOMAIN = /^(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const CREDENTIAL = /^[^\s:]+:\S+$/
 
-type Shape = { kind: 'ip' | 'cidr' | 'asn' | 'hash' | 'provider' | 'cve' | 'url' | 'domain' | 'credential'; value: string }
+type Shape = {
+  kind:
+    | 'ip'
+    | 'cidr'
+    | 'asn'
+    | 'hash'
+    | 'provider'
+    | 'cve'
+    | 'url'
+    | 'domain'
+    | 'credential'
+  value: string
+}
 
 /** What a pasted value is, by shape alone. Anything unrecognised is treated
  * as a provider name. */
 function classify(raw: string): Shape {
   const value = raw.trim()
   if (IPV4.test(value) || IPV6.test(value)) return { kind: 'ip', value }
-  if (IPV4_CIDR.test(value) || IPV6_CIDR.test(value)) return { kind: 'cidr', value }
+  if (IPV4_CIDR.test(value) || IPV6_CIDR.test(value))
+    return { kind: 'cidr', value }
   if (ASN.test(value)) return { kind: 'asn', value: value.toUpperCase() }
   if (HASH.test(value)) return { kind: 'hash', value: value.toLowerCase() }
   if (CVE.test(value)) return { kind: 'cve', value: value.toUpperCase() }
@@ -87,54 +100,63 @@ export function IocLookup({ examples }: { examples: string[] }) {
   }
 
   return (
-      <VStack gap={3}>
-        <Panel title="Look up a value">
-          <HStack gap={2} vAlign="end">
-            <StackItem size="fill">
-              <TextInput
-                label="Value to look up"
-                isLabelHidden
-                placeholder="203.0.113.7, 203.0.113.0/24, AS64500, a payload hash, CVE-2017-0144, root:toor…"
-                value={value}
-                onChange={(next) => {
-                  setValue(next)
-                  setStatus('idle')
-                }}
-                onEnter={() => void submit()}
-              />
-            </StackItem>
-            <Button label="Look up" isLoading={status === 'busy'} isDisabled={!value.trim()} onClick={() => void submit()} />
-          </HStack>
-          <HStack gap={1.5} wrap="wrap" vAlign="center">
-            <Text type="supporting">Try:</Text>
-            {examples.map((example) => (
-              <Token
-                key={example}
-                size="sm"
-                label={example.length > 28 ? `${example.slice(0, 27)}…` : example}
-                // An example whose page is known is a link to it; a hash
-                // still runs the lookup.
-                href={hrefOf(classify(example))}
-                onClick={
-                  hrefOf(classify(example))
-                    ? undefined
-                    : () => {
-                        setValue(example)
-                        void submit(example)
-                      }
-                }
-              />
-            ))}
-          </HStack>
-        </Panel>
-        {status === 'not-found' && (
-          <Banner
-            status="info"
-            title="No cluster correlation"
-            description={`${lastHash} matched no payload hash or fingerprint seen from two or more source IPs. It may still be real but below the correlation floor.`}
-            endContent={<EntityLink kind="payload" id={lastHash}>Open as a payload</EntityLink>}
+    <VStack gap={3}>
+      <Panel title="Look up a value">
+        <HStack gap={2} vAlign="end">
+          <StackItem size="fill">
+            <TextInput
+              label="Value to look up"
+              isLabelHidden
+              placeholder="203.0.113.7, 203.0.113.0/24, AS64500, a payload hash, CVE-2017-0144, root:toor…"
+              value={value}
+              onChange={(next) => {
+                setValue(next)
+                setStatus('idle')
+              }}
+              onEnter={() => void submit()}
+            />
+          </StackItem>
+          <Button
+            label="Look up"
+            isLoading={status === 'busy'}
+            isDisabled={!value.trim()}
+            onClick={() => void submit()}
           />
-        )}
-      </VStack>
+        </HStack>
+        <HStack gap={1.5} wrap="wrap" vAlign="center">
+          <Text type="supporting">Try:</Text>
+          {examples.map((example) => (
+            <Token
+              key={example}
+              size="sm"
+              label={example.length > 28 ? `${example.slice(0, 27)}…` : example}
+              // An example whose page is known is a link to it; a hash
+              // still runs the lookup.
+              href={hrefOf(classify(example))}
+              onClick={
+                hrefOf(classify(example))
+                  ? undefined
+                  : () => {
+                      setValue(example)
+                      void submit(example)
+                    }
+              }
+            />
+          ))}
+        </HStack>
+      </Panel>
+      {status === 'not-found' && (
+        <Banner
+          status="info"
+          title="No cluster correlation"
+          description={`${lastHash} matched no payload hash or fingerprint seen from two or more source IPs. It may still be real but below the correlation floor.`}
+          endContent={
+            <EntityLink kind="payload" id={lastHash}>
+              Open as a payload
+            </EntityLink>
+          }
+        />
+      )}
+    </VStack>
   )
 }

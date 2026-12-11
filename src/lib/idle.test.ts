@@ -45,7 +45,10 @@ describe('whenIdle with requestIdleCallback', () => {
   })
 
   it('cancels safely when only the request half exists', () => {
-    vi.stubGlobal('requestIdleCallback', vi.fn(() => 1))
+    vi.stubGlobal(
+      'requestIdleCallback',
+      vi.fn(() => 1),
+    )
     vi.stubGlobal('cancelIdleCallback', undefined)
     expect(() => whenIdle(() => {}).cancel()).not.toThrow()
   })
@@ -54,9 +57,18 @@ describe('whenIdle with requestIdleCallback', () => {
 describe('the browser global', () => {
   it('is used only by the helper', () => {
     const root = join(import.meta.dirname, '..')
-    const users = (readdirSync(root, { recursive: true, encoding: 'utf8' }))
-      .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file) && file !== 'lib/idle.ts')
-      .filter((file) => /\b(request|cancel)IdleCallback\b/.test(readFileSync(join(root, file), 'utf8')))
+    const users = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter(
+        (file) =>
+          /\.(ts|tsx)$/.test(file) &&
+          !/\.test\.tsx?$/.test(file) &&
+          file !== 'lib/idle.ts',
+      )
+      .filter((file) =>
+        /\b(request|cancel)IdleCallback\b/.test(
+          readFileSync(join(root, file), 'utf8'),
+        ),
+      )
     expect(users).toEqual([])
   })
 })

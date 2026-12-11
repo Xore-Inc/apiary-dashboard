@@ -10,7 +10,10 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Popover } from '@astryxdesign/core/Popover'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
@@ -23,15 +26,38 @@ export const RUN_PANEL_ID = 'run-dialog-panel'
 
 function Help() {
   return (
-    <Popover placement="below" alignment="end" width={340} label="Help for the run dialog" content={
-      <VStack gap={2}>
-        <Heading level={3}>New analysis</Heading>
-        <Text type="supporting">Deep analysis runs a captured sample through the analyzers you choose. Browser-only check opens a link in a disposable browser in a sandbox guest, without running a file.</Text>
-        <Text type="supporting">Simple asks for the target, the guest and who may see the run, and Auto picks the analyzers and options from the sample. Pro shows every option; switching keeps what you entered.</Text>
-        <Text type="supporting">An option that is greyed out says why: the chosen route cannot do it, or the capability is not built yet and names the issue that brings it.</Text>
-      </VStack>
-    }>
-      <IconButton label="Help" icon={<Icon icon="info" />} variant="ghost" size="sm" />
+    <Popover
+      placement="below"
+      alignment="end"
+      width={340}
+      label="Help for the run dialog"
+      content={
+        <VStack gap={2}>
+          <Heading level={3}>New analysis</Heading>
+          <Text type="supporting">
+            Deep analysis runs a captured sample through the analyzers you
+            choose. Browser-only check opens a link in a disposable browser in a
+            sandbox guest, without running a file.
+          </Text>
+          <Text type="supporting">
+            Simple asks for the target, the guest and who may see the run, and
+            Auto picks the analyzers and options from the sample. Pro shows
+            every option; switching keeps what you entered.
+          </Text>
+          <Text type="supporting">
+            An option that is greyed out says why: the chosen route cannot do
+            it, or the capability is not built yet and names the issue that
+            brings it.
+          </Text>
+        </VStack>
+      }
+    >
+      <IconButton
+        label="Help"
+        icon={<Icon icon="info" />}
+        variant="ghost"
+        size="sm"
+      />
     </Popover>
   )
 }
@@ -49,7 +75,21 @@ function LiveVideoSwitch({ d, phone }: { d: RunDialog; phone: boolean }) {
       isLabelHidden={phone}
       size="sm"
       value={on}
-      onChange={(v) => d.setRun(v ? { liveVideo: true } : { liveVideo: false, ...(d.shared?.interactivity === 'live' ? { interactivity: d.scoped?.interactivity[0]?.id ?? 'default' } : {}) })}
+      onChange={(v) =>
+        d.setRun(
+          v
+            ? { liveVideo: true }
+            : {
+                liveVideo: false,
+                ...(d.shared?.interactivity === 'live'
+                  ? {
+                      interactivity:
+                        d.scoped?.interactivity[0]?.id ?? 'default',
+                    }
+                  : {}),
+              },
+        )
+      }
       isDisabled={gate.isDisabled}
       disabledMessage={gate.reason}
     />
@@ -74,18 +114,34 @@ export function TopBar({ d }: { d: RunDialog }) {
       <LayoutHeader hasDivider={false}>
         <VStack gap={2}>
           <HStack gap={3} vAlign="center" wrap="wrap">
-            <TabList value={d.state.tab} onChange={(v) => d.patch({ tab: v as RunTab })} size="sm" role="tablist">
+            <TabList
+              value={d.state.tab}
+              onChange={(v) => d.patch({ tab: v as RunTab })}
+              size="sm"
+              role="tablist"
+            >
               <Tab value="deep" label="Deep analysis" panelId={RUN_PANEL_ID} />
-              <Tab value="browser" label="Browser-only check" panelId={RUN_PANEL_ID} />
+              <Tab
+                value="browser"
+                label="Browser-only check"
+                panelId={RUN_PANEL_ID}
+              />
             </TabList>
             <StackItem size="fill" />
-            <SegmentedControl label="Options view" value={d.mode} size="sm" onChange={(v) => d.patch({ mode: v as UiMode })}>
+            <SegmentedControl
+              label="Options view"
+              value={d.mode}
+              size="sm"
+              onChange={(v) => d.patch({ mode: v as UiMode })}
+            >
               <SegmentedControlItem value="simple" label="Simple" />
               <SegmentedControlItem value="pro" label="Pro" />
             </SegmentedControl>
           </HStack>
           <HStack hAlign={pro ? 'end' : 'start'}>
-            <Text type="supporting">{visibilitySummary(d.picks, d.state.privacy)}</Text>
+            <Text type="supporting">
+              {visibilitySummary(d.picks, d.state.privacy)}
+            </Text>
           </HStack>
         </VStack>
       </LayoutHeader>

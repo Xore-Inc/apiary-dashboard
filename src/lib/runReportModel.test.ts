@@ -34,7 +34,9 @@ describe('sandboxReportModel verdict', () => {
   })
 
   it('never says no threats detected for a run that did not complete', () => {
-    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, run_status: 'failed' } }))
+    const model = sandboxReportModel(
+      sandboxRun({ sandbox: { ...wire, run_status: 'failed' } }),
+    )
     expect(model.verdict).toBe('unknown')
     expect(model.verdictLabel).toBe('Run did not complete')
     expect(model.score).toBe('no score')
@@ -43,20 +45,46 @@ describe('sandboxReportModel verdict', () => {
   })
 
   it('treats an unknown run status as not complete', () => {
-    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, run_status: 'timeout' } }))
+    const model = sandboxReportModel(
+      sandboxRun({ sandbox: { ...wire, run_status: 'timeout' } }),
+    )
     expect(model.verdict).toBe('unknown')
     expect(model.findings[0]).toContain('run status timeout')
   })
 })
 
-describe('the report names the run\'s real route, image and OS (dash#548)', () => {
-  const windows = (image?: string) => sandboxReportModel(sandboxRun({ sandbox: { ...wire, platform: 'Windows', file_type: 'PE32+ executable (GUI) x86-64, for MS Windows', ...(image ? { guest_image: image } : {}) } }))
-  const stems = (m: ReturnType<typeof windows>) => JSON.stringify([m.title, m.osArch, m.sandbox, m.notes, m.matrix, m.iocs.map((i) => i.source), m.techniques.map((t) => t.source), m.network.notes])
+describe("the report names the run's real route, image and OS (dash#548)", () => {
+  const windows = (image?: string) =>
+    sandboxReportModel(
+      sandboxRun({
+        sandbox: {
+          ...wire,
+          platform: 'Windows',
+          file_type: 'PE32+ executable (GUI) x86-64, for MS Windows',
+          ...(image ? { guest_image: image } : {}),
+        },
+      }),
+    )
+  const stems = (m: ReturnType<typeof windows>) =>
+    JSON.stringify([
+      m.title,
+      m.osArch,
+      m.sandbox,
+      m.notes,
+      m.matrix,
+      m.iocs.map((i) => i.source),
+      m.techniques.map((t) => t.source),
+      m.network.notes,
+    ])
 
   it.each([
     ['win11', 'Windows sandbox run report (Windows 11)', 'Windows 11 · x64'],
     ['win10', 'Windows sandbox run report (Windows 10)', 'Windows 10 · x64'],
-    ['server2025', 'Windows sandbox run report (Windows Server 2025)', 'Windows Server 2025 · x64'],
+    [
+      'server2025',
+      'Windows sandbox run report (Windows Server 2025)',
+      'Windows Server 2025 · x64',
+    ],
   ])('a %s run is a Windows sandbox run', (image, title, osArch) => {
     const model = windows(image)
     expect(model.title).toBe(title)
@@ -74,47 +102,138 @@ describe('the report names the run\'s real route, image and OS (dash#548)', () =
   })
 
   it('names an image it does not know instead of calling it Linux', () => {
-    expect(windows('win12').title).toBe('Windows sandbox run report (Windows (win12))')
+    expect(windows('win12').title).toBe(
+      'Windows sandbox run report (Windows (win12))',
+    )
   })
 
   it('a Windows run counts files and registry changes, not syscalls', () => {
-    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, platform: 'Windows', guest_image: 'win11', files_written: [{ path: 'C:\\a' }], registry_changes: ['HKCU\\x', 'HKCU\\y'] } }))
-    expect(model.stats.map((s) => s.label)).toEqual(['Processes added', 'Files written', 'Registry changes', 'Packets', 'Remote IPs'])
-    expect(model.stats.find((s) => s.label === 'Registry changes')?.value).toBe(2)
+    const model = sandboxReportModel(
+      sandboxRun({
+        sandbox: {
+          ...wire,
+          platform: 'Windows',
+          guest_image: 'win11',
+          files_written: [{ path: 'C:\\a' }],
+          registry_changes: ['HKCU\\x', 'HKCU\\y'],
+        },
+      }),
+    )
+    expect(model.stats.map((s) => s.label)).toEqual([
+      'Processes added',
+      'Files written',
+      'Registry changes',
+      'Packets',
+      'Remote IPs',
+    ])
+    expect(model.stats.find((s) => s.label === 'Registry changes')?.value).toBe(
+      2,
+    )
     expect(model.notes.join(' ')).toContain('Registry: 2 value(s)')
   })
 
   it('a Linux run is a Linux sandbox run with its kernel', () => {
-    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, file_type: 'ELF 64-bit LSB executable, x86-64', artifacts: { kernel: 'Linux box 6.8.0-147-generic #1' } } }))
+    const model = sandboxReportModel(
+      sandboxRun({
+        sandbox: {
+          ...wire,
+          file_type: 'ELF 64-bit LSB executable, x86-64',
+          artifacts: { kernel: 'Linux box 6.8.0-147-generic #1' },
+        },
+      }),
+    )
     expect(model.title).toBe('Linux sandbox run report')
     expect(model.kind).toBe('linux')
     expect(model.sandbox).toBe('Linux sandbox')
     expect(model.osArch).toBe('Linux · 6.8.0-147-generic · x64')
     expect(model.notes.join(' ')).toContain('No registry: the Linux sandbox')
-    expect(JSON.stringify(model.matrix)).toContain('The Linux sandbox produces no signature set')
+    expect(JSON.stringify(model.matrix)).toContain(
+      'The Linux sandbox produces no signature set',
+    )
   })
 })
 
 describe('the report carries every analyst and automation action (APIARY#4370)', () => {
   const actions = [
-    { t: '2026-12-04T13:30:36.73-07:00', by: 'automation', actor: 'automation', action: 'interaction running profile=default' },
-    { seq: 1, t: 1796416123.301, actor: 'system', by: 'system', action: 'session', detail: { control_mode: 'hybrid', drives: 'automation', duration: 290, extend_max: 300, idle_fallback: 120 } },
-    { seq: 3, t: 1796416286.07, actor: 'alice', by: 'analyst', action: 'take-control', detail: { signal_sent: true } },
+    {
+      t: '2026-12-04T13:30:36.73-07:00',
+      by: 'automation',
+      actor: 'automation',
+      action: 'interaction running profile=default',
+    },
+    {
+      seq: 1,
+      t: 1796416123.301,
+      actor: 'system',
+      by: 'system',
+      action: 'session',
+      detail: {
+        control_mode: 'hybrid',
+        drives: 'automation',
+        duration: 290,
+        extend_max: 300,
+        idle_fallback: 120,
+      },
+    },
+    {
+      seq: 3,
+      t: 1796416286.07,
+      actor: 'alice',
+      by: 'analyst',
+      action: 'take-control',
+      detail: { signal_sent: true },
+    },
   ]
   it('a Windows run: time order, who drove, the profile by name, every detail', () => {
     const model = sandboxReportModel(
-      sandboxRun({ sandbox: { ...wire, platform: 'windows-x86_64', actions, control_mode: 'hybrid', automation_profile: { name: 'Installer', actions: { click_dialogs: true } } } }),
+      sandboxRun({
+        sandbox: {
+          ...wire,
+          platform: 'windows-x86_64',
+          actions,
+          control_mode: 'hybrid',
+          automation_profile: {
+            name: 'Installer',
+            actions: { click_dialogs: true },
+          },
+        },
+      }),
     )
     // The guest's ISO stamp (20:30:36Z) falls between the session (20:28:43Z) and the take-over (20:31:26Z).
-    expect(model.actions.map((a) => a.action)).toEqual(['session', 'interaction running profile=default', 'take-control'])
-    expect(model.actions[0].text).toContain('hybrid; automation drives; up to 300 s may be added')
-    expect(model.actions[2]).toMatchObject({ by: 'analyst', actor: 'alice', text: 'Took control', detail: { signal_sent: true } })
+    expect(model.actions.map((a) => a.action)).toEqual([
+      'session',
+      'interaction running profile=default',
+      'take-control',
+    ])
+    expect(model.actions[0].text).toContain(
+      'hybrid; automation drives; up to 300 s may be added',
+    )
+    expect(model.actions[2]).toMatchObject({
+      by: 'analyst',
+      actor: 'alice',
+      text: 'Took control',
+      detail: { signal_sent: true },
+    })
     expect(model.actions[1].raw).toEqual(actions[0])
-    expect(model.control).toEqual(expect.arrayContaining([{ label: 'Who drives', value: expect.stringContaining('Hybrid') }, { label: 'Automation profile', value: 'Installer' }]))
+    expect(model.control).toEqual(
+      expect.arrayContaining([
+        { label: 'Who drives', value: expect.stringContaining('Hybrid') },
+        { label: 'Automation profile', value: 'Installer' },
+      ]),
+    )
   })
   it("a Linux run shows the simulated user's whole record", () => {
-    const interaction = { applied: true, keys_sent: 22, windows_seen: ['xfce4-panel', 'Desktop'], steps: [] }
-    const model = sandboxReportModel(sandboxRun({ sandbox: { ...wire, actions: actions.slice(1), interaction } }))
+    const interaction = {
+      applied: true,
+      keys_sent: 22,
+      windows_seen: ['xfce4-panel', 'Desktop'],
+      steps: [],
+    }
+    const model = sandboxReportModel(
+      sandboxRun({
+        sandbox: { ...wire, actions: actions.slice(1), interaction },
+      }),
+    )
     expect(model.actions).toHaveLength(2)
     expect(model.automation).toEqual([
       { label: 'Applied', value: 'true' },

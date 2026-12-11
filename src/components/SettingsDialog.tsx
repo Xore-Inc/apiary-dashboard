@@ -9,7 +9,15 @@
  * things for everyone, so they stay staged behind Save and Revert; leaving one
  * with unsaved edits asks first, inside this dialog (never a second dialog).
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { CheckboxList, CheckboxListItem } from '@astryxdesign/core/CheckboxList'
 import { Button } from '@astryxdesign/core/Button'
@@ -19,7 +27,10 @@ import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { describeError } from '#/lib/actionError'
 import { isDefaultField, stagedFields } from '#/lib/stagedFields'
 import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
@@ -34,13 +45,46 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { useNavigate } from '@tanstack/react-router'
 import { ContainerStateLabel } from './FeedState'
-import { CONTROL_WIDTH, PanelColumn, PanelRow, PinnedClose, SettingsCard, SettingsPanelHeading, SettingsPanelTabs, SettingsRow, SettingsSearchInput, SettingsGrid, SettingsSearchResults, SettingsSideNav, ThemeChoiceCards, useSettingsSearch } from './settings/parts'
+import {
+  CONTROL_WIDTH,
+  PanelColumn,
+  PanelRow,
+  PinnedClose,
+  SettingsCard,
+  SettingsPanelHeading,
+  SettingsPanelTabs,
+  SettingsRow,
+  SettingsSearchInput,
+  SettingsGrid,
+  SettingsSearchResults,
+  SettingsSideNav,
+  ThemeChoiceCards,
+  useSettingsSearch,
+} from './settings/parts'
 import { isAdminPanel, panelOf } from './settings/registry'
 import type { PaneId } from './settings/registry'
 import { getServiceLogs, validateConfig } from '#/data/queries'
-import { rollbackConfigWrite, runServiceActionWrite, saveConfigSectionWrite, savePreferencesWrite } from '#/data/writes'
+import {
+  rollbackConfigWrite,
+  runServiceActionWrite,
+  saveConfigSectionWrite,
+  savePreferencesWrite,
+} from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { AuditEntry, ConfigProblems, ConfigRevision, ConfigSection, DashboardConfig, EsStorage, Palette, Preferences, ServiceLogs, ServiceStatus, SettingsData, AstryxTheme } from '#/data/types'
+import type {
+  AuditEntry,
+  ConfigProblems,
+  ConfigRevision,
+  ConfigSection,
+  DashboardConfig,
+  EsStorage,
+  Palette,
+  Preferences,
+  ServiceLogs,
+  ServiceStatus,
+  SettingsData,
+  AstryxTheme,
+} from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { NAV_SECTIONS } from '#/lib/nav'
 import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
@@ -81,7 +125,10 @@ const useSettings = () => useContext(SettingsContext)!
 
 /** An admin section's staged form: dirty tracking, validation as you type
  * (the config store's persist-nothing preview), revert and save. */
-function useStagedForm<TSection extends ConfigSection>(panel: PaneId, section: TSection) {
+function useStagedForm<TSection extends ConfigSection>(
+  panel: PaneId,
+  section: TSection,
+) {
   const { data, reload, setDirty } = useSettings()
   // Saving invalidates the settings and shell configuration reads, then the
   // routes re-run (data/writes.ts): the shell renders with it at once.
@@ -101,7 +148,8 @@ function useStagedForm<TSection extends ConfigSection>(panel: PaneId, section: T
   const stored = data.configSet?.[section]
   const fields = stagedFields(saved, form, stored)
   /** A field the stored document leaves to the default, and not changed here. */
-  const isDefault = (field: string) => isDefaultField(field, saved, form, stored)
+  const isDefault = (field: string) =>
+    isDefaultField(field, saved, form, stored)
   useEffect(() => setDirty(panel, dirty), [panel, dirty, setDirty])
   useEffect(() => () => setDirty(panel, false), [panel, setDirty])
   // Ask the store what it would refuse, a beat after typing stops.
@@ -112,27 +160,50 @@ function useStagedForm<TSection extends ConfigSection>(panel: PaneId, section: T
       return
     }
     let live = true
-    const timer = setTimeout(() => void validateConfig(section, form, fields).then((p) => live && setProblems(p)).catch(() => {}), 300)
+    const timer = setTimeout(
+      () =>
+        void validateConfig(section, form, fields)
+          .then((p) => live && setProblems(p))
+          .catch(() => {}),
+      300,
+    )
     return () => {
       live = false
       clearTimeout(timer)
     }
   }, [section, form, dirty, isAdmin])
   const count = Object.keys(problems).length
-  const set = (patch: Partial<DashboardConfig[TSection]>) => setForm((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<DashboardConfig[TSection]>) =>
+    setForm((f) => ({ ...f, ...patch }))
   /** The field's validation message, as an input status. */
-  const statusOf = (field: string) => (problems[field] ? { type: 'error' as const, message: problems[field] } : undefined)
+  const statusOf = (field: string) =>
+    problems[field]
+      ? { type: 'error' as const, message: problems[field] }
+      : undefined
   const actions = (
     <PanelRow>
       <HStack gap={2} hAlign="end" vAlign="center">
         {error ? (
           <FieldStatus type="error" variant="detached" message={error} />
         ) : count > 0 ? (
-          <FieldStatus type="error" variant="detached" message={count === 1 ? 'One field needs fixing before saving.' : `${count} fields need fixing before saving.`} />
+          <FieldStatus
+            type="error"
+            variant="detached"
+            message={
+              count === 1
+                ? 'One field needs fixing before saving.'
+                : `${count} fields need fixing before saving.`
+            }
+          />
         ) : (
           dirty && <Text type="supporting">Unsaved changes</Text>
         )}
-        <Button label="Revert" variant="secondary" isDisabled={!dirty || !isAdmin} onClick={() => setForm(saved)} />
+        <Button
+          label="Revert"
+          variant="secondary"
+          isDisabled={!dirty || !isAdmin}
+          onClick={() => setForm(saved)}
+        />
         <Button
           label="Save"
           isDisabled={count > 0 || !isAdmin}
@@ -159,7 +230,16 @@ function useStagedForm<TSection extends ConfigSection>(panel: PaneId, section: T
 // ---- Personal panels (apply as they change) --------------------------------------
 
 /** One of the identity provider's own pages: opened in a new tab, never embedded. */
-const external = (href: string, label = 'Open') => <Button label={label} variant="secondary" size="sm" href={href} target="_blank" rel="noopener noreferrer" />
+const external = (href: string, label = 'Open') => (
+  <Button
+    label={label}
+    variant="secondary"
+    size="sm"
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+)
 
 function AccountPanel() {
   const { data } = useSettings()
@@ -169,38 +249,101 @@ function AccountPanel() {
       <SettingsCard title="Identity">
         <SettingsRow setting="name" control={<Text>{data.user.name}</Text>} />
         <SettingsRow setting="email" control={<Text>{data.user.email}</Text>} />
-        <SettingsRow setting="roles" control={<HStack gap={1}>{data.user.roles.map((role) => <Token key={role} size="sm" label={role} />)}</HStack>} />
-        <SettingsRow setting="session" control={<Text type="supporting">Keycloak (OIDC)</Text>} />
-        <SettingsRow setting="signOut" control={<Button label="Sign out" variant="secondary" size="sm" onClick={() => window.location.assign('/auth/logout')} />} />
+        <SettingsRow
+          setting="roles"
+          control={
+            <HStack gap={1}>
+              {data.user.roles.map((role) => (
+                <Token key={role} size="sm" label={role} />
+              ))}
+            </HStack>
+          }
+        />
+        <SettingsRow
+          setting="session"
+          control={<Text type="supporting">Keycloak (OIDC)</Text>}
+        />
+        <SettingsRow
+          setting="signOut"
+          control={
+            <Button
+              label="Sign out"
+              variant="secondary"
+              size="sm"
+              onClick={() => window.location.assign('/auth/logout')}
+            />
+          }
+        />
       </SettingsCard>
       {account && (
         // Credentials live with the identity provider, never here.
         <SettingsCard title="Managed by the identity provider, in a new tab">
-          <SettingsRow setting="accountProfile" control={external(account.profile)} />
-          <SettingsRow setting="accountSecurity" control={external(account.security)} />
-          <SettingsRow setting="accountSessions" control={external(account.sessions)} />
-          <SettingsRow setting="accountConsole" control={external(account.manageAccount, 'Manage account')} />
+          <SettingsRow
+            setting="accountProfile"
+            control={external(account.profile)}
+          />
+          <SettingsRow
+            setting="accountSecurity"
+            control={external(account.security)}
+          />
+          <SettingsRow
+            setting="accountSessions"
+            control={external(account.sessions)}
+          />
+          <SettingsRow
+            setting="accountConsole"
+            control={external(account.manageAccount, 'Manage account')}
+          />
         </SettingsCard>
       )}
     </>
   )
 }
 
-const capitalize = (name: string) => (name === 'y2k' ? 'Y2K' : name[0].toUpperCase() + name.slice(1))
+const capitalize = (name: string) =>
+  name === 'y2k' ? 'Y2K' : name[0].toUpperCase() + name.slice(1)
 
 /** APIARY's palettes in its order, then Astryx's own themes; each is a whole
  * theme, so the swatch shows its ground with its accent on it. */
 const PALETTES = [
-  ...(Object.keys(APIARY_PALETTES) as ApiaryPalette[]).map((value) => ({ value: value, label: capitalize(value), ground: APIARY_PALETTES[value].light['bg-000'], accent: APIARY_PALETTES[value].light.accent })),
+  ...(Object.keys(APIARY_PALETTES) as ApiaryPalette[]).map((value) => ({
+    value: value,
+    label: capitalize(value),
+    ground: APIARY_PALETTES[value].light['bg-000'],
+    accent: APIARY_PALETTES[value].light.accent,
+  })),
   ...(Object.keys(ASTRYX_THEMES) as AstryxTheme[]).map((value) => {
     const tokens = resolveThemeTokens(ASTRYX_THEMES[value], { mode: 'light' })
-    return { value: value, label: `Astryx ${capitalize(value)}`, ground: tokens['--color-background-surface'], accent: tokens['--color-accent'] }
+    return {
+      value: value,
+      label: `Astryx ${capitalize(value)}`,
+      ground: tokens['--color-background-surface'],
+      accent: tokens['--color-accent'],
+    }
   }),
 ]
 
 const swatch = (ground: string, accent: string) => (
-  <span aria-hidden style={{ display: 'inline-grid', placeItems: 'center', width: 14, height: 14, borderRadius: 999, backgroundColor: ground, boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.15)' }}>
-    <span style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: accent }} />
+  <span
+    aria-hidden
+    style={{
+      display: 'inline-grid',
+      placeItems: 'center',
+      width: 14,
+      height: 14,
+      borderRadius: 999,
+      backgroundColor: ground,
+      boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.15)',
+    }}
+  >
+    <span
+      style={{
+        width: 8,
+        height: 8,
+        borderRadius: 999,
+        backgroundColor: accent,
+      }}
+    />
   </span>
 )
 
@@ -209,7 +352,16 @@ function AppearancePanel() {
   return (
     <>
       <SettingsCard title="Display">
-        <SettingsRow setting="theme" detail={<ThemeChoiceCards isDisabled={locked} value={prefs.theme} onChange={(theme) => setPref({ theme })} />} />
+        <SettingsRow
+          setting="theme"
+          detail={
+            <ThemeChoiceCards
+              isDisabled={locked}
+              value={prefs.theme}
+              onChange={(theme) => setPref({ theme })}
+            />
+          }
+        />
         <SettingsRow
           setting="palette"
           control={
@@ -220,14 +372,25 @@ function AppearancePanel() {
               width={CONTROL_WIDTH}
               value={prefs.palette}
               onChange={(palette) => setPref({ palette: palette as Palette })}
-              options={PALETTES.map((p) => ({ value: p.value, label: p.label, icon: swatch(p.ground, p.accent) }))}
+              options={PALETTES.map((p) => ({
+                value: p.value,
+                label: p.label,
+                icon: swatch(p.ground, p.accent),
+              }))}
             />
           }
         />
         <SettingsRow
           setting="density"
           control={
-            <SegmentedControl isDisabled={locked} label="Density" value={prefs.density} onChange={(density) => setPref({ density: density as Preferences['density'] })}>
+            <SegmentedControl
+              isDisabled={locked}
+              label="Density"
+              value={prefs.density}
+              onChange={(density) =>
+                setPref({ density: density as Preferences['density'] })
+              }
+            >
               <SegmentedControlItem value="comfortable" label="Comfortable" />
               <SegmentedControlItem value="compact" label="Compact" />
             </SegmentedControl>
@@ -236,7 +399,14 @@ function AppearancePanel() {
         <SettingsRow
           setting="motion"
           control={
-            <SegmentedControl isDisabled={locked} label="Motion" value={prefs.motion} onChange={(motion) => setPref({ motion: motion as Preferences['motion'] })}>
+            <SegmentedControl
+              isDisabled={locked}
+              label="Motion"
+              value={prefs.motion}
+              onChange={(motion) =>
+                setPref({ motion: motion as Preferences['motion'] })
+              }
+            >
               <SegmentedControlItem value="system" label="System" />
               <SegmentedControlItem value="on" label="Reduced" />
               <SegmentedControlItem value="off" label="Full" />
@@ -245,9 +415,42 @@ function AppearancePanel() {
         />
       </SettingsCard>
       <SettingsCard title="Readability">
-        <SettingsRow setting="highContrast" control={<Switch isDisabled={locked} label="High contrast" isLabelHidden value={prefs.highContrast} onChange={(highContrast) => setPref({ highContrast })} />} />
-        <SettingsRow setting="largeEvidenceText" control={<Switch isDisabled={locked} label="Larger evidence text" isLabelHidden value={prefs.largeEvidenceText} onChange={(largeEvidenceText) => setPref({ largeEvidenceText })} />} />
-        <SettingsRow setting="wrapLongValues" control={<Switch isDisabled={locked} label="Wrap long values" isLabelHidden value={prefs.wrapLongValues} onChange={(wrapLongValues) => setPref({ wrapLongValues })} />} />
+        <SettingsRow
+          setting="highContrast"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="High contrast"
+              isLabelHidden
+              value={prefs.highContrast}
+              onChange={(highContrast) => setPref({ highContrast })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="largeEvidenceText"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Larger evidence text"
+              isLabelHidden
+              value={prefs.largeEvidenceText}
+              onChange={(largeEvidenceText) => setPref({ largeEvidenceText })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="wrapLongValues"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Wrap long values"
+              isLabelHidden
+              value={prefs.wrapLongValues}
+              onChange={(wrapLongValues) => setPref({ wrapLongValues })}
+            />
+          }
+        />
       </SettingsCard>
     </>
   )
@@ -277,31 +480,122 @@ function NavigationPanel() {
     <SettingsCard title="Pages and lists">
       <SettingsRow
         setting="landing"
-        control={<Selector isDisabled={locked} label="Landing page" isLabelHidden width={CONTROL_WIDTH} value={prefs.landing} onChange={(landing) => setPref({ landing })} options={NAV_SECTIONS.flatMap((s) => s.items.map((i) => ({ value: i.to, label: i.label })))} />}
+        control={
+          <Selector
+            isDisabled={locked}
+            label="Landing page"
+            isLabelHidden
+            width={CONTROL_WIDTH}
+            value={prefs.landing}
+            onChange={(landing) => setPref({ landing })}
+            options={NAV_SECTIONS.flatMap((s) =>
+              s.items.map((i) => ({ value: i.to, label: i.label })),
+            )}
+          />
+        }
       />
-      <SettingsRow setting="rowsPerPage" control={<Selector isDisabled={locked} label="Rows per page" isLabelHidden width={CONTROL_WIDTH} value={String(prefs.rowsPerPage)} onChange={(v) => setPref({ rowsPerPage: Number(v) })} options={['10', '25', '50', '100']} />} />
-      <SettingsRow setting="newTab" control={<Switch isDisabled={locked} label="Open detail pages in a new tab" isLabelHidden value={prefs.openDetailsInNewTab} onChange={(openDetailsInNewTab) => setPref({ openDetailsInNewTab })} />} />
-      <SettingsRow setting="rememberFilters" control={<Switch isDisabled={locked} label="Remember filters" isLabelHidden value={prefs.rememberFilters} onChange={(rememberFilters) => setPref({ rememberFilters })} />} />
-      <SettingsRow setting="collapsedSidebar" control={<Switch isDisabled={locked} label="Start with the sidebar collapsed" isLabelHidden value={prefs.collapsedSidebar} onChange={(collapsedSidebar) => setPref({ collapsedSidebar })} />} />
+      <SettingsRow
+        setting="rowsPerPage"
+        control={
+          <Selector
+            isDisabled={locked}
+            label="Rows per page"
+            isLabelHidden
+            width={CONTROL_WIDTH}
+            value={String(prefs.rowsPerPage)}
+            onChange={(v) => setPref({ rowsPerPage: Number(v) })}
+            options={['10', '25', '50', '100']}
+          />
+        }
+      />
+      <SettingsRow
+        setting="newTab"
+        control={
+          <Switch
+            isDisabled={locked}
+            label="Open detail pages in a new tab"
+            isLabelHidden
+            value={prefs.openDetailsInNewTab}
+            onChange={(openDetailsInNewTab) => setPref({ openDetailsInNewTab })}
+          />
+        }
+      />
+      <SettingsRow
+        setting="rememberFilters"
+        control={
+          <Switch
+            isDisabled={locked}
+            label="Remember filters"
+            isLabelHidden
+            value={prefs.rememberFilters}
+            onChange={(rememberFilters) => setPref({ rememberFilters })}
+          />
+        }
+      />
+      <SettingsRow
+        setting="collapsedSidebar"
+        control={
+          <Switch
+            isDisabled={locked}
+            label="Start with the sidebar collapsed"
+            isLabelHidden
+            value={prefs.collapsedSidebar}
+            onChange={(collapsedSidebar) => setPref({ collapsedSidebar })}
+          />
+        }
+      />
       <SettingsRow setting="prefetch" control={<PrefetchSwitch />} />
     </SettingsCard>
   )
 }
 
 /** IANA zones worth a shortcut; the store accepts any valid zone. */
-const TIMEZONES = ['browser', 'UTC', 'Europe/Berlin', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney']
-const timezoneOption = (zone: string) => ({ value: zone, label: zone === 'browser' ? 'Browser time zone' : zone })
+const TIMEZONES = [
+  'browser',
+  'UTC',
+  'Europe/Berlin',
+  'Europe/London',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+]
+const timezoneOption = (zone: string) => ({
+  value: zone,
+  label: zone === 'browser' ? 'Browser time zone' : zone,
+})
 
 function TimePanel() {
   const { data, prefs, setPref, locked } = useSettings()
   return (
     <>
       <SettingsCard title="Time">
-        <SettingsRow setting="timezone" control={<Selector isDisabled={locked} label="Time zone" isLabelHidden width={CONTROL_WIDTH} value={prefs.timezone} onChange={(timezone) => setPref({ timezone })} options={TIMEZONES.map(timezoneOption)} />} />
+        <SettingsRow
+          setting="timezone"
+          control={
+            <Selector
+              isDisabled={locked}
+              label="Time zone"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={prefs.timezone}
+              onChange={(timezone) => setPref({ timezone })}
+              options={TIMEZONES.map(timezoneOption)}
+            />
+          }
+        />
         <SettingsRow
           setting="clock"
           control={
-            <SegmentedControl isDisabled={locked} label="Clock" value={prefs.clock} onChange={(clock) => setPref({ clock: clock as Preferences['clock'] })}>
+            <SegmentedControl
+              isDisabled={locked}
+              label="Clock"
+              value={prefs.clock}
+              onChange={(clock) =>
+                setPref({ clock: clock as Preferences['clock'] })
+              }
+            >
               <SegmentedControlItem value="h24" label="24-hour" />
               <SegmentedControlItem value="h12" label="12-hour" />
             </SegmentedControl>
@@ -310,7 +604,14 @@ function TimePanel() {
         <SettingsRow
           setting="timestamps"
           control={
-            <SegmentedControl isDisabled={locked} label="Timestamps" value={prefs.timestamps} onChange={(timestamps) => setPref({ timestamps: timestamps as Preferences['timestamps'] })}>
+            <SegmentedControl
+              isDisabled={locked}
+              label="Timestamps"
+              value={prefs.timestamps}
+              onChange={(timestamps) =>
+                setPref({ timestamps: timestamps as Preferences['timestamps'] })
+              }
+            >
               <SegmentedControlItem value="absolute" label="Absolute" />
               <SegmentedControlItem value="relative" label="Relative" />
             </SegmentedControl>
@@ -318,22 +619,89 @@ function TimePanel() {
         />
       </SettingsCard>
       <SettingsCard title="Live data">
-        <SettingsRow setting="autoRefresh" control={<Switch isDisabled={locked} label="Refresh automatically" isLabelHidden value={prefs.autoRefresh} onChange={(autoRefresh) => setPref({ autoRefresh })} />} />
+        <SettingsRow
+          setting="autoRefresh"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Refresh automatically"
+              isLabelHidden
+              value={prefs.autoRefresh}
+              onChange={(autoRefresh) => setPref({ autoRefresh })}
+            />
+          }
+        />
         <SettingsRow
           setting="refresh"
-          control={<Selector label="Refresh every" isLabelHidden width={CONTROL_WIDTH} isDisabled={locked || !prefs.autoRefresh} value={String(prefs.refreshSeconds)} onChange={(v) => setPref({ refreshSeconds: Number(v) })} options={refreshChoices(data.config.behavior.refreshIntervalOptions, prefs.refreshSeconds).map((n) => ({ value: String(n), label: n < 60 ? `${n} seconds` : `${n / 60} minute${n === 60 ? '' : 's'}` }))} />}
+          control={
+            <Selector
+              label="Refresh every"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              isDisabled={locked || !prefs.autoRefresh}
+              value={String(prefs.refreshSeconds)}
+              onChange={(v) => setPref({ refreshSeconds: Number(v) })}
+              options={refreshChoices(
+                data.config.behavior.refreshIntervalOptions,
+                prefs.refreshSeconds,
+              ).map((n) => ({
+                value: String(n),
+                label:
+                  n < 60
+                    ? `${n} seconds`
+                    : `${n / 60} minute${n === 60 ? '' : 's'}`,
+              }))}
+            />
+          }
         />
-        <SettingsRow setting="liveToasts" control={<Switch isDisabled={locked} label="Operational toasts" isLabelHidden value={prefs.liveToasts} onChange={(liveToasts) => setPref({ liveToasts })} />} />
+        <SettingsRow
+          setting="liveToasts"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Operational toasts"
+              isLabelHidden
+              value={prefs.liveToasts}
+              onChange={(liveToasts) => setPref({ liveToasts })}
+            />
+          }
+        />
         <SettingsRow
           setting="liveToastSeconds"
-          control={<Selector label="At most one toast every" isLabelHidden width={CONTROL_WIDTH} isDisabled={locked || !prefs.liveToasts} value={String(prefs.liveToastSeconds)} onChange={(v) => setPref({ liveToastSeconds: Number(v) })} options={[3, 30, 60, 120, 300, 900].map((n) => ({ value: String(n), label: n < 60 ? `${n} seconds` : `${n / 60} minute${n === 60 ? '' : 's'}` }))} />}
+          control={
+            <Selector
+              label="At most one toast every"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              isDisabled={locked || !prefs.liveToasts}
+              value={String(prefs.liveToastSeconds)}
+              onChange={(v) => setPref({ liveToastSeconds: Number(v) })}
+              options={[3, 30, 60, 120, 300, 900].map((n) => ({
+                value: String(n),
+                label:
+                  n < 60
+                    ? `${n} seconds`
+                    : `${n / 60} minute${n === 60 ? '' : 's'}`,
+              }))}
+            />
+          }
         />
       </SettingsCard>
       <SettingsCard title="Notifications">
         <SettingsRow
           setting="notifySeverity"
           control={
-            <SegmentedControl isDisabled={locked} label="Notify from" value={prefs.notifySeverity} onChange={(notifySeverity) => setPref({ notifySeverity: notifySeverity as Preferences['notifySeverity'] })}>
+            <SegmentedControl
+              isDisabled={locked}
+              label="Notify from"
+              value={prefs.notifySeverity}
+              onChange={(notifySeverity) =>
+                setPref({
+                  notifySeverity:
+                    notifySeverity as Preferences['notifySeverity'],
+                })
+              }
+            >
               <SegmentedControlItem value="low" label="Low" />
               <SegmentedControlItem value="medium" label="Medium" />
               <SegmentedControlItem value="high" label="High" />
@@ -351,15 +719,51 @@ function TimePanel() {
               value={prefs.notifyDesktop}
               onChange={(notifyDesktop) => {
                 // The browser asks once, when they are first turned on.
-                if (notifyDesktop && typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission()
+                if (
+                  notifyDesktop &&
+                  typeof Notification !== 'undefined' &&
+                  Notification.permission === 'default'
+                )
+                  void Notification.requestPermission()
                 setPref({ notifyDesktop })
               }}
             />
           }
-          detail={prefs.notifyDesktop && typeof Notification !== 'undefined' && Notification.permission === 'denied' ? <Text type="supporting">The browser blocks notifications for this site. Allow them in its site settings.</Text> : undefined}
+          detail={
+            prefs.notifyDesktop &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'denied' ? (
+              <Text type="supporting">
+                The browser blocks notifications for this site. Allow them in
+                its site settings.
+              </Text>
+            ) : undefined
+          }
         />
-        <SettingsRow setting="notifySound" control={<Switch isDisabled={locked} label="Sound" isLabelHidden value={prefs.notifySound} onChange={(notifySound) => setPref({ notifySound })} />} />
-        <SettingsRow setting="notifyCanary" control={<Switch isDisabled={locked} label="Canarytoken fires" isLabelHidden value={prefs.notifyCanary} onChange={(notifyCanary) => setPref({ notifyCanary })} />} />
+        <SettingsRow
+          setting="notifySound"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Sound"
+              isLabelHidden
+              value={prefs.notifySound}
+              onChange={(notifySound) => setPref({ notifySound })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="notifyCanary"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Canarytoken fires"
+              isLabelHidden
+              value={prefs.notifyCanary}
+              onChange={(notifyCanary) => setPref({ notifyCanary })}
+            />
+          }
+        />
       </SettingsCard>
     </>
   )
@@ -378,12 +782,60 @@ function InvestigationPanel() {
   return (
     <>
       <SettingsCard title="Investigations">
-        <SettingsRow setting="defaultWindow" control={<Selector isDisabled={locked} label="Default window" isLabelHidden width={CONTROL_WIDTH} value={prefs.defaultWindow} onChange={(defaultWindow) => setPref({ defaultWindow })} options={WINDOW_OPTIONS} />} />
+        <SettingsRow
+          setting="defaultWindow"
+          control={
+            <Selector
+              isDisabled={locked}
+              label="Default window"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={prefs.defaultWindow}
+              onChange={(defaultWindow) => setPref({ defaultWindow })}
+              options={WINDOW_OPTIONS}
+            />
+          }
+        />
       </SettingsCard>
       <SettingsCard title="Attack map">
-        <SettingsRow setting="mapBasemap" control={<Selector isDisabled={locked} label="Basemap" isLabelHidden width={CONTROL_WIDTH} value={prefs.mapBasemap} onChange={() => setPref({ mapBasemap: 'osm' })} options={[{ value: 'osm', label: 'OpenStreetMap' }]} />} />
-        <SettingsRow setting="mapClustering" control={<Switch isDisabled={locked} label="Cluster markers" isLabelHidden value={prefs.mapClustering} onChange={(mapClustering) => setPref({ mapClustering })} />} />
-        <SettingsRow setting="mapAnimation" control={<Switch isDisabled={locked} label="Map animation" isLabelHidden value={prefs.mapAnimation} onChange={(mapAnimation) => setPref({ mapAnimation })} />} />
+        <SettingsRow
+          setting="mapBasemap"
+          control={
+            <Selector
+              isDisabled={locked}
+              label="Basemap"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={prefs.mapBasemap}
+              onChange={() => setPref({ mapBasemap: 'osm' })}
+              options={[{ value: 'osm', label: 'OpenStreetMap' }]}
+            />
+          }
+        />
+        <SettingsRow
+          setting="mapClustering"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Cluster markers"
+              isLabelHidden
+              value={prefs.mapClustering}
+              onChange={(mapClustering) => setPref({ mapClustering })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="mapAnimation"
+          control={
+            <Switch
+              isDisabled={locked}
+              label="Map animation"
+              isLabelHidden
+              value={prefs.mapAnimation}
+              onChange={(mapAnimation) => setPref({ mapAnimation })}
+            />
+          }
+        />
       </SettingsCard>
     </>
   )
@@ -394,13 +846,40 @@ function InvestigationPanel() {
 /** What an input shows for a field left at the backend's default. */
 const DEFAULT_PLACEHOLDER = 'Default'
 
-
-const BANNER_STATUS = { info: 'info', success: 'success', warning: 'warning', danger: 'error' } as const
+const BANNER_STATUS = {
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+} as const
 
 function BrandingPanel() {
-  const { form, set, statusOf, actions, isDefault } = useStagedForm('branding', 'presentation')
-  const text = (setting: string, field: keyof DashboardConfig['presentation'], label: string, placeholder?: string) => (
-    <SettingsRow setting={setting} control={<TextInput label={label} isLabelHidden width={CONTROL_WIDTH} value={String(form[field] ?? '')} placeholder={placeholder ?? (isDefault(field) ? DEFAULT_PLACEHOLDER : undefined)} status={statusOf(field)} onChange={(value) => set({ [field]: value })} />} />
+  const { form, set, statusOf, actions, isDefault } = useStagedForm(
+    'branding',
+    'presentation',
+  )
+  const text = (
+    setting: string,
+    field: keyof DashboardConfig['presentation'],
+    label: string,
+    placeholder?: string,
+  ) => (
+    <SettingsRow
+      setting={setting}
+      control={
+        <TextInput
+          label={label}
+          isLabelHidden
+          width={CONTROL_WIDTH}
+          value={String(form[field] ?? '')}
+          placeholder={
+            placeholder ?? (isDefault(field) ? DEFAULT_PLACEHOLDER : undefined)
+          }
+          status={statusOf(field)}
+          onChange={(value) => set({ [field]: value })}
+        />
+      }
+    />
   )
   return (
     <>
@@ -408,8 +887,20 @@ function BrandingPanel() {
         {text('appName', 'appName', 'Application name')}
         <SettingsRow
           setting="titleFormat"
-          control={<TextInput label="Browser tab title" isLabelHidden width={CONTROL_WIDTH} value={form.titleFormat} placeholder={DEFAULT_TITLE_FORMAT} status={statusOf('titleFormat')} onChange={(titleFormat) => set({ titleFormat })} />}
-          detail={<Text type="supporting">{`Preview: ${formatTitle(form.titleFormat, { page: 'Event explorer', app: form.appName || 'APIARY', section: 'Investigate' })}`}</Text>}
+          control={
+            <TextInput
+              label="Browser tab title"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.titleFormat}
+              placeholder={DEFAULT_TITLE_FORMAT}
+              status={statusOf('titleFormat')}
+              onChange={(titleFormat) => set({ titleFormat })}
+            />
+          }
+          detail={
+            <Text type="supporting">{`Preview: ${formatTitle(form.titleFormat, { page: 'Event explorer', app: form.appName || 'APIARY', section: 'Investigate' })}`}</Text>
+          }
         />
         {text('productLabel', 'productLabel', 'Product label')}
         {text('orgName', 'orgName', 'Organization', 'None')}
@@ -430,7 +921,12 @@ function BrandingPanel() {
               width={CONTROL_WIDTH}
               value={form.bannerSeverity}
               status={statusOf('bannerSeverity')}
-              onChange={(value) => set({ bannerSeverity: value as DashboardConfig['presentation']['bannerSeverity'] })}
+              onChange={(value) =>
+                set({
+                  bannerSeverity:
+                    value as DashboardConfig['presentation']['bannerSeverity'],
+                })
+              }
               options={[
                 { value: '', label: 'None' },
                 { value: 'info', label: 'Info' },
@@ -441,8 +937,19 @@ function BrandingPanel() {
             />
           }
         />
-        {text('bannerExpires', 'bannerExpires', 'Banner expires', '2026-10-01T18:00:00Z')}
-        {form.bannerText && form.bannerSeverity && <Banner status={BANNER_STATUS[form.bannerSeverity]} title={form.bannerText} description="Preview: what every user sees at the top of every page." />}
+        {text(
+          'bannerExpires',
+          'bannerExpires',
+          'Banner expires',
+          '2026-10-01T18:00:00Z',
+        )}
+        {form.bannerText && form.bannerSeverity && (
+          <Banner
+            status={BANNER_STATUS[form.bannerSeverity]}
+            title={form.bannerText}
+            description="Preview: what every user sees at the top of every page."
+          />
+        )}
       </SettingsCard>
       <SettingsCard title="Help and notices">
         {text('helpLinkLabel', 'helpLinkLabel', 'Help link label')}
@@ -459,18 +966,40 @@ function BrandingPanel() {
 const optionList = (values: number[]) => values.map(String)
 
 function BehaviorPanel() {
-  const { form, set, statusOf, actions, isDefault } = useStagedForm('behavior', 'behavior')
-  const choose = (setting: string, field: 'rowsPerPageOptions' | 'refreshIntervalOptions', label: string, all: number[], unit: string) => (
+  const { form, set, statusOf, actions, isDefault } = useStagedForm(
+    'behavior',
+    'behavior',
+  )
+  const choose = (
+    setting: string,
+    field: 'rowsPerPageOptions' | 'refreshIntervalOptions',
+    label: string,
+    all: number[],
+    unit: string,
+  ) => (
     <SettingsRow
       setting={setting}
       detail={
         <VStack gap={1}>
-          <CheckboxList label={label} isLabelHidden value={optionList(form[field])} onChange={(values) => set({ [field]: values.map(Number).sort((a, b) => a - b) })}>
+          <CheckboxList
+            label={label}
+            isLabelHidden
+            value={optionList(form[field])}
+            onChange={(values) =>
+              set({ [field]: values.map(Number).sort((a, b) => a - b) })
+            }
+          >
             {all.map((n) => (
-              <CheckboxListItem key={n} value={String(n)} label={`${n}${unit}`} />
+              <CheckboxListItem
+                key={n}
+                value={String(n)}
+                label={`${n}${unit}`}
+              />
             ))}
           </CheckboxList>
-          {statusOf(field) && <FieldStatus type="error" message={statusOf(field)!.message} />}
+          {statusOf(field) && (
+            <FieldStatus type="error" message={statusOf(field)!.message} />
+          )}
         </VStack>
       }
     />
@@ -480,23 +1009,162 @@ function BehaviorPanel() {
       <SettingsCard title="Defaults for every user">
         <SettingsRow
           setting="defaultLanding"
-          control={<Selector label="Default landing page" isLabelHidden width={CONTROL_WIDTH} value={form.defaultLanding} status={statusOf('defaultLanding')} onChange={(defaultLanding) => set({ defaultLanding })} options={NAV_SECTIONS.flatMap((s) => s.items.map((i) => ({ value: i.to, label: i.label })))} />}
+          control={
+            <Selector
+              label="Default landing page"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.defaultLanding}
+              status={statusOf('defaultLanding')}
+              onChange={(defaultLanding) => set({ defaultLanding })}
+              options={NAV_SECTIONS.flatMap((s) =>
+                s.items.map((i) => ({ value: i.to, label: i.label })),
+              )}
+            />
+          }
         />
-        <SettingsRow setting="defaultTimeWindow" control={<Selector label="Default time window" isLabelHidden width={CONTROL_WIDTH} value={form.defaultTimeWindow} status={statusOf('defaultTimeWindow')} onChange={(defaultTimeWindow) => set({ defaultTimeWindow })} options={WINDOW_OPTIONS} />} />
-        <SettingsRow setting="defaultTimezone" control={<Selector label="Default time zone" isLabelHidden width={CONTROL_WIDTH} value={form.defaultTimezone} status={statusOf('defaultTimezone')} onChange={(defaultTimezone) => set({ defaultTimezone })} options={TIMEZONES.map(timezoneOption)} />} />
-        {choose('rowsPerPageOptions', 'rowsPerPageOptions', 'Rows per page choices', [10, 25, 50, 100], ' rows')}
-        {choose('refreshIntervalOptions', 'refreshIntervalOptions', 'Refresh interval choices', [10, 15, 30, 60, 120, 300], ' s')}
+        <SettingsRow
+          setting="defaultTimeWindow"
+          control={
+            <Selector
+              label="Default time window"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.defaultTimeWindow}
+              status={statusOf('defaultTimeWindow')}
+              onChange={(defaultTimeWindow) => set({ defaultTimeWindow })}
+              options={WINDOW_OPTIONS}
+            />
+          }
+        />
+        <SettingsRow
+          setting="defaultTimezone"
+          control={
+            <Selector
+              label="Default time zone"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.defaultTimezone}
+              status={statusOf('defaultTimezone')}
+              onChange={(defaultTimezone) => set({ defaultTimezone })}
+              options={TIMEZONES.map(timezoneOption)}
+            />
+          }
+        />
+        {choose(
+          'rowsPerPageOptions',
+          'rowsPerPageOptions',
+          'Rows per page choices',
+          [10, 25, 50, 100],
+          ' rows',
+        )}
+        {choose(
+          'refreshIntervalOptions',
+          'refreshIntervalOptions',
+          'Refresh interval choices',
+          [10, 15, 30, 60, 120, 300],
+          ' s',
+        )}
       </SettingsCard>
       <SettingsCard title="Limits">
-        <SettingsRow setting="maxExportRows" control={<NumberInput label="Export cap" isLabelHidden width={CONTROL_WIDTH} min={100} max={100_000} step={500} units="rows" value={isDefault('maxExportRows') ? null : form.maxExportRows} placeholder={DEFAULT_PLACEHOLDER} status={statusOf('maxExportRows')} onChange={(maxExportRows) => set({ maxExportRows })} />} />
-        <SettingsRow setting="sourceStaleMinutes" control={<NumberInput label="Stale after" isLabelHidden width={CONTROL_WIDTH} min={1} max={1440} units="min" value={isDefault('sourceStaleMinutes') ? null : form.sourceStaleMinutes} placeholder={DEFAULT_PLACEHOLDER} status={statusOf('sourceStaleMinutes')} onChange={(sourceStaleMinutes) => set({ sourceStaleMinutes })} />} />
-        <SettingsRow setting="mapProvider" control={<Selector label="Map provider" isLabelHidden width={CONTROL_WIDTH} value={form.mapProvider} onChange={() => set({ mapProvider: 'osm' })} options={[{ value: 'osm', label: 'OpenStreetMap' }]} />} />
+        <SettingsRow
+          setting="maxExportRows"
+          control={
+            <NumberInput
+              label="Export cap"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              min={100}
+              max={100_000}
+              step={500}
+              units="rows"
+              value={isDefault('maxExportRows') ? null : form.maxExportRows}
+              placeholder={DEFAULT_PLACEHOLDER}
+              status={statusOf('maxExportRows')}
+              onChange={(maxExportRows) => set({ maxExportRows })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="sourceStaleMinutes"
+          control={
+            <NumberInput
+              label="Stale after"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              min={1}
+              max={1440}
+              units="min"
+              value={
+                isDefault('sourceStaleMinutes') ? null : form.sourceStaleMinutes
+              }
+              placeholder={DEFAULT_PLACEHOLDER}
+              status={statusOf('sourceStaleMinutes')}
+              onChange={(sourceStaleMinutes) => set({ sourceStaleMinutes })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="mapProvider"
+          control={
+            <Selector
+              label="Map provider"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.mapProvider}
+              onChange={() => set({ mapProvider: 'osm' })}
+              options={[{ value: 'osm', label: 'OpenStreetMap' }]}
+            />
+          }
+        />
       </SettingsCard>
       <SettingsCard title="Features">
-        <SettingsRow setting="showMlPanels" control={<Switch label="ML panels" isLabelHidden value={form.showMlPanels} onChange={(showMlPanels) => set({ showMlPanels })} />} />
-        <SettingsRow setting="showProblemReportButton" control={<Switch label="Report a problem button" isLabelHidden value={form.showProblemReportButton} onChange={(showProblemReportButton) => set({ showProblemReportButton })} />} />
-        <SettingsRow setting="maintenanceMode" control={<Switch label="Maintenance mode" isLabelHidden value={form.maintenanceMode} onChange={(maintenanceMode) => set({ maintenanceMode })} />} />
-        <SettingsRow setting="readOnly" control={<Switch label="Read only" isLabelHidden value={form.readOnly} onChange={(readOnly) => set({ readOnly })} />} />
+        <SettingsRow
+          setting="showMlPanels"
+          control={
+            <Switch
+              label="ML panels"
+              isLabelHidden
+              value={form.showMlPanels}
+              onChange={(showMlPanels) => set({ showMlPanels })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="showProblemReportButton"
+          control={
+            <Switch
+              label="Report a problem button"
+              isLabelHidden
+              value={form.showProblemReportButton}
+              onChange={(showProblemReportButton) =>
+                set({ showProblemReportButton })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          setting="maintenanceMode"
+          control={
+            <Switch
+              label="Maintenance mode"
+              isLabelHidden
+              value={form.maintenanceMode}
+              onChange={(maintenanceMode) => set({ maintenanceMode })}
+            />
+          }
+        />
+        <SettingsRow
+          setting="readOnly"
+          control={
+            <Switch
+              label="Read only"
+              isLabelHidden
+              value={form.readOnly}
+              onChange={(readOnly) => set({ readOnly })}
+            />
+          }
+        />
       </SettingsCard>
       {actions}
     </>
@@ -512,7 +1180,14 @@ function ReporterCard() {
   return (
     <SettingsCard title="Report sender">
       {!reporter.available || !stats ? (
-        <SettingsRow setting="reporter" control={<Text type="supporting">{reporter.reason ?? 'No reporter metrics indexed yet.'}</Text>} />
+        <SettingsRow
+          setting="reporter"
+          control={
+            <Text type="supporting">
+              {reporter.reason ?? 'No reporter metrics indexed yet.'}
+            </Text>
+          }
+        />
       ) : (
         <SettingsRow
           setting="reporter"
@@ -529,7 +1204,15 @@ function ReporterCard() {
                   ] as const
                 ).map(([label, value]) => (
                   <VStack key={label} gap={0}>
-                    {label === 'Failed' && value > 0 ? <Token size="sm" color="red" label={formatNumber(value)} /> : <Text weight="semibold">{formatNumber(value)}</Text>}
+                    {label === 'Failed' && value > 0 ? (
+                      <Token
+                        size="sm"
+                        color="red"
+                        label={formatNumber(value)}
+                      />
+                    ) : (
+                      <Text weight="semibold">{formatNumber(value)}</Text>
+                    )}
                     <Text type="supporting" color="secondary">
                       {label}
                     </Text>
@@ -546,29 +1229,106 @@ function ReporterCard() {
 }
 
 function HoneypotPanel() {
-  const { form, set, statusOf, actions, isDefault } = useStagedForm('honeypot', 'honeypot')
-  const number = (setting: string, field: keyof DashboardConfig['honeypot'], label: string, props: { min: number; max: number; step?: number; units?: string }) => (
-    <SettingsRow setting={setting} control={<NumberInput label={label} isLabelHidden width={CONTROL_WIDTH} {...props} value={isDefault(field) ? null : Number(form[field])} placeholder={DEFAULT_PLACEHOLDER} status={statusOf(field)} onChange={(value) => set({ [field]: value })} />} />
+  const { form, set, statusOf, actions, isDefault } = useStagedForm(
+    'honeypot',
+    'honeypot',
+  )
+  const number = (
+    setting: string,
+    field: keyof DashboardConfig['honeypot'],
+    label: string,
+    props: { min: number; max: number; step?: number; units?: string },
+  ) => (
+    <SettingsRow
+      setting={setting}
+      control={
+        <NumberInput
+          label={label}
+          isLabelHidden
+          width={CONTROL_WIDTH}
+          {...props}
+          value={isDefault(field) ? null : Number(form[field])}
+          placeholder={DEFAULT_PLACEHOLDER}
+          status={statusOf(field)}
+          onChange={(value) => set({ [field]: value })}
+        />
+      }
+    />
   )
   return (
     <>
       <ReporterCard />
       <SettingsCard title="Alerting">
-        <SettingsRow setting="alertCooldown" control={<TextInput label="Alert cooldown" isLabelHidden width={CONTROL_WIDTH} value={form.alertCooldown} placeholder={isDefault('alertCooldown') ? DEFAULT_PLACEHOLDER : '30m'} status={statusOf('alertCooldown')} onChange={(alertCooldown) => set({ alertCooldown })} />} />
-        {number('alertCampaignScore', 'alertCampaignScore', 'Campaign alert score', { min: 0, max: 100 })}
-        {number('sandboxAlertRiskScore', 'sandboxAlertRiskScore', 'Sandbox alert risk', { min: 0, max: 100 })}
-        {number('mlAlertThreshold', 'mlAlertThreshold', 'ML alert threshold', { min: 0, max: 1, step: 0.01 })}
+        <SettingsRow
+          setting="alertCooldown"
+          control={
+            <TextInput
+              label="Alert cooldown"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              value={form.alertCooldown}
+              placeholder={
+                isDefault('alertCooldown') ? DEFAULT_PLACEHOLDER : '30m'
+              }
+              status={statusOf('alertCooldown')}
+              onChange={(alertCooldown) => set({ alertCooldown })}
+            />
+          }
+        />
+        {number(
+          'alertCampaignScore',
+          'alertCampaignScore',
+          'Campaign alert score',
+          { min: 0, max: 100 },
+        )}
+        {number(
+          'sandboxAlertRiskScore',
+          'sandboxAlertRiskScore',
+          'Sandbox alert risk',
+          { min: 0, max: 100 },
+        )}
+        {number('mlAlertThreshold', 'mlAlertThreshold', 'ML alert threshold', {
+          min: 0,
+          max: 1,
+          step: 0.01,
+        })}
       </SettingsCard>
       <SettingsCard title="Scanners">
-        {number('yaraScanIntervalSeconds', 'yaraScanIntervalSeconds', 'YARA scan interval', { min: 60, max: 86_400, step: 60, units: 's' })}
+        {number(
+          'yaraScanIntervalSeconds',
+          'yaraScanIntervalSeconds',
+          'YARA scan interval',
+          { min: 60, max: 86_400, step: 60, units: 's' },
+        )}
         <SettingsRow
           setting="yaraMaxBytes"
-          control={<NumberInput label="YARA size cap" isLabelHidden width={CONTROL_WIDTH} min={1} max={1024} units="MiB" value={isDefault('yaraMaxBytes') ? null : mib(form.yaraMaxBytes)} placeholder={DEFAULT_PLACEHOLDER} status={statusOf('yaraMaxBytes')} onChange={(value) => set({ yaraMaxBytes: value * 1024 ** 2 })} />}
+          control={
+            <NumberInput
+              label="YARA size cap"
+              isLabelHidden
+              width={CONTROL_WIDTH}
+              min={1}
+              max={1024}
+              units="MiB"
+              value={isDefault('yaraMaxBytes') ? null : mib(form.yaraMaxBytes)}
+              placeholder={DEFAULT_PLACEHOLDER}
+              status={statusOf('yaraMaxBytes')}
+              onChange={(value) => set({ yaraMaxBytes: value * 1024 ** 2 })}
+            />
+          }
         />
-        {number('payloadDedupeIntervalSeconds', 'payloadDedupeIntervalSeconds', 'Payload dedupe interval', { min: 60, max: 86_400, step: 60, units: 's' })}
+        {number(
+          'payloadDedupeIntervalSeconds',
+          'payloadDedupeIntervalSeconds',
+          'Payload dedupe interval',
+          { min: 60, max: 86_400, step: 60, units: 's' },
+        )}
       </SettingsCard>
       <PanelRow>
-        <Text type="supporting">Saved values are staged. They apply on the next operator-run restart of the affected service.</Text>
+        <Text type="supporting">
+          Saved values are staged. They apply on the next operator-run restart
+          of the affected service.
+        </Text>
       </PanelRow>
       {actions}
     </>
@@ -577,10 +1337,15 @@ function HoneypotPanel() {
 
 function ReportPresetsPanel() {
   const { data, openPage } = useSettings()
-  const { form, set, statusOf, actions } = useStagedForm('report-presets', 'reportPresets')
+  const { form, set, statusOf, actions } = useStagedForm(
+    'report-presets',
+    'reportPresets',
+  )
   const edit = (id: string, patch: { name?: string; description?: string }) => {
     const next = { ...form[id], ...patch }
-    const rest = Object.fromEntries(Object.entries(form).filter(([key]) => key !== id))
+    const rest = Object.fromEntries(
+      Object.entries(form).filter(([key]) => key !== id),
+    )
     // An override with nothing in it is no override: the compiled text applies.
     set(next.name || next.description ? { ...rest, [id]: next } : rest)
   }
@@ -588,12 +1353,43 @@ function ReportPresetsPanel() {
     <>
       {data.reportTemplates.map((template) => (
         <SettingsCard key={template.id} title={template.name}>
-          <SettingsRow setting="presetName" control={<TextInput label={`${template.name}: name`} isLabelHidden width={CONTROL_WIDTH} value={form[template.id]?.name ?? ''} placeholder={template.name} status={statusOf(`${template.id}.name`)} onChange={(name) => edit(template.id, { name })} />} />
-          <SettingsRow setting="presetDescription" control={<TextInput label={`${template.name}: description`} isLabelHidden width={CONTROL_WIDTH} value={form[template.id]?.description ?? ''} placeholder={template.description} status={statusOf(`${template.id}.description`)} onChange={(description) => edit(template.id, { description })} />} />
+          <SettingsRow
+            setting="presetName"
+            control={
+              <TextInput
+                label={`${template.name}: name`}
+                isLabelHidden
+                width={CONTROL_WIDTH}
+                value={form[template.id]?.name ?? ''}
+                placeholder={template.name}
+                status={statusOf(`${template.id}.name`)}
+                onChange={(name) => edit(template.id, { name })}
+              />
+            }
+          />
+          <SettingsRow
+            setting="presetDescription"
+            control={
+              <TextInput
+                label={`${template.name}: description`}
+                isLabelHidden
+                width={CONTROL_WIDTH}
+                value={form[template.id]?.description ?? ''}
+                placeholder={template.description}
+                status={statusOf(`${template.id}.description`)}
+                onChange={(description) => edit(template.id, { description })}
+              />
+            }
+          />
         </SettingsCard>
       ))}
       <HStack gap={2} hAlign="between" vAlign="center">
-        <Button label="Open the report library" variant="ghost" size="sm" onClick={() => openPage('/reports/library')} />
+        <Button
+          label="Open the report library"
+          variant="ghost"
+          size="sm"
+          onClick={() => openPage('/reports/library')}
+        />
         {actions}
       </HStack>
     </>
@@ -601,28 +1397,90 @@ function ReportPresetsPanel() {
 }
 
 const bytesHuman = (bytes: number) =>
-  bytes >= 1024 ** 4 ? `${(bytes / 1024 ** 4).toFixed(1)} TiB` : bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GiB` : `${(bytes / 1024 ** 2).toFixed(1)} MiB`
+  bytes >= 1024 ** 4
+    ? `${(bytes / 1024 ** 4).toFixed(1)} TiB`
+    : bytes >= 1024 ** 3
+      ? `${(bytes / 1024 ** 3).toFixed(1)} GiB`
+      : `${(bytes / 1024 ** 2).toFixed(1)} MiB`
 
 const CLUSTER_COLOR = { green: 'green', yellow: 'orange', red: 'red' } as const
 
 function StoragePanel() {
   const { data, openPage } = useSettings()
   const { storage } = data
-  const columns: TableColumn<EsStorage['families'][number] & { id: string }>[] = [
-    { key: 'family', header: 'Index family', width: proportional(2), renderCell: (row) => <Text type="code">{row.family}</Text> },
-    { key: 'indices', header: 'Indices', width: pixel(80), align: 'end', renderCell: (row) => formatNumber(row.indices) },
-    { key: 'docs', header: 'Documents', width: pixel(128), align: 'end', renderCell: (row) => formatNumber(row.docs) },
-    { key: 'bytes', header: 'Size', width: pixel(96), align: 'end', renderCell: (row) => bytesHuman(row.bytes) },
-  ]
+  const columns: TableColumn<EsStorage['families'][number] & { id: string }>[] =
+    [
+      {
+        key: 'family',
+        header: 'Index family',
+        width: proportional(2),
+        renderCell: (row) => <Text type="code">{row.family}</Text>,
+      },
+      {
+        key: 'indices',
+        header: 'Indices',
+        width: pixel(80),
+        align: 'end',
+        renderCell: (row) => formatNumber(row.indices),
+      },
+      {
+        key: 'docs',
+        header: 'Documents',
+        width: pixel(128),
+        align: 'end',
+        renderCell: (row) => formatNumber(row.docs),
+      },
+      {
+        key: 'bytes',
+        header: 'Size',
+        width: pixel(96),
+        align: 'end',
+        renderCell: (row) => bytesHuman(row.bytes),
+      },
+    ]
   return (
     <>
       <SettingsCard title="Storage">
-        <SettingsRow setting="clusterStatus" control={<Token size="sm" color={CLUSTER_COLOR[storage.clusterStatus]} label={storage.clusterStatus} />} />
-        <SettingsRow setting="storageTotals" control={<Text>{`${formatNumber(storage.indexCount)} indices · ${formatNumber(storage.docCount)} documents · ${bytesHuman(storage.storeBytes)}`}</Text>} />
-        <SettingsRow setting="storageFamilies" detail={<Table data={storage.families.map((f) => ({ ...f, id: f.family }))} columns={columns} idKey="id" density="compact" />} />
+        <SettingsRow
+          setting="clusterStatus"
+          control={
+            <Token
+              size="sm"
+              color={CLUSTER_COLOR[storage.clusterStatus]}
+              label={storage.clusterStatus}
+            />
+          }
+        />
+        <SettingsRow
+          setting="storageTotals"
+          control={
+            <Text>{`${formatNumber(storage.indexCount)} indices · ${formatNumber(storage.docCount)} documents · ${bytesHuman(storage.storeBytes)}`}</Text>
+          }
+        />
+        <SettingsRow
+          setting="storageFamilies"
+          detail={
+            <Table
+              data={storage.families.map((f) => ({ ...f, id: f.family }))}
+              columns={columns}
+              idKey="id"
+              density="compact"
+            />
+          }
+        />
       </SettingsCard>
       <SettingsCard>
-        <SettingsRow setting="eventSearch" control={<Button label="Open event search" variant="secondary" size="sm" onClick={() => openPage('/history')} />} />
+        <SettingsRow
+          setting="eventSearch"
+          control={
+            <Button
+              label="Open event search"
+              variant="secondary"
+              size="sm"
+              onClick={() => openPage('/history')}
+            />
+          }
+        />
       </SettingsCard>
     </>
   )
@@ -644,10 +1502,30 @@ function UsersPanel() {
           <Table
             data={data.users.map((u) => ({ ...u, id: u.subject }))}
             columns={[
-              { key: 'name', header: 'User', width: proportional(1), renderCell: (row) => <VStack gap={0}><Text>{row.name}</Text><Text type="supporting">{row.username}</Text></VStack> },
+              {
+                key: 'name',
+                header: 'User',
+                width: proportional(1),
+                renderCell: (row) => (
+                  <VStack gap={0}>
+                    <Text>{row.name}</Text>
+                    <Text type="supporting">{row.username}</Text>
+                  </VStack>
+                ),
+              },
               { key: 'role', header: 'Role', width: pixel(96) },
-              { key: 'firstSeenAt', header: 'First seen', width: pixel(168), renderCell: (row) => formatDateTime(row.firstSeenAt) },
-              { key: 'lastSeenAt', header: 'Last seen', width: pixel(168), renderCell: (row) => formatDateTime(row.lastSeenAt) },
+              {
+                key: 'firstSeenAt',
+                header: 'First seen',
+                width: pixel(168),
+                renderCell: (row) => formatDateTime(row.firstSeenAt),
+              },
+              {
+                key: 'lastSeenAt',
+                header: 'Last seen',
+                width: pixel(168),
+                renderCell: (row) => formatDateTime(row.lastSeenAt),
+              },
             ]}
             idKey="id"
             density="compact"
@@ -659,7 +1537,13 @@ function UsersPanel() {
 }
 
 /** A container's recent log lines, read when the dialog opens. */
-function ServiceLogsDialog({ name, onClose }: { name: string | null; onClose: () => void }) {
+function ServiceLogsDialog({
+  name,
+  onClose,
+}: {
+  name: string | null
+  onClose: () => void
+}) {
   const [logs, setLogs] = useState<ServiceLogs | null | undefined>(undefined)
   const [failed, setFailed] = useState<string>()
   useEffect(() => {
@@ -676,21 +1560,37 @@ function ServiceLogsDialog({ name, onClose }: { name: string | null; onClose: ()
     }
   }, [name])
   return (
-    <AppDialog isOpen={name !== null} onClose={onClose} kind="large" aria-label={`Logs of ${name ?? ''}`}>
+    <AppDialog
+      isOpen={name !== null}
+      onClose={onClose}
+      kind="large"
+      aria-label={`Logs of ${name ?? ''}`}
+    >
       <Layout
         header={<AppDialogHeader title={`Logs: ${name ?? ''}`} />}
         content={
           <LayoutContent>
             {failed ? (
-              <Banner status="error" title="Could not read the logs" description={failed} />
+              <Banner
+                status="error"
+                title="Could not read the logs"
+                description={failed}
+              />
             ) : logs === undefined ? (
               <Skeleton height={240} />
             ) : logs === null ? (
-              <Text type="supporting">The services adapter has no logs for this container.</Text>
+              <Text type="supporting">
+                The services adapter has no logs for this container.
+              </Text>
             ) : logs.text.length === 0 ? (
               <Text type="supporting">No log lines.</Text>
             ) : (
-              <CodeBlock isWrapped code={logs.text.join('\n')} language="text" title={`Last ${formatNumber(logs.text.length)} lines`} />
+              <CodeBlock
+                isWrapped
+                code={logs.text.join('\n')}
+                language="text"
+                title={`Last ${formatNumber(logs.text.length)} lines`}
+              />
             )}
           </LayoutContent>
         }
@@ -718,7 +1618,14 @@ function ServicesPanel() {
     }
   }
   const columns: TableColumn<ServiceStatus>[] = [
-    { key: 'name', header: 'Container', width: proportional(2), renderCell: (row) => <ContainerStateLabel name={row.name} state={row.state} /> },
+    {
+      key: 'name',
+      header: 'Container',
+      width: proportional(2),
+      renderCell: (row) => (
+        <ContainerStateLabel name={row.name} state={row.state} />
+      ),
+    },
     { key: 'stack', header: 'Stack', width: pixel(168) },
     { key: 'uptime', header: 'Uptime', width: pixel(88) },
     {
@@ -727,13 +1634,37 @@ function ServicesPanel() {
       width: pixel(248),
       renderCell: (row) => (
         <HStack gap={1}>
-          <Button label="Logs" size="sm" variant="ghost" onClick={() => setLogsOf(row.name)} />
+          <Button
+            label="Logs"
+            size="sm"
+            variant="ghost"
+            onClick={() => setLogsOf(row.name)}
+          />
           {row.state === 'exited' ? (
-            <Button label="Start" size="sm" isLoading={busy === row.name} isDisabled={!isAdmin} onClick={() => act(row.name, 'start')} />
+            <Button
+              label="Start"
+              size="sm"
+              isLoading={busy === row.name}
+              isDisabled={!isAdmin}
+              onClick={() => act(row.name, 'start')}
+            />
           ) : (
             <>
-              <Button label="Restart" size="sm" variant="secondary" isLoading={busy === row.name} isDisabled={!isAdmin} onClick={() => act(row.name, 'restart')} />
-              <Button label="Stop" size="sm" variant="ghost" isDisabled={busy === row.name || !isAdmin} onClick={() => act(row.name, 'stop')} />
+              <Button
+                label="Restart"
+                size="sm"
+                variant="secondary"
+                isLoading={busy === row.name}
+                isDisabled={!isAdmin}
+                onClick={() => act(row.name, 'restart')}
+              />
+              <Button
+                label="Stop"
+                size="sm"
+                variant="ghost"
+                isDisabled={busy === row.name || !isAdmin}
+                onClick={() => act(row.name, 'stop')}
+              />
             </>
           )}
         </HStack>
@@ -744,8 +1675,18 @@ function ServicesPanel() {
     <>
       {error && <Banner status="error" title="Not done" description={error} />}
       <SettingsCard>
-      <SettingsRow setting="services" detail={<Table data={data.services} columns={columns} idKey="name" density="compact" />} />
-    </SettingsCard>
+        <SettingsRow
+          setting="services"
+          detail={
+            <Table
+              data={data.services}
+              columns={columns}
+              idKey="name"
+              density="compact"
+            />
+          }
+        />
+      </SettingsCard>
       <ServiceLogsDialog name={logsOf} onClose={() => setLogsOf(null)} />
     </>
   )
@@ -759,82 +1700,173 @@ function HistoryPanel() {
   const { error, guard } = useGuardedAction()
   const isAdmin = useIsAdmin()
   const columns: TableColumn<ConfigRevision>[] = [
-    { key: 'at', header: 'When', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
-    { key: 'section', header: 'Section', width: pixel(136), renderCell: (row) => <Token size="sm" label={row.section} /> },
+    {
+      key: 'at',
+      header: 'When',
+      width: pixel(184),
+      renderCell: (row) => (
+        <Text type="supporting">{formatDateTime(row.at)}</Text>
+      ),
+    },
+    {
+      key: 'section',
+      header: 'Section',
+      width: pixel(136),
+      renderCell: (row) => <Token size="sm" label={row.section} />,
+    },
     { key: 'summary', header: 'Change', width: proportional(2) },
     { key: 'actor', header: 'By', width: pixel(96) },
-    { key: 'id', header: '', width: pixel(112), renderCell: (row) => <Button label="Roll back" size="sm" variant="secondary" isDisabled={!isAdmin} onClick={() => setTarget(row)} /> },
+    {
+      key: 'id',
+      header: '',
+      width: pixel(112),
+      renderCell: (row) => (
+        <Button
+          label="Roll back"
+          size="sm"
+          variant="secondary"
+          isDisabled={!isAdmin}
+          onClick={() => setTarget(row)}
+        />
+      ),
+    },
   ]
   return (
     <>
       {error && <Banner status="error" title="Not done" description={error} />}
       <SettingsCard>
-      <SettingsRow
-        setting="history"
-        detail={
-          <VStack gap={2}>
-            <Table data={data.history} columns={columns} idKey="id" density="compact" />
-            {/* Confirmed in place rather than in a second dialog. */}
-            {target && (
-              <Banner
-                status="warning"
-                title={`Roll back ${target.section} to ${target.id}?`}
-                description="Restores the section as it was at that revision. The rollback is recorded as a new revision."
-                endContent={
-                  <HStack gap={2}>
-                    <Button label="Cancel" size="sm" variant="ghost" onClick={() => setTarget(null)} />
-                    <Button
-                      label="Roll back"
-                      size="sm"
-                      isLoading={busy}
-                      onClick={async () => {
-                        setBusy(true)
-                        try {
-                          await guard(async () => {
-                            await rollback.mutateAsync([target.id])
-                            await reload()
-                          })
-                        } finally {
-                          setBusy(false)
-                          setTarget(null)
-                        }
-                      }}
-                    />
-                  </HStack>
-                }
+        <SettingsRow
+          setting="history"
+          detail={
+            <VStack gap={2}>
+              <Table
+                data={data.history}
+                columns={columns}
+                idKey="id"
+                density="compact"
               />
-            )}
-          </VStack>
-        }
-      />
-    </SettingsCard>
+              {/* Confirmed in place rather than in a second dialog. */}
+              {target && (
+                <Banner
+                  status="warning"
+                  title={`Roll back ${target.section} to ${target.id}?`}
+                  description="Restores the section as it was at that revision. The rollback is recorded as a new revision."
+                  endContent={
+                    <HStack gap={2}>
+                      <Button
+                        label="Cancel"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setTarget(null)}
+                      />
+                      <Button
+                        label="Roll back"
+                        size="sm"
+                        isLoading={busy}
+                        onClick={async () => {
+                          setBusy(true)
+                          try {
+                            await guard(async () => {
+                              await rollback.mutateAsync([target.id])
+                              await reload()
+                            })
+                          } finally {
+                            setBusy(false)
+                            setTarget(null)
+                          }
+                        }}
+                      />
+                    </HStack>
+                  }
+                />
+              )}
+            </VStack>
+          }
+        />
+      </SettingsCard>
     </>
   )
 }
 
 const auditColumns: TableColumn<AuditEntry>[] = [
-  { key: 'at', header: 'When', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.at)}</Text> },
+  {
+    key: 'at',
+    header: 'When',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.at)}</Text>
+    ),
+  },
   { key: 'actor', header: 'Actor', width: pixel(96) },
-  { key: 'action', header: 'Action', width: pixel(152), renderCell: (row) => <Text type="code">{row.action}</Text> },
-  { key: 'fields', header: 'Fields', width: proportional(2), renderCell: (row) => <Text type="code">{row.fields.join(', ')}</Text> },
-  { key: 'result', header: 'Result', width: pixel(96), renderCell: (row) => <Token size="sm" color={row.result === 'ok' ? 'green' : 'red'} label={row.result} /> },
+  {
+    key: 'action',
+    header: 'Action',
+    width: pixel(152),
+    renderCell: (row) => <Text type="code">{row.action}</Text>,
+  },
+  {
+    key: 'fields',
+    header: 'Fields',
+    width: proportional(2),
+    renderCell: (row) => <Text type="code">{row.fields.join(', ')}</Text>,
+  },
+  {
+    key: 'result',
+    header: 'Result',
+    width: pixel(96),
+    renderCell: (row) => (
+      <Token
+        size="sm"
+        color={row.result === 'ok' ? 'green' : 'red'}
+        label={row.result}
+      />
+    ),
+  },
 ]
 
 function AuditPanel() {
   const { data } = useSettings()
   return (
     <SettingsCard>
-      <SettingsRow setting="audit" detail={<Table data={data.audit} columns={auditColumns} idKey="id" density="compact" />} />
+      <SettingsRow
+        setting="audit"
+        detail={
+          <Table
+            data={data.audit}
+            columns={auditColumns}
+            idKey="id"
+            density="compact"
+          />
+        }
+      />
     </SettingsCard>
   )
 }
 
 /** A destination rather than a value: one row with a button that goes there. */
-function LinkPanel({ setting, href, label }: { setting: string; href: string; label: string }) {
+function LinkPanel({
+  setting,
+  href,
+  label,
+}: {
+  setting: string
+  href: string
+  label: string
+}) {
   const { openPage } = useSettings()
   return (
     <SettingsCard>
-      <SettingsRow setting={setting} control={<Button label={label} variant="secondary" size="sm" onClick={() => openPage(href)} />} />
+      <SettingsRow
+        setting={setting}
+        control={
+          <Button
+            label={label}
+            variant="secondary"
+            size="sm"
+            onClick={() => openPage(href)}
+          />
+        }
+      />
     </SettingsCard>
   )
 }
@@ -864,11 +1896,23 @@ function PanelBody({ panel }: { panel: PaneId }) {
     case 'report-presets':
       return <ReportPresetsPanel />
     case 'canarytokens':
-      return <LinkPanel setting="canary" href="/canarytokens" label="Open canarytokens" />
+      return (
+        <LinkPanel
+          setting="canary"
+          href="/canarytokens"
+          label="Open canarytokens"
+        />
+      )
     case 'elasticsearch':
       return <StoragePanel />
     case 'dead-letters':
-      return <LinkPanel setting="deadLetters" href="/dead-letters" label="Open dead letters" />
+      return (
+        <LinkPanel
+          setting="deadLetters"
+          href="/dead-letters"
+          label="Open dead letters"
+        />
+      )
     case 'history':
       return <HistoryPanel />
     case 'audit':
@@ -882,9 +1926,19 @@ function PanelBody({ panel }: { panel: PaneId }) {
  * settings dialog used to hold, with the data they read and write. */
 /** The administration panels made of setting groups: on the page, their
  * groups sit side by side. Tables and lists keep the full width. */
-const GRID_PANELS: ReadonlySet<PaneId> = new Set(['branding', 'behavior', 'honeypot'])
+const GRID_PANELS: ReadonlySet<PaneId> = new Set([
+  'branding',
+  'behavior',
+  'honeypot',
+])
 
-export function AdminPanelView({ pane, initial }: { pane: PaneId; initial: SettingsData }) {
+export function AdminPanelView({
+  pane,
+  initial,
+}: {
+  pane: PaneId
+  initial: SettingsData
+}) {
   const navigate = useNavigate()
   // The route loaded it; saving reloads it here.
   const [data, setData] = useState<SettingsData>(initial)
@@ -898,7 +1952,17 @@ export function AdminPanelView({ pane, initial }: { pane: PaneId; initial: Setti
   // is edited here.
   const noop = useCallback(() => {}, [])
   return (
-    <SettingsContext.Provider value={{ data, reload, prefs: data.preferences, setPref: noop, locked: false, setDirty: noop, openPage: (href) => void navigate({ href }) }}>
+    <SettingsContext.Provider
+      value={{
+        data,
+        reload,
+        prefs: data.preferences,
+        setPref: noop,
+        locked: false,
+        setDirty: noop,
+        openPage: (href) => void navigate({ href }),
+      }}
+    >
       {GRID_PANELS.has(pane) ? (
         <SettingsGrid>
           <PanelBody key={pane} panel={pane} />
@@ -912,10 +1976,17 @@ export function AdminPanelView({ pane, initial }: { pane: PaneId; initial: Setti
   )
 }
 
-
 // ---- Dialog ----------------------------------------------------------------------
 
-export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId; onPane: (pane: PaneId) => void; onClose: () => void }) {
+export function SettingsDialog({
+  pane: asked,
+  onPane,
+  onClose,
+}: {
+  pane: PaneId
+  onPane: (pane: PaneId) => void
+  onClose: () => void
+}) {
   const titleId = useId()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -925,15 +1996,21 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
   const isAdmin = useIsAdmin()
   const pane: PaneId = isAdminPanel(asked) ? 'account' : asked
   useEffect(() => {
-    if (isAdminPanel(asked) && isAdmin) void navigate({ to: '/admin', search: { pane: asked } })
+    if (isAdminPanel(asked) && isAdmin)
+      void navigate({ to: '/admin', search: { pane: asked } })
   }, [asked, isAdmin, navigate])
   const isNarrow = useMediaQuery(NARROW_VIEWPORT)
   const [data, setData] = useState<SettingsData | null>(null)
   const [prefs, setPrefs] = useState<Preferences | null>(null)
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  const [saveState, setSaveState] = useState<
+    'idle' | 'saving' | 'saved' | 'failed'
+  >('idle')
   const [dirtyPanels, setDirtyPanels] = useState<ReadonlySet<PaneId>>(new Set())
   // A navigation or close waiting on "discard unsaved changes?".
-  const [pending, setPending] = useState<{ run: () => void; label: string } | null>(null)
+  const [pending, setPending] = useState<{
+    run: () => void
+    label: string
+  } | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const reload = useCallback(async () => {
@@ -998,7 +2075,11 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
   const status =
     isAdminPanel(pane) || saveState === 'idle' ? undefined : (
       <Text type="supporting" color="secondary">
-        {saveState === 'saving' ? 'Saving…' : saveState === 'failed' ? 'Not saved: the backend did not answer' : 'Saved'}
+        {saveState === 'saving'
+          ? 'Saving…'
+          : saveState === 'failed'
+            ? 'Not saved: the backend did not answer'
+            : 'Saved'}
       </Text>
     )
   // The same question every dialog asks before discarding input (AppDialog).
@@ -1009,7 +2090,9 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
       title="Discard changes?"
       description={`Unsaved changes in ${[...dirtyPanels].map((p) => panelOf(p).label).join(', ')} are staged, not saved.`}
       cancelLabel="Keep editing"
-      actionLabel={pending ? `Discard and ${pending.label.toLowerCase()}` : 'Discard'}
+      actionLabel={
+        pending ? `Discard and ${pending.label.toLowerCase()}` : 'Discard'
+      }
       actionVariant="destructive"
       onAction={() => {
         if (!pending) return
@@ -1021,7 +2104,17 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
     />
   )
   const body = data && prefs && (
-    <SettingsContext.Provider value={{ data, reload, prefs, setPref, locked: !isAdmin, setDirty, openPage }}>
+    <SettingsContext.Provider
+      value={{
+        data,
+        reload,
+        prefs,
+        setPref,
+        locked: !isAdmin,
+        setDirty,
+        openPage,
+      }}
+    >
       <PanelColumn>
         <HStack gap={2} vAlign="start">
           <StackItem size="fill">
@@ -1031,7 +2124,13 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
           <div aria-hidden style={{ width: 32 }} />
         </HStack>
         <VStack gap={4}>
-          {!isAdmin && pane !== 'account' && <Banner status="info" title="Read-only for viewers" description="Your settings are shown as they are. Changing them needs the admin role." />}
+          {!isAdmin && pane !== 'account' && (
+            <Banner
+              status="info"
+              title="Read-only for viewers"
+              description="Your settings are shown as they are. Changing them needs the admin role."
+            />
+          )}
           <PanelBody key={pane} panel={pane} />
         </VStack>
       </PanelColumn>
@@ -1040,53 +2139,81 @@ export function SettingsDialog({ pane: asked, onPane, onClose }: { pane: PaneId;
 
   return (
     <>
-    <AppDialog isOpen onClose={requestClose} kind="large" width={1120} maxHeight={SHELL_HEIGHT} padding={0} aria-labelledby={titleId}>
-      <VStack style={{ height: SHELL_HEIGHT }}>
-        {isNarrow ? (
-          <VStack gap={0} height="100%">
-            <HStack gap={2} vAlign="center" paddingInline={3} paddingBlock={3}>
-              <StackItem size="fill">
-                <Text type="label" id={titleId}>
-                  Settings
-                </Text>
-              </StackItem>
-              <IconButton label="Close" variant="ghost" size="sm" icon={<Icon icon="close" size="sm" />} onClick={requestClose} />
-            </HStack>
-            <Divider />
-            <VStack paddingInline={3} paddingBlock={2}>
-              <SettingsSearchInput search={search} />
-            </VStack>
-            {search.isActive ? (
-              <VStack paddingInline={3} isScrollable>
-                <SettingsSearchResults search={search} onSelect={(setting) => selectPanel(setting.panel)} />
-              </VStack>
-            ) : (
-              <>
-                <SettingsPanelTabs active={pane} onSelect={selectPanel} />
-                <Divider />
+      <AppDialog
+        isOpen
+        onClose={requestClose}
+        kind="large"
+        width={1120}
+        maxHeight={SHELL_HEIGHT}
+        padding={0}
+        aria-labelledby={titleId}
+      >
+        <VStack style={{ height: SHELL_HEIGHT }}>
+          {isNarrow ? (
+            <VStack gap={0} height="100%">
+              <HStack
+                gap={2}
+                vAlign="center"
+                paddingInline={3}
+                paddingBlock={3}
+              >
                 <StackItem size="fill">
-                  <VStack padding={4} isScrollable height="100%">
-                    {body ?? <Skeleton height={320} />}
-                  </VStack>
+                  <Text type="label" id={titleId}>
+                    Settings
+                  </Text>
                 </StackItem>
-              </>
-            )}
-          </VStack>
-        ) : (
-          <Layout
-            start={<SettingsSideNav titleId={titleId} search={search} active={pane} onSelect={selectPanel} />}
-            content={
-              <LayoutContent isScrollable padding={4}>
-                <PinnedClose onClose={requestClose} />
-                {body ?? <Skeleton height={320} />}
-              </LayoutContent>
-            }
-          />
-        )}
-      </VStack>
-    </AppDialog>
-    {discardDialog}
+                <IconButton
+                  label="Close"
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon icon="close" size="sm" />}
+                  onClick={requestClose}
+                />
+              </HStack>
+              <Divider />
+              <VStack paddingInline={3} paddingBlock={2}>
+                <SettingsSearchInput search={search} />
+              </VStack>
+              {search.isActive ? (
+                <VStack paddingInline={3} isScrollable>
+                  <SettingsSearchResults
+                    search={search}
+                    onSelect={(setting) => selectPanel(setting.panel)}
+                  />
+                </VStack>
+              ) : (
+                <>
+                  <SettingsPanelTabs active={pane} onSelect={selectPanel} />
+                  <Divider />
+                  <StackItem size="fill">
+                    <VStack padding={4} isScrollable height="100%">
+                      {body ?? <Skeleton height={320} />}
+                    </VStack>
+                  </StackItem>
+                </>
+              )}
+            </VStack>
+          ) : (
+            <Layout
+              start={
+                <SettingsSideNav
+                  titleId={titleId}
+                  search={search}
+                  active={pane}
+                  onSelect={selectPanel}
+                />
+              }
+              content={
+                <LayoutContent isScrollable padding={4}>
+                  <PinnedClose onClose={requestClose} />
+                  {body ?? <Skeleton height={320} />}
+                </LayoutContent>
+              }
+            />
+          )}
+        </VStack>
+      </AppDialog>
+      {discardDialog}
     </>
   )
 }
-

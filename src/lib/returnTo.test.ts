@@ -7,13 +7,24 @@ describe('safeReturnTo', () => {
   })
 
   it('refuses anything that could leave it', () => {
-    for (const value of ['https://example.test/', '//example.test/', '/\\example.test', 'events', '/a\u0000b', undefined, 42]) expect(safeReturnTo(value)).toBe('/')
+    for (const value of [
+      'https://example.test/',
+      '//example.test/',
+      '/\\example.test',
+      'events',
+      '/a\u0000b',
+      undefined,
+      42,
+    ])
+      expect(safeReturnTo(value)).toBe('/')
   })
 })
 
 describe('returnAfterSignIn', () => {
   it('keeps the path and its filters', () => {
-    expect(returnAfterSignIn('/alerts?range=7d&sensor=cowrie')).toBe('/alerts?range=7d&sensor=cowrie')
+    expect(returnAfterSignIn('/alerts?range=7d&sensor=cowrie')).toBe(
+      '/alerts?range=7d&sensor=cowrie',
+    )
     expect(returnAfterSignIn('/events#row-3')).toBe('/events#row-3')
   })
 

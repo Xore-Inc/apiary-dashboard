@@ -11,7 +11,8 @@ import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
 
 /** The failure the page is about, from the list's read. */
-const pick = (data: ResourceData<typeof authEventsQuery>, id: string) => data.events.find((e) => e.id === id)
+const pick = (data: ResourceData<typeof authEventsQuery>, id: string) =>
+  data.events.find((e) => e.id === id)
 
 export const Route = createFileRoute('/_layout/auth-events/$id')({
   ssr: pageSsr,

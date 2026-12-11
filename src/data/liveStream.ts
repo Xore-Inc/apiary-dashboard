@@ -3,12 +3,18 @@
 // failed stream is reopened after a pause.
 import type { HoneypotEvent } from './types'
 
-export type StreamCallbacks = { onEvent: (event: HoneypotEvent) => void; onHealth: (healthy: boolean) => void }
+export type StreamCallbacks = {
+  onEvent: (event: HoneypotEvent) => void
+  onHealth: (healthy: boolean) => void
+}
 
 const RETRY_MS = 5000
 
 /** Opens the stream; returns the function that closes it. */
-export function openLiveStream({ onEvent, onHealth }: StreamCallbacks): () => void {
+export function openLiveStream({
+  onEvent,
+  onHealth,
+}: StreamCallbacks): () => void {
   // Without the API (a test DOM) there is no stream to open.
   if (typeof EventSource === 'undefined') return () => {}
   let source: EventSource | undefined
@@ -19,7 +25,8 @@ export function openLiveStream({ onEvent, onHealth }: StreamCallbacks): () => vo
     source?.close()
     source = new EventSource('/api/live')
     source.onopen = () => onHealth(true)
-    source.onmessage = (message: MessageEvent<string>) => onEvent(JSON.parse(message.data) as HoneypotEvent)
+    source.onmessage = (message: MessageEvent<string>) =>
+      onEvent(JSON.parse(message.data) as HoneypotEvent)
     source.onerror = () => {
       onHealth(false)
       // Closed for good (not 200): reopen later ourselves.

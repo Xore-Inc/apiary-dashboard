@@ -14,7 +14,15 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/timeline')({
   // The slow read starts here and the page renders without waiting for it.
   // A viewer's credential or password indicator starts nothing (lib/iocReads.ts).
   loader: async ({ params, deps, context }) => {
-    if (await mayReadIoc(context, params.kind)) startQuery(context, entityTimelineQuery('ioc', `${params.kind}:${params.value}`, deps.range))
+    if (await mayReadIoc(context, params.kind))
+      startQuery(
+        context,
+        entityTimelineQuery(
+          'ioc',
+          `${params.kind}:${params.value}`,
+          deps.range,
+        ),
+      )
   },
   component: TabView,
   pendingComponent: TabView,
@@ -26,5 +34,9 @@ function TabView() {
   // A viewer's credential or password indicator reads nothing (lib/iocReads.ts).
   const readable = useIsAdmin() || !isAdminOnlyIocKind(kind)
   if (!readable) return null
-  return <Deferred query={entityTimelineQuery('ioc', `${kind}:${value}`, range)}>{(items) => <Timeline items={items} />}</Deferred>
+  return (
+    <Deferred query={entityTimelineQuery('ioc', `${kind}:${value}`, range)}>
+      {(items) => <Timeline items={items} />}
+    </Deferred>
+  )
 }

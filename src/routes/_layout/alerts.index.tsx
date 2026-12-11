@@ -31,35 +31,89 @@ type View = 'new' | 'acknowledged'
 
 export const Route = createFileRoute('/_layout/alerts/')({
   ssr: pageSsr,
-  staticData: { viewTabs: searchTabs({ label: 'Alert views', param: 'view', tabs: (loaded) => { const groups = (loaded as AlertPageData | undefined)?.groups; return [{ id: 'new', label: 'New', count: groups?.filter((g) => !g.acknowledged).length }, { id: 'acknowledged', label: 'Acknowledged', count: groups?.filter((g) => g.acknowledged).length }] } }) },
+  staticData: {
+    viewTabs: searchTabs({
+      label: 'Alert views',
+      param: 'view',
+      tabs: (loaded) => {
+        const groups = (loaded as AlertPageData | undefined)?.groups
+        return [
+          {
+            id: 'new',
+            label: 'New',
+            count: groups?.filter((g) => !g.acknowledged).length,
+          },
+          {
+            id: 'acknowledged',
+            label: 'Acknowledged',
+            count: groups?.filter((g) => g.acknowledged).length,
+          },
+        ]
+      },
+    }),
+  },
   validateSearch: (search: Record<string, unknown>): { view?: View } => ({
     view: search.view === 'acknowledged' ? 'acknowledged' : undefined,
   }),
   // The first page of the window the picker chose (?range=, All time by default, APIARY#426).
   loaderDeps: ({ search }) => ({ range: search.range }),
-  loader: ({ deps, context }) => ensure(context, alertsQuery({ window: eventWindow(alertRangeOf(deps.range)) })),
+  loader: ({ deps, context }) =>
+    ensure(
+      context,
+      alertsQuery({ window: eventWindow(alertRangeOf(deps.range)) }),
+    ),
   component: AlertsPage,
   // The page itself while its data loads: its own layout, skeleton rows.
   pendingComponent: AlertsPage,
 })
 
 const columns: TableColumn<AlertGroup>[] = [
-  { key: 'severity', header: 'Severity', width: pixel(96), renderCell: (row) => <SeverityToken severity={row.severity} /> },
-  { key: 'kind', header: 'Kind', width: pixel(104), renderCell: (row) => <Token label={row.kind} size="sm" /> },
+  {
+    key: 'severity',
+    header: 'Severity',
+    width: pixel(96),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
+  {
+    key: 'kind',
+    header: 'Kind',
+    width: pixel(104),
+    renderCell: (row) => <Token label={row.kind} size="sm" />,
+  },
   {
     key: 'message',
     header: 'Message',
     width: proportional(4),
     renderCell: (row) => (
       <HStack gap={1.5} vAlign="center">
-        {row.members.length > 1 && <Token label={`×${row.members.length}`} size="sm" />}
+        {row.members.length > 1 && (
+          <Token label={`×${row.members.length}`} size="sm" />
+        )}
         <Text maxLines={1}>{row.message}</Text>
       </HStack>
     ),
   },
-  { key: 'count', header: 'Observed', width: pixel(88), align: 'end', renderCell: (row) => formatNumber(row.count) },
-  { key: 'lastSeen', header: 'Last seen', width: pixel(104), renderCell: (row) => <Text type="supporting">{formatTime(row.lastSeen)}</Text> },
-  { key: 'acknowledged', header: '', width: pixel(176), renderCell: (row) => <AckButton group={row} /> },
+  {
+    key: 'count',
+    header: 'Observed',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.count),
+  },
+  {
+    key: 'lastSeen',
+    header: 'Last seen',
+    width: pixel(104),
+    renderCell: (row) => (
+      <Text type="supporting">{formatTime(row.lastSeen)}</Text>
+    ),
+  },
+  {
+    key: 'acknowledged',
+    header: '',
+    width: pixel(176),
+    renderCell: (row) => <AckButton group={row} />,
+  },
 ]
 
 /** A viewer reads alerts and changes none of them (APIARY#3857): no ack
@@ -76,18 +130,28 @@ function alertRangeOf(raw: unknown): RangeId {
 function AlertsPage() {
   // Undefined while the route is pending (this component is its own
   // pending state).
-  const range = useSearch({ strict: false, select: (search: Record<string, unknown>) => alertRangeOf(search.range) })
+  const range = useSearch({
+    strict: false,
+    select: (search: Record<string, unknown>) => alertRangeOf(search.range),
+  })
   const timeWindow = eventWindow(range)
   const windowKey = JSON.stringify(timeWindow)
   const first = usePageQuery(alertsQuery({ window: timeWindow }))
   // Cursors of the older pages asked for, in order; they belong to one window.
   const [walk, setWalk] = useState<{ window: string; cursors: string[] }>()
   const cursors = walk?.window === windowKey ? walk.cursors : []
-  const olderPages = useQueries({ queries: cursors.map((after) => alertsQuery({ window: timeWindow, after })) })
+  const olderPages = useQueries({
+    queries: cursors.map((after) => alertsQuery({ window: timeWindow, after })),
+  })
   const tail = olderPages.length ? olderPages[olderPages.length - 1] : undefined
   const next = tail ? (tail.data?.next ?? null) : (first?.next ?? null)
   const loadingOlder = tail ? tail.isFetching : false
-  const groups: AlertGroup[] | undefined = first ? [...first.groups, ...olderPages.flatMap((page) => page.data?.groups ?? [])] : undefined
+  const groups: AlertGroup[] | undefined = first
+    ? [
+        ...first.groups,
+        ...olderPages.flatMap((page) => page.data?.groups ?? []),
+      ]
+    : undefined
   const loadOlder = () => {
     if (!next) return
     setWalk({ window: windowKey, cursors: [...cursors, next] })
@@ -107,7 +171,10 @@ function AlertsPage() {
   const openRecords = newest?.reduce((sum, g) => sum + g.members.length, 0) ?? 0
   const needle = filter.trim().toLowerCase()
   const rows = (view === 'new' ? open : acked)?.filter(
-    (g) => !needle || g.message.toLowerCase().includes(needle) || g.members.some((m) => m.key.toLowerCase().includes(needle)),
+    (g) =>
+      !needle ||
+      g.message.toLowerCase().includes(needle) ||
+      g.members.some((m) => m.key.toLowerCase().includes(needle)),
   )
 
   return (
@@ -117,30 +184,51 @@ function AlertsPage() {
         description="Persistent alert state, cooldowns, and acknowledgments. Acknowledging moves an alert from New to Acknowledged until it is reopened."
         actions={
           <HStack gap={2} vAlign="center">
-            {error && <FieldStatus type="error" variant="detached" message={error} />}
+            {error && (
+              <FieldStatus type="error" variant="detached" message={error} />
+            )}
             {isAdmin && (
               <Button
-              label="Acknowledge all"
-              size="sm"
-              variant="secondary"
-              isDisabled={openRecords === 0}
-              onClick={() => setConfirmOpen(true)}
+                label="Acknowledge all"
+                size="sm"
+                variant="secondary"
+                isDisabled={openRecords === 0}
+                onClick={() => setConfirmOpen(true)}
               />
             )}
           </HStack>
         }
         toolbar={
           <HStack gap={3} vAlign="center" wrap="wrap">
-            <TextInput label="Filter alerts" isLabelHidden size="sm" width={260} placeholder="Filter by message or key" value={filter} onChange={setFilter} />
+            <TextInput
+              label="Filter alerts"
+              isLabelHidden
+              size="sm"
+              width={260}
+              placeholder="Filter by message or key"
+              value={filter}
+              onChange={setFilter}
+            />
           </HStack>
         }
         summary={
           first ? (
             <HStack gap={2} vAlign="center">
               <Text type="supporting">
-                Showing {formatNumber(groups?.length ?? 0)} of {formatNumber(first.total)} alerts in the range, newest first
+                Showing {formatNumber(groups?.length ?? 0)} of{' '}
+                {formatNumber(first.total)} alerts in the range, newest first
               </Text>
-              {next && <Button label={loadingOlder ? 'Loading older alerts' : 'Load older alerts'} variant="secondary" size="sm" isDisabled={loadingOlder} onClick={loadOlder} />}
+              {next && (
+                <Button
+                  label={
+                    loadingOlder ? 'Loading older alerts' : 'Load older alerts'
+                  }
+                  variant="secondary"
+                  size="sm"
+                  isDisabled={loadingOlder}
+                  onClick={loadOlder}
+                />
+              )}
             </HStack>
           ) : undefined
         }
@@ -150,8 +238,14 @@ function AlertsPage() {
         getHref={(row) => `/alerts/${encodeURIComponent(alertKeyOf(row))}`}
         emptyState={
           view === 'new'
-            ? { title: 'No new alerts', description: 'Everything open has been acknowledged.' }
-            : { title: 'Nothing acknowledged yet', description: 'Acknowledged alerts collect here until reopened.' }
+            ? {
+                title: 'No new alerts',
+                description: 'Everything open has been acknowledged.',
+              }
+            : {
+                title: 'Nothing acknowledged yet',
+                description: 'Acknowledged alerts collect here until reopened.',
+              }
         }
       />
       <ConfirmDialog

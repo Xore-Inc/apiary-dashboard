@@ -3,6 +3,8 @@
 import type { GeneratedReport } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 
-export const reportPdfHref = (report: Pick<GeneratedReport, 'id'>): string => apiHref(`/api/report/${encodeURIComponent(report.id)}/pdf`)
+export const reportPdfHref = (report: Pick<GeneratedReport, 'id'>): string =>
+  apiHref(`/api/report/${encodeURIComponent(report.id)}/pdf`)
 
-export const payloadOfReport = (id: string) => /^rpt-payload-([0-9a-f]{64})-/.exec(id)?.[1]
+export const payloadOfReport = (id: string) =>
+  /^rpt-payload-([0-9a-f]{64})-/.exec(id)?.[1]

@@ -13,6 +13,8 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/breakdown')({
 })
 
 function TabView() {
-  const rec = usePageQuery(iocQuery(parent.useParams().kind, parent.useParams().value))?.group
+  const rec = usePageQuery(
+    iocQuery(parent.useParams().kind, parent.useParams().value),
+  )?.group
   return rec ? <GroupBreakdown group={rec} /> : <SkeletonPanels />
 }

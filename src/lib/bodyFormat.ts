@@ -33,7 +33,8 @@ export const BODY_FORMAT_LIMIT = 64 * 1024
 /** One tag, matched at a given position only (sticky). Its name, attribute
  * names and unquoted values never hold '<', so a failed match stops at the
  * next '<' instead of rescanning the rest of the body. */
-const TAG = /<\/?[A-Za-z_][^\s/<>]*(?:\s+(?:[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?))*\s*\/?>/y
+const TAG =
+  /<\/?[A-Za-z_][^\s/<>]*(?:\s+(?:[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?))*\s*\/?>/y
 
 /** Sections that run to a terminator: comments, CDATA, processing
  * instructions and the doctype. */
@@ -44,7 +45,10 @@ const SECTIONS: Array<{ open: string; close: string }> = [
   { open: '<!DOCTYPE', close: '>' },
 ]
 
-type Token = { kind: 'open' | 'close' | 'self' | 'other' | 'text'; value: string }
+type Token = {
+  kind: 'open' | 'close' | 'self' | 'other' | 'text'
+  value: string
+}
 
 /** The body as tags, sections and text, in one pass over it. A regex with
  * lazy sections (`<!--[\s\S]*?-->`) or a '<' allowed inside a tag rescans the
@@ -93,7 +97,14 @@ function tokensOf(xml: string): Token[] {
       if (tag) {
         flush()
         const value = tag[0]
-        out.push({ kind: value.startsWith('</') ? 'close' : value.endsWith('/>') ? 'self' : 'open', value })
+        out.push({
+          kind: value.startsWith('</')
+            ? 'close'
+            : value.endsWith('/>')
+              ? 'self'
+              : 'open',
+          value,
+        })
         i += value.length
         continue
       }
@@ -152,11 +163,24 @@ const FORM = /^[^=&\s]+=[^&\s]+(?:&[^=&\s]+=[^&\s]*)*$/
 function sniff(raw: string): BodyFormat {
   const trimmed = raw.trim()
   if (trimmed.startsWith('<') && /<\/?[A-Za-z?!]/.test(trimmed)) return 'xml'
-  if ((trimmed.startsWith('{') || trimmed.startsWith('[')) && isJson(trimmed)) return 'json'
+  if ((trimmed.startsWith('{') || trimmed.startsWith('[')) && isJson(trimmed))
+    return 'json'
   if (FORM.test(trimmed)) return 'form'
   const decoded = decodeCommand(trimmed)
-  if (decoded.decoded !== null && decoded.layers.length === 1 && decoded.layers[0] === 'base64' && /^[A-Za-z0-9+/=\s]+$/.test(trimmed)) return 'base64'
-  if (decoded.decoded !== null && decoded.layers.length === 1 && decoded.layers[0] === 'hex' && /^(?:[0-9a-fA-F]{2})+$/.test(trimmed)) return 'hex'
+  if (
+    decoded.decoded !== null &&
+    decoded.layers.length === 1 &&
+    decoded.layers[0] === 'base64' &&
+    /^[A-Za-z0-9+/=\s]+$/.test(trimmed)
+  )
+    return 'base64'
+  if (
+    decoded.decoded !== null &&
+    decoded.layers.length === 1 &&
+    decoded.layers[0] === 'hex' &&
+    /^(?:[0-9a-fA-F]{2})+$/.test(trimmed)
+  )
+    return 'hex'
   return 'text'
 }
 
@@ -181,32 +205,51 @@ const CONTENT_TYPE_FORMAT: Record<string, BodyFormat> = {
  * sensor's Content-Type header, when it has one: it is noted when it disagrees
  * with the body, and never overrides what the content is. */
 export function formatBody(raw: string, contentType?: string): FormattedBody {
-  const plain = (format: BodyFormat, formatted: string, note?: string): FormattedBody => ({
+  const plain = (
+    format: BodyFormat,
+    formatted: string,
+    note?: string,
+  ): FormattedBody => ({
     format,
-    language: format === 'xml' ? 'xml' : format === 'json' ? 'json' : 'plaintext',
+    language:
+      format === 'xml' ? 'xml' : format === 'json' ? 'json' : 'plaintext',
     formatted,
     raw,
     changed: formatted !== raw,
     ...(note ? { note } : {}),
   })
-  if (raw.length === 0 || raw.length > BODY_FORMAT_LIMIT) return plain('text', raw)
+  if (raw.length === 0 || raw.length > BODY_FORMAT_LIMIT)
+    return plain('text', raw)
 
   const format = sniff(raw)
-  const declared = contentType ? CONTENT_TYPE_FORMAT[contentType.split(';')[0].trim().toLowerCase()] : undefined
-  const note = declared && declared !== format ? `The sensor labeled this ${contentType}; the body is ${format === 'text' ? 'plain text' : format.toUpperCase()}.` : undefined
+  const declared = contentType
+    ? CONTENT_TYPE_FORMAT[contentType.split(';')[0].trim().toLowerCase()]
+    : undefined
+  const note =
+    declared && declared !== format
+      ? `The sensor labeled this ${contentType}; the body is ${format === 'text' ? 'plain text' : format.toUpperCase()}.`
+      : undefined
 
   switch (format) {
     case 'xml':
       return plain('xml', formatXml(raw.trim()), note)
     case 'json':
-      return plain('json', JSON.stringify(JSON.parse(raw.trim()), null, 2), note)
+      return plain(
+        'json',
+        JSON.stringify(JSON.parse(raw.trim()), null, 2),
+        note,
+      )
     case 'form':
       return plain('form', formatForm(raw.trim()), note)
     case 'base64':
     case 'hex': {
       const decoded = decodeCommand(raw.trim())
       const text = decoded.decoded ?? raw
-      return plain(format, decoded.hexDump ? `${text}\n${decoded.hexDump}` : text, note)
+      return plain(
+        format,
+        decoded.hexDump ? `${text}\n${decoded.hexDump}` : text,
+        note,
+      )
     }
     default:
       return plain('text', raw, note)

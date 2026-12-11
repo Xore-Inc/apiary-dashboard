@@ -27,7 +27,8 @@ const parent = getRouteApi('/_layout/events/$id')
 export const Route = createFileRoute('/_layout/events/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) => startQuery(context, relatedQuery('event', params.id)),
+  loader: ({ params, context }) =>
+    startQuery(context, relatedQuery('event', params.id)),
   component: EventOverview,
   pendingComponent: EventOverview,
 })
@@ -43,27 +44,48 @@ function EventOverview() {
   // The artefacts this sensor exists to capture, each once, in its own terms.
   // The sensor's own Content-Type, when the captured headers carry one (noted, not trusted).
   const headers = readField(event.fields, 'headers')
-  const declaredType = headers && typeof headers === 'object' && !Array.isArray(headers) ? String((headers as Record<string, unknown>)['Content-Type'] ?? '') || undefined : undefined
+  const declaredType =
+    headers && typeof headers === 'object' && !Array.isArray(headers)
+      ? String((headers as Record<string, unknown>)['Content-Type'] ?? '') ||
+        undefined
+      : undefined
   const artefacts = reading.artefacts
-    .map((a) => ({ label: a.label, text: fieldBlock(readField(event.fields, a.field)) }))
+    .map((a) => ({
+      label: a.label,
+      text: fieldBlock(readField(event.fields, a.field)),
+    }))
     .filter((a) => a.text !== '')
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="What the sensor captured">
           <Text type="code">{event.summary ?? '—'}</Text>
-          {reading.what && <Text type="supporting">{`${event.sensor}: ${reading.what}.`}</Text>}
+          {reading.what && (
+            <Text type="supporting">{`${event.sensor}: ${reading.what}.`}</Text>
+          )}
           {/* The facts of the event sit here, in the first card, not in the page header (D4). */}
           <MetadataList label={{ position: 'start', width: 104 }}>
-            <MetadataListItem label="Time">{formatDateTime(event.timestamp)}</MetadataListItem>
+            <MetadataListItem label="Time">
+              {formatDateTime(event.timestamp)}
+            </MetadataListItem>
             <MetadataListItem label="Sensor">
               <EntityLink kind="sensor" id={event.sensor} />
             </MetadataListItem>
-            <MetadataListItem label="Service">{event.protocol ? `${event.protocol.toUpperCase()} ${event.dstPort}` : `port ${event.dstPort}`}</MetadataListItem>
+            <MetadataListItem label="Service">
+              {event.protocol
+                ? `${event.protocol.toUpperCase()} ${event.dstPort}`
+                : `port ${event.dstPort}`}
+            </MetadataListItem>
             <MetadataListItem label="Source">
               <EntityLink kind="source" id={event.srcIp} />
             </MetadataListItem>
-            <MetadataListItem label="Session">{event.sessionId ? <EntityLink kind="session" id={event.sessionId} /> : '—'}</MetadataListItem>
+            <MetadataListItem label="Session">
+              {event.sessionId ? (
+                <EntityLink kind="session" id={event.sessionId} />
+              ) : (
+                '—'
+              )}
+            </MetadataListItem>
             {event.username && (
               <MetadataListItem label="Username">
                 <EntityLink kind="username" id={event.username} />
@@ -81,7 +103,9 @@ function EventOverview() {
             )}
             {event.command && (
               <MetadataListItem label="Command">
-                <EntityLink kind="command" id={event.command}><CommandValue raw={event.command} body /></EntityLink>
+                <EntityLink kind="command" id={event.command}>
+                  <CommandValue raw={event.command} body />
+                </EntityLink>
               </MetadataListItem>
             )}
             {event.fingerprint && (
@@ -96,14 +120,24 @@ function EventOverview() {
             )}
             {event.icsSeverity && (
               <MetadataListItem label="ICS control">
-                <Token size="sm" color={event.icsSeverity === 'critical' ? 'red' : 'orange'} label={`${event.icsSeverity}: ${String(event.fields.app_function)}`} />
+                <Token
+                  size="sm"
+                  color={event.icsSeverity === 'critical' ? 'red' : 'orange'}
+                  label={`${event.icsSeverity}: ${String(event.fields.app_function)}`}
+                />
               </MetadataListItem>
             )}
             {event.techniques.length > 0 && (
               <MetadataListItem label="ATT&CK">
                 <HStack gap={1} wrap="wrap">
                   {event.techniques.map((t) => (
-                    <Token key={t} size="sm" color="blue" label={t} href={attckUrl(t)} />
+                    <Token
+                      key={t}
+                      size="sm"
+                      color="blue"
+                      label={t}
+                      href={attckUrl(t)}
+                    />
                   ))}
                 </HStack>
               </MetadataListItem>
@@ -113,7 +147,9 @@ function EventOverview() {
         <Panel title="Which decoy was hit">
           {event.persona ? (
             <MetadataList label={{ position: 'start', width: 104 }}>
-              <MetadataListItem label="Organization">{event.organization}</MetadataListItem>
+              <MetadataListItem label="Organization">
+                {event.organization}
+              </MetadataListItem>
               <MetadataListItem label="Persona">
                 <EntityLink kind="persona" id={event.persona} />
               </MetadataListItem>
@@ -131,25 +167,39 @@ function EventOverview() {
         <Panel title="Where it came from">
           <MetadataList label={{ position: 'start', width: 104 }}>
             <MetadataListItem label="Source">
-              <EntityLink kind="source" id={event.srcIp}>{event.srcPort === undefined ? event.srcIp : `${event.srcIp}:${event.srcPort}`}</EntityLink>
+              <EntityLink kind="source" id={event.srcIp}>
+                {event.srcPort === undefined
+                  ? event.srcIp
+                  : `${event.srcIp}:${event.srcPort}`}
+              </EntityLink>
             </MetadataListItem>
             {event.srcIpClaimed && (
               <MetadataListItem label="Claimed">
                 <VStack gap={0.5}>
                   <Text type="code">{event.srcIpClaimed}</Text>
-                  <Text type="supporting">The request's X-Forwarded-For disagrees with the connection portbridge recorded. The connection is the stronger evidence; this claim is likely forged.</Text>
+                  <Text type="supporting">
+                    The request's X-Forwarded-For disagrees with the connection
+                    portbridge recorded. The connection is the stronger
+                    evidence; this claim is likely forged.
+                  </Text>
                 </VStack>
               </MetadataListItem>
             )}
             <MetadataListItem label="Network">
               {event.asn ? (
-                <EntityLink kind="asn" id={event.asn}>{event.org ? `${event.asn} · ${event.org}` : event.asn}</EntityLink>
+                <EntityLink kind="asn" id={event.asn}>
+                  {event.org ? `${event.asn} · ${event.org}` : event.asn}
+                </EntityLink>
               ) : (
                 <Text type="supporting">—</Text>
               )}
             </MetadataListItem>
             <MetadataListItem label="Provider">
-              {event.provider ? <EntityLink kind="provider" id={event.provider} /> : <Text type="supporting">—</Text>}
+              {event.provider ? (
+                <EntityLink kind="provider" id={event.provider} />
+              ) : (
+                <Text type="supporting">—</Text>
+              )}
             </MetadataListItem>
             <MetadataListItem label="Location">
               {event.country ? (
@@ -180,8 +230,26 @@ function EventOverview() {
       <CapturedBytesPanel record={loaded.record} />
       {/* Every field the record has, decoded (APIARY#4373): nothing stored is left only to the Raw tab. */}
       <RecordFieldsPanel record={loaded.record} />
-      <EventsPanel title="Around it in this session" events={session.slice(0, 8)} action={event.sessionId ? <EntityLink kind="session" id={event.sessionId}>Full session</EntityLink> : undefined} empty="This event is the whole session." />
-      <Deferred query={related}>{(groups) => <RelatedPanel center={event.summary ?? event.eventName} groups={groups} />}</Deferred>
+      <EventsPanel
+        title="Around it in this session"
+        events={session.slice(0, 8)}
+        action={
+          event.sessionId ? (
+            <EntityLink kind="session" id={event.sessionId}>
+              Full session
+            </EntityLink>
+          ) : undefined
+        }
+        empty="This event is the whole session."
+      />
+      <Deferred query={related}>
+        {(groups) => (
+          <RelatedPanel
+            center={event.summary ?? event.eventName}
+            groups={groups}
+          />
+        )}
+      </Deferred>
     </VStack>
   )
 }

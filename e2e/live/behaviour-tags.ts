@@ -14,7 +14,16 @@
 // For every run: the Processes tab's "Only important" hides the processes
 // marked "Windows background" and "sandbox tooling" and keeps the sample's;
 // switched off, they are all listed again.
-import { adminSignedIn, base, check, done, fail, info, launch, shot } from './lib'
+import {
+  adminSignedIn,
+  base,
+  check,
+  done,
+  fail,
+  info,
+  launch,
+  shot,
+} from './lib'
 import type { Page } from 'playwright-core'
 
 const benign = (process.env.BENIGN_RUNS ?? '')
@@ -29,18 +38,27 @@ if (!benign.length && !bad) {
 }
 
 const browser = await launch()
-const context = await adminSignedIn(browser, { viewport: { width: 1600, height: 1000 } })
+const context = await adminSignedIn(browser, {
+  viewport: { width: 1600, height: 1000 },
+})
 const page: Page = await context.newPage()
 
 async function open(run: string): Promise<boolean> {
-  await page.goto(`${base}/live/${encodeURIComponent(run)}/${route}`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${base}/live/${encodeURIComponent(run)}/${route}`, {
+    waitUntil: 'domcontentloaded',
+  })
   if (new URL(page.url()).pathname.startsWith('/auth/')) {
-    console.log('STOP the session was not accepted; refresh BETA_ADMIN_STORAGE_STATE')
+    console.log(
+      'STOP the session was not accepted; refresh BETA_ADMIN_STORAGE_STATE',
+    )
     await browser.close()
     process.exit(3)
   }
   try {
-    await page.getByText(/Key findings|Nothing notable observed/).first().waitFor({ timeout: 60_000 })
+    await page
+      .getByText(/Key findings|Nothing notable observed/)
+      .first()
+      .waitFor({ timeout: 60_000 })
   } catch {
     fail(`${run}: workspace`, 'the threat banner never rendered')
     return false
@@ -52,13 +70,19 @@ async function open(run: string): Promise<boolean> {
     .first()
     .waitFor({ timeout: 300_000 })
     .catch(() => undefined)
-  const processes = async () => Number(/Processes\s*(\d+)/.exec(await page.locator('body').innerText())?.[1] ?? 0)
+  const processes = async () =>
+    Number(
+      /Processes\s*(\d+)/.exec(await page.locator('body').innerText())?.[1] ??
+        0,
+    )
   for (let i = 0; i < 30 && (await processes()) === 0; i++) {
     await page.waitForTimeout(5000)
     const showAll = page.getByText('Show all', { exact: true }).first()
-    if (i % 3 === 0 && (await showAll.count().catch(() => 0))) await showAll.click().catch(() => undefined)
+    if (i % 3 === 0 && (await showAll.count().catch(() => 0)))
+      await showAll.click().catch(() => undefined)
   }
-  if ((await processes()) === 0) fail(`${run}: workspace`, 'the recorded processes never showed')
+  if ((await processes()) === 0)
+    fail(`${run}: workspace`, 'the recorded processes never showed')
   await page.waitForTimeout(4000)
   return true
 }
@@ -72,7 +96,11 @@ async function onlyImportant(run: string) {
   const background = page.getByText('Windows background', { exact: true })
   const tooling = page.getByText('sandbox tooling', { exact: true })
   const sample = page.getByText('sample', { exact: true })
-  const counts = async () => ({ background: await background.count(), tooling: await tooling.count(), sample: await sample.count() })
+  const counts = async () => ({
+    background: await background.count(),
+    tooling: await tooling.count(),
+    sample: await sample.count(),
+  })
   const before = await counts()
   // Two switches carry the name: the Processes tab's and the bottom strip's (network
   // tables). The Processes tab's is the one that changes the process list.
@@ -83,7 +111,11 @@ async function onlyImportant(run: string) {
     await labels.nth(i).click()
     await page.waitForTimeout(1000)
     on = await counts()
-    if (on.background !== before.background || on.tooling !== before.tooling || on.sample !== before.sample) {
+    if (
+      on.background !== before.background ||
+      on.tooling !== before.tooling ||
+      on.sample !== before.sample
+    ) {
       toggle = labels.nth(i)
       break
     }
@@ -92,15 +124,30 @@ async function onlyImportant(run: string) {
   }
   await page.screenshot({ path: shot(`${run}-only-important`) })
   if (!toggle) {
-    fail(`${run}: Only important`, `no switch changed the process list ${JSON.stringify(before)}`)
+    fail(
+      `${run}: Only important`,
+      `no switch changed the process list ${JSON.stringify(before)}`,
+    )
     return
   }
-  check(on.background === 0 && on.tooling === 0, `${run}: Only important hides Windows background and sandbox tooling`, `${JSON.stringify(before)} -> ${JSON.stringify(on)}`)
-  check(on.sample === before.sample, `${run}: Only important keeps the sample's processes`, `${before.sample} -> ${on.sample}`)
+  check(
+    on.background === 0 && on.tooling === 0,
+    `${run}: Only important hides Windows background and sandbox tooling`,
+    `${JSON.stringify(before)} -> ${JSON.stringify(on)}`,
+  )
+  check(
+    on.sample === before.sample,
+    `${run}: Only important keeps the sample's processes`,
+    `${before.sample} -> ${on.sample}`,
+  )
   await toggle.click()
   await page.waitForTimeout(1000)
   const off = await counts()
-  check(off.background === before.background && off.tooling === before.tooling, `${run}: switched off, every process is listed again`, JSON.stringify(off))
+  check(
+    off.background === before.background && off.tooling === before.tooling,
+    `${run}: switched off, every process is listed again`,
+    JSON.stringify(off),
+  )
 }
 
 for (const run of benign) {
@@ -108,8 +155,16 @@ for (const run of benign) {
   await page.screenshot({ path: shot(`${run}-benign`) })
   const persistence = await exact('persistence')
   const network = await exact('network tools')
-  check(persistence === 0, `${run}: benign run has no persistence tag or finding`, `${persistence} found`)
-  check(network === 0, `${run}: benign run has no network-tools tag or finding`, `${network} found`)
+  check(
+    persistence === 0,
+    `${run}: benign run has no persistence tag or finding`,
+    `${persistence} found`,
+  )
+  check(
+    network === 0,
+    `${run}: benign run has no network-tools tag or finding`,
+    `${network} found`,
+  )
   await onlyImportant(run)
 }
 
@@ -118,7 +173,11 @@ if (bad) {
     await page.screenshot({ path: shot(`${bad}-run-key`) })
     const persistence = await exact('persistence')
     // One tag (the icon's entry merged with the observed tag) and one key-finding line.
-    check(persistence === 2, `${bad}: the Run-key sample shows persistence once as a tag and once as a finding`, `${persistence} found`)
+    check(
+      persistence === 2,
+      `${bad}: the Run-key sample shows persistence once as a tag and once as a finding`,
+      `${persistence} found`,
+    )
     await onlyImportant(bad)
   }
 }

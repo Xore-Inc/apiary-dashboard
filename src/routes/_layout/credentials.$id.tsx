@@ -40,7 +40,9 @@ function BaitCredentialPage() {
   return (
     <EntityFrame
       kind="Bait credential"
-      title={<Pending width={280}>{d && `${d.username} @ ${d.target}`}</Pending>}
+      title={
+        <Pending width={280}>{d && `${d.username} @ ${d.target}`}</Pending>
+      }
       basePath={`/credentials/${encodeURIComponent(id)}`}
       facts={[
         { label: 'Planted', value: d && formatDateTime(d.createdAt) },
@@ -48,7 +50,11 @@ function BaitCredentialPage() {
         { label: 'Template', value: d?.template },
       ]}
     >
-      {d ? <CredentialInspector key={d.id} credential={d} tokens={d.tokens} /> : <SkeletonPanels />}
+      {d ? (
+        <CredentialInspector key={d.id} credential={d} tokens={d.tokens} />
+      ) : (
+        <SkeletonPanels />
+      )}
     </EntityFrame>
   )
 }

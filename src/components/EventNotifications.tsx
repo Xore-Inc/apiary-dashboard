@@ -7,14 +7,22 @@ import type { HoneypotEvent, Severity } from '#/data/types'
 import { useLiveEvents } from '#/lib/live'
 import { usePreferences } from '#/lib/prefs'
 
-const RANK: Record<Severity, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 }
+const RANK: Record<Severity, number> = {
+  info: 0,
+  low: 1,
+  medium: 2,
+  high: 3,
+  critical: 4,
+}
 const MIN_GAP_MS = 15_000
 
 /** A missing severity sits below `info`: an unclassified event clears no
  * threshold except a canarytoken fire, which is checked on its own. */
-const rankOf = (severity: Severity | undefined): number => (severity ? RANK[severity] : -1)
+const rankOf = (severity: Severity | undefined): number =>
+  severity ? RANK[severity] : -1
 
-const detailOf = (event: HoneypotEvent): string => event.summary || event.eventName || 'Event'
+const detailOf = (event: HoneypotEvent): string =>
+  event.summary || event.eventName || 'Event'
 
 /** A short two-tone chime, made on the spot (no audio file to ship). */
 function chime() {
@@ -28,7 +36,10 @@ function chime() {
       const gain = context.createGain()
       osc.frequency.value = freq
       gain.gain.setValueAtTime(0.08, context.currentTime + at)
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + at + 0.25)
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        context.currentTime + at + 0.25,
+      )
       osc.connect(gain).connect(context.destination)
       osc.start(context.currentTime + at)
       osc.stop(context.currentTime + at + 0.3)
@@ -54,13 +65,25 @@ export function EventNotifications() {
       const batch = pending.current
       pending.current = []
       const head = batch[0]
-      const title = batch.length === 1 ? [head.severity, detailOf(head)].filter(Boolean).join(': ') : `${batch.length} events at ${prefs.notifySeverity} or above`
-      const body = batch.length === 1 ? `${head.sensor} · from ${head.srcIp}` : `Newest: ${detailOf(head)}`
-      if (prefs.notifyDesktop && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const title =
+        batch.length === 1
+          ? [head.severity, detailOf(head)].filter(Boolean).join(': ')
+          : `${batch.length} events at ${prefs.notifySeverity} or above`
+      const body =
+        batch.length === 1
+          ? `${head.sensor} · from ${head.srcIp}`
+          : `Newest: ${detailOf(head)}`
+      if (
+        prefs.notifyDesktop &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
         const note = new Notification(title, { body, tag: 'apiary-events' })
         note.onclick = () => {
           window.focus()
-          window.location.assign(batch.length === 1 ? `/events/${head.id}` : '/events?since=1h')
+          window.location.assign(
+            batch.length === 1 ? `/events/${head.id}` : '/events?since=1h',
+          )
         }
       }
       if (prefs.notifySound) chime()

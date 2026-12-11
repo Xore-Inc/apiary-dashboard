@@ -13,5 +13,12 @@ export const Route = createFileRoute('/_layout/sessions/$id/downloads')({
 })
 
 function TabView() {
-  return <MiniTable title="Payloads downloaded" header="SHA-256" rows={usePageQuery(sessionDetailQuery(parent.useParams().id))?.payloads} entity="payload" />
+  return (
+    <MiniTable
+      title="Payloads downloaded"
+      header="SHA-256"
+      rows={usePageQuery(sessionDetailQuery(parent.useParams().id))?.payloads}
+      entity="payload"
+    />
+  )
 }

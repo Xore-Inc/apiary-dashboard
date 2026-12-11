@@ -18,17 +18,32 @@ const href = (runId: string, analyzer: string, kind: string) =>
 
 export const artifactHref = href
 
-async function fetchText(url: string, signal?: AbortSignal): Promise<string | null> {
+async function fetchText(
+  url: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const r = await fetch(url, { signal, credentials: 'same-origin' })
   if (r.status === 404) return null
-  if (!r.ok) throw new Error(`${url}: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`)
+  if (!r.ok)
+    throw new Error(
+      `${url}: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`,
+    )
   return r.text()
 }
 
-const KEEP = { staleTime: Infinity, gcTime: 30 * 60_000, retry: 1, refetchOnWindowFocus: false } as const
+const KEEP = {
+  staleTime: Infinity,
+  gcTime: 30 * 60_000,
+  retry: 1,
+  refetchOnWindowFocus: false,
+} as const
 
 /** The run's recorded feed, or null when it kept none (older runs, no live video). */
-export function useRecordedFeed(runId: string, analyzer: string, enabled: boolean) {
+export function useRecordedFeed(
+  runId: string,
+  analyzer: string,
+  enabled: boolean,
+) {
   return useQuery<Recorded | null>({
     queryKey: ['runArtifact', runId, analyzer, 'feed'],
     queryFn: async ({ signal }) => {
@@ -54,14 +69,29 @@ export function useWebPages(runId: string, analyzer: string, enabled = true) {
 }
 
 /** One connection's bytes from the recorded streams (the stream viewer's shape). */
-export function useRecordedStream(runId: string, analyzer: string, conn: string | null) {
+export function useRecordedStream(
+  runId: string,
+  analyzer: string,
+  conn: string | null,
+) {
   return useQuery<LiveStream | null>({
     queryKey: ['runArtifact', runId, analyzer, `stream-${conn ?? ''}`],
     queryFn: async ({ signal }) => {
-      const text = await fetchText(href(runId, analyzer, `stream-${conn}`), signal)
-      if (text === null) return { error: 'this connection carried no kept payload (or was over the recording limits)', messages: [] } as unknown as LiveStream
+      const text = await fetchText(
+        href(runId, analyzer, `stream-${conn}`),
+        signal,
+      )
+      if (text === null)
+        return {
+          error:
+            'this connection carried no kept payload (or was over the recording limits)',
+          messages: [],
+        } as unknown as LiveStream
       const answer = JSON.parse(text) as LiveStream
-      return { ...answer, messages: Array.isArray(answer.messages) ? answer.messages : [] }
+      return {
+        ...answer,
+        messages: Array.isArray(answer.messages) ? answer.messages : [],
+      }
     },
     enabled: Boolean(conn && runId),
     ...KEEP,
@@ -72,14 +102,28 @@ export function useRecordedStream(runId: string, analyzer: string, conn: string 
 export function useBody(runId: string, analyzer: string, ref: BodyRef | null) {
   const ok = Boolean(ref && ref.offset !== null && ref.len > 0)
   return useQuery<Uint8Array | null>({
-    queryKey: ['runArtifact', runId, analyzer, 'bodies', ref?.offset ?? -1, ref?.len ?? 0],
+    queryKey: [
+      'runArtifact',
+      runId,
+      analyzer,
+      'bodies',
+      ref?.offset ?? -1,
+      ref?.len ?? 0,
+    ],
     queryFn: async ({ signal }) => {
       if (!ref || ref.offset === null) return null
-      const r = await fetch(href(runId, analyzer, 'bodies'), { signal, credentials: 'same-origin', headers: { range: `bytes=${ref.offset}-${ref.offset + ref.len - 1}` } })
+      const r = await fetch(href(runId, analyzer, 'bodies'), {
+        signal,
+        credentials: 'same-origin',
+        headers: { range: `bytes=${ref.offset}-${ref.offset + ref.len - 1}` },
+      })
       if (r.status === 404) return null
-      if (r.status !== 206 && r.status !== 200) throw new Error(`bodies: ${r.status}`)
+      if (r.status !== 206 && r.status !== 200)
+        throw new Error(`bodies: ${r.status}`)
       const bytes = new Uint8Array(await r.arrayBuffer())
-      return r.status === 200 ? bytes.subarray(ref.offset, ref.offset + ref.len) : bytes
+      return r.status === 200
+        ? bytes.subarray(ref.offset, ref.offset + ref.len)
+        : bytes
     },
     enabled: ok,
     ...KEEP,

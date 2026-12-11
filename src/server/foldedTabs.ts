@@ -12,10 +12,14 @@ const plain = (value: string) => {
     return value
   }
 }
-const breakdown = ({ ip }: Record<string, string>) => `/sources/${encodeURIComponent(plain(ip))}/breakdown`
+const breakdown = ({ ip }: Record<string, string>) =>
+  `/sources/${encodeURIComponent(plain(ip))}/breakdown`
 
 /** Bun route pattern → the path it moved to. */
-export const FOLDED_TAB_ROUTES: Record<string, (params: Record<string, string>) => string> = {
+export const FOLDED_TAB_ROUTES: Record<
+  string,
+  (params: Record<string, string>) => string
+> = {
   '/sources/:ip/alerts': breakdown,
   '/sources/:ip/commands': breakdown,
   '/sources/:ip/credentials': breakdown,
@@ -24,5 +28,8 @@ export const FOLDED_TAB_ROUTES: Record<string, (params: Record<string, string>) 
 /** The 301 for a folded tab, keeping the query string. */
 export function foldedTabRedirect(request: Request, target: string): Response {
   const { search } = new URL(request.url)
-  return new Response(null, { status: 301, headers: { location: `${target}${search}` } })
+  return new Response(null, {
+    status: 301,
+    headers: { location: `${target}${search}` },
+  })
 }

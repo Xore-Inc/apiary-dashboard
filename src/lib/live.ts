@@ -3,7 +3,13 @@
 // badge is the only indicator, no per-page pill), one shared stream, and one
 // polling discipline. Paused persists in this browser, so the choice
 // survives a reload.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { openLiveStream } from '#/data/liveStream'
 import { refreshPageData } from '#/lib/query'
@@ -69,7 +75,8 @@ function syncStream() {
         for (const handler of handlers) handler(event)
       },
       onHealth: (healthy) => {
-        if (state.connectionHealthy !== healthy) set({ connectionHealthy: healthy })
+        if (state.connectionHealthy !== healthy)
+          set({ connectionHealthy: healthy })
       },
     })
   } else if (!wanted && close) {
@@ -108,7 +115,11 @@ export function useLiveState(autoRefresh?: boolean): LiveState {
 
 /** Run `fn` every `ms`, but only while the tab is visible and live is on,
  * plus once the moment live resumes. `fn` should be stable (useCallback). */
-export function useLiveInterval(fn: () => void, ms: number, { leading = false, enabled = true } = {}) {
+export function useLiveInterval(
+  fn: () => void,
+  ms: number,
+  { leading = false, enabled = true } = {},
+) {
   useEffect(() => {
     if (!enabled) return
     if (leading) fn()
@@ -146,7 +157,11 @@ export function useLiveRefresh(minMs = 5000): number {
   const onEvent = useCallback(() => {
     setArrived((n) => n + 1)
     if (Date.now() - last.current >= minMs) refresh()
-    else pending.current ??= setTimeout(refresh, minMs - (Date.now() - last.current))
+    else
+      pending.current ??= setTimeout(
+        refresh,
+        minMs - (Date.now() - last.current),
+      )
   }, [minMs, refresh])
   useLiveEvents(onEvent)
   useEffect(() => {

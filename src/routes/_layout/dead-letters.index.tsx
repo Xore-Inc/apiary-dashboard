@@ -35,9 +35,30 @@ export const Route = createFileRoute('/_layout/dead-letters/')({
 })
 
 const columns: TableColumn<DeadLetter>[] = [
-  { key: 'timestamp', header: 'Time', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.timestamp)}</Text> },
-  { key: 'source', header: 'Source', width: pixel(104), renderCell: (row) => <Token size="sm" label={row.source} /> },
-  { key: 'reason', header: 'Reason', width: proportional(4), renderCell: (row) => <Text type="code" maxLines={1}>{row.reason}</Text> },
+  {
+    key: 'timestamp',
+    header: 'Time',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'source',
+    header: 'Source',
+    width: pixel(104),
+    renderCell: (row) => <Token size="sm" label={row.source} />,
+  },
+  {
+    key: 'reason',
+    header: 'Reason',
+    width: proportional(4),
+    renderCell: (row) => (
+      <Text type="code" maxLines={1}>
+        {row.reason}
+      </Text>
+    ),
+  },
 ]
 
 function DeadLettersPage() {
@@ -58,29 +79,62 @@ function DeadLettersPage() {
         description="Documents Elasticsearch rejected, with their original error and field shape for remediation. An empty list is the healthy state."
         actions={
           <HStack gap={2} vAlign="center">
-            {error && <FieldStatus type="error" variant="detached" message={error} />}
-            {isAdmin && <Button label={rows ? `Purge ${rows.length} shown` : 'Purge shown'} size="sm" variant="destructive" isDisabled={!rows?.length} onClick={() => setConfirmOpen(true)} />}
+            {error && (
+              <FieldStatus type="error" variant="detached" message={error} />
+            )}
+            {isAdmin && (
+              <Button
+                label={rows ? `Purge ${rows.length} shown` : 'Purge shown'}
+                size="sm"
+                variant="destructive"
+                isDisabled={!rows?.length}
+                onClick={() => setConfirmOpen(true)}
+              />
+            )}
           </HStack>
         }
         toolbar={
           <HStack gap={2} vAlign="end">
             <StackItem size="fill">
-              <TextInput label="Query" isLabelHidden placeholder="Optional query, e.g. mapper_parsing_exception" value={draft} onChange={setDraft} onEnter={() => void navigate({ search: { q: draft.trim() || undefined } })} />
+              <TextInput
+                label="Query"
+                isLabelHidden
+                placeholder="Optional query, e.g. mapper_parsing_exception"
+                value={draft}
+                onChange={setDraft}
+                onEnter={() =>
+                  void navigate({ search: { q: draft.trim() || undefined } })
+                }
+              />
             </StackItem>
-            <Button label="Filter" variant="secondary" onClick={() => void navigate({ search: { q: draft.trim() || undefined } })} />
+            <Button
+              label="Filter"
+              variant="secondary"
+              onClick={() =>
+                void navigate({ search: { q: draft.trim() || undefined } })
+              }
+            />
           </HStack>
         }
         rows={rows}
         columns={columns}
         getId={(row) => row.id}
         getHref={(row) => `/dead-letters/${encodeURIComponent(row.id)}`}
-        emptyState={{ title: 'No dead letters', description: 'Every document was accepted. This is the healthy state.' }}
+        emptyState={{
+          title: 'No dead letters',
+          description:
+            'Every document was accepted. This is the healthy state.',
+        }}
       />
       <ConfirmDialog
         isOpen={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={`Purge ${rows?.length ?? 0} dead letters?`}
-        description={q ? `Deletes only the documents matching “${q}”. This cannot be undone.` : 'No query is set, so this deletes every dead letter. This cannot be undone.'}
+        description={
+          q
+            ? `Deletes only the documents matching “${q}”. This cannot be undone.`
+            : 'No query is set, so this deletes every dead letter. This cannot be undone.'
+        }
         actionLabel="Purge"
         isActionLoading={busy}
         onAction={async () => {

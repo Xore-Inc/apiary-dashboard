@@ -13,6 +13,13 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/credentials')({
 })
 
 function TabView() {
-    const d = usePageQuery(campaignQuery(parent.useParams().cidr))
-    return <MiniTable title="Credentials tried" header="user:password" rows={d?.group.credentials} entity="credential" />
-  }
+  const d = usePageQuery(campaignQuery(parent.useParams().cidr))
+  return (
+    <MiniTable
+      title="Credentials tried"
+      header="user:password"
+      rows={d?.group.credentials}
+      entity="credential"
+    />
+  )
+}

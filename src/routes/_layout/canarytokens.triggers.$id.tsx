@@ -11,7 +11,8 @@ import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
 
 /** The trigger the page is about, from the tokens' read. */
-const pick = (data: ResourceData<typeof canarytokensQuery>, id: string) => data.triggers.find((t) => t.id === id)
+const pick = (data: ResourceData<typeof canarytokensQuery>, id: string) =>
+  data.triggers.find((t) => t.id === id)
 
 export const Route = createFileRoute('/_layout/canarytokens/triggers/$id')({
   ssr: pageSsr,

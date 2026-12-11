@@ -10,11 +10,13 @@ const seconds = (env: Record<string, string>) => {
 }
 
 describe('idleTimeoutPolicy', () => {
-  it('outlasts the backend timeout by default, never Bun\'s 10 s', () => {
+  it("outlasts the backend timeout by default, never Bun's 10 s", () => {
     expect(seconds({})).toBe(120)
     expect(seconds({ BACKEND_TIMEOUT_MS: '45000' })).toBe(180)
     expect(seconds({ BACKEND_TIMEOUT_MS: '200' })).toBe(6)
-    expect(seconds({ BACKEND_TIMEOUT_MS: '100000' })).toBe(BUN_MAX_IDLE_TIMEOUT_S)
+    expect(seconds({ BACKEND_TIMEOUT_MS: '100000' })).toBe(
+      BUN_MAX_IDLE_TIMEOUT_S,
+    )
     expect(seconds({ BACKEND_TIMEOUT_MS: 'nonsense' })).toBe(120)
   })
 
@@ -25,13 +27,25 @@ describe('idleTimeoutPolicy', () => {
 
   it('refuses a window that would cut slow answers again, or that Bun rejects', () => {
     for (const value of ['10', '34', '0', '-5', '1.5', 'abc', '256']) {
-      expect(idleTimeoutPolicy({ BFF_IDLE_TIMEOUT_S: value }).kind, value).toBe('refuse')
+      expect(idleTimeoutPolicy({ BFF_IDLE_TIMEOUT_S: value }).kind, value).toBe(
+        'refuse',
+      )
     }
-    expect(idleTimeoutPolicy({ BFF_IDLE_TIMEOUT_S: '200', BACKEND_TIMEOUT_MS: '300000' }).kind).toBe('refuse')
+    expect(
+      idleTimeoutPolicy({
+        BFF_IDLE_TIMEOUT_S: '200',
+        BACKEND_TIMEOUT_MS: '300000',
+      }).kind,
+    ).toBe('refuse')
   })
 
   it('is what the production server passes to Bun.serve', () => {
-    const server = readFileSync(join(import.meta.dirname, '../../server.ts'), 'utf8')
-    expect(server).toMatch(/Bun\.serve\(\{[\s\S]*idleTimeout: serverIdleTimeoutSeconds\(\)/)
+    const server = readFileSync(
+      join(import.meta.dirname, '../../server.ts'),
+      'utf8',
+    )
+    expect(server).toMatch(
+      /Bun\.serve\(\{[\s\S]*idleTimeout: serverIdleTimeoutSeconds\(\)/,
+    )
   })
 })

@@ -7,10 +7,17 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
 import type { ToolLink } from '#/lib/toolLinks'
 
-// nosemgrep: AIK_js_xss_location -- links are the operator-configured tool origins (EveBox, Kibana, Arkime) or VirusTotal, with every event value encodeURIComponent'd
-const open = (href: string) => void window.open(href, '_blank', 'noopener,noreferrer')
+const open = (href: string) =>
+  // nosemgrep: AIK_js_xss_location -- links are the operator-configured tool origins (EveBox, Kibana, Arkime) or VirusTotal, with every event value encodeURIComponent'd
+  void window.open(href, '_blank', 'noopener,noreferrer')
 
-export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; compact?: boolean }) {
+export function OpenInMenu({
+  links,
+  compact = false,
+}: {
+  links: ToolLink[]
+  compact?: boolean
+}) {
   if (links.length === 0) return null
   const menu = (
     <DropdownMenu
@@ -24,11 +31,19 @@ export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; comp
         icon: <Icon icon={ArrowTopRightOnSquareIcon} size="sm" />,
         size: 'sm',
         variant: compact ? 'ghost' : 'secondary',
-        ...(compact ? { isIconOnly: true, tooltip: 'Open in another tool' } : {}),
+        ...(compact
+          ? { isIconOnly: true, tooltip: 'Open in another tool' }
+          : {}),
       }}
     >
       {links.map((link) => (
-        <DropdownMenuItem key={link.tool} label={link.tool} description={link.purpose} endContent={<Icon icon={ArrowTopRightOnSquareIcon} size="sm" />} onClick={() => open(link.href)} />
+        <DropdownMenuItem
+          key={link.tool}
+          label={link.tool}
+          description={link.purpose}
+          endContent={<Icon icon={ArrowTopRightOnSquareIcon} size="sm" />}
+          onClick={() => open(link.href)}
+        />
       ))}
     </DropdownMenu>
   )
@@ -36,7 +51,16 @@ export function OpenInMenu({ links, compact = false }: { links: ToolLink[]; comp
   // control keeps no menu of its own: a right-click there is the row's menu.
   if (compact) return menu
   return (
-    <ContextMenu triggerAs="span" size="sm" menuWidth="220px" label="Open in another tool" items={links.map((link) => ({ label: link.tool, onClick: () => open(link.href) }))}>
+    <ContextMenu
+      triggerAs="span"
+      size="sm"
+      menuWidth="220px"
+      label="Open in another tool"
+      items={links.map((link) => ({
+        label: link.tool,
+        onClick: () => open(link.href),
+      }))}
+    >
       {menu}
     </ContextMenu>
   )

@@ -5,8 +5,17 @@ import { warnThrottled } from './faults'
 import { resolveUser } from './identity'
 import { SESSION_COOKIE, sessions } from './session'
 
-const account = { sub: 's', username: 'u', displayName: 'U', email: 'u@example.test', role: 'admin' as const }
-const withCookie = (sid: string) => new Request('http://dashboard.example.test/', { headers: { cookie: `${SESSION_COOKIE}=${sid}` } })
+const account = {
+  sub: 's',
+  username: 'u',
+  displayName: 'U',
+  email: 'u@example.test',
+  role: 'admin' as const,
+}
+const withCookie = (sid: string) =>
+  new Request('http://dashboard.example.test/', {
+    headers: { cookie: `${SESSION_COOKIE}=${sid}` },
+  })
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -16,9 +25,13 @@ describe('dependency failures', () => {
   it('treats a request as signed out while the session store does not answer', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const sid = await sessions.create(account)
-    expect(await resolveUser(withCookie(sid))).toMatchObject({ roles: ['admin'] })
+    expect(await resolveUser(withCookie(sid))).toMatchObject({
+      roles: ['admin'],
+    })
     // The store stops answering (Redis down): signed out, not an error page.
-    const get = vi.spyOn(sessions, 'get').mockRejectedValue(new Error('ECONNREFUSED'))
+    const get = vi
+      .spyOn(sessions, 'get')
+      .mockRejectedValue(new Error('ECONNREFUSED'))
     expect(await resolveUser(withCookie(sid))).toBeNull()
     // Back up, the session is still there: an outage signs nobody out for good.
     get.mockRestore()

@@ -7,17 +7,36 @@ import { sessionAwareFetch } from '#/lib/reauth'
 /** Every call, as the browser sees it: the fetch log the report-a-problem
  * capture keeps (name, outcome, status, duration). */
 export const API_CALL = 'apiary-api-call'
-export type ApiCallRecord = { name: string; ok: boolean; status: number; ms: number; error?: string }
+export type ApiCallRecord = {
+  name: string
+  ok: boolean
+  status: number
+  ms: number
+  error?: string
+}
 
 /** What crosses the wire, as Start's serializer can prove: JSON. The
  * exports keep each query's own types; this is only the handler's side. */
-export type Json = string | number | boolean | null | undefined | Json[] | { [key: string]: Json }
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Json[]
+  | { [key: string]: Json }
 
 function announce(record: ApiCallRecord) {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<ApiCallRecord>(API_CALL, { detail: record }))
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(
+      new CustomEvent<ApiCallRecord>(API_CALL, { detail: record }),
+    )
 }
 
-type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+type Fetcher = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>
 
 /** The fetch a server function's browser call goes through (#284, #291).
  *
@@ -38,19 +57,32 @@ type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
  * restarting container), so it is raised as that: the loaders' gap handling
  * and the error boundary already know what to do with it. A BFF answer
  * (marked) passes through untouched, and so does an abort. */
-export function guardedFetch(name: string, fetchImpl: Fetcher = sessionAwareFetch): Fetcher {
+export function guardedFetch(
+  name: string,
+  fetchImpl: Fetcher = sessionAwareFetch,
+): Fetcher {
   return async (input, init) => {
     let response: Response
     try {
       response = await fetchImpl(input, init)
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') throw error
-      if (error instanceof TypeError) throw new ApiError('unavailable', name, { detail: 'The dashboard server did not answer.', backendUnreachable: true })
+      if (error instanceof TypeError)
+        throw new ApiError('unavailable', name, {
+          detail: 'The dashboard server did not answer.',
+          backendUnreachable: true,
+        })
       throw error
     }
-    if (response.status >= 500 && !response.headers.get('x-tss-serialized') && !response.headers.get('x-tss-raw')) {
+    if (
+      response.status >= 500 &&
+      !response.headers.get('x-tss-serialized') &&
+      !response.headers.get('x-tss-raw')
+    ) {
       void response.body?.cancel().catch(() => {})
-      throw new ApiError('unavailable', name, { detail: `The gateway answered ${response.status} without the backend's response.` })
+      throw new ApiError('unavailable', name, {
+        detail: `The gateway answered ${response.status} without the backend's response.`,
+      })
     }
     return response
   }
@@ -58,7 +90,10 @@ export function guardedFetch(name: string, fetchImpl: Fetcher = sessionAwareFetc
 
 /** A server function called with the query's own arguments, timed and
  * announced, so pages keep calling `getEvents(filters)`. */
-export function announced(name: string, fn: (options: { data: unknown[]; fetch?: Fetcher }) => Promise<unknown>) {
+export function announced(
+  name: string,
+  fn: (options: { data: unknown[]; fetch?: Fetcher }) => Promise<unknown>,
+) {
   const guarded = guardedFetch(name)
   return async (...args: unknown[]) => {
     const started = Date.now()
@@ -68,7 +103,17 @@ export function announced(name: string, fn: (options: { data: unknown[]; fetch?:
       return result
     } catch (error) {
       const api = asApiError(error)
-      announce({ name, ok: false, status: api ? api.status : error instanceof ApiError ? error.status : 500, ms: Date.now() - started, error: error instanceof Error ? error.message : String(error) })
+      announce({
+        name,
+        ok: false,
+        status: api
+          ? api.status
+          : error instanceof ApiError
+            ? error.status
+            : 500,
+        ms: Date.now() - started,
+        error: error instanceof Error ? error.message : String(error),
+      })
       throw error
     }
   }

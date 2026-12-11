@@ -78,19 +78,27 @@ import type {
   WorkbenchSelectionWire,
   YaraRunPageWire,
 } from '../contracts/evidence'
-import { runSpecOf, sandboxRunOptionsOf, wireRunPrivacy, wireSandboxRunOptions } from './runOptions'
+import {
+  runSpecOf,
+  sandboxRunOptionsOf,
+  wireRunPrivacy,
+  wireSandboxRunOptions,
+} from './runOptions'
 import { netGwOf } from './netgw'
 import { psChanges } from '#/lib/runReport'
 import type { RunPrivacy, SandboxRunOptions, RunTool } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
 /** A sandbox risk score as the run page words it. */
-export const sandboxVerdict = (risk: number): SandboxRun['verdict'] => (risk > 70 ? 'malicious' : risk > 40 ? 'suspicious' : 'benign')
+export const sandboxVerdict = (risk: number): SandboxRun['verdict'] =>
+  risk > 70 ? 'malicious' : risk > 40 ? 'suspicious' : 'benign'
 
-const lines = (value: string | string[] | undefined | null): string[] => (Array.isArray(value) ? value : value ? [value] : [])
+const lines = (value: string | string[] | undefined | null): string[] =>
+  Array.isArray(value) ? value : value ? [value] : []
 
 /** The Ghidra `sha256`, or "" on a run whose producer never stamped one. */
-const subject = (wire: { sha256?: string }, fallback: string): string => wire.sha256 || fallback
+const subject = (wire: { sha256?: string }, fallback: string): string =>
+  wire.sha256 || fallback
 
 // ---- Payloads --------------------------------------------------------------
 
@@ -102,7 +110,9 @@ const subject = (wire: { sha256?: string }, fallback: string): string => wire.sh
  * `verdict` is not on the wire at all: it comes from the analysis results,
  * so it is left off here (see `getPayloads`' documented gap).
  */
-export function capturedPayload(wire: PayloadPageWire['rows'][number]): CapturedPayload {
+export function capturedPayload(
+  wire: PayloadPageWire['rows'][number],
+): CapturedPayload {
   return {
     hash: wire.Hash,
     sources: lines(wire.Sources),
@@ -128,13 +138,22 @@ export function capturedPayloads(wire: PayloadPageWire): {
   next: string | null
 } {
   const counts = new Map<string, number>()
-  for (const bucket of wire.source_buckets ?? []) counts.set(bucket.key, bucket.doc_count)
+  for (const bucket of wire.source_buckets ?? [])
+    counts.set(bucket.key, bucket.doc_count)
   return {
     payloads: wire.rows.map(capturedPayload),
     sources: [...counts].map(([id, count]) => ({ id, label: id, count })),
     // The filter options: each kind by its code, labelled by its name; each platform by its value (#430).
-    kinds: (wire.kind_buckets ?? []).map((bucket) => ({ value: bucket.key, label: bucket.label ?? bucket.key, count: bucket.count })),
-    platforms: (wire.platform_buckets ?? []).map((bucket) => ({ value: bucket.key, label: bucket.key, count: bucket.count })),
+    kinds: (wire.kind_buckets ?? []).map((bucket) => ({
+      value: bucket.key,
+      label: bucket.label ?? bucket.key,
+      count: bucket.count,
+    })),
+    platforms: (wire.platform_buckets ?? []).map((bucket) => ({
+      value: bucket.key,
+      label: bucket.key,
+      count: bucket.count,
+    })),
     total: wire.total,
     next: wire.next ?? null,
   }
@@ -145,7 +164,11 @@ export function capturedPayloads(wire: PayloadPageWire): {
  * `classify` reads them in, narrowed to the four kinds the page allows. */
 const iocKind = (value: string): Ioc['kind'] => {
   if (/^https?:\/\//i.test(value)) return 'url'
-  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) || /^[0-9a-f:]*:[0-9a-f:]+$/i.test(value)) return 'ip'
+  if (
+    /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) ||
+    /^[0-9a-f:]*:[0-9a-f:]+$/i.test(value)
+  )
+    return 'ip'
   if (value.startsWith('/')) return 'path'
   return 'domain'
 }
@@ -162,7 +185,13 @@ function payloadWorkbench(wb: WorkbenchStaticWire): PayloadWorkbenchAnalysis {
     createdAt: wb.created_at ?? wb.updated_at,
     updatedAt: wb.updated_at,
     ...(wb.result ? { deterministic: deterministicResult(wb.result) } : {}),
-    history: (wb.history ?? []).map((entry): DeterministicHistoryEntry => ({ runId: entry.run_id, state: runState(entry.state), summary: entry.summary, createdAt: entry.created_at, hasResult: entry.has_result })),
+    history: (wb.history ?? []).map((entry): DeterministicHistoryEntry => ({
+      runId: entry.run_id,
+      state: runState(entry.state),
+      summary: entry.summary,
+      createdAt: entry.created_at,
+      hasResult: entry.has_result,
+    })),
   }
 }
 
@@ -170,7 +199,18 @@ function payloadWorkbench(wb: WorkbenchStaticWire): PayloadWorkbenchAnalysis {
  * whose analyses are (APIARY#4078): no inventory row, so no kind, platform,
  * copies or capture time. Blank, never invented; the page words it. */
 export function absentPayload(hash: string, sizeBytes = 0): CapturedPayload {
-  return { hash, sources: [], kind: '', platform: '', mime: '', sizeBytes, copies: 0, dynamic: false, preview: '', capturedAt: '' }
+  return {
+    hash,
+    sources: [],
+    kind: '',
+    platform: '',
+    mime: '',
+    sizeBytes,
+    copies: 0,
+    dynamic: false,
+    preview: '',
+    capturedAt: '',
+  }
 }
 
 /** GET /api/v1/payloads/{hash}. The page's verdict is not on this endpoint:
@@ -182,7 +222,11 @@ export function absentPayload(hash: string, sizeBytes = 0): CapturedPayload {
  * `staticRisk` is the caller's number — the index's own `StaticRiskScore`
  * is not what the page shows.
  */
-export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayload, risk: number): PayloadAnalysis {
+export function payloadAnalysis(
+  wire: PayloadDetailWire,
+  payload: CapturedPayload,
+  risk: number,
+): PayloadAnalysis {
   const analysis = wire.analysis?.Analysis ?? {}
   const yara = wire.yara.flatMap((row) => row.yara.matches ?? [])
   const iocValues = lines(analysis.IOCs)
@@ -200,11 +244,26 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
       tlsh: '',
     },
     fileType: analysis.MIME || wire.inventory?.Kind || '',
-    ...(analysis.Classification ? { classification: analysis.Classification.label } : {}),
-    yara: [...new Set([...(analysis.YARAMatches ?? []), ...(analysis.yara_matches ?? []), ...yara])],
-    iocs: iocValues.map((value, i) => ({ id: `ioc-${i}`, kind: iocKind(value), value })),
+    ...(analysis.Classification
+      ? { classification: analysis.Classification.label }
+      : {}),
+    yara: [
+      ...new Set([
+        ...(analysis.YARAMatches ?? []),
+        ...(analysis.yara_matches ?? []),
+        ...yara,
+      ]),
+    ],
+    iocs: iocValues.map((value, i) => ({
+      id: `ioc-${i}`,
+      kind: iocKind(value),
+      value,
+    })),
     strings: lines(analysis.Indicators),
-    decoded: (analysis.Decoded ?? []).map((item) => ({ encoding: item.source, value: item.preview })),
+    decoded: (analysis.Decoded ?? []).map((item) => ({
+      encoding: item.source,
+      value: item.preview,
+    })),
     sections: [],
     preview: analysis.Hexdump || wire.hex_preview.join('\n'),
     ghidra: wire.analyses?.includes('ghidra') ?? false,
@@ -226,13 +285,29 @@ export function payloadAnalysis(wire: PayloadDetailWire, payload: CapturedPayloa
  * instead. The page type is not widened to hold them.
  */
 /** One list out of `iocs`, whichever shape the exporter wrote. */
-const iocList = (iocs: SandboxRunDetailWire['sandbox']['iocs'], keys: string[]): string[] => {
+const iocList = (
+  iocs: SandboxRunDetailWire['sandbox']['iocs'],
+  keys: string[],
+): string[] => {
   if (!iocs || Array.isArray(iocs)) return []
-  return keys.flatMap((key) => (Array.isArray(iocs[key]) ? (iocs[key] as unknown[]).filter((v): v is string => typeof v === 'string') : []))
+  return keys.flatMap((key) =>
+    Array.isArray(iocs[key])
+      ? (iocs[key] as unknown[]).filter(
+          (v): v is string => typeof v === 'string',
+        )
+      : [],
+  )
 }
 const countRows = (counts: Record<string, number> | undefined): CountRow[] =>
-  Object.entries(counts ?? {}).map(([id, count]) => ({ id, label: id, count: Number(count) || 0 }))
-const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [])
+  Object.entries(counts ?? {}).map(([id, count]) => ({
+    id,
+    label: id,
+    count: Number(count) || 0,
+  }))
+const strings = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === 'string')
+    : []
 
 /** The guest images the sandbox runners name in their results (guest_image). */
 export const GUEST_IMAGE_LABEL: Partial<Record<string, string>> = {
@@ -264,24 +339,47 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     durationSeconds: run.duration_seconds,
     packets: Number(net.packets) || 0,
     changedPaths: lines(run.changed_files),
-    syscalls: (run.top_syscalls ?? []).map((s) => ({ id: s.name, label: s.name, count: s.count })),
+    syscalls: (run.top_syscalls ?? []).map((s) => ({
+      id: s.name,
+      label: s.name,
+      count: s.count,
+    })),
     processesAdded: psDiff(run.artifacts ?? {}).added,
     socketsAdded: lines(run.sockets_after),
     output: run.stdout ?? '',
     dns: strings(net.dns_queries),
     connections: [],
-    iocsStatic: iocList(run.iocs, ['static_remote_ips', 'static_dns_domains', 'static_download_urls', 'static_unc_paths']),
-    iocsDynamic: [...flatIocs, ...iocList(run.iocs, ['remote_ips', 'dns_domains', 'download_urls'])],
-    techniques: (run.techniques ?? []).map((t) => ({ ...technique(t.id), name: t.name })),
-    diagnostics: { exit_status: run.exit_status, run_status: run.run_status ?? '' },
+    iocsStatic: iocList(run.iocs, [
+      'static_remote_ips',
+      'static_dns_domains',
+      'static_download_urls',
+      'static_unc_paths',
+    ]),
+    iocsDynamic: [
+      ...flatIocs,
+      ...iocList(run.iocs, ['remote_ips', 'dns_domains', 'download_urls']),
+    ],
+    techniques: (run.techniques ?? []).map((t) => ({
+      ...technique(t.id),
+      name: t.name,
+    })),
+    diagnostics: {
+      exit_status: run.exit_status,
+      run_status: run.run_status ?? '',
+    },
     // APIARY#4182: the guest image the run booted (the runner's guest_image), a fresh copy of its golden image.
     route: {
-      name: run.platform.toLowerCase().includes('windows') ? 'windows-kvm' : 'linux-qemu',
+      name: run.platform.toLowerCase().includes('windows')
+        ? 'windows-kvm'
+        : 'linux-qemu',
       vm: GUEST_IMAGE_LABEL[run.guest_image ?? ''] ?? run.guest_image ?? '',
       snapshot: run.guest_image ? 'fresh copy of the golden image' : '',
     },
     processes: psDiff(run.artifacts ?? {}),
-    sockets: { before: lines(run.sockets_before), after: lines(run.sockets_after) },
+    sockets: {
+      before: lines(run.sockets_before),
+      after: lines(run.sockets_after),
+    },
     stdout: run.stdout ?? '',
     stderr: run.stderr ?? '',
     network: {
@@ -290,43 +388,98 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
       remoteIps: strings(net.remote_ips),
       hostEvents: strings(net.events),
       attempts: strings(net.attempts),
-      guest: { packets: Number(net.guest_packets) || 0, pcapBytes: Number(net.guest_pcap_bytes) || 0, protocols: countRows(net.guest_protocols), events: strings(net.guest_events) },
+      guest: {
+        packets: Number(net.guest_packets) || 0,
+        pcapBytes: Number(net.guest_pcap_bytes) || 0,
+        protocols: countRows(net.guest_protocols),
+        events: strings(net.guest_events),
+      },
     },
-    staticIocs: { remoteIps: iocList(run.iocs, ['static_remote_ips']), uncPaths: iocList(run.iocs, ['static_unc_paths']), downloadUrls: iocList(run.iocs, ['static_download_urls']), downloadCradles: 0 },
-    logs: { kernel: typeof run.artifacts?.kernel === 'string' ? run.artifacts.kernel : '', hostTcpdump: '', guestTcpdump: '', serialConsole: '', qemu: '', domainState: '' },
+    staticIocs: {
+      remoteIps: iocList(run.iocs, ['static_remote_ips']),
+      uncPaths: iocList(run.iocs, ['static_unc_paths']),
+      downloadUrls: iocList(run.iocs, ['static_download_urls']),
+      downloadCradles: 0,
+    },
+    logs: {
+      kernel:
+        typeof run.artifacts?.kernel === 'string' ? run.artifacts.kernel : '',
+      hostTcpdump: '',
+      guestTcpdump: '',
+      serialConsole: '',
+      qemu: '',
+      domainState: '',
+    },
     exported: [],
     ...(run.netgw ? { netgw: netGwOf(run.netgw) } : {}),
-    ...(run.run_options?.requested ? { runOptions: { requested: run.run_options.requested, applied: run.run_options.applied?.applied ?? null } } : {}),
+    ...(run.run_options?.requested
+      ? {
+          runOptions: {
+            requested: run.run_options.requested,
+            applied: run.run_options.applied?.applied ?? null,
+          },
+        }
+      : {}),
     ...windowsRunOf(run),
     ...(run.recording?.file ? { recording: recordingOf(run.recording) } : {}),
     ...(run.ids ? { ids: idsOf(run.ids) } : {}),
     // APIARY#4370: the report's Actions page.
     ...(Array.isArray(run.actions) ? { actions: run.actions } : {}),
-    ...(typeof run.control_mode === 'string' ? { controlMode: run.control_mode } : {}),
-    ...(run.automation_profile !== undefined && run.automation_profile !== null ? { automationProfile: run.automation_profile } : {}),
-    ...(run.interaction && typeof run.interaction === 'object' && !Array.isArray(run.interaction) ? { interaction: run.interaction } : {}),
+    ...(typeof run.control_mode === 'string'
+      ? { controlMode: run.control_mode }
+      : {}),
+    ...(run.automation_profile !== undefined && run.automation_profile !== null
+      ? { automationProfile: run.automation_profile }
+      : {}),
+    ...(run.interaction &&
+    typeof run.interaction === 'object' &&
+    !Array.isArray(run.interaction)
+      ? { interaction: run.interaction }
+      : {}),
   }
 }
 
 /** The run's Suricata pass (APIARY#4369), on Linux, Windows and CAPE runs alike. */
 export function idsOf(wire: IdsWire): IdsRecord {
-  const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const n = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) ? v : null
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const r = wire.ruleset
   return {
     status: s(wire.status) || 'unknown',
     mode: s(wire.mode),
     error: s(wire.error) || s(wire.live_error),
-    engine: { name: s(wire.engine?.name) || 'Suricata', version: s(wire.engine?.version), image: s(wire.engine?.image) },
-    ruleset: r && typeof r === 'object' ? { version: s(r.version), sha256: s(r.sha256), rules: n(r.rules) ?? 0, builtAt: s(r.built_at), sources: Array.isArray(r.sources) ? r.sources.map(String) : [] } : null,
-    capture: { file: s(wire.capture?.file), bytes: n(wire.capture?.bytes) ?? 0 },
+    engine: {
+      name: s(wire.engine?.name) || 'Suricata',
+      version: s(wire.engine?.version),
+      image: s(wire.engine?.image),
+    },
+    ruleset:
+      r && typeof r === 'object'
+        ? {
+            version: s(r.version),
+            sha256: s(r.sha256),
+            rules: n(r.rules) ?? 0,
+            builtAt: s(r.built_at),
+            sources: Array.isArray(r.sources) ? r.sources.map(String) : [],
+          }
+        : null,
+    capture: {
+      file: s(wire.capture?.file),
+      bytes: n(wire.capture?.bytes) ?? 0,
+    },
     homeNet: s(wire.home_net),
     readySeconds: n(wire.ready_seconds),
     startOverheadMs: n(wire.start_overhead_ms),
     alertsTotal: n(wire.alerts_total) ?? 0,
     alertsTruncated: wire.alerts_truncated === true,
     // Untrusted wire data: only object records are kept.
-    alerts: Array.isArray(wire.alerts) ? (wire.alerts as unknown[]).filter((a): a is Record<string, unknown> => typeof a === 'object' && a !== null && !Array.isArray(a)) : [],
+    alerts: Array.isArray(wire.alerts)
+      ? (wire.alerts as unknown[]).filter(
+          (a): a is Record<string, unknown> =>
+            typeof a === 'object' && a !== null && !Array.isArray(a),
+        )
+      : [],
   }
 }
 
@@ -341,42 +494,88 @@ export function recordingOf(wire: RecordingWire): SandboxRecording {
     maxBytes: Number(wire.max_bytes) || 0,
     expiresAt: wire.expires_at ?? '',
     startedAt: wire.started_at ?? '',
-    runId: /^run_[0-9a-f]{8,64}$/.test(wire.run_id ?? '') ? (wire.run_id as string) : '',
+    runId: /^run_[0-9a-f]{8,64}$/.test(wire.run_id ?? '')
+      ? (wire.run_id as string)
+      : '',
   }
 }
 
 /** What the Windows runner adds to a result (APIARY#4227): image, Sysmon process tree, files,
  * registry, per-destination flows and the screenshot sheet. Absent on Linux runs. */
-function windowsRunOf(run: SandboxRunDetailWire['sandbox']): Partial<SandboxRun> {
+function windowsRunOf(
+  run: SandboxRunDetailWire['sandbox'],
+): Partial<SandboxRun> {
   const net = run.network_summary ?? {}
   const out: Partial<SandboxRun> = {}
   if (run.guest_image) out.guestImage = run.guest_image
   if (Array.isArray(run.process_tree))
-    out.processTree = run.process_tree.map((p) => ({ pid: Number(p.pid) || 0, ppid: Number(p.ppid) || 0, image: p.image ?? '', commandLine: p.command_line ?? '', user: p.user ?? '', integrity: p.integrity ?? '', startedAt: p.started_at ?? '', parentImage: p.parent_image ?? '', origin: typeof p.origin === 'string' ? p.origin : '' }))
-  if (Array.isArray(run.files_written)) out.filesWritten = run.files_written.map((f) => ({ path: f.path ?? '', process: f.process ?? '', at: f.at ?? '', op: f.op ?? '' }))
-  if (Array.isArray(run.registry_changes)) out.registryChanges = strings(run.registry_changes)
-  if (run.telemetry && typeof run.telemetry === 'object') out.telemetry = run.telemetry
-  if (Array.isArray(net.connections)) out.flows = net.connections.map((c) => ({ proto: c.proto ?? '', dst: c.dst ?? '', packets: Number(c.packets) || 0 }))
-  if (typeof net.off_bridge_packets === 'number') out.offBridgePackets = net.off_bridge_packets
+    out.processTree = run.process_tree.map((p) => ({
+      pid: Number(p.pid) || 0,
+      ppid: Number(p.ppid) || 0,
+      image: p.image ?? '',
+      commandLine: p.command_line ?? '',
+      user: p.user ?? '',
+      integrity: p.integrity ?? '',
+      startedAt: p.started_at ?? '',
+      parentImage: p.parent_image ?? '',
+      origin: typeof p.origin === 'string' ? p.origin : '',
+    }))
+  if (Array.isArray(run.files_written))
+    out.filesWritten = run.files_written.map((f) => ({
+      path: f.path ?? '',
+      process: f.process ?? '',
+      at: f.at ?? '',
+      op: f.op ?? '',
+    }))
+  if (Array.isArray(run.registry_changes))
+    out.registryChanges = strings(run.registry_changes)
+  if (run.telemetry && typeof run.telemetry === 'object')
+    out.telemetry = run.telemetry
+  if (Array.isArray(net.connections))
+    out.flows = net.connections.map((c) => ({
+      proto: c.proto ?? '',
+      dst: c.dst ?? '',
+      packets: Number(c.packets) || 0,
+    }))
+  if (typeof net.off_bridge_packets === 'number')
+    out.offBridgePackets = net.off_bridge_packets
   if (run.screenshots && typeof run.screenshots === 'object')
-    out.screenshots = { count: Number(run.screenshots.count) || 0, file: run.screenshots.file ?? '', frames: (run.screenshots.frames ?? []).map((f) => ({ index: Number(f.index) || 0, at: f.at ?? '' })) }
+    out.screenshots = {
+      count: Number(run.screenshots.count) || 0,
+      file: run.screenshots.file ?? '',
+      frames: (run.screenshots.frames ?? []).map((f) => ({
+        index: Number(f.index) || 0,
+        at: f.at ?? '',
+      })),
+    }
   return out
 }
 
 /** The processes the run added and removed: the guest's `ps` before and after the sample (#4102). */
-function psDiff(artifacts: Record<string, string | string[]>): { added: string[]; removed: string[] } {
-  return psChanges(lines(artifacts.processes_before), lines(artifacts.processes_after))
+function psDiff(artifacts: Record<string, string | string[]>): {
+  added: string[]
+  removed: string[]
+} {
+  return psChanges(
+    lines(artifacts.processes_before),
+    lines(artifacts.processes_after),
+  )
 }
 
 /** GET /api/v1/store/sandbox-runs?offset&size. */
-export function sandboxRunPage(wire: SandboxRunPageWire): { total: number; runs: SandboxRun[] } {
+export function sandboxRunPage(wire: SandboxRunPageWire): {
+  total: number
+  runs: SandboxRun[]
+} {
   return { total: wire.total, runs: wire.rows.map(sandboxRun) }
 }
 
 /** GET /api/v1/sandbox/golden-image-status. The host timer writes its own
  * key names, so what the wire carries is passed through as the page's own record and `error`
  * is filled from the backend's refusal to answer. */
-export function goldenImageStatus(wire: Record<string, unknown> & { configured: boolean }): SandboxRun['goldenImage'] {
+export function goldenImageStatus(
+  wire: Record<string, unknown> & { configured: boolean },
+): SandboxRun['goldenImage'] {
   if (!wire.configured) return undefined
   // `path` and the not-found `error` are the writer's own; the page has no
   // field for the path.
@@ -407,10 +606,17 @@ export function goldenImageStatus(wire: Record<string, unknown> & { configured: 
  * whose own shape is not the page's thread/message form.
  */
 /** The page's annotation rows from either shape the wire has: the service's object keyed by address, or a list. */
-function annotationEntries(entries: GhidraAnnotationEntriesWire | undefined): GhidraAnalysis['annotations']['entries'] {
+function annotationEntries(
+  entries: GhidraAnnotationEntriesWire | undefined,
+): GhidraAnalysis['annotations']['entries'] {
   if (!entries) return []
   if (Array.isArray(entries)) return entries
-  return Object.entries(entries).map(([address, entry]) => ({ address, displayName: entry.display_name ?? '', comment: entry.comment ?? '', tags: entry.tags ?? [] }))
+  return Object.entries(entries).map(([address, entry]) => ({
+    address,
+    displayName: entry.display_name ?? '',
+    comment: entry.comment ?? '',
+    tags: entry.tags ?? [],
+  }))
 }
 
 export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
@@ -423,7 +629,11 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
     static: floss.static?.length ?? 0,
   }
   const correlation = wire.ioc_correlation
-  const evidence = (k?: { floss_only: string[]; sandbox_static_only: string[]; confirmed_at_runtime: string[] }) => ({
+  const evidence = (k?: {
+    floss_only: string[]
+    sandbox_static_only: string[]
+    confirmed_at_runtime: string[]
+  }) => ({
     flossOnly: k?.floss_only ?? [],
     sandboxStaticOnly: k?.sandbox_static_only ?? [],
     confirmedAtRuntime: k?.confirmed_at_runtime ?? [],
@@ -437,7 +647,9 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
       startedAt: doc.started_at,
       completedAt: doc.completed_at,
       exitStatus: doc.exit_status === 'ok' ? 'ok' : 'error',
-      ...(doc.exit_status === 'ok' ? {} : { error: `Ghidra worker exited ${doc.exit_status}.` }),
+      ...(doc.exit_status === 'ok'
+        ? {}
+        : { error: `Ghidra worker exited ${doc.exit_status}.` }),
     },
     functionsTotal: doc.functions.length,
     functions: doc.functions.map((fn) => ({
@@ -450,10 +662,22 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
       callees: (fn.callees ?? []).map((c) => c.name),
       decompiled: fn.decompiled ?? '',
     })),
-    imports: (doc.imports ?? []).map((i) => ({ id: typeof i === 'string' ? i : i.name, label: typeof i === 'string' ? i : i.name, count: typeof i === 'string' ? 1 : i.count ?? 1 })),
+    imports: (doc.imports ?? []).map((i) => ({
+      id: typeof i === 'string' ? i : i.name,
+      label: typeof i === 'string' ? i : i.name,
+      count: typeof i === 'string' ? 1 : (i.count ?? 1),
+    })),
     strings: doc.strings ?? [],
-    cryptoConstants: (doc.findcrypt ?? []).map((c) => ({ name: c.name, address: c.address, algorithm: '' })),
-    fuzzy: { ssdeep: doc.fuzzy_hashes?.ssdeep ?? '', tlsh: doc.fuzzy_hashes?.tlsh ?? '', imphash: doc.fuzzy_hashes?.imphash ?? '' },
+    cryptoConstants: (doc.findcrypt ?? []).map((c) => ({
+      name: c.name,
+      address: c.address,
+      algorithm: '',
+    })),
+    fuzzy: {
+      ssdeep: doc.fuzzy_hashes?.ssdeep ?? '',
+      tlsh: doc.fuzzy_hashes?.tlsh ?? '',
+      imphash: doc.fuzzy_hashes?.imphash ?? '',
+    },
     lief: {
       format: doc.lief?.format === 'PE' ? 'PE' : 'ELF',
       architecture: doc.lief?.architecture ?? '',
@@ -465,10 +689,22 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
       sectionCount: doc.lief?.section_count ?? 0,
       libraries: doc.lief?.libraries ?? [],
     },
-    capa: (doc.capa?.capabilities ?? []).map((c) => ({ capability: c.name, namespace: c.namespace, matches: c.matches, ...(c.attck?.[0] ? { attck: c.attck[0] } : {}) })),
+    capa: (doc.capa?.capabilities ?? []).map((c) => ({
+      capability: c.name,
+      namespace: c.namespace,
+      matches: c.matches,
+      ...(c.attck?.[0] ? { attck: c.attck[0] } : {}),
+    })),
     capaAttack: doc.capa?.attack ?? [],
     capaMbc: doc.capa?.mbc ?? [],
-    floss: { decoded: floss.decoded ?? [], stack: floss.stack ?? [], tight: floss.tight ?? [], static: floss.static ?? [], totals, truncated: doc.floss?.truncated ?? false },
+    floss: {
+      decoded: floss.decoded ?? [],
+      stack: floss.stack ?? [],
+      tight: floss.tight ?? [],
+      static: floss.static ?? [],
+      totals,
+      truncated: doc.floss?.truncated ?? false,
+    },
     iocCorrelation: {
       hasSandboxRun: correlation?.has_sandbox_run ?? false,
       ips: evidence(correlation?.ips),
@@ -479,7 +715,12 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
     aiTriage: {
       summary: doc.ai_triage?.summary ?? '',
       model: doc.ai_triage?.model ?? '',
-      confidence: doc.ai_triage?.confidence === 'high' ? 'high' : doc.ai_triage?.confidence === 'low' ? 'low' : 'medium',
+      confidence:
+        doc.ai_triage?.confidence === 'high'
+          ? 'high'
+          : doc.ai_triage?.confidence === 'low'
+            ? 'low'
+            : 'medium',
       familyGuess: doc.ai_triage?.family_guess ?? '',
       behaviors: doc.ai_triage?.behaviors ?? [],
     },
@@ -490,18 +731,41 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
     types: (doc.types ?? []).map(({ values, ...t }) => ({
       ...t,
       kind: t.kind === 'struct' || t.kind === 'enum' ? t.kind : 'typedef',
-      fields: t.fields ?? Object.entries(values ?? {}).map(([name, value]) => ({ name, type: String(value), offset: 0, size: 0 })),
+      fields:
+        t.fields ??
+        Object.entries(values ?? {}).map(([name, value]) => ({
+          name,
+          type: String(value),
+          offset: 0,
+          size: 0,
+        })),
     })),
-    globals: (doc.globals ?? []).map(({ addr, address, ...g }) => ({ ...g, address: address ?? addr ?? '' })),
-    annotations: { revision: doc.annotations?.revision ?? 0, entries: annotationEntries(doc.annotations?.entries) },
-    memoryMap: (doc.memory_map ?? []).map(({ hexdump_preview: preview, ...m }) => ({ ...m, permissions: m.permissions ?? '', hex: m.hex ?? preview?.hex ?? '', ascii: m.ascii ?? preview?.ascii ?? '' })),
+    globals: (doc.globals ?? []).map(({ addr, address, ...g }) => ({
+      ...g,
+      address: address ?? addr ?? '',
+    })),
+    annotations: {
+      revision: doc.annotations?.revision ?? 0,
+      entries: annotationEntries(doc.annotations?.entries),
+    },
+    memoryMap: (doc.memory_map ?? []).map(
+      ({ hexdump_preview: preview, ...m }) => ({
+        ...m,
+        permissions: m.permissions ?? '',
+        hex: m.hex ?? preview?.hex ?? '',
+        ascii: m.ascii ?? preview?.ascii ?? '',
+      }),
+    ),
     chat: { threads: [], messages: [] },
     symbolRecovery: { matched: 0, total: 0, candidates: [] },
   }
 }
 
 /** GET /api/v1/store/ghidra-runs?offset&size. */
-export function ghidraRunPage(wire: GhidraRunPageWire): { total: number; runs: GhidraAnalysis[] } {
+export function ghidraRunPage(wire: GhidraRunPageWire): {
+  total: number
+  runs: GhidraAnalysis[]
+} {
   return { total: wire.total, runs: wire.rows.map(ghidraAnalysis) }
 }
 
@@ -512,7 +776,9 @@ export function ghidraRunPage(wire: GhidraRunPageWire): { total: number; runs: G
  * endpoint, so this is a pass-through for whoever wants the Cytoscape view.
  * `GhidraAnalysis` itself never carries `truncated` — the node cap is
  * `detail.rs`'s own `GHIDRA_CALLGRAPH_MAX_NODES`. */
-export function ghidraCallGraph(wire: GhidraCallGraphWire): GhidraCallGraphWire {
+export function ghidraCallGraph(
+  wire: GhidraCallGraphWire,
+): GhidraCallGraphWire {
   return { nodes: wire.nodes, edges: wire.edges, truncated: wire.truncated }
 }
 
@@ -525,14 +791,19 @@ export function ghidraCallGraph(wire: GhidraCallGraphWire): GhidraCallGraphWire 
  * `requested_at`): the run has no time inside its nested payload. Empty when
  * the row carries neither, which the table shows as a dash. */
 /** A citation as the page prints it: the text the model wrote (`[function:0x401000]`), whichever shape the wire has. */
-const citationText = (citation: RevDeckCitationWire): string => (typeof citation === 'string' ? citation : citation.raw)
+const citationText = (citation: RevDeckCitationWire): string =>
+  typeof citation === 'string' ? citation : citation.raw
 
 const revDeckStep = (wire: RevDeckStepWire): RevDeckStep => ({
   tool: wire.tool,
   ...(wire.function ? { function: wire.function } : {}),
-  ...(wire.args && Object.keys(wire.args).length > 0 ? { args: wire.args } : {}),
+  ...(wire.args && Object.keys(wire.args).length > 0
+    ? { args: wire.args }
+    : {}),
   why: wire.why ?? '',
-  ...(wire.kind === 'question' ? { kind: 'question' as const, text: wire.text ?? '' } : {}),
+  ...(wire.kind === 'question'
+    ? { kind: 'question' as const, text: wire.text ?? '' }
+    : {}),
   ...(wire.approved ? { approved: true } : {}),
   ...(wire.skipped_by_analyst ? { skippedByAnalyst: true } : {}),
 })
@@ -548,10 +819,26 @@ const revDeckMessage = (wire: RevDeckMessageWire): RevDeckMessage => ({
   ...(typeof wire.turn === 'number' ? { turn: wire.turn } : {}),
   ...(wire.actor === 'worker' ? { actor: 'worker' as const } : {}),
   ...(wire.final ? { final: true } : {}),
-  ...(wire.next_steps?.length ? { nextSteps: wire.next_steps.map(revDeckStep) } : {}),
+  ...(wire.next_steps?.length
+    ? { nextSteps: wire.next_steps.map(revDeckStep) }
+    : {}),
   ...(wire.text_ref ? { textRef: wire.text_ref } : {}),
   ...(wire.followup
-    ? { followup: { index: wire.followup.index, kind: wire.followup.kind === 'synthesis' ? 'synthesis' as const : 'step' as const, ...(wire.followup.step ? { step: revDeckStep(wire.followup.step) } : {}), ...(wire.followup.resolved_function ? { resolvedFunction: wire.followup.resolved_function } : {}) } }
+    ? {
+        followup: {
+          index: wire.followup.index,
+          kind:
+            wire.followup.kind === 'synthesis'
+              ? ('synthesis' as const)
+              : ('step' as const),
+          ...(wire.followup.step
+            ? { step: revDeckStep(wire.followup.step) }
+            : {}),
+          ...(wire.followup.resolved_function
+            ? { resolvedFunction: wire.followup.resolved_function }
+            : {}),
+        },
+      }
     : {}),
   ...(wire.tool_calls?.length
     ? {
@@ -560,11 +847,24 @@ const revDeckMessage = (wire: RevDeckMessageWire): RevDeckMessage => ({
           input: call.arguments || '{}',
           output: call.result ?? '',
           durationMs: call.duration_ms ?? 0,
-          status: call.status === 'failed' ? 'error' as const : call.status === 'not_run' ? 'pending' as const : 'complete' as const,
-          ...(call.status === 'failed' ? { error: 'The tool reported an error; see its output.' } : {}),
-          ...(call.status === 'not_run' ? { error: 'Not run: the step budget ran out first.' } : {}),
-          ...(typeof call.result_chars === 'number' ? { outputChars: call.result_chars } : {}),
-          ...(call.result_truncated && call.result_ref ? { outputRef: call.result_ref } : {}),
+          status:
+            call.status === 'failed'
+              ? ('error' as const)
+              : call.status === 'not_run'
+                ? ('pending' as const)
+                : ('complete' as const),
+          ...(call.status === 'failed'
+            ? { error: 'The tool reported an error; see its output.' }
+            : {}),
+          ...(call.status === 'not_run'
+            ? { error: 'Not run: the step budget ran out first.' }
+            : {}),
+          ...(typeof call.result_chars === 'number'
+            ? { outputChars: call.result_chars }
+            : {}),
+          ...(call.result_truncated && call.result_ref
+            ? { outputRef: call.result_ref }
+            : {}),
           ...(call.actor === 'worker' ? { actor: 'worker' as const } : {}),
         })),
       }
@@ -572,19 +872,47 @@ const revDeckMessage = (wire: RevDeckMessageWire): RevDeckMessage => ({
 })
 
 const followupStatus = (word: string): RevDeckFollowups['status'] =>
-  (['pending', 'queued', 'running', 'awaiting', 'done', 'stopped', 'none', 'disabled'] as const).find((s) => s === word) ?? 'unknown'
+  (
+    [
+      'pending',
+      'queued',
+      'running',
+      'awaiting',
+      'done',
+      'stopped',
+      'none',
+      'disabled',
+    ] as const
+  ).find((s) => s === word) ?? 'unknown'
 
 function revDeckFollowups(wire: RevDeckFollowupsWire): RevDeckFollowups {
   return {
     status: followupStatus(wire.status),
-    budget: { turns: wire.budget?.turns ?? 0, tokens: wire.budget?.tokens_estimated ?? 0, seconds: wire.budget?.seconds ?? 0, ...(wire.budget?.step_budget ? { stepBudget: wire.budget.step_budget } : {}) },
-    used: { turns: wire.used?.turns ?? 0, tokens: wire.used?.tokens_estimated ?? 0, seconds: wire.used?.seconds ?? 0 },
+    budget: {
+      turns: wire.budget?.turns ?? 0,
+      tokens: wire.budget?.tokens_estimated ?? 0,
+      seconds: wire.budget?.seconds ?? 0,
+      ...(wire.budget?.step_budget
+        ? { stepBudget: wire.budget.step_budget }
+        : {}),
+    },
+    used: {
+      turns: wire.used?.turns ?? 0,
+      tokens: wire.used?.tokens_estimated ?? 0,
+      seconds: wire.used?.seconds ?? 0,
+    },
     steps: (wire.done ?? []).map((d) => ({
       index: d.index,
-      kind: d.kind === 'synthesis' ? 'synthesis' as const : d.kind === 'question' ? 'question' as const : 'step' as const,
+      kind:
+        d.kind === 'synthesis'
+          ? ('synthesis' as const)
+          : d.kind === 'question'
+            ? ('question' as const)
+            : ('step' as const),
       step: revDeckStep(d.step),
       ...(d.resolved_function ? { resolvedFunction: d.resolved_function } : {}),
-      status: d.status === 'done' ? 'completed' as const : 'failed' as const,
+      status:
+        d.status === 'done' ? ('completed' as const) : ('failed' as const),
       finding: d.answer || d.error || '',
       toolCalls: d.tool_calls ?? 0,
       seconds: d.seconds ?? 0,
@@ -598,27 +926,52 @@ function revDeckFollowups(wire: RevDeckFollowupsWire): RevDeckFollowups {
   }
 }
 
-export function revDeckRun(wire: RevDeckRunWire, sha: string, at = '', target: RevDeckRun['target'] = 'standalone'): RevDeckRun {
+export function revDeckRun(
+  wire: RevDeckRunWire,
+  sha: string,
+  at = '',
+  target: RevDeckRun['target'] = 'standalone',
+): RevDeckRun {
   const transcript = wire.transcript
   return {
     sha,
     at,
     status: revDeckState(wire.status),
-    verdict: wire.citations ? `${wire.citations.valid.length} of ${wire.citations.valid.length + wire.citations.invalid.length} citations valid` : '',
+    verdict: wire.citations
+      ? `${wire.citations.valid.length} of ${wire.citations.valid.length + wire.citations.invalid.length} citations valid`
+      : '',
     summary: wire.answer,
     steps: Array.isArray(wire.steps) ? wire.steps : [],
-    ...(typeof wire.tool_calls === 'number' ? { toolCalls: wire.tool_calls } : {}),
-    citations: { valid: (wire.citations?.valid ?? []).map(citationText), invalid: (wire.citations?.invalid ?? []).map(citationText) },
+    ...(typeof wire.tool_calls === 'number'
+      ? { toolCalls: wire.tool_calls }
+      : {}),
+    citations: {
+      valid: (wire.citations?.valid ?? []).map(citationText),
+      invalid: (wire.citations?.invalid ?? []).map(citationText),
+    },
     ...(wire.error ? { error: wire.error } : {}),
     workflow: wire.workflow,
     transcript: (transcript?.messages ?? []).map(revDeckMessage),
-    ...(transcript?.system_prompt ? { systemPrompt: transcript.system_prompt } : {}),
+    ...(transcript?.system_prompt
+      ? { systemPrompt: transcript.system_prompt }
+      : {}),
     ...(transcript?.artifact ? { artifact: transcript.artifact } : {}),
     nextSteps: (wire.next_steps ?? []).map(revDeckStep),
     ...(wire.followups ? { followups: revDeckFollowups(wire.followups) } : {}),
-    ...(wire.initial_answer && wire.initial_answer !== wire.answer ? { initialAnswer: wire.initial_answer } : {}),
+    ...(wire.initial_answer && wire.initial_answer !== wire.answer
+      ? { initialAnswer: wire.initial_answer }
+      : {}),
     target,
-    ...(wire.profile?.id ? { profile: { id: wire.profile.id, title: wire.profile.title ?? wire.profile.id, auto: wire.profile.auto !== false, reasons: wire.profile.reasons ?? [] } } : {}),
+    ...(wire.profile?.id
+      ? {
+          profile: {
+            id: wire.profile.id,
+            title: wire.profile.title ?? wire.profile.id,
+            auto: wire.profile.auto !== false,
+            reasons: wire.profile.reasons ?? [],
+          },
+        }
+      : {}),
   }
 }
 
@@ -626,7 +979,17 @@ export function revDeckRun(wire: RevDeckRunWire, sha: string, at = '', target: R
  * beside the label (the importer copies `sha256` up, and canonical reads it
  * the same way — revdeck.index.tsx:25), never inside the nested run. */
 export function revDeckRuns(wire: RevDeckRunPageWire): RevDeckRun[] {
-  return wire.rows.flatMap((row) => (row.revdeck ? [revDeckRun(row.revdeck, row.sha256 ?? row.file?.hash?.sha256 ?? '', row.completed_at ?? row.requested_at ?? '')] : []))
+  return wire.rows.flatMap((row) =>
+    row.revdeck
+      ? [
+          revDeckRun(
+            row.revdeck,
+            row.sha256 ?? row.file?.hash?.sha256 ?? '',
+            row.completed_at ?? row.requested_at ?? '',
+          ),
+        ]
+      : [],
+  )
 }
 
 // ---- CAPE ------------------------------------------------------------------
@@ -649,8 +1012,16 @@ export function capeRun(wire: CapeRunWire): CapeRun {
     // cape_status to read, so it is a failure whatever the word would be.
     status: doc.exit_status === 'error' ? 'failed' : capeState(doc.cape_status),
     malscore: doc.score ?? summary?.malscore ?? 0,
-    signatures: doc.signatures.map((s) => ({ name: s.name, severity: s.severity ?? 0, description: s.description })),
-    processes: (summary?.processes ?? []).map((p) => ({ pid: p.process_id, name: p.process_name, commandLine: p.module_path })),
+    signatures: doc.signatures.map((s) => ({
+      name: s.name,
+      severity: s.severity ?? 0,
+      description: s.description,
+    })),
+    processes: (summary?.processes ?? []).map((p) => ({
+      pid: p.process_id,
+      name: p.process_name,
+      commandLine: p.module_path,
+    })),
     dumps: lines((summary?.payloads as string[] | undefined) ?? undefined),
     config: (summary?.configs as Record<string, string> | undefined) ?? {},
     log: typeof summary?.debug_log === 'string' ? summary.debug_log : '',
@@ -660,7 +1031,9 @@ export function capeRun(wire: CapeRunWire): CapeRun {
     malstatus: summary?.malstatus ?? '',
     totalCalls: summary?.total_calls ?? 0,
     sections: summary?.summary_keys ?? [],
-    debugErrors: lines((summary?.debug_errors as string[] | undefined) ?? undefined),
+    debugErrors: lines(
+      (summary?.debug_errors as string[] | undefined) ?? undefined,
+    ),
     ...(summary?.package ? { package: summary.package } : {}),
   }
 }
@@ -682,13 +1055,19 @@ export function capeRuns(wire: CapeRunPageWire): CapeRun[] {
 function scannerVerdicts(wire: GithubAnalysisWire): GithubAnalysis['results'] {
   return (wire.scanners ?? []).map((s) => ({
     engine: s.source,
-    verdict: !s.ok || !s.positives ? 'undetected' : s.suspicious ? 'suspicious' : 'malicious',
+    verdict:
+      !s.ok || !s.positives
+        ? 'undetected'
+        : s.suspicious
+          ? 'suspicious'
+          : 'malicious',
     ...(s.suspicious ? { label: 'Suspicious' } : {}),
     ...(s.permalink ? { permalink: s.permalink } : {}),
   }))
 }
 
-const githubStatus = (wire: GithubAnalysisWire): GithubStatus => (wire.exit_status === 'ok' && wire.report_pdf ? 'published' : 'dry_run')
+const githubStatus = (wire: GithubAnalysisWire): GithubStatus =>
+  wire.exit_status === 'ok' && wire.report_pdf ? 'published' : 'dry_run'
 
 /** GET /api/v1/github-analysis/{sha}. The handler serves the doc's
  * `github_analysis` field unwrapped, with `requested_by` and `view_url`
@@ -714,7 +1093,12 @@ export function githubAnalysis(wire: GithubAnalysisWire): GithubAnalysis {
     status: githubStatus(doc),
     detections,
     engines: doc.verdict?.total ?? 0,
-    risk: doc.verdict?.level === 'high' ? 'high' : doc.verdict?.level === 'medium' ? 'medium' : 'low',
+    risk:
+      doc.verdict?.level === 'high'
+        ? 'high'
+        : doc.verdict?.level === 'medium'
+          ? 'medium'
+          : 'low',
     ...(doc.family ? { family: doc.family } : {}),
     results: scannerVerdicts(doc),
     yaraRules: doc.yara_auto_rules ?? [],
@@ -731,7 +1115,9 @@ export function githubAnalysis(wire: GithubAnalysisWire): GithubAnalysis {
  * the importer's `github_analysis` label, and the two fields the detail
  * endpoint computes (`requested_by`, `view_url`) are absent from a store row,
  * so it reads as "unknown" rather than claiming nobody asked for it. */
-export function githubAnalysisPage(wire: GithubAnalysisPageWire): GithubAnalysis[] {
+export function githubAnalysisPage(
+  wire: GithubAnalysisPageWire,
+): GithubAnalysis[] {
   // A row is read even when its nested result is missing or partial (the
   // host-side on-demand analysis writes progress documents): its sha comes
   // from the importer's `file.hash.sha256` then. A row with no sha at all has
@@ -740,7 +1126,17 @@ export function githubAnalysisPage(wire: GithubAnalysisPageWire): GithubAnalysis
     const doc = row.github_analysis ?? {}
     const sha = doc.sha256 || row.file?.hash?.sha256
     if (!sha) return []
-    return [githubAnalysis({ requested_at: '', started_at: '', exit_status: '', commit: '', ...doc, sha256: sha, completed_at: doc.completed_at ?? '' })]
+    return [
+      githubAnalysis({
+        requested_at: '',
+        started_at: '',
+        exit_status: '',
+        commit: '',
+        ...doc,
+        sha256: sha,
+        completed_at: doc.completed_at ?? '',
+      }),
+    ]
   })
 }
 
@@ -749,7 +1145,13 @@ export function githubAnalysisPage(wire: GithubAnalysisPageWire): GithubAnalysis
 /** GET /api/v1/artifacts/{kind}/{key}. The row is the page's row, renamed
  * only. `importedAt` comes from the store's own field. */
 export function artifactRows(wire: ArtifactListWire): ArtifactRow[] {
-  return wire.rows.map((row) => ({ filename: row.filename, kind: row.kind, contentType: row.content_type, sizeBytes: row.size_bytes, importedAt: row.imported_at }))
+  return wire.rows.map((row) => ({
+    filename: row.filename,
+    kind: row.kind,
+    contentType: row.content_type,
+    sizeBytes: row.size_bytes,
+    importedAt: row.imported_at,
+  }))
 }
 
 // ---- Workbench -------------------------------------------------------------
@@ -789,11 +1191,16 @@ function analyzerInfo(wire: WorkbenchAnalyzerWire): AnalyzerInfo {
     description: wire.description,
     gpu: wire.gpu_consuming,
     acceptedKinds: wire.accepted_kinds,
-    availability: wire.availability === 'configured' ? 'available' : 'unavailable',
-    ...(wire.availability === 'configured' ? {} : { availabilityNote: wire.reason }),
+    availability:
+      wire.availability === 'configured' ? 'available' : 'unavailable',
+    ...(wire.availability === 'configured'
+      ? {}
+      : { availabilityNote: wire.reason }),
     requiredRole: wire.required_role === 'admin' ? 'admin' : 'viewer',
     detonates: wire.detonates,
-    ...(wire.confirmation !== 'none' ? { confirmation: wire.confirmation } : {}),
+    ...(wire.confirmation !== 'none'
+      ? { confirmation: wire.confirmation }
+      : {}),
     localOnly: !wire.externally_publishing,
     requiresOptIn: wire.requires_opt_in,
     defaultOptions: analyzerOptions(wire.default_options),
@@ -807,11 +1214,17 @@ function analyzerInfo(wire: WorkbenchAnalyzerWire): AnalyzerInfo {
   }
 }
 
-const classification = (wire: PayloadClassificationWire): PayloadClassification => ({
+const classification = (
+  wire: PayloadClassificationWire,
+): PayloadClassification => ({
   code: wire.code,
   label: wire.label,
   platform: wire.platform,
-  category: (wire.category === 'library' ? 'executable' : wire.category === 'binary' ? 'executable' : wire.category) as PayloadClassification['category'],
+  category: (wire.category === 'library'
+    ? 'executable'
+    : wire.category === 'binary'
+      ? 'executable'
+      : wire.category) as PayloadClassification['category'],
   analysisPath: wire.analysis_path,
   dynamic: wire.dynamic,
   truncated: wire.truncated ?? false,
@@ -821,13 +1234,19 @@ const classification = (wire: PayloadClassificationWire): PayloadClassification 
 export function analyzerCatalog(wire: AnalyzerCatalogWire): AnalyzerCatalog {
   return {
     classification: classification(wire.classification),
-    analyzers: wire.analyzers.map((a) => ({ ...analyzerInfo(a), applicable: a.applicable, ...(a.reason ? { reason: a.reason } : {}) })),
+    analyzers: wire.analyzers.map((a) => ({
+      ...analyzerInfo(a),
+      applicable: a.applicable,
+      ...(a.reason ? { reason: a.reason } : {}),
+    })),
   }
 }
 
 /** GET /api/v1/workbench/runs/{id} and POST .../children/{id}/{action}. */
 /** The deterministic analysis's kept result, as the page reads it. */
-export function deterministicResult(wire: WorkbenchDeterministicWire): DeterministicResult {
+export function deterministicResult(
+  wire: WorkbenchDeterministicWire,
+): DeterministicResult {
   return {
     sizeBytes: wire.size_bytes,
     magic: wire.magic,
@@ -857,7 +1276,9 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     retryable: child.retryable,
     cancelable: child.cancelable,
     limits: analyzerOptions(child.options),
-    ...(child.run_options ? { runOptions: sandboxRunOptionsOf(child.run_options) } : {}),
+    ...(child.run_options
+      ? { runOptions: sandboxRunOptionsOf(child.run_options) }
+      : {}),
   }))
   return {
     id: wire.id,
@@ -865,7 +1286,17 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     payloadKind: wire.payload_kind,
     owner: wire.owner,
     label: wire.recipe_name || wire.recipe_id || wire.id,
-    ...(wire.url?.url ? { target: { url: wire.url.url, mode: wire.url.mode === 'download' ? ('download' as const) : ('open' as const) } } : {}),
+    ...(wire.url?.url
+      ? {
+          target: {
+            url: wire.url.url,
+            mode:
+              wire.url.mode === 'download'
+                ? ('download' as const)
+                : ('open' as const),
+          },
+        }
+      : {}),
     ...(wire.recipe_id ? { recipeId: wire.recipe_id } : {}),
     ...(wire.recipe_name ? { recipeName: wire.recipe_name } : {}),
     state: runState(wire.state),
@@ -874,11 +1305,25 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,
-    ...(wire.shares?.length ? { shares: wire.shares.map((s) => ({ id: s.id, createdAt: s.created_at, expiresAt: s.expires_at, ...(s.revoked_at ? { revokedAt: s.revoked_at } : {}), ...(s.label ? { label: s.label } : {}), ...(s.created_by ? { createdBy: s.created_by } : {}), ...(s.revoked_by ? { revokedBy: s.revoked_by } : {}) })) } : {}),
+    ...(wire.shares?.length
+      ? {
+          shares: wire.shares.map((s) => ({
+            id: s.id,
+            createdAt: s.created_at,
+            expiresAt: s.expires_at,
+            ...(s.revoked_at ? { revokedAt: s.revoked_at } : {}),
+            ...(s.label ? { label: s.label } : {}),
+            ...(s.created_by ? { createdBy: s.created_by } : {}),
+            ...(s.revoked_by ? { revokedBy: s.revoked_by } : {}),
+          })),
+        }
+      : {}),
   }
 }
 
-export const workbenchRunEnvelope = (wire: WorkbenchRunEnvelopeWire): WorkbenchRun => workbenchRun(wire.run)
+export const workbenchRunEnvelope = (
+  wire: WorkbenchRunEnvelopeWire,
+): WorkbenchRun => workbenchRun(wire.run)
 
 /** GET /api/v1/workbench/runs?hash&limit. */
 export function workbenchRuns(wire: WorkbenchRunListWire): WorkbenchRun[] {
@@ -888,10 +1333,17 @@ export function workbenchRuns(wire: WorkbenchRunListWire): WorkbenchRun[] {
 /** GET /api/v1/store/workbench-runs?offset&size: the same documents
  * through the generic store, which serves the raw `_source` (and adds
  * `_doc_id`). */
-export function workbenchRunStorePage(wire: { total: number; rows: Array<{ _doc_id: string } & Partial<WorkbenchRunWire>> }): { total: number; runs: WorkbenchRun[] } {
+export function workbenchRunStorePage(wire: {
+  total: number
+  rows: Array<{ _doc_id: string } & Partial<WorkbenchRunWire>>
+}): { total: number; runs: WorkbenchRun[] } {
   return {
     total: wire.total,
-    runs: wire.rows.flatMap((row) => (row.id && row.payload_sha256 ? [workbenchRun(row as WorkbenchRunWire)] : [])),
+    runs: wire.rows.flatMap((row) =>
+      row.id && row.payload_sha256
+        ? [workbenchRun(row as WorkbenchRunWire)]
+        : [],
+    ),
   }
 }
 
@@ -909,18 +1361,43 @@ const wireOptions = (options: AnalyzerOptions): WorkbenchOptionsWire => ({
   retry_limit: options.retryLimit,
 })
 
-const wireAnalyzerId = (id: AnalyzerId): string => (id === 'static' ? 'deterministic' : id === 'sandbox' ? 'linux-sandbox' : id === 'browser' ? 'browser-check' : id)
+const wireAnalyzerId = (id: AnalyzerId): string =>
+  id === 'static'
+    ? 'deterministic'
+    : id === 'sandbox'
+      ? 'linux-sandbox'
+      : id === 'browser'
+        ? 'browser-check'
+        : id
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
  * numbers when the caller set them, and without an options object otherwise
  * (the backend's catalog defaults). */
-export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], options: Partial<Record<AnalyzerId, AnalyzerOptions>>, recipe?: { id: string; name: string; revision: number }, runOptions?: Record<string, SandboxRunOptions>, privacy?: RunPrivacy, wireRoutes?: Partial<Record<AnalyzerId, string>>, target?: { url: string; mode: 'open' | 'download' }, tools?: RunTool[]): CreateWorkbenchRunBody {
+export function createWorkbenchRunBody(
+  hash: string,
+  analyzers: AnalyzerId[],
+  options: Partial<Record<AnalyzerId, AnalyzerOptions>>,
+  recipe?: { id: string; name: string; revision: number },
+  runOptions?: Record<string, SandboxRunOptions>,
+  privacy?: RunPrivacy,
+  wireRoutes?: Partial<Record<AnalyzerId, string>>,
+  target?: { url: string; mode: 'open' | 'download' },
+  tools?: RunTool[],
+): CreateWorkbenchRunBody {
   return {
     // APIARY#4221: a URL run names the URL instead of a sample.
     payload_sha256: target ? '' : hash,
     ...(target ? { target_url: target.url, url_mode: target.mode } : {}),
-    ...(tools?.length ? { tools: tools.map((t) => ({ sha256: t.sha256, name: t.name })) } : {}),
-    ...(recipe ? { recipe_id: recipe.id, recipe_revision: recipe.revision, recipe_name: recipe.name } : {}),
+    ...(tools?.length
+      ? { tools: tools.map((t) => ({ sha256: t.sha256, name: t.name })) }
+      : {}),
+    ...(recipe
+      ? {
+          recipe_id: recipe.id,
+          recipe_revision: recipe.revision,
+          recipe_name: recipe.name,
+        }
+      : {}),
     ...(privacy ? { privacy: wireRunPrivacy(privacy) } : {}),
     analyzers: analyzers.map((id): WorkbenchSelectionWire => {
       const own = options[id]
@@ -930,7 +1407,11 @@ export function createWorkbenchRunBody(hash: string, analyzers: AnalyzerId[], op
       // backend fills its catalog defaults (WorkbenchSelection.options is serde-default,
       // and validate_options replaces an all-zero set with default_options(id)). An
       // empty object is not accepted: WorkbenchOptions has no field defaults.
-      return { analyzer_id: route, ...(own ? { options: wireOptions(own) } : {}), ...(run ? { run: wireSandboxRunOptions(run) } : {}) }
+      return {
+        analyzer_id: route,
+        ...(own ? { options: wireOptions(own) } : {}),
+        ...(run ? { run: wireSandboxRunOptions(run) } : {}),
+      }
     }),
   }
 }
@@ -941,26 +1422,36 @@ const recipeAnalyzerId = (wire: string): AnalyzerId => analyzerId(wire)
  * they are; the scope is `personal` on the wire for anything the page calls
  * `personal`, and the backend takes owner from the forwarded actor header,
  * so a saved recipe's `owner` is not sent. */
-export function saveWorkbenchRecipeBody(recipe: WorkbenchRecipe, baseRevision = recipe.revision): SaveWorkbenchRecipeBody {
+export function saveWorkbenchRecipeBody(
+  recipe: WorkbenchRecipe,
+  baseRevision = recipe.revision,
+): SaveWorkbenchRecipeBody {
   return {
     ...(recipe.id ? { id: recipe.id } : {}),
     name: recipe.name,
     description: recipe.description,
     scope: recipe.scope === 'shared' ? 'shared' : 'personal',
-    analyzers: recipe.analyzers.map((a): WorkbenchSelectionWire => ({ analyzer_id: wireAnalyzerId(a.analyzerId), options: wireOptions(a.options) })),
+    analyzers: recipe.analyzers.map((a): WorkbenchSelectionWire => ({
+      analyzer_id: wireAnalyzerId(a.analyzerId),
+      options: wireOptions(a.options),
+    })),
     base_revision: baseRevision,
   }
 }
 
 /** GET /api/v1/workbench/recipes. */
-export function workbenchRecipes(wire: { recipes: WorkbenchRecipe[] }): WorkbenchRecipe[] {
+export function workbenchRecipes(wire: {
+  recipes: WorkbenchRecipe[]
+}): WorkbenchRecipe[] {
   return wire.recipes
 }
 
 /** The recipes the backend serves, as the page's own shape. Kept as its own
  * adapter so the recipes page reads one name rather than reaching into the
  * contract. */
-export function savedWorkbenchRecipes(wire: { recipes: WorkbenchRecipeWire[] }): WorkbenchRecipe[] {
+export function savedWorkbenchRecipes(wire: {
+  recipes: WorkbenchRecipeWire[]
+}): WorkbenchRecipe[] {
   return wire.recipes.map((recipe) => ({
     id: recipe.id,
     revision: recipe.revision,
@@ -969,7 +1460,10 @@ export function savedWorkbenchRecipes(wire: { recipes: WorkbenchRecipeWire[] }):
     owner: recipe.owner,
     scope: recipe.scope === 'shared' ? 'shared' : 'personal',
     createdAt: recipe.created_at,
-    analyzers: recipe.analyzers.map((a) => ({ analyzerId: recipeAnalyzerId(a.analyzer_id), options: analyzerOptions(a.options) })),
+    analyzers: recipe.analyzers.map((a) => ({
+      analyzerId: recipeAnalyzerId(a.analyzer_id),
+      options: analyzerOptions(a.options),
+    })),
   }))
 }
 
@@ -985,7 +1479,11 @@ export function gpuJobs(wire: GpuJobWire[]): AnalysisResult[] {
     file: job.ref,
     at: job.requested_at,
     summary: `${job.job_type} · ${job.model}`,
-    detail: { jobId: job.job_id, jobType: job.job_type, status: runState(job.status) },
+    detail: {
+      jobId: job.job_id,
+      jobType: job.job_type,
+      status: runState(job.status),
+    },
   }))
 }
 

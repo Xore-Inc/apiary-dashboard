@@ -11,7 +11,10 @@ describe('sensor selection', () => {
   })
 
   it('keeps the offered sensors a list names, in the offered order', () => {
-    expect(selectedSensors('hellpot,cowrie,nope', OFFERED)).toEqual(['cowrie', 'hellpot'])
+    expect(selectedSensors('hellpot,cowrie,nope', OFFERED)).toEqual([
+      'cowrie',
+      'hellpot',
+    ])
   })
 
   it('writes every offered sensor as no param, none as an empty one', () => {

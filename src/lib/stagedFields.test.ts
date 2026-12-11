@@ -10,16 +10,24 @@ describe('stagedFields (#306)', () => {
   })
 
   it('sends only the changed field when everything else is at its default', () => {
-    expect(stagedFields(saved, { ...saved, readOnly: true }, [])).toEqual(['readOnly'])
-    expect(isDefaultField('readOnly', saved, { ...saved, readOnly: true }, [])).toBe(false)
+    expect(stagedFields(saved, { ...saved, readOnly: true }, [])).toEqual([
+      'readOnly',
+    ])
+    expect(
+      isDefaultField('readOnly', saved, { ...saved, readOnly: true }, []),
+    ).toBe(false)
   })
 
   it('keeps the stored fields, so the replaced section loses nothing', () => {
-    expect(stagedFields(saved, { ...saved, readOnly: true }, ['defaultTimeWindow'])).toEqual(['defaultTimeWindow', 'readOnly'])
+    expect(
+      stagedFields(saved, { ...saved, readOnly: true }, ['defaultTimeWindow']),
+    ).toEqual(['defaultTimeWindow', 'readOnly'])
   })
 
   it('an entered value is a change, and is sent to be validated', () => {
-    expect(changedFields(saved, { ...saved, maxExportRows: 5 })).toEqual(['maxExportRows'])
+    expect(changedFields(saved, { ...saved, maxExportRows: 5 })).toEqual([
+      'maxExportRows',
+    ])
   })
 
   it('sends the whole section where the tier stores whole sections', () => {

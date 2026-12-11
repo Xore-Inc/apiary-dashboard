@@ -4,25 +4,51 @@
 // children), ghidra-worker.py (RevDeck), cape-worker.py (CAPE). A word a
 // producer adds must be added here, or it shows as unknown, by design.
 import { describe, expect, it } from 'vitest'
-import { capeState, isTerminalRunState, revDeckState, runState } from './runState'
+import {
+  capeState,
+  isTerminalRunState,
+  revDeckState,
+  runState,
+} from './runState'
 
 describe('runState: GPU queue words (gpu_queue.py update_status)', () => {
-  it.each(['queued', 'running', 'completed', 'failed', 'aborted'])('keeps %s', (word) => {
-    expect(runState(word)).toBe(word)
-  })
+  it.each(['queued', 'running', 'completed', 'failed', 'aborted'])(
+    'keeps %s',
+    (word) => {
+      expect(runState(word)).toBe(word)
+    },
+  )
   it('does not read the finished word of an older page as anything else', () => {
     expect(runState('completed')).not.toBe('queued')
   })
 })
 
 describe('runState: workbench words (workbench_domain.rs, orchestrator)', () => {
-  it.each(['queued', 'claimed', 'running', 'completed', 'partial', 'failed', 'timed_out', 'cancelled', 'skipped'])('keeps %s', (word) => {
+  it.each([
+    'queued',
+    'claimed',
+    'running',
+    'completed',
+    'partial',
+    'failed',
+    'timed_out',
+    'cancelled',
+    'skipped',
+  ])('keeps %s', (word) => {
     expect(runState(word)).toBe(word)
   })
 })
 
 describe('runState: unknown words', () => {
-  it.each(['done', 'succeeded', 'pending', 'error', 'max_turns', 'recovered', 'some-future-state'])('shows %s as unknown, never as queued', (word) => {
+  it.each([
+    'done',
+    'succeeded',
+    'pending',
+    'error',
+    'max_turns',
+    'recovered',
+    'some-future-state',
+  ])('shows %s as unknown, never as queued', (word) => {
     expect(runState(word)).toBe(`unknown (${word})`)
   })
   it('names an empty word rather than showing a blank state', () => {
@@ -48,7 +74,12 @@ describe('capeState: CAPE task status (cape_status)', () => {
     expect(capeState('completed')).toBe('completed')
   })
   it('reads every failed_* status as failed', () => {
-    for (const word of ['failed_analysis', 'failed_processing', 'failed_reporting']) expect(capeState(word)).toBe('failed')
+    for (const word of [
+      'failed_analysis',
+      'failed_processing',
+      'failed_reporting',
+    ])
+      expect(capeState(word)).toBe('failed')
   })
   it('shows an unlisted status as unknown, and a missing one as unknown (empty)', () => {
     expect(capeState('recovered')).toBe('unknown (recovered)')
@@ -58,8 +89,18 @@ describe('capeState: CAPE task status (cape_status)', () => {
 
 describe('isTerminalRunState', () => {
   it('is true for the finished states and false while work is pending or unknown', () => {
-    for (const word of ['completed', 'partial', 'failed', 'aborted', 'timed_out', 'cancelled', 'skipped']) expect(isTerminalRunState(runState(word))).toBe(true)
-    for (const word of ['queued', 'claimed', 'running']) expect(isTerminalRunState(runState(word))).toBe(false)
+    for (const word of [
+      'completed',
+      'partial',
+      'failed',
+      'aborted',
+      'timed_out',
+      'cancelled',
+      'skipped',
+    ])
+      expect(isTerminalRunState(runState(word))).toBe(true)
+    for (const word of ['queued', 'claimed', 'running'])
+      expect(isTerminalRunState(runState(word))).toBe(false)
     expect(isTerminalRunState(runState('mystery'))).toBe(false)
   })
 })

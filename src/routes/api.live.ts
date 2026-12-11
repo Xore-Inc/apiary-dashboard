@@ -37,13 +37,24 @@ const PER_IP = envInt('LIVE_MAX_STREAMS_PER_IP', 32)
 function streamHolders(request: Request): Holder[] {
   const holders: Holder[] = []
   const sid = sidFrom(request)
-  if (sid) holders.push({ key: `session:${sid}`, limit: PER_SESSION, reason: 'stream-per-session' })
+  if (sid)
+    holders.push({
+      key: `session:${sid}`,
+      limit: PER_SESSION,
+      reason: 'stream-per-session',
+    })
   const ip = clientIp(request)
-  if (ip !== 'unknown') holders.push({ key: `ip:${ip}`, limit: PER_IP, reason: 'stream-per-ip' })
+  if (ip !== 'unknown')
+    holders.push({ key: `ip:${ip}`, limit: PER_IP, reason: 'stream-per-ip' })
   return holders
 }
 
-const SSE = { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }
+const SSE = {
+  'content-type': 'text/event-stream',
+  'cache-control': 'no-store',
+  connection: 'keep-alive',
+  'x-accel-buffering': 'no',
+}
 
 export const Route = createFileRoute('/api/live')({
   server: {
@@ -57,7 +68,10 @@ export const Route = createFileRoute('/api/live')({
           return await openLive(request)
         } catch {
           if (request.signal.aborted) return new Response(null, { status: 499 })
-          return new Response('stream unavailable', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+          return new Response('stream unavailable', {
+            status: 502,
+            headers: { 'content-type': 'text/plain; charset=utf-8' },
+          })
         }
       },
     },
@@ -88,7 +102,13 @@ async function openLive(request: Request): Promise<Response> {
     // says the feed is not connected rather than sitting on a stream that
     // will never produce.
     const api = asApiError(error)
-    return new Response(api ? `${api.endpoint}: ${api.kind}` : 'stream unavailable', { status: api?.status ?? 502, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    return new Response(
+      api ? `${api.endpoint}: ${api.kind}` : 'stream unavailable',
+      {
+        status: api?.status ?? 502,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      },
+    )
   }
 }
 
@@ -102,7 +122,10 @@ async function openLive(request: Request): Promise<Response> {
  * exits — upstream EOF, a read that failed, and client cancel — because a
  * slot leaked on any one of them would shrink the fleet's real stream
  * capacity a little on every stream. */
-function relay(upstream: ReadableStream<Uint8Array>, release: () => void): ReadableStream<Uint8Array> {
+function relay(
+  upstream: ReadableStream<Uint8Array>,
+  release: () => void,
+): ReadableStream<Uint8Array> {
   const reader = upstream.getReader()
   const decoder = new TextDecoder()
   const encoder = new TextEncoder()
@@ -133,7 +156,10 @@ function relay(upstream: ReadableStream<Uint8Array>, release: () => void): Reada
         // Nothing to send when the chunk ended mid-frame: enqueuing an empty
         // chunk here would be a zero-byte read the client pays for on every
         // split frame, and axum splits a large row across chunks routinely.
-        if (frames.length) controller.enqueue(encoder.encode(frames.map(translated).join('\n\n') + '\n\n'))
+        if (frames.length)
+          controller.enqueue(
+            encoder.encode(frames.map(translated).join('\n\n') + '\n\n'),
+          )
       } catch {
         // The upstream failed mid-stream. Closing is the honest end: the
         // browser's EventSource reconnects and re-syncs from /api/v1/events.

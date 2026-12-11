@@ -23,7 +23,8 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const navigate = useNavigate()
   // No value, no link: a dash that says "not recorded" instead of an empty
   // anchor to a page that does not exist.
-  if (!isEntityValue(id)) return <Text color="secondary">{children ?? '—'}</Text>
+  if (!isEntityValue(id))
+    return <Text color="secondary">{children ?? '—'}</Text>
   // A pair whose password was removed for this role (APIARY#3976): its page
   // is admin-only, so the account is shown without a link.
   if (isRedactedSecret(kind, id)) return <Text>{children ?? id}</Text>
@@ -39,14 +40,43 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   // (a phone has no room for 64 hex digits); past three lines it truncates,
   // whole on hover, and the menu copies it.
   // A command (or any value of that kind) shows its raw and decoded forms (#382).
-  const label = children ?? (kind === 'command' ? <CommandValue raw={id} /> : def.isCode ? <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">{id}</Text> : id)
+  const label =
+    children ??
+    (kind === 'command' ? (
+      <CommandValue raw={id} />
+    ) : def.isCode ? (
+      <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">
+        {id}
+      </Text>
+    ) : (
+      id
+    ))
 
   const items = [
-    ...(href ? [{ label: `Open ${def.noun}`, onClick: () => void navigate({ href }) }] : []),
-    // nosemgrep: AIK_js_xss_location -- href comes from ENTITIES[kind].href: a fixed same-site path prefix plus encodeURIComponent(id), or /asn/AS<digits>
-    ...(href ? [{ label: 'Open in new tab', onClick: () => window.open(href, '_blank', 'noopener') }] : []),
-    ...(events ? [{ label: 'Events with this', onClick: () => void navigate({ href: events }) }] : []),
-    { label: 'Copy value', onClick: () => void navigator.clipboard.writeText(id) },
+    ...(href
+      ? [{ label: `Open ${def.noun}`, onClick: () => void navigate({ href }) }]
+      : []),
+    ...(href
+      ? [
+          {
+            label: 'Open in new tab',
+            // nosemgrep: AIK_js_xss_location -- href comes from ENTITIES[kind].href: a fixed same-site path prefix plus encodeURIComponent(id), or /asn/AS<digits>
+            onClick: () => window.open(href, '_blank', 'noopener'),
+          },
+        ]
+      : []),
+    ...(events
+      ? [
+          {
+            label: 'Events with this',
+            onClick: () => void navigate({ href: events }),
+          },
+        ]
+      : []),
+    {
+      label: 'Copy value',
+      onClick: () => void navigator.clipboard.writeText(id),
+    },
   ]
 
   // The affordance of an actionable value (#383): Hive Copper text (the
@@ -54,9 +84,16 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   // so the cue does not rest on colour alone. A value with no page of its
   // own has no link to underline: it takes the accent text and a menu icon.
   return (
-    <ContextMenu items={items} size="sm" menuWidth="200px" label={`${def.noun} ${id}`}>
+    <ContextMenu
+      items={items}
+      size="sm"
+      menuWidth="200px"
+      label={`${def.noun} ${id}`}
+    >
       {target ? (
-        <Link href={target} hasUnderline>{label}</Link>
+        <Link href={target} hasUnderline>
+          {label}
+        </Link>
       ) : (
         <Text color="accent">
           {label} <Icon icon={EllipsisHorizontalIcon} size="sm" />

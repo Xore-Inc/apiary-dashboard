@@ -13,5 +13,14 @@ export const Route = createFileRoute('/_layout/sessions/$id/credentials')({
 })
 
 function TabView() {
-  return <MiniTable title="Credentials tried" header="user:password" rows={usePageQuery(sessionDetailQuery(parent.useParams().id))?.credentials} entity="credential" />
+  return (
+    <MiniTable
+      title="Credentials tried"
+      header="user:password"
+      rows={
+        usePageQuery(sessionDetailQuery(parent.useParams().id))?.credentials
+      }
+      entity="credential"
+    />
+  )
 }

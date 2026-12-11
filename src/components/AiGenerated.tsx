@@ -5,7 +5,12 @@ import { useShellConfig } from '#/lib/session'
 export function AiGenerated() {
   const disclaimer = useShellConfig().presentation.aiDisclaimer
   return (
-    <span title={disclaimer || 'Written by a model. It can be wrong; check it against the evidence.'}>
+    <span
+      title={
+        disclaimer ||
+        'Written by a model. It can be wrong; check it against the evidence.'
+      }
+    >
       <Token size="sm" color="purple" label="AI-generated" />
     </span>
   )

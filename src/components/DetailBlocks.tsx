@@ -15,11 +15,32 @@ import { EntityLink } from './EntityLink'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
-  { key: 'timestamp', header: 'Time', width: pixel(184), renderCell: (row) => <Text type="supporting">{formatDateTime(row.timestamp)}</Text> },
-  { key: 'severity', header: 'Severity', width: pixel(96), renderCell: (row) => <SeverityToken severity={row.severity} /> },
+  {
+    key: 'timestamp',
+    header: 'Time',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.timestamp)}</Text>
+    ),
+  },
+  {
+    key: 'severity',
+    header: 'Severity',
+    width: pixel(96),
+    renderCell: (row) => <SeverityToken severity={row.severity} />,
+  },
   { key: 'sensor', header: 'Sensor', width: pixel(144) },
   ...(showSource
-    ? [{ key: 'srcIp', header: 'Source', width: pixel(136), renderCell: (row: HoneypotEvent) => <EntityLink kind="source" id={row.srcIp} /> }]
+    ? [
+        {
+          key: 'srcIp',
+          header: 'Source',
+          width: pixel(136),
+          renderCell: (row: HoneypotEvent) => (
+            <EntityLink kind="source" id={row.srcIp} />
+          ),
+        },
+      ]
     : []),
   {
     key: 'summary',
@@ -27,7 +48,15 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
     width: proportional(3),
     renderCell: (row) => (
       <VStack gap={0.5}>
-        <EntityLink kind="event" id={row.id}>{row.command ? <CommandValue raw={row.command} /> : row.type === 'command.input' && row.summary ? <CommandValue raw={row.summary} /> : <Text type="code">{row.summary ?? '—'}</Text>}</EntityLink>
+        <EntityLink kind="event" id={row.id}>
+          {row.command ? (
+            <CommandValue raw={row.command} />
+          ) : row.type === 'command.input' && row.summary ? (
+            <CommandValue raw={row.summary} />
+          ) : (
+            <Text type="code">{row.summary ?? '—'}</Text>
+          )}
+        </EntityLink>
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
       </VStack>
     ),
@@ -35,7 +64,14 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
 ]
 
 /** Events around a subject, each linking to its full event page. */
-export function EventsPanel({ title, events, showSource = false, action, empty = 'No events.', rows = 10 }: {
+export function EventsPanel({
+  title,
+  events,
+  showSource = false,
+  action,
+  empty = 'No events.',
+  rows = 10,
+}: {
   title: string
   /** Undefined while loading: the columns and `rows` skeleton rows. */
   events: HoneypotEvent[] | undefined
@@ -48,9 +84,19 @@ export function EventsPanel({ title, events, showSource = false, action, empty =
   return (
     <Panel title={title} action={action}>
       {!events ? (
-        <SkeletonTable columns={eventColumns(showSource)} rows={rows} density={tableDensity(prefs)} />
+        <SkeletonTable
+          columns={eventColumns(showSource)}
+          rows={rows}
+          density={tableDensity(prefs)}
+        />
       ) : events.length ? (
-        <Table data={events} columns={eventColumns(showSource)} idKey="id" density={tableDensity(prefs)} textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'} />
+        <Table
+          data={events}
+          columns={eventColumns(showSource)}
+          idKey="id"
+          density={tableDensity(prefs)}
+          textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
+        />
       ) : (
         <Text type="supporting">{empty}</Text>
       )}
@@ -58,7 +104,8 @@ export function EventsPanel({ title, events, showSource = false, action, empty =
   )
 }
 
-export const attckUrl = (id: string) => `https://attack.mitre.org/techniques/${id.replaceAll('.', '/')}/`
+export const attckUrl = (id: string) =>
+  `https://attack.mitre.org/techniques/${id.replaceAll('.', '/')}/`
 
 const techniqueColumns: TableColumn<Technique>[] = [
   { key: 'tactic', header: 'Tactic', width: pixel(184) },
@@ -73,17 +120,32 @@ const techniqueColumns: TableColumn<Technique>[] = [
       </HStack>
     ),
   },
-  { key: 'events', header: 'Events', width: pixel(80), align: 'end', renderCell: (row) => formatNumber(row.events) },
+  {
+    key: 'events',
+    header: 'Events',
+    width: pixel(80),
+    align: 'end',
+    renderCell: (row) => formatNumber(row.events),
+  },
 ]
 
 /** ATT&CK behavior mapping: context about what happened, never attribution. */
-export function TechniquesPanel({ techniques }: { techniques: Technique[] | undefined }) {
+export function TechniquesPanel({
+  techniques,
+}: {
+  techniques: Technique[] | undefined
+}) {
   return (
     <Panel title="MITRE ATT&CK behavior mapping">
       {!techniques ? (
         <SkeletonTable columns={techniqueColumns} rows={4} density="compact" />
       ) : techniques.length ? (
-        <Table data={techniques} columns={techniqueColumns} idKey="id" density="compact" />
+        <Table
+          data={techniques}
+          columns={techniqueColumns}
+          idKey="id"
+          density="compact"
+        />
       ) : (
         <Text type="supporting">No technique evidence in these events.</Text>
       )}

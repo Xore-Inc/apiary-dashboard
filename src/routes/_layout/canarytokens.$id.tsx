@@ -45,7 +45,11 @@ function CanaryTokenPage() {
         { label: 'By', value: d?.createdBy },
       ]}
     >
-      {d ? <TokenInspector token={d} triggers={d.triggers} /> : <SkeletonPanels />}
+      {d ? (
+        <TokenInspector token={d} triggers={d.triggers} />
+      ) : (
+        <SkeletonPanels />
+      )}
     </EntityFrame>
   )
 }

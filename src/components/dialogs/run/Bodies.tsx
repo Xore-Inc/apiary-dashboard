@@ -18,17 +18,44 @@ import { capability } from '#/lib/runOptions'
 import { TRACKING } from '#/lib/runPlan'
 import type { ReactNode } from 'react'
 import { AnalyzerPanel, SimpleAnalyzerStep } from './AnalyzerPanel'
-import { BrowserField, CommandLineFields, ControlFields, DurationField, ExtensionFields, ImageTabs, InteractivityField, NetworkPanel, PrivilegeFields, SoftwareFields, StartFields, scopeOf } from './OptionFields'
+import {
+  BrowserField,
+  CommandLineFields,
+  ControlFields,
+  DurationField,
+  ExtensionFields,
+  ImageTabs,
+  InteractivityField,
+  NetworkPanel,
+  PrivilegeFields,
+  SoftwareFields,
+  StartFields,
+  scopeOf,
+} from './OptionFields'
 import { OsPicker } from './OsPicker'
 import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
 import type { RunDialog } from './useRunDialog'
 
 function MissingFile() {
-  return <Banner status="warning" title="This sample’s file is no longer in the sensor store" description="The analyzers are chosen from the file’s type, so none can be offered. The record and its earlier analyses are still on the payload page." />
+  return (
+    <Banner
+      status="warning"
+      title="This sample’s file is no longer in the sensor store"
+      description="The analyzers are chosen from the file’s type, so none can be offered. The record and its earlier analyses are still on the payload page."
+    />
+  )
 }
 
-function Group({ title, step, children }: { title: string; step?: number; children: ReactNode }) {
+function Group({
+  title,
+  step,
+  children,
+}: {
+  title: string
+  step?: number
+  children: ReactNode
+}) {
   return (
     <VStack gap={3}>
       <HStack gap={2} vAlign="center">
@@ -56,12 +83,28 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
         onChange={(url) => d.patch({ url, kind: 'url' })}
         placeholder="https://example.test/page"
         description="Any public http or https link. Only the guest opens it; this server never fetches it."
-        status={d.state.url && d.catalogError ? { type: 'error', message: d.catalogError } : undefined}
+        status={
+          d.state.url && d.catalogError
+            ? { type: 'error', message: d.catalogError }
+            : undefined
+        }
       />
-      {d.catalog && row && row.state !== 'ready' && <Banner status="warning" title="The Browser-only check cannot run now" description={row.reason} />}
+      {d.catalog && row && row.state !== 'ready' && (
+        <Banner
+          status="warning"
+          title="The Browser-only check cannot run now"
+          description={row.reason}
+        />
+      )}
       {s && (
         <>
-          <OsPicker options={d.osOptions.filter((o) => o.family !== 'Linux' && o.family !== 'Android')} value={d.os} onChange={d.setOs} />
+          <OsPicker
+            options={d.osOptions.filter(
+              (o) => o.family !== 'Linux' && o.family !== 'Android',
+            )}
+            value={d.os}
+            onChange={d.setOs}
+          />
           <BrowserField s={s} />
           <Group title="Duration">
             <DurationField s={s} />
@@ -91,13 +134,20 @@ export function SimpleBody({ d }: { d: RunDialog }) {
       <Group title="Type a URL or drop a file to analyze" step={1}>
         <TargetBlock d={d} compact />
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Text type="supporting">A file without an extension needs “Change extension to valid”, which is a Pro option.</Text>
+          <Text type="supporting">
+            A file without an extension needs “Change extension to valid”, which
+            is a Pro option.
+          </Text>
           <Button
             label="Open Pro with it on"
             size="sm"
             variant="ghost"
             onClick={() => {
-              if (d.scoped && capability(d.scoped, 'change_extension').supported) d.setRun({ changeExtension: true })
+              if (
+                d.scoped &&
+                capability(d.scoped, 'change_extension').supported
+              )
+                d.setRun({ changeExtension: true })
               d.patch({ mode: 'pro' })
             }}
           />
@@ -107,7 +157,15 @@ export function SimpleBody({ d }: { d: RunDialog }) {
         <SimpleAnalyzerStep d={d} />
       </Group>
       <Group title="Choose the operating system" step={2}>
-        {d.dynamic ? <OsPicker options={d.osOptions} value={d.os} onChange={d.setOs} /> : <Text type="supporting">{d.catalog ? 'None needed: the analyzers chosen do not run the sample.' : 'Chosen once a sample is picked and an analyzer runs it.'}</Text>}
+        {d.dynamic ? (
+          <OsPicker options={d.osOptions} value={d.os} onChange={d.setOs} />
+        ) : (
+          <Text type="supporting">
+            {d.catalog
+              ? 'None needed: the analyzers chosen do not run the sample.'
+              : 'Chosen once a sample is picked and an analyzer runs it.'}
+          </Text>
+        )}
       </Group>
       {d.dynamic && simpleScope && (
         <Group title="Who drives">
@@ -124,7 +182,7 @@ export function SimpleBody({ d }: { d: RunDialog }) {
 
 export function ProBody({ d }: { d: RunDialog }) {
   const s = scopeOf(d)
-  const routeKey = (d.routes[0] ?? 'linux-sandbox')
+  const routeKey = d.routes[0] ?? 'linux-sandbox'
   const shown = d.fieldProblems
   const unwired = d.picks.includes('windows') && d.routes.length === 0
   // Two columns when the dialog is wide enough for both; one below that (a phone gets the single column).
@@ -155,8 +213,16 @@ export function ProBody({ d }: { d: RunDialog }) {
         ) : (
           <Banner
             status="info"
-            title={unwired ? 'The Windows sandbox takes no run options yet' : 'No sandbox analyzer is chosen'}
-            description={unwired ? `It runs with its defaults until it is wired to run options (${TRACKING.windowsRoute}).` : 'Start location, command line, duration and network apply to a sandbox run. Tick the Linux sandbox or CAPE in the analyzer panel and they appear.'}
+            title={
+              unwired
+                ? 'The Windows sandbox takes no run options yet'
+                : 'No sandbox analyzer is chosen'
+            }
+            description={
+              unwired
+                ? `It runs with its defaults until it is wired to run options (${TRACKING.windowsRoute}).`
+                : 'Start location, command line, duration and network apply to a sandbox run. Tick the Linux sandbox or CAPE in the analyzer panel and they appear.'
+            }
           />
         )}
       </VStack>
@@ -190,4 +256,3 @@ export function ProBody({ d }: { d: RunDialog }) {
     </Grid>
   )
 }
-
