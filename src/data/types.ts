@@ -1753,6 +1753,59 @@ export interface AnalysisRunsPage {
   capped_notice: string | null
 }
 
+/** What the workbench tab asks the GPU queue for (#578): one page, of one
+ * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
+export interface GpuQueuePageQuery {
+  status?: string
+  page?: number
+  tz?: string
+}
+
+/** One GPU job as the backend lists it: the raw values and, beside them,
+ * every cell the queue's table shows, already written out. */
+export interface GpuQueueRow extends Record<string, unknown> {
+  job_id: string
+  job_type: string
+  type_label: string
+  ref: string
+  model: string
+  /** The drainer's word through the shared vocabulary (a known state, or `unknown (<word>)`). */
+  status: string
+  status_raw: string
+  attempts: number
+  vram_mib: number
+  vram_display: string
+  requested_at: string
+  requested_display: string
+  started_at: string
+  finished_at: string
+  ran_display: string
+  error: string
+  abort_requested: boolean
+  /** Still queued: an administrator may abort it. */
+  abortable: boolean
+  abort_label: string
+  result_href: string | null
+  result_text: string | null
+  result_label: string | null
+  /** What the Result cell says when there is no link. */
+  result_note: string | null
+}
+
+/** GET /api/v1/gpu-queue/page: one page of the GPU queue, newest first,
+ * filtered, counted and formatted by the backend. */
+export interface GpuQueuePage {
+  rows: GpuQueueRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  range_text: string
+  filters: { status: string }
+  options: { statuses: AnalysisRunOption[] }
+  empty_text: string
+}
+
 /** The workbench tab's own runs: the operator's newest, and how many they have. */
 export interface RecentWorkbenchRuns {
   runs: WorkbenchRun[]

@@ -277,10 +277,10 @@ const getGithubAnalysisFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGithubAnalysis', data)) as Json)
 export const getGithubAnalysis = announced('getGithubAnalysis', getGithubAnalysisFn) as Queries['getGithubAnalysis']
 
-const getGpuQueueFn = createServerFn({ method: 'GET' })
+const getGpuQueuePageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueue', data)) as Json)
-export const getGpuQueue = announced('getGpuQueue', getGpuQueueFn) as Queries['getGpuQueue']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getGpuQueuePage', data)) as Json)
+export const getGpuQueuePage = announced('getGpuQueuePage', getGpuQueuePageFn) as Queries['getGpuQueuePage']
 
 const getIdentityFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

@@ -276,7 +276,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getGhidraAnalysis` | 401 | allow | allow |
 | `getGithubAnalyses` | 401 | allow | allow |
 | `getGithubAnalysis` | 401 | allow | allow |
-| `getGpuQueue` | 401 | allow | allow |
+| `getGpuQueuePage` | 401 | allow | allow |
 | `getIdentity` | 401 | allow | allow |
 | `getIdentityFusion` | 401 | allow | allow |
 | `getIdentityIndicators` | 401 | allow | allow |

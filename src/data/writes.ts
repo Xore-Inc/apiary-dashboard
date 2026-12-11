@@ -50,7 +50,7 @@ import {
   alertsQuery,
   analysisResultsQuery,
   analysisRunsQuery,
-  gpuQueueQuery,
+  gpuQueuePageQuery,
   recentWorkbenchRunsQuery,
   runReportLlmQuery,
   runPresetsQuery,
@@ -231,7 +231,7 @@ const RUN_LISTS = [
   analysisResultsQuery.key,
   analysisRunsQuery.key,
   recentWorkbenchRunsQuery.key,
-  gpuQueueQuery.key,
+  gpuQueuePageQuery.key,
 ]
 const analysisReads = (hash?: string) =>
   hash

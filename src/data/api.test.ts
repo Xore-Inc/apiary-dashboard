@@ -277,7 +277,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisResults',
         'getAnalysisRuns',
         'getRecentWorkbenchRuns',
-        'getGpuQueue',
+        'getGpuQueuePage',
         'getAnalyzerCatalog',
         'getArtifacts',
         'getArtifactFile',
@@ -1764,6 +1764,44 @@ describe('getAnalysisRuns, the results page on the backend run list (#578)', () 
     await expect(
       liveQuery('getAnalysisRuns', admin)!({ range: 'all' }),
     ).rejects.toThrow()
+  })
+})
+
+describe('getGpuQueuePage, the workbench GPU queue on the backend page (#578)', () => {
+  const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+  const answer = {
+    rows: [{ job_id: 'gj-1', ran_display: 'running 5 m 3 s' }],
+    page: 2,
+    pages: 14,
+    size: 20,
+    total: 276,
+    range_text: '21–40 of 276',
+  }
+
+  it('asks the backend once and hands its answer on unchanged', async () => {
+    const calls = stub({ '/api/v1/gpu-queue/page': answer })
+    const data = await liveQuery('getGpuQueuePage', viewer)!({
+      status: 'failed',
+      page: 2,
+      tz: 'Europe/Berlin',
+    })
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    const url = new URL(calls[0])
+    expect(url.pathname).toBe('/api/v1/gpu-queue/page')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      status: 'failed',
+      page: '2',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('throws when the backend has no such route, never reading it as an empty queue', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 404 })),
+    )
+    await expect(liveQuery('getGpuQueuePage', viewer)!({})).rejects.toThrow()
   })
 })
 

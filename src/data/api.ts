@@ -425,6 +425,7 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  GpuQueuePage,
   ShellSummary,
 } from './types'
 
@@ -4244,11 +4245,15 @@ const getRecentWorkbenchRuns: Backend['getRecentWorkbenchRuns'] = async (
   return { runs, total: wire.total ?? runs.length }
 }
 
-/** GET /api/v1/gpu-queue: the jobs waiting for, holding or done with the GPU. */
-const getGpuQueue: Backend['getGpuQueue'] = async () =>
-  gpuQueueOf(
-    (await get<GpuQueueWire>('getGpuQueue', '/api/v1/gpu-queue')) ?? [],
-  )
+/** GET /api/v1/gpu-queue/page (#578): one page of the jobs waiting for,
+ * holding or done with the GPU, as the backend pages, counts and formats it. */
+const getGpuQueuePage: Backend['getGpuQueuePage'] = async (query) =>
+  (await request<GpuQueuePage>('getGpuQueuePage', '/api/v1/gpu-queue/page', {
+    method: 'GET',
+    search: { status: query.status, page: query.page, tz: query.tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
 
 const getAnalyzerCatalog: Backend['getAnalyzerCatalog'] = async (hash, url) => {
   // APIARY#4221: the catalog for a URL target (checked by the backend, never fetched).
@@ -5711,7 +5716,7 @@ const LIVE: Backend = {
   getAnalysisResults,
   getAnalysisRuns,
   getRecentWorkbenchRuns,
-  getGpuQueue,
+  getGpuQueuePage,
   getAnalyzerCatalog,
   startAnalysisRun,
   listRunPresets,

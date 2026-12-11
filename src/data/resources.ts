@@ -15,7 +15,7 @@ import {
   getAlerts,
   getAnalysisResults,
   getAnalysisRuns,
-  getGpuQueue,
+  getGpuQueuePage,
   getRecentWorkbenchRuns,
   getAnalyzerCatalog,
   listRunPresets,
@@ -304,7 +304,12 @@ export const recentWorkbenchRunsQuery = resource(
   getRecentWorkbenchRuns,
   'live',
 )
-export const gpuQueueQuery = resource('getGpuQueue', getGpuQueue, 'live')
+/** One page of the GPU queue (#578): the backend pages, counts and formats it. */
+export const gpuQueuePageQuery = resource(
+  'getGpuQueuePage',
+  getGpuQueuePage,
+  'live',
+)
 export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,

@@ -44,7 +44,8 @@ import type {
   AnalysisResultsData,
   AnalysisRunsPage,
   AnalysisRunsQuery,
-  GpuJob,
+  GpuQueuePage,
+  GpuQueuePageQuery,
   RecentWorkbenchRuns,
   ShellSummary,
   AnalysisRunConfig,
@@ -301,7 +302,7 @@ export interface Queries {
   /** The operator's newest workbench runs (every account's for an administrator), and their count. */
   getRecentWorkbenchRuns: (range?: string) => Promise<RecentWorkbenchRuns>
   /** The GPU queue: the jobs waiting for, holding or done with the GPU. */
-  getGpuQueue: () => Promise<GpuJob[]>
+  getGpuQueuePage: (query: GpuQueuePageQuery) => Promise<GpuQueuePage>
   getAnalyzerCatalog: (
     hash: string,
     url?: string,
