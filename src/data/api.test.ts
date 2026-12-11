@@ -275,6 +275,9 @@ describe('which queries the real backend answers', () => {
         'requestRunReportLlm',
         'prepareRunZip',
         'getAnalysisResults',
+        'getAnalysisRuns',
+        'getRecentWorkbenchRuns',
+        'getGpuQueue',
         'getAnalyzerCatalog',
         'getArtifacts',
         'getArtifactFile',
@@ -1711,6 +1714,56 @@ describe('the Evidence queries against a fixture per endpoint', () => {
     )) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.kind).toBe('unavailable')
+  })
+})
+
+describe('getAnalysisRuns, the results page on the backend run list (#578)', () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const answer = {
+    rows: [{ id: 'cape:x', at_display: '11 Dec, 18:28:44 UTC' }],
+    page: 2,
+    pages: 3,
+    size: 50,
+    total: 120,
+    range_text: '51–100 of 120',
+    tabs: { workbench: 4, cape: 120 },
+  }
+
+  it('asks the mounted backend once and hands its answer on unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const calls = stub({ '/api/v1/analysis/runs': answer })
+      const data = await liveQuery('getAnalysisRuns', admin)!({
+        range: '7d',
+        tab: 'cape',
+        status: 'failed',
+        page: 2,
+        tz: 'Europe/Berlin',
+      })
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        since: '7d',
+        tab: 'cape',
+        status: 'failed',
+        page: '2',
+        tz: 'Europe/Berlin',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+
+  it('throws when the backend has no such route, never reading it as no runs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 404 })),
+    )
+    await expect(
+      liveQuery('getAnalysisRuns', admin)!({ range: 'all' }),
+    ).rejects.toThrow()
   })
 })
 

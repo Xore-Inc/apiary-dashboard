@@ -1678,6 +1678,87 @@ export interface AnalysisResultsData {
   totals?: Partial<Record<ResultsPagedSource, number>>
 }
 
+/** What the results page asks the backend for (apiary-dashboard#578): one
+ * page of the merged runs in the range, of one tab, path, status or payload.
+ * `tz` is the browser's IANA zone, used when the operator's time-zone
+ * preference is "browser". */
+export interface AnalysisRunsQuery {
+  range?: string
+  tab?: string
+  path?: string
+  status?: string
+  hash?: string
+  page?: number
+  tz?: string
+}
+
+/** One run as the backend lists it: the raw values and, beside them, what
+ * the page shows (times in the operator's zone and clock, dashes for
+ * nothing). */
+export interface AnalysisRunRow extends Record<string, unknown> {
+  id: string
+  path: string
+  path_label: string
+  hash: string
+  hash_display: string
+  at: string
+  at_display: string
+  at_title: string
+  status: string
+  summary: string
+  summary_display: string
+  model: string | null
+  model_display: string
+  result_href: string | null
+  result_label: string | null
+  started_by: string | null
+  started_by_display: string
+}
+
+/** A filter choice with how many runs it lists. */
+export interface AnalysisRunOption {
+  value: string
+  label: string
+  count: number
+}
+
+/** GET /api/v1/analysis/runs: one page of every analysis path's runs,
+ * merged, sorted, filtered, counted and formatted by the backend. The
+ * dashboard renders it as it comes. */
+export interface AnalysisRunsPage {
+  rows: AnalysisRunRow[]
+  page: number
+  pages: number
+  size: number
+  total: number
+  range_text: string
+  filters: { tab: string; path: string; status: string }
+  options: {
+    paths: AnalysisRunOption[]
+    statuses: AnalysisRunOption[]
+    show_path_filter: boolean
+  }
+  columns: { started_by: boolean; payload: boolean }
+  empty_text: string
+  /** Each results tab's count in the range (the workbench's: the operator's runs). */
+  tabs: Record<string, number>
+  missing: Array<{ source: string; label: string; reason: string }>
+  missing_notice: { title: string; description: string } | null
+  capped: Array<{
+    source: string
+    label: string
+    total: number
+    loaded: number
+  }>
+  capped_notice: string | null
+}
+
+/** The workbench tab's own runs: the operator's newest, and how many they have. */
+export interface RecentWorkbenchRuns {
+  runs: WorkbenchRun[]
+  total: number
+}
+
 /** The result stores that page by cursor, newest first, within the range. */
 export type ResultsPagedSource =
   | 'yara'
