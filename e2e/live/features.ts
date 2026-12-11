@@ -60,7 +60,7 @@ const charts = (page: Page) =>
     }),
   )
 
-async function open(s: Session, label: string, href: string, expect: { charts?: number; map?: boolean } = {}) {
+async function visit(s: Session, label: string, href: string, expect: { charts?: number; map?: boolean } = {}) {
   const { page, cur } = s
   Object.assign(cur, { bad: [], s5: [], console: [], errors: [], ok: 0, tileBad: 0 })
   await page.goto(base + href, { waitUntil: 'load', timeout: 90_000 })
@@ -100,20 +100,20 @@ const first = async (s: Session, list: string, pattern: RegExp) => {
 }
 
 const light = await session('light')
-await open(light, 'overview live', '/', { charts: 3, map: true })
-await open(light, 'overview traffic', '/?view=threats&section=traffic', { charts: 1 })
-await open(light, 'overview exploits', '/?view=threats&section=exploits', { charts: 1 })
-await open(light, 'overview fingerprints', '/?view=behavior&section=fingerprints', { charts: 1 })
-await open(light, 'overview decoys', '/?view=behavior&section=decoys', { charts: 1 })
-await open(light, 'overview health', '/?view=health')
-await open(light, 'kill chain', '/kill-chain', { charts: 3 })
-await open(light, 'topology', '/topology', { charts: 1 })
-await open(light, 'ml models', '/ml-anomalies?view=models', { charts: 1 })
-await open(light, 'ips map', '/ips', { map: true })
+await visit(light, 'overview live', '/', { charts: 3, map: true })
+await visit(light, 'overview traffic', '/?view=threats&section=traffic', { charts: 1 })
+await visit(light, 'overview exploits', '/?view=threats&section=exploits', { charts: 1 })
+await visit(light, 'overview fingerprints', '/?view=behavior&section=fingerprints', { charts: 1 })
+await visit(light, 'overview decoys', '/?view=behavior&section=decoys', { charts: 1 })
+await visit(light, 'overview health', '/?view=health')
+await visit(light, 'kill chain', '/kill-chain', { charts: 3 })
+await visit(light, 'topology', '/topology', { charts: 1 })
+await visit(light, 'ml models', '/ml-anomalies?view=models', { charts: 1 })
+await visit(light, 'ips map', '/ips', { map: true })
 // /sensors opens the first sensor's detail.
-await open(light, 'sensor detail', '/sensors', { charts: 1 })
+await visit(light, 'sensor detail', '/sensors', { charts: 1 })
 const [identity] = await first(light, '/attackers', /^\/identities\/[^/?]+$/)
-if (identity) await open(light, 'identity why', `${identity}/why`)
+if (identity) await visit(light, 'identity why', `${identity}/why`)
 else fail('identity why', 'no identity linked from /attackers')
 {
   // The kill chain's Sankey zooms in steps.
@@ -135,8 +135,8 @@ else fail('identity why', 'no identity linked from /attackers')
 }
 await light.context.close()
 const dark = await session('dark')
-await open(dark, 'dark overview', '/', { charts: 3, map: true })
-await open(dark, 'dark kill chain', '/kill-chain', { charts: 3 })
+await visit(dark, 'dark overview', '/', { charts: 3, map: true })
+await visit(dark, 'dark kill chain', '/kill-chain', { charts: 3 })
 await dark.context.close()
 
 // ---- graphs, terminal, VNC -----------------------------------------------
@@ -162,7 +162,7 @@ const graphs = (page: Page) =>
   )
 
 async function openGraph(s: Session, label: string, href: string, then?: (page: Page) => Promise<boolean>): Promise<boolean> {
-  await open(s, label, href)
+  await visit(s, label, href)
   if (then && !(await then(s.page))) return false
   await s.page.waitForTimeout(3000)
   const found = await graphs(s.page)
@@ -212,7 +212,7 @@ if (identity) await openGraph(g, 'identity graph', `${identity}/members`)
 {
   const [rec] = await first(g, '/recordings', /^\/recordings\/[0-9a-f]{16,}$/)
   if (rec) {
-    await open(g, 'recording', rec)
+    await visit(g, 'recording', rec)
     await g.page
       .getByRole('button', { name: /^Play$/ })
       .click()
@@ -223,7 +223,7 @@ if (identity) await openGraph(g, 'identity graph', `${identity}/members`)
     await g.page.screenshot({ path: shot('recording xterm') })
   } else fail('recording', 'no recording linked from /recordings')
 }
-await open(g, 'sandbox vnc', '/sandbox/vnc')
+await visit(g, 'sandbox vnc', '/sandbox/vnc')
 await g.context.close()
 writeFileSync(join(shots, 'features.json'), JSON.stringify(results, null, 2))
 await done(browser)
