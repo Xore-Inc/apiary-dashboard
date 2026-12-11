@@ -33,6 +33,20 @@ describe('cluster links', () => {
     }
   })
 
+  // Off-site and scheme tricks in the value (or the kind) stay one encoded
+  // path segment: the link never leaves /clusters/ or /asn/ (APIARY#4460).
+  const bypasses = ['//evil.com', '\\\\evil.com', '@evil.com', 'javascript:alert(1)', '%2f%2fevil.com', '\u2044\u2044evil.com']
+  it.each(bypasses)('keeps %s inside the cluster pages', (bad) => {
+    for (const [kind, value] of [['fingerprint', bad], ['asn', bad], [bad, 'v']]) {
+      const href = clusterHref(kind, value)
+      const url = new URL(href, 'https://dashboard.example/investigate/cluster')
+      expect(url.origin).toBe('https://dashboard.example')
+      expect(url.protocol).toBe('https:')
+      expect(href).toMatch(/^\/(clusters|asn)\//)
+      expect(url.pathname).toMatch(/^\/(clusters|asn)\//)
+    }
+  })
+
   it('knows the cluster kinds, and nothing else', () => {
     for (const kind of ['fingerprint', 'payload', 'asn', 'provider', 'credential']) expect(isClusterKind(kind)).toBe(true)
     for (const kind of ['..', '.', '', 'ip', '../../auth/logout?', undefined, 7]) expect(isClusterKind(kind)).toBe(false)

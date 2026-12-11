@@ -35,13 +35,16 @@ export const Route = createFileRoute('/_layout')({
     const fresh = typeof window === 'undefined' || firstClientLoad
     firstClientLoad = false
     const bare = location.searchStr === '' || location.searchStr === '?'
+    // nosemgrep: AIK_ts_express_open_redirect -- landing_page is validated by the backend on write as a same-site path (preferences.rs landing_path)
     if (fresh && bare && location.pathname === '/' && prefs.landing !== '/') throw redirect({ href: prefs.landing })
     if (fresh && search.range === undefined && prefs.defaultWindow !== DEFAULT_RANGE && isRange(prefs.defaultWindow)) {
+      // nosemgrep: AIK_ts_express_open_redirect -- same path, only the query changes; @tanstack/history collapses protocol-relative prefixes and defaultWindow passed isRange
       throw redirect({ href: `${location.pathname}${bare ? '?' : `${location.searchStr}&`}range=${prefs.defaultWindow}` })
     }
     // "Remember filters": a list opened without any comes back as it was left.
     if (!fresh && bare && prefs.rememberFilters) {
       const saved = rememberedSearch(location.pathname)
+      // nosemgrep: AIK_ts_express_open_redirect -- same path; `saved` is this tab's own sessionStorage value, written only as ?<URLSearchParams>
       if (saved) throw redirect({ href: `${location.pathname}${saved}` })
     }
     // Every page's loader reads through `context` (lib/query.ts ensure): a
