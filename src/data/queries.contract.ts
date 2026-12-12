@@ -52,6 +52,7 @@ import type {
   RunViewerProcessDetail,
   RunViewerNetwork,
   RunViewerRecordsTable,
+  RunViewerPages,
   PayloadRunsQuery,
   PayloadStaticPage,
   PayloadStaticQuery,
@@ -524,6 +525,24 @@ export interface Queries {
   /** The run viewer's Files section, filtered and paged by the backend
    * (apiary-dashboard#612, step 4). */
   getRunViewerFiles: (
+    runId: string,
+    analyzerId: string,
+    q: string,
+    important: boolean,
+    page: number,
+  ) => Promise<RunViewerRecordsTable>
+  /** The run viewer's Browser data tab: the pages a URL run opened
+   * (apiary-dashboard#612, step 5). */
+  getRunViewerPages: (
+    runId: string,
+    analyzerId: string,
+    q: string,
+    important: boolean,
+    page: number,
+  ) => Promise<RunViewerPages>
+  /** The run viewer's Actions tab: the detected behaviours by priority
+   * (apiary-dashboard#612, step 5). */
+  getRunViewerBehaviours: (
     runId: string,
     analyzerId: string,
     q: string,

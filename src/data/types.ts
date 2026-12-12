@@ -2361,6 +2361,36 @@ export interface RunViewerRecordsTable {
   region: DisplayRegion
 }
 
+/** The run viewer's Browser data tab (apiary-dashboard#612, step 5):
+ * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/pages. */
+export interface RunViewerPages {
+  count: number
+  count_text: string
+  empty: string
+  source: string
+  pages: Array<{
+    id: string
+    title: string
+    url: string
+    first_seen: string
+    verdict: { label: string; tone: 'danger' | 'warning' | 'success' }
+    important: boolean
+    facts: DisplayFact[]
+    detections_text: string
+    screenshot: { href: string; alt: string } | null
+    screenshots_text: string
+    analysis_href: string
+  }>
+  pager: {
+    param: string
+    page: number
+    pages: number
+    size: number
+    total: number
+    range_text: string
+  }
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

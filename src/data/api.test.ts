@@ -285,6 +285,8 @@ describe('which queries the real backend answers', () => {
         'getRunViewerNetwork',
         'getRunViewerFiles',
         'getRunViewerDebug',
+        'getRunViewerPages',
+        'getRunViewerBehaviours',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7585,6 +7587,42 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
       expect(Object.fromEntries(new URL(calls[1]).searchParams)).toEqual({
         important: 'true',
         page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for the Browser data and Actions tabs and returns them unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const pages = { count: 1, pages: [{ id: '1' }] }
+      const behaviours = { count: 2, region: { id: 'behaviours' } }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/pages': pages,
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/behaviours':
+          behaviours,
+      })
+      expect(
+        await liveQuery('getRunViewerPages', admin)!(
+          'run_a',
+          'windows-sandbox',
+          '',
+          true,
+          1,
+        ),
+      ).toEqual(pages)
+      expect(
+        await liveQuery('getRunViewerBehaviours', admin)!(
+          'run_a',
+          'windows-sandbox',
+          'phish',
+          false,
+          1,
+        ),
+      ).toEqual(behaviours)
+      expect(calls).toHaveLength(2)
+      expect(Object.fromEntries(new URL(calls[1]).searchParams)).toEqual({
+        q: 'phish',
       })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
