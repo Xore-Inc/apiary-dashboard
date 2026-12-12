@@ -9,7 +9,9 @@
 // The overview's "Analysis results" opens the payload's own runs, with the
 // newest completed run selected and in the URL (the administrator sees it;
 // the run is the administrator's, so the viewer gets the empty state that
-// names the scope). 3dc0afbd… has no runs at all: the empty state.
+// names the scope). 3dc0afbd… has no runs at all: the empty state. The
+// Sandbox tab of 12013662… (many sandbox runs) defaults to its runs, the
+// selected one in the URL, and switching runs from the drop-down (#580).
 //
 // Run as the viewer, and as the administrator when BETA_ADMIN_STORAGE_STATE
 // is set. Nothing is written.
@@ -170,6 +172,50 @@ for (const { role, context } of roles) {
       fullPage: true,
     })
   } else check(false, `${role}: the overview offers "Analysis results"`)
+
+  // The Sandbox tab defaults to the payload's sandbox runs (#580): the
+  // newest completed one selected and in the URL; another run from the
+  // drop-down loads that run (administrator: the runs are theirs).
+  if (role === 'admin') {
+    await open(`/payloads/${GHIDRA}/sandbox`)
+    await page.waitForURL(/[?&]run=/, { timeout: 30_000 }).catch(() => {})
+    const first = new URL(page.url()).searchParams.get('run') ?? ''
+    check(
+      /^run_[0-9a-f]+$/.test(first),
+      `${role}: Sandbox tab selects a sandbox run and puts it in the URL`,
+      page.url(),
+    )
+    check(
+      (await page.locator('[data-analyzer]').count()) > 0,
+      `${role}: Sandbox tab shows the selected run's analyzers`,
+    )
+    await page.screenshot({
+      path: shot(`${role}-sandbox-runs`),
+      fullPage: true,
+    })
+    const selector = page.getByLabel('Run').first()
+    await selector.click()
+    const options = page.getByRole('option')
+    const count = await options.count()
+    if (count > 1) {
+      const started = Date.now()
+      await options.nth(1).click()
+      await page.waitForURL((url) => url.searchParams.get('run') !== first, {
+        timeout: 30_000,
+      })
+      await page
+        .locator('[aria-busy="true"]')
+        .first()
+        .waitFor({ state: 'detached', timeout: 30_000 })
+        .catch(() => {})
+      const second = new URL(page.url()).searchParams.get('run') ?? ''
+      check(
+        second !== first && /^run_[0-9a-f]+$/.test(second),
+        `${role}: switching runs puts the other run in the URL (${Date.now() - started} ms)`,
+      )
+    } else
+      check(false, `${role}: the run drop-down lists several runs`, `${count}`)
+  }
 
   // A payload without runs: the empty state.
   text = await open(`/payloads/${NO_RUNS}/runs`)
