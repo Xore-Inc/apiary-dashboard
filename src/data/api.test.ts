@@ -278,6 +278,8 @@ describe('which queries the real backend answers', () => {
         'getAnalysisRuns',
         'getPayloadRuns',
         'getRunRecords',
+        'getRunViewer',
+        'getRunViewerResults',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7436,6 +7438,59 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
       const url = new URL(calls[0])
       expect(url.origin).toBe('http://backend-service-mounted')
       expect(Object.fromEntries(url.searchParams)).toEqual({ tz: 'UTC' })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+})
+
+describe('run viewer (apiary-dashboard#612): one mounted backend read each, handed on', () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  it('asks for the shell of one analyzer and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = {
+        run_id: 'run_a',
+        analyzer_id: 'windows-sandbox',
+        tabs: [],
+      }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox': answer,
+      })
+      const data = await liveQuery('getRunViewer', admin)!(
+        'run_a',
+        'windows-sandbox',
+        'Europe/Berlin',
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        tz: 'Europe/Berlin',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for the Results menu and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = {
+        groups: [{ id: 'quick', label: 'Quick analysis', entries: [] }],
+      }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/results': answer,
+      })
+      const data = await liveQuery('getRunViewerResults', admin)!(
+        'run_a',
+        'windows-sandbox',
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      expect(new URL(calls[0]).pathname).toBe(
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/results',
+      )
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }

@@ -405,6 +405,8 @@ import type {
   AnalysisRunsPage,
   PayloadRunsPage,
   RunRecords,
+  RunViewer,
+  RunViewerResults,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4172,6 +4174,39 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}
+ * (apiary-dashboard#612): the run viewer's shell, handed on as the backend
+ * wrote it. */
+const getRunViewer: Backend['getRunViewer'] = async (runId, analyzerId, tz) =>
+  (await request<RunViewer>(
+    'getRunViewer',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}`,
+    {
+      method: 'GET',
+      search: { tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/results
+ * (apiary-dashboard#612): the run viewer's Results menu, handed on. */
+const getRunViewerResults: Backend['getRunViewerResults'] = async (
+  runId,
+  analyzerId,
+) =>
+  (await request<RunViewerResults>(
+    'getRunViewerResults',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/results`,
+    {
+      method: 'GET',
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5542,6 +5577,8 @@ const LIVE: Backend = {
   getPayloadStatic,
   getPayloadRuns,
   getRunRecords,
+  getRunViewer,
+  getRunViewerResults,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,

@@ -46,6 +46,8 @@ import type {
   AnalysisRunsQuery,
   PayloadRunsPage,
   RunRecords,
+  RunViewer,
+  RunViewerResults,
   PayloadRunsQuery,
   PayloadStaticPage,
   PayloadStaticQuery,
@@ -476,6 +478,19 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** The sandbox run viewer's shell for one analyzer of a run: header,
+   * verdict, tags, actions, counts, status line and Key findings
+   * (apiary-dashboard#612). */
+  getRunViewer: (
+    runId: string,
+    analyzerId: string,
+    tz?: string,
+  ) => Promise<RunViewer>
+  /** The run viewer's Results menu (apiary-dashboard#612). */
+  getRunViewerResults: (
+    runId: string,
+    analyzerId: string,
+  ) => Promise<RunViewerResults>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
   revDeckAction: (

@@ -2153,6 +2153,108 @@ export interface RunRecords {
   }
 }
 
+/** The sandbox run viewer's shell (apiary-dashboard#612, steps 1 and 1a):
+ * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}. Every value is the
+ * backend's; the viewer only renders it. */
+export interface RunViewerCount {
+  id: string
+  label: string
+  /** The label with the count, e.g. "Processes (3)". */
+  title: string
+  count: number
+  count_text: string
+  /** Why the count is zero or what it stands for, where the capture is
+   * missing something; empty otherwise. */
+  note: string
+}
+
+export interface RunViewerFilter {
+  view: RunViewerView
+  important: boolean
+}
+
+export type RunViewerView =
+  | 'processes'
+  | 'browser'
+  | 'actions'
+  | 'http'
+  | 'connections'
+  | 'dns'
+  | 'threats'
+  | 'files'
+  | 'debug'
+
+export interface RunViewer {
+  run_id: string
+  analyzer_id: string
+  analyzer_label: string
+  job: string
+  imported: boolean
+  notice: string
+  header: {
+    name: string
+    kind_label: string
+    facts: Array<{ label: string; value: string; code: boolean }>
+  }
+  verdict: {
+    level: 'malicious' | 'suspicious' | 'clean' | 'unknown'
+    label: string
+    /** The banner's line: the score and the detail. */
+    description: string
+    score: string
+    detail: string
+    status: 'error' | 'warning' | 'success' | 'info'
+  }
+  tags: Array<{ label: string; kind: string }>
+  links: Array<{ label: string; href: string }>
+  actions: {
+    download: { label: string; href: string; enabled: boolean; reason: string }
+    restart: { label: string; enabled: boolean; reason: string }
+  }
+  tabs: RunViewerCount[]
+  panel: Array<{ id: string; label: string; tabs: RunViewerCount[] }>
+  status_line: {
+    tone: 'error' | 'warning' | 'info'
+    offset: string
+    process: string
+    text: string
+  }
+  key_findings: {
+    title: string
+    columns: Array<{ id: string; label: string }>
+    rows: Array<{
+      id: string
+      label: string
+      note: string
+      cells: Array<{
+        class: string
+        count: number
+        count_text: string
+        filter: RunViewerFilter | null
+      }>
+    }>
+  }
+}
+
+/** The run viewer's Results menu (apiary-dashboard#612, step 1b): GET
+ * /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/results. */
+export interface RunViewerResults {
+  groups: Array<{
+    id: string
+    label: string
+    entries: Array<{
+      id: string
+      label: string
+      description: string
+      state: 'ready' | 'on_request' | 'unavailable'
+      state_label: string
+      reason: string
+      href: string
+      download: boolean
+    }>
+  }>
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

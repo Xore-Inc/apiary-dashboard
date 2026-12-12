@@ -17,3 +17,39 @@ export const payloadRunsArgs = (
   ...(kind && { kind }),
   tz: browserTimeZone(),
 })
+
+const VIEWER_TABS = ['processes', 'browser', 'actions'] as const
+const VIEWER_VIEWS = [
+  'http',
+  'connections',
+  'dns',
+  'threats',
+  'files',
+  'debug',
+] as const
+
+/** The run viewer's place in the URL (apiary-dashboard#612): the analyzer
+ * (`?analyzer=`), the tab (`?tab=`), the bottom panel's view (`?view=`) and
+ * the "only important" switch (`?important=1`). Unknown values are dropped. */
+export const viewerSearch = (
+  search: Record<string, unknown>,
+): {
+  analyzer?: string
+  tab?: (typeof VIEWER_TABS)[number]
+  view?: (typeof VIEWER_VIEWS)[number]
+  important?: boolean
+} => ({
+  analyzer:
+    typeof search.analyzer === 'string' &&
+    /^[a-z][a-z0-9-]{0,63}$/.test(search.analyzer)
+      ? search.analyzer
+      : undefined,
+  tab: VIEWER_TABS.find((tab) => tab === search.tab),
+  view: VIEWER_VIEWS.find((view) => view === search.view),
+  important:
+    search.important === true ||
+    search.important === 1 ||
+    search.important === '1'
+      ? true
+      : undefined,
+})
