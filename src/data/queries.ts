@@ -457,16 +457,6 @@ const getRunRecordsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunRecords', data)) as Json)
 export const getRunRecords = announced('getRunRecords', getRunRecordsFn) as Queries['getRunRecords']
 
-const getRunViewerFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewer', data)) as Json)
-export const getRunViewer = announced('getRunViewer', getRunViewerFn) as Queries['getRunViewer']
-
-const getRunViewerResultsFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerResults', data)) as Json)
-export const getRunViewerResults = announced('getRunViewerResults', getRunViewerResultsFn) as Queries['getRunViewerResults']
-
 const getRunReportLlmFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunReportLlm', data)) as Json)
@@ -481,6 +471,16 @@ const getRunTargetsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTargets', data)) as Json)
 export const getRunTargets = announced('getRunTargets', getRunTargetsFn) as Queries['getRunTargets']
+
+const getRunViewerFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewer', data)) as Json)
+export const getRunViewer = announced('getRunViewer', getRunViewerFn) as Queries['getRunViewer']
+
+const getRunViewerResultsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerResults', data)) as Json)
+export const getRunViewerResults = announced('getRunViewerResults', getRunViewerResultsFn) as Queries['getRunViewerResults']
 
 const getSandboxLiveStatusFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
