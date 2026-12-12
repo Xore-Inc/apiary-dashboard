@@ -136,10 +136,13 @@ export function useLiveInterval(
 
 /** Reload the page's data as live events arrive, at most every `minMs`,
  * and at once when live resumes. Returns how many events arrived since the
- * page opened, for a quiet "N new" line. */
+ * page opened, for a quiet "N new" line. The count moves with the refresh,
+ * not with each event: a page re-rendered on every live event (several a
+ * second on a busy sensor) held the main thread (#578). */
 export function useLiveRefresh(minMs = 5000): number {
   const queryClient = useQueryClient()
   const [arrived, setArrived] = useState(0)
+  const seen = useRef(0)
   // Counted from mount: the page has just loaded its data, so the first live
   // event waits out `minMs` like every later one.
   const last = useRef(0)
@@ -150,12 +153,13 @@ export function useLiveRefresh(minMs = 5000): number {
   const refresh = useCallback(() => {
     last.current = Date.now()
     pending.current = undefined
+    setArrived(seen.current)
     // The page's reads, in the background; a read still running is joined,
     // never restarted (lib/query.ts refreshPageData).
     void refreshPageData(queryClient)
   }, [queryClient])
   const onEvent = useCallback(() => {
-    setArrived((n) => n + 1)
+    seen.current += 1
     if (Date.now() - last.current >= minMs) refresh()
     else
       pending.current ??= setTimeout(
