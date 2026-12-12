@@ -1,29 +1,34 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { VStack } from '@astryxdesign/core/Stack'
 import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
-import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { RevDeckResult } from '#/components/analyzers/RevDeckResult'
-import { usePayloadPage } from '#/data/pageData'
+import { DeferredRecord } from '#/components/Deferred'
+import { revDeckRunQuery } from '#/data/resources'
+import { startQuery } from '#/lib/query'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
 export const Route = createFileRoute('/_layout/payloads/$hash/revdeck')({
   ssr: pageSsr,
+  // This tab's own record, not the payload shell's (#579).
+  loader: ({ params, context }) =>
+    startQuery(context, revDeckRunQuery(params.hash)),
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  const run = usePayloadPage(parent.useParams().hash)?.revdeck
+  const { hash } = parent.useParams()
   return (
     <VStack gap={3}>
-      <RouteReadiness hash={parent.useParams().hash} analyzers={['revdeck']} />
-      {run ? (
-        <RevDeckResult run={run} />
-      ) : (
-        <Text type="supporting">RevDeck has not analyzed this sample.</Text>
-      )}
+      <RouteReadiness hash={hash} analyzers={['revdeck']} />
+      <DeferredRecord
+        query={revDeckRunQuery(hash)}
+        empty="RevDeck has not analyzed this sample."
+      >
+        {(run) => <RevDeckResult run={run} />}
+      </DeferredRecord>
     </VStack>
   )
 }
