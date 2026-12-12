@@ -1,10 +1,10 @@
 {
-  "measuredOn": "the live dashboard v0.1.132, cold load, 1440x900, as the viewer, no CPU slowdown, median of three loads, two runs",
+  "measuredOn": "the live dashboard v0.1.133, cold load, 1440x900, as the viewer, no CPU slowdown, median of two loads, two runs",
   "settleMs": 3000,
   "target": { "tbtMs": 200, "maxTaskMs": 100, "clickMs": 3000 },
   "pages": {
-    "/": { "tbtMs": 800, "maxTaskMs": 500 },
-    "/events": { "tbtMs": 350, "maxTaskMs": 250 },
+    "/": { "tbtMs": 600, "maxTaskMs": 400 },
+    "/events": { "maxTaskMs": 250 },
     "/payloads": { "maxTaskMs": 130 }
   }
 }
