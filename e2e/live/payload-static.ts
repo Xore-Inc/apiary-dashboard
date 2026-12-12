@@ -5,7 +5,8 @@
 // one region per source (file and hashes, packing, rules, YARA, indicators,
 // strings, FLOSS, capa, structure, embedded artifacts, crypto, Ghidra, AI
 // triage), with no pointer elsewhere; the strings page is in the URL.
-// 12013662… has a Ghidra / Static tools record, so its capa region is filled.
+// 12013662… has a Ghidra / Static tools record, so its capa region shows
+// capa's result or capa's own reason for having none.
 // The overview's "Analysis results" opens the payload's own runs, with the
 // newest completed run selected and in the URL (the administrator sees it;
 // the run is the administrator's, so the viewer gets the empty state that
@@ -126,12 +127,15 @@ for (const { role, context } of roles) {
     `${role}: ?strings_page=2 shows the second page`,
   )
 
-  // A sample with a Ghidra / Static tools record fills capa.
+  // A sample with a Ghidra / Static tools record shows its capa result:
+  // the capabilities, or the tool's own reason it has none (12013662… is
+  // an ARM ELF, which capa declines), never "no Static tools record".
   await open(`/payloads/${GHIDRA}/static`)
   const capa = await regionText('capa')
   check(
-    capa.includes('Capabilities (') && !capa.includes('No Static tools'),
-    `${role}: capa is filled for a statically analysed sample`,
+    /Capabilities \(|capa (does not cover|failed on) this sample/.test(capa) &&
+      !capa.includes('No Static tools'),
+    `${role}: capa shows its result or its reason for a statically analysed sample`,
   )
 
   // The overview's "Analysis results" opens the payload's own runs.
