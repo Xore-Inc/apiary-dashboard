@@ -492,6 +492,108 @@ export interface AttackersPage {
   capped_text: string | null
 }
 
+/** GET /api/v1/overview/page (#578): one region of the overview's live
+ * view, composed, filtered and written out by the backend. */
+export type OverviewPart = 'head' | 'activity' | 'origins' | 'vectors'
+
+export interface OverviewPageQuery {
+  part: OverviewPart
+  tz?: string
+  since?: string
+  from?: string
+  to?: string
+  /** activity and vectors: absent is every offered sensor, '' none, else a comma list. */
+  sensors?: string
+}
+
+/** One KPI tile, written out. `value` null: its read did not answer. */
+export interface OverviewTile {
+  id: string
+  label: string
+  href: string
+  value: number | null
+  value_display: string | null
+  aria_label: string | null
+  change: { direction: 'up' | 'down' | 'flat'; text: string } | null
+  caption: string | null
+  trend: number[]
+}
+
+export interface OverviewEventRow extends Record<string, unknown> {
+  id: string
+  time: string
+  time_display: string
+  severity: Severity | null
+  sensor: string
+  src_ip: string | null
+  country_display: string
+  port_display: string
+  summary_display: string
+}
+
+export interface OverviewHead {
+  description: string
+  windowed_note: string | null
+  tiles: OverviewTile[]
+  timeline: TimeBucket[] | null
+  recent: OverviewEventRow[] | null
+  zone: string
+}
+
+export interface OverviewActivity {
+  rows: HeatmapRow[] | null
+  offered: string[]
+  selected: string[]
+  /** The picker's options in the offered order, each with its 24-hour total. */
+  options: Array<{ value: string; count: number }>
+  start: string | null
+  empty_text: string | null
+}
+
+export interface OverviewOrigins {
+  points: MapPoint[] | null
+}
+
+export interface OverviewVectorSplit extends Record<string, unknown> {
+  id: string
+  sensor: string
+  count: number
+  count_display: string
+  share_display: string
+  href: string
+}
+
+export interface OverviewVectorRow extends Record<string, unknown> {
+  id: string
+  label: string
+  count: number
+  count_display: string
+  href: string
+  contributors_display: string
+  by_sensor: OverviewVectorSplit[]
+}
+
+export interface OverviewVectors {
+  /** null: the sensor catalog did not answer. */
+  sensors: string[] | null
+  selected: string[]
+  vectors: {
+    total: number
+    summary_text: string
+    of: string
+    ports: OverviewVectorRow[]
+    protocols: OverviewVectorRow[]
+  } | null
+  empty_text?: string | null
+}
+
+export interface OverviewPageAnswer {
+  head: OverviewHead
+  activity: OverviewActivity
+  origins: OverviewOrigins
+  vectors: OverviewVectors
+}
+
 /** GET /api/v1/payloads/page (#578): the captured payloads list, filtered,
  * totalled and paged by the backend, every value written out there. */
 export interface PayloadsPageQuery {

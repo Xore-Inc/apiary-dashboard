@@ -90,17 +90,21 @@ await page.waitForLoadState('domcontentloaded')
 await requireSession(page, browser)
 await landed('first load overview')
 {
-  // The attack-vectors panel shows one sensor: opening the overview reads that
-  // one, not one per sensor (up to forty, dash#337). A live refresh may read it
-  // again, so allow a few.
+  // The overview reads one backend page per region (#578): the head, the
+  // activity, the map and the attack vectors, whatever the selection (never
+  // one read per sensor, dash#337). A live refresh may read them again.
   const calls = await page.evaluate(
     () => (window as unknown as { __calls: string[] }).__calls,
   )
-  const vectors = calls.filter((name) => name === 'getAttackVectors').length
+  const regions = calls.filter((name) => name === 'getOverviewPage').length
   check(
-    vectors >= 1 && vectors <= 3,
-    'overview: the attack-vectors panel makes one read, not one per sensor (#337)',
-    `${vectors} read(s)`,
+    regions >= 4 && regions <= 12,
+    'overview: one read per region, not one per sensor (#337, #578)',
+    `${regions} read(s)`,
+  )
+  check(
+    !calls.includes('getOverviewViews'),
+    'overview: the live view does not read the deep-dive composite (#578)',
   )
   check(
     !calls.includes('getFilterValues'),

@@ -21,6 +21,7 @@ import {
 } from '#/lib/chartTheme'
 import type { ChartTheme } from '#/lib/chartTheme'
 import { CHART_COLORS } from '#/lib/chartOptions'
+import { schedulePaint } from '#/lib/paintQueue'
 
 type EChartsModule = typeof EChartsLib
 
@@ -111,7 +112,14 @@ export function EChart({
       if (latest.current.patch) chart.setOption(latest.current.patch)
       chartRef.current = chart
     }
-    paintRef.current = () => paint()
+    // Every paint waits its turn (lib/paintQueue): one chart per task, the
+    // ones on screen first, so a click is never held up by a page of charts.
+    let cancel = () => {}
+    const queue = (themeOnly = false) => {
+      const box = boxRef.current
+      if (box) cancel = schedulePaint(box, () => paint(themeOnly))
+    }
+    paintRef.current = async () => queue()
     // The first paint is the effect below, which runs right after this one.
     const resize = new ResizeObserver(() => chart?.resize())
     if (boxRef.current) resize.observe(boxRef.current)
@@ -121,7 +129,7 @@ export function EChart({
     let frame = 0
     const onTheme = () => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => void paint(true))
+      frame = requestAnimationFrame(() => queue(true))
     }
     const mutations = new MutationObserver(onTheme)
     mutations.observe(document.documentElement, {
@@ -135,6 +143,7 @@ export function EChart({
     scheme?.addEventListener('change', onTheme)
     return () => {
       disposed = true
+      cancel()
       paintRef.current = null
       cancelAnimationFrame(frame)
       resize.disconnect()

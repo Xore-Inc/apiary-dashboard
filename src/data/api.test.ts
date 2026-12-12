@@ -390,8 +390,7 @@ describe('which queries the real backend answers', () => {
         'getLlmAnalyses',
         'getAnomaly',
         'getMlAnomalies',
-        'getAttackVectors',
-        'getOverview',
+        'getOverviewPage',
         'getOverviewViews',
         'semanticSearch',
         'setAnomalyDisposition',
@@ -1313,6 +1312,45 @@ describe('the actor the Rust tier trusts', () => {
       '/api/v1/gpu-queue/gj-a/abort': 'alice',
       '/api/v1/gpu-queue/gj-b/abort': 'bob',
     })
+  })
+})
+
+describe('getOverviewPage (#578)', () => {
+  it('asks the backend once for the region, and hands its answer on unchanged', async () => {
+    const answer = {
+      sensors: ['cowrie'],
+      selected: ['cowrie'],
+      vectors: null,
+      empty_text: null,
+    }
+    const calls = stub({ '/api/v1/overview/page': answer })
+    expect(
+      await live('getOverviewPage')({
+        part: 'vectors',
+        since: '7d',
+        sensors: 'cowrie',
+        tz: 'Europe/Berlin',
+      }),
+    ).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    const url = new URL(calls[0])
+    expect(url.pathname).toBe('/api/v1/overview/page')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      part: 'vectors',
+      since: '7d',
+      sensors: 'cowrie',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('sends a selection of none as an empty param, and every sensor as none', async () => {
+    const calls = stub({ '/api/v1/overview/page': { rows: [] } })
+    await live('getOverviewPage')({ part: 'activity', sensors: '' })
+    await live('getOverviewPage')({ part: 'activity' })
+    expect(calls.map((url) => new URL(url).search)).toEqual([
+      '?part=activity&sensors=',
+      '?part=activity',
+    ])
   })
 })
 
@@ -5350,132 +5388,7 @@ const monitorFixtures = (overrides: Record<string, unknown> = {}) => ({
 })
 
 describe('the Monitor slice reads the endpoints the Rust tier actually serves', () => {
-  it('builds the overview from the KPIs, the payload count and the recent events', async () => {
-    const calls = stub(monitorFixtures())
-    const out = await live('getOverview')()
-    expect(
-      calls
-        .map((url) => `${new URL(url).pathname}${new URL(url).search}`)
-        .sort(),
-    ).toEqual([
-      '/api/v1/events?offset=0&size=18',
-      '/api/v1/overview/dashboard?parts=countries',
-      '/api/v1/overview/kpis',
-      '/api/v1/payloads?offset=0&size=15',
-      '/api/v1/sensors/catalog',
-      '/api/v1/sources?offset=0&size=10',
-    ])
-    // Only the three tiles /overview/kpis can fill, plus the payloads tile
-    // overview.rs's own module doc sends to the store listing.
-    expect(out.kpis.map((kpi) => [kpi.id, kpi.value])).toEqual([
-      ['events', 980],
-      ['sources', 214],
-      ['logins', 18],
-      ['payloads', 37],
-    ])
-    // The events tile carries the wire's own hourly sparkline and the real
-    // previous-period figure — this is the one tile with a genuine trend.
-    expect(out.kpis[0]).toMatchObject({ previous: 820, trend: [1, 2, 3] })
-  })
-
-  it('leaves the sessions KPI tile out — no endpoint counts sessions', async () => {
-    // GAP (APIARY#3556): no endpoint counts sessions. The tile is absent from
-    // the live data, and the page renders it as not available.
-    stub(monitorFixtures())
-    expect(
-      (await live('getOverview')()).kpis.map((kpi) => kpi.id),
-    ).not.toContain('sessions')
-  })
-
-  it('fills the top sources from the sources list, the countries from the dashboard, and the sensors from the catalog', async () => {
-    stub(monitorFixtures())
-    const out = await live('getOverview')()
-    // The recorded rows, highest event count first, as the page type carries them.
-    // The second row has no country on the wire: it is absent, not ''.
-    expect(out.topSources).toEqual([
-      {
-        ip: '198.51.100.204',
-        country: 'DE',
-        events: 896629,
-        firstSeen: '2026-09-29T14:57:13.871Z',
-        lastSeen: '2026-10-09T14:56:22.158Z',
-      },
-      {
-        ip: '198.51.100.216',
-        events: 896623,
-        firstSeen: '2026-09-29T14:57:13.871Z',
-        lastSeen: '2026-10-09T14:56:22.158Z',
-      },
-      {
-        ip: '203.0.113.136',
-        events: 896621,
-        firstSeen: '2026-09-29T14:57:13.871Z',
-        lastSeen: '2026-10-09T14:56:22.158Z',
-      },
-    ])
-    expect(out.topSources?.[1]).not.toHaveProperty('country')
-    expect(out.topCountries).toEqual([{ id: 'NL', label: 'NL', count: 611 }])
-    expect(out.sensors).toEqual([
-      { sensor: 'cowrie', events: 2690166 },
-      { sensor: 'multipot', events: 1217778 },
-    ])
-  })
-
-  it('leaves the usernames and passwords unavailable: the wire has only user / pass pairs', async () => {
-    // GAP: `top_creds` is one pair per key. Splitting it into two lists would
-    // be two invented ones, so both widgets are unavailable and the credential
-    // tab shows the pairs.
-    stub(monitorFixtures())
-    const out = await live('getOverview')()
-    expect(out.topUsernames).toBeNull()
-    expect(out.topPasswords).toBeNull()
-    // The KPIs' own unique-address count is real, so it is the sources tile.
-    expect(out.kpis.find((kpi) => kpi.id === 'sources')?.value).toBe(214)
-  })
-
-  it('leaves the 24-hour timeline and protocol list unavailable rather than built from the first 18 events', async () => {
-    // GAP (APIARY#3556): no 24 h hourly rollup on the wire. The events page is
-    // paged by offset, so an hour-bucket chart of it is an approximation of 18
-    // events, which is not drawn as a measurement.
-    stub(
-      monitorFixtures({
-        '/api/v1/events': { total: 3, offset: 0, rows: [row] },
-      }),
-    )
-    const out = await live('getOverview')()
-    expect(out.timeline).toBeNull()
-    expect(out.topProtocols).toBeNull()
-    // The recent rows are real and still there.
-    expect(out.recentEvents).toHaveLength(1)
-  })
-
-  it('leaves the KPI tiles null when /overview/kpis has no answer, and the rest of the overview still renders', async () => {
-    // A 404 on a fixed endpoint is a broken backend, not an empty fleet: the
-    // tiles it fills are not available, and the other legs still fill the page.
-    stub(
-      monitorFixtures({
-        '/api/v1/overview/kpis': fail(404),
-        '/api/v1/events': { total: 1, offset: 0, rows: [row] },
-      }),
-    )
-    const out = await live('getOverview')()
-    expect(out.kpis.map((kpi) => [kpi.id, kpi.value])).toEqual([
-      ['events', null],
-      ['sources', null],
-      ['sessions', null],
-      ['logins', null],
-      ['payloads', 37],
-    ])
-    expect(out.timeline).toBeNull()
-    expect(out.topProtocols).toBeNull()
-    expect(out.kpis[0]).toMatchObject({ previous: null, trend: [] })
-    expect(out.topSources).toHaveLength(3)
-    expect(out.topCountries).toEqual([{ id: 'NL', label: 'NL', count: 611 }])
-    expect(out.sensors).toHaveLength(2)
-    expect(out.recentEvents).toHaveLength(1)
-  })
-
-  it('leaves the payload tile, the dashboard views and the campaigns null per field when their endpoints have no answer', async () => {
+  it('leaves the dashboard views and the campaigns null per field when their endpoints have no answer', async () => {
     stub(
       monitorFixtures({
         '/api/v1/overview/dashboard': fail(404),
@@ -5483,9 +5396,6 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         '/api/v1/campaigns': fail(404),
       }),
     )
-    const overview = await live('getOverview')()
-    expect(overview.kpis.find((kpi) => kpi.id === 'payloads')?.value).toBeNull()
-    expect(overview.kpis.find((kpi) => kpi.id === 'events')?.value).toBe(980)
     const views = await live('getOverviewViews')()
     expect(views.protocols).toBeNull()
     expect(views.credentials).toBeNull()
@@ -5498,23 +5408,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     expect(views.osDistribution?.length).toBeGreaterThan(0)
   })
 
-  it('reports the sources as unavailable when the sources route has no answer', async () => {
-    stub(
-      monitorFixtures({
-        '/api/v1/sources': fail(404),
-        '/api/v1/sensors/catalog': fail(404),
-      }),
-    )
-    const out = await live('getOverview')()
-    expect(out.topSources).toBeNull()
-    expect(out.sensors).toBeNull()
-  })
-
   it('fills the deep-dive tabs the dashboard endpoint and the chart routes carry', async () => {
     const calls = stub(monitorFixtures())
     const views = await live('getOverviewViews')()
     const paths = calls.map((url) => new URL(url).pathname)
-    // Neither the sensor catalog nor an attack-vectors read: the vectors are `getAttackVectors`.
+    // Neither the sensor catalog nor an attack-vectors read: the vectors are the overview page's.
     expect(
       paths.filter((p) => !p.startsWith('/api/v1/charts/')).sort(),
     ).toEqual([
@@ -5590,234 +5488,6 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       '/api/v1/attack-vectors',
     )
     expect(views).not.toHaveProperty('vectors')
-  })
-
-  describe('getAttackVectors', () => {
-    const recent = new Date(Date.now() - 3_600_000).toISOString()
-    const earlier = new Date(Date.now() - 2 * 3_600_000).toISOString()
-    const lastWeek = new Date(Date.now() - 3 * 86_400_000).toISOString()
-    const catalog = {
-      window: 'now-14d',
-      sensors: [
-        { sensor: 'hellpot', events: 12, last_seen: earlier },
-        { sensor: 'cowrie', events: 900, last_seen: recent },
-        { sensor: 'suricata', events: 9000, last_seen: recent },
-        { sensor: 'portbridge', events: 9000, last_seen: recent },
-        { sensor: 'dionaea', events: 40, last_seen: lastWeek },
-        { sensor: 'conpot', events: 4, last_seen: '2026-09-30T19:25:19.534Z' },
-        { sensor: 'idle', events: 0, last_seen: recent },
-      ],
-    }
-    const vectors = (sensors: string[]) => ({
-      sensor: sensors.join(','),
-      sensors,
-      total: 196500,
-      ports: [
-        {
-          key: '2223',
-          count: 172464,
-          link: '/events?port=2223',
-          by_sensor: sensors.map((sensor, i) => ({
-            sensor,
-            count: i === 0 ? 172000 : 464,
-            link: `/events?sensor=${sensor}&port=2223`,
-          })),
-        },
-      ],
-      protocols: [
-        {
-          key: 'tcp',
-          count: 196432,
-          link: '/events?proto=tcp',
-          by_sensor: [{ sensor: sensors[0], count: 196432, link: '' }],
-        },
-      ],
-    })
-    const asked = (calls: string[]) =>
-      calls
-        .filter((url) => new URL(url).pathname === '/api/v1/attack-vectors')
-        .map((url) => Object.fromEntries(new URL(url).searchParams))
-
-    it('reads every sensor that reported in the range by default, in one aggregation, each row split by sensor', async () => {
-      const calls = stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': vectors(['cowrie', 'hellpot']),
-        }),
-      )
-      const out = await live('getAttackVectors')(null)
-      // Only sensors that reported in the last 24 h and have events, newest first; the two the endpoint refuses are not offered.
-      expect(out).toEqual({
-        sensors: ['cowrie', 'hellpot'],
-        selected: ['cowrie', 'hellpot'],
-        vectors: {
-          ports: [
-            {
-              id: '2223',
-              label: '2223',
-              count: 172464,
-              bySensor: [
-                { sensor: 'cowrie', count: 172000 },
-                { sensor: 'hellpot', count: 464 },
-              ],
-            },
-          ],
-          protocols: [
-            {
-              id: 'tcp',
-              label: 'tcp',
-              count: 196432,
-              bySensor: [{ sensor: 'cowrie', count: 196432 }],
-            },
-          ],
-          total: 196500,
-        },
-      })
-      expect(asked(calls)).toEqual([{ sensor: 'cowrie,hellpot', since: '24h' }])
-    })
-
-    it('reads the sensors asked for, in the offered order, with the range as the window', async () => {
-      const calls = stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': vectors(['cowrie', 'dionaea']),
-        }),
-      )
-      expect(
-        (await live('getAttackVectors')('dionaea,cowrie', '7d'))?.selected,
-      ).toEqual(['cowrie', 'dionaea'])
-      expect(asked(calls)).toEqual([{ sensor: 'cowrie,dionaea', since: '7d' }])
-      // A sensor that last reported three days ago is offered for seven days, not for one.
-      stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': vectors(['cowrie']),
-        }),
-      )
-      expect(
-        (await live('getAttackVectors')('dionaea,cowrie'))?.selected,
-      ).toEqual(['cowrie'])
-    })
-
-    it('sends a custom span as absolute bounds, and All time with no start', async () => {
-      const span = `${new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 16)}Z..${new Date(Date.now() - 86_400_000).toISOString().slice(0, 16)}Z`
-      let calls = stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': vectors(['cowrie']),
-        }),
-      )
-      await live('getAttackVectors')('cowrie', span)
-      const [from, to] = span.split('..')
-      expect(asked(calls)).toEqual([
-        {
-          sensor: 'cowrie',
-          from: new Date(from).toISOString(),
-          to: new Date(to).toISOString(),
-        },
-      ])
-      calls = stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': vectors(['conpot']),
-        }),
-      )
-      expect(
-        (await live('getAttackVectors')('conpot', 'all'))?.selected,
-      ).toEqual(['conpot'])
-      expect(asked(calls)).toEqual([{ sensor: 'conpot', since: 'all' }])
-    })
-
-    it('never sends a sensor the catalog does not offer to the endpoint', async () => {
-      for (const wrong of [
-        'suricata',
-        'conpot',
-        'nope',
-        '../x',
-        'a&sensor=b',
-        'idle',
-      ]) {
-        const calls = stub(
-          monitorFixtures({
-            '/api/v1/sensors/catalog': catalog,
-            '/api/v1/attack-vectors': vectors(['cowrie']),
-          }),
-        )
-        expect(await live('getAttackVectors')(`${wrong},cowrie`)).toMatchObject(
-          { selected: ['cowrie'] },
-        )
-        expect(asked(calls)).toEqual([{ sensor: 'cowrie', since: '24h' }])
-      }
-    })
-
-    it('reads nothing when the selection names no offered sensor, or none reported in the range', async () => {
-      let calls = stub(monitorFixtures({ '/api/v1/sensors/catalog': catalog }))
-      expect(await live('getAttackVectors')('')).toEqual({
-        sensors: ['cowrie', 'hellpot'],
-        selected: [],
-        vectors: null,
-      })
-      expect(await live('getAttackVectors')('nope')).toEqual({
-        sensors: ['cowrie', 'hellpot'],
-        selected: [],
-        vectors: null,
-      })
-      expect(asked(calls)).toEqual([])
-      calls = stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': {
-            window: 'now-14d',
-            sensors: [
-              {
-                sensor: 'conpot',
-                events: 4,
-                last_seen: '2026-09-30T19:25:19.534Z',
-              },
-            ],
-          },
-        }),
-      )
-      expect(await live('getAttackVectors')(null)).toEqual({
-        sensors: [],
-        selected: [],
-        vectors: null,
-      })
-      expect(asked(calls)).toEqual([])
-    })
-
-    it('reads an older backend without the per-sensor split as rows with an empty split', async () => {
-      stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': {
-            sensor: 'cowrie',
-            ports: [{ key: '22', count: 5, link: '' }],
-            protocols: [],
-          },
-        }),
-      )
-      expect((await live('getAttackVectors')('cowrie'))?.vectors).toEqual({
-        ports: [{ id: '22', label: '22', count: 5, bySensor: [] }],
-        protocols: [],
-        total: null,
-      })
-    })
-
-    it('is unavailable when the sensor catalog has no answer, and keeps the sensors when the vectors read has none', async () => {
-      stub(monitorFixtures({ '/api/v1/sensors/catalog': fail(404) }))
-      expect(await live('getAttackVectors')(null)).toBeNull()
-      stub(
-        monitorFixtures({
-          '/api/v1/sensors/catalog': catalog,
-          '/api/v1/attack-vectors': fail(404),
-        }),
-      )
-      expect(await live('getAttackVectors')(null)).toEqual({
-        sensors: ['cowrie', 'hellpot'],
-        selected: ['cowrie', 'hellpot'],
-        vectors: null,
-      })
-    })
   })
 
   it('reads the protocol-conformance violations from the anomaly-trend chart', async () => {
@@ -6381,9 +6051,9 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       [string, () => Promise<unknown>, Record<string, unknown>]
     > = [
       [
-        'getOverview',
-        () => live('getOverview')(),
-        { '/api/v1/overview/kpis': fail(502) },
+        'getOverviewPage',
+        () => live('getOverviewPage')({ part: 'head' }),
+        { '/api/v1/overview/page': fail(502) },
       ],
       [
         'getOverviewViews',

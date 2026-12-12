@@ -137,11 +137,6 @@ const getAttackTechniquesFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackTechniques', data)) as Json)
 export const getAttackTechniques = announced('getAttackTechniques', getAttackTechniquesFn) as Queries['getAttackTechniques']
 
-const getAttackVectorsFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackVectors', data)) as Json)
-export const getAttackVectors = announced('getAttackVectors', getAttackVectorsFn) as Queries['getAttackVectors']
-
 const getAttackersPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAttackersPage', data)) as Json)
@@ -357,10 +352,10 @@ const getNetworkCampaignsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getNetworkCampaigns', data)) as Json)
 export const getNetworkCampaigns = announced('getNetworkCampaigns', getNetworkCampaignsFn) as Queries['getNetworkCampaigns']
 
-const getOverviewFn = createServerFn({ method: 'GET' })
+const getOverviewPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOverview', data)) as Json)
-export const getOverview = announced('getOverview', getOverviewFn) as Queries['getOverview']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOverviewPage', data)) as Json)
+export const getOverviewPage = announced('getOverviewPage', getOverviewPageFn) as Queries['getOverviewPage']
 
 const getOverviewViewsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

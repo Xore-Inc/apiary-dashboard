@@ -13,7 +13,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/24/outline'
-import type { CountRow } from '#/data/types'
+import type { CountRow, OverviewTile } from '#/data/types'
 import { formatChange, formatCompact, formatNumber } from '#/lib/format'
 import { ENTITIES } from '#/lib/entities'
 import type { EntityKind } from '#/lib/entities'
@@ -192,6 +192,62 @@ export function StatTile({
     </ClickableCard>
   ) : (
     <Card>{body}</Card>
+  )
+}
+
+/** A headline tile the backend wrote out (#578): its short and full value,
+ * its change and direction, caption and link come as text; the tile lays
+ * them out. A null value is a figure the backend could not read. */
+export function WrittenTile({ tile }: { tile: OverviewTile }) {
+  if (tile.value_display === null)
+    return (
+      <Card>
+        <VStack gap={2}>
+          <Text type="label" color="secondary">
+            {tile.label}
+          </Text>
+          <NotAvailable />
+        </VStack>
+      </Card>
+    )
+  const { change } = tile
+  const body = (
+    <VStack gap={2}>
+      <Text type="label" color="secondary">
+        {tile.label}
+      </Text>
+      <HStack gap={2} vAlign="center">
+        <Text size="xl" weight="semibold">
+          {tile.value_display}
+        </Text>
+        {change &&
+          (change.direction === 'flat' ? (
+            // An arrow on no change reads as a rise.
+            <Text type="supporting">{change.text}</Text>
+          ) : (
+            <HStack gap={1} vAlign="center">
+              <Icon
+                icon={change.direction === 'up' ? ArrowUpIcon : ArrowDownIcon}
+                size="xsm"
+                color="secondary"
+              />
+              <Text type="supporting">{change.text}</Text>
+            </HStack>
+          ))}
+      </HStack>
+      {tile.caption && <Text type="supporting">{tile.caption}</Text>}
+      <Sparkline data={tile.trend} />
+    </VStack>
+  )
+  // Raised: Astryx's cue that the whole card opens something.
+  return (
+    <ClickableCard
+      href={tile.href}
+      label={tile.aria_label ?? tile.label}
+      elevation="low"
+    >
+      {body}
+    </ClickableCard>
   )
 }
 

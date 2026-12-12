@@ -92,10 +92,10 @@ import type {
   LlmAnalysis,
   MlAnomaliesData,
   SemanticSearchResult,
-  SensorVectors,
-  Unavailable,
   HoneypotEvent,
-  OverviewData,
+  OverviewPageAnswer,
+  OverviewPageQuery,
+  OverviewPart,
   OverviewViews,
   SessionSummary,
   SourceNetwork,
@@ -177,8 +177,11 @@ export interface ArtifactFile {
 /** Every query, by name. */
 export interface Queries {
   getSessionUser: () => Promise<SessionUser | null>
-  /** The overview: the KPI strip follows the range (APIARY#426); the default is the last 24 hours. */
-  getOverview: (range?: string) => Promise<OverviewData>
+  /** One region of the overview's live view, written out by the backend
+   * (GET /api/v1/overview/page, #578). The tiles follow the range (APIARY#426). */
+  getOverviewPage: <TPart extends OverviewPart>(
+    query: OverviewPageQuery & { part: TPart },
+  ) => Promise<OverviewPageAnswer[TPart]>
   getMlAnomalies: () => Promise<MlAnomaliesData>
   acknowledgeAnomalies: (ids: string[]) => Promise<number>
   acknowledgeAllAnomalies: () => Promise<number>
@@ -479,14 +482,6 @@ export interface Queries {
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
   getOverviewViews: () => Promise<OverviewViews>
-  /** The attack vectors of the selected sensors counted together, in the
-   * range (dash#525). `selection` is a comma list of sensors, "" for none, or
-   * null for every sensor that reported in the range; names the catalog does
-   * not offer are dropped. */
-  getAttackVectors: (
-    selection: string | null,
-    range?: string,
-  ) => Promise<Unavailable<SensorVectors>>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceTimeline: (ip: string, range?: string) => Promise<TimelineItem[]>

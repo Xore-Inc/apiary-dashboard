@@ -66,13 +66,14 @@ export function SensorPicker({
   offered,
   selected,
   onChange,
-  counts,
+  options,
 }: {
   label: string
   offered: string[]
   selected: string[]
   onChange: (next: string[]) => void
-  counts?: Map<string, number>
+  /** The backend's options with their counts (#578); else the offered names alone. */
+  options?: Array<{ value: string; count?: number }>
 }) {
   return (
     <FilterSelect
@@ -83,7 +84,7 @@ export function SensorPicker({
       placeholder="No sensor selected"
       hasSelectAll
       allLabel={`All ${formatNumber(offered.length)} sensors`}
-      options={offered.map((value) => ({ value, count: counts?.get(value) }))}
+      options={options ?? offered.map((value) => ({ value }))}
       value={selected}
       onChange={onChange}
     />
