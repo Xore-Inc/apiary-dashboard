@@ -1999,6 +1999,125 @@ export interface AnalysisRunsPage {
   capped_notice: string | null
 }
 
+/** A record page's sections as the backend writes them out (APIARY
+ * display_regions.rs, dash#596): titled panels of facts, paragraphs, tables
+ * and lists, every value already a string. The page renders them as they
+ * come; a region with no record carries the sentence that says so. */
+export interface DisplayFact {
+  label: string
+  value: string
+  code?: boolean
+}
+
+export interface DisplayColumn {
+  key: string
+  label: string
+  align: 'start' | 'end'
+  code?: boolean
+  width: 'fill' | 'narrow'
+}
+
+export interface DisplayRow extends Record<string, unknown> {
+  id: string
+  cells: Record<string, string>
+}
+
+export interface DisplayTable {
+  id: string
+  caption: string
+  columns: DisplayColumn[]
+  rows: DisplayRow[]
+  note?: string
+  empty?: string
+}
+
+export interface DisplayList {
+  id: string
+  caption: string
+  items: string[]
+  code?: boolean
+  note?: string
+  empty?: string
+}
+
+export interface DisplayPager {
+  /** The search parameter that selects the page. */
+  param: string
+  page: number
+  pages: number
+  size: number
+  total: number
+  range_text: string
+}
+
+export interface DisplayRegion {
+  id: string
+  title: string
+  description?: string
+  empty?: string
+  facts?: DisplayFact[]
+  text?: string[]
+  code_block?: string
+  tables?: DisplayTable[]
+  lists?: DisplayList[]
+  pager?: DisplayPager
+}
+
+/** What the payload's Static tab asks for: the strings page, and the
+ * browser's zone (as in AnalysisRunsQuery). */
+export interface PayloadStaticQuery {
+  stringsPage?: number
+  tz?: string
+}
+
+/** GET /api/v1/payloads/{hash}/static: the payload's whole static analysis
+ * as display regions, in the tab's order. */
+export interface PayloadStaticPage {
+  hash: string
+  sample_in_store: boolean
+  regions: DisplayRegion[]
+}
+
+/** What the payload's run view asks for: the selected run, `sandbox` for
+ * the Sandbox tab's runs only, and the browser's zone. */
+export interface PayloadRunsQuery {
+  run?: string
+  kind?: 'sandbox'
+  tz?: string
+}
+
+/** One analyzer of the selected run, written out by the backend. */
+export interface PayloadRunChild extends Record<string, unknown> {
+  analyzer_id: string
+  label: string
+  state: string
+  summary: string
+  detail: string
+  result_href: string
+  result_label: string
+  workspace_href: string
+  workspace_label: string
+  sandbox: boolean
+}
+
+/** GET /api/v1/payloads/{hash}/runs: the payload's runs for the run view's
+ * drop-down, newest first, and the selected run (dash#596, #580). */
+export interface PayloadRunsPage {
+  hash: string
+  scope_text: string
+  options: Array<{ value: string; label: string; state: string }>
+  selected: string | null
+  notice: string
+  empty_text: string
+  run: {
+    id: string
+    state: string
+    title: string
+    facts: DisplayFact[]
+    children: PayloadRunChild[]
+  } | null
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

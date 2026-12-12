@@ -48,6 +48,7 @@ const CHECKS = [
   'analysis-paths',
   'run-report',
   'ghidra-page',
+  'payload-static',
   'revdeck-chat',
   'run-dialog',
   'palette',
