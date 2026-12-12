@@ -6,6 +6,7 @@
 // argument list).
 import { backendGapOf } from '#/lib/backendGap'
 import { resource } from '#/lib/query'
+import { shareRowsById } from '#/lib/rowIdentity'
 import { DEFAULT_PREFERENCES_WIRE, preferences } from './adapters/settings'
 import { asApiError } from './errors'
 import type { OverviewPageQuery, OverviewPart } from './types'
@@ -164,7 +165,14 @@ export const filterValuesQuery = resource(
 
 export const alertsQuery = resource('getAlerts', getAlerts, 'live')
 /** The event explorer and live feed: one entry per filter set and page. */
-export const eventsQuery = resource('getEvents', getEvents, 'live')
+// Refreshed every 3 s while live: unchanged rows stay the same objects, so
+// only the rows that arrived render (lib/rowIdentity.ts, #578).
+export const eventsQuery = resource(
+  'getEvents',
+  getEvents,
+  'live',
+  shareRowsById,
+)
 export const sourceHealthQuery = resource(
   'getSourceHealth',
   getSourceHealth,

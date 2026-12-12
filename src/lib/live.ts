@@ -139,7 +139,11 @@ export function useLiveInterval(
  * page opened, for a quiet "N new" line. The count moves with the refresh,
  * not with each event: a page re-rendered on every live event (several a
  * second on a busy sensor) held the main thread (#578). */
-export function useLiveRefresh(minMs = 5000): number {
+export function useLiveRefresh(
+  minMs = 5000,
+  /** Only the reads their own freshness says are stale (lib/query.ts). */
+  { staleOnly = false }: { staleOnly?: boolean } = {},
+): number {
   const queryClient = useQueryClient()
   const [arrived, setArrived] = useState(0)
   const seen = useRef(0)
@@ -156,8 +160,8 @@ export function useLiveRefresh(minMs = 5000): number {
     setArrived(seen.current)
     // The page's reads, in the background; a read still running is joined,
     // never restarted (lib/query.ts refreshPageData).
-    void refreshPageData(queryClient)
-  }, [queryClient])
+    void refreshPageData(queryClient, { staleOnly })
+  }, [queryClient, staleOnly])
   const onEvent = useCallback(() => {
     seen.current += 1
     if (Date.now() - last.current >= minMs) refresh()

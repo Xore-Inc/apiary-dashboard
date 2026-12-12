@@ -309,8 +309,9 @@ function EventsPage() {
   const data = events && facets && { ...events, facets }
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  // New events join the list as they arrive, a few seconds at a time.
-  const arrived = useLiveRefresh(3000)
+  // New events join the list as they arrive, a few seconds at a time; the
+  // filter counts (a 30 s aggregate) follow at their own pace.
+  const arrived = useLiveRefresh(3000, { staleOnly: true })
 
   // A new filter starts again at the first page.
   const setFilter = (patch: EventFilters) =>

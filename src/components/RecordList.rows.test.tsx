@@ -2,7 +2,10 @@
 // A page of rows mounts a screenful first and the rest a step per idle
 // period, and a refresh re-renders no row whose data is unchanged (#578).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, render, renderHook } from '@testing-library/react'
+import { Table } from '@astryxdesign/core/Table'
+import type { TableColumn } from '@astryxdesign/core/Table'
+import { shareRowsById } from '#/lib/rowIdentity'
 import { useMountedRows } from './RecordList'
 import { useRowActivation } from './useRowActivation'
 
@@ -71,5 +74,51 @@ describe('useRowActivation (#578)', () => {
     } as never)
     expect(first).not.toHaveBeenCalled()
     expect(second).toHaveBeenCalledWith({ id: 'a' }, { newTab: false })
+  })
+})
+
+describe('a live refresh that adds rows at the top (#578)', () => {
+  it('renders only the new row: the rest keep their objects and their render', () => {
+    const rendered: string[] = []
+    const columns: TableColumn<{ id: string; n: number }>[] = [
+      {
+        key: 'n',
+        header: 'N',
+        renderCell: (row) => {
+          rendered.push(row.id)
+          return String(row.n)
+        },
+      },
+    ]
+    const plugin = renderHook(() =>
+      useRowActivation<{ id: string; n: number }>({ onActivate: vi.fn() }),
+    ).result.current
+    const plugins = { activation: plugin }
+    const before = {
+      rows: [
+        { id: 'b', n: 2 },
+        { id: 'c', n: 3 },
+      ],
+    }
+    const table = (rows: { id: string; n: number }[]) => (
+      <Table
+        data={rows}
+        columns={columns}
+        idKey={(row) => row.id}
+        plugins={plugins}
+      />
+    )
+    const { rerender } = render(table(before.rows))
+    expect(rendered).toEqual(['b', 'c'])
+    rendered.length = 0
+    const after = shareRowsById(before, {
+      rows: [
+        { id: 'a', n: 1 },
+        { id: 'b', n: 2 },
+        { id: 'c', n: 3 },
+      ],
+    }) as typeof before
+    rerender(table(after.rows))
+    expect(rendered).toEqual(['a'])
   })
 })
