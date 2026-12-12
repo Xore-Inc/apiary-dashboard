@@ -5,6 +5,8 @@
 // Here each paint is its own task, so input is handled between two charts;
 // a chart on (or near) the screen goes first, one below the fold when the
 // browser is idle. A chart asked to paint again before its turn paints once.
+import { whenIdle } from './idle'
+
 type Paint = () => Promise<void> | void
 
 const waiting = new Map<Element, Paint>()
@@ -46,11 +48,7 @@ async function turn(idle: boolean) {
   const element = next(idle)
   if (element === undefined) {
     // Nothing on screen waits: the rest paint when the browser is idle.
-    const later = (cb: () => void) =>
-      typeof requestIdleCallback === 'function'
-        ? requestIdleCallback(cb, { timeout: 1500 })
-        : setTimeout(cb, 200)
-    later(() => void turn(true))
+    whenIdle(() => void turn(true), { timeout: 1500, fallbackMs: 200 })
     return
   }
   const paint = waiting.get(element)!
