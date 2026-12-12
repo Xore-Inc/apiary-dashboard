@@ -1374,6 +1374,26 @@ export interface WorkbenchRunWire {
   created_at: string
   updated_at: string
   children: WorkbenchChildWire[]
+  /** apiary-dashboard#607: archived runs are out of the owner's run count;
+   * absent on runs written before the flag existed (active). */
+  archived?: boolean
+  archived_at?: string
+  archived_by?: string
+}
+
+/** The caller's own runs that count toward the per-owner limit, as the
+ * backend counts them (apiary-dashboard#607). */
+export interface RunQuotaWire {
+  active: number
+  max: number
+}
+
+/** POST /api/v1/workbench/runs/archive (apiary-dashboard#607). */
+export interface ArchiveRunsWire {
+  changed: string[]
+  unchanged: string[]
+  missing: string[]
+  quota: RunQuotaWire | null
 }
 
 /** GET /api/v1/workbench/runs?hash&limit -- the calling operator's runs.
@@ -1384,6 +1404,8 @@ export interface WorkbenchRunListWire {
   runs: WorkbenchRunWire[]
   total?: number
   next?: string | null
+  /** apiary-dashboard#607: absent on a backend that predates the archive. */
+  quota?: RunQuotaWire | null
 }
 
 /** GET /api/v1/workbench/runs/{id} and POST

@@ -7,6 +7,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import {
+  archiveRunsWrite,
   createRunShareWrite,
   revokeRunShareWrite,
   setRunChildWrite,
@@ -15,6 +16,7 @@ import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Card } from '@astryxdesign/core/Card'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { useQuery } from '@tanstack/react-query'
 import { runShareAccessQuery } from '#/data/resources'
 import { useDataMutation } from '#/lib/mutation'
@@ -386,10 +388,104 @@ function ShareRow({
   )
 }
 
+/** Archive and restore (apiary-dashboard#607): the selected runs, one
+ * request; the backend changes the ones that differ, audits and recounts
+ * them, and says which it left as they were. */
+function ArchiveBar({
+  runs,
+  selected,
+  onSelect,
+}: {
+  runs: WorkbenchRun[]
+  selected: ReadonlySet<string>
+  onSelect: (ids: ReadonlySet<string>) => void
+}) {
+  const archive = useDataMutation(archiveRunsWrite())
+  const { error, guard, clearError } = useGuardedAction()
+  const [done, setDone] = useState<string | null>(null)
+  const all =
+    selected.size === 0
+      ? false
+      : selected.size === runs.length
+        ? true
+        : ('indeterminate' as const)
+  const apply = (archived: boolean) =>
+    guard(async () => {
+      const result = await archive.mutateAsync([[...selected], archived])
+      onSelect(new Set())
+      setDone(
+        `${archived ? 'Archived' : 'Restored'} ${result.changed.length} ${result.changed.length === 1 ? 'run' : 'runs'}${result.unchanged.length ? `; ${result.unchanged.length} already ${archived ? 'archived' : 'active'}` : ''}.${result.quota ? ` ${result.quota.active} of ${result.quota.max} of your runs count toward the run limit.` : ''}`,
+      )
+    })
+  return (
+    <VStack gap={1.5}>
+      <HStack gap={2} wrap="wrap" vAlign="center">
+        <CheckboxInput
+          label="Select every listed run"
+          isLabelHidden
+          value={all}
+          onChange={(checked) =>
+            onSelect(new Set(checked ? runs.map((run) => run.id) : []))
+          }
+        />
+        <Text type="supporting">{`${selected.size} selected`}</Text>
+        <Button
+          label="Archive selected"
+          size="sm"
+          variant="secondary"
+          isDisabled={selected.size === 0 || archive.isPending}
+          onClick={() => void apply(true)}
+        />
+        <Button
+          label="Restore selected"
+          size="sm"
+          variant="secondary"
+          isDisabled={selected.size === 0 || archive.isPending}
+          onClick={() => void apply(false)}
+        />
+      </HStack>
+      {error && (
+        <Banner
+          status="error"
+          title="Not changed"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
+        />
+      )}
+      {done && (
+        <Banner
+          status="success"
+          title={done}
+          isDismissable
+          onDismiss={() => setDone(null)}
+        />
+      )}
+    </VStack>
+  )
+}
+
 /** The operator's own runs, each with its analyzers' progress: results to
- * open, failures to retry, work still queued to cancel. */
-export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
+ * open, failures to retry, work still queued to cancel. An administrator
+ * selects runs to archive or restore (apiary-dashboard#607); `preselect`
+ * starts with every run on the page selected (the run limit's link). */
+export function WorkbenchRuns({
+  runs,
+  preselect = false,
+}: {
+  runs: WorkbenchRun[] | undefined
+  preselect?: boolean
+}) {
   const isAdmin = useIsAdmin()
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
+  const selected: ReadonlySet<string> =
+    picked ?? new Set(preselect && runs ? runs.map((run) => run.id) : [])
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(selected)
+    if (on) next.add(id)
+    else next.delete(id)
+    setPicked(next)
+  }
   if (!runs)
     return (
       <VStack gap={3} aria-busy>
@@ -411,11 +507,33 @@ export function WorkbenchRuns({ runs }: { runs: WorkbenchRun[] | undefined }) {
     )
   return (
     <VStack gap={4}>
+      {isAdmin && (
+        <ArchiveBar runs={runs} selected={selected} onSelect={setPicked} />
+      )}
       {runs.map((run) => (
         <VStack key={run.id} gap={1.5}>
           <HStack gap={2} wrap="wrap" vAlign="center">
+            {isAdmin && (
+              <CheckboxInput
+                label={`Select ${run.id}`}
+                isLabelHidden
+                value={selected.has(run.id)}
+                onChange={(checked) => toggle(run.id, checked)}
+              />
+            )}
             <RunStateToken state={run.state} />
             <Text weight="semibold">{run.label}</Text>
+            {run.archived && (
+              <Token
+                size="sm"
+                color="gray"
+                label={
+                  run.archivedAt
+                    ? `Archived ${formatDateTime(run.archivedAt)}`
+                    : 'Archived'
+                }
+              />
+            )}
             {run.recipeName && (
               <Token size="sm" color="purple" label={run.recipeName} />
             )}

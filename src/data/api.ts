@@ -312,6 +312,7 @@ import type {
   WorkbenchRecipeListWire,
   WorkbenchRunEnvelopeWire,
   WorkbenchRunListWire,
+  ArchiveRunsWire,
   YaraRunPageWire,
   RunPresetEnvelopeWire,
   RunPresetListWire,
@@ -4163,17 +4164,40 @@ const RECENT_RUNS = 10
  * (dash#554 cursor paging), and its total. */
 const getRecentWorkbenchRuns: Backend['getRecentWorkbenchRuns'] = async (
   range,
+  view,
 ) => {
   const wire = await get<WorkbenchRunListWire>(
     'getRecentWorkbenchRuns',
     '/api/v1/workbench/runs',
-    { limit: RECENT_RUNS, paging: 'cursor', ...eventWindow(range ?? 'all') },
+    {
+      limit: view?.size ?? RECENT_RUNS,
+      paging: 'cursor',
+      ...eventWindow(range ?? 'all'),
+      archived: view?.archived,
+      order: view?.order,
+      mine: view?.mine ? 'true' : undefined,
+    },
     { mounted: true, user: callerOf() },
   )
-  if (!wire) return { runs: [], total: 0 }
+  if (!wire) return { runs: [], total: 0, quota: null }
   const runs = workbenchRuns(wire)
-  return { runs, total: wire.total ?? runs.length }
+  return { runs, total: wire.total ?? runs.length, quota: wire.quota ?? null }
 }
+
+/** POST /api/v1/workbench/runs/archive (apiary-dashboard#607): the backend
+ * scopes, changes, audits and counts. */
+const archiveRuns: Backend['archiveRuns'] = async (ids, archived) =>
+  (await request<ArchiveRunsWire>(
+    'archiveRuns',
+    '/api/v1/workbench/runs/archive',
+    {
+      method: 'POST',
+      body: { ids, archived },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
 
 /** GET /api/v1/workbench/targets (#578): the new-run dialog's sample picker,
  * as the backend lists and labels it. */
@@ -5513,6 +5537,7 @@ const LIVE: Backend = {
   setRunPresetPrefs,
   createRunShare,
   revokeRunShare,
+  archiveRuns,
   openSharedRun,
   getRunShareAccess,
   setRunChild,

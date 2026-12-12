@@ -60,6 +60,8 @@ import type {
   SourcesPageQuery,
   WorkbenchRecipe,
   RecentWorkbenchRuns,
+  RunListView,
+  ArchiveRunsResult,
   ShellSummary,
   AnalysisRunConfig,
   AnalyzerCatalog,
@@ -312,7 +314,10 @@ export interface Queries {
    * formatted by the backend (GET /api/v1/analysis/runs, #578). */
   getAnalysisRuns: (query: AnalysisRunsQuery) => Promise<AnalysisRunsPage>
   /** The operator's newest workbench runs (every account's for an administrator), and their count. */
-  getRecentWorkbenchRuns: (range?: string) => Promise<RecentWorkbenchRuns>
+  getRecentWorkbenchRuns: (
+    range?: string,
+    view?: RunListView,
+  ) => Promise<RecentWorkbenchRuns>
   /** The GPU queue: the jobs waiting for, holding or done with the GPU. */
   getGpuQueuePage: (query: GpuQueuePageQuery) => Promise<GpuQueuePage>
   getRunTargets: (query: RunTargetsQuery) => Promise<RunTargets>
@@ -349,6 +354,8 @@ export interface Queries {
     runId: string,
     shareId: string,
   ) => Promise<{ revoked: string }>
+  /** Archives (true) or restores (false) runs, one or a selection (apiary-dashboard#607). */
+  archiveRuns: (ids: string[], archived: boolean) => Promise<ArchiveRunsResult>
   /** Opens a share link: a signed-in caller without a code, a visitor with the link's access code. Logged on the link. */
   openSharedRun: (token: string, code?: string) => Promise<SharedRunResult>
   getRunShareAccess: (
