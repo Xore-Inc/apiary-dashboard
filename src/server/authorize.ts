@@ -42,6 +42,9 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
   'getRunRecords',
+  // The sandbox run viewer's shell and Results menu (apiary-dashboard#612).
+  'getRunViewer',
+  'getRunViewerResults',
   'getRevDeckOutput',
   'getProblemReports',
   'getDeadLetters',

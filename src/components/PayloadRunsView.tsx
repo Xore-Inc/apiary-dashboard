@@ -20,6 +20,7 @@ import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { RunRecords } from '#/components/RunRecords'
+import { RunViewer } from '#/components/RunViewer'
 import { payloadRunsQuery } from '#/data/resources'
 import { archiveRunsWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
@@ -33,7 +34,15 @@ import { payloadRunsArgs, runParam } from './payloadRunsArgs'
 
 export { payloadRunsArgs, runParam }
 
-function ChildRow({ runId, child }: { runId: string; child: PayloadRunChild }) {
+function ChildRow({
+  runId,
+  child,
+  first,
+}: {
+  runId: string
+  child: PayloadRunChild
+  first: boolean
+}) {
   return (
     <VStack gap={1} data-analyzer={child.analyzer_id}>
       <HStack gap={2} vAlign="center" wrap="wrap">
@@ -52,6 +61,9 @@ function ChildRow({ runId, child }: { runId: string; child: PayloadRunChild }) {
       </HStack>
       {child.summary && <Text>{child.summary}</Text>}
       <Text type="supporting">{child.detail}</Text>
+      {child.sandbox && (
+        <RunViewer runId={runId} analyzerId={child.analyzer_id} first={first} />
+      )}
       {child.sandbox && (
         <RunRecords runId={runId} analyzerId={child.analyzer_id} />
       )}
@@ -151,6 +163,7 @@ export function PayloadRunsView({
       </Panel>
     )
   const runId = page.run.id
+  const firstSandbox = page.run.children.find((c) => c.sandbox)?.analyzer_id
   return (
     <VStack gap={4} aria-busy={read.isPlaceholderData || undefined}>
       <VStack gap={1}>
@@ -178,7 +191,12 @@ export function PayloadRunsView({
         <VStack gap={4}>
           <DisplayFacts facts={page.run.facts} />
           {page.run.children.map((child) => (
-            <ChildRow key={child.analyzer_id} runId={runId} child={child} />
+            <ChildRow
+              key={child.analyzer_id}
+              runId={runId}
+              child={child}
+              first={child.analyzer_id === firstSandbox}
+            />
           ))}
         </VStack>
       </Panel>

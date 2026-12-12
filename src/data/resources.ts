@@ -75,6 +75,8 @@ import {
   getPayloadAnalysis,
   getPayloadRuns,
   getRunRecords,
+  getRunViewer,
+  getRunViewerResults,
   getPayloadStatic,
   getPayloadDelivery,
   getPayloads,
@@ -345,6 +347,15 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** The sandbox run viewer's shell (apiary-dashboard#612). */
+export const runViewerQuery = resource('getRunViewer', getRunViewer, 'normal')
+/** The run viewer's Results menu, read when the menu opens
+ * (apiary-dashboard#612). */
+export const runViewerResultsQuery = resource(
+  'getRunViewerResults',
+  getRunViewerResults,
   'normal',
 )
 /** The workbench tab's own regions: the operator's newest runs, and the GPU

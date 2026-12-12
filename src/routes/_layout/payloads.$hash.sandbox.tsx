@@ -14,13 +14,20 @@ import {
   PayloadRunsView,
   usePayloadRunsPage,
 } from '#/components/PayloadRunsView'
-import { payloadRunsArgs, runParam } from '#/components/payloadRunsArgs'
+import {
+  payloadRunsArgs,
+  runParam,
+  viewerSearch,
+} from '#/components/payloadRunsArgs'
 import { sectionOf } from '#/components/ViewTabs'
 import { orPending } from '#/lib/pending'
 import { startQuery } from '#/lib/query'
 import { payloadRunsQuery, sandboxRunQuery } from '#/data/resources'
 
-type SandboxSearch = { section?: SandboxSection; run?: string }
+type SandboxSearch = {
+  section?: SandboxSection
+  run?: string
+} & ReturnType<typeof viewerSearch>
 
 const validateSandboxSearch = (
   search: Record<string, unknown>,
@@ -31,6 +38,7 @@ const validateSandboxSearch = (
       ? (search.section as SandboxSection)
       : undefined,
   run: runParam(search.run),
+  ...viewerSearch(search),
 })
 
 export const Route = createFileRoute('/_layout/payloads/$hash/sandbox')({

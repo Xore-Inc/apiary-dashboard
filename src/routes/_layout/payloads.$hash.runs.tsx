@@ -3,17 +3,22 @@ import {
   PayloadRunsView,
   usePayloadRunsPage,
 } from '#/components/PayloadRunsView'
-import { payloadRunsArgs, runParam } from '#/components/payloadRunsArgs'
+import {
+  payloadRunsArgs,
+  runParam,
+  viewerSearch,
+} from '#/components/payloadRunsArgs'
 import { payloadRunsQuery } from '#/data/resources'
 import { pageSsr } from '#/lib/pageSsr'
 import { startQuery } from '#/lib/query'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
-type RunsSearch = { run?: string }
+type RunsSearch = { run?: string } & ReturnType<typeof viewerSearch>
 
 const validateRunsSearch = (search: Record<string, unknown>): RunsSearch => ({
   run: runParam(search.run),
+  ...viewerSearch(search),
 })
 
 export const Route = createFileRoute('/_layout/payloads/$hash/runs')({
