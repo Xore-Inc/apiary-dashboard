@@ -45,6 +45,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   // The sandbox run viewer's shell and Results menu (apiary-dashboard#612).
   'getRunViewer',
   'getRunViewerResults',
+  'getRunViewerProcesses',
   'getRevDeckOutput',
   'getProblemReports',
   'getDeadLetters',

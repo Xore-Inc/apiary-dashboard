@@ -34,6 +34,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { ProcessTree } from '#/components/RunViewerProcesses'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
 import type {
   AnalyzerId,
@@ -435,7 +436,7 @@ function KeyFindings({
 
 type Place = ReturnType<typeof useViewerPlace>
 
-/** What a tab or panel view holds, until its rows land (dash#612 steps 2–5):
+/** What a tab or panel view holds, until its rows land (dash#612 steps 3–5):
  * the backend's count and its note, or the "No data" state. */
 function ViewNote({ count }: { count: RunViewerCount }) {
   if (count.count === 0)
@@ -461,7 +462,16 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           <Tab key={tab.id} value={tab.id} label={tab.title} />
         ))}
       </TabList>
-      <ViewNote count={selected} />
+      {selected.id === 'processes' && data.job ? (
+        <ProcessTree
+          runId={data.run_id}
+          analyzerId={data.analyzer_id}
+          important={place.important}
+          onImportant={(important) => place.go({ important })}
+        />
+      ) : (
+        <ViewNote count={selected} />
+      )}
     </VStack>
   )
 }

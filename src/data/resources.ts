@@ -77,6 +77,7 @@ import {
   getRunRecords,
   getRunViewer,
   getRunViewerResults,
+  getRunViewerProcesses,
   getPayloadStatic,
   getPayloadDelivery,
   getPayloads,
@@ -356,6 +357,12 @@ export const runViewerQuery = resource('getRunViewer', getRunViewer, 'normal')
 export const runViewerResultsQuery = resource(
   'getRunViewerResults',
   getRunViewerResults,
+  'normal',
+)
+/** The run viewer's process tree, one page of it (apiary-dashboard#612). */
+export const runViewerProcessesQuery = resource(
+  'getRunViewerProcesses',
+  getRunViewerProcesses,
   'normal',
 )
 /** The workbench tab's own regions: the operator's newest runs, and the GPU

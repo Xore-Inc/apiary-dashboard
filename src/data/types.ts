@@ -2255,6 +2255,55 @@ export interface RunViewerResults {
   }>
 }
 
+/** One process of the run viewer's tree (apiary-dashboard#612, step 2), as
+ * the backend wrote it. */
+export interface RunViewerProcess {
+  key: string
+  pid: number
+  ppid: number
+  depth: number
+  name: string
+  path: string
+  command_line: string
+  /** Offset from payload start ("+1,203 ms", "BEFORE"), or empty. */
+  started: string
+  user: string
+  integrity: string
+  spawn: { kind: string; label: string } | null
+  started_by: string | null
+  counters: Array<{
+    id: string
+    label: string
+    count: number
+    count_text: string
+    note: string
+  }>
+  important: boolean
+  important_reason: string
+  /** Every value of the process, written out for the record view. */
+  facts: DisplayFact[]
+  matched: boolean
+  /** Its parent is on an earlier page (or filtered out). */
+  continued: boolean
+  children: RunViewerProcess[]
+}
+
+/** The run viewer's process tree from payload start (apiary-dashboard#612,
+ * step 2): GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes. */
+export interface RunViewerProcesses {
+  source: 'tree' | 'ps' | 'none'
+  total: number
+  total_text: string
+  shown_text: string
+  page: number
+  pages: number
+  q: string
+  important: boolean
+  note: string
+  empty_text: string
+  nodes: RunViewerProcess[]
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {
