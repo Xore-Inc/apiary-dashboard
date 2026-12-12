@@ -4,6 +4,7 @@
 // Files section (.../files) or the Debug section (.../debug), as the backend
 // wrote it: the table, filtered by text and "only important" and paged by
 // the backend, and for Network the run's capture files (PCAPs, TLS key log).
+// The Actions tab (.../behaviours, step 5) uses the same view.
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -14,6 +15,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { DisplayRegionPanel } from '#/components/DisplayRegions'
 import {
+  runViewerBehavioursQuery,
   runViewerDebugQuery,
   runViewerFilesQuery,
   runViewerNetworkQuery,
@@ -23,7 +25,11 @@ import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 
-export type ViewerTableView = RunViewerNetwork['tab'] | 'files' | 'debug'
+export type ViewerTableView =
+  | RunViewerNetwork['tab']
+  | 'files'
+  | 'debug'
+  | 'behaviours'
 
 /** What every table answer holds; Network adds the captures. */
 type TableAnswer = {
@@ -43,14 +49,16 @@ const tableQuery = (
     ? runViewerFilesQuery(runId, analyzerId, q, important, page)
     : view === 'debug'
       ? runViewerDebugQuery(runId, analyzerId, q, important, page)
-      : runViewerNetworkQuery(
-          runId,
-          analyzerId,
-          view,
-          q,
-          important,
-          page,
-        )) as unknown as ReturnType<typeof runViewerFilesQuery> & {
+      : view === 'behaviours'
+        ? runViewerBehavioursQuery(runId, analyzerId, q, important, page)
+        : runViewerNetworkQuery(
+            runId,
+            analyzerId,
+            view,
+            q,
+            important,
+            page,
+          )) as unknown as ReturnType<typeof runViewerFilesQuery> & {
     queryFn: () => Promise<TableAnswer>
   }
 

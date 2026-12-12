@@ -82,6 +82,8 @@ import {
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
+  getRunViewerPages,
+  getRunViewerBehaviours,
   getPayloadStatic,
   getPayloadDelivery,
   getPayloads,
@@ -385,6 +387,18 @@ export const runViewerNetworkQuery = resource(
 export const runViewerFilesQuery = resource(
   'getRunViewerFiles',
   getRunViewerFiles,
+  'normal',
+)
+/** The run viewer's Browser data tab (apiary-dashboard#612). */
+export const runViewerPagesQuery = resource(
+  'getRunViewerPages',
+  getRunViewerPages,
+  'normal',
+)
+/** The run viewer's Actions tab (apiary-dashboard#612). */
+export const runViewerBehavioursQuery = resource(
+  'getRunViewerBehaviours',
+  getRunViewerBehaviours,
   'normal',
 )
 /** The run viewer's Debug section (apiary-dashboard#612). */

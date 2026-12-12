@@ -34,6 +34,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { BrowserPages } from '#/components/RunViewerPages'
 import { ProcessTree } from '#/components/RunViewerProcesses'
 import { ViewerTable } from '#/components/RunViewerTable'
 import type { ViewerTableView } from '#/components/RunViewerTable'
@@ -480,6 +481,21 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           onImportant={(important) => place.go({ important })}
           pid={place.pid}
           onPid={(pid) => place.go({ pid })}
+        />
+      ) : selected.id === 'browser' && data.job && selected.count > 0 ? (
+        <BrowserPages
+          key="browser"
+          runId={data.run_id}
+          analyzerId={data.analyzer_id}
+          important={place.important}
+        />
+      ) : selected.id === 'actions' && data.job ? (
+        <ViewerTable
+          key="behaviours"
+          runId={data.run_id}
+          analyzerId={data.analyzer_id}
+          view="behaviours"
+          important={place.important}
         />
       ) : (
         <ViewNote count={selected} />

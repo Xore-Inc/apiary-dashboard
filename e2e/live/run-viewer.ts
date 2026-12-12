@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1 to 4).
+// (apiary-dashboard#612, steps 1 to 5).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -205,6 +205,27 @@ for (const [label, target] of [
         url.search.replace(/run=[^&]+/, 'run=…'),
       )
     } else info('windows: no non-zero Key findings count to click')
+    // The Actions tab (step 5): the backend's behaviours table, or the
+    // sentence saying per-process detections are not captured yet.
+    await page.goto(
+      `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&tab=actions`,
+      { waitUntil: 'load', timeout: 90_000 },
+    )
+    const actions = page.locator('[data-viewer-table="behaviours"]')
+    await actions
+      .getByRole('table')
+      .or(actions.getByText(/not captured|detected no behaviour/))
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    check(
+      /Priority|not captured|detected no behaviour/.test(
+        await actions.innerText().catch(() => ''),
+      ),
+      'windows: the Actions tab shows the behaviours or why there are none',
+    )
+    await page.screenshot({ path: shot('run-viewer-actions'), fullPage: true })
+
     // The Network section (step 3): the serious network threats, written
     // out by the backend, and the run's capture files.
     await page.goto(
