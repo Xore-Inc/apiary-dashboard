@@ -703,84 +703,102 @@ function BehaviourDialog({
               <TabList
                 value={tab}
                 onChange={(next) => setTab(next as 'details' | 'sigma')}
+                role="tablist"
                 hasDivider
               >
-                <Tab value="details" label="Details" />
-                <Tab value="sigma" label="AI Sigma rule" />
-              </TabList>
-              {read.error ? (
-                <Failed
-                  title="The behaviour did not load"
-                  error={read.error}
-                  retry={() => void read.refetch()}
+                <Tab
+                  value="details"
+                  label="Details"
+                  panelId="viewer-behaviour-panel"
                 />
-              ) : !data ? (
-                <Lines count={6} />
-              ) : tab === 'details' ? (
-                <VStack gap={3} aria-busy={read.isPlaceholderData || undefined}>
-                  <Text type="supporting">{data.category}</Text>
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <Text weight="semibold">{data.title}</Text>
-                    <Token
-                      size="sm"
-                      color={data.tone === 'warning' ? 'orange' : 'gray'}
-                      label={data.severity_label}
-                    />
-                    {data.technique && (
-                      <Link href={data.technique.href} isExternalLink>
-                        {`${data.technique.id} ${data.technique.name}`}
-                      </Link>
-                    )}
-                  </HStack>
-                  <HStack gap={2} vAlign="center">
-                    <Button
-                      label="Previous"
-                      size="sm"
-                      variant="secondary"
-                      isDisabled={data.prev === null}
-                      onClick={() => data.prev !== null && onEvent(data.prev)}
-                    />
-                    <Text data-viewer-position>{data.position_text}</Text>
-                    <Button
-                      label="Next"
-                      size="sm"
-                      variant="secondary"
-                      isDisabled={data.next === null}
-                      onClick={() => data.next !== null && onEvent(data.next)}
-                    />
-                  </HStack>
-                  <DisplayFacts facts={data.event.facts} />
-                  <CodeBlock code={data.event.raw} isWrapped hasCopyButton />
-                </VStack>
-              ) : (
-                <VStack gap={3}>
-                  <Text type="supporting">{data.sigma.text}</Text>
-                  {data.sigma.rules.map((rule) => (
-                    <Panel key={rule.title} title={rule.title}>
-                      <VStack gap={2}>
-                        <HStack gap={2} vAlign="center" wrap="wrap">
-                          {rule.level && (
-                            <Token size="sm" color="gray" label={rule.level} />
-                          )}
-                          <Token
-                            size="sm"
-                            color={rule.gate_passed ? 'green' : 'gray'}
-                            label={
-                              rule.gate_passed ? 'Gate passed' : 'Not gated'
-                            }
+                <Tab
+                  value="sigma"
+                  label="AI Sigma rule"
+                  panelId="viewer-behaviour-panel"
+                />
+              </TabList>
+              <div id="viewer-behaviour-panel" role="tabpanel">
+                {read.error ? (
+                  <Failed
+                    title="The behaviour did not load"
+                    error={read.error}
+                    retry={() => void read.refetch()}
+                  />
+                ) : !data ? (
+                  <Lines count={6} />
+                ) : tab === 'details' ? (
+                  <VStack
+                    gap={3}
+                    aria-busy={read.isPlaceholderData || undefined}
+                  >
+                    <Text type="supporting">{data.category}</Text>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <Text weight="semibold">{data.title}</Text>
+                      <Token
+                        size="sm"
+                        color={data.tone === 'warning' ? 'orange' : 'gray'}
+                        label={data.severity_label}
+                      />
+                      {data.technique && (
+                        <Link href={data.technique.href} isExternalLink>
+                          {`${data.technique.id} ${data.technique.name}`}
+                        </Link>
+                      )}
+                    </HStack>
+                    <HStack gap={2} vAlign="center">
+                      <Button
+                        label="Previous"
+                        size="sm"
+                        variant="secondary"
+                        isDisabled={data.prev === null}
+                        onClick={() => data.prev !== null && onEvent(data.prev)}
+                      />
+                      <Text data-viewer-position>{data.position_text}</Text>
+                      <Button
+                        label="Next"
+                        size="sm"
+                        variant="secondary"
+                        isDisabled={data.next === null}
+                        onClick={() => data.next !== null && onEvent(data.next)}
+                      />
+                    </HStack>
+                    <DisplayFacts facts={data.event.facts} />
+                    <CodeBlock code={data.event.raw} isWrapped hasCopyButton />
+                  </VStack>
+                ) : (
+                  <VStack gap={3}>
+                    <Text type="supporting">{data.sigma.text}</Text>
+                    {data.sigma.rules.map((rule) => (
+                      <Panel key={rule.title} title={rule.title}>
+                        <VStack gap={2}>
+                          <HStack gap={2} vAlign="center" wrap="wrap">
+                            {rule.level && (
+                              <Token
+                                size="sm"
+                                color="gray"
+                                label={rule.level}
+                              />
+                            )}
+                            <Token
+                              size="sm"
+                              color={rule.gate_passed ? 'green' : 'gray'}
+                              label={
+                                rule.gate_passed ? 'Gate passed' : 'Not gated'
+                              }
+                            />
+                          </HStack>
+                          <Text type="supporting">{rule.gate_text}</Text>
+                          <CodeBlock
+                            code={rule.rule}
+                            language="yaml"
+                            hasCopyButton
                           />
-                        </HStack>
-                        <Text type="supporting">{rule.gate_text}</Text>
-                        <CodeBlock
-                          code={rule.rule}
-                          language="yaml"
-                          hasCopyButton
-                        />
-                      </VStack>
-                    </Panel>
-                  ))}
-                </VStack>
-              )}
+                        </VStack>
+                      </Panel>
+                    ))}
+                  </VStack>
+                )}
+              </div>
             </VStack>
           </LayoutContent>
         }
