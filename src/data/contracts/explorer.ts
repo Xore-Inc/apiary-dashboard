@@ -138,15 +138,15 @@ export interface RelationWire {
   key: string
   total: number
   rows: RelatedEventWire[]
+  /** The same events as the events list's rows (#578 PR 7), newest first,
+   * the event itself and the list's noise left out. */
+  events: EventRow[]
 }
 
-/** GET /api/v1/event/{id} — event_page.rs `EventPage`. Deliberately richer
- * than the list row in its RELATIONS and deliberately poorer in its own
- * body: it carries no `pivots`, no `port`, no `proto` and no per-sensor
- * `detail`, because it is built by reading the document directly rather
- * than by `events::row_from_hit`. The page's `event` therefore cannot come
- * from here — see adapters/explorer.ts `eventDetail`, which takes the row
- * from the list endpoint.
+/** GET /api/v1/event/{id} — event_page.rs `EventPage`, the whole event page
+ * in one read (#578 PR 7): the document's own fields, `row` (the event as
+ * the events list writes it: port, protocol, detail, pivots) and, on each
+ * relation, `events` (its sample as list rows).
  *
  * `record` is the document exactly as indexed, scrubbed for the two decoy
  * sensors. `index` is the ES index the document came from, which the list
@@ -165,6 +165,7 @@ export interface EventPageWire {
   community_id: string
   hashes: string[]
   record: Record<string, unknown>
+  row: EventRow
   session_events: RelationWire
   flow_events: RelationWire
   source_events: RelationWire

@@ -98,6 +98,7 @@ const eventPageWire: EventPageWire = {
   session: 'sess-77a1',
   community_id: '1:abcDEF0123456789',
   hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
+  row,
   record: { honeypot: { eventid: 'cowrie.command.input' } },
   session_events: {
     key: 'sess-77a1',
@@ -110,9 +111,10 @@ const eventPageWire: EventPageWire = {
         detail: row.detail,
       },
     ],
+    events: [],
   },
-  flow_events: { key: '', total: 0, rows: [] },
-  source_events: { key: '203.0.113.42', total: 340, rows: [] },
+  flow_events: { key: '', total: 0, rows: [], events: [] },
+  source_events: { key: '203.0.113.42', total: 340, rows: [], events: [] },
   flow_link: null,
 }
 

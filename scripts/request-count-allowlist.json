@@ -5,7 +5,6 @@
   "getCampaign": 2,
   "getCanarytokens": 3,
   "getCredentials": 2,
-  "getEventDetail": 2,
   "getIpProfile": 3,
   "getKillChain": 3,
   "getMlAnomalies": 6,
