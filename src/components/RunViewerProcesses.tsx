@@ -1,0 +1,282 @@
+// The run viewer's Processes tab (apiary-dashboard#612, step 2): the process
+// tree from payload start. The backend picks the payload's processes, nests
+// them, writes every value (start offset, spawn badge, counters, the
+// important flag and why), filters by PID, name or command line and by
+// importance, and pages (GET /api/v1/workbench/runs/{id}/viewer/
+// {analyzer_id}/processes). This file renders one page of the tree, and the
+// details drawer (step 2a) of the process picked in it (?pid=, read from
+// .../processes/{pid}).
+import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Pagination } from '@astryxdesign/core/Pagination'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Switch } from '@astryxdesign/core/Switch'
+import { Text } from '@astryxdesign/core/Text'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { Token } from '@astryxdesign/core/Token'
+import { TreeList } from '@astryxdesign/core/TreeList'
+import type { TreeListItemData } from '@astryxdesign/core/TreeList'
+import { ActionLink } from '#/components/ActionLink'
+import { Panel } from '#/components/DashboardBlocks'
+import { DisplayFacts } from '#/components/DisplayRegions'
+import {
+  runViewerProcessQuery,
+  runViewerProcessesQuery,
+} from '#/data/resources'
+import type { RunViewerProcess, RunViewerProcesses } from '#/data/types'
+import { describeError } from '#/lib/actionError'
+import { useDebouncedValue } from '#/lib/useDebouncedValue'
+
+/** Rows a page, as the backend pages them. */
+const PAGE_SIZE = 100
+
+export function ProcessTree({
+  runId,
+  analyzerId,
+  important,
+  onImportant,
+  pid,
+  onPid,
+}: {
+  runId: string
+  analyzerId: string
+  important: boolean
+  onImportant: (next: boolean) => void
+  pid: number | undefined
+  onPid: (next: number | null) => void
+}) {
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const q = useDebouncedValue(search.trim(), 300)
+  const read = useQuery({
+    ...runViewerProcessesQuery(runId, analyzerId, q, important, page),
+    placeholderData: keepPreviousData,
+  })
+  const data = read.data
+  return (
+    <VStack gap={3} data-viewer-processes={analyzerId}>
+      <HStack gap={3} wrap="wrap" vAlign="center">
+        <TextInput
+          label="Search processes"
+          isLabelHidden
+          placeholder="Search by PID, name or command line"
+          size="sm"
+          width={360}
+          hasClear
+          value={search}
+          onChange={(next) => {
+            setSearch(next)
+            setPage(1)
+          }}
+        />
+        <Switch
+          label="Only important"
+          value={important}
+          onChange={(next) => {
+            setPage(1)
+            onImportant(next)
+          }}
+        />
+        {data && <Text type="supporting">{data.shown_text}</Text>}
+      </HStack>
+      {read.error ? (
+        <Banner
+          status="error"
+          title="The process tree did not load"
+          description={describeError(read.error)}
+          endContent={
+            <Button
+              label="Try again"
+              size="sm"
+              variant="secondary"
+              onClick={() => void read.refetch()}
+            />
+          }
+        />
+      ) : data ? (
+        <TreeBody
+          data={data}
+          busy={read.isPlaceholderData}
+          picked={pid}
+          onPick={onPid}
+        />
+      ) : (
+        <VStack gap={1.5} aria-busy>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} width={`${70 - i * 8}%`} height={16} />
+          ))}
+        </VStack>
+      )}
+      {pid !== undefined && (
+        <ProcessDrawer
+          runId={runId}
+          analyzerId={analyzerId}
+          pid={pid}
+          onClose={() => onPid(null)}
+        />
+      )}
+      {data && data.pages > 1 && (
+        <Pagination
+          page={data.page}
+          onChange={setPage}
+          totalItems={data.total}
+          pageSize={PAGE_SIZE}
+          variant="count"
+        />
+      )}
+    </VStack>
+  )
+}
+
+function TreeBody({
+  data,
+  busy,
+  picked,
+  onPick,
+}: {
+  data: RunViewerProcesses
+  busy: boolean
+  picked: number | undefined
+  onPick: (pid: number) => void
+}) {
+  const items = data.nodes.map(toItem(picked, onPick))
+  return (
+    <VStack gap={2} aria-busy={busy || undefined}>
+      {data.note && <Text type="supporting">{data.note}</Text>}
+      {data.nodes.length === 0 ? (
+        <VStack gap={0} data-viewer-empty="processes">
+          <Text weight="semibold">No data</Text>
+          <Text type="supporting">{data.empty_text}</Text>
+        </VStack>
+      ) : (
+        <TreeList items={items} density="compact" />
+      )}
+    </VStack>
+  )
+}
+
+/** One node as a tree row: PID first, the name, then the badges; the
+ * command line below it. */
+function toItem(picked: number | undefined, onPick: (pid: number) => void) {
+  const item = (node: RunViewerProcess): TreeListItemData => ({
+    id: node.key,
+    label: node.name || node.path || 'unnamed',
+    description: node.command_line || node.path,
+    startContent: <Text type="code">{String(node.pid)}</Text>,
+    endContent: (
+      <HStack gap={1} vAlign="center">
+        {node.started && <Text type="supporting">{node.started}</Text>}
+        {node.spawn && (
+          <Token size="sm" color="purple" label={node.spawn.label} />
+        )}
+        {node.important && <Token size="sm" color="orange" label="Important" />}
+        {node.continued && (
+          <Token size="sm" color="gray" label="Parent on an earlier page" />
+        )}
+      </HStack>
+    ),
+    isSelected: node.pid === picked,
+    isExpanded: true,
+    onClick: () => onPick(node.pid),
+    children: node.children.length ? node.children.map(item) : undefined,
+  })
+  return item
+}
+
+/** The details drawer under the tree (step 2a): the picked process as the
+ * backend wrote it, with its own skeleton. */
+function ProcessDrawer({
+  runId,
+  analyzerId,
+  pid,
+  onClose,
+}: {
+  runId: string
+  analyzerId: string
+  pid: number
+  onClose: () => void
+}) {
+  const read = useQuery(runViewerProcessQuery(runId, analyzerId, pid))
+  const data = read.data
+  const close = (
+    <Button label="Close" size="sm" variant="secondary" onClick={onClose} />
+  )
+  if (read.error)
+    return (
+      <Banner
+        status="error"
+        title={`Process ${pid} did not load`}
+        description={describeError(read.error)}
+        endContent={close}
+      />
+    )
+  return (
+    <Panel
+      title={data ? `Process ${data.pid}: ${data.name}` : `Process ${pid}`}
+      action={close}
+    >
+      {data ? (
+        <VStack gap={3} data-viewer-process={data.pid}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Token
+              size="sm"
+              color={data.score.state === 'scored' ? 'orange' : 'gray'}
+              label={data.score.label}
+            />
+            <Text type="supporting">{data.score.text}</Text>
+          </HStack>
+          <DisplayFacts facts={data.facts} />
+          <VStack gap={1}>
+            <Text weight="semibold">Behaviours</Text>
+            {data.behaviours.groups.length === 0 ? (
+              <Text type="supporting">{data.behaviours.empty_text}</Text>
+            ) : (
+              data.behaviours.groups.map((group) => (
+                <VStack key={group.severity} gap={0.5}>
+                  <Text weight="semibold">{group.label}</Text>
+                  {group.items.map((behaviour) => (
+                    <HStack key={behaviour.label} gap={1} vAlign="center">
+                      <Text>{behaviour.label}</Text>
+                      {behaviour.technique && (
+                        <Token
+                          size="sm"
+                          color="blue"
+                          label={behaviour.technique}
+                        />
+                      )}
+                    </HStack>
+                  ))}
+                </VStack>
+              ))
+            )}
+          </VStack>
+          {data.more_info.enabled && data.more_info.href ? (
+            <ActionLink href={data.more_info.href}>
+              {data.more_info.label}
+            </ActionLink>
+          ) : (
+            <HStack gap={2} vAlign="center">
+              <Button
+                label={data.more_info.label}
+                size="sm"
+                variant="secondary"
+                isDisabled
+              />
+              <Text type="supporting">{data.more_info.reason}</Text>
+            </HStack>
+          )}
+        </VStack>
+      ) : (
+        <VStack gap={1.5} aria-busy>
+          <Skeleton width={160} height={20} />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} width={`${80 - i * 6}%`} height={14} />
+          ))}
+        </VStack>
+      )}
+    </Panel>
+  )
+}

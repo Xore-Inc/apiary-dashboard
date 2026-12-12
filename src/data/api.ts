@@ -407,6 +407,8 @@ import type {
   RunRecords,
   RunViewer,
   RunViewerResults,
+  RunViewerProcesses,
+  RunViewerProcessDetail,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4207,6 +4209,51 @@ const getRunViewerResults: Backend['getRunViewerResults'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes
+ * (apiary-dashboard#612, step 2): one page of the process tree from payload
+ * start, filtered by the backend, handed on. */
+const getRunViewerProcesses: Backend['getRunViewerProcesses'] = async (
+  runId,
+  analyzerId,
+  q,
+  important,
+  page,
+) =>
+  (await request<RunViewerProcesses>(
+    'getRunViewerProcesses',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes`,
+    {
+      method: 'GET',
+      search: {
+        q: q || undefined,
+        important: important ? 'true' : undefined,
+        page: page > 1 ? String(page) : undefined,
+      },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes/{pid}
+ * (apiary-dashboard#612, step 2a): one process for the details drawer,
+ * handed on. */
+const getRunViewerProcess: Backend['getRunViewerProcess'] = async (
+  runId,
+  analyzerId,
+  pid,
+) =>
+  (await request<RunViewerProcessDetail>(
+    'getRunViewerProcess',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes/${encodeURIComponent(String(pid))}`,
+    {
+      method: 'GET',
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5579,6 +5626,8 @@ const LIVE: Backend = {
   getRunRecords,
   getRunViewer,
   getRunViewerResults,
+  getRunViewerProcesses,
+  getRunViewerProcess,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,

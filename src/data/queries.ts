@@ -477,6 +477,16 @@ const getRunViewerFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewer', data)) as Json)
 export const getRunViewer = announced('getRunViewer', getRunViewerFn) as Queries['getRunViewer']
 
+const getRunViewerProcessFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerProcess', data)) as Json)
+export const getRunViewerProcess = announced('getRunViewerProcess', getRunViewerProcessFn) as Queries['getRunViewerProcess']
+
+const getRunViewerProcessesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerProcesses', data)) as Json)
+export const getRunViewerProcesses = announced('getRunViewerProcesses', getRunViewerProcessesFn) as Queries['getRunViewerProcesses']
+
 const getRunViewerResultsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerResults', data)) as Json)

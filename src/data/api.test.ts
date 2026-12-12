@@ -280,6 +280,8 @@ describe('which queries the real backend answers', () => {
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
+        'getRunViewerProcesses',
+        'getRunViewerProcess',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7491,6 +7493,50 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
       expect(new URL(calls[0]).pathname).toBe(
         '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/results',
       )
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one page of the process tree with its filters and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { source: 'tree', total: 1, nodes: [{ pid: 8888 }] }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes': answer,
+      })
+      const data = await liveQuery('getRunViewerProcesses', admin)!(
+        'run_a',
+        'windows-sandbox',
+        'rundll',
+        true,
+        2,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        q: 'rundll',
+        important: 'true',
+        page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one process for the drawer and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { pid: 8888, name: 'rundll32.exe', facts: [] }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes/8888':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerProcess', admin)!(
+        'run_a',
+        'windows-sandbox',
+        8888,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }

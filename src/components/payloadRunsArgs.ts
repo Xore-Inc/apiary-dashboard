@@ -38,6 +38,7 @@ export const viewerSearch = (
   tab?: (typeof VIEWER_TABS)[number]
   view?: (typeof VIEWER_VIEWS)[number]
   important?: boolean
+  pid?: number
 } => ({
   analyzer:
     typeof search.analyzer === 'string' &&
@@ -52,4 +53,7 @@ export const viewerSearch = (
     search.important === '1'
       ? true
       : undefined,
+  pid: Number.isSafeInteger(Number(search.pid))
+    ? Number(search.pid)
+    : undefined,
 })
