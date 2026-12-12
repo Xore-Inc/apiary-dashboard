@@ -473,17 +473,16 @@ describe('the requests it builds', () => {
     expect(new URL(calls[0]).searchParams.has('size')).toBe(false)
   })
 
-  it('narrows a comma list to its first value, and drops the params the API has no field for', async () => {
-    // `ips` is the wire's only multi-valued address parameter and no page
-    // filter holds it, so `?ip=a,b` narrows to `a` — a documented loss the
-    // adapter records, not a silent mangling.
+  it('passes a comma list through whole, and drops the params the API has no field for', async () => {
+    // events.rs reads every value of a comma list (APIARY#4516), so the
+    // explorer's multi-selects go on the wire as the address holds them.
     const calls = stub({
       '/api/v1/events': page,
       '/api/v1/filter-values': values,
     })
     await live('getEvents')({ ip: '203.0.113.42,198.51.100.4' })
     const params = new URL(calls[0]).searchParams
-    expect(params.get('ip')).toBe('203.0.113.42')
+    expect(params.get('ip')).toBe('203.0.113.42,198.51.100.4')
     expect(params.has('ips')).toBe(false)
     // A filter the page can set that events.rs does not declare must not go
     // on the wire at all: an undeclared param is silently ignored there, so

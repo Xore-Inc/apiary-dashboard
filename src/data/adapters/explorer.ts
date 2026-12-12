@@ -1,4 +1,3 @@
-import { customSpan } from '#/lib/range'
 // Events & sessions slice: wire → page for every read the seam exposes in
 // this slice. Pure functions over ../contracts/explorer and the shared row
 // in ../contracts/events; nothing here fetches.
@@ -82,71 +81,43 @@ const techniques = (rows: TechniqueWire[]): Technique[] =>
  * filter holds them, so nothing here sends them; `EventsQueryWire` carries
  * them for the caller that reads them off a row.
  *
- * A page filter holding a COMMA LIST is narrowed to its first value: the
- * wire is single-valued on every one of these (`ips` is the sole
- * multi-valued parameter, and the page has no field for it). Documented
- * loss, the #79 precedent.
+ * A page filter holding a COMMA LIST goes on the wire as it is: the
+ * backend reads every value (APIARY#4516), and a custom span goes as
+ * `since`, which the backend reads as the window.
  *
  * `offset` and `size` are not filters and are added by `eventsQuery` from
  * the page's own window; `limit` becomes `size`, and an absent limit asks
  * for the handler's default 25 rather than an unbounded page. */
-/** A custom span goes on the wire as absolute bounds; a preset, `all` or a
- * Go-style duration goes as `since`, as before. */
-function windowParams(
-  value: string | undefined,
-): Pick<EventsQueryWire, 'since' | 'from' | 'to'> {
-  const span = customSpan(value)
-  // RFC 3339 with seconds: the backend refuses the minute form (2026-11-01T00:00Z).
-  return span
-    ? {
-        from: new Date(span.from).toISOString(),
-        to: new Date(span.to).toISOString(),
-      }
-    : { since: value }
-}
-
 export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
-  const first = (value: string | number | undefined): string | undefined => {
-    if (value === undefined) return undefined
-    const list = String(value).split(',')
-    return list.find((v) => v.trim() !== '')?.trim()
-  }
+  // As the address holds them: a comma list reads every value and a custom
+  // span (`<start>..<end>`) is the window, both in the backend (#578).
+  const value = (v: string | number | undefined) =>
+    v === undefined ? undefined : String(v)
   const params: EventsQueryWire = {
     offset: 0,
-    ...(filters.ip !== undefined ? { ip: first(filters.ip) } : {}),
-    ...(filters.sensor !== undefined ? { sensor: first(filters.sensor) } : {}),
-    ...(filters.country !== undefined
-      ? { country: first(filters.country) }
-      : {}),
-    ...(filters.city !== undefined ? { city: first(filters.city) } : {}),
-    ...(filters.port !== undefined ? { port: first(filters.port) } : {}),
-    ...(filters.proto !== undefined ? { proto: first(filters.proto) } : {}),
-    ...(filters.kind !== undefined ? { kind: first(filters.kind) } : {}),
-    ...(filters.since !== undefined ? windowParams(first(filters.since)) : {}),
-    ...(filters.persona !== undefined
-      ? { persona: first(filters.persona) }
-      : {}),
-    ...(filters.site !== undefined ? { site: first(filters.site) } : {}),
-    ...(filters.asset !== undefined ? { asset: first(filters.asset) } : {}),
-    ...(filters.fingerprint !== undefined
-      ? { fingerprint: first(filters.fingerprint) }
-      : {}),
-    ...(filters.org !== undefined ? { org: first(filters.org) } : {}),
-    ...(filters.provider !== undefined
-      ? { provider: first(filters.provider) }
-      : {}),
+    ip: value(filters.ip),
+    sensor: value(filters.sensor),
+    country: value(filters.country),
+    city: value(filters.city),
+    port: value(filters.port),
+    proto: value(filters.proto),
+    kind: value(filters.kind),
+    since: value(filters.since),
+    persona: value(filters.persona),
+    site: value(filters.site),
+    asset: value(filters.asset),
+    fingerprint: value(filters.fingerprint),
+    org: value(filters.org),
+    provider: value(filters.provider),
     // The backend's names: `cred` is "account" or "account / password"; a bare account matches the user alone.
-    // Exact values: whole, not split on commas (a command or a path may contain one).
-    ...(filters.username !== undefined ? { cred: filters.username } : {}),
-    ...(filters.command !== undefined ? { cmd: filters.command } : {}),
-    ...(filters.path !== undefined ? { path: filters.path } : {}),
-    ...(filters.signature !== undefined ? { sig: filters.signature } : {}),
+    cred: filters.username,
+    cmd: filters.command,
+    path: filters.path,
+    sig: filters.signature,
   }
-  // A key whose filter was present but held only empty comma-list entries
-  // must not go on the wire as `key=` — events.rs ignores an empty value,
-  // but the URL would read as though a filter were set.
+  // An absent filter is no key at all, not `key=`.
   return Object.fromEntries(
-    Object.entries(params).filter(([, value]) => value !== undefined),
+    Object.entries(params).filter(([, v]) => v !== undefined),
   )
 }
 
