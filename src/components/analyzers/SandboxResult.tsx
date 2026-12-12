@@ -35,23 +35,16 @@ import { RecordingPanel } from '#/components/report/RecordingPanel'
 import { EntityLink } from '../EntityLink'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import type { SandboxSection } from './sections'
+
+export { SANDBOX_SECTIONS } from './sections'
+export type { SandboxSection } from './sections'
 
 const VERDICT_COLOR = {
   malicious: 'red',
   suspicious: 'orange',
   benign: 'green',
 } as const
-
-/** The sections of the Sandbox tab; File forensics only for Windows runs. */
-export const SANDBOX_SECTIONS = [
-  { id: 'verdict', label: 'Verdict' },
-  { id: 'behavior', label: 'Behavior' },
-  { id: 'network', label: 'Network' },
-  { id: 'file', label: 'File forensics' },
-  { id: 'diagnostics', label: 'Diagnostics' },
-  { id: 'raw', label: 'Raw' },
-] as const
-export type SandboxSection = (typeof SANDBOX_SECTIONS)[number]['id']
 
 function List({
   items,

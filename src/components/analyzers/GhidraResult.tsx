@@ -29,16 +29,10 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { AiGenerated } from '../AiGenerated'
+import type { GhidraSection } from './sections'
 
-/** The sections of the Ghidra tab, as the top bar lists them. */
-export const GHIDRA_SECTIONS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'code', label: 'Code' },
-  { id: 'data', label: 'Data' },
-  { id: 'deepdive', label: 'Deep dive' },
-  { id: 'raw', label: 'Raw' },
-] as const
-export type GhidraSection = (typeof GHIDRA_SECTIONS)[number]['id']
+export { GHIDRA_SECTIONS } from './sections'
+export type { GhidraSection } from './sections'
 
 const code = (value: string) => <Text type="code">{value}</Text>
 

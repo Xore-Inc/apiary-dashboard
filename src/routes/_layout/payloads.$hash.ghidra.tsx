@@ -3,11 +3,9 @@ import { VStack } from '@astryxdesign/core/Stack'
 import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  GHIDRA_SECTIONS,
-  GhidraResult,
-} from '#/components/analyzers/GhidraResult'
-import type { GhidraSection } from '#/components/analyzers/GhidraResult'
+import { GhidraResult } from '#/components/analyzers/GhidraResult'
+import { GHIDRA_SECTIONS } from '#/components/analyzers/sections'
+import type { GhidraSection } from '#/components/analyzers/sections'
 import { sectionOf } from '#/components/ViewTabs'
 import { ensure, usePageQuery } from '#/lib/query'
 import { ghidraAnalysisQuery } from '#/data/resources'
