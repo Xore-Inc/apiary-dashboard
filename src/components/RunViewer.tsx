@@ -35,6 +35,8 @@ import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { ProcessTree } from '#/components/RunViewerProcesses'
+import { ViewerTable } from '#/components/RunViewerTable'
+import type { ViewerTableView } from '#/components/RunViewerTable'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
 import type {
   AnalyzerId,
@@ -444,7 +446,7 @@ function KeyFindings({
 
 type Place = ReturnType<typeof useViewerPlace>
 
-/** What a tab or panel view holds, until its rows land (dash#612 steps 3–5):
+/** What a tab or panel view holds, until its rows land (dash#612 steps 4–5):
  * the backend's count and its note, or the "No data" state. */
 function ViewNote({ count }: { count: RunViewerCount }) {
   if (count.count === 0)
@@ -524,7 +526,17 @@ function BottomPanel({ data, place }: { data: Viewer; place: Place }) {
             <Tab key={tab.id} value={tab.id} label={tab.title} />
           ))}
         </TabList>
-        <ViewNote count={current} />
+        {data.job ? (
+          <ViewerTable
+            key={current.id}
+            runId={data.run_id}
+            analyzerId={data.analyzer_id}
+            view={current.id as ViewerTableView}
+            important={place.important}
+          />
+        ) : (
+          <ViewNote count={current} />
+        )}
       </VStack>
     </Panel>
   )

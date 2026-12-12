@@ -2334,6 +2334,33 @@ export interface RunViewerProcessDetail {
   }
 }
 
+/** The run viewer's Network section, one tab (apiary-dashboard#612, step
+ * 3): GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}. */
+export interface RunViewerNetwork {
+  tab: 'http' | 'connections' | 'dns' | 'threats'
+  label: string
+  count: number
+  count_text: string
+  source: string
+  region: DisplayRegion
+  captures: Array<{
+    id: string
+    label: string
+    href: string | null
+    enabled: boolean
+    reason: string
+    size: string
+  }>
+}
+
+/** The run viewer's Files or Debug section (apiary-dashboard#612, step 4):
+ * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/files and .../debug. */
+export interface RunViewerRecordsTable {
+  count: number
+  count_text: string
+  region: DisplayRegion
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

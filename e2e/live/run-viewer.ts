@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1, 1a, 1b, 2 and 2a).
+// (apiary-dashboard#612, steps 1 to 4).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -157,6 +157,34 @@ for (const [label, target] of [
     })
   }
 
+  if (label === 'android') {
+    // The Files and Debug sections (step 4): the marker file the app wrote,
+    // with its preview, and the install lines of the guest's output.
+    for (const [view, expected, what] of [
+      ['files', /apiary-test-marker\.txt/, 'the marker file the app wrote'],
+      ['debug', /Success/, 'the install output'],
+    ] as const) {
+      await page.goto(
+        `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=${view}`,
+        { waitUntil: 'load', timeout: 90_000 },
+      )
+      const table = page.locator(`[data-viewer-table="${view}"]`)
+      await table
+        .getByRole('table')
+        .first()
+        .waitFor({ timeout: 30_000 })
+        .catch(() => {})
+      check(
+        expected.test(await table.innerText().catch(() => '')),
+        `android: the ${view} section lists ${what}`,
+      )
+      await page.screenshot({
+        path: shot(`run-viewer-${view}`),
+        fullPage: true,
+      })
+    }
+  }
+
   if (label === 'windows') {
     // A Key findings count puts its filter in the URL.
     const cell = region
@@ -177,6 +205,42 @@ for (const [label, target] of [
         url.search.replace(/run=[^&]+/, 'run=…'),
       )
     } else info('windows: no non-zero Key findings count to click')
+    // The Network section (step 3): the serious network threats, written
+    // out by the backend, and the run's capture files.
+    await page.goto(
+      `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=threats&important=true`,
+      { waitUntil: 'load', timeout: 90_000 },
+    )
+    const threats = page.locator('[data-viewer-table="threats"]')
+    await threats
+      .getByRole('table')
+      .or(threats.getByText(/No row matches|raised no alert|did not run/))
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    const threatText = await threats.innerText().catch(() => '')
+    check(
+      /Signature/.test(threatText) && /Medium|High/.test(threatText),
+      'windows: the threats table lists the serious IDS alerts',
+    )
+    check(
+      !/\bLow\b/.test(threatText),
+      'windows: "only important" leaves the low-severity alerts out',
+    )
+    await threats.getByRole('button', { name: 'Captures' }).click()
+    const captures = page.getByRole('menu')
+    await captures
+      .getByText(/PCAP: full capture/)
+      .waitFor({ timeout: 10_000 })
+      .catch(() => {})
+    check(
+      (await captures.getByText(/PCAP: full capture/).count()) > 0 &&
+        (await captures.getByText(/TLS key log/).count()) > 0,
+      'windows: the Captures menu lists the PCAPs and the TLS key log',
+    )
+    await page.keyboard.press('Escape')
+    await page.screenshot({ path: shot('run-viewer-network'), fullPage: true })
+
     // The Results menu lists its entries when it opens, then closes.
     await region.getByRole('button', { name: 'Results' }).click()
     const menu = page.getByRole('menu')

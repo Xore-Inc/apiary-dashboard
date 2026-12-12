@@ -105,6 +105,9 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getRunViewerResults: () => [NONE, 'linux-sandbox'],
   getRunViewerProcesses: () => [NONE, 'linux-sandbox', '', false, 1],
   getRunViewerProcess: () => [NONE, 'linux-sandbox', 1],
+  getRunViewerNetwork: () => [NONE, 'linux-sandbox', 'dns', '', false, 1],
+  getRunViewerFiles: () => [NONE, 'linux-sandbox', '', false, 1],
+  getRunViewerDebug: () => [NONE, 'linux-sandbox', '', false, 1],
   getProblemReports: () => [],
   getDeadLetters: () => [''],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample

@@ -282,6 +282,9 @@ describe('which queries the real backend answers', () => {
         'getRunViewerResults',
         'getRunViewerProcesses',
         'getRunViewerProcess',
+        'getRunViewerNetwork',
+        'getRunViewerFiles',
+        'getRunViewerDebug',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7515,6 +7518,71 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
       expect(calls).toHaveLength(1)
       expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
         q: 'rundll',
+        important: 'true',
+        page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one Network tab with its filters and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { tab: 'threats', region: { id: 'network' } }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/network/threats':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerNetwork', admin)!(
+        'run_a',
+        'windows-sandbox',
+        'threats',
+        'ET POLICY',
+        true,
+        1,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        q: 'ET POLICY',
+        important: 'true',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for the Files and Debug sections with their filters and returns them unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const files = { count: 3, region: { id: 'files' } }
+      const debug = { count: 5, region: { id: 'debug' } }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/linux-sandbox/files': files,
+        '/api/v1/workbench/runs/run_a/viewer/linux-sandbox/debug': debug,
+      })
+      expect(
+        await liveQuery('getRunViewerFiles', admin)!(
+          'run_a',
+          'linux-sandbox',
+          'marker',
+          false,
+          1,
+        ),
+      ).toEqual(files)
+      expect(
+        await liveQuery('getRunViewerDebug', admin)!(
+          'run_a',
+          'linux-sandbox',
+          '',
+          true,
+          2,
+        ),
+      ).toEqual(debug)
+      expect(calls).toHaveLength(2)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        q: 'marker',
+      })
+      expect(Object.fromEntries(new URL(calls[1]).searchParams)).toEqual({
         important: 'true',
         page: '2',
       })
