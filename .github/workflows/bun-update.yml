@@ -5,10 +5,13 @@ name: Bun dependency update
 # packages within their package.json ranges (patch and minor for ^ ranges)
 # and opens or refreshes one pull request; the required checks decide.
 #
-# A pull request opened with the workflow's own token starts no CI. Set the
-# DEPS_PR_TOKEN secret (a fine-grained token for this repository with
-# Contents and Pull requests read/write) so the checks run; without it the
-# pull request still opens and says checks need a push to start.
+# A pull request opened with the workflow's own token starts no CI, so this job
+# mints a short-lived installation token for the GitHub App `apiary-dashboard-deps`
+# (Contents and Pull requests read/write, Metadata read; installed on this repository
+# only) and uses it for the checkout, the push and `gh` (#411). Nothing personal
+# expires: the repository variable DEPS_APP_ID and the secret DEPS_APP_PRIVATE_KEY
+# are the App's id and key. The step right after minting fails the run unless the
+# token reaches exactly this repository.
 
 on:
   schedule:
@@ -28,23 +31,40 @@ env:
 jobs:
   update:
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     name: Update within ranges
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Mint the App installation token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.DEPS_APP_ID }}
+          private-key: ${{ secrets.DEPS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: apiary-dashboard
+      - name: Check the token reaches only this repository
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          repos=$(gh api installation/repositories -q '.repositories[].full_name')
+          echo "token reaches: $repos"
+          if [[ "$repos" != "Xore-Inc/apiary-dashboard" ]]; then
+            echo "::error::the App token must reach exactly Xore-Inc/apiary-dashboard"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.DEPS_PR_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: true # the job pushes the deps branch
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun update
       - name: Open or refresh the pull request
         env:
-          GH_TOKEN: ${{ secrets.DEPS_PR_TOKEN || github.token }}
-          HAS_TOKEN: ${{ secrets.DEPS_PR_TOKEN != '' }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           if git diff --quiet -- package.json bun.lock; then
             echo "Everything is current within its range."
@@ -56,9 +76,6 @@ jobs:
           git commit -am "chore(deps): update packages within their ranges"
           git push --force origin "$BRANCH"
           body="Weekly \`bun update\`: every package to the newest version its package.json range allows (see #95; Dependabot cannot read bun.lock format 2)."
-          if [[ "$HAS_TOKEN" != "true" ]]; then
-            body+=$'\n\nOpened with the workflow token, so no checks started: push an empty commit to this branch, or set DEPS_PR_TOKEN.'
-          fi
           if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
             gh pr edit "$BRANCH" --body "$body"
           else
