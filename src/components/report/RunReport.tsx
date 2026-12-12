@@ -38,6 +38,8 @@ import { ReportExtras } from '#/components/report/ReportExtras'
 import { ResultsMenu } from '#/components/report/ResultsMenu'
 import { RecordingPanel } from '#/components/report/RecordingPanel'
 import { ReportLlmPanel } from '#/components/report/LlmPanels'
+import { REPORT_AREAS } from './areas'
+import type { ReportArea } from './areas'
 
 const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = {
   malicious: 'red',
@@ -46,19 +48,8 @@ const VERDICT_COLOR: Record<RunVerdict, 'red' | 'orange' | 'green' | 'gray'> = {
   unknown: 'gray',
 }
 
-/** The report's areas (APIARY#4338 addendum 2): one page each, linked from the summary. */
-export const REPORT_AREAS = [
-  'summary',
-  'processes',
-  'network',
-  'iocs',
-  'attack',
-  'graph',
-  'config',
-  'sigma',
-  'actions',
-] as const
-export type ReportArea = (typeof REPORT_AREAS)[number]
+export { REPORT_AREAS }
+export type { ReportArea }
 
 const AREA_TITLE: Record<ReportArea, string> = {
   // APIARY#4146: written by the local model, on request.

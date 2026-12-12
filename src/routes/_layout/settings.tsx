@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { PANE_IDS } from '#/components/SettingsDialog'
-import type { PaneId } from '#/components/SettingsDialog'
+import { PANE_IDS } from '#/components/settings/registry'
+import type { PaneId } from '#/components/settings/registry'
 
 // Settings is a modal over the current page; this path stays as a deep link
 // (/settings?pane=services) and opens it over the Overview.

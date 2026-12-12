@@ -5,8 +5,9 @@ import { pageSsr } from '#/lib/pageSsr'
 import { ensure, usePageQuery } from '#/lib/query'
 import { sandboxRunQuery } from '#/data/resources'
 import { sandboxReportModel } from '#/lib/runReportModel'
-import { REPORT_AREAS, RunReportArea } from '#/components/report/RunReport'
-import type { ReportArea } from '#/components/report/RunReport'
+import { RunReportArea } from '#/components/report/RunReport'
+import { REPORT_AREAS } from '#/components/report/areas'
+import type { ReportArea } from '#/components/report/areas'
 
 export const Route = createFileRoute(
   '/_layout/reports/sandbox/$job_/area/$area',

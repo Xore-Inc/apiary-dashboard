@@ -1,10 +1,9 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import {
   PayloadRunsView,
-  payloadRunsArgs,
-  runParam,
   usePayloadRunsPage,
 } from '#/components/PayloadRunsView'
+import { payloadRunsArgs, runParam } from '#/components/payloadRunsArgs'
 import { payloadRunsQuery } from '#/data/resources'
 import { pageSsr } from '#/lib/pageSsr'
 import { startQuery } from '#/lib/query'

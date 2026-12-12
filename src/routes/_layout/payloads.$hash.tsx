@@ -16,8 +16,10 @@ import type { ViewTab } from '#/components/ViewTabs'
 import { NotFound } from '#/components/NotFound'
 import { loadPayloadPage, usePayloadPage } from '#/data/pageData'
 import { formatDateTime, formatNumber } from '#/lib/format'
-import { GHIDRA_SECTIONS } from '#/components/analyzers/GhidraResult'
-import { SANDBOX_SECTIONS } from '#/components/analyzers/SandboxResult'
+import {
+  GHIDRA_SECTIONS,
+  SANDBOX_SECTIONS,
+} from '#/components/analyzers/sections'
 
 const LINUX_SANDBOX = SANDBOX_SECTIONS.filter((s) => s.id !== 'file')
 

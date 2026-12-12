@@ -19,24 +19,13 @@ import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { payloadRunsQuery } from '#/data/resources'
-import type { PayloadRunChild, PayloadRunsQuery } from '#/data/types'
+import type { PayloadRunChild } from '#/data/types'
 import type { RunState } from '#/data/runState'
-import { browserTimeZone } from '#/lib/browserZone'
 import { orPending } from '#/lib/pending'
 
-/** The `?run=` search parameter: a run id, or nothing. */
-export const runParam = (value: unknown): string | undefined =>
-  typeof value === 'string' && /^[\w-]{1,200}$/.test(value) ? value : undefined
+import { payloadRunsArgs, runParam } from './payloadRunsArgs'
 
-/** What the view asks the backend for: the run, the kind, the browser's zone. */
-export const payloadRunsArgs = (
-  search: { run?: string },
-  kind?: 'sandbox',
-): PayloadRunsQuery => ({
-  run: search.run,
-  ...(kind && { kind }),
-  tz: browserTimeZone(),
-})
+export { payloadRunsArgs, runParam }
 
 function ChildRow({ child }: { child: PayloadRunChild }) {
   return (

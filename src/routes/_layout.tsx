@@ -11,8 +11,8 @@ import {
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { usePreferences } from '#/lib/prefs'
 import type { RangeId } from '#/lib/range'
-import { PANE_IDS } from '#/components/SettingsDialog'
-import type { PaneId } from '#/components/SettingsDialog'
+import { PANE_IDS } from '#/components/settings/registry'
+import type { PaneId } from '#/components/settings/registry'
 import { ShellAppShell } from '#/components/ShellAppShell'
 import {
   preferencesQuery,

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { PagePending } from './PagePending'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { AppShell } from '@astryxdesign/core/AppShell'
@@ -16,12 +16,17 @@ import { recordRecentFromLocation } from '#/lib/recent'
 import { EventNotifications } from './EventNotifications'
 import { LiveToasts } from './LiveToasts'
 import { ProblemReportButton } from './ProblemReportButton'
-import { SettingsDialog } from './SettingsDialog'
-import type { PaneId } from './SettingsDialog'
+import type { PaneId } from './settings/registry'
 import { ShellBanners, ShellStandingActions } from './ShellNotices'
 import { ShellSideNav } from './ShellSideNav'
 import { PhoneViewBar, ShellTopNav } from './ShellTopNav'
 import { rememberViewportWidth } from '#/lib/viewport'
+
+/** The settings dialog is its own chunk (#578 PR 6): it opens on a click,
+ * so its panels, palettes and forms stay out of the entry every page loads. */
+const SettingsDialog = lazy(() =>
+  import('./SettingsDialog').then((m) => ({ default: m.SettingsDialog })),
+)
 
 // Pages without a sidebar entry stay reachable from the palette.
 const UNLISTED = [
@@ -212,11 +217,13 @@ export function ShellAppShell({
       <LiveToasts />
       <EventNotifications />
       {settingsPane && (
-        <SettingsDialog
-          pane={settingsPane}
-          onPane={onSettingsPane}
-          onClose={() => onSettingsPane(undefined)}
-        />
+        <Suspense fallback={null}>
+          <SettingsDialog
+            pane={settingsPane}
+            onPane={onSettingsPane}
+            onClose={() => onSettingsPane(undefined)}
+          />
+        </Suspense>
       )}
     </ToastViewport>
   )
