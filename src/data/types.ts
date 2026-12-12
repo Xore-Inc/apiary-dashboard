@@ -1604,6 +1604,10 @@ export interface WorkbenchRun extends Record<string, unknown> {
   createdAt: string
   updatedAt: string
   children: WorkbenchRunChild[]
+  /** apiary-dashboard#607: archived (out of the owner's run count), when and by whom. */
+  archived?: boolean
+  archivedAt?: string
+  archivedBy?: string
 }
 
 /** A saved set of analyzers and their options, to start runs from. */
@@ -2112,6 +2116,9 @@ export interface PayloadRunsPage {
   run: {
     id: string
     state: string
+    /** apiary-dashboard#607: archived runs stay viewable and restorable;
+     * absent from a backend that predates the archive. */
+    archived?: boolean
     title: string
     facts: DisplayFact[]
     children: PayloadRunChild[]
@@ -2191,6 +2198,32 @@ export interface RunTargets {
 export interface RecentWorkbenchRuns {
   runs: WorkbenchRun[]
   total: number
+  /** The caller's own runs that count toward the limit, and the limit
+   * (apiary-dashboard#607); null when the backend did not count them. */
+  quota: RunQuota | null
+}
+
+export interface RunQuota {
+  active: number
+  max: number
+}
+
+/** Which runs the workbench tab lists (apiary-dashboard#607): active,
+ * archived or both, newest or oldest first, everyone's (an administrator's
+ * default) or only the caller's own, and how many. */
+export interface RunListView {
+  archived?: 'exclude' | 'include' | 'only'
+  order?: 'newest' | 'oldest'
+  mine?: boolean
+  size?: number
+}
+
+/** What an archive or restore changed (apiary-dashboard#607). */
+export interface ArchiveRunsResult {
+  changed: string[]
+  unchanged: string[]
+  missing: string[]
+  quota: RunQuota | null
 }
 
 /** One thing wrong right now, as a toast announces it (the backend derives

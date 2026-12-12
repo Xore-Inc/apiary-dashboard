@@ -40,6 +40,7 @@ import {
   deleteAutomationProfile,
   deleteRunPreset,
   revokeRunShare,
+  archiveRuns,
   saveRunPreset,
   setRunPresetPrefs,
   startAnalysisRun,
@@ -52,6 +53,7 @@ import {
   analysisRunsQuery,
   gpuQueuePageQuery,
   recentWorkbenchRunsQuery,
+  payloadRunsQuery,
   runReportLlmQuery,
   runPresetsQuery,
   automationProfilesQuery,
@@ -274,6 +276,9 @@ export const saveRunPresetWrite = () =>
   plain(saveRunPreset, [runPresetsQuery.key])
 export const createRunShareWrite = () => plain(createRunShare, RUN_LISTS)
 export const revokeRunShareWrite = () => plain(revokeRunShare, RUN_LISTS)
+/** apiary-dashboard#607: archive or restore runs; the run lists and the payload run views re-read. */
+export const archiveRunsWrite = () =>
+  plain(archiveRuns, [...RUN_LISTS, payloadRunsQuery.key])
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
 export const liveControlWrite = () => plain(liveControl, [])

@@ -25,6 +25,7 @@ import type {
   AnalyzerTab,
   GpuQueuePageQuery,
   GpuQueueRow,
+  RunListView,
   WorkbenchRun,
 } from '#/data/types'
 import type { RunState } from '#/data/runState'
@@ -37,6 +38,7 @@ import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { MergedRunsTable } from '#/components/analyzers/MergedRunsTable'
 import type { RunListChange } from '#/components/analyzers/MergedRunsTable'
 import { ActionLink } from '#/components/ActionLink'
+import { ARCHIVE_OLDEST_HREF } from '#/lib/runArchive'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { isBackendGap } from '#/lib/backendGap'
@@ -116,6 +118,14 @@ type ResultsSearch = {
    * survives that, the back button closes the dialog, and the button is a
    * link, so a click before the page is interactive still opens it. */
   new?: true
+  /** The workbench's own run list (apiary-dashboard#607): archived or every
+   * run instead of the active ones, oldest first, only the caller's own, how
+   * many, and every listed run selected (the run limit's link). */
+  runs?: 'archived' | 'all'
+  order?: 'oldest'
+  mine?: true
+  count?: number
+  select?: 'all'
 }
 
 const word = (value: unknown): string | undefined =>
@@ -137,7 +147,34 @@ function validateResultsSearch(search: Record<string, unknown>): ResultsSearch {
     queue_page:
       Number.isInteger(queuePage) && queuePage > 1 ? queuePage : undefined,
     new: search.new === true || search.new === 'true' ? true : undefined,
+    runs:
+      search.runs === 'archived' || search.runs === 'all'
+        ? search.runs
+        : undefined,
+    order: search.order === 'oldest' ? 'oldest' : undefined,
+    mine: search.mine === true || search.mine === 'true' ? true : undefined,
+    count:
+      Number.isInteger(Number(search.count)) &&
+      Number(search.count) >= 1 &&
+      Number(search.count) <= 100
+        ? Number(search.count)
+        : undefined,
+    select: search.select === 'all' ? 'all' : undefined,
   }
+}
+
+/** Which of the operator's runs the workbench lists; the backend filters,
+ * sorts and counts (apiary-dashboard#607). Undefined for the default view,
+ * so the default keeps one cache entry. */
+function runsView(search: ResultsSearch): RunListView | undefined {
+  const view: RunListView = {
+    ...(search.runs === 'archived' ? { archived: 'only' as const } : {}),
+    ...(search.runs === 'all' ? { archived: 'include' as const } : {}),
+    ...(search.order ? { order: search.order } : {}),
+    ...(search.mine ? { mine: true } : {}),
+    ...(search.count ? { size: search.count } : {}),
+  }
+  return Object.keys(view).length ? view : undefined
 }
 
 /** The browser's time zone, for an operator whose preference is "browser":
@@ -189,7 +226,8 @@ export const Route = createFileRoute('/_layout/payload-workbench/results')({
     // The workbench's own regions load beside the list, each under its own
     // skeleton, without holding the page.
     if ((deps.tab ?? 'workbench') === 'workbench') {
-      startQuery(context, recentWorkbenchRunsQuery(range))
+      const search = validateResultsSearch(location.search)
+      startQuery(context, recentWorkbenchRunsQuery(range, runsView(search)))
       startQuery(
         context,
         gpuQueuePageQuery(
@@ -502,6 +540,25 @@ function RunsError({ error }: { error: unknown }) {
   )
 }
 
+/** How many of the caller's own runs count toward the per-owner limit, as
+ * the backend counted them; at the limit, the way to the oldest runs. */
+function RunQuotaLine({ quota }: { quota: { active: number; max: number } }) {
+  const line = `${quota.active} of ${quota.max} of your runs count toward the run limit. Archived runs do not.`
+  if (quota.active < quota.max) return <Text type="supporting">{line}</Text>
+  return (
+    <Banner
+      status="warning"
+      title="You have reached the run limit"
+      description={line}
+      endContent={
+        <ActionLink href={ARCHIVE_OLDEST_HREF}>
+          Select your oldest runs to archive
+        </ActionLink>
+      }
+    />
+  )
+}
+
 /** The workbench: a job console, not a list of results. The runs and the
  * queue they wait in, side by side where both fit (the queue's table needs
  * about 900 px); stacked below that. Each region has its own skeleton. */
@@ -512,7 +569,18 @@ function WorkbenchView() {
   } | null>(null)
   const sideBySide = useMediaQuery('(min-width: 1800px)')
   const { range } = Route.useLoaderDeps()
+  const search = Route.useSearch()
+  const navigate = useNavigate()
   const { page, busy, error, change } = useRunsPage()
+  const view = (next: Partial<Pick<ResultsSearch, 'runs' | 'order'>>) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...next,
+        select: undefined,
+      }),
+    } as never)
   return (
     <PageFrame
       title="Analysis results"
@@ -531,8 +599,44 @@ function WorkbenchView() {
         )}
         <Grid columns={sideBySide ? 2 : 1} gap={8} align="start">
           <VStack gap={3}>
-            <Heading level={2}>My recent runs</Heading>
-            <Deferred query={recentWorkbenchRunsQuery(range ?? 'all')}>
+            <Heading level={2}>
+              {search.mine ? 'My runs' : 'My recent runs'}
+            </Heading>
+            <HStack gap={2} wrap="wrap" vAlign="center">
+              <Selector
+                label="Which runs"
+                isLabelHidden
+                size="sm"
+                value={search.runs ?? 'active'}
+                onChange={(runs) =>
+                  view({
+                    runs:
+                      runs === 'archived' || runs === 'all' ? runs : undefined,
+                  })
+                }
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'archived', label: 'Archived' },
+                  { value: 'all', label: 'Active and archived' },
+                ]}
+              />
+              <Selector
+                label="Order"
+                isLabelHidden
+                size="sm"
+                value={search.order ?? 'newest'}
+                onChange={(order) =>
+                  view({ order: order === 'oldest' ? 'oldest' : undefined })
+                }
+                options={[
+                  { value: 'newest', label: 'Newest first' },
+                  { value: 'oldest', label: 'Oldest first' },
+                ]}
+              />
+            </HStack>
+            <Deferred
+              query={recentWorkbenchRunsQuery(range ?? 'all', runsView(search))}
+            >
               {(recent) =>
                 isBackendGap(recent) ? (
                   <Banner
@@ -541,7 +645,14 @@ function WorkbenchView() {
                     description={recent.gap}
                   />
                 ) : (
-                  <WorkbenchRuns runs={recent?.runs} />
+                  <VStack gap={3}>
+                    {recent?.quota && <RunQuotaLine quota={recent.quota} />}
+                    <WorkbenchRuns
+                      key={JSON.stringify(runsView(search) ?? {})}
+                      runs={recent?.runs}
+                      preselect={search.select === 'all'}
+                    />
+                  </VStack>
                 )
               }
             </Deferred>

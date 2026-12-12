@@ -346,6 +346,7 @@ describe('which queries the real backend answers', () => {
         'openSharedRun',
         'resolveHash',
         'revokeRunShare',
+        'archiveRuns',
         'setIpBlocked',
         // operations (#77)
         'acknowledgeAllAlerts',
@@ -7433,5 +7434,78 @@ describe("the payload page's static tab and run view, one backend read each (das
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('run archive (apiary-dashboard#607): the backend filters, counts and changes', () => {
+  const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+  const as = <TQuery extends 'getRecentWorkbenchRuns' | 'archiveRuns'>(
+    name: TQuery,
+  ) => {
+    process.env.BACKEND_URL = 'http://backend-service'
+    return liveQuery(name, admin) as Backend[TQuery]
+  }
+
+  it("passes the list's view to the backend and hands back its quota", async () => {
+    const calls = stub({
+      '/api/v1/workbench/runs': {
+        runs: [],
+        total: 0,
+        next: null,
+        quota: { active: 99, max: 100 },
+      },
+    })
+    const recent = await as('getRecentWorkbenchRuns')('all', {
+      archived: 'only',
+      order: 'oldest',
+      mine: true,
+      size: 25,
+    })
+    const asked = new URL(calls[0]).searchParams
+    expect(asked.get('archived')).toBe('only')
+    expect(asked.get('order')).toBe('oldest')
+    expect(asked.get('mine')).toBe('true')
+    expect(asked.get('limit')).toBe('25')
+    expect(recent.quota).toEqual({ active: 99, max: 100 })
+  })
+
+  it('asks for the default view without archive parameters', async () => {
+    const calls = stub({ '/api/v1/workbench/runs': { runs: [] } })
+    const recent = await as('getRecentWorkbenchRuns')('all')
+    const asked = new URL(calls[0]).searchParams
+    expect(asked.has('archived')).toBe(false)
+    expect(asked.has('order')).toBe(false)
+    expect(asked.has('mine')).toBe(false)
+    expect(recent.quota).toBeNull()
+  })
+
+  it("posts the ids and the flag, and returns the backend's answer unchanged", async () => {
+    const answer = {
+      changed: ['run_a'],
+      unchanged: ['run_b'],
+      missing: [],
+      quota: { active: 98, max: 100 },
+    }
+    const posted: Array<{ url: string; init?: RequestInit }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        posted.push({ url, init })
+        return new Response(JSON.stringify(answer), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }),
+    )
+    const result = await as('archiveRuns')(['run_a', 'run_b'], true)
+    expect(new URL(posted[0].url).pathname).toBe(
+      '/api/v1/workbench/runs/archive',
+    )
+    expect(posted[0].init?.method).toBe('POST')
+    expect(JSON.parse(String(posted[0].init?.body))).toEqual({
+      ids: ['run_a', 'run_b'],
+      archived: true,
+    })
+    expect(result).toEqual(answer)
   })
 })

@@ -32,6 +32,11 @@ const acknowledgeAnomaliesFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('acknowledgeAnomalies', data)) as Json)
 export const acknowledgeAnomalies = announced('acknowledgeAnomalies', acknowledgeAnomaliesFn) as Queries['acknowledgeAnomalies']
 
+const archiveRunsFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
+export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
+
 const createCanarytokenFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createCanarytoken', data)) as Json)

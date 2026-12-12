@@ -1305,6 +1305,13 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,
+    ...(wire.archived
+      ? {
+          archived: true,
+          ...(wire.archived_at ? { archivedAt: wire.archived_at } : {}),
+          ...(wire.archived_by ? { archivedBy: wire.archived_by } : {}),
+        }
+      : {}),
     ...(wire.shares?.length
       ? {
           shares: wire.shares.map((s) => ({

@@ -9,6 +9,8 @@
  * honour and the bounds all come from the backend's catalogue for the sample.
  */
 import { useState } from 'react'
+import { ActionLink } from '#/components/ActionLink'
+import { ARCHIVE_OLDEST_HREF, isRunLimitRefusal } from '#/lib/runArchive'
 import { SparklesIcon } from '@heroicons/react/24/outline'
 import { Button } from '@astryxdesign/core/Button'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
@@ -177,7 +179,14 @@ function Footer({
     />
   )
   const status = failure ? (
-    <FieldStatus type="error" variant="detached" message={failure} />
+    <VStack gap={1}>
+      <FieldStatus type="error" variant="detached" message={failure} />
+      {isRunLimitRefusal(failure) && (
+        <ActionLink href={ARCHIVE_OLDEST_HREF}>
+          Select your oldest runs to archive
+        </ActionLink>
+      )}
+    </VStack>
   ) : blocked ? (
     <FieldStatus type="warning" variant="detached" message={blocked} />
   ) : null

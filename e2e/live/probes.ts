@@ -94,6 +94,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   deleteRunPreset: () => [NONE],
   createRunShare: () => [NONE, 1],
   revokeRunShare: () => [NONE, NONE],
+  archiveRuns: () => [[NONE], true],
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
   getMail: () => [NONE],

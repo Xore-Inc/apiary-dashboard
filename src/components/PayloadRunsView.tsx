@@ -6,7 +6,8 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import {
   keepPreviousData,
   useQuery,
@@ -19,6 +20,10 @@ import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { payloadRunsQuery } from '#/data/resources'
+import { archiveRunsWrite } from '#/data/writes'
+import { useDataMutation } from '#/lib/mutation'
+import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useIsAdmin } from '#/lib/session'
 import type { PayloadRunChild } from '#/data/types'
 import type { RunState } from '#/data/runState'
 import { orPending } from '#/lib/pending'
@@ -156,7 +161,15 @@ export function PayloadRunsView({
         <Text type="supporting">{page.scope_text}</Text>
       </VStack>
       {page.notice && <Banner status="info" title={page.notice} />}
-      <Panel title={page.run.title}>
+      <Panel
+        title={page.run.title}
+        action={
+          <ArchiveRunAction
+            id={page.run.id}
+            archived={page.run.archived ?? false}
+          />
+        }
+      >
         <VStack gap={4}>
           <DisplayFacts facts={page.run.facts} />
           {page.run.children.map((child) => (
@@ -164,6 +177,45 @@ export function PayloadRunsView({
           ))}
         </VStack>
       </Panel>
+    </VStack>
+  )
+}
+
+/** Archive or restore the selected run (apiary-dashboard#607), for an
+ * administrator; the backend scopes, changes and audits it, and the view
+ * re-reads. */
+function ArchiveRunAction({ id, archived }: { id: string; archived: boolean }) {
+  const isAdmin = useIsAdmin()
+  const archive = useDataMutation(archiveRunsWrite())
+  const { error, guard, clearError } = useGuardedAction()
+  const [busy, setBusy] = useState(false)
+  if (!isAdmin) return null
+  const act = async () => {
+    setBusy(true)
+    try {
+      await guard(() => archive.mutateAsync([[id], !archived]))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <VStack gap={1}>
+      <Button
+        label={archived ? 'Restore run' : 'Archive run'}
+        size="sm"
+        variant="secondary"
+        isLoading={busy}
+        onClick={() => void act()}
+      />
+      {error && (
+        <Banner
+          status="error"
+          title="Not changed"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
+        />
+      )}
     </VStack>
   )
 }
