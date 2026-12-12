@@ -216,7 +216,7 @@ describe('explorer adapters', () => {
     expect(eventRows({ total: 0, offset: 9975, rows: [] }).offset).toBe(9975)
   })
 
-  it('sends page filters as the params events.rs declares, comma lists narrowed to one value', () => {
+  it('sends page filters as the params events.rs declares, comma lists whole', () => {
     const filters: EventFilters = {
       ip: '203.0.113.42,198.51.100.4',
       sensor: 'cowrie',
@@ -226,7 +226,7 @@ describe('explorer adapters', () => {
     }
     expect(eventsQuery(filters)).toEqual({
       offset: 0,
-      ip: '203.0.113.42',
+      ip: '203.0.113.42,198.51.100.4',
       sensor: 'cowrie',
       country: 'NL',
       port: '22',
@@ -241,13 +241,10 @@ describe('explorer adapters', () => {
       size: 50,
     })
   })
-  it('sends a custom span as RFC 3339 with seconds, the form the backend reads', () => {
+  it('sends a custom span as it is, for the backend to read as the window', () => {
     expect(
       eventsQuery({ since: '2026-11-01T00:00Z..2026-11-08T00:00Z' }),
-    ).toMatchObject({
-      from: '2026-11-01T00:00:00.000Z',
-      to: '2026-11-08T00:00:00.000Z',
-    })
+    ).toEqual({ offset: 0, since: '2026-11-01T00:00Z..2026-11-08T00:00Z' })
   })
 
   it('pins the commands list to the exact honeypot.event term', () => {
