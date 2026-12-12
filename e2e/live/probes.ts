@@ -118,6 +118,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
     1,
   ],
   getRunViewerBehaviour: () => [NONE, 'linux-sandbox', 1, 'cmd', 1],
+  getRunViewerRow: () => [NONE, 'linux-sandbox', 'threats', 0, 1, 1, false],
   getRunViewerNetwork: () => [NONE, 'linux-sandbox', 'dns', '', false, 1],
   getRunViewerFiles: () => [NONE, 'linux-sandbox', '', false, 1],
   getRunViewerDebug: () => [NONE, 'linux-sandbox', '', false, 1],

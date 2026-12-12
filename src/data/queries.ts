@@ -532,6 +532,11 @@ const getRunViewerResultsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerResults', data)) as Json)
 export const getRunViewerResults = announced('getRunViewerResults', getRunViewerResultsFn) as Queries['getRunViewerResults']
 
+const getRunViewerRowFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerRow', data)) as Json)
+export const getRunViewerRow = announced('getRunViewerRow', getRunViewerRowFn) as Queries['getRunViewerRow']
+
 const getSandboxLiveStatusFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSandboxLiveStatus', data)) as Json)

@@ -2516,6 +2516,82 @@ export interface RunViewerBehaviour {
   }
 }
 
+/** A body or chunk as the backend renders it: text, or hex lines. */
+export interface RunViewerBytes {
+  state: 'ok' | 'none' | 'not_captured'
+  render: 'text' | 'hex'
+  text: string
+  lines: Array<{ offset: string; hex: string; ascii: string }>
+  size_text: string
+  note: string
+  sha256?: string
+}
+
+/** One row's detail dialog in the run viewer's Network section
+ * (apiary-dashboard#612, steps 3a, 3b, 3d): GET .../network/{tab}/{row}. */
+export type RunViewerRowDetail =
+  | {
+      kind: 'threat'
+      title: string
+      subtitle: string
+      source: { label: string; href: string }
+      badge: { label: string; tone: 'danger' | 'warning' | 'info' | 'neutral' }
+      severity_label: string
+      facts: DisplayFact[]
+      metadata: DisplayFact[]
+      metadata_empty: string
+      rule: { state: string; text: string }
+      stream: { row: number | null; label: string; reason: string }
+      raw: string
+    }
+  | {
+      kind: 'request'
+      title: string
+      source: 'mitm' | 'ids'
+      note: string
+      sections: Array<{
+        id: string
+        label: string
+        facts: DisplayFact[]
+        headers: Array<{ name: string; value: string }>
+        headers_note: string
+        body: RunViewerBytes
+      }>
+      raw: string
+    }
+  | {
+      kind: 'stream'
+      state: 'ok' | 'not_captured'
+      reason: string
+      note?: string
+      header: { remote: string; proto: string; text: string }
+      fingerprints: { state: string; text: string; items: DisplayFact[] }
+      facts: DisplayFact[]
+      streams: number
+      index: number
+      position_text: string
+      prev: number | null
+      next: number | null
+      chunks: {
+        items: Array<{
+          index: number
+          direction: 'send' | 'recv'
+          label: string
+          size_text: string
+          offset_text: string
+          lines: RunViewerBytes['lines']
+          text: string
+          more_text: string
+        }>
+        page: number
+        pages: number
+        size: number
+        total: number
+        total_text: string
+        all: boolean
+      }
+    }
+
 /** The run viewer's Network section, one tab (apiary-dashboard#612, step
  * 3): GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}. */
 export interface RunViewerNetwork {

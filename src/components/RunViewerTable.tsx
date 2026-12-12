@@ -24,6 +24,7 @@ import type { DisplayRegion, RunViewerNetwork } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { RowDialog } from '#/components/RunViewerRowDialog'
 
 export type ViewerTableView =
   | RunViewerNetwork['tab']
@@ -75,7 +76,12 @@ export function ViewerTable({
 }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [open, setOpen] = useState<number | null>(null)
   const q = useDebouncedValue(search.trim(), 300)
+  const dialogTab =
+    view === 'http' || view === 'connections' || view === 'threats'
+      ? view
+      : null
   const read = useQuery({
     ...tableQuery(runId, analyzerId, view, q, important, page),
     placeholderData: keepPreviousData,
@@ -83,6 +89,15 @@ export function ViewerTable({
   const data = read.data as TableAnswer | undefined
   return (
     <VStack gap={3} data-viewer-table={view}>
+      {dialogTab && open !== null && (
+        <RowDialog
+          runId={runId}
+          analyzerId={analyzerId}
+          tab={dialogTab}
+          row={open}
+          onClose={() => setOpen(null)}
+        />
+      )}
       <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
         <TextInput
           label="Search this table"
@@ -118,6 +133,9 @@ export function ViewerTable({
           region={data.region}
           busy={read.isPlaceholderData}
           onPage={(_, next) => setPage(next)}
+          onOpen={
+            dialogTab ? (row) => setOpen(Number(row.cells.detail)) : undefined
+          }
         />
       ) : (
         <VStack gap={1.5} aria-busy>

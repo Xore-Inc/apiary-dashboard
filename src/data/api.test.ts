@@ -285,6 +285,7 @@ describe('which queries the real backend answers', () => {
         'getRunViewerProcessDetail',
         'getRunViewerProcessEvents',
         'getRunViewerBehaviour',
+        'getRunViewerRow',
         'getRunViewerNetwork',
         'getRunViewerFiles',
         'getRunViewerDebug',
@@ -7700,6 +7701,32 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
         q: 'startup',
         view: 'raw',
         page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one row dialog with its stream and chunk page', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { kind: 'stream', position_text: '2 of 3' }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/network/connections/4':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerRow', admin)!(
+        'run_a',
+        'windows-sandbox',
+        'connections',
+        4,
+        2,
+        3,
+        false,
+      )
+      expect(data).toEqual(answer)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        stream: '2',
+        page: '3',
       })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL

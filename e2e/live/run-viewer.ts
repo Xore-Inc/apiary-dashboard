@@ -359,6 +359,96 @@ for (const [label, target] of [
     await page.keyboard.press('Escape')
     await page.screenshot({ path: shot('run-viewer-network'), fullPage: true })
 
+    // The row detail dialogs (step 3, refs 15-18 and 27): Threat details,
+    // whose stream button opens the Network stream; Request details.
+    await threats.locator('[data-viewer-row-open]').first().click()
+    const threat = page.locator('[data-viewer-row-dialog="threats"]')
+    await threat
+      .getByText(/SID/)
+      .first()
+      .waitFor({ timeout: 20_000 })
+      .catch(() => {})
+    const threatDialog = await threat.innerText().catch(() => '')
+    check(
+      /Src ⇄ Dst/.test(threatDialog) &&
+        /Packets to server/.test(threatDialog) &&
+        /Rule metadata/.test(threatDialog) &&
+        /not exported/.test(threatDialog),
+      'windows: Threat details write out the alert, its flow and the rule gap',
+    )
+    const openStream = threat.getByRole('button', { name: 'Open the stream' })
+    if (await openStream.isEnabled().catch(() => false)) {
+      await openStream.click()
+      const stream = page.locator('[data-viewer-row-dialog="connections"]')
+      await stream
+        .locator('[data-viewer-chunk], [data-viewer-empty="stream"]')
+        .first()
+        .waitFor({ timeout: 20_000 })
+        .catch(() => {})
+      const chunks = await stream.locator('[data-viewer-chunk]').count()
+      const streamText = await stream.innerText().catch(() => '')
+      check(
+        (chunks > 0 && /Send ↑|Recv ↓/.test(streamText)) ||
+          /Not captured for this run/.test(streamText),
+        'windows: the threat opens its Network stream, Send/Recv chunks or why none',
+        `${chunks} chunks`,
+      )
+      if (chunks > 0) {
+        await stream
+          .getByRole('radio', { name: 'Text' })
+          .click({ timeout: 10_000 })
+          .catch(() => {})
+        check(
+          (await stream
+            .locator('[data-viewer-chunk] pre, [data-viewer-chunk] code')
+            .count()) > 0,
+          'windows: the stream switches to its text rendering',
+        )
+      }
+    }
+    await page.keyboard.press('Escape')
+    await threat.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => {})
+    check(
+      (await page.locator('[data-viewer-row-dialog]').count()) === 0,
+      'windows: Escape closes the row dialog',
+    )
+    await page.goto(
+      `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=http`,
+      { waitUntil: 'load', timeout: 90_000 },
+    )
+    const httpTable = page.locator('[data-viewer-table="http"]')
+    const openRequest = httpTable.locator('[data-viewer-row-open]').first()
+    await openRequest.waitFor({ timeout: 30_000 }).catch(() => {})
+    if ((await openRequest.count()) > 0) {
+      await openRequest.click()
+      const request = page.locator('[data-viewer-row-dialog="http"]')
+      await request
+        .getByText('Headers')
+        .first()
+        .waitFor({ timeout: 20_000 })
+        .catch(() => {})
+      const requestText = await request.innerText().catch(() => '')
+      check(
+        /Request/.test(requestText) &&
+          /Response/.test(requestText) &&
+          /Method/.test(requestText) &&
+          /Headers/.test(requestText),
+        'windows: Request details show the request and the response',
+      )
+      await page.screenshot({
+        path: shot('run-viewer-request'),
+        fullPage: true,
+      })
+      await page.keyboard.press('Escape')
+    } else {
+      check(
+        /No row matches|no HTTP|did not/i.test(
+          await httpTable.innerText().catch(() => ''),
+        ),
+        'windows: the HTTP tab has rows to open or says why not',
+      )
+    }
+
     // The Results menu lists its entries when it opens, then closes.
     await region.getByRole('button', { name: 'Results' }).click()
     const menu = page.getByRole('menu')
