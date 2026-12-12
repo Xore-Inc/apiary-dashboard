@@ -1,11 +1,12 @@
 // The run viewer's Processes tab (apiary-dashboard#612, step 2): the process
 // tree from payload start. The backend picks the payload's processes, nests
 // them, writes every value (start offset, spawn badge, counters, the
-// important flag and why), filters by PID, name or command line and by
+// important flag and why), filters by PID, full image path or command line and by
 // importance, and pages (GET /api/v1/workbench/runs/{id}/viewer/
 // {analyzer_id}/processes). This file renders one page of the tree, and the
 // details drawer (step 2a) of the process picked in it (?pid=, read from
-// .../processes/{pid}).
+// .../processes/{pid}). Its "More info" opens the process's full-screen
+// detail (steps 7 to 9, RunViewerProcessDetail.tsx; ?detail=).
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -19,14 +20,19 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
-import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { ProcessDetail } from '#/components/RunViewerProcessDetail'
 import {
   runViewerProcessQuery,
   runViewerProcessesQuery,
 } from '#/data/resources'
-import type { RunViewerProcess, RunViewerProcesses } from '#/data/types'
+import type {
+  RunViewerDetailSection,
+  RunViewerProcess,
+  RunViewerProcessDetail,
+  RunViewerProcesses,
+} from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 
@@ -40,6 +46,10 @@ export function ProcessTree({
   onImportant,
   pid,
   onPid,
+  detail,
+  behaviour,
+  event,
+  onDetail,
 }: {
   runId: string
   analyzerId: string
@@ -47,6 +57,15 @@ export function ProcessTree({
   onImportant: (next: boolean) => void
   pid: number | undefined
   onPid: (next: number | null) => void
+  detail: RunViewerDetailSection | undefined
+  behaviour: string | undefined
+  event: number | undefined
+  onDetail: (next: {
+    pid?: number
+    detail?: RunViewerDetailSection | null
+    behaviour?: string | null
+    event?: number
+  }) => void
 }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -62,7 +81,7 @@ export function ProcessTree({
         <TextInput
           label="Search processes"
           isLabelHidden
-          placeholder="Search by PID, name or command line"
+          placeholder="Search by PID, path or command line"
           size="sm"
           width={360}
           hasClear
@@ -116,6 +135,21 @@ export function ProcessTree({
           analyzerId={analyzerId}
           pid={pid}
           onClose={() => onPid(null)}
+          onMore={() => onDetail({ detail: 'main' })}
+        />
+      )}
+      {pid !== undefined && detail && (
+        <ProcessDetail
+          runId={runId}
+          analyzerId={analyzerId}
+          pid={pid}
+          section={detail}
+          behaviour={behaviour}
+          event={event}
+          onSection={(next) => onDetail({ detail: next })}
+          onPid={(next) => onDetail({ pid: next, detail: 'main' })}
+          onBehaviour={(next, at) => onDetail({ behaviour: next, event: at })}
+          onClose={() => onDetail({ detail: null })}
         />
       )}
       {data && data.pages > 1 && (
@@ -186,6 +220,11 @@ function toItem(picked: number | undefined, onPick: (pid: number) => void) {
   return item
 }
 
+const SCORE_COLOR: Record<
+  NonNullable<RunViewerProcessDetail['score']['tone']>,
+  'gray' | 'blue' | 'orange' | 'red'
+> = { neutral: 'gray', info: 'blue', warning: 'orange', danger: 'red' }
+
 /** The details drawer under the tree (step 2a): the picked process as the
  * backend wrote it, with its own skeleton. */
 function ProcessDrawer({
@@ -193,11 +232,13 @@ function ProcessDrawer({
   analyzerId,
   pid,
   onClose,
+  onMore,
 }: {
   runId: string
   analyzerId: string
   pid: number
   onClose: () => void
+  onMore: () => void
 }) {
   const read = useQuery(runViewerProcessQuery(runId, analyzerId, pid))
   const data = read.data
@@ -223,7 +264,7 @@ function ProcessDrawer({
           <HStack gap={2} vAlign="center" wrap="wrap">
             <Token
               size="sm"
-              color={data.score.state === 'scored' ? 'orange' : 'gray'}
+              color={SCORE_COLOR[data.score.tone ?? 'neutral']}
               label={data.score.label}
             />
             <Text type="supporting">{data.score.text}</Text>
@@ -253,10 +294,16 @@ function ProcessDrawer({
               ))
             )}
           </VStack>
-          {data.more_info.enabled && data.more_info.href ? (
-            <ActionLink href={data.more_info.href}>
-              {data.more_info.label}
-            </ActionLink>
+          {data.more_info.enabled ? (
+            <HStack gap={2} vAlign="center">
+              <Button
+                label={data.more_info.label}
+                size="sm"
+                variant="secondary"
+                onClick={onMore}
+                data-viewer-more-info
+              />
+            </HStack>
           ) : (
             <HStack gap={2} vAlign="center">
               <Button

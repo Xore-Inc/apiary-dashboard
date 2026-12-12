@@ -5,7 +5,8 @@
 // files, some of them large (a recorded feed is up to 48 MiB), so they do not
 // travel as a server function's JSON: each is fetched once and kept in the
 // TanStack Query cache for the page's life. A run that kept no such file
-// answers null, never an error.
+// answers null, never an error; the recorded feed answers the backend's
+// reason instead (dash#619), which the live view shows as it is.
 import { useQuery } from '@tanstack/react-query'
 import type { LiveStream } from '#/data/types'
 import { parseRecorded } from '#/lib/replay'
@@ -31,6 +32,38 @@ async function fetchText(
   return r.text()
 }
 
+/** Why the run has no such file, as the backend wrote it (dash#619):
+ * `not_captured` (it never will) or `pending` (written when the run ends). */
+export interface MissingArtifact {
+  state: 'not_captured' | 'pending'
+  text: string
+}
+
+/** The file's text, or the backend's reason it has none. */
+async function fetchOrReason(
+  url: string,
+  signal?: AbortSignal,
+): Promise<{ text: string } | { missing: MissingArtifact }> {
+  const r = await fetch(url, { signal, credentials: 'same-origin' })
+  if (r.status === 404) {
+    const body = (await r.json().catch(() => null)) as {
+      error?: unknown
+      state?: unknown
+    } | null
+    return {
+      missing: {
+        state: body?.state === 'pending' ? 'pending' : 'not_captured',
+        text: typeof body?.error === 'string' ? body.error : '',
+      },
+    }
+  }
+  if (!r.ok)
+    throw new Error(
+      `${url}: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`,
+    )
+  return { text: await r.text() }
+}
+
 const KEEP = {
   staleTime: Infinity,
   gcTime: 30 * 60_000,
@@ -38,17 +71,20 @@ const KEEP = {
   refetchOnWindowFocus: false,
 } as const
 
-/** The run's recorded feed, or null when it kept none (older runs, no live video). */
+/** The run's recorded feed, or the backend's reason it has none (a Linux
+ * run, an older run, one still running). */
 export function useRecordedFeed(
   runId: string,
   analyzer: string,
   enabled: boolean,
 ) {
-  return useQuery<Recorded | null>({
+  return useQuery<{ recorded: Recorded } | { missing: MissingArtifact }>({
     queryKey: ['runArtifact', runId, analyzer, 'feed'],
     queryFn: async ({ signal }) => {
-      const text = await fetchText(href(runId, analyzer, 'feed'), signal)
-      return text === null ? null : parseRecorded(text)
+      const answer = await fetchOrReason(href(runId, analyzer, 'feed'), signal)
+      return 'missing' in answer
+        ? answer
+        : { recorded: parseRecorded(answer.text) }
     },
     enabled: enabled && Boolean(runId),
     ...KEEP,

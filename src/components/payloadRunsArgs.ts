@@ -28,9 +28,26 @@ const VIEWER_VIEWS = [
   'debug',
 ] as const
 
+const DETAIL_SECTIONS = [
+  'main',
+  'signing',
+  'dump',
+  'files',
+  'registry',
+  'sync',
+  'http',
+  'connections',
+  'threats',
+  'modules',
+  'debug',
+] as const
+
 /** The run viewer's place in the URL (apiary-dashboard#612): the analyzer
  * (`?analyzer=`), the tab (`?tab=`), the bottom panel's view (`?view=`) and
- * the "only important" switch (`?important=1`). Unknown values are dropped. */
+ * the "only important" switch (`?important=1`), the picked process
+ * (`?pid=`), its full-screen detail's section (`?detail=`) and the behaviour
+ * and event its dialog shows (`?behaviour=&event=`). Unknown values are
+ * dropped. */
 export const viewerSearch = (
   search: Record<string, unknown>,
 ): {
@@ -39,6 +56,9 @@ export const viewerSearch = (
   view?: (typeof VIEWER_VIEWS)[number]
   important?: boolean
   pid?: number
+  detail?: (typeof DETAIL_SECTIONS)[number]
+  behaviour?: string
+  event?: number
 } => ({
   analyzer:
     typeof search.analyzer === 'string' &&
@@ -56,4 +76,14 @@ export const viewerSearch = (
   pid: Number.isSafeInteger(Number(search.pid))
     ? Number(search.pid)
     : undefined,
+  detail: DETAIL_SECTIONS.find((section) => section === search.detail),
+  behaviour:
+    typeof search.behaviour === 'string' &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(search.behaviour)
+      ? search.behaviour
+      : undefined,
+  event:
+    Number.isSafeInteger(Number(search.event)) && Number(search.event) >= 1
+      ? Number(search.event)
+      : undefined,
 })

@@ -127,13 +127,13 @@ for (const [label, target] of [
       .getByRole('searchbox')
       .or(tree.getByRole('textbox'))
       .first()
-      .fill('rundll32')
+      .fill('syswow64')
     await page.waitForTimeout(1_500)
     await settle(page, 10_000)
     const filtered = await rows.count()
     check(
       filtered >= 1 && filtered <= rowCount,
-      'windows: the search keeps the matches and their ancestors',
+      'windows: the search by image path keeps the matches and their ancestors',
       `${rowCount} -> ${filtered} rows`,
     )
     // The row itself, not the centre of the item (which holds its children).
@@ -149,13 +149,98 @@ for (const [label, target] of [
     await drawer.waitFor({ timeout: 30_000 }).catch(() => {})
     const drawerText = await drawer.innerText().catch(() => '')
     check(
-      /Command line/.test(drawerText) && /Not scored/.test(drawerText),
-      'windows: the drawer shows the process record and why it has no score',
+      /Command line/.test(drawerText) && /T1218\.011/.test(drawerText),
+      'windows: the drawer shows the process record, its score and behaviours',
     )
     await page.screenshot({
       path: shot('run-viewer-process-drawer'),
       fullPage: true,
     })
+
+    // The full-screen process detail (step 7, ?detail=), its events tables
+    // with the time segment (step 8) and the Behavior activities dialog
+    // (step 9). Opening and closing only.
+    await drawer.locator('[data-viewer-more-info]').click()
+    await page
+      .waitForURL(/[?&]detail=main/, { timeout: 10_000 })
+      .catch(() => {})
+    const detail = page.locator(`[data-viewer-detail="${pid}"]`)
+    await detail
+      .locator('[data-viewer-detail-main]')
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    const detailText = await detail.innerText().catch(() => '')
+    check(
+      new RegExp(`\\[${pid}\\] rundll32\\.exe`).test(
+        (await page
+          .getByRole('dialog')
+          .first()
+          .innerText()
+          .catch(() => '')) || '',
+      ) &&
+        /\/ 100/.test(detailText) &&
+        /Runs a DLL through rundll32/.test(detailText) &&
+        /Process timeline/.test(detailText),
+      'windows: "More info" opens the full-screen detail with score, lifetime and behaviours',
+    )
+    const nav = await detail
+      .locator('[data-viewer-detail-nav]')
+      .innerText()
+      .catch(() => '')
+    check(
+      /Modified files/.test(nav) && /Code signing/.test(nav),
+      'windows: the detail lists its sections with counts',
+    )
+    await page.screenshot({ path: shot('run-viewer-process-detail') })
+    await detail.locator('[data-viewer-behaviour]').first().click()
+    await page.waitForURL(/[?&]behaviour=/, { timeout: 10_000 }).catch(() => {})
+    const behaviourDialog = page.locator('[data-viewer-behaviour-dialog]')
+    await behaviourDialog
+      .locator('[data-viewer-position]')
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    check(
+      /\d+ of \d+/.test(await behaviourDialog.innerText().catch(() => '')),
+      'windows: a behaviour opens its activities dialog at "1 of N"',
+    )
+    await behaviourDialog.getByRole('tab', { name: 'AI Sigma rule' }).click()
+    await page.waitForTimeout(500)
+    check(
+      /Sigma/.test(await behaviourDialog.innerText().catch(() => '')),
+      'windows: the AI Sigma rule tab shows the rules or why there are none',
+    )
+    await page.screenshot({ path: shot('run-viewer-behaviour-dialog') })
+    await page.keyboard.press('Escape')
+    await page
+      .waitForURL((url) => !url.searchParams.has('behaviour'), {
+        timeout: 10_000,
+      })
+      .catch(() => {})
+    await detail
+      .locator('[data-viewer-detail-nav]')
+      .getByRole('button', { name: /Modified files/ })
+      .click()
+    const events = detail.locator('[data-viewer-events="files"]')
+    await events
+      .locator('[data-region]')
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    check(
+      (await events.getByRole('slider').count()) >= 1 &&
+        (await events.locator('[data-region]').count()) === 1,
+      'windows: an events table has the time-segment slider and the table',
+    )
+    await page.screenshot({ path: shot('run-viewer-process-events') })
+    await page.keyboard.press('Escape')
+    await page
+      .waitForURL((url) => !url.searchParams.has('detail'), {
+        timeout: 10_000,
+      })
+      .catch(() => {})
+    check(
+      !new URL(page.url()).searchParams.has('detail'),
+      'windows: closing the detail takes it out of the URL',
+    )
   }
 
   if (label === 'android') {

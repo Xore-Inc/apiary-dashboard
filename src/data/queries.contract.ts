@@ -50,6 +50,10 @@ import type {
   RunViewerResults,
   RunViewerProcesses,
   RunViewerProcessDetail,
+  RunViewerProcessFull,
+  RunViewerProcessEvents,
+  RunViewerEventKind,
+  RunViewerBehaviour,
   RunViewerNetwork,
   RunViewerRecordsTable,
   RunViewerPages,
@@ -512,6 +516,35 @@ export interface Queries {
     analyzerId: string,
     pid: number,
   ) => Promise<RunViewerProcessDetail>
+  /** One process in full, for the run viewer's process detail
+   * (apiary-dashboard#612, step 7). */
+  getRunViewerProcessDetail: (
+    runId: string,
+    analyzerId: string,
+    pid: number,
+  ) => Promise<RunViewerProcessFull>
+  /** One events table of the process detail, filtered to a time segment,
+   * by text and paged by the backend (apiary-dashboard#612, step 8). */
+  getRunViewerProcessEvents: (
+    runId: string,
+    analyzerId: string,
+    pid: number,
+    kind: RunViewerEventKind,
+    from: number | null,
+    to: number | null,
+    q: string,
+    view: 'simple' | 'raw',
+    page: number,
+  ) => Promise<RunViewerProcessEvents>
+  /** One behaviour of a process at one of its events, for the Behavior
+   * activities dialog (apiary-dashboard#612, step 9). */
+  getRunViewerBehaviour: (
+    runId: string,
+    analyzerId: string,
+    pid: number,
+    behaviour: string,
+    event: number,
+  ) => Promise<RunViewerBehaviour>
   /** One tab of the run viewer's Network section, filtered and paged by the
    * backend (apiary-dashboard#612, step 3). */
   getRunViewerNetwork: (
