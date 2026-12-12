@@ -205,9 +205,13 @@ for (const [label, target] of [
         url.search.replace(/run=[^&]+/, 'run=…'),
       )
     } else info('windows: no non-zero Key findings count to click')
-    // The Network section (step 3): the threats table the filter opened,
-    // written out by the backend, and the run's capture files.
-    const threats = region.locator('[data-viewer-table="threats"]')
+    // The Network section (step 3): the serious network threats, written
+    // out by the backend, and the run's capture files.
+    await page.goto(
+      `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=threats&important=true`,
+      { waitUntil: 'load', timeout: 90_000 },
+    )
+    const threats = page.locator('[data-viewer-table="threats"]')
     await threats
       .getByRole('table')
       .or(threats.getByText(/No row matches|raised no alert|did not run/))
