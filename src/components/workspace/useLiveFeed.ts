@@ -8,6 +8,8 @@ import type { WorkspaceState } from '#/lib/liveWorkspace'
 
 const FLUSH_MS = 250
 const RETRY_MS = 4000
+/** Live-feed answers that will not change on a retry. */
+const FINAL = new Set([400, 401, 403, 404])
 
 export type FeedHealth =
   | 'connecting'
@@ -82,18 +84,12 @@ export function useLiveFeed(
                 (await r.text().catch(() => '')).slice(0, 300) ||
                   `the live feed answered ${r.status}`,
               )
-              setHealth(
-                r.status === 401 || r.status === 403 || r.status === 404
-                  ? 'refused'
-                  : 'retrying',
-              )
-              if (
-                r.status !== 401 &&
-                r.status !== 403 &&
-                r.status !== 404 &&
-                !closed
-              )
-                retry = setTimeout(open, RETRY_MS * 3)
+              // A final answer is not retried: no access, no such run, or the
+              // backend's 400 (the run is over, or has no live workspace;
+              // dash#619), after which the page loads the recording instead.
+              const final = FINAL.has(r.status)
+              setHealth(final ? 'refused' : 'retrying')
+              if (!final && !closed) retry = setTimeout(open, RETRY_MS * 3)
             },
           )
           return
