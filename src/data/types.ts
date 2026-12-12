@@ -2332,9 +2332,10 @@ export interface RunViewerProcessDetail {
   important: boolean
   important_reason: string
   score: {
-    state: 'scored' | 'not_captured'
+    state: 'scored' | 'user' | 'not_captured'
     value: number | null
     label: string
+    tone?: 'neutral' | 'info' | 'warning' | 'danger'
     text: string
   }
   behaviours: {
@@ -2350,6 +2351,168 @@ export interface RunViewerProcessDetail {
     href: string | null
     enabled: boolean
     reason: string
+  }
+}
+
+/** One behaviour of a process, as its detail view lists it. */
+export interface RunViewerBehaviourItem {
+  id: string
+  title: string
+  category: string
+  events_text: string
+}
+
+/** The run viewer's "Advanced details of process" (apiary-dashboard#612,
+ * step 7): GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes/
+ * {pid}/detail. */
+export interface RunViewerProcessFull {
+  pid: number
+  name: string
+  path: string
+  title: string
+  tags: Array<{ label: string; tone: 'purple' | 'orange' | 'gray' }>
+  sections: Array<{
+    id: RunViewerDetailSection
+    label: string
+    group: string
+    count: number | null
+    count_text: string
+    state: 'ok' | 'not_captured' | 'not_attributed'
+    note: string
+  }>
+  score: {
+    state: 'scored' | 'user'
+    value: number
+    value_text: string
+    label: string
+    tone: 'neutral' | 'info' | 'warning' | 'danger'
+    text: string
+    indicators: { label: string; href: string } | null
+  }
+  process_facts: DisplayFact[]
+  file_facts: DisplayFact[]
+  command_line: string
+  lifetime: {
+    state: 'start_only' | 'not_captured'
+    start_pct: number
+    end_pct: number
+    start_text: string
+    end_text: string
+    run_text: string
+    label: string
+    note: string
+  }
+  behaviours: {
+    count: number
+    count_text: string
+    groups: Array<{
+      severity: string
+      label: string
+      tone: 'warning' | 'neutral'
+      count: number
+      count_text: string
+      techniques: Array<{
+        id: string
+        name: string
+        href: string
+        label: string
+        items: RunViewerBehaviourItem[]
+      }>
+      items: RunViewerBehaviourItem[]
+    }>
+    deep: Array<
+      RunViewerBehaviourItem & {
+        severity_label: string
+        technique: string
+      }
+    >
+    empty_text: string
+  }
+  signing: {
+    state: string
+    label: string
+    text: string
+    chain: DisplayFact[][]
+    download: { label: string; href: string } | null
+  }
+  dumps: {
+    items: Array<{ label: string; href: string; facts: DisplayFact[] }>
+    empty_text: string
+  }
+}
+
+/** The process detail's navigation: Main information, Code signing,
+ * Process dump, and the events tables. */
+export type RunViewerDetailSection =
+  | 'main'
+  | 'signing'
+  | 'dump'
+  | RunViewerEventKind
+
+export type RunViewerEventKind =
+  | 'files'
+  | 'registry'
+  | 'sync'
+  | 'http'
+  | 'connections'
+  | 'threats'
+  | 'modules'
+  | 'debug'
+
+/** One events table of the process detail (apiary-dashboard#612, step 8):
+ * GET .../processes/{pid}/events/{kind}. */
+export interface RunViewerProcessEvents {
+  kind: RunViewerEventKind
+  label: string
+  count: number
+  count_text: string
+  state: 'ok' | 'not_captured' | 'not_attributed'
+  view: 'simple' | 'raw'
+  views: Array<{ id: 'simple' | 'raw'; label: string }>
+  segment: {
+    enabled: boolean
+    min: number
+    max: number
+    from: number
+    to: number
+    step: number
+    min_text: string
+    max_text: string
+    from_text: string
+    to_text: string
+    narrowed: boolean
+    note: string
+  }
+  region: DisplayRegion
+}
+
+/** The Behavior activities dialog (apiary-dashboard#612, step 9):
+ * GET .../processes/{pid}/behaviours/{behaviour}?event=N. */
+export interface RunViewerBehaviour {
+  id: string
+  title: string
+  category: string
+  severity_label: string
+  tone: 'warning' | 'neutral'
+  technique: { id: string; name: string; href: string } | null
+  pid: number
+  process: string
+  index: number
+  total: number
+  position_text: string
+  prev: number | null
+  next: number | null
+  event: { source: string; facts: DisplayFact[]; raw: string }
+  sigma: {
+    state: 'ready' | 'none' | 'not_requested' | 'pending'
+    text: string
+    rules: Array<{
+      title: string
+      level: string
+      gate_text: string
+      gate_passed: boolean
+      rule: string
+    }>
   }
 }
 

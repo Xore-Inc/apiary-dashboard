@@ -79,6 +79,9 @@ import {
   getRunViewerResults,
   getRunViewerProcesses,
   getRunViewerProcess,
+  getRunViewerProcessDetail,
+  getRunViewerProcessEvents,
+  getRunViewerBehaviour,
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
@@ -375,6 +378,24 @@ export const runViewerProcessesQuery = resource(
 export const runViewerProcessQuery = resource(
   'getRunViewerProcess',
   getRunViewerProcess,
+  'normal',
+)
+/** One process in full, for the process detail (apiary-dashboard#612). */
+export const runViewerProcessDetailQuery = resource(
+  'getRunViewerProcessDetail',
+  getRunViewerProcessDetail,
+  'normal',
+)
+/** One events table of the process detail (apiary-dashboard#612). */
+export const runViewerProcessEventsQuery = resource(
+  'getRunViewerProcessEvents',
+  getRunViewerProcessEvents,
+  'normal',
+)
+/** One behaviour of a process, for its dialog (apiary-dashboard#612). */
+export const runViewerBehaviourQuery = resource(
+  'getRunViewerBehaviour',
+  getRunViewerBehaviour,
   'normal',
 )
 /** One tab of the run viewer's Network section (apiary-dashboard#612). */

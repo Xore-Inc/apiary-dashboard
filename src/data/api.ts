@@ -409,6 +409,9 @@ import type {
   RunViewerResults,
   RunViewerProcesses,
   RunViewerProcessDetail,
+  RunViewerProcessFull,
+  RunViewerProcessEvents,
+  RunViewerBehaviour,
   RunViewerNetwork,
   RunViewerRecordsTable,
   RunViewerPages,
@@ -4257,6 +4260,78 @@ const getRunViewerProcess: Backend['getRunViewerProcess'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes/{pid}/detail
+ * (apiary-dashboard#612, step 7): one process in full, handed on. */
+const getRunViewerProcessDetail: Backend['getRunViewerProcessDetail'] = async (
+  runId,
+  analyzerId,
+  pid,
+) =>
+  (await request<RunViewerProcessFull>(
+    'getRunViewerProcessDetail',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes/${encodeURIComponent(String(pid))}/detail`,
+    {
+      method: 'GET',
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET .../processes/{pid}/events/{kind} (apiary-dashboard#612, step 8):
+ * one events table of the process, segment, filter and page handed to the
+ * backend, its answer handed on. */
+const getRunViewerProcessEvents: Backend['getRunViewerProcessEvents'] = async (
+  runId,
+  analyzerId,
+  pid,
+  kind,
+  from,
+  to,
+  q,
+  view,
+  page,
+) =>
+  (await request<RunViewerProcessEvents>(
+    'getRunViewerProcessEvents',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes/${encodeURIComponent(String(pid))}/events/${encodeURIComponent(kind)}`,
+    {
+      method: 'GET',
+      search: {
+        from: from === null ? undefined : String(from),
+        to: to === null ? undefined : String(to),
+        q: q || undefined,
+        view: view === 'raw' ? 'raw' : undefined,
+        page: page > 1 ? String(page) : undefined,
+      },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET .../processes/{pid}/behaviours/{behaviour}?event=N
+ * (apiary-dashboard#612, step 9): one behaviour at one of its events, handed
+ * on. */
+const getRunViewerBehaviour: Backend['getRunViewerBehaviour'] = async (
+  runId,
+  analyzerId,
+  pid,
+  behaviour,
+  event,
+) =>
+  (await request<RunViewerBehaviour>(
+    'getRunViewerBehaviour',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes/${encodeURIComponent(String(pid))}/behaviours/${encodeURIComponent(behaviour)}`,
+    {
+      method: 'GET',
+      search: { event: event > 1 ? String(event) : undefined },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}
  * (apiary-dashboard#612, step 3): one tab of the Network section, filtered
  * and paged by the backend, handed on. */
@@ -5706,6 +5781,9 @@ const LIVE: Backend = {
   getRunViewerResults,
   getRunViewerProcesses,
   getRunViewerProcess,
+  getRunViewerProcessDetail,
+  getRunViewerProcessEvents,
+  getRunViewerBehaviour,
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,

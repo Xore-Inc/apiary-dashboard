@@ -45,6 +45,7 @@ import type {
   RunViewer as Viewer,
   RunViewerCount,
   RunViewerFilter,
+  RunViewerDetailSection,
   RunViewerView,
 } from '#/data/types'
 import { setRunChildWrite } from '#/data/writes'
@@ -61,6 +62,9 @@ type ViewerSearch = {
   view?: RunViewerView
   important?: boolean
   pid?: number
+  detail?: RunViewerDetailSection
+  behaviour?: string
+  event?: number
 }
 
 const TABS: ReadonlyArray<RunViewerView> = ['processes', 'browser', 'actions']
@@ -97,17 +101,31 @@ function useViewerPlace(analyzerId: string, first: boolean) {
     view: mine ? search.view : undefined,
     important: mine ? (search.important ?? false) : false,
     pid: mine ? search.pid : undefined,
+    detail: mine ? search.detail : undefined,
+    behaviour: mine ? search.behaviour : undefined,
+    event: mine ? search.event : undefined,
   }
   const go = (next: {
     view?: RunViewerView
     important?: boolean
     pid?: number | null
+    detail?: RunViewerDetailSection | null
+    behaviour?: string | null
+    event?: number | null
   }) => {
     const target = { ...current }
     if (next.view && TABS.includes(next.view)) target.tab = next.view
     else if (next.view) target.view = next.view
     if (next.important !== undefined) target.important = next.important
     if (next.pid !== undefined) target.pid = next.pid ?? undefined
+    // Closing the process closes its detail; closing the detail, its dialog.
+    if (next.pid === null) next = { ...next, detail: null }
+    if (next.detail !== undefined) target.detail = next.detail ?? undefined
+    if (next.detail === null) next = { ...next, behaviour: null }
+    if (next.behaviour !== undefined) {
+      target.behaviour = next.behaviour ?? undefined
+      target.event = next.behaviour ? (next.event ?? 1) : undefined
+    } else if (next.event !== undefined) target.event = next.event ?? undefined
     void navigate({
       to: '.',
       search: (prev: Record<string, unknown>) => ({
@@ -117,6 +135,9 @@ function useViewerPlace(analyzerId: string, first: boolean) {
         view: target.view,
         important: target.important || undefined,
         pid: target.pid,
+        detail: target.detail,
+        behaviour: target.behaviour,
+        event: target.event && target.event > 1 ? target.event : undefined,
       }),
       replace: true,
       resetScroll: false,
@@ -487,6 +508,10 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           onImportant={(important) => place.go({ important })}
           pid={place.pid}
           onPid={(pid) => place.go({ pid })}
+          detail={place.detail}
+          behaviour={place.behaviour}
+          event={place.event}
+          onDetail={(next) => place.go(next)}
         />
       ) : selected.id === 'browser' && data.job && selected.count > 0 ? (
         <BrowserPages

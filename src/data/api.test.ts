@@ -282,6 +282,9 @@ describe('which queries the real backend answers', () => {
         'getRunViewerResults',
         'getRunViewerProcesses',
         'getRunViewerProcess',
+        'getRunViewerProcessDetail',
+        'getRunViewerProcessEvents',
+        'getRunViewerBehaviour',
         'getRunViewerNetwork',
         'getRunViewerFiles',
         'getRunViewerDebug',
@@ -7643,6 +7646,82 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
       )
       expect(data).toEqual(answer)
       expect(calls).toHaveLength(1)
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one process in full and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { pid: 8888, title: '[8888] rundll32.exe', sections: [] }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes/8888/detail':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerProcessDetail', admin)!(
+        'run_a',
+        'windows-sandbox',
+        8888,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('hands the events segment, filter, view and page to the backend', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = {
+        kind: 'files',
+        count: 3,
+        region: { id: 'process_events' },
+      }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes/900/events/files':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerProcessEvents', admin)!(
+        'run_a',
+        'windows-sandbox',
+        900,
+        'files',
+        2500,
+        4000,
+        'startup',
+        'raw',
+        2,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        from: '2500',
+        to: '4000',
+        q: 'startup',
+        view: 'raw',
+        page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one behaviour at one event and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { id: 'run-key', position_text: '2 of 3' }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes/900/behaviours/run-key':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerBehaviour', admin)!(
+        'run_a',
+        'windows-sandbox',
+        900,
+        'run-key',
+        2,
+      )
+      expect(data).toEqual(answer)
+      expect(new URL(calls[0]).searchParams.get('event')).toBe('2')
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
