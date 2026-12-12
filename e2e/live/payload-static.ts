@@ -140,7 +140,11 @@ for (const { role, context } of roles) {
 
   // The overview's "Analysis results" opens the payload's own runs.
   await open(`/payloads/${REPORTED}`)
-  const link = page.getByRole('link', { name: 'Analysis results' })
+  // The top bar also links "Analysis results" (the results page): pick the
+  // overview's own link to this payload's runs.
+  const link = page
+    .getByRole('link', { name: 'Analysis results' })
+    .and(page.locator(`a[href$="/payloads/${REPORTED}/runs"]`))
   if ((await link.count()) > 0) {
     await link.first().click()
     await page.waitForURL(/\/runs/, { timeout: 30_000 })
@@ -161,16 +165,29 @@ for (const { role, context } of roles) {
         `${role}: the selected run is in the URL`,
         page.url(),
       )
+      // The run region loads under its own skeleton after the shell.
+      await page
+        .getByRole('heading', { name: /^Run of / })
+        .waitFor({ timeout: 30_000 })
+        .catch(() => {})
+      text = await page.evaluate(() => document.body.innerText)
       check(
         (await page.getByLabel('Run').count()) > 0 &&
           text.includes('Deterministic local analysis'),
         `${role}: the run drop-down and the newest run's analyzers show`,
       )
-    } else
+    } else {
+      await page
+        .getByText('You have no analysis runs on this payload')
+        .first()
+        .waitFor({ timeout: 30_000 })
+        .catch(() => {})
+      text = await page.evaluate(() => document.body.innerText)
       check(
         text.includes('You have no analysis runs on this payload'),
         `${role}: another account's run is not shown; the empty state names the scope`,
       )
+    }
     await page.screenshot({
       path: shot(`${role}-reported-runs`),
       fullPage: true,
