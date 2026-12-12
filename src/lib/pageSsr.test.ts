@@ -39,13 +39,13 @@ describe('page routes', () => {
 
   // usePageQuery/usePageQueries (lib/query.ts), the combined page reads of
   // data/pageData.ts and the slow panels (components/Deferred.tsx) are
-  // orPending over the data cache.
+  // orPending over the data cache (DeferredRecord is a Deferred).
   it('read their data through orPending, so "Loading forever" holds them on their skeleton', () => {
     const direct = routes.filter((file) => {
       const source = readFileSync(join(dir, file), 'utf8')
       return (
         source.includes('ssr: pageSsr') &&
-        !/\b(orPending|usePageQuery|usePageQueries|use[A-Z]\w*Page)\(|<Deferred\b/.test(
+        !/\b(orPending|usePageQuery|usePageQueries|use[A-Z]\w*Page)\(|<Deferred(Record)?\b/.test(
           source,
         )
       )

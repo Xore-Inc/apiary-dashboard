@@ -1,22 +1,29 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { GithubResult } from '#/components/analyzers/GithubResult'
-import { usePayloadPage } from '#/data/pageData'
+import { DeferredRecord } from '#/components/Deferred'
+import { githubAnalysisQuery } from '#/data/resources'
+import { startQuery } from '#/lib/query'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
 export const Route = createFileRoute('/_layout/payloads/$hash/github')({
   ssr: pageSsr,
+  // This tab's own record, not the payload shell's (#579).
+  loader: ({ params, context }) =>
+    startQuery(context, githubAnalysisQuery(params.hash)),
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  const g = usePayloadPage(parent.useParams().hash)?.github
-  return g ? (
-    <GithubResult g={g} />
-  ) : (
-    <Text type="supporting">This sample has not been published to GitHub.</Text>
+  const { hash } = parent.useParams()
+  return (
+    <DeferredRecord
+      query={githubAnalysisQuery(hash)}
+      empty="This sample has not been published to GitHub."
+    >
+      {(g) => <GithubResult g={g} />}
+    </DeferredRecord>
   )
 }

@@ -87,6 +87,15 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           bun scripts/computation-guard.ts --base FETCH_HEAD
+      # #578 PR 9: one backend request per server function. The test above
+      # holds the code to the allowlist; this holds the allowlist to the base.
+      - name: Request-count allowlist does not grow
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          bun scripts/request-count-guard.ts --base FETCH_HEAD
       - name: Theme outputs match their source
         run: scripts/theme-check-ci.sh
       - name: Generated server-function facade is current
