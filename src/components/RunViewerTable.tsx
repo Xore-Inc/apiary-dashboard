@@ -1,8 +1,9 @@
-// The run viewer's Network section (apiary-dashboard#612, step 3): one tab
-// (HTTP requests, connections, DNS requests, network threats) as the backend
-// wrote it (GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/
-// {tab}): the table, filtered by text and "only important" and paged by the
-// backend, and the run's capture files (PCAPs, TLS key log) to download.
+// The run viewer's bottom-panel tables (apiary-dashboard#612, steps 3 and 4):
+// a Network tab (HTTP requests, connections, DNS requests, network threats;
+// GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}), the
+// Files section (.../files) or the Debug section (.../debug), as the backend
+// wrote it: the table, filtered by text and "only important" and paged by
+// the backend, and for Network the run's capture files (PCAPs, TLS key log).
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -12,33 +13,68 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { DisplayRegionPanel } from '#/components/DisplayRegions'
-import { runViewerNetworkQuery } from '#/data/resources'
-import type { RunViewerNetwork } from '#/data/types'
+import {
+  runViewerDebugQuery,
+  runViewerFilesQuery,
+  runViewerNetworkQuery,
+} from '#/data/resources'
+import type { DisplayRegion, RunViewerNetwork } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 
-export function NetworkTab({
+export type ViewerTableView = RunViewerNetwork['tab'] | 'files' | 'debug'
+
+/** What every table answer holds; Network adds the captures. */
+type TableAnswer = {
+  region: DisplayRegion
+  captures?: RunViewerNetwork['captures']
+}
+
+const tableQuery = (
+  runId: string,
+  analyzerId: string,
+  view: ViewerTableView,
+  q: string,
+  important: boolean,
+  page: number,
+) =>
+  (view === 'files'
+    ? runViewerFilesQuery(runId, analyzerId, q, important, page)
+    : view === 'debug'
+      ? runViewerDebugQuery(runId, analyzerId, q, important, page)
+      : runViewerNetworkQuery(
+          runId,
+          analyzerId,
+          view,
+          q,
+          important,
+          page,
+        )) as unknown as ReturnType<typeof runViewerFilesQuery> & {
+    queryFn: () => Promise<TableAnswer>
+  }
+
+export function ViewerTable({
   runId,
   analyzerId,
-  tab,
+  view,
   important,
 }: {
   runId: string
   analyzerId: string
-  tab: RunViewerNetwork['tab']
+  view: ViewerTableView
   important: boolean
 }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const q = useDebouncedValue(search.trim(), 300)
   const read = useQuery({
-    ...runViewerNetworkQuery(runId, analyzerId, tab, q, important, page),
+    ...tableQuery(runId, analyzerId, view, q, important, page),
     placeholderData: keepPreviousData,
   })
-  const data = read.data?.tab === tab ? read.data : undefined
+  const data = read.data as TableAnswer | undefined
   return (
-    <VStack gap={3} data-viewer-network={tab}>
+    <VStack gap={3} data-viewer-table={view}>
       <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
         <TextInput
           label="Search this table"
@@ -53,7 +89,7 @@ export function NetworkTab({
             setPage(1)
           }}
         />
-        {data && <Captures captures={data.captures} />}
+        {data?.captures && <Captures captures={data.captures} />}
       </HStack>
       {read.error ? (
         <Banner

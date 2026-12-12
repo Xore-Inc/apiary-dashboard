@@ -2353,6 +2353,14 @@ export interface RunViewerNetwork {
   }>
 }
 
+/** The run viewer's Files or Debug section (apiary-dashboard#612, step 4):
+ * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/files and .../debug. */
+export interface RunViewerRecordsTable {
+  count: number
+  count_text: string
+  region: DisplayRegion
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1, 1a, 1b, 2, 2a and 3).
+// (apiary-dashboard#612, steps 1 to 4).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -157,6 +157,34 @@ for (const [label, target] of [
     })
   }
 
+  if (label === 'android') {
+    // The Files and Debug sections (step 4): the marker file the app wrote,
+    // with its preview, and the install lines of the guest's output.
+    for (const [view, expected, what] of [
+      ['files', /apiary-test-marker\.txt/, 'the marker file the app wrote'],
+      ['debug', /Success/, 'the install output'],
+    ] as const) {
+      await page.goto(
+        `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=${view}`,
+        { waitUntil: 'load', timeout: 90_000 },
+      )
+      const table = page.locator(`[data-viewer-table="${view}"]`)
+      await table
+        .getByRole('table')
+        .first()
+        .waitFor({ timeout: 30_000 })
+        .catch(() => {})
+      check(
+        expected.test(await table.innerText().catch(() => '')),
+        `android: the ${view} section lists ${what}`,
+      )
+      await page.screenshot({
+        path: shot(`run-viewer-${view}`),
+        fullPage: true,
+      })
+    }
+  }
+
   if (label === 'windows') {
     // A Key findings count puts its filter in the URL.
     const cell = region
@@ -179,7 +207,7 @@ for (const [label, target] of [
     } else info('windows: no non-zero Key findings count to click')
     // The Network section (step 3): the threats table the filter opened,
     // written out by the backend, and the run's capture files.
-    const threats = region.locator('[data-viewer-network="threats"]')
+    const threats = region.locator('[data-viewer-table="threats"]')
     await threats
       .getByRole('table')
       .or(threats.getByText(/No row matches|raised no alert|did not run/))

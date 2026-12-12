@@ -410,6 +410,7 @@ import type {
   RunViewerProcesses,
   RunViewerProcessDetail,
   RunViewerNetwork,
+  RunViewerRecordsTable,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4282,6 +4283,45 @@ const getRunViewerNetwork: Backend['getRunViewerNetwork'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/{files|debug}
+ * (apiary-dashboard#612, step 4): the Files or Debug section, filtered and
+ * paged by the backend, handed on. */
+const viewerRecordsTable =
+  (
+    name: 'getRunViewerFiles' | 'getRunViewerDebug',
+    section: 'files' | 'debug',
+  ) =>
+  async (
+    runId: string,
+    analyzerId: string,
+    q: string,
+    important: boolean,
+    page: number,
+  ) =>
+    (await request<RunViewerRecordsTable>(
+      name,
+      `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/${section}`,
+      {
+        method: 'GET',
+        search: {
+          q: q || undefined,
+          important: important ? 'true' : undefined,
+          page: page > 1 ? String(page) : undefined,
+        },
+        mounted: true,
+        user: callerOf(),
+        missing: 'throw',
+      },
+    ))!
+const getRunViewerFiles: Backend['getRunViewerFiles'] = viewerRecordsTable(
+  'getRunViewerFiles',
+  'files',
+)
+const getRunViewerDebug: Backend['getRunViewerDebug'] = viewerRecordsTable(
+  'getRunViewerDebug',
+  'debug',
+)
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5657,6 +5697,8 @@ const LIVE: Backend = {
   getRunViewerProcesses,
   getRunViewerProcess,
   getRunViewerNetwork,
+  getRunViewerFiles,
+  getRunViewerDebug,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,

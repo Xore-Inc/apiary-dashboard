@@ -34,15 +34,15 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
-import { NetworkTab } from '#/components/RunViewerNetwork'
 import { ProcessTree } from '#/components/RunViewerProcesses'
+import { ViewerTable } from '#/components/RunViewerTable'
+import type { ViewerTableView } from '#/components/RunViewerTable'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
 import type {
   AnalyzerId,
   RunViewer as Viewer,
   RunViewerCount,
   RunViewerFilter,
-  RunViewerNetwork,
   RunViewerView,
 } from '#/data/types'
 import { setRunChildWrite } from '#/data/writes'
@@ -526,12 +526,12 @@ function BottomPanel({ data, place }: { data: Viewer; place: Place }) {
             <Tab key={tab.id} value={tab.id} label={tab.title} />
           ))}
         </TabList>
-        {section.id === 'network' && data.job ? (
-          <NetworkTab
+        {data.job ? (
+          <ViewerTable
             key={current.id}
             runId={data.run_id}
             analyzerId={data.analyzer_id}
-            tab={current.id as RunViewerNetwork['tab']}
+            view={current.id as ViewerTableView}
             important={place.important}
           />
         ) : (

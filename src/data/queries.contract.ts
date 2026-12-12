@@ -51,6 +51,7 @@ import type {
   RunViewerProcesses,
   RunViewerProcessDetail,
   RunViewerNetwork,
+  RunViewerRecordsTable,
   PayloadRunsQuery,
   PayloadStaticPage,
   PayloadStaticQuery,
@@ -520,6 +521,24 @@ export interface Queries {
     important: boolean,
     page: number,
   ) => Promise<RunViewerNetwork>
+  /** The run viewer's Files section, filtered and paged by the backend
+   * (apiary-dashboard#612, step 4). */
+  getRunViewerFiles: (
+    runId: string,
+    analyzerId: string,
+    q: string,
+    important: boolean,
+    page: number,
+  ) => Promise<RunViewerRecordsTable>
+  /** The run viewer's Debug section, filtered and paged by the backend
+   * (apiary-dashboard#612, step 4). */
+  getRunViewerDebug: (
+    runId: string,
+    analyzerId: string,
+    q: string,
+    important: boolean,
+    page: number,
+  ) => Promise<RunViewerRecordsTable>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
   revDeckAction: (
