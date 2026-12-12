@@ -26,8 +26,10 @@
 export interface EsRecord {
   /** The sensor's own object, as each sensor writes it. */
   honeypot?: Record<string, unknown>
-  /** `network.community_id` (suricata rows only) and `network.protocol`. */
-  network?: { community_id?: string; protocol?: string }
+  /** `network.community_id` (suricata rows only) and `network.protocol`;
+   * other sensors' network fields (zeek's `session_id`, `transport`) ride
+   * along untyped. */
+  network?: { community_id?: string; protocol?: string; [key: string]: unknown }
   [key: string]: unknown
 }
 
