@@ -55,6 +55,9 @@ export const SERVICE_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
     method: 'POST',
     path: /^\/api\/v1\/workbench\/runs\/[^/]+\/shares\/[^/]+\/open$/,
   },
+  // A code holder's open by token (apiary-dashboard#578): the backend checks
+  // the token, so the path names no run.
+  { method: 'POST', path: /^\/api\/v1\/workbench\/shares\/open$/ },
 ]
 
 export const serviceRouteAllowed = (method: string, path: string): boolean => {

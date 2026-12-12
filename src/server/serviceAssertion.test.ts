@@ -182,6 +182,12 @@ describe('mintServiceAssertion', () => {
       ),
     ).toBeUndefined()
     expect(serviceRouteAllowed('GET', '/api/v1/ip-block-export')).toBe(true)
+    expect(serviceRouteAllowed('POST', '/api/v1/workbench/shares/open')).toBe(
+      true,
+    )
+    expect(serviceRouteAllowed('GET', '/api/v1/workbench/shares/open')).toBe(
+      false,
+    )
   })
 })
 

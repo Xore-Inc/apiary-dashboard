@@ -318,6 +318,22 @@ describe('x-service-assertion and the per-instance audience', () => {
     })
   })
 
+  it("signs a code holder's share-link open (no session behind it) as the dashboard (apiary-dashboard#578)", async () => {
+    stubFetch(200, {
+      opened: false,
+      refused: 'code',
+      message: 'The code does not match this link.',
+    })
+    await liveQuery('openSharedRun', undefined)!('a.b', '123456')
+    const headers = sent.at(-1)!.headers
+    expect(headers['x-service-token']).toBeUndefined()
+    expect(headers['x-actor-assertion']).toBeUndefined()
+    expect(serviceClaimsOf(headers).claims).toMatchObject({
+      htm: 'POST',
+      htu: '/api/v1/workbench/shares/open',
+    })
+  })
+
   it('never signs a call off its allow-list: a machine read keeps the bearer, which a strict backend refuses', async () => {
     stubFetch(404)
     await getRaw('getArtifactFile', '/api/v1/artifacts/x', undefined).catch(
