@@ -281,6 +281,7 @@ describe('which queries the real backend answers', () => {
         'getRunViewer',
         'getRunViewerResults',
         'getRunViewerProcesses',
+        'getRunViewerProcess',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7517,6 +7518,25 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
         important: 'true',
         page: '2',
       })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for one process for the drawer and returns it unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { pid: 8888, name: 'rundll32.exe', facts: [] }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/processes/8888':
+          answer,
+      })
+      const data = await liveQuery('getRunViewerProcess', admin)!(
+        'run_a',
+        'windows-sandbox',
+        8888,
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }

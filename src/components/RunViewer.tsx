@@ -56,6 +56,7 @@ type ViewerSearch = {
   tab?: RunViewerView
   view?: RunViewerView
   important?: boolean
+  pid?: number
 }
 
 const TABS: ReadonlyArray<RunViewerView> = ['processes', 'browser', 'actions']
@@ -91,12 +92,18 @@ function useViewerPlace(analyzerId: string, first: boolean) {
     tab: mine ? search.tab : undefined,
     view: mine ? search.view : undefined,
     important: mine ? (search.important ?? false) : false,
+    pid: mine ? search.pid : undefined,
   }
-  const go = (next: { view?: RunViewerView; important?: boolean }) => {
+  const go = (next: {
+    view?: RunViewerView
+    important?: boolean
+    pid?: number | null
+  }) => {
     const target = { ...current }
     if (next.view && TABS.includes(next.view)) target.tab = next.view
     else if (next.view) target.view = next.view
     if (next.important !== undefined) target.important = next.important
+    if (next.pid !== undefined) target.pid = next.pid ?? undefined
     void navigate({
       to: '.',
       search: (prev: Record<string, unknown>) => ({
@@ -105,6 +112,7 @@ function useViewerPlace(analyzerId: string, first: boolean) {
         tab: target.tab,
         view: target.view,
         important: target.important || undefined,
+        pid: target.pid,
       }),
       replace: true,
       resetScroll: false,
@@ -468,6 +476,8 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           analyzerId={data.analyzer_id}
           important={place.important}
           onImportant={(important) => place.go({ important })}
+          pid={place.pid}
+          onPid={(pid) => place.go({ pid })}
         />
       ) : (
         <ViewNote count={selected} />

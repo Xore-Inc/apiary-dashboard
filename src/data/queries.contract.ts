@@ -49,6 +49,7 @@ import type {
   RunViewer,
   RunViewerResults,
   RunViewerProcesses,
+  RunViewerProcessDetail,
   PayloadRunsQuery,
   PayloadStaticPage,
   PayloadStaticQuery,
@@ -501,6 +502,13 @@ export interface Queries {
     important: boolean,
     page: number,
   ) => Promise<RunViewerProcesses>
+  /** One process of the tree for its details drawer (apiary-dashboard#612,
+   * step 2a). */
+  getRunViewerProcess: (
+    runId: string,
+    analyzerId: string,
+    pid: number,
+  ) => Promise<RunViewerProcessDetail>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
   revDeckAction: (

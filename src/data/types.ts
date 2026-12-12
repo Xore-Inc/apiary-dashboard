@@ -2280,8 +2280,6 @@ export interface RunViewerProcess {
   }>
   important: boolean
   important_reason: string
-  /** Every value of the process, written out for the record view. */
-  facts: DisplayFact[]
   matched: boolean
   /** Its parent is on an earlier page (or filtered out). */
   continued: boolean
@@ -2302,6 +2300,38 @@ export interface RunViewerProcesses {
   note: string
   empty_text: string
   nodes: RunViewerProcess[]
+}
+
+/** One process for the details drawer under the tree (apiary-dashboard#612,
+ * step 2a): GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes/
+ * {pid}. */
+export interface RunViewerProcessDetail {
+  pid: number
+  name: string
+  path: string
+  facts: DisplayFact[]
+  important: boolean
+  important_reason: string
+  score: {
+    state: 'scored' | 'not_captured'
+    value: number | null
+    label: string
+    text: string
+  }
+  behaviours: {
+    groups: Array<{
+      severity: string
+      label: string
+      items: Array<{ label: string; technique: string }>
+    }>
+    empty_text: string
+  }
+  more_info: {
+    label: string
+    href: string | null
+    enabled: boolean
+    reason: string
+  }
 }
 
 /** What the workbench tab asks the GPU queue for (#578): one page, of one

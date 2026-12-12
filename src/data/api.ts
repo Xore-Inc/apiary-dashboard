@@ -408,6 +408,7 @@ import type {
   RunViewer,
   RunViewerResults,
   RunViewerProcesses,
+  RunViewerProcessDetail,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4234,6 +4235,25 @@ const getRunViewerProcesses: Backend['getRunViewerProcesses'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/processes/{pid}
+ * (apiary-dashboard#612, step 2a): one process for the details drawer,
+ * handed on. */
+const getRunViewerProcess: Backend['getRunViewerProcess'] = async (
+  runId,
+  analyzerId,
+  pid,
+) =>
+  (await request<RunViewerProcessDetail>(
+    'getRunViewerProcess',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/processes/${encodeURIComponent(String(pid))}`,
+    {
+      method: 'GET',
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5607,6 +5627,7 @@ const LIVE: Backend = {
   getRunViewer,
   getRunViewerResults,
   getRunViewerProcesses,
+  getRunViewerProcess,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,

@@ -46,6 +46,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewer',
   'getRunViewerResults',
   'getRunViewerProcesses',
+  'getRunViewerProcess',
   'getRevDeckOutput',
   'getProblemReports',
   'getDeadLetters',
