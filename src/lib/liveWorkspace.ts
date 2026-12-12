@@ -67,6 +67,8 @@ export interface ControlState {
   ended: boolean
   /** APIARY#4370: the guest's scheduler owns the session end (CAPE): no added time, no early stop. */
   fixedEnd: boolean
+  /** APIARY#4431: seconds the automation's reboot adds to the session, already in `endsBy`; 0 without one. */
+  rebootAllowance: number
 }
 
 export type Conn = {
@@ -636,6 +638,7 @@ export function applyEvents(
           stopping: e.stopping === true,
           ended: e.ended === true,
           fixedEnd: e.fixed_end === true,
+          rebootAllowance: num(e.reboot_allowance),
         }
         break
       case 'conn':
