@@ -275,6 +275,8 @@ describe('which queries the real backend answers', () => {
         'prepareRunZip',
         'getAnalysisResults',
         'getAnalysisRuns',
+        'getPayloadRuns',
+        'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
         'getRunTargets',
@@ -7385,5 +7387,51 @@ describe("the run report's local-LLM jobs (APIARY#4146)", () => {
     await expect(
       liveQuery('prepareRunZip', admin)!('sandbox', '../etc'),
     ).rejects.toThrow(ApiError)
+  })
+})
+
+describe("the payload page's static tab and run view, one backend read each (dash#596)", () => {
+  const viewer = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
+  const hash = 'a'.repeat(64)
+
+  it('asks the backend once for the static analysis and hands it on unchanged', async () => {
+    const answer = {
+      hash,
+      sample_in_store: true,
+      regions: [{ id: 'file', title: 'File', facts: [] }],
+    }
+    const calls = stub({ [`/api/v1/payloads/${hash}/static`]: answer })
+    const data = await liveQuery('getPayloadStatic', viewer)!(hash, {
+      stringsPage: 3,
+      tz: 'Europe/Berlin',
+    })
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      strings_page: '3',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('asks the mounted backend once for the runs and hands them on unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { hash, options: [], selected: null, run: null }
+      const calls = stub({ [`/api/v1/payloads/${hash}/runs`]: answer })
+      const data = await liveQuery('getPayloadRuns', viewer)!(hash, {
+        run: 'run_x',
+        tz: 'UTC',
+      })
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        run: 'run_x',
+        tz: 'UTC',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
   })
 })

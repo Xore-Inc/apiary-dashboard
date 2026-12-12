@@ -127,7 +127,7 @@ function PayloadOverview() {
             </HStack>
             <Text>{a.workbench.summary}</Text>
             <HStack gap={4} wrap="wrap">
-              <Link href="/payload-workbench/results">Analysis results</Link>
+              <Link href={`${base}/runs`}>Analysis results</Link>
               <Link href={`${base}/static`}>Static view</Link>
             </HStack>
           </VStack>
