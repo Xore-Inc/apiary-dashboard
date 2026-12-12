@@ -45,6 +45,7 @@ import type {
   AnalysisRunsPage,
   AnalysisRunsQuery,
   PayloadRunsPage,
+  RunRecords,
   PayloadRunsQuery,
   PayloadStaticPage,
   PayloadStaticQuery,
@@ -467,6 +468,14 @@ export interface Queries {
     hash: string,
     query: PayloadRunsQuery,
   ) => Promise<PayloadRunsPage>
+  /** What one sandbox analyzer of a run recorded, for the run view: output
+   * excerpts, created or changed files with previews, exported files with
+   * their downloads (APIARY#4182). */
+  getRunRecords: (
+    runId: string,
+    analyzerId: string,
+    tz?: string,
+  ) => Promise<RunRecords>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
   revDeckAction: (

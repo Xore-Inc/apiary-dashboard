@@ -404,6 +404,7 @@ import type {
   FeedSource,
   AnalysisRunsPage,
   PayloadRunsPage,
+  RunRecords,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4156,6 +4157,21 @@ const getPayloadRuns: Backend['getPayloadRuns'] = async (hash, query) =>
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/records/{analyzer_id} (APIARY#4182): what
+ * one sandbox analyzer of a run recorded, handed on as the backend wrote it. */
+const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
+  (await request<RunRecords>(
+    'getRunRecords',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/records/${encodeURIComponent(analyzerId)}`,
+    {
+      method: 'GET',
+      search: { tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5525,6 +5541,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getRunRecords,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,
