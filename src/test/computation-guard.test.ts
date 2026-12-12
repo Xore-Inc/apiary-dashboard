@@ -22,6 +22,7 @@ const files = Object.fromEntries(
         '../server/**/*.{ts,tsx}',
         '../routes/**/*.{ts,tsx}',
         '../lib/**/*.{ts,tsx}',
+        '../components/**/*.{ts,tsx}',
       ],
       { query: '?raw', import: 'default', eager: true },
     ),
@@ -47,11 +48,24 @@ describe('computation guard (backend computes, dashboard displays)', () => {
   })
 
   it('reports a grown or new allowlist entry', () => {
-    expect(allowlistGrowth({ a: 2 }, { a: 1 })).toEqual([])
-    expect(allowlistGrowth({ a: 2 }, { a: 3, b: 1 })).toEqual([
-      'a: 2 -> 3',
-      'b: 0 -> 1',
-    ])
+    expect(allowlistGrowth({ 'data/a.ts': 2 }, { 'data/a.ts': 1 })).toEqual([])
+    expect(
+      allowlistGrowth({ 'data/a.ts': 2 }, { 'data/a.ts': 3, 'lib/b.ts': 1 }),
+    ).toEqual(['data/a.ts: 2 -> 3', 'lib/b.ts: 0 -> 1'])
+  })
+
+  it('takes a newly guarded directory with the counts it has, once', () => {
+    // The change that starts guarding components/ records their counts; the
+    // base did not guard them, so that is not growth. The next change is
+    // held to them.
+    const head = { 'data/a.ts': 1, 'components/Table.tsx': 4 }
+    expect(allowlistGrowth({ 'data/a.ts': 1 }, head, ['data'])).toEqual([])
+    expect(
+      allowlistGrowth({ 'data/a.ts': 1, 'components/Table.tsx': 3 }, head, [
+        'data',
+        'components',
+      ]),
+    ).toEqual(['components/Table.tsx: 3 -> 4'])
   })
 
   it('no file has more computation than the allowlist records', () => {

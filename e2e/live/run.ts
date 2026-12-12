@@ -30,6 +30,7 @@ const CHECKS = [
   'a11y',
   'responsive',
   'perf',
+  'benchmark',
   'identity-indicators',
   'layout',
   'contextmenu',

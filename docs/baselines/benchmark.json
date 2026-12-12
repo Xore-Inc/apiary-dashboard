@@ -1,0 +1,11 @@
+{
+  "measuredOn": "the live dashboard v0.1.129, cold load, 1440x900, as the viewer, no CPU slowdown, median of two loads",
+  "settleMs": 3000,
+  "target": { "tbtMs": 200, "maxTaskMs": 100, "clickMs": 3000 },
+  "pages": {
+    "/": { "tbtMs": 1100, "maxTaskMs": 500 },
+    "/events": { "tbtMs": 1000, "maxTaskMs": 350 },
+    "/ips": { "maxTaskMs": 130 },
+    "/payloads": { "tbtMs": 350, "maxTaskMs": 250 }
+  }
+}
