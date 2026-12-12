@@ -36,6 +36,7 @@ import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { BrowserPages } from '#/components/RunViewerPages'
 import { ProcessTree } from '#/components/RunViewerProcesses'
+import { Timeline } from '#/components/RunViewerTimeline'
 import { ViewerTable } from '#/components/RunViewerTable'
 import type { ViewerTableView } from '#/components/RunViewerTable'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
@@ -188,6 +189,11 @@ function ViewerRegions({
         <BottomPanel data={data} place={place} />
       ) : (
         <Skeleton height={96} />
+      )}
+      {data ? (
+        data.timeline && <Timeline timeline={data.timeline} />
+      ) : (
+        <Skeleton height={120} />
       )}
       {data ? <StatusLine data={data} /> : <Skeleton height={20} width={420} />}
     </VStack>

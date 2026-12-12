@@ -2234,6 +2234,25 @@ export interface RunViewer {
       }>
     }>
   }
+  /** Step 6: the recording and screenshot frames placed from payload start;
+   * CPU and RAM are not captured yet. Absent from older backends. */
+  timeline?: {
+    resources: { state: 'not_captured' | 'captured'; text: string }
+    recording: {
+      href: string
+      content_type: string
+      duration_text: string
+      start_text: string
+      label: string
+    } | null
+    frames: Array<{
+      index: number
+      offset_text: string
+      href: string
+      alt: string
+    }>
+    replay_text: string
+  }
 }
 
 /** The run viewer's Results menu (apiary-dashboard#612, step 1b): GET
