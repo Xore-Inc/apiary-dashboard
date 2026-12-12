@@ -31,7 +31,7 @@ const credential: CredentialRecordWire = {
   target: 'cowrie_honeyfs',
   path: 'home/admin/.aws/credentials',
   username: 'deploy',
-  password: 'xK7pQ2mN9rT4vW8yZ3bC',
+  password: 'bait-password-not-real',
   content_template: 'username={{username}}\npassword={{password}}\n',
   memo: 'aws bait',
   created_by: 'analyst',

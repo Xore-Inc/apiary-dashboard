@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { openInNewTab } from '#/lib/newTab'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
@@ -60,8 +61,7 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
       ? [
           {
             label: 'Open in new tab',
-            // nosemgrep: AIK_js_xss_location -- href comes from ENTITIES[kind].href: a fixed same-site path prefix plus encodeURIComponent(id), or /asn/AS<digits>
-            onClick: () => window.open(href, '_blank', 'noopener'),
+            onClick: () => void openInNewTab(href),
           },
         ]
       : []),

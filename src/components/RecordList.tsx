@@ -1,5 +1,6 @@
 import {
   startTransition,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -24,6 +25,7 @@ import { useRowActivation } from './useRowActivation'
 import { PageFrame } from './PageFrame'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 import { whenIdle } from '#/lib/idle'
+import { openInNewTab } from '#/lib/newTab'
 
 /** Loading rows: a screenful, not the whole page size (the page-weight gate). */
 const SKELETON_ROWS = 15
@@ -92,15 +94,21 @@ export function RecordList<T extends Record<string, unknown>>({
   actions,
   summary,
   toolbar,
-  rows,
+  rows: latestRows,
   columns,
   getId,
   getHref,
   linkColumn,
   emptyState,
   pageSize: pageSizeProp,
-  paging,
+  paging: latestPaging,
 }: RecordListProps<T>) {
+  // New rows (a live refresh, the first answer) render in the background,
+  // in slices that leave the main thread to input, and show when complete:
+  // a refresh that brought 30 new events rendered them in one task of over
+  // 100 ms (#578). The rows on screen stay until then.
+  const rows = useDeferredValue(latestRows)
+  const paging = useDeferredValue(latestPaging)
   const prefs = usePreferences()
   const pageSize = pageSizeProp ?? prefs?.rowsPerPage ?? 25
   const navigate = useNavigate()
@@ -147,7 +155,7 @@ export function RecordList<T extends Record<string, unknown>>({
   const addressOf = (row: T) => {
     const href = getHref(row)
     return range
-      ? `${href}${href.includes('?') ? '&' : '?'}range=${range}`
+      ? `${href}${href.includes('?') ? '&' : '?'}range=${encodeURIComponent(range)}`
       : href
   }
   const openRow = (row: T, { newTab: modified }: { newTab: boolean }) => {
@@ -156,7 +164,7 @@ export function RecordList<T extends Record<string, unknown>>({
     // modified click stays here: the modifier always means "the other way".
     const newTab = prefs?.openDetailsInNewTab ? !modified : modified
     if (newTab) {
-      window.open(addressOf(row), '_blank', 'noopener')
+      openInNewTab(addressOf(row))
       return
     }
     // Prev/next steps through the rows at hand: the whole list, or this page.

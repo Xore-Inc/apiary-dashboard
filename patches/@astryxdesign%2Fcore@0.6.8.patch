@@ -31,6 +31,23 @@ index 037cc2139163a680ee4caefecb4a084954a43149..75af2fa4a75b1270881365b31910beff
        showPopoverElement(popover);
        isOpenRef.current = true;
        setIsOpen(true);
+diff --git a/dist/Table/BaseTable.js b/dist/Table/BaseTable.js
+index 6218fbc49c6a478e3fb6516f3bd0bc1ae7e96e41..4e5cf4d4ae62ea414d6a5b9c7d939c9edfde4b4e 100644
+--- a/dist/Table/BaseTable.js
++++ b/dist/Table/BaseTable.js
+@@ -193,7 +193,11 @@ function areRowPropsEqual(prevProps, nextProps) {
+   if (prevProps.rowKey !== nextProps.rowKey) {
+     return false;
+   }
+-  if (prevProps.rowIndex !== nextProps.rowIndex) {
++  // apiary-dashboard#578: the index matters only to a plugin whose
++  // transformBodyRow takes it (a third parameter); Astryx's own plugins and
++  // the app's take (props, item). Compared unconditionally, a list that
++  // gained rows at the top (a live refresh) re-rendered every row below.
++  if (prevProps.rowIndex !== nextProps.rowIndex && (!Array.isArray(nextProps.plugins) || nextProps.plugins.some(plugin => (plugin?.transformBodyRow?.length ?? 0) > 2))) {
+     return false;
+   }
+   if (prevProps.ariaRowIndex !== nextProps.ariaRowIndex) {
 diff --git a/dist/astryx.css b/dist/astryx.css
 index 45fee9c2caef29ba419564f7420d7398db10f4f8..f667a33e96559d9df6515e551c55fb2e5ec7508e 100644
 --- a/dist/astryx.css

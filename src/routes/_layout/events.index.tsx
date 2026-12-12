@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
@@ -201,11 +202,10 @@ export const Route = createFileRoute('/_layout/events/')({
  * accept a typed one. */
 function optionsOf(
   key: (typeof FILTERS)[number]['key'],
-  data: (EventsPage & { facets: Facets | { gap: string } }) | undefined,
+  facets: Facets | { gap: string } | undefined,
   values: FilterValues | undefined,
 ): FilterOption[] {
-  if (!data) return []
-  const facets = data.facets
+  if (!facets) return []
   if (!isBackendGap(facets))
     return FILTERS.find((f) => f.key === key)!.options(facets)
   if (!values) return []
@@ -308,16 +308,9 @@ function EventsPage() {
   )
   const data = events && facets && { ...events, facets }
   const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-  // New events join the list as they arrive, a few seconds at a time.
-  const arrived = useLiveRefresh(3000)
-
-  // A new filter starts again at the first page.
-  const setFilter = (patch: EventFilters) =>
-    void navigate({
-      search: (prev) => ({ ...prev, ...patch, page: undefined }),
-    })
-  const active = FILTER_KEYS.filter((key) => search[key] !== undefined)
+  // New events join the list as they arrive, a few seconds at a time; the
+  // filter counts (a 30 s aggregate) follow at their own pace.
+  const arrived = useLiveRefresh(3000, { staleOnly: true })
 
   return (
     <RecordList
@@ -353,52 +346,9 @@ function EventsPage() {
           />
         </>
       }
-      toolbar={
-        <VStack gap={3}>
-          <HStack gap={2} wrap="wrap" vAlign="center">
-            {FILTERS.map((f) => (
-              <FilterSelect
-                key={f.key}
-                label={f.label}
-                isLabelHidden
-                size="sm"
-                width={f.width}
-                placeholder={f.label}
-                options={optionsOf(f.key, data, vocabulary)}
-                allowCustom={f.key === 'ip' || f.key === 'port'}
-                value={listParam(search[f.key])}
-                onChange={(values) =>
-                  setFilter({
-                    [f.key]:
-                      f.key === 'port'
-                        ? toNumericParam(values)
-                        : toParam(values),
-                  })
-                }
-              />
-            ))}
-          </HStack>
-          {active.length > 0 && (
-            <HStack gap={1.5} wrap="wrap" vAlign="center">
-              {active.map((key) => (
-                <Token
-                  key={key}
-                  size="sm"
-                  color="blue"
-                  label={`${FILTER_LABEL[key] ?? key}: ${search[key]}`}
-                  onRemove={() => setFilter({ [key]: undefined })}
-                />
-              ))}
-              <Button
-                label="Clear all"
-                size="sm"
-                variant="ghost"
-                onClick={() => void navigate({ search: {} })}
-              />
-            </HStack>
-          )}
-        </VStack>
-      }
+      // The filters re-render with the filter counts and the address, not
+      // with every live refresh of the rows (#578).
+      toolbar={<EventFilterBar facets={facets} vocabulary={vocabulary} />}
       rows={data?.rows}
       paging={data}
       columns={columns}
@@ -411,3 +361,65 @@ function EventsPage() {
     />
   )
 }
+
+/** The explorer's filters and the active-filter tokens. */
+const EventFilterBar = memo(function EventFilterBar({
+  facets,
+  vocabulary,
+}: {
+  facets: Facets | { gap: string } | undefined
+  vocabulary: FilterValues | undefined
+}) {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  // A new filter starts again at the first page.
+  const setFilter = (patch: EventFilters) =>
+    void navigate({
+      search: (prev) => ({ ...prev, ...patch, page: undefined }),
+    })
+  const active = FILTER_KEYS.filter((key) => search[key] !== undefined)
+  return (
+    <VStack gap={3}>
+      <HStack gap={2} wrap="wrap" vAlign="center">
+        {FILTERS.map((f) => (
+          <FilterSelect
+            key={f.key}
+            label={f.label}
+            isLabelHidden
+            size="sm"
+            width={f.width}
+            placeholder={f.label}
+            options={optionsOf(f.key, facets, vocabulary)}
+            allowCustom={f.key === 'ip' || f.key === 'port'}
+            value={listParam(search[f.key])}
+            onChange={(values) =>
+              setFilter({
+                [f.key]:
+                  f.key === 'port' ? toNumericParam(values) : toParam(values),
+              })
+            }
+          />
+        ))}
+      </HStack>
+      {active.length > 0 && (
+        <HStack gap={1.5} wrap="wrap" vAlign="center">
+          {active.map((key) => (
+            <Token
+              key={key}
+              size="sm"
+              color="blue"
+              label={`${FILTER_LABEL[key] ?? key}: ${search[key]}`}
+              onRemove={() => setFilter({ [key]: undefined })}
+            />
+          ))}
+          <Button
+            label="Clear all"
+            size="sm"
+            variant="ghost"
+            onClick={() => void navigate({ search: {} })}
+          />
+        </HStack>
+      )}
+    </VStack>
+  )
+})

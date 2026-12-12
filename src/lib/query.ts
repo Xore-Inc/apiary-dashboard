@@ -135,6 +135,9 @@ export function resource<TArgs extends unknown[], TData>(
   name: string,
   read: (...args: TArgs) => Promise<TData>,
   freshness: Freshness,
+  /** How a refetched answer keeps the unchanged parts of the cached one
+   * (Query's structural sharing; its own deep compare by default). */
+  share?: (previous: unknown, next: unknown) => unknown,
 ): Resource<TArgs, TData> {
   const { staleTime, ...rest } = FRESHNESS[freshness]
   const options = (...args: TArgs) =>
@@ -145,6 +148,7 @@ export function resource<TArgs extends unknown[], TData>(
       staleTime: (query: Query<TData, Error, TData, QueryKey>) =>
         isBackendGap(query.state.data) ? 0 : staleTime,
       meta: { freshness },
+      ...(share && { structuralSharing: share }),
     }) as ResourceOptions<TData>
   // Every entry of this resource, whatever its arguments: what a write
   // invalidates (lib/mutation.ts).
@@ -277,15 +281,25 @@ const SHELL_READS = new Set([
  * every read the page shows is asked again in the background, the cached
  * answer staying on screen until the new one arrives. A read still running
  * is joined, not restarted, so a slow read always gets to answer (the
- * reason lib/refreshWhenSettled exists for router reloads). */
-export function refreshPageData(queryClient: QueryClient): Promise<void> {
-  return queryClient.invalidateQueries(
-    {
-      type: 'active',
-      predicate: (query) =>
-        !SHELL_READS.has(String(query.queryKey[0])) &&
-        query.meta?.freshness !== 'static',
-    },
-    { cancelRefetch: false },
-  )
+ * reason lib/refreshWhenSettled exists for router reloads).
+ *
+ * `staleOnly`: only the reads their own freshness says are stale: a live
+ * read every time, a 30 s aggregate (the events page's filter counts) at
+ * most every 30 s, instead of on every 3 s tick (#578). */
+export function refreshPageData(
+  queryClient: QueryClient,
+  { staleOnly = false }: { staleOnly?: boolean } = {},
+): Promise<void> {
+  const filters = {
+    type: 'active' as const,
+    predicate: (query: Query) =>
+      !SHELL_READS.has(String(query.queryKey[0])) &&
+      query.meta?.freshness !== 'static',
+  }
+  return staleOnly
+    ? queryClient.refetchQueries(
+        { ...filters, stale: true },
+        { cancelRefetch: false },
+      )
+    : queryClient.invalidateQueries(filters, { cancelRefetch: false })
 }
