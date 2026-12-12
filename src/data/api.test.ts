@@ -119,10 +119,11 @@ const eventPageWire: EventPageWire = {
   session: 'sess-77a1',
   community_id: '1:abc',
   hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
+  row,
   record: row.record,
-  session_events: { key: 'sess-77a1', total: 12, rows: [] },
-  flow_events: { key: '', total: 0, rows: [] },
-  source_events: { key: '203.0.113.42', total: 340, rows: [] },
+  session_events: { key: 'sess-77a1', total: 12, rows: [], events: [] },
+  flow_events: { key: '', total: 0, rows: [], events: [] },
+  source_events: { key: '203.0.113.42', total: 340, rows: [], events: [] },
   flow_link: null,
 }
 const recordingPage: RecordingsPageWire = {
@@ -692,77 +693,48 @@ describe('the responses it maps', () => {
     expect((await live('getEvents')({})).rows[0].type).toBe('connection')
   })
 
-  it('maps the detail endpoint onto its own fields, without inventing the row it does not serve', async () => {
-    stub({ '/api/v1/event/': eventPageWire })
-    const out = await live('getEventDetail')('ev_9f2c1a')
-    expect(out).toMatchObject({
-      hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
-      recordingShasum: undefined,
-    })
-    expect(out!.event).toMatchObject({
-      id: 'ev_9f2c1a',
-      sensor: 'cowrie',
-      srcIp: '203.0.113.42',
-      dstPort: 0,
-    })
-    expect(out!.event.summary).toBeUndefined()
-    expect(out!.reading).toMatchObject({ what: expect.any(String) })
-    // No list rows answered (no fixture), so the relation tabs are empty.
-    expect([out!.session, out!.connection, out!.source]).toEqual([[], [], []])
-  })
-
-  it('fills the session, connection and source tabs with list rows, and the event from its own row', async () => {
+  it('maps the event page from its one read: the row and every relation tab', async () => {
     const other = {
       ...row,
       id: 'ev_other',
       pivots: { ...pivots, tty_replay: 'ab12cd34' },
     }
     const calls = stub({
-      '/api/v1/event/': eventPageWire,
-      // The event's own row, found by id: it carries the port and detail.
-      '/api/v1/events#q': { ...page, rows: [row] },
-      '/api/v1/events': { ...page, total: 2, rows: [row, other] },
+      '/api/v1/event/': {
+        ...eventPageWire,
+        session_events: { ...eventPageWire.session_events, events: [other] },
+        flow_events: { key: '1:abc', total: 1, rows: [], events: [other] },
+        source_events: { ...eventPageWire.source_events, events: [other] },
+      },
     })
     const out = (await live('getEventDetail')('ev_9f2c1a'))!
-    const lists = calls
-      .filter((url) => new URL(url).pathname === '/api/v1/events')
-      .map((url) => Object.fromEntries(new URL(url).searchParams))
-    expect(lists.find((q) => q.q)).toMatchObject({
-      q: '_id:"ev_9f2c1a"',
-      size: '1',
+    // #578 PR 7: one backend read, no list reads for the row or the tabs.
+    expect(calls).toHaveLength(1)
+    expect(out).toMatchObject({
+      hashes: ['d41d8cd98f00b204e9800998ecf8427e'],
+      recordingShasum: 'ab12cd34',
     })
-    expect(lists.find((q) => q.session)).toMatchObject({
-      session: 'sess-77a1',
-      size: '26',
-    })
-    expect(lists.find((q) => q.community_id)).toMatchObject({
-      community_id: '1:abc',
-    })
-    expect(lists.find((q) => q.ip)).toMatchObject({
-      ip: '203.0.113.42',
-      since: '24h',
-    })
-    // The session and flow reach back as far as the event's own age.
-    expect(lists.find((q) => q.session)!.since).toMatch(/^\d+d$/)
     expect(out.event).toMatchObject({
       id: 'ev_9f2c1a',
+      sensor: 'cowrie',
+      srcIp: '203.0.113.42',
       dstPort: 22,
       summary: 'command.input: uname -a',
     })
-    // The event itself is never one of its own relations.
+    expect(out.reading).toMatchObject({ what: expect.any(String) })
     expect(
       [out.session, out.connection, out.source].map((rows) =>
         rows.map((e) => e.id),
       ),
     ).toEqual([['ev_other'], ['ev_other'], ['ev_other']])
-    expect(out.recordingShasum).toBe('ab12cd34')
   })
 
-  it('leaves a relation tab empty when its read fails, and still renders the event', async () => {
-    stub({ '/api/v1/event/': eventPageWire, '/api/v1/events': fail(502) })
+  it('leaves the relation tabs empty when the event has no relations', async () => {
+    stub({ '/api/v1/event/': eventPageWire })
     const out = (await live('getEventDetail')('ev_9f2c1a'))!
     expect(out.event).toMatchObject({ id: 'ev_9f2c1a' })
     expect([out.session, out.connection, out.source]).toEqual([[], [], []])
+    expect(out.recordingShasum).toBeUndefined()
   })
 
   it('maps the session bundle, dropping the sequences the page has no field for', async () => {
@@ -1008,7 +980,7 @@ describe('a degraded body degrades, and a failed call errors', () => {
 
 describe('the seam itself (#185)', () => {
   it('forwards the request id across the hop, and arms a timeout', async () => {
-    stub({ '/api/v1/event/': { ...row } })
+    stub({ '/api/v1/event/': eventPageWire })
     await liveQuery('getEventDetail', undefined, 'req-42')!('ev_9f2c1a')
     const init = vi.mocked(globalThis.fetch).mock.calls[0][1]
     expect(init?.headers).toMatchObject({ 'x-request-id': 'req-42' })
