@@ -6,18 +6,15 @@ import { RouteReadiness } from '#/components/analyzers/RouteReadiness'
 import { Text } from '@astryxdesign/core/Text'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  SANDBOX_SECTIONS,
-  SandboxResult,
-} from '#/components/analyzers/SandboxResult'
-import type { SandboxSection } from '#/components/analyzers/SandboxResult'
+import { SandboxResult } from '#/components/analyzers/SandboxResult'
+import { SANDBOX_SECTIONS } from '#/components/analyzers/sections'
+import type { SandboxSection } from '#/components/analyzers/sections'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import {
   PayloadRunsView,
-  payloadRunsArgs,
-  runParam,
   usePayloadRunsPage,
 } from '#/components/PayloadRunsView'
+import { payloadRunsArgs, runParam } from '#/components/payloadRunsArgs'
 import { sectionOf } from '#/components/ViewTabs'
 import { orPending } from '#/lib/pending'
 import { startQuery } from '#/lib/query'
