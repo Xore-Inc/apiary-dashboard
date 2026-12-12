@@ -2125,6 +2125,34 @@ export interface PayloadRunsPage {
   } | null
 }
 
+/** What one sandbox analyzer of a run recorded, as the run view shows it
+ * (APIARY#4182, GET /api/v1/workbench/runs/{id}/records/{analyzer_id}):
+ * every value written out by the backend. */
+export interface RunRecords {
+  job: string
+  imported: boolean
+  notice: string
+  /** `open`: the view shows the section unfolded. */
+  output: Array<{ title: string; text: string; note: string; open: boolean }>
+  files: {
+    rows: Array<{
+      id: number
+      path: string
+      operation: string
+      size: string
+      modified: string
+      process: string
+      preview: string
+    }>
+    note: string
+    empty_text: string
+  }
+  artifacts: {
+    rows: Array<{ filename: string; kind: string; size: string; href: string }>
+    empty_text: string
+  }
+}
+
 /** What the workbench tab asks the GPU queue for (#578): one page, of one
  * status (the word the queue stores, or `all`). `tz` as in AnalysisRunsQuery. */
 export interface GpuQueuePageQuery {

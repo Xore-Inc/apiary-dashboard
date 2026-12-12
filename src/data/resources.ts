@@ -74,6 +74,7 @@ import {
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getRunRecords,
   getPayloadStatic,
   getPayloadDelivery,
   getPayloads,
@@ -338,6 +339,12 @@ export const payloadStaticQuery = resource(
 export const payloadRunsQuery = resource(
   'getPayloadRuns',
   getPayloadRuns,
+  'normal',
+)
+/** One sandbox analyzer's records in the run view (APIARY#4182). */
+export const runRecordsQuery = resource(
+  'getRunRecords',
+  getRunRecords,
   'normal',
 )
 /** The workbench tab's own regions: the operator's newest runs, and the GPU

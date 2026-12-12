@@ -277,6 +277,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisResults',
         'getAnalysisRuns',
         'getPayloadRuns',
+        'getRunRecords',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
         'getGpuQueuePage',
@@ -7403,6 +7404,38 @@ describe("the payload page's static tab and run view, one backend read each (das
         run: 'run_x',
         tz: 'UTC',
       })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+})
+
+describe('run records (APIARY#4182): one mounted backend read, handed on', () => {
+  it('asks for one analyzer of one run and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = {
+        job: 'linux-1',
+        imported: true,
+        notice: '',
+        output: [{ title: 'logcat', text: 'line', note: '' }],
+        files: { rows: [], note: '', empty_text: 'none' },
+        artifacts: { rows: [], empty_text: 'none' },
+      }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/records/linux-sandbox': answer,
+      })
+      const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+      const data = await liveQuery('getRunRecords', admin)!(
+        'run_a',
+        'linux-sandbox',
+        'UTC',
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({ tz: 'UTC' })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }

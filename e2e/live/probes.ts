@@ -100,6 +100,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
+  getRunRecords: () => [NONE, 'linux-sandbox'],
   getProblemReports: () => [],
   getDeadLetters: () => [''],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample

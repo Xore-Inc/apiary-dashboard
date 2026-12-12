@@ -19,6 +19,7 @@ import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import { RunRecords } from '#/components/RunRecords'
 import { payloadRunsQuery } from '#/data/resources'
 import { archiveRunsWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
@@ -32,7 +33,7 @@ import { payloadRunsArgs, runParam } from './payloadRunsArgs'
 
 export { payloadRunsArgs, runParam }
 
-function ChildRow({ child }: { child: PayloadRunChild }) {
+function ChildRow({ runId, child }: { runId: string; child: PayloadRunChild }) {
   return (
     <VStack gap={1} data-analyzer={child.analyzer_id}>
       <HStack gap={2} vAlign="center" wrap="wrap">
@@ -51,6 +52,9 @@ function ChildRow({ child }: { child: PayloadRunChild }) {
       </HStack>
       {child.summary && <Text>{child.summary}</Text>}
       <Text type="supporting">{child.detail}</Text>
+      {child.sandbox && (
+        <RunRecords runId={runId} analyzerId={child.analyzer_id} />
+      )}
     </VStack>
   )
 }
@@ -146,6 +150,7 @@ export function PayloadRunsView({
         </VStack>
       </Panel>
     )
+  const runId = page.run.id
   return (
     <VStack gap={4} aria-busy={read.isPlaceholderData || undefined}>
       <VStack gap={1}>
@@ -173,7 +178,7 @@ export function PayloadRunsView({
         <VStack gap={4}>
           <DisplayFacts facts={page.run.facts} />
           {page.run.children.map((child) => (
-            <ChildRow key={child.analyzer_id} child={child} />
+            <ChildRow key={child.analyzer_id} runId={runId} child={child} />
           ))}
         </VStack>
       </Panel>
