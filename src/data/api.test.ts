@@ -9,12 +9,7 @@
 // about a body the backend really sends, never about a failed call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './errors'
-import type {
-  RunReportLlm,
-  RunReportLlmJob,
-  RunZipGrant,
-  SessionUser,
-} from './types'
+import type { RunReportLlm, RunReportLlmJob, SessionUser } from './types'
 import { getRaw, isLiveBackend, liveQuery, liveQueryNames } from './api'
 import {
   configSetFields,
@@ -270,10 +265,9 @@ describe('which queries the real backend answers', () => {
         'validateConfig',
         // evidence & analysis (#78)
         'abortGpuJob',
-        // the run report's local-LLM jobs and zip (APIARY#4146)
+        // the run report's local-LLM jobs (APIARY#4146)
         'getRunReportLlm',
         'requestRunReportLlm',
-        'prepareRunZip',
         'getAnalysisResults',
         'getAnalysisRuns',
         'getPayloadRuns',
@@ -7354,26 +7348,7 @@ describe("the run report's local-LLM jobs (APIARY#4146)", () => {
     await expect(
       liveQuery('requestRunReportLlm', viewer)!('sandbox', 'linux-1', 'sigma'),
     ).rejects.toThrow(ApiError)
-    await expect(
-      liveQuery('prepareRunZip', viewer)!('sandbox', 'linux-1'),
-    ).rejects.toThrow(ApiError)
     expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('hands an admin a one-time zip link and its password, without a backend call', async () => {
-    stub({})
-    const grant = (await liveQuery('prepareRunZip', admin)!(
-      'sandbox',
-      'linux-1',
-    )) as RunZipGrant
-    expect(grant.href).toMatch(
-      /^\/api\/run-zip\/sandbox\/linux-1\?token=[0-9a-f]{48}$/,
-    )
-    expect(grant.password).toHaveLength(24)
-    expect(fetch).not.toHaveBeenCalled()
-    await expect(
-      liveQuery('prepareRunZip', admin)!('sandbox', '../etc'),
-    ).rejects.toThrow(ApiError)
   })
 })
 

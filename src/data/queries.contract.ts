@@ -147,7 +147,6 @@ import type {
   RunReportLlm,
   RunReportLlmJob,
   RunReportTask,
-  RunZipGrant,
 } from './types'
 import type { WindowParams } from '#/lib/range'
 
@@ -425,8 +424,6 @@ export interface Queries {
     id: string,
     task: RunReportTask,
   ) => Promise<RunReportLlmJob>
-  /** APIARY#4146: a one-time link to the run's data with the sample, and the password of that encrypted zip (shown once). Administrators. */
-  prepareRunZip: (kind: RunReportKind, id: string) => Promise<RunZipGrant>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>
   getIpProfile: (ip: string) => Promise<IpProfile | null>

@@ -2,21 +2,14 @@
 // the page can make itself, the local-LLM summary and Sigma rules (APIARY#4146,
 // their own pages of the report), and the zip of the run's data. Downloads the
 // page makes are built in the browser from the same model the page shows; the
-// zip is built by the dashboard server (server/runZip.ts).
-import { useState } from 'react'
+// zip is built by the backend (APIARY#4560) and only offered to administrators.
 import {
   DropdownMenu,
   DropdownMenuDivider,
   DropdownMenuItem,
 } from '@astryxdesign/core/DropdownMenu'
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
-import { Button } from '@astryxdesign/core/Button'
-import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { Icon } from '@astryxdesign/core/Icon'
-import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout'
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
-import { Banner } from '@astryxdesign/core/Banner'
 import type { RunReportModel } from '#/lib/runReportModel'
 import { IOC_LABEL } from '#/lib/runIocs'
 import {
@@ -27,12 +20,7 @@ import {
   textReport,
 } from '#/lib/runExports'
 import type { ExportContext } from '#/lib/runExports'
-import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
-import { prepareRunZipWrite } from '#/data/writes'
-import type { RunZipGrant } from '#/data/types'
-import { useDataMutation } from '#/lib/mutation'
 import { useIsAdmin } from '#/lib/session'
-import { useGuardedAction } from '#/lib/useGuardedAction'
 
 /** Makes a file in the browser and starts its download. The object URL is released after the click. */
 export function saveFile(name: string, content: string, type: string): void {
@@ -53,13 +41,12 @@ const context = (): ExportContext => ({
 const stem = (model: RunReportModel) =>
   `${model.kind}-${model.sha.slice(0, 12)}`
 
-/** The zip of the run's data, without the sample, for whoever is signed in. */
+/** The zip of the run's whole data, built by the backend (APIARY#4560). Administrators. */
 export const runZipHref = (model: RunReportModel) =>
   `/api/run-zip/${encodeURIComponent(model.reportKind)}/${encodeURIComponent(model.reportId)}`
 
 export function ResultsMenu({ model }: { model: RunReportModel }) {
   const isAdmin = useIsAdmin()
-  const [sampleZip, setSampleZip] = useState(false)
   const iocText =
     model.iocs
       .map((i) => `${i.value}\t${IOC_LABEL[i.kind]}\t${i.source}`)
@@ -165,123 +152,14 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
             )
           }
         />
-        <DropdownMenuItem
-          label="Download all data (zip)"
-          description={
-            isAdmin
-              ? 'Report, captures, dropped-file metadata, screenshots, LLM output; no sample'
-              : 'Report, dropped-file metadata and LLM output; captures and samples are for administrators'
-          }
-          href={runZipHref(model)}
-        />
         {isAdmin && (
           <DropdownMenuItem
-            label="Download all data with the sample"
-            description="Encrypted zip (AES-256), the password is shown once"
-            onClick={() => setSampleZip(true)}
+            label="Download all data (zip)"
+            description="Record, AI output, captures, logs and the sample with a manifest; malicious content is encrypted with the password infected"
+            href={runZipHref(model)}
           />
         )}
       </DropdownMenu>
-      {isAdmin && sampleZip && (
-        <SampleZipDialog model={model} onClose={() => setSampleZip(false)} />
-      )}
     </>
-  )
-}
-
-/** The zip with the live sample (administrators): a one-time link and its
- * password, made when the dialog opens. The password is shown here once; the
- * link works once, within ten minutes. */
-function SampleZipDialog({
-  model,
-  onClose,
-}: {
-  model: RunReportModel
-  onClose: () => void
-}) {
-  const prepare = useDataMutation(prepareRunZipWrite())
-  const { error, guard } = useGuardedAction()
-  const [grant, setGrant] = useState<RunZipGrant | null>(null)
-  const [busy, setBusy] = useState(false)
-  const make = async () => {
-    setBusy(true)
-    try {
-      const answer = await guard(() =>
-        prepare.mutateAsync([model.reportKind, model.reportId]),
-      )
-      if (answer) setGrant(answer)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <AppDialog
-      isOpen
-      onClose={onClose}
-      kind="form"
-      aria-label="Download all data with the sample"
-    >
-      <Layout
-        padding={4}
-        header={
-          <AppDialogHeader
-            title="Download all data with the sample"
-            hasDivider={false}
-          />
-        }
-        content={
-          <LayoutContent>
-            <VStack gap={3}>
-              <Banner
-                status="warning"
-                title="The zip holds live malware"
-                description="The sample is in the archive, which is encrypted with AES-256. Open it only in an analysis environment and never run the sample outside a sandbox."
-                collapsible={false}
-              />
-              {!grant ? (
-                <Text>
-                  The password is made for this one download and shown once,
-                  here. Copy it before you close this dialog: it is not stored
-                  anywhere and cannot be shown again.
-                </Text>
-              ) : (
-                <VStack gap={2}>
-                  <Text weight="semibold">Password for this zip</Text>
-                  <CodeBlock
-                    code={grant.password}
-                    title="zip password"
-                    width="100%"
-                  />
-                  <Text type="supporting">{`The link below works once, until ${new Date(grant.expiresAt).toLocaleTimeString()}. Open the zip with 7-Zip or any tool that reads AES-encrypted zips.`}</Text>
-                </VStack>
-              )}
-              {error && <Text type="supporting">{error}</Text>}
-            </VStack>
-          </LayoutContent>
-        }
-        footer={
-          <LayoutFooter hasDivider={false}>
-            <HStack gap={2} vAlign="center">
-              <StackItem size="fill" />
-              <Button label="Close" variant="secondary" onClick={onClose} />
-              {!grant ? (
-                <Button
-                  label="Make the password and the link"
-                  variant="primary"
-                  isLoading={busy}
-                  onClick={() => void make()}
-                />
-              ) : (
-                <Button
-                  label="Download the encrypted zip"
-                  variant="primary"
-                  href={grant.href}
-                />
-              )}
-            </HStack>
-          </LayoutFooter>
-        }
-      />
-    </AppDialog>
   )
 }

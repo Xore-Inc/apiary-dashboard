@@ -66,6 +66,8 @@ export function routePolicy(
   if (route === '/api/artifact/$kind/$key/$filename') return 'admin-handler'
   if (route === '/api/run-artifact/$runId/$analyzerId/$kind')
     return 'admin-handler'
+  // APIARY#4560: a run's whole data, the sample included, is admin only.
+  if (route === '/api/run-zip/$kind/$id') return 'admin-handler'
   if (route === '/api/live-view/authorize') return 'internal'
   if (route.startsWith('/api/')) return 'handler'
   if (type?.startsWith('Layout')) return 'page'

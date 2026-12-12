@@ -78,7 +78,6 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   abortGpuJob: () => [NONE],
   // APIARY#4146: a run that does not exist; the backend refuses before anything is queued, and a zip grant is only kept in memory.
   requestRunReportLlm: () => ['sandbox', NONE, 'summary'],
-  prepareRunZip: () => ['sandbox', NONE],
   setIpBlocked: () => ['192.0.2.1', false],
   setProblemStatus: () => [NONE, 'open'],
   savePreferences: (prefs) => [prefs],

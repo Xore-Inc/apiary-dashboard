@@ -1363,13 +1363,6 @@ export interface RunReportLlm {
   sigma: RunReportLlmJob | null
 }
 
-/** APIARY#4146: a one-time download of a run's data with the sample, and the password of its encrypted zip, shown once. */
-export interface RunZipGrant {
-  href: string
-  password: string
-  expiresAt: string
-}
-
 export type AnalyzerId =
   | 'static'
   | 'yara'

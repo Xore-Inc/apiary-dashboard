@@ -511,32 +511,42 @@ describe('run artifacts are admin-only, and every download carries its user (das
     expect(headersOf()['x-actor-username']).toBeUndefined()
   })
 
-  it("reads a viewer's run zip as that viewer, and never their captures", async () => {
-    const id = job
-    const calls = stub({
-      '/api/v1/sandbox/': bytes('{"sandbox":{}}', 'application/json'),
-    })
-    await asUser(runZipFile('sandbox', id), viewer).catch(() => undefined)
-    const raws = vi
-      .mocked(globalThis.fetch)
-      .mock.calls.filter((c) =>
-        new URL(String(c[0])).pathname.startsWith('/api/v1/sandbox/'),
+  it('refuses a viewer the run zip before any backend call (APIARY#4560)', async () => {
+    const calls = stub({})
+    const response = await asUser(runZipFile('sandbox', job), viewer)
+    expect(response.status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  it("hands an administrator the backend's run zip unchanged, from the mounted instance, as that administrator", async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const calls = stub({
+        '/api/v1/run-reports/sandbox/': () =>
+          new Response('PK\x03\x04zip', {
+            headers: {
+              'content-type': 'application/zip',
+              'content-disposition': 'attachment; filename="sandbox-run.zip"',
+            },
+          }),
+      })
+      const response = await asUser(runZipFile('sandbox', job), operator)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('application/zip')
+      expect(response.headers.get('content-disposition')).toBe(
+        'attachment; filename="sandbox-run.zip"',
       )
-    expect(raws.length).toBeGreaterThan(0)
-    // The raw report read (getRaw) names the viewer; the model read is a
-    // query, which runs in the request's scope and is signed from it.
-    const headers = raws.map(
-      (c) => (c[1]?.headers ?? {}) as Record<string, string>,
-    )
-    expect(
-      headers.some(
-        (h) =>
-          h['x-actor-username'] === 'Analyst' && h['x-actor-role'] === 'viewer',
-      ),
-    ).toBe(true)
-    for (const h of headers)
-      expect(h['x-actor-role'] === 'viewer' || 'x-request-id' in h).toBe(true)
-    expect(calls.some((u) => u.includes('/api/v1/artifacts/'))).toBe(false)
+      expect(await response.text()).toBe('PK\x03\x04zip')
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(url.pathname).toBe(`/api/v1/run-reports/sandbox/${job}/zip`)
+      expect(headersOf()).toMatchObject({ 'x-actor-role': 'admin' })
+      expect(
+        (await asUser(runZipFile('sandbox', '../etc'), operator)).status,
+      ).toBe(404)
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
   })
 })
 
