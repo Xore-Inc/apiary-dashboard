@@ -47,7 +47,7 @@ check(
   (await region.count()) === 1,
   'the Linux sandbox analyzer shows what the run recorded',
 )
-const text = (await region.innerText().catch(() => '')) ?? ''
+const text = await region.innerText().catch(() => '')
 check(/logcat/i.test(text), 'the logcat section is shown')
 check(
   /\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} /.test(text),
