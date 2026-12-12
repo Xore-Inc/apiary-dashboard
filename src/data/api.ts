@@ -51,7 +51,7 @@ import {
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
 import { runReportLlm, runReportLlmJob } from './adapters/reportLlm'
-import { DEFAULT_RANGE, eventWindow, presetRange } from '#/lib/range'
+import { eventWindow, presetRange } from '#/lib/range'
 import {
   mlAckBody,
   mlDispositionBody,
@@ -59,22 +59,14 @@ import {
   toAckedCount,
   toAgentCampaign,
   barRows,
-  overviewSources,
   pieRows,
   seriesPoints,
   toAuthFailure,
-  toCountRows,
   toLlmAnalysis,
   toMlAnomalies,
   toModelHealth,
   toOpenBacklog,
-  rangeOverviewTiles,
-  toOverviewKpis,
-  toProtocolTimeline,
-  toTopProtocols,
   toOverviewViews,
-  attackVectorRows,
-  toPayloadCount,
   toSemanticSearch,
   toSeverity,
 } from './adapters/monitor'
@@ -291,9 +283,6 @@ import type {
   MlAnomalyStats,
   MlDispositionResponse,
   MlModelHealth,
-  OverviewKpis,
-  RangeOverviewKpisWire,
-  AttackVectorsWire,
   StorePage,
 } from './contracts/monitor'
 import type {
@@ -396,7 +385,6 @@ import type {
   RevDeckRun,
   SandboxRun,
   TimelineEntity,
-  Kpi,
   MlAnomaly,
   Paged,
   Preferences,
@@ -420,6 +408,7 @@ import type {
   PayloadsListPage,
   SourcesListPage,
   ShellSummary,
+  OverviewPageQuery,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -710,11 +699,16 @@ type SearchParams =
   | Record<string, string | number | undefined>
 
 /** `request` builds its query this way; `raw` needs the same, and a dropped
- * param on an export is a download of the wrong rows. */
-const queryOf = (search: SearchParams = {}): URLSearchParams => {
+ * param on an export is a download of the wrong rows. An empty value is
+ * dropped unless the endpoint reads it (`keepEmpty`: a selection of none). */
+const queryOf = (
+  search: SearchParams = {},
+  keepEmpty = false,
+): URLSearchParams => {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(search))
-    if (value !== undefined && value !== '') query.set(key, String(value))
+    if (value !== undefined && (keepEmpty || value !== ''))
+      query.set(key, String(value))
   return query
 }
 
@@ -858,9 +852,11 @@ async function request<T>(
     mounted?: boolean
     user?: Caller
     missing?: 'null' | 'throw'
+    /** Send an empty value as `key=` rather than leaving it out. */
+    keepEmpty?: boolean
   },
 ): Promise<T | null> {
-  const query = queryOf(opts.search)
+  const query = queryOf(opts.search, opts.keepEmpty)
   const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
   let response: Response
   try {
@@ -4608,125 +4604,20 @@ const getAnalysisResults: Backend['getAnalysisResults'] = async (
 
 // ---- the Monitor slice: overview, ML, LLM, campaigns, auth ------------------
 
-/** GET /api/v1/overview/kpis (overview.rs `kpis`, L115) — the five KPI tiles.
- *
- * Four have a counterpart here: events, unique sources, sessions
- * (`sessions_24h`, APIARY#3558, an upper bound) and logins. The fifth is
- * read elsewhere:
- *
- * - **payloads** — overview.rs's own module doc says it is not here: "captured
- *   payloads stay on the store listing the frontend already reads; their
- *   count is a doc count over captured artifacts, not an event aggregation".
- *   `/api/v1/payloads` (stores.rs `payloads`) serves that count, and the
- *   evidence slice already reads it — so the tile is filled from there below,
- *   which is the same number the backend means.
- *
- * `change24h` (a percent string) and `ready` (false while the hourly rollup
- * has not covered the window) are dropped by the adapter: `Kpi` has no field
- * for either. `ready: false` therefore renders as a real reading rather than
- * an error — the KPIs are live-aggregated, not wrong, when it is false. */
-/** The overview's top attackers, the sources list's first rows. */
-const TOP_SOURCES = 10
-
-const getOverview: Backend['getOverview'] = async (range) => {
-  // The KPI strip follows the range (APIARY#426); the default range is the endpoint's own 24-hour answer.
-  // The protocol timeline and the sessions tile stay on that 24-hour answer, and say so.
-  const windowed = range !== undefined && range !== DEFAULT_RANGE
-  const [kpis, span, payloads, recent, sources, catalog, countries] =
-    await Promise.all([
-      get<OverviewKpis>('getOverview', '/api/v1/overview/kpis'),
-      windowed
-        ? get<RangeOverviewKpisWire>(
-            'getOverview',
-            '/api/v1/overview/kpis',
-            eventWindow(range),
-          )
-        : Promise.resolve(null),
-      get<PayloadPageWire>('getOverview', '/api/v1/payloads', {
-        offset: 0,
-        size: 15,
-      }),
-      get<EventsPageWire>('getOverview', '/api/v1/events', {
-        offset: 0,
-        size: 18,
-      }),
-      get<SourcesPageWire>('getOverview', '/api/v1/sources', {
-        offset: 0,
-        size: TOP_SOURCES,
-      }),
-      get<SensorCatalogWire>('getOverview', '/api/v1/sensors/catalog'),
-      // `parts` narrows the search, but the body still carries every key; only
-      // `countries` is read here.
-      get<Pick<Dashboard, 'countries'>>(
-        'getOverview',
-        '/api/v1/overview/dashboard',
-        { parts: 'countries' },
-      ),
-    ])
-  return {
-    // No server-side "generated at": every endpoint answers with its own
-    // timestamps, so this is the stamp of the read.
-    generatedAt: new Date().toISOString(),
-    // A missing leg is a broken endpoint, not an empty fleet: its tiles are
-    // null (not available), and the other legs still fill the overview.
-    kpis: (span && range
-      ? rangeOverviewTiles(kpis ? toOverviewKpis(kpis) : KPI_GAPS, span, range)
-      : kpis
-        ? toOverviewKpis(kpis)
-        : KPI_GAPS
-    ).concat(
-      payloads
-        ? kpiTile('payloads', 'Payloads captured', toPayloadCount(payloads))
-        : kpiGap('payloads', 'Payloads captured'),
-    ),
-    // The 24 h rollup split by protocol (APIARY#3558); null on an older
-    // backend, which has no such field, rather than approximated.
-    timeline: kpis ? toProtocolTimeline(kpis) : null,
-    topProtocols: kpis ? toTopProtocols(kpis) : null,
-    // `/api/v1/sources` ranks by events (sources.rs), so the first rows are the top sources.
-    topSources: sources ? overviewSources(sources, TOP_SOURCES) : null,
-    topCountries: countries ? toCountRows(countries.countries) : null,
-    // GAP: usernames and passwords are only ever paired, as one `top_creds`
-    // key. The credential tab shows the pairs; no split list is invented.
-    topUsernames: null,
-    topPasswords: null,
-    // The same gap the events slice fills at the seam (`pageEvent`): seven
-    // fields a row cannot carry, filled here rather than left undefined.
-    recentEvents: recent ? recent.rows.map(pageEvent) : null,
-    // `null` when the catalog route has no answer; the catalog carries the
-    // sensor name and its events, which is all the page's summary shows.
-    sensors: catalog ? sensorCatalog(catalog) : null,
-  }
-}
-
-/** The KPI tile a `/api/v1/payloads` doc count fills. A store total is
- * all-time: captioned so, with no previous figure and no trend, rather than
- * a "no change" the data does not say. */
-const kpiTile = (id: string, label: string, value: number): Kpi => ({
-  id,
-  label,
-  value,
-  previous: null,
-  trend: [],
-  caption: 'All time',
-})
-
-/** A tile whose endpoint did not answer: null, rendered as not available. */
-const kpiGap = (id: string, label: string): Kpi => ({
-  id,
-  label,
-  value: null,
-  previous: null,
-  trend: [],
-})
-
-/** The three tiles `/overview/kpis` fills, when that endpoint is missing. */
-const KPI_GAPS: Kpi[] = [
-  kpiGap('events', 'Events'),
-  kpiGap('sources', 'Unique sources'),
-  kpiGap('sessions', 'Sessions'),
-  kpiGap('logins', 'Successful logins'),
-]
+/** GET /api/v1/overview/page (#578): one region of the overview's live
+ * view. The backend composes the tiles, the timeline, the recent events,
+ * the heatmap of the selected sensors, the map pins and the attack vectors,
+ * filters them by the selection and writes every value out; this asks it
+ * once and hands the answer on unchanged. */
+const getOverviewPage = (async (query: OverviewPageQuery) =>
+  (await request<unknown>('getOverviewPage', '/api/v1/overview/page', {
+    method: 'GET',
+    search: { ...query },
+    user: callerOf(),
+    missing: 'throw',
+    // `sensors=` is a selection of none; absent is every sensor.
+    keepEmpty: true,
+  }))!) as Backend['getOverviewPage']
 
 /** GET /api/v1/overview/dashboard — the four of the eighteen views tabs.
  *
@@ -4823,69 +4714,6 @@ const getOverviewViews: Backend['getOverviewViews'] = async () => {
     ssh: mapped(ssh, barRows),
     endlessh: mapped(endlessh, barRows),
   }
-}
-
-/** Sensors the attack-vectors read skips: detail.rs `attack_vectors`
- * refuses these two with a 400 (they ship to their own index families). */
-const NO_VECTORS = new Set(['suricata', 'portbridge'])
-
-/** Where a range starts, as epoch ms: null for All time. */
-const rangeStart = (range: string | undefined): number | null => {
-  const window = eventWindow(range)
-  if ('from' in window) return Date.parse(window.from)
-  if (window.since === 'all') return null
-  const hours: Record<string, number> = {
-    '1h': 1,
-    '6h': 6,
-    '24h': 24,
-    '7d': 168,
-    '30d': 720,
-  }
-  return Date.now() - (hours[window.since] ?? 24) * 3_600_000
-}
-
-/** The overview's attack-vectors panel (dash#525): the sensors that reported
- * in the range (from the sensor catalog), newest first, and the vectors of
- * the selected ones counted together in one aggregation,
- * GET /api/v1/attack-vectors?sensor=a,b with the range's window.
- * `selection` null selects every offered sensor, "" none; a comma list keeps
- * only the names the catalog offers, so nothing but a sensor the catalog
- * names reaches the endpoint. Unavailable when the catalog has no answer; a
- * selection whose own read has no answer has unavailable vectors, and the
- * sensors it can switch to are still named. */
-const getAttackVectors: Backend['getAttackVectors'] = async (
-  selection,
-  range,
-) => {
-  const catalog = await get<SensorCatalogWire>(
-    'getAttackVectors',
-    '/api/v1/sensors/catalog',
-  )
-  if (!catalog) return null
-  const since = rangeStart(range ?? undefined)
-  const sensors = catalog.sensors
-    .filter(
-      (row) =>
-        !NO_VECTORS.has(row.sensor) &&
-        row.events > 0 &&
-        (since === null || Date.parse(row.last_seen) >= since),
-    )
-    .sort((a, b) => b.last_seen.localeCompare(a.last_seen))
-    .map((row) => row.sensor)
-  const wanted =
-    typeof selection === 'string'
-      ? new Set(selection.split(',').filter(Boolean))
-      : null
-  const selected = wanted
-    ? sensors.filter((sensor) => wanted.has(sensor))
-    : sensors
-  if (selected.length === 0) return { sensors, selected, vectors: null }
-  const wire = await get<AttackVectorsWire>(
-    'getAttackVectors',
-    '/api/v1/attack-vectors',
-    { sensor: selected.join(','), ...eventWindow(range ?? undefined) },
-  )
-  return { sensors, selected, vectors: wire ? attackVectorRows(wire) : null }
 }
 
 /** Maps a chart the route answered, and passes its `null` (no route) through as unavailable. */
@@ -5795,9 +5623,8 @@ const LIVE: Backend = {
   generateReportFrom,
   previewReport,
   // Monitor (#74)
-  getOverview,
+  getOverviewPage,
   getOverviewViews,
-  getAttackVectors,
   getMlAnomalies,
   getAnomaly,
   acknowledgeAnomalies,

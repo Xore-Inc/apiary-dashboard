@@ -10,59 +10,30 @@ import type {
   LlmAnalysisRow,
   MlAckRecord,
   MlAnomalyRow,
-  OverviewKpis,
-  PayloadsPage,
 } from '../contracts/monitor'
 import type { AgentCampaign, Disposition } from '../types'
 import {
   mlAckBody,
-  rangeOverviewTiles,
   mlDispositionBody,
   toAckAllCount,
   toAckedCount,
   toAgentCampaign,
   barRows,
-  overviewSources,
   pieRows,
   seriesPoints,
   toAuthFailure,
   toCampaignSummary,
-  toCountRows,
   toDispositionStatus,
   toLlmAnalysis,
   toMlAnomalies,
   toMlAnomaly,
   toModelHealth,
   toOpenBacklog,
-  toOverviewKpis,
-  toProtocolTimeline,
-  toTopProtocols,
   toOverviewViews,
-  toPayloadCount,
   toPresentation,
   toSemanticSearch,
   toSeverity,
 } from './monitor'
-
-const kpis: OverviewKpis = {
-  total: 512_004,
-  last24h: 18_402,
-  previous24h: 15_110,
-  change24h: '+21%',
-  unique_ips: 4_118,
-  hourly: [812, 690, 741, 1204],
-  logins: 96,
-  sessions_24h: 312,
-  sessions_previous24h: 280,
-  hourly_by_protocol: [
-    {
-      hour: '2026-10-13T10:00:00.000Z',
-      total: 812,
-      counts: { ssh: 700, other: 112 },
-    },
-  ],
-  ready: true,
-}
 
 const dashboard: Dashboard = {
   protocols: [{ key: 'ssh', count: 8120, link: '/explore?proto=ssh' }],
@@ -238,60 +209,6 @@ const ack: MlAckRecord = {
 describe('monitor adapters', () => {
   // Bodies as GET /api/v1/sources?size=3 and the chart routes served them on
   // 2026-10-09 (read-only probes); the source list is trimmed to its first two rows.
-  it('maps GET /sources to the overview top sources, keeping only what the wire carries', () => {
-    const wire = {
-      total_unique: 29303,
-      truncated: true,
-      rows: [
-        {
-          ip: '198.51.100.204',
-          country: 'DE',
-          events: 896629,
-          logins: 0,
-          sessions: 0,
-          sensors: ['zeek', 'suricata'],
-          first: '2026-09-29T14:57:13.871Z',
-          last: '2026-10-09T14:56:22.158Z',
-        },
-        {
-          ip: '198.51.100.216',
-          country: '',
-          events: 896623,
-          logins: 0,
-          sessions: 0,
-          sensors: ['zeek'],
-          first: '2026-09-29T14:57:13.871Z',
-          last: '2026-10-09T14:56:22.158Z',
-        },
-        {
-          ip: '203.0.113.136',
-          country: '',
-          events: 896621,
-          logins: 0,
-          sessions: 0,
-          sensors: ['zeek'],
-          first: '2026-09-29T14:57:13.871Z',
-          last: '2026-10-09T14:56:22.158Z',
-        },
-      ],
-    }
-    expect(overviewSources(wire, 2)).toEqual([
-      {
-        ip: '198.51.100.204',
-        country: 'DE',
-        events: 896629,
-        firstSeen: '2026-09-29T14:57:13.871Z',
-        lastSeen: '2026-10-09T14:56:22.158Z',
-      },
-      {
-        ip: '198.51.100.216',
-        events: 896623,
-        firstSeen: '2026-09-29T14:57:13.871Z',
-        lastSeen: '2026-10-09T14:56:22.158Z',
-      },
-    ])
-  })
-
   it('maps the os-distribution pie and a bar chart to count rows, in the chart order', () => {
     expect(
       pieRows([
@@ -333,118 +250,6 @@ describe('monitor adapters', () => {
     expect(seriesPoints([])).toEqual([])
   })
 
-  it('turns a dashboard key/count list into count rows, the key as both id and label', () => {
-    expect(
-      toCountRows([{ key: 'CN', count: 86685, link: '/events?country=CN' }]),
-    ).toEqual([{ id: 'CN', label: 'CN', count: 86685 }])
-  })
-
-  it('maps GET /overview/kpis, previous figures only where the wire has them', () => {
-    const [events, sources, sessions, logins] = toOverviewKpis(kpis)
-    expect(sessions).toEqual({
-      id: 'sessions',
-      label: 'Sessions',
-      value: 312,
-      previous: 280,
-      trend: [],
-    })
-    expect(events).toEqual({
-      id: 'events',
-      label: 'Events',
-      value: 18_402,
-      previous: 15_110,
-      trend: [812, 690, 741, 1204],
-    })
-    // Before APIARY#3851 unique_ips and logins are 48h figures with no
-    // previous window: captioned as such, and no trend, never "no change".
-    expect(sources).toEqual({
-      id: 'sources',
-      label: 'Unique sources',
-      value: 4_118,
-      previous: null,
-      trend: [],
-      caption: 'Last 48h',
-    })
-    expect(logins).toMatchObject({
-      id: 'logins',
-      value: 96,
-      previous: null,
-      caption: 'Last 48h',
-    })
-  })
-
-  it('reads the 24h unique sources and logins with their previous window (APIARY#3851)', () => {
-    const [, sources, , logins] = toOverviewKpis({
-      ...kpis,
-      unique_ips_24h: 3_100,
-      unique_ips_previous24h: 2_900,
-      logins_24h: 60,
-      logins_previous24h: 36,
-    })
-    expect(sources).toEqual({
-      id: 'sources',
-      label: 'Unique sources',
-      value: 3_100,
-      previous: 2_900,
-      trend: [],
-    })
-    expect(logins).toEqual({
-      id: 'logins',
-      label: 'Successful logins',
-      value: 60,
-      previous: 36,
-      trend: [],
-    })
-  })
-
-  it('builds the 24 h protocol timeline and top protocols from hourly_by_protocol (APIARY#3558)', () => {
-    const wire = {
-      ...kpis,
-      hourly_by_protocol: [
-        {
-          hour: '2026-10-13T10:00:00.000Z',
-          total: 812,
-          counts: { ssh: 700, http: 12, other: 100 },
-        },
-        {
-          hour: '2026-10-13T11:00:00.000Z',
-          total: 90,
-          counts: { ssh: 20, http: 50, other: 20 },
-        },
-      ],
-    }
-    expect(toProtocolTimeline(wire)).toEqual([
-      {
-        time: '2026-10-13T10:00:00.000Z',
-        total: 812,
-        byProtocol: { ssh: 700, http: 12, other: 100 },
-      },
-      {
-        time: '2026-10-13T11:00:00.000Z',
-        total: 90,
-        byProtocol: { ssh: 20, http: 50, other: 20 },
-      },
-    ])
-    expect(toTopProtocols(wire)).toEqual(['ssh', 'http'])
-  })
-
-  it('leaves the sessions tile and the timeline out on a backend older than APIARY#3558', () => {
-    const {
-      sessions_24h: _s,
-      sessions_previous24h: _p,
-      hourly_by_protocol: _h,
-      ...old
-    } = kpis
-    const legacy = old as unknown as typeof kpis
-    expect(toOverviewKpis(legacy).map((kpi) => kpi.id)).toEqual([
-      'events',
-      'sources',
-      'logins',
-    ])
-    expect(toProtocolTimeline(legacy)).toBeNull()
-    expect(toTopProtocols(legacy)).toBeNull()
-  })
-
   it('maps GET /overview/dashboard, dropping the heat intensity and the drill-down links', () => {
     const views = toOverviewViews(dashboard)
     expect(views.heatmap).toEqual([{ sensor: 'cowrie', cells: [42, 60] }])
@@ -480,7 +285,7 @@ describe('monitor adapters', () => {
     expect(empty.heatmap).toEqual([])
   })
 
-  it('maps GET /campaigns and GET /payloads for the overview summary', () => {
+  it('maps GET /campaigns for the overview summary', () => {
     expect(
       toCampaignSummary({
         cidr: '203.0.113.0/24',
@@ -499,8 +304,6 @@ describe('monitor adapters', () => {
       sensors: ['cowrie'],
       last: '2026-10-04T21:00:00Z',
     })
-    const page: PayloadsPage = { total: 128, rows: [] }
-    expect(toPayloadCount(page)).toBe(128)
   })
 
   it('maps GET /config, and a never-configured deployment with no presentation block', () => {
@@ -875,86 +678,3 @@ function dashboardKeysServedEmpty(): Pick<
   }
   return empty
 }
-
-describe('the overview tiles over a range (APIARY#426)', () => {
-  const legacy = [
-    { id: 'events', label: 'Events', value: 10, previous: 5, trend: [1, 2] },
-    {
-      id: 'sources',
-      label: 'Unique sources',
-      value: 4,
-      previous: null,
-      trend: [],
-    },
-    { id: 'sessions', label: 'Sessions', value: 3, previous: null, trend: [] },
-    {
-      id: 'logins',
-      label: 'Successful logins',
-      value: 2,
-      previous: null,
-      trend: [],
-    },
-  ]
-  const span = {
-    from: '2026-11-01T00:00:00Z',
-    to: '2026-11-08T00:00:00Z',
-    events: 700,
-    previous_events: 500,
-    change: '+40%',
-    logins: 70,
-    previous_logins: 50,
-    unique_ips: 900,
-    unique_ips_from: '2026-11-01T00:00:00Z',
-    unique_ips_capped: false,
-    bucket: '1d',
-    buckets: [
-      { at: '2026-11-01T00:00:00.000Z', count: 100 },
-      { at: '2026-11-02T00:00:00.000Z', count: 600 },
-    ],
-  }
-
-  it('takes the events, sources and logins tiles from the window and captions them with it', () => {
-    const [events, sources, sessions, logins] = rangeOverviewTiles(
-      legacy,
-      span,
-      '7d',
-    )
-    expect(events).toMatchObject({
-      value: 700,
-      previous: 500,
-      trend: [100, 600],
-      caption: 'Last 7 days',
-    })
-    expect(sources).toMatchObject({
-      value: 900,
-      previous: null,
-      caption: 'Last 7 days',
-    })
-    expect(logins).toMatchObject({
-      value: 70,
-      previous: 50,
-      caption: 'Last 7 days',
-    })
-    // The sessions tile is the 24-hour figure, and says so.
-    expect(sessions).toMatchObject({ value: 3, caption: 'Last 24 hours' })
-  })
-
-  it('names a capped unique-source count and has no trend for All time', () => {
-    const tiles = rangeOverviewTiles(
-      legacy,
-      {
-        ...span,
-        previous_events: null,
-        previous_logins: null,
-        unique_ips_capped: true,
-      },
-      'all',
-    )
-    expect(tiles[0]).toMatchObject({
-      value: 700,
-      previous: null,
-      caption: 'All time',
-    })
-    expect(tiles[1]).toMatchObject({ caption: 'Last 30 days (capped)' })
-  })
-})

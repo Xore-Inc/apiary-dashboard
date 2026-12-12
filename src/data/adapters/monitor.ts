@@ -6,9 +6,6 @@
 // forget it — each such omission is a documented gap below.
 
 import type { Bar, PiePoint, Series } from '../contracts/charts'
-import { rangeLabel } from '#/lib/range'
-import type { RangeId } from '#/lib/range'
-import type { SourcesPageWire } from '../contracts/sources'
 import type {
   AgentCampaignRow,
   AuthEventRow,
@@ -26,29 +23,20 @@ import type {
   MlDispositionResponse,
   MlModelHealth,
   MlStatus,
-  OverviewKpis,
-  RangeOverviewKpisWire,
   StorePage,
-  AttackVectorBucketWire,
-  AttackVectorsWire,
 } from '../contracts/monitor'
 import type {
   AgentCampaign,
   AnomalyStatus,
-  AttackVectors,
-  VectorRow,
   AuthFailure,
   CountRow,
   DashboardConfig,
   FeedState,
-  Kpi,
-  TimeBucket,
   LlmAnalysis,
   LlmDocType,
   MlAnomaly,
   ModelHealth,
   NetworkCampaign,
-  OverviewSource,
   OverviewViews,
   SemanticSearchResult,
   SeriesPoint,
@@ -73,157 +61,12 @@ const toCount = (kv: DashboardKv): CountRow => ({
   count: kv.count,
 })
 
-/** A dashboard key/count list as the page's `CountRow`s, in the wire's order. */
-export const toCountRows = (kvs: DashboardKv[]): CountRow[] => kvs.map(toCount)
-
 /** "" on the wire (a Python None, or an empty string the writer defaulted)
  * means absent. */
 const opt = (s: string | null | undefined): string | undefined =>
   s ? s : undefined
 
 // ---- Overview --------------------------------------------------------------
-
-/** The KPI strip over a chosen range (APIARY#426): the events, unique
- * sources and logins tiles read the window, each captioned with it; the
- * sessions tile stays on the 24-hour answer and says so. Tiles with no
- * counterpart in the window (payloads) are left as they are. */
-export function rangeOverviewTiles(
-  legacy: Kpi[],
-  span: RangeOverviewKpisWire,
-  range: string,
-): Kpi[] {
-  const caption = rangeLabel(range as RangeId)
-  const windowed: Record<string, Kpi> = {
-    events: {
-      id: 'events',
-      label: 'Events',
-      value: span.events,
-      previous: span.previous_events,
-      trend: span.buckets.map((bucket) => bucket.count),
-      caption,
-    },
-    sources: {
-      id: 'sources',
-      label: 'Unique sources',
-      value: span.unique_ips,
-      previous: null,
-      trend: [],
-      caption: span.unique_ips_capped ? 'Last 30 days (capped)' : caption,
-    },
-    logins: {
-      id: 'logins',
-      label: 'Successful logins',
-      value: span.logins,
-      previous: span.previous_logins,
-      trend: [],
-      caption,
-    },
-  }
-  return legacy.map((tile) => {
-    if (Object.prototype.hasOwnProperty.call(windowed, tile.id))
-      return windowed[tile.id]
-    if (tile.id === 'sessions') return { ...tile, caption: 'Last 24 hours' }
-    return tile
-  })
-}
-
-/** GET /api/v1/overview/kpis → the KPI tiles the wire can fill. Only events
- * and successful logins have a real previous-period figure, so those two
- * carry it; unique sources has none (`unique_ips` is a cardinality over
- * the live index, with no yesterday to compare), so its previous is the
- * current value and the tile shows no change. `change24h` is the backend's
- * own percent string and is not used: `Kpi` has no field for it and its
- * `previous` is the number the tile computes against. The sessions and
- * payloads tiles have no counterpart on this endpoint at all. */
-export function toOverviewKpis(k: OverviewKpis): Kpi[] {
-  return [
-    {
-      id: 'events',
-      label: 'Events',
-      value: k.last24h,
-      previous: k.previous24h,
-      trend: k.hourly,
-    },
-    // APIARY#3851 splits these two into the 24h windows. An older backend
-    // has only the 48h figure: shown as that, with no trend, never as a
-    // made-up "no change".
-    typeof k.unique_ips_24h === 'number'
-      ? {
-          id: 'sources',
-          label: 'Unique sources',
-          value: k.unique_ips_24h,
-          previous: k.unique_ips_previous24h ?? null,
-          trend: [],
-        }
-      : {
-          id: 'sources',
-          label: 'Unique sources',
-          value: k.unique_ips,
-          previous: null,
-          trend: [],
-          caption: 'Last 48h',
-        },
-    // APIARY#3558. A backend older than that sends no session count: the
-    // tile is then left out, and the page renders it as not available.
-    ...(typeof k.sessions_24h === 'number'
-      ? [
-          {
-            id: 'sessions',
-            label: 'Sessions',
-            value: k.sessions_24h,
-            previous:
-              typeof k.sessions_previous24h === 'number'
-                ? k.sessions_previous24h
-                : null,
-            trend: [],
-          },
-        ]
-      : []),
-    typeof k.logins_24h === 'number'
-      ? {
-          id: 'logins',
-          label: 'Successful logins',
-          value: k.logins_24h,
-          previous: k.logins_previous24h ?? null,
-          trend: [],
-        }
-      : {
-          id: 'logins',
-          label: 'Successful logins',
-          value: k.logins,
-          previous: null,
-          trend: [],
-          caption: 'Last 48h',
-        },
-  ]
-}
-
-/** `hourly_by_protocol` (APIARY#3558) → the overview's 24 h protocol
- * timeline, oldest first. Null on a backend older than that (no field), so
- * the panel says not available rather than drawing an empty day. */
-export function toProtocolTimeline(k: OverviewKpis): TimeBucket[] | null {
-  if (!Array.isArray(k.hourly_by_protocol)) return null
-  return k.hourly_by_protocol.map((bucket) => ({
-    time: bucket.hour,
-    total: bucket.total,
-    byProtocol: { ...bucket.counts },
-  }))
-}
-
-/** The window's protocols, busiest first, from the same 24 buckets. `other`
- * is the backend's remainder bucket, not a protocol, and is left out. */
-export function toTopProtocols(k: OverviewKpis): string[] | null {
-  const timeline = toProtocolTimeline(k)
-  if (!timeline) return null
-  const totals = new Map<string, number>()
-  for (const bucket of timeline)
-    for (const [protocol, count] of Object.entries(bucket.byProtocol))
-      totals.set(protocol, (totals.get(protocol) ?? 0) + count)
-  return [...totals]
-    .filter(([protocol, count]) => protocol !== 'other' && count > 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([protocol]) => protocol)
-}
 
 const FEED_STATE: Record<Dashboard['sensors'][number]['state'], FeedState> = {
   active: 'fresh',
@@ -300,22 +143,6 @@ export function toOverviewViews(d: Dashboard): DashboardViews {
   }
 }
 
-/** GET /api/v1/sources?size=N → the overview's top attackers. The wire lists
- * rows by event count, highest first (aggregates.rs, `_count` desc) over the
- * last 10 days, so the first `limit` ARE the top sources of that window. Only the fields the wire carries: no ASN, org, risk score,
- * tags, provider or city. An empty country on the wire is absent, not ''. */
-export const overviewSources = (
-  wire: SourcesPageWire,
-  limit: number,
-): OverviewSource[] =>
-  wire.rows.slice(0, limit).map((row) => ({
-    ip: row.ip,
-    ...(row.country ? { country: row.country } : {}),
-    events: row.events,
-    firstSeen: row.first,
-    lastSeen: row.last,
-  }))
-
 /** GET /api/v1/charts/{bar chart} (`categories` and `values` in step) → one
  * `CountRow` per category. An empty category is a real key, kept as is. */
 export const barRows = (bar: Bar): CountRow[] =>
@@ -370,18 +197,6 @@ export function toCampaignSummary(
     last: row.last,
   }
 }
-
-/** GET /api/v1/payloads?size=15 → the captured-payload count, which is all
- * the overview's tile shows (the row type is an untyped inventory
- * document). `sources` needs `?aggs=sources`, which this tile does not ask
- * for; `source_buckets`/`source_other` are therefore unused.
- *
- * Takes the `total` rather than the page, so the evidence slice's own
- * `PayloadPageWire` (contracts/evidence.ts) is accepted as well as this
- * slice's deliberately untyped `PayloadsPage` — the two describe the same
- * endpoint and differ only in how much of the row is typed, which this
- * function does not read. */
-export const toPayloadCount = (page: { total: number }): number => page.total
 
 /** GET /api/v1/config → the five presentation fields the overview and the
  * shell read. The other eleven presentation keys (`app_name`,
@@ -668,24 +483,3 @@ export function toAuthFailure(
     userId: opt(row.user_id),
   }
 }
-/** One attack-vector bucket → a row with its per-sensor split. A backend
- * older than dash#525 sends no split: the row is then one sensor's, and the
- * split is empty rather than guessed. */
-const vectorRow = (row: AttackVectorBucketWire): VectorRow => ({
-  id: row.key,
-  label: row.key,
-  count: row.count,
-  bySensor: (row.by_sensor ?? []).map((split) => ({
-    sensor: split.sensor,
-    count: split.count,
-  })),
-})
-
-/** GET /api/v1/attack-vectors?sensor=a,b → the overview's vectors of the
- * selected sensors, one row per port and per protocol, in the wire's
- * (count) order, each with its per-sensor split. */
-export const attackVectorRows = (wire: AttackVectorsWire): AttackVectors => ({
-  ports: wire.ports.map(vectorRow),
-  protocols: wire.protocols.map(vectorRow),
-  total: typeof wire.total === 'number' ? wire.total : null,
-})

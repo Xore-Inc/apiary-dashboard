@@ -8,6 +8,7 @@ import { backendGapOf } from '#/lib/backendGap'
 import { resource } from '#/lib/query'
 import { DEFAULT_PREFERENCES_WIRE, preferences } from './adapters/settings'
 import { asApiError } from './errors'
+import type { OverviewPageQuery, OverviewPart } from './types'
 import {
   getAgentCampaign,
   getAgentCampaigns,
@@ -66,10 +67,9 @@ import {
   getNetwork,
   getNetworkCampaigns,
   getShellSummary,
-  getOverview,
+  getOverviewPage,
   getOverviewViews,
   getCredentialPairs,
-  getAttackVectors,
   getFilterValues,
   getPayloadAnalysis,
   getPayloadDelivery,
@@ -186,7 +186,20 @@ export const shellSummaryQuery = resource(
   getShellSummary,
   'normal',
 )
-export const overviewQuery = resource('getOverview', getOverview, 'normal')
+/** One region of the overview's live view (#578): the backend's answer for
+ * that region, its selection and range; each region its own cache entry. */
+const overviewPart = <TPart extends OverviewPart>() =>
+  resource(
+    'getOverviewPage',
+    (query: OverviewPageQuery & { part: TPart }) => getOverviewPage(query),
+    'normal',
+  )
+export const overviewPageQuery = {
+  head: overviewPart<'head'>(),
+  activity: overviewPart<'activity'>(),
+  origins: overviewPart<'origins'>(),
+  vectors: overviewPart<'vectors'>(),
+}
 export const overviewViewsQuery = resource(
   'getOverviewViews',
   getOverviewViews,
@@ -196,13 +209,6 @@ export const overviewViewsQuery = resource(
 export const credentialPairsQuery = resource(
   'getCredentialPairs',
   getCredentialPairs,
-  'normal',
-)
-/** The overview's attack-vectors panel: one aggregation per selection and
- * range (dash#525). A null selection is every sensor that reported. */
-export const attackVectorsQuery = resource(
-  'getAttackVectors',
-  getAttackVectors,
   'normal',
 )
 /** The Attack sources page (#578): one backend page, filtered and totalled there. */

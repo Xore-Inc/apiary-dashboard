@@ -29,11 +29,11 @@ import {
 } from './lib'
 
 type Split = { sensor: string; count: number }
-type Row = { id: string; label: string; count: number; bySensor: Split[] }
+type Row = { id: string; label: string; count: number; by_sensor: Split[] }
 type Read = {
   sensors: string[]
   selected: string[]
-  vectors: { ports: Row[]; protocols: Row[]; total: number | null } | null
+  vectors: { ports: Row[]; protocols: Row[]; total: number } | null
 }
 type Truth = Partial<
   Record<
@@ -78,7 +78,8 @@ const open = async (search: string) => {
   await requireSession(page, browser)
 }
 
-/** The attack-vectors read the panel made, from the page's query cache, once it answered. */
+/** The attack-vectors read the panel made (the overview page's `vectors`
+ * part, #578), from the page's query cache, once it answered. */
 async function vectorsRead(
   p: Page,
   selection: string | null,
@@ -93,23 +94,41 @@ async function vectorsRead(
     )
     .catch(() => {})
   const read = () =>
-    p.evaluate(
-      ([sel, range]) => {
-        const client = (
-          window as unknown as {
-            __TSR_ROUTER__: {
-              options: {
-                context: {
-                  queryClient: { getQueryData: (key: unknown[]) => unknown }
+    p.evaluate((sel) => {
+      const client = (
+        window as unknown as {
+          __TSR_ROUTER__: {
+            options: {
+              context: {
+                queryClient: {
+                  getQueryCache: () => {
+                    findAll: (filter: { queryKey: unknown[] }) => Array<{
+                      queryKey: unknown[]
+                      state: { data: unknown }
+                    }>
+                  }
                 }
               }
             }
           }
-        ).__TSR_ROUTER__.options.context.queryClient
-        return client.getQueryData(['getAttackVectors', sel, range]) ?? null
-      },
-      [selection, span] as const,
-    )
+        }
+      ).__TSR_ROUTER__.options.context.queryClient
+      const hit = client
+        .getQueryCache()
+        .findAll({ queryKey: ['getOverviewPage'] })
+        .find((query) => {
+          const args = query.queryKey[1] as {
+            part?: string
+            sensors?: string
+          }
+          return (
+            args.part === 'vectors' &&
+            (args.sensors ?? null) === sel &&
+            query.state.data !== undefined
+          )
+        })
+      return hit?.state.data ?? null
+    }, selection)
   for (let i = 0; i < 60; i++) {
     const data = (await read()) as Read | null
     if (data) return data
@@ -173,9 +192,9 @@ if (both?.vectors) {
   ] as const) {
     const bad = rows.filter(
       (row) =>
-        row.bySensor.reduce((sum, split) => sum + split.count, 0) !==
+        row.by_sensor.reduce((sum, split) => sum + split.count, 0) !==
           row.count ||
-        row.bySensor.some((split) => !sensors.includes(split.sensor)),
+        row.by_sensor.some((split) => !sensors.includes(split.sensor)),
     )
     check(
       rows.length > 0 && bad.length === 0,
@@ -206,13 +225,13 @@ if (both?.vectors) {
     await split.waitFor({ timeout: 10_000 }).catch(() => {})
     const splitText = await split.innerText().catch(() => '')
     check(
-      firstPort.bySensor.every(
+      firstPort.by_sensor.every(
         (s) =>
           splitText.includes(s.sensor) &&
           splitText.includes(s.count.toLocaleString('en-US')),
       ),
       "the top port opens to each sensor's count",
-      firstPort.bySensor.map((s) => `${s.sensor}=${s.count}`).join(' '),
+      firstPort.by_sensor.map((s) => `${s.sensor}=${s.count}`).join(' '),
     )
     await panel()
       .screenshot({ path: shot('attack-vectors-row-open') })
@@ -267,7 +286,7 @@ if (both?.vectors) {
         )
         if (expected !== row.count)
           mismatches.push(`${row.label}: panel ${row.count}, ES ${expected}`)
-        for (const split of row.bySensor) {
+        for (const split of row.by_sensor) {
           const es = truth[split.sensor]?.[name][row.label] ?? 0
           if (es !== split.count)
             mismatches.push(

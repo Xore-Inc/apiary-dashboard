@@ -28,9 +28,9 @@ describe('freshness by data class', () => {
       resources.sourcesPageQuery,
       resources.networkCampaignsQuery,
       resources.attackersPageQuery,
-      resources.overviewQuery,
+      resources.overviewPageQuery.head,
+      resources.overviewPageQuery.vectors,
       resources.overviewViewsQuery,
-      resources.attackVectorsQuery,
       resources.payloadsQuery,
       resources.payloadsPageQuery,
       resources.shellSummaryQuery,
@@ -65,14 +65,17 @@ describe('freshness by data class', () => {
       'asn',
       'AS4134',
     ])
-    // One selection and range per read: each of the overview's attack-vectors selections is its own entry.
-    expect(resources.attackVectorsQuery(null).queryKey).toEqual([
-      'getAttackVectors',
-      null,
-    ])
+    // One region, selection and range per read: each overview region is its own entry (#578).
     expect(
-      resources.attackVectorsQuery('cowrie,dionaea', '7d').queryKey,
-    ).toEqual(['getAttackVectors', 'cowrie,dionaea', '7d'])
+      resources.overviewPageQuery.vectors({
+        part: 'vectors',
+        sensors: 'cowrie,dionaea',
+        since: '7d',
+      }).queryKey,
+    ).toEqual([
+      'getOverviewPage',
+      { part: 'vectors', sensors: 'cowrie,dionaea', since: '7d' },
+    ])
   })
 })
 
