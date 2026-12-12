@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1 to 5).
+// (apiary-dashboard#612, steps 1 to 6).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -205,6 +205,17 @@ for (const [label, target] of [
         url.search.replace(/run=[^&]+/, 'run=…'),
       )
     } else info('windows: no non-zero Key findings count to click')
+    // The timeline and replay (step 6): the recording or the frames, placed
+    // by the backend.
+    const timeline = region.locator('[data-viewer-region="timeline"]')
+    await timeline.waitFor({ timeout: 30_000 }).catch(() => {})
+    check(
+      /screenshot|recording|kept no screen/.test(
+        await timeline.innerText().catch(() => ''),
+      ),
+      'windows: the timeline names the replay the run kept',
+    )
+
     // The Actions tab (step 5): the backend's behaviours table, or the
     // sentence saying per-process detections are not captured yet.
     await page.goto(
