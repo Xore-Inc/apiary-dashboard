@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1, 1a and 1b).
+// (apiary-dashboard#612, steps 1, 1a, 1b, 2 and 2a).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -99,6 +99,63 @@ for (const [label, target] of [
   )
   await settle(page, 10_000)
   await page.screenshot({ path: shot(`run-viewer-${label}`), fullPage: true })
+
+  // The Processes tab: the tree from payload start (step 2), its search,
+  // and the drawer of a picked process (step 2a, ?pid=).
+  const tree = region.locator('[data-viewer-processes]')
+  await tree
+    .getByRole('tree')
+    .or(tree.locator('[data-viewer-empty="processes"]'))
+    .first()
+    .waitFor({ timeout: 30_000 })
+    .catch(() => {})
+  const rows = tree.getByRole('treeitem')
+  const rowCount = await rows.count()
+  check(
+    rowCount > 0 ||
+      (await tree.locator('[data-viewer-empty="processes"]').count()) === 1,
+    `${label}: the Processes tab shows the tree or its "No data" state`,
+    `${rowCount} rows`,
+  )
+  if (label === 'windows' && rowCount > 0) {
+    const treeText = await tree.innerText()
+    check(
+      /rundll32\.exe/.test(treeText) && !/smartscreen\.exe/i.test(treeText),
+      'windows: the tree starts at the payload (rundll32, no baseline processes)',
+    )
+    await tree
+      .getByRole('searchbox')
+      .or(tree.getByRole('textbox'))
+      .first()
+      .fill('SysWOW64')
+    await page.waitForTimeout(1_500)
+    await settle(page, 10_000)
+    const filtered = await rows.count()
+    check(
+      filtered >= 1 && filtered <= rowCount,
+      'windows: the search keeps the matches and their ancestors',
+      `${rowCount} -> ${filtered} rows`,
+    )
+    await rows.first().click()
+    await page.waitForURL(/[?&]pid=\d+/, { timeout: 10_000 }).catch(() => {})
+    const pid = new URL(page.url()).searchParams.get('pid')
+    check(
+      Boolean(pid),
+      'windows: picking a process puts it in the URL',
+      `pid=${pid}`,
+    )
+    const drawer = region.locator(`[data-viewer-process="${pid}"]`)
+    await drawer.waitFor({ timeout: 30_000 }).catch(() => {})
+    const drawerText = await drawer.innerText().catch(() => '')
+    check(
+      /Command line/.test(drawerText) && /Not scored/.test(drawerText),
+      'windows: the drawer shows the process record and why it has no score',
+    )
+    await page.screenshot({
+      path: shot('run-viewer-process-drawer'),
+      fullPage: true,
+    })
+  }
 
   if (label === 'windows') {
     // A Key findings count puts its filter in the URL.
