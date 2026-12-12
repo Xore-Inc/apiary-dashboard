@@ -1,5 +1,5 @@
 // The sandbox run viewer's shell in the payload's run view
-// (apiary-dashboard#612, steps 1, 1a, 1b, 2 and 2a).
+// (apiary-dashboard#612, steps 1, 1a, 1b, 2, 2a and 3).
 //
 // 70ec2579… is a Windows DLL; run_6de02473… is its Windows sandbox run (the
 // capture tagged its processes by origin). The viewer shows the header (the
@@ -177,6 +177,38 @@ for (const [label, target] of [
         url.search.replace(/run=[^&]+/, 'run=…'),
       )
     } else info('windows: no non-zero Key findings count to click')
+    // The Network section (step 3): the threats table the filter opened,
+    // written out by the backend, and the run's capture files.
+    const threats = region.locator('[data-viewer-network="threats"]')
+    await threats
+      .getByRole('table')
+      .or(threats.getByText(/No row matches|raised no alert|did not run/))
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .catch(() => {})
+    const threatText = await threats.innerText().catch(() => '')
+    check(
+      /Signature/.test(threatText) && /Medium|High/.test(threatText),
+      'windows: the threats table lists the serious IDS alerts',
+    )
+    check(
+      !/\bLow\b/.test(threatText),
+      'windows: "only important" leaves the low-severity alerts out',
+    )
+    await threats.getByRole('button', { name: 'Captures' }).click()
+    const captures = page.getByRole('menu')
+    await captures
+      .getByText(/PCAP: full capture/)
+      .waitFor({ timeout: 10_000 })
+      .catch(() => {})
+    check(
+      (await captures.getByText(/PCAP: full capture/).count()) > 0 &&
+        (await captures.getByText(/TLS key log/).count()) > 0,
+      'windows: the Captures menu lists the PCAPs and the TLS key log',
+    )
+    await page.keyboard.press('Escape')
+    await page.screenshot({ path: shot('run-viewer-network'), fullPage: true })
+
     // The Results menu lists its entries when it opens, then closes.
     await region.getByRole('button', { name: 'Results' }).click()
     const menu = page.getByRole('menu')

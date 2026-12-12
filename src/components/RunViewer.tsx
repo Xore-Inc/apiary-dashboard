@@ -34,6 +34,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { NetworkTab } from '#/components/RunViewerNetwork'
 import { ProcessTree } from '#/components/RunViewerProcesses'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
 import type {
@@ -41,6 +42,7 @@ import type {
   RunViewer as Viewer,
   RunViewerCount,
   RunViewerFilter,
+  RunViewerNetwork,
   RunViewerView,
 } from '#/data/types'
 import { setRunChildWrite } from '#/data/writes'
@@ -444,7 +446,7 @@ function KeyFindings({
 
 type Place = ReturnType<typeof useViewerPlace>
 
-/** What a tab or panel view holds, until its rows land (dash#612 steps 3–5):
+/** What a tab or panel view holds, until its rows land (dash#612 steps 4–5):
  * the backend's count and its note, or the "No data" state. */
 function ViewNote({ count }: { count: RunViewerCount }) {
   if (count.count === 0)
@@ -524,7 +526,17 @@ function BottomPanel({ data, place }: { data: Viewer; place: Place }) {
             <Tab key={tab.id} value={tab.id} label={tab.title} />
           ))}
         </TabList>
-        <ViewNote count={current} />
+        {section.id === 'network' && data.job ? (
+          <NetworkTab
+            key={current.id}
+            runId={data.run_id}
+            analyzerId={data.analyzer_id}
+            tab={current.id as RunViewerNetwork['tab']}
+            important={place.important}
+          />
+        ) : (
+          <ViewNote count={current} />
+        )}
       </VStack>
     </Panel>
   )

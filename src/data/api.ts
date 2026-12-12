@@ -409,6 +409,7 @@ import type {
   RunViewerResults,
   RunViewerProcesses,
   RunViewerProcessDetail,
+  RunViewerNetwork,
   PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
@@ -4254,6 +4255,33 @@ const getRunViewerProcess: Backend['getRunViewerProcess'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}
+ * (apiary-dashboard#612, step 3): one tab of the Network section, filtered
+ * and paged by the backend, handed on. */
+const getRunViewerNetwork: Backend['getRunViewerNetwork'] = async (
+  runId,
+  analyzerId,
+  tab,
+  q,
+  important,
+  page,
+) =>
+  (await request<RunViewerNetwork>(
+    'getRunViewerNetwork',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/network/${encodeURIComponent(tab)}`,
+    {
+      method: 'GET',
+      search: {
+        q: q || undefined,
+        important: important ? 'true' : undefined,
+        page: page > 1 ? String(page) : undefined,
+      },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5628,6 +5656,7 @@ const LIVE: Backend = {
   getRunViewerResults,
   getRunViewerProcesses,
   getRunViewerProcess,
+  getRunViewerNetwork,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,
