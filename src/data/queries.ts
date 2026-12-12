@@ -372,6 +372,16 @@ const getPayloadDeliveryFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadDelivery', data)) as Json)
 export const getPayloadDelivery = announced('getPayloadDelivery', getPayloadDeliveryFn) as Queries['getPayloadDelivery']
 
+const getPayloadRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadRuns', data)) as Json)
+export const getPayloadRuns = announced('getPayloadRuns', getPayloadRunsFn) as Queries['getPayloadRuns']
+
+const getPayloadStaticFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadStatic', data)) as Json)
+export const getPayloadStatic = announced('getPayloadStatic', getPayloadStaticFn) as Queries['getPayloadStatic']
+
 const getPayloadsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloads', data)) as Json)

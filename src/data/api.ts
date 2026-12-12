@@ -402,6 +402,8 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  PayloadRunsPage,
+  PayloadStaticPage,
   GpuQueuePage,
   RunTargets,
   AttackersPage,
@@ -4171,6 +4173,35 @@ const getAnalysisRuns: Backend['getAnalysisRuns'] = async (query) =>
     missing: 'throw',
   }))!
 
+/** GET /api/v1/payloads/{hash}/static (dash#596): the payload's whole static
+ * analysis as display regions, handed on as the backend wrote it. */
+const getPayloadStatic: Backend['getPayloadStatic'] = async (hash, query) =>
+  (await request<PayloadStaticPage>(
+    'getPayloadStatic',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/static`,
+    {
+      method: 'GET',
+      search: { strings_page: query.stringsPage, tz: query.tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET /api/v1/payloads/{hash}/runs (dash#596, #580): the payload's runs for
+ * the run view and the selected run, handed on as the backend wrote them. */
+const getPayloadRuns: Backend['getPayloadRuns'] = async (hash, query) =>
+  (await request<PayloadRunsPage>(
+    'getPayloadRuns',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/runs`,
+    {
+      method: 'GET',
+      search: { run: query.run, kind: query.kind, tz: query.tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -5515,6 +5546,8 @@ const LIVE: Backend = {
   getPayloadAnalysis,
   getAnalysisResults,
   getAnalysisRuns,
+  getPayloadStatic,
+  getPayloadRuns,
   getRecentWorkbenchRuns,
   getGpuQueuePage,
   getRunTargets,

@@ -73,6 +73,8 @@ import {
   getCredentialPairs,
   getFilterValues,
   getPayloadAnalysis,
+  getPayloadRuns,
+  getPayloadStatic,
   getPayloadDelivery,
   getPayloads,
   getPreferences,
@@ -324,6 +326,18 @@ export const analysisResultsQuery = resource(
 export const analysisRunsQuery = resource(
   'getAnalysisRuns',
   getAnalysisRuns,
+  'normal',
+)
+/** The payload's Static tab: one backend read of every static record (dash#596). */
+export const payloadStaticQuery = resource(
+  'getPayloadStatic',
+  getPayloadStatic,
+  'slow',
+)
+/** The payload's run view: its runs and the selected one (dash#596, #580). */
+export const payloadRunsQuery = resource(
+  'getPayloadRuns',
+  getPayloadRuns,
   'normal',
 )
 /** The workbench tab's own regions: the operator's newest runs, and the GPU

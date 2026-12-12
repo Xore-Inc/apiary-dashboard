@@ -44,6 +44,10 @@ import type {
   AnalysisResultsData,
   AnalysisRunsPage,
   AnalysisRunsQuery,
+  PayloadRunsPage,
+  PayloadRunsQuery,
+  PayloadStaticPage,
+  PayloadStaticQuery,
   GpuQueuePage,
   GpuQueuePageQuery,
   RunTargets,
@@ -444,6 +448,18 @@ export interface Queries {
   getServiceLogs: (name: string) => Promise<ServiceLogs | null>
   rollbackConfig: (revisionId: string) => Promise<void>
   getPayloadAnalysis: (hash: string) => Promise<PayloadAnalysis | null>
+  /** The payload's whole static analysis as display regions, one backend read
+   * (GET /api/v1/payloads/{hash}/static, dash#596). */
+  getPayloadStatic: (
+    hash: string,
+    query: PayloadStaticQuery,
+  ) => Promise<PayloadStaticPage>
+  /** The payload's runs for the run view and the selected run, one backend
+   * read (GET /api/v1/payloads/{hash}/runs, dash#596, #580). */
+  getPayloadRuns: (
+    hash: string,
+    query: PayloadRunsQuery,
+  ) => Promise<PayloadRunsPage>
   queuePayloadAction: (hash: string, action: PayloadAction) => Promise<string>
   /** APIARY#4338 part C: steer a Rev·Deck run (administrators). Resolves to what was queued. */
   revDeckAction: (
