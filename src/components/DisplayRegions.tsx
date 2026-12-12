@@ -3,6 +3,7 @@
 // code block, tables and lists, every value already a string. Nothing here
 // sorts, filters, counts or formats: the regions render as they come, and a
 // region with no record shows the backend's sentence saying so.
+import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
@@ -31,7 +32,13 @@ export function DisplayFacts({ facts }: { facts: DisplayFact[] }) {
   )
 }
 
-function RegionTable({ table }: { table: DisplayTable }) {
+function RegionTable({
+  table,
+  onOpen,
+}: {
+  table: DisplayTable
+  onOpen?: (row: DisplayRow) => void
+}) {
   const columns: TableColumn<DisplayRow>[] = table.columns.map((column) => ({
     key: column.key,
     header: column.label,
@@ -44,6 +51,23 @@ function RegionTable({ table }: { table: DisplayTable }) {
         (row.cells[column.key] ?? '')
       ),
   }))
+  // A row with a detail dialog (the backend's `detail` cell) gets its button.
+  if (onOpen)
+    columns.push({
+      key: 'detail',
+      header: '',
+      width: pixel(96),
+      renderCell: (row) =>
+        'detail' in row.cells && row.cells.detail !== '' ? (
+          <Button
+            label="Details"
+            size="sm"
+            variant="ghost"
+            onClick={() => onOpen(row)}
+            data-viewer-row-open={row.cells.detail}
+          />
+        ) : null,
+    })
   return (
     <VStack gap={2}>
       {table.caption && <Text weight="semibold">{table.caption}</Text>}
@@ -86,10 +110,13 @@ export function DisplayRegionPanel({
   region,
   onPage,
   busy,
+  onOpen,
 }: {
   region: DisplayRegion
   onPage?: (param: string, page: number) => void
   busy?: boolean
+  /** Opens a row's detail dialog; tables show a Details button per row. */
+  onOpen?: (row: DisplayRow) => void
 }) {
   const pager = region.pager
   return (
@@ -117,7 +144,7 @@ export function DisplayRegionPanel({
                 />
               )}
               {region.tables?.map((table) => (
-                <RegionTable key={table.id} table={table} />
+                <RegionTable key={table.id} table={table} onOpen={onOpen} />
               ))}
               {region.lists?.map((list) => (
                 <RegionList key={list.id} list={list} />

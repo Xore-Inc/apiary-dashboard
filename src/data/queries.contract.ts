@@ -50,6 +50,7 @@ import type {
   RunViewerResults,
   RunViewerProcesses,
   RunViewerProcessDetail,
+  RunViewerRowDetail,
   RunViewerProcessFull,
   RunViewerProcessEvents,
   RunViewerEventKind,
@@ -545,6 +546,17 @@ export interface Queries {
     behaviour: string,
     event: number,
   ) => Promise<RunViewerBehaviour>
+  /** One row's detail dialog in the run viewer's Network section: Network
+   * stream, Request details or Threat details (apiary-dashboard#612). */
+  getRunViewerRow: (
+    runId: string,
+    analyzerId: string,
+    tab: 'connections' | 'http' | 'threats',
+    row: number,
+    stream: number,
+    page: number,
+    all: boolean,
+  ) => Promise<RunViewerRowDetail>
   /** One tab of the run viewer's Network section, filtered and paged by the
    * backend (apiary-dashboard#612, step 3). */
   getRunViewerNetwork: (

@@ -409,6 +409,7 @@ import type {
   RunViewerResults,
   RunViewerProcesses,
   RunViewerProcessDetail,
+  RunViewerRowDetail,
   RunViewerProcessFull,
   RunViewerProcessEvents,
   RunViewerBehaviour,
@@ -4332,6 +4333,34 @@ const getRunViewerBehaviour: Backend['getRunViewerBehaviour'] = async (
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}/{row}
+ * (apiary-dashboard#612, steps 3a, 3b, 3d): one row's detail dialog, handed
+ * on. */
+const getRunViewerRow: Backend['getRunViewerRow'] = async (
+  runId,
+  analyzerId,
+  tab,
+  row,
+  stream,
+  page,
+  all,
+) =>
+  (await request<RunViewerRowDetail>(
+    'getRunViewerRow',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/network/${encodeURIComponent(tab)}/${encodeURIComponent(String(row))}`,
+    {
+      method: 'GET',
+      search: {
+        stream: stream > 1 ? String(stream) : undefined,
+        page: page > 1 ? String(page) : undefined,
+        all: all ? 'true' : undefined,
+      },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/network/{tab}
  * (apiary-dashboard#612, step 3): one tab of the Network section, filtered
  * and paged by the backend, handed on. */
@@ -5784,6 +5813,7 @@ const LIVE: Backend = {
   getRunViewerProcessDetail,
   getRunViewerProcessEvents,
   getRunViewerBehaviour,
+  getRunViewerRow,
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,

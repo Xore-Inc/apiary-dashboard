@@ -82,6 +82,7 @@ import {
   getRunViewerProcessDetail,
   getRunViewerProcessEvents,
   getRunViewerBehaviour,
+  getRunViewerRow,
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
@@ -396,6 +397,12 @@ export const runViewerProcessEventsQuery = resource(
 export const runViewerBehaviourQuery = resource(
   'getRunViewerBehaviour',
   getRunViewerBehaviour,
+  'normal',
+)
+/** One row's detail dialog in the Network section (apiary-dashboard#612). */
+export const runViewerRowQuery = resource(
+  'getRunViewerRow',
+  getRunViewerRow,
   'normal',
 )
 /** One tab of the run viewer's Network section (apiary-dashboard#612). */
