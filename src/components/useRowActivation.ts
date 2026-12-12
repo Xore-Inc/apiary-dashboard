@@ -1,3 +1,4 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { resolveContextActions } from '@astryxdesign/core/Table'
 import type { TableContextAction, TablePlugin } from '@astryxdesign/core/Table'
@@ -16,22 +17,38 @@ type Config<T> = {
 
 /** Table plugin: clicking (or Enter/Space on) a body row activates it.
  * ⌘/Ctrl-click and middle-click ask for a new tab. Clicks on links/buttons
- * inside a row keep their own behavior. */
+ * inside a row keep their own behavior. The plugin is one object for the
+ * table's life (`focusable` aside): Astryx re-renders every row when the
+ * plugin changes, so `onActivate` and `menu` must read whatever they need
+ * when called rather than close over a render's values. */
 export function useRowActivation<T extends Record<string, unknown>>({
   onActivate,
   focusable = true,
   menu,
 }: Config<T>): TablePlugin<T> {
+  const latest = useRef({ onActivate, menu })
+  useLayoutEffect(() => {
+    latest.current = { onActivate, menu }
+  })
+  return useMemo(() => plugin(latest, focusable), [focusable])
+}
+
+function plugin<T extends Record<string, unknown>>(
+  latest: { current: Pick<Config<T>, 'onActivate' | 'menu'> },
+  focusable: boolean,
+): TablePlugin<T> {
+  const onActivate: Config<T>['onActivate'] = (item, options) =>
+    latest.current.onActivate(item, options)
   return {
     // The first cell carries the row's menu; Astryx aggregates the cells'
     // actions into one menu for the whole row.
     transformBodyCell: (props, _column, item, columnIndex) =>
-      menu && columnIndex === 0
+      latest.current.menu && columnIndex === 0
         ? {
             ...props,
             contextMenuActions: [
               ...resolveContextActions(props.contextMenuActions),
-              ...menu(item),
+              ...latest.current.menu(item),
             ],
           }
         : props,

@@ -1,4 +1,11 @@
-import { useEffect, useState } from 'react'
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -16,9 +23,39 @@ import { saveListContext } from '#/lib/listContext'
 import { useRowActivation } from './useRowActivation'
 import { PageFrame } from './PageFrame'
 import { tableDensity, usePreferences } from '#/lib/prefs'
+import { whenIdle } from '#/lib/idle'
 
 /** Loading rows: a screenful, not the whole page size (the page-weight gate). */
 const SKELETON_ROWS = 15
+
+/** Rows mounted per step (#578): a page of 50 rows, each with its menus,
+ * tooltips and links, mounted at once held the main thread for over a
+ * second, and input waited. The first screenful renders with the page (on
+ * the server too, so hydration matches); the rest follow a step at a time
+ * in idle time, each step an interruptible transition. */
+const ROW_STEP = SKELETON_ROWS
+
+/** How many of `count` rows to mount: grows a step per idle period, and
+ * starts again from one screenful when `list` (the list's address) changes. */
+export function useMountedRows(count: number, list: string): number {
+  const [state, setState] = useState({ list, shown: ROW_STEP })
+  const shown = state.list === list ? state.shown : ROW_STEP
+  if (state.list !== list) setState({ list, shown: ROW_STEP })
+  useEffect(() => {
+    if (shown >= count) return
+    const idle = whenIdle(
+      () =>
+        startTransition(() =>
+          setState((prev) =>
+            prev.list === list ? { list, shown: prev.shown + ROW_STEP } : prev,
+          ),
+        ),
+      { timeout: 500, fallbackMs: 50 },
+    )
+    return idle.cancel
+  }, [shown, count, list])
+  return Math.min(shown, count)
+}
 
 type RecordListProps<T extends Record<string, unknown>> = {
   title: string
@@ -130,6 +167,14 @@ export function RecordList<T extends Record<string, unknown>>({
     })
     void navigate({ href })
   }
+  // Rows re-render only when their own data changes (#578): Astryx memoises
+  // each row on its item, the columns and the plugins, so those two are kept
+  // stable across renders and call the latest handler through a ref (a
+  // refresh used to re-render all 50 rows of a page).
+  const latest = useRef(openRow)
+  useLayoutEffect(() => {
+    latest.current = openRow
+  })
   // The link cell is the row's real link: the keyboard, a screen reader,
   // middle-click and "copy link" all reach the entity through it. A plain
   // click on it, or anywhere on the row, still opens the row the app's way.
@@ -139,27 +184,36 @@ export function RecordList<T extends Record<string, unknown>>({
   // they scroll into view: on production a list render then fired five
   // entity reads at once, and the backend's limiter shed some (503,
   // #309 v0.1.19).
-  const linkedColumns = columns.map((column) =>
-    column.key !== linkKey
-      ? column
-      : {
-          ...column,
-          renderCell: (row: T) => (
-            <Link
-              href={addressOf(row)}
-              hasUnderline
-              onClick={(event) => {
-                if (event.button !== 0 || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                openRow(row, { newTab: event.metaKey || event.ctrlKey })
-              }}
-            >
-              {column.renderCell
-                ? column.renderCell(row)
-                : String(row[column.key] ?? '')}
-            </Link>
-          ),
-        },
+  // A link's address is its row's (`getHref` reads only the row) plus the
+  // range, so a new range renders the rows again.
+  const linkedColumns = useMemo(
+    () =>
+      columns.map((column) =>
+        column.key !== linkKey
+          ? column
+          : {
+              ...column,
+              renderCell: (row: T) => (
+                <Link
+                  href={addressOf(row)}
+                  hasUnderline
+                  onClick={(event) => {
+                    if (event.button !== 0 || event.shiftKey || event.altKey)
+                      return
+                    event.preventDefault()
+                    latest.current(row, {
+                      newTab: event.metaKey || event.ctrlKey,
+                    })
+                  }}
+                >
+                  {column.renderCell
+                    ? column.renderCell(row)
+                    : String(row[column.key] ?? '')}
+                </Link>
+              ),
+            },
+      ),
+    [columns, linkKey, range],
   )
   const activation = useRowActivation<T>({
     onActivate: openRow,
@@ -185,6 +239,15 @@ export function RecordList<T extends Record<string, unknown>>({
       },
     ],
   })
+  const plugins = useMemo(() => ({ activation }), [activation])
+
+  const pageRows = paging
+    ? (rows ?? [])
+    : (rows ?? []).slice(
+        (Math.min(page, pageCount) - 1) * pageSize,
+        Math.min(page, pageCount) * pageSize,
+      )
+  const mounted = useMountedRows(pageRows.length, `${listHref}#${page}`)
 
   // Every hook runs before this: the same list goes from skeleton to rows
   // (after hydration).
@@ -209,9 +272,8 @@ export function RecordList<T extends Record<string, unknown>>({
   const currentPage = paging
     ? Math.floor(paging.offset / pageSize) + 1
     : Math.min(page, pageCount)
-  const visible = paging
-    ? rows
-    : rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const visible =
+    mounted < pageRows.length ? pageRows.slice(0, mounted) : pageRows
   const goToPage = (next: number) => {
     if (!paging) return setPage(next)
     // Any list route may be paged, so the typed routes do not all know ?page=.
@@ -253,7 +315,7 @@ export function RecordList<T extends Record<string, unknown>>({
                 density={tableDensity(prefs)}
                 textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
                 hasHover
-                plugins={{ activation }}
+                plugins={plugins}
               />
               {pageCount > 1 && (
                 <HStack hAlign="end">

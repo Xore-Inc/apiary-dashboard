@@ -1,0 +1,33 @@
+diff --git a/dist/Layer/useLayer.js b/dist/Layer/useLayer.js
+index 037cc2139163a680ee4caefecb4a084954a43149..75af2fa4a75b1270881365b31910beff7067d433 100644
+--- a/dist/Layer/useLayer.js
++++ b/dist/Layer/useLayer.js
+@@ -496,7 +496,11 @@ function useLayerImplementation(options) {
+     const portalTarget = resolveLayerPortalTarget(inlineParent);
+     const mount = {
+       portalTarget,
+-      portalStyle: portalTarget ? readPortalWritingContext(sentinel, portalTarget) : {}
++      // apiary-dashboard#578: the writing context is read when the layer is
++      // shown, not when it mounts: reading it forces a style recalculation,
++      // and a list with a tooltip per row paid one per row on every render.
++      // null until then (spreads as nothing).
++      portalStyle: portalTarget ? pendingShowRef.current || isOpenRef.current ? readPortalWritingContext(sentinel, portalTarget) : null : {}
+     };
+     contextMountRef.current = mount;
+     setContextMount(mount);
+@@ -537,6 +541,15 @@ function useLayerImplementation(options) {
+         });
+         return;
+       }
++      const mount = contextMountRef.current;
++      if (mount && mount.portalStyle === null && mount.portalTarget && sentinelRef.current) {
++        const next = {
++          ...mount,
++          portalStyle: readPortalWritingContext(sentinelRef.current, mount.portalTarget)
++        };
++        contextMountRef.current = next;
++        setContextMount(next);
++      }
+       showPopoverElement(popover);
+       isOpenRef.current = true;
+       setIsOpen(true);

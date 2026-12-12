@@ -75,3 +75,73 @@ index 13573fe8bc9a5469fa967dc5cbf112976191e80a..e51ac9ceb80d35fc55cff69901d41cbd
        const full = path.join(dir, entry.name);
        if (entry.isDirectory()) {
          if (entry.name === 'node_modules' || entry.name === '__tests__')
+diff --git a/api/theme/build/family.mjs b/api/theme/build/family.mjs
+index dadf0f1c6ebafcde2cf98e7407dfb92adbe68f8f..02c83aba996c66a64d61241b052c21df32a73dab 100644
+--- a/api/theme/build/family.mjs
++++ b/api/theme/build/family.mjs
+@@ -265,13 +265,64 @@ function orderedKeys(sequences, _description) {
+   if (ordered.length !== rank.size) return null;
+   return ordered;
+ }
++/**
++ * Gather a rule's declarations by the members they apply to, so each member
++ * set gets one @scope block per rule instead of one per run of adjacent
++ * declarations. Every @scope rule costs a match attempt per element on each
++ * style recalculation, and a family factored token by token emitted
++ * hundreds of them (apiary-dashboard#578: 449 blocks, ~150 ms per recalc of a
++ * long list). Only reordered where it cannot change a computed value: plain
++ * declarations, and no member declaring a property twice in the rule (each
++ * member then sees each property once, in any order). Otherwise the run
++ * keeps its order.
++ * @param {Array<{names: string[], selector: string, declaration: string}>} items
++ */
++function gatherBySelectorRun(items) {
++  /** @type {typeof items} */
++  const out = [];
++  let start = 0;
++  while (start < items.length) {
++    let end = start + 1;
++    while (end < items.length && items[end].selector === items[start].selector)
++      end++;
++    const run = items.slice(start, end);
++    start = end;
++    const seen = new Set();
++    const safe = run.every(item => {
++      if (item.declaration.includes('{')) return false;
++      const property = item.declaration
++        .slice(0, item.declaration.indexOf(':'))
++        .trim();
++      return item.names.every(name => {
++        const key = `${name}\0${property}`;
++        if (seen.has(key)) return false;
++        seen.add(key);
++        return true;
++      });
++    });
++    if (!safe) {
++      out.push(...run);
++      continue;
++    }
++    /** @type {Map<string, typeof items>} */
++    const buckets = new Map();
++    for (const item of run) {
++      const key = item.names.join('\0');
++      const bucket = buckets.get(key) ?? [];
++      bucket.push(item);
++      buckets.set(key, bucket);
++    }
++    for (const bucket of buckets.values()) out.push(...bucket);
++  }
++  return out;
++}
+ /** @param {Array<{names: string[], selector: string, declaration: string}>} items */
+ function renderDeclarations(items) {
+   /** @type {Array<{scope: string, names: string[], selector: string, declarations: string[]}>} */
+   const blocks = [];
+   /** @type {{scope: string, names: string[], selector: string, declarations: string[]} | undefined} */
+   let current;
+-  for (const item of items) {
++  for (const item of gatherBySelectorRun(items)) {
+     const scope = `${item.names.join('\0')}\0${item.selector}`;
+     if (!current || current.scope !== scope) {
+       current = {

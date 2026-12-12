@@ -240,2585 +240,16 @@ html[data-theme="dark"]:where(:not([data-astryx-theme])):has(:where([data-astryx
     --font-family-body: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-family-heading: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-family-code: ui-monospace, "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#6b187c, #efa8ff);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#73540d, #deb256);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#a2472b, #e38f74);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#613fc0, #baa7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#4d6519, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#0b675a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#195d90, #7dbbe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#903c56, #e09ead);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#3f6534, #a4c090);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-keyword: light-dark(#3e5b81, #9cb4cc);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#0b5615, #a4d6a3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#2b6246, #91d1b0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#2b6246, #8dcfad);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#295e43, #81cba4);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#2b6246, #95d3b3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#2b6246, #79c99e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#295e43, #85cca7);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-string: light-dark(#295e43, #89ceaa);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#6a6a6a, #9e9e9e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#655f58, #b0aea8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#68615a, #a8a49c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#5e5a68, #a6a2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#5f6256, #b0b2ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#566260, #99a3a1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#586065, #a8aeb0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#685a5e, #aca2a5);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#566256, #abb2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-comment: light-dark(#5a6068, #a2a7ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#733100, #ffb37e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#734d1b, #e5c186);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#734d1b, #e4bf82);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#734d1b, #e1b976);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#77501c, #e6c38a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#734d1b, #deb36a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-number: light-dark(#734d1b, #e2bb7a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#00458c, #a1caff);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#335a7a, #a0c0de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#335a7a, #98bbdc);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#355d7e, #a4c3df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#335a7a, #8cb4d9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#335a7a, #a4c3df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-function: light-dark(#335a7a, #9cbedd);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#6b187c, #efa8ff);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#73540d, #deb256);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#a2472b, #e38f74);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#613fc0, #baa7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#4d6519, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#0b675a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#195d90, #7dbbe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#903c56, #e09ead);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#3f6534, #a4c090);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-type: light-dark(#3e5b81, #9cb4cc);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#111111, #e2e2e2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#2f2c27, #e9e4df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#2f2b27, #e9e6df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#29272f, #e3dfe9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#2d2f27, #e6e9df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#272f2e, #d1e0de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#272c2f, #dfe6e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#2f2729, #e9dfe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#272f27, #dfe9e0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-variable: light-dark(#272b2f, #dfe3e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#6a6a6a, #9e9e9e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#655f58, #b0aea8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#68615a, #a8a49c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#5e5a68, #a6a2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#5f6256, #b0b2ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#566260, #99a3a1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#586065, #a8aeb0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#685a5e, #aca2a5);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#566256, #abb2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-operator: light-dark(#5a6068, #a2a7ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#733100, #ffb37e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#734d1b, #e5c186);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#734d1b, #e4bf82);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#734d1b, #e1b976);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#77501c, #e6c38a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#734d1b, #deb36a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-constant: light-dark(#734d1b, #e2bb7a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-tag: light-dark(#8a0011, #ffaea7);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-tag: light-dark(#8b3b3a, #e9aba8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-tag: light-dark(#8b3b3a, #e8a7a4);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-tag: light-dark(#873938, #e7a3a0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-tag: light-dark(#8b3b3a, #e59b98);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#584400, #eec448);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#734d1b, #e5c186);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#734d1b, #e4bf82);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#734d1b, #e1b976);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#77501c, #e6c38a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#734d1b, #deb36a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-attribute: light-dark(#734d1b, #e2bb7a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#005348, #90d7c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#335a7a, #a0c0de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#335a7a, #98bbdc);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#355d7e, #a4c3df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#335a7a, #8cb4d9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#335a7a, #a4c3df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-property: light-dark(#335a7a, #9cbedd);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#6a6a6a, #9e9e9e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#655f58, #b0aea8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#68615a, #a8a49c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#5e5a68, #a6a2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#5f6256, #b0b2ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#566260, #99a3a1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#586065, #a8aeb0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#685a5e, #aca2a5);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#566256, #abb2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-punctuation: light-dark(#5a6068, #a2a7ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#ffffff, #111111);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#f8f2ea, #322c25);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#f4f2ed, #2c2c2a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#efeef3, #2a2630);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#f3f5ec, #2d3026);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#eef3f3, #1c2322);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#edf1f4, #252d31);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#f4edef, #302628);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#edf4ed, #263027);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-syntax-background: light-dark(#edf0f4, #252a31);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#ffffff, #262626);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#faf5ef, #23201c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f7f6f2, #20201f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f4f2f7, #1f1d22);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f7f8f1, #21221d);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f2f7f6, #121615);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f2f5f7, #1d2022);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f7f2f3, #221d1e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f2f7f2, #1d221e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-surface: light-dark(#f2f4f7, #1d1f22);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#f1f1f1, #1b1b1b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#f3efe8, #231e17);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#f0efeb, #1e1e1c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#edebf0, #1c1822);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#f0f1ea, #1f2218);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#ebf0ef, #0f1514);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#ebeef0, #171f23);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#f0ebec, #22181a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#ebf0eb, #182219);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-body: light-dark(#ebedf0, #171c23);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#ffffff, #1b1b1b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#fdfaf5, #2a241d);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#fbfaf7, #242422);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#f8f7fb, #221e28);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#fbfcf6, #25281e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#f7fbfa, #141b1a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#f7f9fb, #1d2529);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#fbf7f8, #281e20);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#f7fbf7, #1e281f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-card: light-dark(#f7f9fb, #1d2229);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#ffffff, #1b1b1b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fffdfa, #40372d);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fffefa, #383835);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fcfaff, #342e3f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fefffa, #3a3e2f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fbfffe, #25312f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fafdff, #2e393f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fffafb, #3e2f33);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fafffa, #2f3e31);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-popover: light-dark(#fafcff, #2e353f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#f1f1f1, #1b1b1b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#f8f2ea, #322c25);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#f4f2ed, #2c2c2a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#efeef3, #2a2630);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#f3f5ec, #2d3026);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#eef3f3, #1c2322);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#edf1f4, #252d31);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#f4edef, #302628);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#edf4ed, #263027);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-background-muted: light-dark(#edf0f4, #252a31);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --color-data-categorical-blue: light-dark(#0171E3, #4a92eb);
     --color-data-categorical-orange: light-dark(#EB6E00, #d1762b);
     --color-data-categorical-teal: light-dark(#08A3A3, #39a593);
     --color-data-categorical-purple: light-dark(#6B1EFD, #895196);
     --color-data-categorical-pink: light-dark(#F351C0, #d76395);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#1b1b1b, #f1f1f1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#96690e, #d9a842);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#714f0b, #ddb257);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#af593f, #d97757);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#93422d, #e18768);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#6d4fc4, #ab93e3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#593baf, #bba7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#5f7d1f, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#465c17, #bcd56e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#0f8f7a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#0b6a5a, #55e9ce);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#1f6fa8, #55a7d8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#195886, #6ab2dd);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#b04a66, #d98298);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#933e55, #df96a8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#4d7a42, #8fb27b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#3c6034, #9dbb8b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#44618a, #8aa2c0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent: light-dark(#374e6f, #9bafc9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(#f1f1f1, #262626);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(150, 105, 14, 0.13), rgba(217, 168, 66, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(199, 101, 72, 0.12), rgba(217, 119, 87, 0.14));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(109, 79, 196, 0.13), rgba(171, 147, 227, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(95, 125, 31, 0.13), rgba(179, 207, 90, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(15, 143, 122, 0.13), rgba(62, 230, 200, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(31, 111, 168, 0.13), rgba(85, 167, 216, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(176, 74, 102, 0.13), rgba(217, 130, 152, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(77, 122, 66, 0.13), rgba(143, 178, 123, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-accent-muted: light-dark(rgba(68, 97, 138, 0.13), rgba(138, 162, 192, 0.16));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(#0000000F, #ffffff1A);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(47, 44, 39, 0.04), rgba(233, 228, 223, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(47, 43, 39, 0.04), rgba(233, 230, 223, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(41, 39, 47, 0.04), rgba(227, 223, 233, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(45, 47, 39, 0.04), rgba(230, 233, 223, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(39, 47, 46, 0.04), rgba(209, 224, 222, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(39, 44, 47, 0.04), rgba(223, 230, 233, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(47, 39, 41, 0.04), rgba(233, 223, 226, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(39, 47, 39, 0.04), rgba(223, 233, 224, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-neutral: light-dark(rgba(39, 43, 47, 0.04), rgba(223, 227, 233, 0.06));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(#00000080, #000000CC);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(34, 32, 28, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(34, 31, 28, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(30, 28, 34, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(33, 34, 28, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(28, 34, 33, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(28, 32, 34, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(34, 28, 29, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(28, 34, 28, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-overlay: light-dark(rgba(28, 31, 34, 0.36), rgba(0, 0, 0, 0.5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --color-overlay-hover: light-dark(#0000000D, #ffffff0D);
     --color-overlay-pressed: light-dark(#0000001A, #ffffff1A);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#000000, #ffffff);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#2f2c27, #e9e4df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#2f2b27, #e9e6df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#29272f, #e3dfe9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#2d2f27, #e6e9df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#272f2e, #d1e0de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#272c2f, #dfe6e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#2f2729, #e9dfe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#272f27, #dfe9e0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-primary: light-dark(#272b2f, #dfe3e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#474747, #9e9e9e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#655f58, #b0aea8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #2f2c27 70%, #655f58), color-mix(in oklab, #e9e4df 70%, #b0aea8));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#68615a, #a8a49c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #2f2b27 70%, #68615a), color-mix(in oklab, #e9e6df 70%, #a8a49c));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#5e5a68, #a6a2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #29272f 70%, #5e5a68), color-mix(in oklab, #e3dfe9 70%, #a6a2ac));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#5f6256, #b0b2ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #2d2f27 70%, #5f6256), color-mix(in oklab, #e6e9df 70%, #b0b2ab));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#566260, #99a3a1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #272f2e 70%, #566260), color-mix(in oklab, #d1e0de 70%, #99a3a1));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#586065, #a8aeb0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #272c2f 70%, #586065), color-mix(in oklab, #dfe6e9 70%, #a8aeb0));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#685a5e, #aca2a5);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #2f2729 70%, #685a5e), color-mix(in oklab, #e9dfe2 70%, #aca2a5));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#566256, #abb2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #272f27 70%, #566256), color-mix(in oklab, #dfe9e0 70%, #abb2ac));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(#5a6068, #a2a7ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-secondary: light-dark(color-mix(in oklab, #272b2f 70%, #5a6068), color-mix(in oklab, #dfe3e9 70%, #a2a7ac));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#919191, #525252);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#aaa59d, #68645e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #655f58 60%, #aaa59d), color-mix(in oklab, #b0aea8 60%, #68645e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#aaa49d, #68635e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #68615a 60%, #aaa49d), color-mix(in oklab, #a8a49c 60%, #68635e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#a19daa, #625e68);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #5e5a68 60%, #a19daa), color-mix(in oklab, #a6a2ac 60%, #625e68));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#a7aa9d, #65685e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #5f6256 60%, #a7aa9d), color-mix(in oklab, #b0b2ab 60%, #65685e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#9daaa8, #535c5b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #566260 60%, #9daaa8), color-mix(in oklab, #99a3a1 60%, #535c5b));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#9da5aa, #5e6568);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #586065 60%, #9da5aa), color-mix(in oklab, #a8aeb0 60%, #5e6568));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#aa9da0, #685e61);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #685a5e 60%, #aa9da0), color-mix(in oklab, #aca2a5 60%, #685e61));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#9daa9d, #5e685f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #566256 60%, #9daa9d), color-mix(in oklab, #abb2ac 60%, #5e685f));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(#9da3aa, #5e6268);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-disabled: light-dark(color-mix(in oklab, #5a6068 60%, #9da3aa), color-mix(in oklab, #a2a7ac 60%, #5e6268));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#1b1b1b, #f1f1f1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#73540d, #deb256);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#66490b, #deb45b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#a2472b, #e38f74);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#854432, #e49a84);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#613fc0, #baa7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#5d3db7, #beabe9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#4d6519, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#405415, #bed672);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#0b675a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#09554a, #59ead0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#195d90, #7dbbe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#185886, #6eb4de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#903c56, #e09ead);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#8a3a51, #e099ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#3f6534, #a4c090);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#385a2f, #9fbd8e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#3e5b81, #9cb4cc);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-text-accent: light-dark(#3a5376, #9eb2cb);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --color-on-dark: #ffffff;
     --color-on-light: #111111;
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-accent: light-dark(#ffffff, #111111);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-accent: light-dark(#ffffff, #1c1613);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-accent: light-dark(#fffaf5, #211a17);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-accent: light-dark(#ffffff, #211a17);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-accent: light-dark(#040303, #1c1613);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-success: light-dark(#ffffff, #111111);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-success: light-dark(#ffffff, #1c1613);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-error: light-dark(#ffffff, #111111);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-on-error: light-dark(#ffffff, #1c1613);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --color-on-warning: #111111;
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#1b1b1b, #f1f1f1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#96690e, #d9a842);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#714f0b, #ddb257);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#af593f, #d97757);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#93422d, #e18768);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#6d4fc4, #ab93e3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#593baf, #bba7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#5f7d1f, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#465c17, #bcd56e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#0f8f7a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#0b6a5a, #55e9ce);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#1f6fa8, #55a7d8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#195886, #6ab2dd);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#b04a66, #d98298);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#933e55, #df96a8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#4d7a42, #8fb27b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#3c6034, #9dbb8b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#44618a, #8aa2c0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-accent: light-dark(#374e6f, #9bafc9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#000000, #ffffff);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#2f2c27, #e9e4df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#2f2b27, #e9e6df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#29272f, #e3dfe9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#2d2f27, #e6e9df);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#272f2e, #d1e0de);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#272c2f, #dfe6e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#2f2729, #e9dfe2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#272f27, #dfe9e0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-primary: light-dark(#272b2f, #dfe3e9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#6a6a6a, #9e9e9e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#635f59, #aeadab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2c27 70%, #635f59), color-mix(in oklab, #e9e4df 70%, #aeadab));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#66615b, #a5a9a6);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2b27 70%, #66615b), color-mix(in oklab, #e9e6df 70%, #a5a9a6));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#5e5b66, #a6a5a9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #29272f 70%, #5e5b66), color-mix(in oklab, #e3dfe9 70%, #a6a5a9));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#616359, #b1b1ae);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #2d2f27 70%, #616359), color-mix(in oklab, #e6e9df 70%, #b1b1ae));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#57605f, #9fa2a2);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #272f2e 70%, #57605f), color-mix(in oklab, #d1e0de 70%, #9fa2a2));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#595f63, #a8abab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #272c2f 70%, #595f63), color-mix(in oklab, #dfe6e9 70%, #a8abab));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#665b5e, #a9a5a6);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2729 70%, #665b5e), color-mix(in oklab, #e9dfe2 70%, #a9a5a6));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#596359, #aeb1ae);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #272f27 70%, #596359), color-mix(in oklab, #dfe9e0 70%, #aeb1ae));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(#5b6066, #a5a7a9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-secondary: light-dark(color-mix(in oklab, #272b2f 70%, #5b6066), color-mix(in oklab, #dfe3e9 70%, #a5a7a9));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#919191, #525252);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#aaa59d, #68645e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#aaa49d, #68635e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#a19daa, #625e68);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#a7aa9d, #65685e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#9daaa8, #535c5b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#9da5aa, #5e6568);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#aa9da0, #685e61);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#9daa9d, #5e685f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-icon-disabled: light-dark(#9da3aa, #5e6268);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-success: light-dark(#00490b, #a4d6a3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-success: light-dark(#3f8764, #79c99e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error: light-dark(#76000c, #ffc4be);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error: light-dark(#8b3b3a, #e9aba8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error: light-dark(#8b3b3a, #e8a7a4);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error: light-dark(#873938, #e7a3a0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error: light-dark(#8b3b3a, #e59b98);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-warning: light-dark(#4b3900, #f8d36a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-warning: light-dark(#9b6b25, #deb36a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-success-muted: light-dark(#bce0bb, #90ca903D);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-success-muted: light-dark(rgba(63, 135, 100, 0.18), rgba(121, 201, 158, 0.2));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error-muted: light-dark(#ffc4be, #ff98903D);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-error-muted: light-dark(rgba(179, 79, 76, 0.2), rgba(220, 119, 116, 0.21));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-warning-muted: light-dark(#fae19e, #e2b6233D);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-warning-muted: light-dark(rgba(155, 107, 37, 0.19), rgba(222, 179, 106, 0.21));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(#00000014, #ffffff1A);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(34, 32, 28, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #655f58 40%, #aaa59d), color-mix(in oklab, #b0aea8 40%, #68645e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(34, 31, 28, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #68615a 40%, #aaa49d), color-mix(in oklab, #a8a49c 40%, #68635e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(30, 28, 34, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #5e5a68 40%, #a19daa), color-mix(in oklab, #a6a2ac 40%, #625e68));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(33, 34, 28, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #5f6256 40%, #a7aa9d), color-mix(in oklab, #b0b2ab 40%, #65685e));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(28, 34, 33, 0.14), rgba(244, 244, 244, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #566260 40%, #9daaa8), color-mix(in oklab, #99a3a1 40%, #535c5b));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(28, 32, 34, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #586065 40%, #9da5aa), color-mix(in oklab, #a8aeb0 40%, #5e6568));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(34, 28, 29, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #685a5e 40%, #aa9da0), color-mix(in oklab, #aca2a5 40%, #685e61));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(28, 34, 28, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #566256 40%, #9daa9d), color-mix(in oklab, #abb2ac 40%, #5e685f));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(rgba(28, 31, 34, 0.14), rgba(255, 255, 255, 0.11));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border: light-dark(color-mix(in oklab, #5a6068 40%, #9da3aa), color-mix(in oklab, #a2a7ac 40%, #5e6268));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#d4d4d4, #525252);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #aaa59d 50%, #e5ded4), color-mix(in oklab, #68645e 50%, #433d35));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#655f58, #b0aea8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #aaa49d 50%, #e1dfd8), color-mix(in oklab, #68635e 50%, #3d3d3b));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#68615a, #a8a49c);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #a19daa 50%, #dbd9e0), color-mix(in oklab, #625e68 50%, #3b3741));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#5e5a68, #a6a2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #a7aa9d 50%, #e0e3d6), color-mix(in oklab, #65685e 50%, #3e4137));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#5f6256, #b0b2ab);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #9daaa8 50%, #d9e0df), color-mix(in oklab, #535c5b 50%, #2c3533));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#566260, #99a3a1);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #9da5aa 50%, #d8dee1), color-mix(in oklab, #5e6568 50%, #363e42));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#586065, #a8aeb0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #aa9da0 50%, #e1d8da), color-mix(in oklab, #685e61 50%, #413739));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#685a5e, #aca2a5);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #9daa9d 50%, #d8e1d9), color-mix(in oklab, #5e685f 50%, #374138));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#566256, #abb2ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(color-mix(in oklab, #9da3aa 50%, #d8dce1), color-mix(in oklab, #5e6268 50%, #363b42));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-border-emphasized: light-dark(#5a6068, #a2a7ac);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#f1f1f1, #525252);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#efe9df, #3a342d);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#ebe9e3, #343432);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#e6e4ea, #322e38);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#eaede1, #35382e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#e4eae9, #242b2a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#e3e8eb, #2d3539);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#ebe3e5, #382e30);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#e3ebe3, #2e382f);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-skeleton: light-dark(#e3e7eb, #2d3239);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(#0000001A, #0000004D);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(48, 43, 36, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(48, 42, 36, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(40, 36, 48, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(46, 48, 36, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(36, 48, 46, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(36, 44, 48, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(48, 36, 39, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(36, 48, 36, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-shadow: light-dark(rgba(36, 41, 48, 0.16), rgba(0, 0, 0, 0.24));
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --color-tint-hover: light-dark(black, white);
     --color-background-red: light-dark(#ffc4be, #5b2b28);
     --color-border-red: light-dark(#ffaea7, #fa6762);
@@ -2874,119 +305,6 @@ html[data-theme="dark"]:where(:not([data-astryx-theme])):has(:where([data-astryx
     --shadow-inset-success: inset 0px 0px 0px 2px #2f7d334D;
     --shadow-inset-warning: inset 0px 0px 0px 2px #f8d36a4D;
     --shadow-inset-error: inset 0px 0px 0px 2px #de47454D;
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#96690e, #d9a842);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#714f0b, #ddb257);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#af593f, #d97757);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#93422d, #e18768);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#6d4fc4, #ab93e3);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#593baf, #bba7e8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#5f7d1f, #b3cf5a);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#465c17, #bcd56e);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#0f8f7a, #3ee6c8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#0b6a5a, #55e9ce);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#1f6fa8, #55a7d8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#195886, #6ab2dd);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#b04a66, #d98298);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#933e55, #df96a8);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#4d7a42, #8fb27b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#3c6034, #9dbb8b);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#44618a, #8aa2c0);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
-    --color-data-ink: light-dark(#374e6f, #9bafc9);
-  }
-}
-
-@scope (:where([data-astryx-theme="neutral"], [data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
-  :scope {
     --astryx-theme-neutral-color-status-fill-accent: light-dark(#0074e2, #6d9cfe);
     --astryx-theme-neutral-color-status-fill-success: light-dark(#198100, #64af4c);
     --astryx-theme-neutral-color-status-fill-warning: #ffce2f;
@@ -2998,6 +316,633 @@ html[data-theme="dark"]:where(:not([data-astryx-theme])):has(:where([data-astryx
     --astryx-theme-neutral-color-destructive-overlay-hover: light-dark(#ff7f770D, #ee736c0D);
     --astryx-theme-neutral-color-destructive-overlay-pressed: light-dark(#ff7f771A, #ee736c1A);
     font-family: var(--font-family-body);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#6b187c, #efa8ff);
+    --color-syntax-string: light-dark(#0b5615, #a4d6a3);
+    --color-syntax-comment: light-dark(#6a6a6a, #9e9e9e);
+    --color-syntax-number: light-dark(#733100, #ffb37e);
+    --color-syntax-function: light-dark(#00458c, #a1caff);
+    --color-syntax-type: light-dark(#6b187c, #efa8ff);
+    --color-syntax-variable: light-dark(#111111, #e2e2e2);
+    --color-syntax-operator: light-dark(#6a6a6a, #9e9e9e);
+    --color-syntax-constant: light-dark(#733100, #ffb37e);
+    --color-syntax-tag: light-dark(#8a0011, #ffaea7);
+    --color-syntax-attribute: light-dark(#584400, #eec448);
+    --color-syntax-property: light-dark(#005348, #90d7c8);
+    --color-syntax-punctuation: light-dark(#6a6a6a, #9e9e9e);
+    --color-syntax-background: light-dark(#ffffff, #111111);
+    --color-background-surface: light-dark(#ffffff, #262626);
+    --color-background-body: light-dark(#f1f1f1, #1b1b1b);
+    --color-background-card: light-dark(#ffffff, #1b1b1b);
+    --color-background-popover: light-dark(#ffffff, #1b1b1b);
+    --color-background-muted: light-dark(#f1f1f1, #1b1b1b);
+    --color-accent: light-dark(#1b1b1b, #f1f1f1);
+    --color-accent-muted: light-dark(#f1f1f1, #262626);
+    --color-neutral: light-dark(#0000000F, #ffffff1A);
+    --color-overlay: light-dark(#00000080, #000000CC);
+    --color-text-primary: light-dark(#000000, #ffffff);
+    --color-text-secondary: light-dark(#474747, #9e9e9e);
+    --color-text-disabled: light-dark(#919191, #525252);
+    --color-text-accent: light-dark(#1b1b1b, #f1f1f1);
+    --color-on-accent: light-dark(#ffffff, #111111);
+    --color-on-success: light-dark(#ffffff, #111111);
+    --color-on-error: light-dark(#ffffff, #111111);
+    --color-icon-accent: light-dark(#1b1b1b, #f1f1f1);
+    --color-icon-primary: light-dark(#000000, #ffffff);
+    --color-icon-secondary: light-dark(#6a6a6a, #9e9e9e);
+    --color-icon-disabled: light-dark(#919191, #525252);
+    --color-success: light-dark(#00490b, #a4d6a3);
+    --color-error: light-dark(#76000c, #ffc4be);
+    --color-warning: light-dark(#4b3900, #f8d36a);
+    --color-success-muted: light-dark(#bce0bb, #90ca903D);
+    --color-error-muted: light-dark(#ffc4be, #ff98903D);
+    --color-warning-muted: light-dark(#fae19e, #e2b6233D);
+    --color-border: light-dark(#00000014, #ffffff1A);
+    --color-border-emphasized: light-dark(#d4d4d4, #525252);
+    --color-skeleton: light-dark(#f1f1f1, #525252);
+    --color-shadow: light-dark(#0000001A, #0000004D);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#73540d, #deb256);
+    --color-syntax-comment: light-dark(#655f58, #b0aea8);
+    --color-syntax-type: light-dark(#73540d, #deb256);
+    --color-syntax-variable: light-dark(#2f2c27, #e9e4df);
+    --color-syntax-operator: light-dark(#655f58, #b0aea8);
+    --color-syntax-punctuation: light-dark(#655f58, #b0aea8);
+    --color-syntax-background: light-dark(#f8f2ea, #322c25);
+    --color-background-surface: light-dark(#faf5ef, #23201c);
+    --color-background-body: light-dark(#f3efe8, #231e17);
+    --color-background-card: light-dark(#fdfaf5, #2a241d);
+    --color-background-popover: light-dark(#fffdfa, #40372d);
+    --color-background-muted: light-dark(#f8f2ea, #322c25);
+    --color-accent-muted: light-dark(rgba(150, 105, 14, 0.13), rgba(217, 168, 66, 0.16));
+    --color-neutral: light-dark(rgba(47, 44, 39, 0.04), rgba(233, 228, 223, 0.06));
+    --color-overlay: light-dark(rgba(34, 32, 28, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#2f2c27, #e9e4df);
+    --color-icon-primary: light-dark(#2f2c27, #e9e4df);
+    --color-icon-disabled: light-dark(#aaa59d, #68645e);
+    --color-skeleton: light-dark(#efe9df, #3a342d);
+    --color-shadow: light-dark(rgba(48, 43, 36, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#a2472b, #e38f74);
+    --color-syntax-comment: light-dark(#68615a, #a8a49c);
+    --color-syntax-type: light-dark(#a2472b, #e38f74);
+    --color-syntax-variable: light-dark(#2f2b27, #e9e6df);
+    --color-syntax-operator: light-dark(#68615a, #a8a49c);
+    --color-syntax-punctuation: light-dark(#68615a, #a8a49c);
+    --color-syntax-background: light-dark(#f4f2ed, #2c2c2a);
+    --color-background-surface: light-dark(#f7f6f2, #20201f);
+    --color-background-body: light-dark(#f0efeb, #1e1e1c);
+    --color-background-card: light-dark(#fbfaf7, #242422);
+    --color-background-popover: light-dark(#fffefa, #383835);
+    --color-background-muted: light-dark(#f4f2ed, #2c2c2a);
+    --color-accent-muted: light-dark(rgba(199, 101, 72, 0.12), rgba(217, 119, 87, 0.14));
+    --color-neutral: light-dark(rgba(47, 43, 39, 0.04), rgba(233, 230, 223, 0.06));
+    --color-overlay: light-dark(rgba(34, 31, 28, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#2f2b27, #e9e6df);
+    --color-icon-primary: light-dark(#2f2b27, #e9e6df);
+    --color-icon-disabled: light-dark(#aaa49d, #68635e);
+    --color-skeleton: light-dark(#ebe9e3, #343432);
+    --color-shadow: light-dark(rgba(48, 42, 36, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#613fc0, #baa7e8);
+    --color-syntax-string: light-dark(#295e43, #81cba4);
+    --color-syntax-comment: light-dark(#5e5a68, #a6a2ac);
+    --color-syntax-number: light-dark(#734d1b, #e1b976);
+    --color-syntax-type: light-dark(#613fc0, #baa7e8);
+    --color-syntax-variable: light-dark(#29272f, #e3dfe9);
+    --color-syntax-operator: light-dark(#5e5a68, #a6a2ac);
+    --color-syntax-constant: light-dark(#734d1b, #e1b976);
+    --color-syntax-attribute: light-dark(#734d1b, #e1b976);
+    --color-syntax-punctuation: light-dark(#5e5a68, #a6a2ac);
+    --color-syntax-background: light-dark(#efeef3, #2a2630);
+    --color-background-surface: light-dark(#f4f2f7, #1f1d22);
+    --color-background-body: light-dark(#edebf0, #1c1822);
+    --color-background-card: light-dark(#f8f7fb, #221e28);
+    --color-background-popover: light-dark(#fcfaff, #342e3f);
+    --color-background-muted: light-dark(#efeef3, #2a2630);
+    --color-accent-muted: light-dark(rgba(109, 79, 196, 0.13), rgba(171, 147, 227, 0.16));
+    --color-neutral: light-dark(rgba(41, 39, 47, 0.04), rgba(227, 223, 233, 0.06));
+    --color-overlay: light-dark(rgba(30, 28, 34, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#29272f, #e3dfe9);
+    --color-icon-primary: light-dark(#29272f, #e3dfe9);
+    --color-icon-disabled: light-dark(#a19daa, #625e68);
+    --color-skeleton: light-dark(#e6e4ea, #322e38);
+    --color-shadow: light-dark(rgba(40, 36, 48, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#4d6519, #b3cf5a);
+    --color-syntax-string: light-dark(#2b6246, #95d3b3);
+    --color-syntax-comment: light-dark(#5f6256, #b0b2ab);
+    --color-syntax-number: light-dark(#77501c, #e6c38a);
+    --color-syntax-function: light-dark(#355d7e, #a4c3df);
+    --color-syntax-type: light-dark(#4d6519, #b3cf5a);
+    --color-syntax-variable: light-dark(#2d2f27, #e6e9df);
+    --color-syntax-operator: light-dark(#5f6256, #b0b2ab);
+    --color-syntax-constant: light-dark(#77501c, #e6c38a);
+    --color-syntax-attribute: light-dark(#77501c, #e6c38a);
+    --color-syntax-property: light-dark(#355d7e, #a4c3df);
+    --color-syntax-punctuation: light-dark(#5f6256, #b0b2ab);
+    --color-syntax-background: light-dark(#f3f5ec, #2d3026);
+    --color-background-surface: light-dark(#f7f8f1, #21221d);
+    --color-background-body: light-dark(#f0f1ea, #1f2218);
+    --color-background-card: light-dark(#fbfcf6, #25281e);
+    --color-background-popover: light-dark(#fefffa, #3a3e2f);
+    --color-background-muted: light-dark(#f3f5ec, #2d3026);
+    --color-accent-muted: light-dark(rgba(95, 125, 31, 0.13), rgba(179, 207, 90, 0.16));
+    --color-neutral: light-dark(rgba(45, 47, 39, 0.04), rgba(230, 233, 223, 0.06));
+    --color-overlay: light-dark(rgba(33, 34, 28, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#2d2f27, #e6e9df);
+    --color-icon-primary: light-dark(#2d2f27, #e6e9df);
+    --color-icon-disabled: light-dark(#a7aa9d, #65685e);
+    --color-skeleton: light-dark(#eaede1, #35382e);
+    --color-shadow: light-dark(rgba(46, 48, 36, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#0b675a, #3ee6c8);
+    --color-syntax-string: light-dark(#2b6246, #79c99e);
+    --color-syntax-comment: light-dark(#566260, #99a3a1);
+    --color-syntax-number: light-dark(#734d1b, #deb36a);
+    --color-syntax-function: light-dark(#335a7a, #8cb4d9);
+    --color-syntax-type: light-dark(#0b675a, #3ee6c8);
+    --color-syntax-variable: light-dark(#272f2e, #d1e0de);
+    --color-syntax-operator: light-dark(#566260, #99a3a1);
+    --color-syntax-constant: light-dark(#734d1b, #deb36a);
+    --color-syntax-tag: light-dark(#8b3b3a, #e59b98);
+    --color-syntax-attribute: light-dark(#734d1b, #deb36a);
+    --color-syntax-property: light-dark(#335a7a, #8cb4d9);
+    --color-syntax-punctuation: light-dark(#566260, #99a3a1);
+    --color-syntax-background: light-dark(#eef3f3, #1c2322);
+    --color-background-surface: light-dark(#f2f7f6, #121615);
+    --color-background-body: light-dark(#ebf0ef, #0f1514);
+    --color-background-card: light-dark(#f7fbfa, #141b1a);
+    --color-background-popover: light-dark(#fbfffe, #25312f);
+    --color-background-muted: light-dark(#eef3f3, #1c2322);
+    --color-accent-muted: light-dark(rgba(15, 143, 122, 0.13), rgba(62, 230, 200, 0.16));
+    --color-neutral: light-dark(rgba(39, 47, 46, 0.04), rgba(209, 224, 222, 0.06));
+    --color-overlay: light-dark(rgba(28, 34, 33, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#272f2e, #d1e0de);
+    --color-icon-primary: light-dark(#272f2e, #d1e0de);
+    --color-icon-disabled: light-dark(#9daaa8, #535c5b);
+    --color-error: light-dark(#8b3b3a, #e59b98);
+    --color-skeleton: light-dark(#e4eae9, #242b2a);
+    --color-shadow: light-dark(rgba(36, 48, 46, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#195d90, #7dbbe2);
+    --color-syntax-comment: light-dark(#586065, #a8aeb0);
+    --color-syntax-type: light-dark(#195d90, #7dbbe2);
+    --color-syntax-variable: light-dark(#272c2f, #dfe6e9);
+    --color-syntax-operator: light-dark(#586065, #a8aeb0);
+    --color-syntax-punctuation: light-dark(#586065, #a8aeb0);
+    --color-syntax-background: light-dark(#edf1f4, #252d31);
+    --color-background-surface: light-dark(#f2f5f7, #1d2022);
+    --color-background-body: light-dark(#ebeef0, #171f23);
+    --color-background-card: light-dark(#f7f9fb, #1d2529);
+    --color-background-popover: light-dark(#fafdff, #2e393f);
+    --color-background-muted: light-dark(#edf1f4, #252d31);
+    --color-accent-muted: light-dark(rgba(31, 111, 168, 0.13), rgba(85, 167, 216, 0.16));
+    --color-neutral: light-dark(rgba(39, 44, 47, 0.04), rgba(223, 230, 233, 0.06));
+    --color-overlay: light-dark(rgba(28, 32, 34, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#272c2f, #dfe6e9);
+    --color-icon-primary: light-dark(#272c2f, #dfe6e9);
+    --color-icon-disabled: light-dark(#9da5aa, #5e6568);
+    --color-skeleton: light-dark(#e3e8eb, #2d3539);
+    --color-shadow: light-dark(rgba(36, 44, 48, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#903c56, #e09ead);
+    --color-syntax-string: light-dark(#295e43, #85cca7);
+    --color-syntax-comment: light-dark(#685a5e, #aca2a5);
+    --color-syntax-type: light-dark(#903c56, #e09ead);
+    --color-syntax-variable: light-dark(#2f2729, #e9dfe2);
+    --color-syntax-operator: light-dark(#685a5e, #aca2a5);
+    --color-syntax-punctuation: light-dark(#685a5e, #aca2a5);
+    --color-syntax-background: light-dark(#f4edef, #302628);
+    --color-background-surface: light-dark(#f7f2f3, #221d1e);
+    --color-background-body: light-dark(#f0ebec, #22181a);
+    --color-background-card: light-dark(#fbf7f8, #281e20);
+    --color-background-popover: light-dark(#fffafb, #3e2f33);
+    --color-background-muted: light-dark(#f4edef, #302628);
+    --color-accent-muted: light-dark(rgba(176, 74, 102, 0.13), rgba(217, 130, 152, 0.16));
+    --color-neutral: light-dark(rgba(47, 39, 41, 0.04), rgba(233, 223, 226, 0.06));
+    --color-overlay: light-dark(rgba(34, 28, 29, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#2f2729, #e9dfe2);
+    --color-icon-primary: light-dark(#2f2729, #e9dfe2);
+    --color-icon-disabled: light-dark(#aa9da0, #685e61);
+    --color-skeleton: light-dark(#ebe3e5, #382e30);
+    --color-shadow: light-dark(rgba(48, 36, 39, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#3f6534, #a4c090);
+    --color-syntax-comment: light-dark(#566256, #abb2ac);
+    --color-syntax-function: light-dark(#335a7a, #a4c3df);
+    --color-syntax-type: light-dark(#3f6534, #a4c090);
+    --color-syntax-variable: light-dark(#272f27, #dfe9e0);
+    --color-syntax-operator: light-dark(#566256, #abb2ac);
+    --color-syntax-property: light-dark(#335a7a, #a4c3df);
+    --color-syntax-punctuation: light-dark(#566256, #abb2ac);
+    --color-syntax-background: light-dark(#edf4ed, #263027);
+    --color-background-surface: light-dark(#f2f7f2, #1d221e);
+    --color-background-body: light-dark(#ebf0eb, #182219);
+    --color-background-card: light-dark(#f7fbf7, #1e281f);
+    --color-background-popover: light-dark(#fafffa, #2f3e31);
+    --color-background-muted: light-dark(#edf4ed, #263027);
+    --color-accent-muted: light-dark(rgba(77, 122, 66, 0.13), rgba(143, 178, 123, 0.16));
+    --color-neutral: light-dark(rgba(39, 47, 39, 0.04), rgba(223, 233, 224, 0.06));
+    --color-overlay: light-dark(rgba(28, 34, 28, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#272f27, #dfe9e0);
+    --color-icon-primary: light-dark(#272f27, #dfe9e0);
+    --color-icon-disabled: light-dark(#9daa9d, #5e685f);
+    --color-skeleton: light-dark(#e3ebe3, #2e382f);
+    --color-shadow: light-dark(rgba(36, 48, 36, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-keyword: light-dark(#3e5b81, #9cb4cc);
+    --color-syntax-string: light-dark(#295e43, #89ceaa);
+    --color-syntax-comment: light-dark(#5a6068, #a2a7ac);
+    --color-syntax-function: light-dark(#335a7a, #9cbedd);
+    --color-syntax-type: light-dark(#3e5b81, #9cb4cc);
+    --color-syntax-variable: light-dark(#272b2f, #dfe3e9);
+    --color-syntax-operator: light-dark(#5a6068, #a2a7ac);
+    --color-syntax-property: light-dark(#335a7a, #9cbedd);
+    --color-syntax-punctuation: light-dark(#5a6068, #a2a7ac);
+    --color-syntax-background: light-dark(#edf0f4, #252a31);
+    --color-background-surface: light-dark(#f2f4f7, #1d1f22);
+    --color-background-body: light-dark(#ebedf0, #171c23);
+    --color-background-card: light-dark(#f7f9fb, #1d2229);
+    --color-background-popover: light-dark(#fafcff, #2e353f);
+    --color-background-muted: light-dark(#edf0f4, #252a31);
+    --color-accent-muted: light-dark(rgba(68, 97, 138, 0.13), rgba(138, 162, 192, 0.16));
+    --color-neutral: light-dark(rgba(39, 43, 47, 0.04), rgba(223, 227, 233, 0.06));
+    --color-overlay: light-dark(rgba(28, 31, 34, 0.36), rgba(0, 0, 0, 0.5));
+    --color-text-primary: light-dark(#272b2f, #dfe3e9);
+    --color-icon-primary: light-dark(#272b2f, #dfe3e9);
+    --color-icon-disabled: light-dark(#9da3aa, #5e6268);
+    --color-skeleton: light-dark(#e3e7eb, #2d3239);
+    --color-shadow: light-dark(rgba(36, 41, 48, 0.16), rgba(0, 0, 0, 0.24));
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-string: light-dark(#2b6246, #91d1b0);
+    --color-syntax-number: light-dark(#734d1b, #e5c186);
+    --color-syntax-constant: light-dark(#734d1b, #e5c186);
+    --color-syntax-attribute: light-dark(#734d1b, #e5c186);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-string: light-dark(#2b6246, #8dcfad);
+    --color-syntax-number: light-dark(#734d1b, #e4bf82);
+    --color-syntax-constant: light-dark(#734d1b, #e4bf82);
+    --color-syntax-tag: light-dark(#8b3b3a, #e8a7a4);
+    --color-syntax-attribute: light-dark(#734d1b, #e4bf82);
+    --color-error: light-dark(#8b3b3a, #e8a7a4);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-number: light-dark(#734d1b, #e2bb7a);
+    --color-syntax-constant: light-dark(#734d1b, #e2bb7a);
+    --color-syntax-attribute: light-dark(#734d1b, #e2bb7a);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-function: light-dark(#335a7a, #a0c0de);
+    --color-syntax-property: light-dark(#335a7a, #a0c0de);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-function: light-dark(#335a7a, #98bbdc);
+    --color-syntax-property: light-dark(#335a7a, #98bbdc);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-tag: light-dark(#8b3b3a, #e9aba8);
+    --color-error: light-dark(#8b3b3a, #e9aba8);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-syntax-tag: light-dark(#873938, #e7a3a0);
+    --color-error: light-dark(#873938, #e7a3a0);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#96690e, #d9a842);
+    --color-text-secondary: light-dark(#655f58, #b0aea8);
+    --color-text-disabled: light-dark(#aaa59d, #68645e);
+    --color-text-accent: light-dark(#73540d, #deb256);
+    --color-icon-accent: light-dark(#96690e, #d9a842);
+    --color-icon-secondary: light-dark(#635f59, #aeadab);
+    --color-border: light-dark(rgba(34, 32, 28, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #aaa59d 50%, #e5ded4), color-mix(in oklab, #68645e 50%, #433d35));
+    --color-data-ink: light-dark(#96690e, #d9a842);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#714f0b, #ddb257);
+    --color-text-secondary: light-dark(color-mix(in oklab, #2f2c27 70%, #655f58), color-mix(in oklab, #e9e4df 70%, #b0aea8));
+    --color-text-disabled: light-dark(color-mix(in oklab, #655f58 60%, #aaa59d), color-mix(in oklab, #b0aea8 60%, #68645e));
+    --color-text-accent: light-dark(#66490b, #deb45b);
+    --color-icon-accent: light-dark(#714f0b, #ddb257);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2c27 70%, #635f59), color-mix(in oklab, #e9e4df 70%, #aeadab));
+    --color-border: light-dark(color-mix(in oklab, #655f58 40%, #aaa59d), color-mix(in oklab, #b0aea8 40%, #68645e));
+    --color-border-emphasized: light-dark(#655f58, #b0aea8);
+    --color-data-ink: light-dark(#714f0b, #ddb257);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-claude"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#af593f, #d97757);
+    --color-text-secondary: light-dark(#68615a, #a8a49c);
+    --color-text-disabled: light-dark(#aaa49d, #68635e);
+    --color-text-accent: light-dark(#a2472b, #e38f74);
+    --color-on-accent: light-dark(#fffaf5, #211a17);
+    --color-icon-accent: light-dark(#af593f, #d97757);
+    --color-icon-secondary: light-dark(#66615b, #a5a9a6);
+    --color-border: light-dark(rgba(34, 31, 28, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #aaa49d 50%, #e1dfd8), color-mix(in oklab, #68635e 50%, #3d3d3b));
+    --color-data-ink: light-dark(#af593f, #d97757);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-claude-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#93422d, #e18768);
+    --color-text-secondary: light-dark(color-mix(in oklab, #2f2b27 70%, #68615a), color-mix(in oklab, #e9e6df 70%, #a8a49c));
+    --color-text-disabled: light-dark(color-mix(in oklab, #68615a 60%, #aaa49d), color-mix(in oklab, #a8a49c 60%, #68635e));
+    --color-text-accent: light-dark(#854432, #e49a84);
+    --color-on-accent: light-dark(#ffffff, #211a17);
+    --color-icon-accent: light-dark(#93422d, #e18768);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2b27 70%, #66615b), color-mix(in oklab, #e9e6df 70%, #a5a9a6));
+    --color-border: light-dark(color-mix(in oklab, #68615a 40%, #aaa49d), color-mix(in oklab, #a8a49c 40%, #68635e));
+    --color-border-emphasized: light-dark(#68615a, #a8a49c);
+    --color-data-ink: light-dark(#93422d, #e18768);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lavender"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#6d4fc4, #ab93e3);
+    --color-text-secondary: light-dark(#5e5a68, #a6a2ac);
+    --color-text-disabled: light-dark(#a19daa, #625e68);
+    --color-text-accent: light-dark(#613fc0, #baa7e8);
+    --color-icon-accent: light-dark(#6d4fc4, #ab93e3);
+    --color-icon-secondary: light-dark(#5e5b66, #a6a5a9);
+    --color-border: light-dark(rgba(30, 28, 34, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #a19daa 50%, #dbd9e0), color-mix(in oklab, #625e68 50%, #3b3741));
+    --color-data-ink: light-dark(#6d4fc4, #ab93e3);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lavender-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#593baf, #bba7e8);
+    --color-text-secondary: light-dark(color-mix(in oklab, #29272f 70%, #5e5a68), color-mix(in oklab, #e3dfe9 70%, #a6a2ac));
+    --color-text-disabled: light-dark(color-mix(in oklab, #5e5a68 60%, #a19daa), color-mix(in oklab, #a6a2ac 60%, #625e68));
+    --color-text-accent: light-dark(#5d3db7, #beabe9);
+    --color-icon-accent: light-dark(#593baf, #bba7e8);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #29272f 70%, #5e5b66), color-mix(in oklab, #e3dfe9 70%, #a6a5a9));
+    --color-border: light-dark(color-mix(in oklab, #5e5a68 40%, #a19daa), color-mix(in oklab, #a6a2ac 40%, #625e68));
+    --color-border-emphasized: light-dark(#5e5a68, #a6a2ac);
+    --color-data-ink: light-dark(#593baf, #bba7e8);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lime"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#5f7d1f, #b3cf5a);
+    --color-text-secondary: light-dark(#5f6256, #b0b2ab);
+    --color-text-disabled: light-dark(#a7aa9d, #65685e);
+    --color-text-accent: light-dark(#4d6519, #b3cf5a);
+    --color-icon-accent: light-dark(#5f7d1f, #b3cf5a);
+    --color-icon-secondary: light-dark(#616359, #b1b1ae);
+    --color-border: light-dark(rgba(33, 34, 28, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #a7aa9d 50%, #e0e3d6), color-mix(in oklab, #65685e 50%, #3e4137));
+    --color-data-ink: light-dark(#5f7d1f, #b3cf5a);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-lime-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#465c17, #bcd56e);
+    --color-text-secondary: light-dark(color-mix(in oklab, #2d2f27 70%, #5f6256), color-mix(in oklab, #e6e9df 70%, #b0b2ab));
+    --color-text-disabled: light-dark(color-mix(in oklab, #5f6256 60%, #a7aa9d), color-mix(in oklab, #b0b2ab 60%, #65685e));
+    --color-text-accent: light-dark(#405415, #bed672);
+    --color-icon-accent: light-dark(#465c17, #bcd56e);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #2d2f27 70%, #616359), color-mix(in oklab, #e6e9df 70%, #b1b1ae));
+    --color-border: light-dark(color-mix(in oklab, #5f6256 40%, #a7aa9d), color-mix(in oklab, #b0b2ab 40%, #65685e));
+    --color-border-emphasized: light-dark(#5f6256, #b0b2ab);
+    --color-data-ink: light-dark(#465c17, #bcd56e);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-neon"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#0f8f7a, #3ee6c8);
+    --color-text-secondary: light-dark(#566260, #99a3a1);
+    --color-text-disabled: light-dark(#9daaa8, #535c5b);
+    --color-text-accent: light-dark(#0b675a, #3ee6c8);
+    --color-on-accent: light-dark(#040303, #1c1613);
+    --color-icon-accent: light-dark(#0f8f7a, #3ee6c8);
+    --color-icon-secondary: light-dark(#57605f, #9fa2a2);
+    --color-border: light-dark(rgba(28, 34, 33, 0.14), rgba(244, 244, 244, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #9daaa8 50%, #d9e0df), color-mix(in oklab, #535c5b 50%, #2c3533));
+    --color-data-ink: light-dark(#0f8f7a, #3ee6c8);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-neon-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#0b6a5a, #55e9ce);
+    --color-text-secondary: light-dark(color-mix(in oklab, #272f2e 70%, #566260), color-mix(in oklab, #d1e0de 70%, #99a3a1));
+    --color-text-disabled: light-dark(color-mix(in oklab, #566260 60%, #9daaa8), color-mix(in oklab, #99a3a1 60%, #535c5b));
+    --color-text-accent: light-dark(#09554a, #59ead0);
+    --color-icon-accent: light-dark(#0b6a5a, #55e9ce);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #272f2e 70%, #57605f), color-mix(in oklab, #d1e0de 70%, #9fa2a2));
+    --color-border: light-dark(color-mix(in oklab, #566260 40%, #9daaa8), color-mix(in oklab, #99a3a1 40%, #535c5b));
+    --color-border-emphasized: light-dark(#566260, #99a3a1);
+    --color-data-ink: light-dark(#0b6a5a, #55e9ce);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-ocean"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#1f6fa8, #55a7d8);
+    --color-text-secondary: light-dark(#586065, #a8aeb0);
+    --color-text-disabled: light-dark(#9da5aa, #5e6568);
+    --color-text-accent: light-dark(#195d90, #7dbbe2);
+    --color-icon-accent: light-dark(#1f6fa8, #55a7d8);
+    --color-icon-secondary: light-dark(#595f63, #a8abab);
+    --color-border: light-dark(rgba(28, 32, 34, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #9da5aa 50%, #d8dee1), color-mix(in oklab, #5e6568 50%, #363e42));
+    --color-data-ink: light-dark(#1f6fa8, #55a7d8);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-ocean-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#195886, #6ab2dd);
+    --color-text-secondary: light-dark(color-mix(in oklab, #272c2f 70%, #586065), color-mix(in oklab, #dfe6e9 70%, #a8aeb0));
+    --color-text-disabled: light-dark(color-mix(in oklab, #586065 60%, #9da5aa), color-mix(in oklab, #a8aeb0 60%, #5e6568));
+    --color-text-accent: light-dark(#185886, #6eb4de);
+    --color-icon-accent: light-dark(#195886, #6ab2dd);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #272c2f 70%, #595f63), color-mix(in oklab, #dfe6e9 70%, #a8abab));
+    --color-border: light-dark(color-mix(in oklab, #586065 40%, #9da5aa), color-mix(in oklab, #a8aeb0 40%, #5e6568));
+    --color-border-emphasized: light-dark(#586065, #a8aeb0);
+    --color-data-ink: light-dark(#195886, #6ab2dd);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-rose"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#b04a66, #d98298);
+    --color-text-secondary: light-dark(#685a5e, #aca2a5);
+    --color-text-disabled: light-dark(#aa9da0, #685e61);
+    --color-text-accent: light-dark(#903c56, #e09ead);
+    --color-icon-accent: light-dark(#b04a66, #d98298);
+    --color-icon-secondary: light-dark(#665b5e, #a9a5a6);
+    --color-border: light-dark(rgba(34, 28, 29, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #aa9da0 50%, #e1d8da), color-mix(in oklab, #685e61 50%, #413739));
+    --color-data-ink: light-dark(#b04a66, #d98298);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-rose-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#933e55, #df96a8);
+    --color-text-secondary: light-dark(color-mix(in oklab, #2f2729 70%, #685a5e), color-mix(in oklab, #e9dfe2 70%, #aca2a5));
+    --color-text-disabled: light-dark(color-mix(in oklab, #685a5e 60%, #aa9da0), color-mix(in oklab, #aca2a5 60%, #685e61));
+    --color-text-accent: light-dark(#8a3a51, #e099ab);
+    --color-icon-accent: light-dark(#933e55, #df96a8);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #2f2729 70%, #665b5e), color-mix(in oklab, #e9dfe2 70%, #a9a5a6));
+    --color-border: light-dark(color-mix(in oklab, #685a5e 40%, #aa9da0), color-mix(in oklab, #aca2a5 40%, #685e61));
+    --color-border-emphasized: light-dark(#685a5e, #aca2a5);
+    --color-data-ink: light-dark(#933e55, #df96a8);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-sage"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#4d7a42, #8fb27b);
+    --color-text-secondary: light-dark(#566256, #abb2ac);
+    --color-text-disabled: light-dark(#9daa9d, #5e685f);
+    --color-text-accent: light-dark(#3f6534, #a4c090);
+    --color-icon-accent: light-dark(#4d7a42, #8fb27b);
+    --color-icon-secondary: light-dark(#596359, #aeb1ae);
+    --color-border: light-dark(rgba(28, 34, 28, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #9daa9d 50%, #d8e1d9), color-mix(in oklab, #5e685f 50%, #374138));
+    --color-data-ink: light-dark(#4d7a42, #8fb27b);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-sage-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#3c6034, #9dbb8b);
+    --color-text-secondary: light-dark(color-mix(in oklab, #272f27 70%, #566256), color-mix(in oklab, #dfe9e0 70%, #abb2ac));
+    --color-text-disabled: light-dark(color-mix(in oklab, #566256 60%, #9daa9d), color-mix(in oklab, #abb2ac 60%, #5e685f));
+    --color-text-accent: light-dark(#385a2f, #9fbd8e);
+    --color-icon-accent: light-dark(#3c6034, #9dbb8b);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #272f27 70%, #596359), color-mix(in oklab, #dfe9e0 70%, #aeb1ae));
+    --color-border: light-dark(color-mix(in oklab, #566256 40%, #9daa9d), color-mix(in oklab, #abb2ac 40%, #5e685f));
+    --color-border-emphasized: light-dark(#566256, #abb2ac);
+    --color-data-ink: light-dark(#3c6034, #9dbb8b);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-slate"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#44618a, #8aa2c0);
+    --color-text-secondary: light-dark(#5a6068, #a2a7ac);
+    --color-text-disabled: light-dark(#9da3aa, #5e6268);
+    --color-text-accent: light-dark(#3e5b81, #9cb4cc);
+    --color-icon-accent: light-dark(#44618a, #8aa2c0);
+    --color-icon-secondary: light-dark(#5b6066, #a5a7a9);
+    --color-border: light-dark(rgba(28, 31, 34, 0.14), rgba(255, 255, 255, 0.11));
+    --color-border-emphasized: light-dark(color-mix(in oklab, #9da3aa 50%, #d8dce1), color-mix(in oklab, #5e6268 50%, #363b42));
+    --color-data-ink: light-dark(#44618a, #8aa2c0);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: light-dark(#374e6f, #9bafc9);
+    --color-text-secondary: light-dark(color-mix(in oklab, #272b2f 70%, #5a6068), color-mix(in oklab, #dfe3e9 70%, #a2a7ac));
+    --color-text-disabled: light-dark(color-mix(in oklab, #5a6068 60%, #9da3aa), color-mix(in oklab, #a2a7ac 60%, #5e6268));
+    --color-text-accent: light-dark(#3a5376, #9eb2cb);
+    --color-icon-accent: light-dark(#374e6f, #9bafc9);
+    --color-icon-secondary: light-dark(color-mix(in oklab, #272b2f 70%, #5b6066), color-mix(in oklab, #dfe3e9 70%, #a5a7a9));
+    --color-border: light-dark(color-mix(in oklab, #5a6068 40%, #9da3aa), color-mix(in oklab, #a2a7ac 40%, #5e6268));
+    --color-border-emphasized: light-dark(#5a6068, #a2a7ac);
+    --color-data-ink: light-dark(#374e6f, #9bafc9);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-on-accent: light-dark(#ffffff, #1c1613);
+  }
+}
+
+@scope (:where([data-astryx-theme="neutral-amber"], [data-astryx-theme="neutral-amber-hc"], [data-astryx-theme="neutral-claude"], [data-astryx-theme="neutral-claude-hc"], [data-astryx-theme="neutral-lavender"], [data-astryx-theme="neutral-lavender-hc"], [data-astryx-theme="neutral-lime"], [data-astryx-theme="neutral-lime-hc"], [data-astryx-theme="neutral-neon"], [data-astryx-theme="neutral-neon-hc"], [data-astryx-theme="neutral-ocean"], [data-astryx-theme="neutral-ocean-hc"], [data-astryx-theme="neutral-rose"], [data-astryx-theme="neutral-rose-hc"], [data-astryx-theme="neutral-sage"], [data-astryx-theme="neutral-sage-hc"], [data-astryx-theme="neutral-slate"], [data-astryx-theme="neutral-slate-hc"])) to ([data-astryx-theme]) {
+  :scope {
+    --color-on-success: light-dark(#ffffff, #1c1613);
+    --color-on-error: light-dark(#ffffff, #1c1613);
+    --color-success: light-dark(#3f8764, #79c99e);
+    --color-warning: light-dark(#9b6b25, #deb36a);
+    --color-success-muted: light-dark(rgba(63, 135, 100, 0.18), rgba(121, 201, 158, 0.2));
+    --color-error-muted: light-dark(rgba(179, 79, 76, 0.2), rgba(220, 119, 116, 0.21));
+    --color-warning-muted: light-dark(rgba(155, 107, 37, 0.19), rgba(222, 179, 106, 0.21));
   }
 }
 
