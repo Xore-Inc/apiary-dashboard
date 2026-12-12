@@ -5,11 +5,8 @@
 import { ensureAll, usePageQueries } from '#/lib/query'
 import type { LoaderCache } from '#/lib/query'
 import {
-  capeRunQuery,
-  githubAnalysisQuery,
   payloadAnalysisQuery,
   payloadDeliveryQuery,
-  revDeckRunQuery,
   sensorCatalogQuery,
   sensorDetailQuery,
   sourceHealthQuery,
@@ -18,19 +15,16 @@ import {
 
 // ---- a payload and every analysis of it -------------------------------------
 
+// The shell every payload tab shares: the summary (header, overview, tab
+// counts) and nothing else. CAPE, RevDeck and GitHub read their own record
+// in their own tab (#579), so opening the overview no longer fetches them.
 const payloadReads = (hash: string) =>
-  [
-    payloadAnalysisQuery(hash),
-    capeRunQuery(hash),
-    revDeckRunQuery(hash),
-    githubAnalysisQuery(hash),
-    payloadDeliveryQuery(hash),
-  ] as const
+  [payloadAnalysisQuery(hash), payloadDeliveryQuery(hash)] as const
 
 /** Null when no payload has this hash (the loader's not-found). */
-const payloadPage = ([analysis, cape, revdeck, github, delivery]: Awaited<
+const payloadPage = ([analysis, delivery]: Awaited<
   ReturnType<typeof loadPayloadParts>
->) => (analysis ? { analysis, cape, revdeck, github, delivery } : null)
+>) => (analysis ? { analysis, delivery } : null)
 
 const loadPayloadParts = (cache: LoaderCache, hash: string) =>
   ensureAll(cache, payloadReads(hash))

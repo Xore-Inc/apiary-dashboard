@@ -10,8 +10,15 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { RelatedPanel } from '#/components/Related'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { formatDateTime } from '#/lib/format'
+import { orPending } from '#/lib/pending'
 import { startQuery } from '#/lib/query'
-import { relatedQuery } from '#/data/resources'
+import { useQueries } from '@tanstack/react-query'
+import {
+  capeRunQuery,
+  githubAnalysisQuery,
+  relatedQuery,
+  revDeckRunQuery,
+} from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
 import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
@@ -21,36 +28,64 @@ const parent = getRouteApi('/_layout/payloads/$hash')
 
 export const Route = createFileRoute('/_layout/payloads/$hash/')({
   ssr: pageSsr,
-  // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) =>
-    startQuery(context, relatedQuery('payload', params.hash)),
+  // The slow reads start here and the page renders without waiting for
+  // them: the related panel, and the three analyzers whose one-line result
+  // the "Analyses of this sample" panel shows (#579: their own tabs read
+  // them too, the payload shell no longer does).
+  loader: ({ params, context }) => {
+    startQuery(context, relatedQuery('payload', params.hash))
+    const [cape, revdeck, github] = analyzerReads(params.hash)
+    startQuery(context, cape)
+    startQuery(context, revdeck)
+    startQuery(context, github)
+  },
   component: PayloadOverview,
   pendingComponent: PayloadOverview,
 })
 
+/** The analyzers whose own record the overview summarizes in one line. */
+const analyzerReads = (hash: string) =>
+  [
+    capeRunQuery(hash),
+    revDeckRunQuery(hash),
+    githubAnalysisQuery(hash),
+  ] as const
+
+const UNAVAILABLE = 'unavailable'
+
+/** One analyzer's line, from its read's state (see `analyses`). */
+function lineOf<T>(
+  read: { data: T | null | undefined; isError: boolean },
+  line: (record: T) => string,
+): string | null | undefined {
+  if (read.isError) return UNAVAILABLE
+  const data = orPending(read.data)
+  return data === undefined ? undefined : data && line(data)
+}
+
 function PayloadOverview() {
   const loaded = usePayloadPage(parent.useParams().hash)
   const a = loaded?.analysis
-  const cape = loaded?.cape
-  const revdeck = loaded?.revdeck
-  const github = loaded?.github
   const p = a?.payload
   // The hash is in the address.
   const { hash } = parent.useParams()
   const base = `/payloads/${hash}`
-  const analyses: Array<[string, string, string | null]> = [
+  const [cape, revdeck, github] = useQueries({ queries: analyzerReads(hash) })
+  // Each line: its result, null when the analyzer has not run, undefined
+  // while its read loads, UNAVAILABLE when the read failed.
+  const analyses: Array<[string, string, string | null | undefined]> = [
     [
       'Sandbox',
       'sandbox',
-      a?.sandbox ? `${a.sandbox.verdict}, risk ${a.sandbox.risk}` : null,
+      a && (a.sandbox ? `${a.sandbox.verdict}, risk ${a.sandbox.risk}` : null),
     ],
-    ['Ghidra', 'ghidra', a?.ghidra ? 'decompiled' : null],
-    ['CAPE', 'cape', cape ? `malscore ${cape.malscore}` : null],
-    ['RevDeck', 'revdeck', revdeck ? revdeck.verdict : null],
+    ['Ghidra', 'ghidra', a && (a.ghidra ? 'decompiled' : null)],
+    ['CAPE', 'cape', lineOf(cape, (run) => `malscore ${run.malscore}`)],
+    ['RevDeck', 'revdeck', lineOf(revdeck, (run) => run.verdict)],
     [
       'GitHub',
       'github',
-      github ? `${github.detections}/${github.engines} engines` : null,
+      lineOf(github, (g) => `${g.detections}/${g.engines} engines`),
     ],
   ]
   return (
@@ -100,18 +135,23 @@ function PayloadOverview() {
       )}
       <Panel title="Analyses of this sample">
         <HStack gap={4} wrap="wrap">
-          {!loaded && <Skeleton width={480} height={14} />}
-          {loaded &&
-            analyses.map(([label, tab, result]) =>
-              result ? (
-                <Link
-                  key={tab}
-                  href={`${base}/${tab}`}
-                >{`${label}: ${result}`}</Link>
-              ) : (
-                <Text key={tab} type="supporting">{`${label}: not run`}</Text>
-              ),
-            )}
+          {analyses.map(([label, tab, result]) =>
+            result === undefined ? (
+              <Skeleton key={tab} width={120} height={14} />
+            ) : result === UNAVAILABLE ? (
+              <Link
+                key={tab}
+                href={`${base}/${tab}`}
+              >{`${label}: result unavailable`}</Link>
+            ) : result ? (
+              <Link
+                key={tab}
+                href={`${base}/${tab}`}
+              >{`${label}: ${result}`}</Link>
+            ) : (
+              <Text key={tab} type="supporting">{`${label}: not run`}</Text>
+            ),
+          )}
         </HStack>
       </Panel>
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>

@@ -6,7 +6,11 @@
 import { Component, Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Text } from '@astryxdesign/core/Text'
 import type { BackendGap } from '#/lib/backendGap'
+import { isBackendGap } from '#/lib/backendGap'
+import { SkeletonPanels } from '#/components/EntityBlocks'
+import { PanelBackendGap } from '#/components/PanelBackendGap'
 import { describeError } from '#/lib/actionError'
 import { orPending } from '#/lib/pending'
 import type { ResourceOptions } from '#/lib/query'
@@ -54,4 +58,33 @@ class PanelError<TData> extends Component<
       ? this.props.children
       : this.props.render({ gap: describeError(this.state.error) })
   }
+}
+
+/** One analyzer's record for a payload tab (#579): its tab's loader started
+ * the read, so the tab shows a skeleton while it loads, the backend gap when
+ * it fails, `empty` when the analyzer has no record, else the record. */
+export function DeferredRecord<TData>({
+  query,
+  empty,
+  children,
+}: {
+  query: ResourceOptions<TData | null>
+  empty: string
+  children: (record: TData) => ReactNode
+}) {
+  return (
+    <Deferred query={query}>
+      {(record) =>
+        record === undefined ? (
+          <SkeletonPanels />
+        ) : isBackendGap(record) ? (
+          <PanelBackendGap detail={record.gap} />
+        ) : record === null ? (
+          <Text type="supporting">{empty}</Text>
+        ) : (
+          children(record)
+        )
+      }
+    </Deferred>
+  )
 }
