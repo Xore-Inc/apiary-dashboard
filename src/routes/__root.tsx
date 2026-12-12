@@ -22,6 +22,7 @@ import { refreshWhenSettled } from '#/lib/refreshWhenSettled'
 import { whenIdle } from '#/lib/idle'
 import { everyRouteChunk } from '#/lib/routeChunks'
 import { usePreferences } from '#/lib/prefs'
+import { EARLY_NAVIGATION_SCRIPT, markHydrated } from '#/lib/earlyNavigation'
 import type { RootPreferences } from '#/lib/prefs'
 
 import appCss from '../styles.css?url'
@@ -142,9 +143,18 @@ function useTimePreferences(prefs: RootPreferences | undefined) {
 function RootDocument({ children }: { children: React.ReactNode }) {
   const prefs = usePreferences()
   useTimePreferences(prefs)
+  // From here on the router takes every link click (lib/earlyNavigation.ts).
+  useEffect(markHydrated, [])
+  // The request's CSP nonce (router.tsx); the browser hides it after load.
+  const nonce = useRouter().options.ssr?.nonce
   return (
     <html lang="en" {...rootAttributes(prefs)}>
       <head>
+        <script
+          nonce={nonce}
+          // A link clicked before hydration navigates natively at once.
+          dangerouslySetInnerHTML={{ __html: EARLY_NAVIGATION_SCRIPT }}
+        />
         <HeadContent />
       </head>
       <body>

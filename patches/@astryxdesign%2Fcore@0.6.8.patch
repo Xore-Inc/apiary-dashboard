@@ -31,3 +31,64 @@ index 037cc2139163a680ee4caefecb4a084954a43149..75af2fa4a75b1270881365b31910beff
        showPopoverElement(popover);
        isOpenRef.current = true;
        setIsOpen(true);
+diff --git a/dist/astryx.css b/dist/astryx.css
+index 45fee9c2caef29ba419564f7420d7398db10f4f8..f667a33e96559d9df6515e551c55fb2e5ec7508e 100644
+--- a/dist/astryx.css
++++ b/dist/astryx.css
+@@ -637,7 +637,10 @@
+   .xk2sxw7:focus-within:not(#\#):not(#\#){border-color:var(--color-error)}
+   .xyq33ac:focus-within:not(#\#):not(#\#){border-color:var(--color-success)}
+   .xa1yw2k:focus-within:not(#\#):not(#\#){border-color:var(--color-warning)}
+-  .xafswnp.xafswnp:where(.x1iwu4tg:has(:focus-visible) *):not(#\#):not(#\#){outline:var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color)}
++  /* apiary-dashboard#578: was .x1iwu4tg:has(:focus-visible) *: a :has() above the styled element made
++     every DOM insertion restyle the whole document. The track follows its input, so the ring shows while
++     the switch's own input has keyboard focus (no longer while another control in its label has). */
++  .xafswnp.xafswnp:where(.x1iwu4tg :focus-visible + *):not(#\#):not(#\#){outline:var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color)}
+   .x1dordxg:focus-within:not(#\#):not(#\#){overflow:visible}
+   .xb0m1lw:has(> div > .astryx-layout-content):not(#\#):not(#\#){margin-inline:0}
+   .x16s19ga:has(:focus-visible):not(#\#):not(#\#){outline:var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color)}
+@@ -1469,7 +1472,7 @@
+   .x1l5jwag:focus-visible:not(#\#):not(#\#):not(#\#){outline-offset:calc(0px - var(--focus-outline-width))}
+   .x13aywxo:focus-visible:not(#\#):not(#\#):not(#\#){outline-offset:var(--button-focus-offset)}
+   .x1vwwbsn:focus-visible:not(#\#):not(#\#):not(#\#){outline-offset:var(--focus-outline-offset)}
+-  .xwz5zln.xwz5zln:where(.x1iwu4tg:has(:focus-visible) *):not(#\#):not(#\#):not(#\#){outline-offset:var(--focus-outline-offset)}
++  .xwz5zln.xwz5zln:where(.x1iwu4tg :focus-visible + *):not(#\#):not(#\#):not(#\#){outline-offset:var(--focus-outline-offset)}
+   .x1jhp3zv:focus-visible:not(#\#):not(#\#):not(#\#){outline-style:var(--focus-outline-style)}
+   .x1vidyx5:focus-visible:not(#\#):not(#\#):not(#\#){outline-width:var(--focus-outline-width)}
+   .x1n6uwha:is([dir="rtl"] *):not(#\#):not(#\#):not(#\#){padding-inline-end:max(var(--spacing-4),env(safe-area-inset-left,0px))}
+@@ -1984,8 +1987,13 @@
+   .x5lhr3w:not(#\#):not(#\#):not(#\#):not(#\#){width:var(--x-width)}
+   .x1wp2rvj.x1wp2rvj:where(.x139im0d:last-child *):not(#\#):not(#\#):not(#\#):not(#\#){border-bottom-width:0}
+   .x132qfvm:focus-within:not(#\#):not(#\#):not(#\#):not(#\#){height:auto}
+-  .xsg11nj.xsg11nj:where(.x-default-marker:has(> .astryx-layout-footer:not([data-divider])) *):not(#\#):not(#\#):not(#\#):not(#\#){padding-bottom:0}
+-  .x1ioh5az.x1ioh5az:where(.x-default-marker:has(> .astryx-layout-header:not([data-divider])) *):not(#\#):not(#\#):not(#\#):not(#\#){padding-top:0}
++  /* apiary-dashboard#578: a :has() above the element it styles made every DOM insertion
++     restyle the whole document; the footer test sits on the footer's siblings instead. */
++  .x-default-marker > :has(~ .astryx-layout-footer:not([data-divider])){--astryx-layout-footer-flush:0}
++  .xsg11nj.xsg11nj:not(#\#):not(#\#):not(#\#):not(#\#){padding-bottom:var(--astryx-layout-footer-flush,var(--layout-padding-inner-y,var(--spacing-4)))}
++  /* apiary-dashboard#578: was .x-default-marker:has(> .astryx-layout-header:not([data-divider])) *; the
++     header comes first, so the content is a descendant of one of its following siblings. */
++  .x1ioh5az.x1ioh5az:where(.x-default-marker > .astryx-layout-header:not([data-divider]) ~ * *):not(#\#):not(#\#):not(#\#):not(#\#){padding-top:0}
+   .x1kw28su:focus-within:not(#\#):not(#\#):not(#\#):not(#\#){padding-top:var(--spacing-1)}
+   .x10okhzq:focus-within:not(#\#):not(#\#):not(#\#):not(#\#){width:auto}
+   .x5du68j:has(~ * [data-chat-name]):not(#\#):not(#\#):not(#\#):not(#\#){margin-top:var(--spacing-5)}
+@@ -2137,7 +2145,9 @@
+   .x1rbqspl:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{user-select:none}
+   .xy5mcqj:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{z-index:-1}
+   .xzywxsk.xzywxsk:where(.x1odsvnm:active *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:var(--color-overlay-pressed)}
+-  .x2kv6q6.x2kv6q6:where(.x1odsvnm:active:not(:has(a:active,button:active,[role="button"]:active,[role="link"]:active)) *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:var(--color-overlay-pressed)}
++  /* apiary-dashboard#578: the pressed row vetoes the overlay itself (a :has() on the row, not above the indicator). */
++  .x1odsvnm:active:has(a:active,button:active,[role="button"]:active,[role="link"]:active){--astryx-press-veto:transparent}
++  .x2kv6q6.x2kv6q6:where(.x1odsvnm:active *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:var(--astryx-press-veto,var(--color-overlay-pressed))}
+   .xk7vujl:is([dir="rtl"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:linear-gradient(to left,var(--color-shadow),transparent)}
+   .xlptwl5:is([dir="rtl"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:linear-gradient(to right,var(--color-shadow),transparent)}
+   .xdq8fwl:is([dir="rtl"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{transform-origin:right center}
+@@ -2147,7 +2157,7 @@
+   @media (prefers-reduced-motion: reduce){.x1viac0w.x1viac0w:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::backdrop{transition-duration:.01s}}
+   @media (prefers-reduced-motion: reduce){.x13sdc92.x13sdc92:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{transition-duration:0s}}
+   @media (pointer: coarse){.x1gybruy.x1gybruy.x1gybruy:where(.x1odsvnm:active *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:transparent}}
+-  @media (pointer: coarse){.xapkq76.xapkq76.xapkq76:where(.x1odsvnm:active:not(:has(a:active,button:active,[role="button"]:active,[role="link"]:active)) *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:transparent}}
++  @media (pointer: coarse){.xapkq76.xapkq76.xapkq76:where(.x1odsvnm:active *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-color:transparent}}
+   @media (pointer: coarse){.x1ikgzpo.x1ikgzpo.x1ikgzpo:where(.x1odsvnm[data-astryx-press="on"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
+   @media (pointer: coarse){.xsozn46.xsozn46.xsozn46:where(.x1odsvnm[data-astryx-press="fading"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
+   .xe80sof:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{bottom:-2px}
