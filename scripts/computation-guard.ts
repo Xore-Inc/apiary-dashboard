@@ -2,9 +2,9 @@
 // dashboard displays"): the backend does all computation, the BFF calls one
 // backend endpoint per server function and returns the answer unchanged,
 // the client only renders. This guard keeps new computation out of the data
-// layer, the server, the routes and their helpers: every sort, filter,
-// reduce, flatMap or groupBy call there counts, and a file may have no more
-// of them than its entry in scripts/computation-allowlist.json.
+// layer, the server, the routes, their helpers and the components: every
+// sort, filter, reduce, flatMap or groupBy call there counts, and a file may
+// have no more of them than its entry in scripts/computation-allowlist.json.
 //
 // The allowlist records the violations that existed when the rule landed
 // and may only shrink: src/test/computation-guard.test.ts fails when a file
@@ -15,7 +15,9 @@
 //
 // on pull requests, which fails when the allowlist adds a file or raises a
 // number against the base branch. The fix for a failure is a backend
-// endpoint that returns the computed answer, never a bigger allowlist.
+// endpoint that returns the computed answer, never a bigger allowlist. A
+// directory the base did not guard yet enters with the counts it has (the
+// change that adds it to GUARDED_DIRS records them once).
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,7 +27,7 @@ export const ALLOWLIST_PATH = 'scripts/computation-allowlist.json'
 const ALLOWLIST_FILE = join(import.meta.dirname, 'computation-allowlist.json')
 
 /** Where the rule is enforced, relative to src/ (the test globs these). */
-export const GUARDED_DIRS = ['data', 'server', 'routes', 'lib']
+export const GUARDED_DIRS = ['data', 'server', 'routes', 'lib', 'components']
 
 /** Generated files, tests and test data are not app code. */
 export const SKIP =
@@ -66,14 +68,33 @@ export function readAllowlist(): Record<string, number> {
   return JSON.parse(readFileSync(ALLOWLIST_FILE, 'utf8'))
 }
 
-/** Entries that are new or higher than in `base`. */
+/** Entries that are new or higher than in `base`. Files under a directory
+ * the base did not guard (`baseDirs`) are new to the guard, not growth. */
 export function allowlistGrowth(
   base: Record<string, number>,
   head: Record<string, number>,
+  baseDirs: readonly string[] = GUARDED_DIRS,
 ): string[] {
   return Object.entries(head)
+    .filter(([file]) => baseDirs.some((dir) => file.startsWith(`${dir}/`)))
     .filter(([file, n]) => n > (base[file] ?? 0))
     .map(([file, n]) => `${file}: ${base[file] ?? 0} -> ${n}`)
+}
+
+/** GUARDED_DIRS as the guard script at `ref` declares it. */
+function guardedDirsAt(ref: string): readonly string[] {
+  try {
+    const text = execFileSync(
+      'git',
+      ['show', `${ref}:scripts/computation-guard.ts`],
+      { cwd: ROOT, encoding: 'utf8' },
+    )
+    const list = /GUARDED_DIRS = \[([^\]]*)\]/.exec(text)?.[1]
+    if (!list) return GUARDED_DIRS
+    return [...list.matchAll(/'([^']+)'/g)].map((m) => m[1])
+  } catch {
+    return GUARDED_DIRS
+  }
 }
 
 if (import.meta.main) {
@@ -96,7 +117,7 @@ if (import.meta.main) {
     console.log(`${ALLOWLIST_PATH} not on ${ref}: first allowlist, accepted`)
     process.exit(0)
   }
-  const grown = allowlistGrowth(base, readAllowlist())
+  const grown = allowlistGrowth(base, readAllowlist(), guardedDirsAt(ref))
   if (grown.length > 0) {
     console.error(
       `::error::${ALLOWLIST_PATH} may only shrink (AGENTS.md, backend computes): move the computation to a backend endpoint instead`,
