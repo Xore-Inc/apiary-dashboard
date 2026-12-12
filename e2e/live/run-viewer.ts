@@ -90,7 +90,7 @@ for (const [label, target] of [
     text.match(/Processes \([^)]*\)/)?.[0] ?? '',
   )
   check(
-    /DNS requests \(\d/.test(text) && /File modifications \(\d/.test(text),
+    /DNS requests \(\d/.test(text) && /HTTP requests \(\d/.test(text),
     `${label}: the panel tabs show their counts`,
   )
   check(
@@ -127,7 +127,7 @@ for (const [label, target] of [
       .getByRole('searchbox')
       .or(tree.getByRole('textbox'))
       .first()
-      .fill('SysWOW64')
+      .fill('rundll32')
     await page.waitForTimeout(1_500)
     await settle(page, 10_000)
     const filtered = await rows.count()
@@ -136,7 +136,8 @@ for (const [label, target] of [
       'windows: the search keeps the matches and their ancestors',
       `${rowCount} -> ${filtered} rows`,
     )
-    await rows.first().click()
+    // The row itself, not the centre of the item (which holds its children).
+    await tree.getByText('rundll32.exe').first().click()
     await page.waitForURL(/[?&]pid=\d+/, { timeout: 10_000 }).catch(() => {})
     const pid = new URL(page.url()).searchParams.get('pid')
     check(
