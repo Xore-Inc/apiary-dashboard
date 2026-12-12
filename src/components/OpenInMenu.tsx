@@ -1,6 +1,7 @@
 // "Open in": the deployment's other tools, for one event or file. Each
 // opens in a new tab: they are other applications, with their own sign-in.
 // Nothing renders when no tool applies.
+import { useState } from 'react'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -18,9 +19,17 @@ export function OpenInMenu({
   links: ToolLink[]
   compact?: boolean
 }) {
+  // The items mount when the menu first opens, not with every row: a page
+  // of events rendered 50 closed menus' items, and a live refresh rendered
+  // them again for each new row (#578). Kept once opened, so closing
+  // animates the same items.
+  const [opened, setOpened] = useState(false)
   if (links.length === 0) return null
   const menu = (
     <DropdownMenu
+      onOpenChange={(isOpen) => {
+        if (isOpen) setOpened(true)
+      }}
       placement="below"
       alignment="end"
       menuWidth={280}
@@ -36,15 +45,16 @@ export function OpenInMenu({
           : {}),
       }}
     >
-      {links.map((link) => (
-        <DropdownMenuItem
-          key={link.tool}
-          label={link.tool}
-          description={link.purpose}
-          endContent={<Icon icon={ArrowTopRightOnSquareIcon} size="sm" />}
-          onClick={() => open(link.href)}
-        />
-      ))}
+      {opened &&
+        links.map((link) => (
+          <DropdownMenuItem
+            key={link.tool}
+            label={link.tool}
+            description={link.purpose}
+            endContent={<Icon icon={ArrowTopRightOnSquareIcon} size="sm" />}
+            onClick={() => open(link.href)}
+          />
+        ))}
     </DropdownMenu>
   )
   // The same tools at the cursor on a right-click. In a table row the compact

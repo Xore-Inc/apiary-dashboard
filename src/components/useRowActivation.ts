@@ -41,14 +41,15 @@ function plugin<T extends Record<string, unknown>>(
     latest.current.onActivate(item, options)
   return {
     // The first cell carries the row's menu; Astryx aggregates the cells'
-    // actions into one menu for the whole row.
+    // actions into one menu for the whole row. As a function, Astryx builds
+    // the items when the menu opens, not with every row (#578).
     transformBodyCell: (props, _column, item, columnIndex) =>
       latest.current.menu && columnIndex === 0
         ? {
             ...props,
-            contextMenuActions: [
+            contextMenuActions: () => [
               ...resolveContextActions(props.contextMenuActions),
-              ...latest.current.menu(item),
+              ...(latest.current.menu?.(item) ?? []),
             ],
           }
         : props,
