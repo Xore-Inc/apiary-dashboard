@@ -402,6 +402,27 @@ describe('the live workspace model', () => {
   })
 })
 
+describe('a reboot lengthens the session (APIARY#4431)', () => {
+  it('reads reboot_allowance from the control state, 0 when absent', () => {
+    const control = {
+      k: 'control',
+      control_mode: 'automatic',
+      controllable: false,
+      mode: 'automation',
+      started: 1000,
+      ends_by: 1420,
+      cap_ends_by: 1420,
+    }
+    const s = applyEvents(emptyWorkspace(), [
+      { ...control, reboot_allowance: 120 },
+    ])
+    expect(s.control?.rebootAllowance).toBe(120)
+    expect(s.control?.endsBy).toBe(1420)
+    const w = applyEvents(emptyWorkspace(), [control])
+    expect(w.control?.rebootAllowance).toBe(0)
+  })
+})
+
 describe('a CAPE session has a fixed end (APIARY#4370)', () => {
   it('reads fixed_end from the control state', () => {
     const s = applyEvents(emptyWorkspace(), [

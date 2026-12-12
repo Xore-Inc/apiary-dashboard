@@ -233,6 +233,11 @@ export function RunHeader({
           {startedAt ? new Date(startedAt * 1000).toLocaleString() : 'Starting'}
         </Text>
         <Text type="supporting">{time}</Text>
+        {!finished && !s.hello?.recorded && s.control?.rebootAllowance ? (
+          <Text type="supporting">
+            {`+${formatNumber(s.control.rebootAllowance)} s for the automation's reboot`}
+          </Text>
+        ) : null}
       </HStack>
     </VStack>
   )
