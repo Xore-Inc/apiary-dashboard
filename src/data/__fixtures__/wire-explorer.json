@@ -1,5 +1,5 @@
 {
-  "_source": "backend-service aggregates.rs FilterValues, event_page.rs EventPage/Relation/RelatedEvent, session.rs SessionDetail/Kv/Technique/Sequence, stores.rs recordings, replay.rs Replay, search.rs SearchResult/Group/Hit. The session's event rows are a captured EventRow from entity-reads.json.",
+  "_source": "backend-service aggregates.rs FilterValues, event_page.rs EventPage/Relation/RelatedEvent (row and each relation's events are EventRows, #578 PR 7), session.rs SessionDetail/Kv/Technique/Sequence, stores.rs recordings, replay.rs Replay, search.rs SearchResult/Group/Hit. The session's event rows are a captured EventRow from entity-reads.json.",
   "filterValues": {
     "sensors": [
       "cowrie",
@@ -81,10 +81,90 @@
       },
       "zeek_log": "modbus_detailed"
     },
+    "row": {
+      "id": "wtE0IaEBXGgnD02F2rjA",
+      "time": "2026-10-09T15:07:53.682Z",
+      "sensor": "zeek",
+      "src_ip": "203.0.113.4",
+      "country": "",
+      "port": "502",
+      "proto": "",
+      "detail": "",
+      "session": "",
+      "pivots": {
+        "persona": "",
+        "site": "",
+        "asset": "",
+        "fingerprint": "",
+        "fingerprint_kind": "",
+        "command": "",
+        "user": "",
+        "pass": "",
+        "path": "",
+        "shasum": "",
+        "asn": "",
+        "org": "",
+        "provider": "",
+        "alert": "",
+        "category": "",
+        "payload_class": "",
+        "tty_replay": "",
+        "ics_severity": ""
+      },
+      "record": {
+        "@timestamp": "2026-10-09T15:07:53.682Z",
+        "_zeek_suffix": "log",
+        "destination": {
+          "ip": "198.51.100.10",
+          "port": 502
+        },
+        "event": {
+          "category": "modbus_detailed",
+          "sensor": "zeek"
+        },
+        "host": {
+          "name": "1cad270d6214"
+        },
+        "log": {
+          "file": {
+            "device_id": "64",
+            "inode": "818",
+            "path": "/logs/zeek/modbus_detailed.log"
+          }
+        },
+        "logset": "zeek",
+        "network": {
+          "community_id": "1:NRxRI5aNdT6AHHe3kDrIXrvAw/o=",
+          "session_id": "Cddyki4rZeq7rKvgXe",
+          "transport": "tcp"
+        },
+        "pipeline": "honeypot",
+        "source": {
+          "ip": "203.0.113.4",
+          "port": 51310
+        },
+        "zeek": {
+          "func": "ENCAP_INTERFACE_TRANSPORT",
+          "id.orig_h": "203.0.113.4",
+          "id.orig_p": 51310,
+          "id.resp_h": "198.51.100.10",
+          "id.resp_p": 502,
+          "matched": false,
+          "mei_type": "Read Device Identification",
+          "modbus_detailed_link_id": "lFmkX0mHYLyfyCLl",
+          "tid": 36439,
+          "ts": 1790185847.677632,
+          "uid": "Cddyki4rZeq7rKvgXe",
+          "unit": 0
+        },
+        "zeek_log": "modbus_detailed"
+      }
+    },
     "session_events": {
       "key": "",
       "total": 0,
-      "rows": []
+      "rows": [],
+      "events": []
     },
     "flow_events": {
       "key": "1:NRxRI5aNdT6AHHe3kDrIXrvAw/o=",
@@ -96,17 +176,99 @@
           "src_ip": "203.0.113.4",
           "detail": "flow end"
         }
-      ]
+      ],
+      "events": []
     },
     "source_events": {
       "key": "203.0.113.4",
-      "total": 340,
+      "total": 2,
       "rows": [
         {
           "time": "2026-10-09T15:07:53.682Z",
           "sensor": "zeek",
           "src_ip": "203.0.113.4",
           "detail": ""
+        }
+      ],
+      "events": [
+        {
+          "id": "xq9F0IaEBXGgnD02F9zkB",
+          "time": "2026-10-09T15:06:11.204Z",
+          "sensor": "zeek",
+          "src_ip": "203.0.113.4",
+          "country": "",
+          "port": "502",
+          "proto": "",
+          "detail": "",
+          "session": "",
+          "pivots": {
+            "persona": "",
+            "site": "",
+            "asset": "",
+            "fingerprint": "",
+            "fingerprint_kind": "",
+            "command": "",
+            "user": "",
+            "pass": "",
+            "path": "",
+            "shasum": "",
+            "asn": "",
+            "org": "",
+            "provider": "",
+            "alert": "",
+            "category": "",
+            "payload_class": "",
+            "tty_replay": "",
+            "ics_severity": ""
+          },
+          "record": {
+            "@timestamp": "2026-10-09T15:07:53.682Z",
+            "_zeek_suffix": "log",
+            "destination": {
+              "ip": "198.51.100.10",
+              "port": 502
+            },
+            "event": {
+              "category": "modbus_detailed",
+              "sensor": "zeek"
+            },
+            "host": {
+              "name": "1cad270d6214"
+            },
+            "log": {
+              "file": {
+                "device_id": "64",
+                "inode": "818",
+                "path": "/logs/zeek/modbus_detailed.log"
+              }
+            },
+            "logset": "zeek",
+            "network": {
+              "community_id": "1:NRxRI5aNdT6AHHe3kDrIXrvAw/o=",
+              "session_id": "Cddyki4rZeq7rKvgXe",
+              "transport": "tcp"
+            },
+            "pipeline": "honeypot",
+            "source": {
+              "ip": "203.0.113.4",
+              "port": 51310
+            },
+            "zeek": {
+              "func": "ENCAP_INTERFACE_TRANSPORT",
+              "id.orig_h": "203.0.113.4",
+              "id.orig_p": 51310,
+              "id.resp_h": "198.51.100.10",
+              "id.resp_p": 502,
+              "matched": false,
+              "mei_type": "Read Device Identification",
+              "modbus_detailed_link_id": "lFmkX0mHYLyfyCLl",
+              "tid": 36439,
+              "ts": 1790185847.677632,
+              "uid": "Cddyki4rZeq7rKvgXe",
+              "unit": 0
+            },
+            "zeek_log": "modbus_detailed"
+          }
         }
       ]
     },
