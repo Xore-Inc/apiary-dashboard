@@ -1,7 +1,8 @@
 // GET /api/run-artifact/$runId/$analyzerId/$kind — a sandbox child's PCAP or
 // TLS key log (APIARY#4338), streamed from the mounted backend (live_view.rs
 // `artifact`, ServeFile). Admin only, like the run's other artifacts
-// (APIARY#3976). Nothing is buffered here.
+// (APIARY#3976). Nothing is buffered here. A file the run did not keep
+// answers the backend's 404 as it is: `{error, state}` (dash#619).
 //
 // Addendum 2: the recorded replay (`feed`, `stream-<conn>`), the web-page
 // analysis (`webpages`, `bodies` with the browser's Range passed through, so
@@ -68,13 +69,17 @@ export async function serveRunArtifact(
     if (api) return text(api.status, `${api.endpoint}: ${api.kind}`)
     throw error
   }
+  // The backend's reason ({error, state}: not_captured or pending), handed on
+  // unchanged for the page to show (dash#619).
   if (upstream.status === 404)
-    return text(
-      404,
-      (await upstream.text().catch(() => '')).includes('yet')
-        ? 'not kept yet: it is written when the run ends'
-        : 'this run kept no such file',
-    )
+    return new Response(upstream.body, {
+      status: 404,
+      headers: {
+        'content-type':
+          upstream.headers.get('content-type') ?? 'application/json',
+        'cache-control': 'private, no-store',
+      },
+    })
   if (upstream.status === 416)
     return new Response(null, {
       status: 416,

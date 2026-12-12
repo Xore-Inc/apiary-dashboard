@@ -162,7 +162,14 @@ function LiveRunPage() {
     analyzerId,
     wantRecording && isAdmin,
   )
-  const rec = recordedQuery.data ?? null
+  const rec =
+    recordedQuery.data && 'recorded' in recordedQuery.data
+      ? recordedQuery.data.recorded
+      : null
+  const missing =
+    recordedQuery.data && 'missing' in recordedQuery.data
+      ? recordedQuery.data.missing
+      : null
   const recorded = Boolean(rec)
   const cursor = useMemo(() => (rec ? new ReplayCursor(rec) : null), [rec])
   const [position, setPosition] = useState(Infinity)
@@ -292,25 +299,32 @@ function LiveRunPage() {
           title={
             recordedQuery.isLoading
               ? 'Loading the recording'
-              : 'No recording to replay yet'
+              : missing?.state === 'not_captured'
+                ? 'No recording for this run'
+                : 'No recording to replay yet'
           }
           description={
             recordedQuery.isLoading
               ? "Reading the run's recorded feed."
               : recordedQuery.isError
                 ? `The recorded feed could not be read (${String(recordedQuery.error)}).`
-                : 'The run keeps its recording and recorded feed once its evidence is collected; runs from before the replay existed have none.'
+                : missing?.text ||
+                  'The run keeps its recording and recorded feed once its evidence is collected; runs from before the replay existed have none.'
           }
+          data-live-recording={missing?.state ?? 'loading'}
         />
-        <HStack gap={2}>
-          <Button
-            label="Load the recording"
-            size="sm"
-            variant="secondary"
-            onClick={() => void recordedQuery.refetch()}
-            isLoading={recordedQuery.isFetching}
-          />
-        </HStack>
+        {/* A recording that will never exist offers nothing to load (dash#619). */}
+        {missing?.state !== 'not_captured' && (
+          <HStack gap={2}>
+            <Button
+              label="Load the recording"
+              size="sm"
+              variant="secondary"
+              onClick={() => void recordedQuery.refetch()}
+              isLoading={recordedQuery.isFetching}
+            />
+          </HStack>
+        )}
       </VStack>
     ) : (
       <VStack gap={2}>
