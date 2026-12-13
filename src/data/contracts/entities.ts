@@ -7,7 +7,12 @@
 // own literals. A min/max aggregation's `value_as_string` is `null` on an
 // empty aggregation, hence the `| null` on first/last.
 
-import type { KeyCountWire, RepBadgeWire, SessionBucketWire } from './sources'
+import type {
+  KeyCountWire,
+  RepBadgeWire,
+  SessionBucketWire,
+  SourceRowWire,
+} from './sources'
 
 /** The eleven indicator kinds entity_details.rs `IOC_KINDS` defines. */
 export type IocKindWire =
@@ -119,6 +124,13 @@ export interface IocDetailWire {
   payloads: KeyCountWire[]
   /** Newest 20. */
   recent_events: IocEventSummaryWire[]
+}
+
+/** GET /api/v1/ioc/{kind}/{value}/members (apiary-dashboard#634): the
+ * indicator's top 20 source addresses, each profiled, and their networks. */
+export interface IocMembersWire {
+  rows: SourceRowWire[]
+  networks: Array<{ id: string; label: string; count: number }>
 }
 
 /** `{kind, value}` of a parsed entity id. */

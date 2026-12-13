@@ -53,7 +53,7 @@
   "data/adapters/reportLlm.ts": 2,
   "data/adapters/settings.ts": 3,
   "data/adapters/sources.ts": 27,
-  "data/api.ts": 13,
+  "data/api.ts": 12,
   "lib/behaviourTags.ts": 4,
   "lib/chartOptions.ts": 12,
   "lib/chartTheme.ts": 1,

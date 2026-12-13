@@ -22,6 +22,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { inRange } from '#/data/queries'
 import { identityIndicatorsQuery } from '#/data/resources'
 import type {
+  CountRow,
   HoneypotEvent,
   IndicatorKind,
   SessionSummary,
@@ -691,8 +692,17 @@ export function GroupOverview({
   )
 }
 
-/** Where the group's traffic went and what it tried, as leaderboards. */
-export function GroupBreakdown({ group }: { group: SourceGroup | undefined }) {
+/** Where the group's traffic went and what it tried, as leaderboards.
+ * `networks`, when given, replaces the group's own networks: an indicator's
+ * come from its own read (apiary-dashboard#634), and its table shows a
+ * skeleton until that answers. */
+export function GroupBreakdown({
+  group,
+  networks = { rows: group?.networks },
+}: {
+  group: SourceGroup | undefined
+  networks?: { rows: CountRow[] | undefined }
+}) {
   return (
     <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
       <MiniTable
@@ -723,7 +733,7 @@ export function GroupBreakdown({ group }: { group: SourceGroup | undefined }) {
       <MiniTable
         title="Networks"
         header="Prefix"
-        rows={group?.networks.slice(0, 10)}
+        rows={networks.rows?.slice(0, 10)}
         entity="network"
       />
       <MiniTable

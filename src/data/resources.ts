@@ -59,6 +59,7 @@ import {
   getIdentityIndicators,
   getInfraClusters,
   getIoc,
+  getIocMembers,
   getIocCatalog,
   getIpProfile,
   getKillChain,
@@ -572,6 +573,7 @@ export const identityFusionQuery = resource(
   'slow',
 )
 export const iocQuery = resource('getIoc', getIoc, 'slow')
+export const iocMembersQuery = resource('getIocMembers', getIocMembers, 'slow')
 export const iocCatalogQuery = resource('getIocCatalog', getIocCatalog, 'slow')
 export const eventDetailQuery = resource(
   'getEventDetail',

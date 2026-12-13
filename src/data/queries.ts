@@ -312,6 +312,11 @@ const getIocCatalogFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIocCatalog', data)) as Json)
 export const getIocCatalog = announced('getIocCatalog', getIocCatalogFn) as Queries['getIocCatalog']
 
+const getIocMembersFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIocMembers', data)) as Json)
+export const getIocMembers = announced('getIocMembers', getIocMembersFn) as Queries['getIocMembers']
+
 const getIpProfileFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIpProfile', data)) as Json)

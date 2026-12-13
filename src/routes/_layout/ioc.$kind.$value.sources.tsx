@@ -3,7 +3,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { SourcesTable } from '#/components/EntityBlocks'
 import { usePageQuery } from '#/lib/query'
-import { iocQuery } from '#/data/resources'
+import { iocMembersQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/ioc/$kind/$value')
 
@@ -19,8 +19,8 @@ function TabView() {
       <SourcesTable
         sources={
           usePageQuery(
-            iocQuery(parent.useParams().kind, parent.useParams().value),
-          )?.group.members
+            iocMembersQuery(parent.useParams().kind, parent.useParams().value),
+          )?.members
         }
       />
     </Panel>
