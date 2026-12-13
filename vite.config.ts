@@ -49,8 +49,31 @@ function novncWithoutTopLevelAwait(): Plugin {
   }
 }
 
+/** Libraries every page loads at once ship as their own chunks (#578), so
+ * a release that changes only the dashboard's own code leaves them cached
+ * and the browser fetches and compiles them in parallel with the rest of the
+ * entry. Only libraries the entry loads in full belong here: a group takes
+ * every module that matches, so a library pages load lazily would be pulled
+ * into the first load. */
+const EAGER_LIBRARIES = [
+  { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+  {
+    name: 'tanstack',
+    test: /node_modules[\\/]@tanstack[\\/](history|router-core|react-router|query-core|react-query)[\\/]/,
+  },
+]
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: { codeSplitting: { groups: EAGER_LIBRARIES } },
+        },
+      },
+    },
+  },
   // Console piping off: with Vite's own client-console forwarding it echoes
   // every browser error between client and server without end.
   plugins: [

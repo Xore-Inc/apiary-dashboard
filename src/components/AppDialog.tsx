@@ -111,6 +111,15 @@ export function AppDialog({
     }
   }, [isOpen])
   const requestClose = () => (isDirty ? setAsking(true) : onClose())
+  // Nothing is rendered until the dialog first opens (#578): a closed Astryx
+  // Dialog still renders its whole content into the closed <dialog>, so
+  // every page paid for the dialogs it might open (forms, headers that focus
+  // their title on mount, which forces a style pass) while it loaded. Once
+  // opened it stays mounted, so closing keeps its exit and a reopened
+  // dialog keeps what was entered, as before.
+  const [opened, setOpened] = useState(isOpen)
+  if (isOpen && !opened) setOpened(true)
+  if (!opened) return null
   return (
     <>
       <Dialog

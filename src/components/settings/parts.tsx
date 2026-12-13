@@ -40,7 +40,7 @@ import {
   MoonIcon,
   SunIcon,
 } from '@heroicons/react/24/outline'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import neutralTheme from '#/themes/neutral/members/neutral.js'
 import {
   PANELS,
   PANEL_GROUPS,
