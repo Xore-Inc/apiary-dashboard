@@ -5,14 +5,7 @@ import type {
   CanarytokenRecordWire,
   CredentialRecordWire,
 } from '../contracts/tools'
-import {
-  baitCredential,
-  canaryToken,
-  canaryTokenTypes,
-  canaryTriggers,
-  canarytokenStorePage,
-  createdCanarytoken,
-} from './tools'
+import { baitCredential, canaryToken, createdCanarytoken } from './tools'
 
 const record: CanarytokenRecordWire = {
   id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
@@ -38,28 +31,6 @@ const credential: CredentialRecordWire = {
 }
 
 describe('tools adapters', () => {
-  it('maps GET /canarytokens/types', () => {
-    expect(
-      canaryTokenTypes([
-        {
-          token_type: 'web_image',
-          label: 'Custom web image',
-          description: 'Fires when loaded.',
-          requires_upload: true,
-          supports_snippet: false,
-        },
-      ]),
-    ).toEqual([
-      {
-        type: 'web_image',
-        label: 'Custom web image',
-        description: 'Fires when loaded.',
-        requiresUpload: true,
-        supportsSnippet: false,
-      },
-    ])
-  })
-
   it('maps POST /canarytokens without a file artifact', () => {
     const { filename_hint: _, ...created } = record
     const token = createdCanarytoken(created)
@@ -75,64 +46,12 @@ describe('tools adapters', () => {
     expect('artifact' in token).toBe(false)
   })
 
-  it('maps a token record and the store page, filename_hint as the artifact', () => {
-    expect(canaryToken(record).artifact).toBe('payroll.docx')
-    const page = canarytokenStorePage({
-      total: 26,
-      rows: [{ ...record, _doc_id: record.id }],
-    })
-    expect(page.total).toBe(26)
-    expect(page.tokens[0]).toMatchObject({
+  it('maps a token record, filename_hint as the artifact', () => {
+    expect(canaryToken(record)).toMatchObject({
       id: record.id,
       type: 'doc_msword',
       artifact: 'payroll.docx',
     })
-  })
-
-  it('maps fired-token events', () => {
-    const [trigger, bare] = canaryTriggers({
-      total: 2,
-      offset: 0,
-      rows: [
-        {
-          id: 'ev1',
-          time: '2026-10-01T12:00:00Z',
-          sensor: 'canarytokens',
-          src_ip: '203.0.113.7',
-          country: 'NL',
-          detail: 'opened',
-          record: {
-            honeypot: {
-              token_type: 'doc_msword',
-              manage_url: 'http://canary.example.test/manage?x',
-              memo: 'finance share bait',
-            },
-          },
-        },
-        {
-          id: 'ev2',
-          time: '2026-10-01T11:00:00Z',
-          sensor: 'canarytokens',
-          src_ip: '198.51.100.2',
-          country: '',
-          detail: 'dns lookup',
-          record: { honeypot: { channel: 'DNS' } },
-        },
-      ],
-    })
-    expect(trigger).toEqual({
-      id: 'ev1',
-      tokenId: '',
-      memo: 'finance share bait',
-      type: 'doc_msword',
-      triggeredAt: '2026-10-01T12:00:00Z',
-      srcIp: '203.0.113.7',
-      userAgent: '',
-      location: 'NL',
-      manageUrl: 'http://canary.example.test/manage?x',
-    })
-    expect(bare).toMatchObject({ memo: 'dns lookup', type: 'DNS' })
-    expect('manageUrl' in bare).toBe(false)
   })
 
   it('maps a credential record', () => {

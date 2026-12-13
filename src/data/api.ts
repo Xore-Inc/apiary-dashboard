@@ -114,13 +114,7 @@ import {
   sourceHealth,
   topology,
 } from './adapters/operations'
-import {
-  baitCredential,
-  canarytokenStorePage,
-  canaryTokenTypes,
-  canaryTriggers,
-  createdCanarytoken,
-} from './adapters/tools'
+import { baitCredential, createdCanarytoken } from './adapters/tools'
 import {
   DEFAULT_PREFERENCES_WIRE,
   capturedMail,
@@ -218,9 +212,6 @@ import type {
   Series as SeriesWire,
 } from './contracts/charts'
 import type {
-  CanaryFiredPageWire,
-  CanaryTokenTypeWire,
-  CanarytokenStorePageWire,
   CreatedCanarytokenWire,
   CredentialRecordWire,
 } from './contracts/tools'
@@ -1150,39 +1141,14 @@ function pageEvent(row: EventRow): HoneypotEvent {
 
 // ---- the tools slice: canarytokens and bait credentials --------------------
 
-/** GET /api/v1/canarytokens/types, GET /api/v1/store/canarytokens and
- * GET /api/v1/events?sensor=canarytokens — the three documents the page's
- * one loader hands back as `{ types, tokens, triggers }`.
- *
- * The page does not page the token list, so the store page asks for the
- * handler's default page (`size=25`) at offset 0 rather than inventing a
- * bigger one. `total` is the wire's own, so a fleet holding 300 tokens reads
- * as "300, showing 25" instead of as 25 tokens. */
-const getCanarytokens: Backend['getCanarytokens'] = async () => {
-  const [types, page, fired] = await Promise.all([
-    get<CanaryTokenTypeWire[]>('getCanarytokens', '/api/v1/canarytokens/types'),
-    get<CanarytokenStorePageWire>(
-      'getCanarytokens',
-      '/api/v1/store/canarytokens',
-      { offset: 0, size: 25 },
-    ),
-    get<CanaryFiredPageWire>('getCanarytokens', '/api/v1/events', {
-      sensor: 'canarytokens',
-      size: 50,
-      since: '365d',
-    }),
-  ])
-  // `types` is code, not data: canarytokens.rs `types` answers a static table
-  // (L96-107), never 404s and never carries a bodyless 200, so the `?? []`
-  // is unreachable through any endpoint the Rust tier really has. It is here
-  // for the same reason every other `??` in this file is: a fixture or a
-  // proxy that swapped the body must not become a crash.
-  return {
-    types: canaryTokenTypes(types ?? []),
-    tokens: canarytokenStorePage(page ?? { total: 0, rows: [] }).tokens,
-    triggers: canaryTriggers(fired ?? { total: 0, offset: 0, rows: [] }),
-  }
-}
+/** GET /api/v1/canarytokens/page (#578): the mintable types, the newest
+ * tokens (the store's default page of 25) and the last year's firings,
+ * shaped by the backend. */
+const getCanarytokens: Backend['getCanarytokens'] = async () =>
+  (await get<Awaited<ReturnType<Backend['getCanarytokens']>>>(
+    'getCanarytokens',
+    '/api/v1/canarytokens/page',
+  )) ?? { types: [], tokens: [], triggers: [] }
 
 /** POST /api/v1/canarytokens (canarytokens.rs `create`, L154).
  *
