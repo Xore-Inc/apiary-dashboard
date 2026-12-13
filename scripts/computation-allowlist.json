@@ -119,6 +119,5 @@
   "server/exportIdentity.ts": 1,
   "server/liveRelay.ts": 2,
   "server/obs.ts": 2,
-  "server/runZip.ts": 1,
   "server/stripIdentityHeaders.ts": 1
 }

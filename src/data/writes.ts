@@ -9,7 +9,6 @@ import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
   requestRunReportLlm,
-  prepareRunZip,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
   acknowledgeAnomalies,
@@ -264,11 +263,6 @@ export const requestRunReportLlmWrite = () => ({
     runReportLlmQuery(kind, id).queryKey,
     ...RUN_LISTS,
   ]),
-  reloadRoutes: false,
-})
-/** APIARY#4146: a zip grant changes nothing a page reads. */
-export const prepareRunZipWrite = () => ({
-  ...plain(prepareRunZip, []),
   reloadRoutes: false,
 })
 export const setRunChildWrite = () => plain(setRunChild, RUN_LISTS)

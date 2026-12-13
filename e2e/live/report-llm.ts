@@ -7,14 +7,14 @@
 // Read-only by default: it reads what was generated. REPORT_LLM_GENERATE=1
 // lets the administrator ask for the summary and the Sigma rules when the run
 // has none yet (each is a GPU queue job of a few minutes; the check waits up to
-// REPORT_LLM_WAIT_MIN, default 20). REPORT_LLM_GRANT_FILE=<path> also asks for
-// a zip with the sample as the administrator and writes its one-time link and
-// password there (0600), without downloading it: the archive holds live
-// malware and is fetched and inspected on the analysis host only.
+// REPORT_LLM_WAIT_MIN, default 20). REPORT_LLM_ZIP=1 also downloads the run's
+// zip as the administrator (APIARY#4560, built by the backend) into memory,
+// never to disk, and checks that every malicious entry is encrypted and that
+// the manifest's SHA-256s match the readable entries.
 //
 // As the viewer: the summary and the rules are shown, no button to make them,
-// and the zip downloads with the report and no captures or sample.
-import { chmodSync, writeFileSync } from 'node:fs'
+// and the zip is refused (administrators only).
+import { writeFileSync } from 'node:fs'
 import {
   adminSignedIn,
   adminStatePath,
@@ -37,7 +37,7 @@ const JOB =
   ''
 const GENERATE = process.env.REPORT_LLM_GENERATE === '1'
 const WAIT_MS = Number(process.env.REPORT_LLM_WAIT_MIN || '20') * 60_000
-const GRANT_FILE = process.env.REPORT_LLM_GRANT_FILE?.trim() || ''
+const ZIP_CHECK = process.env.REPORT_LLM_ZIP === '1'
 
 if (!JOB) {
   console.log('SKIP no run: set REPORT_LLM_JOB to a completed sandbox job id')
@@ -140,7 +140,7 @@ if (adminStatePath) {
   )
   await step(
     page,
-    'admin: the Results menu offers the summary, the rules and both zips',
+    'admin: the Results menu offers the summary, the rules and the zip',
     async () => {
       await page.goto(report, { waitUntil: 'domcontentloaded' })
       await settle(page)
@@ -163,7 +163,6 @@ if (adminStatePath) {
         'Summary report',
         'Sigma rules',
         'Download all data (zip)',
-        'Download all data with the sample',
       ])
         await menu
           .getByText(name, { exact: true })
@@ -172,61 +171,73 @@ if (adminStatePath) {
       await page.screenshot({ path: shot('admin-results-menu') })
     },
   )
-  if (GRANT_FILE) {
+  if (ZIP_CHECK) {
     await step(
       page,
-      'admin: the sample zip shows its password once with a one-time link',
+      'admin: the backend zip encrypts the malicious entries and its manifest matches',
       async () => {
-        await page
-          .getByRole('menu')
-          .first()
-          .getByText('Download all data with the sample', { exact: true })
-          .first()
-          .click()
-        await page
-          .getByRole('button', { name: 'Make the password and the link' })
-          .click({ timeout: 10_000 })
-        const download = page
-          .getByRole('link', { name: 'Download the encrypted zip' })
-          .or(page.getByRole('button', { name: 'Download the encrypted zip' }))
-        await download.first().waitFor({ timeout: 15_000 })
-        const href = (await download.first().getAttribute('href')) ?? ''
-        // The open dialog only: the page keeps other, closed dialogs in the DOM.
-        const dialog = page.getByRole('dialog', {
-          name: 'Download all data with the sample',
-        })
-        // The code block's text is its header line (the title) and then the password.
-        const password =
-          (await dialog.locator('pre').first().innerText())
-            .trim()
-            .split('\n')
-            .filter(Boolean)
-            .at(-1)
-            ?.trim() ?? ''
-        if (
-          !/^\/api\/run-zip\/sandbox\/.+\?token=[0-9a-f]{48}$/.test(href) ||
-          password.length !== 24
+        const response = await page.request.get(
+          `${base}/api/run-zip/sandbox/${encodeURIComponent(JOB)}`,
+          { timeout: 600_000 },
         )
-          throw new Error(
-            `unexpected grant (${href.slice(0, 40)}…, password of ${password.length})`,
-          )
-        await page.screenshot({ path: shot('admin-sample-zip-dialog') })
-        writeFileSync(GRANT_FILE, JSON.stringify({ href, password }), {
-          mode: 0o600,
-        })
-        chmodSync(GRANT_FILE, 0o600)
-        info(`grant written to ${GRANT_FILE} (not downloaded here)`)
+        if (response.status() !== 200)
+          throw new Error(`zip answered ${response.status()}`)
+        const bytes = new Uint8Array(await response.body())
+        const { ZipReader, Uint8ArrayReader, TextWriter, Uint8ArrayWriter } =
+          await import('@zip.js/zip.js')
+        const entries = await new ZipReader(
+          new Uint8ArrayReader(bytes),
+        ).getEntries()
+        const byName = new Map(entries.map((e) => [e.filename, e]))
+        const manifestEntry = byName.get('manifest.json')
+        if (!manifestEntry || manifestEntry.directory)
+          throw new Error('no manifest.json')
+        const manifest = JSON.parse(
+          await manifestEntry.getData(new TextWriter()),
+        ) as {
+          password: string | null
+          entries: Array<{ path: string; sha256: string; encrypted: boolean }>
+          not_included: string[]
+        }
+        for (const row of manifest.entries) {
+          const entry = byName.get(row.path)
+          if (!entry || entry.directory) throw new Error(`missing ${row.path}`)
+          if (entry.encrypted !== row.encrypted)
+            throw new Error(`${row.path}: encrypted flag differs`)
+          if (row.path.startsWith('sample/') && !entry.encrypted)
+            throw new Error('the sample is not encrypted')
+          if (entry.encrypted) continue
+          const data = await entry.getData(new Uint8ArrayWriter())
+          const digest = Buffer.from(
+            await crypto.subtle.digest('SHA-256', data),
+          ).toString('hex')
+          if (digest !== row.sha256)
+            throw new Error(`${row.path}: SHA-256 differs from the manifest`)
+        }
+        if (
+          manifest.entries.some((e) => e.encrypted) &&
+          manifest.password !== 'infected'
+        )
+          throw new Error('the manifest does not name the infected password')
+        const listing = manifest.entries
+          .map((e) => `${e.encrypted ? '*' : ' '} ${e.path} ${e.sha256}`)
+          .join('\n')
+        info(
+          `zip: ${bytes.byteLength} bytes, ${manifest.entries.length} entries`,
+        )
+        writeFileSync(
+          shot('admin-zip-manifest').replace(/\.png$/, '.txt'),
+          `${listing}\n\nnot included:\n${manifest.not_included.join('\n')}\n`,
+        )
       },
     )
   }
   await context.close()
 } else {
-  info(
-    'no administrator session: the generate and sample-zip steps are skipped',
-  )
+  info('no administrator session: the generate and zip steps are skipped')
 }
 
-// ---- viewer: reads, no buttons, the zip without captures or sample ------------
+// ---- viewer: reads, no buttons, no zip ----------------------------------------
 
 {
   const context = await signedIn(browser)
@@ -249,49 +260,13 @@ if (adminStatePath) {
   })
   await step(
     page,
-    'viewer: the zip holds the report and the LLM output, no captures and no sample',
+    'viewer: the zip is refused (administrators only)',
     async () => {
       const response = await page.request.get(
         `${base}/api/run-zip/sandbox/${encodeURIComponent(JOB)}`,
       )
-      if (response.status() !== 200)
-        throw new Error(`zip answered ${response.status()}`)
-      const bytes = new Uint8Array(await response.body())
-      if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('not a zip')
-      const { ZipReader, Uint8ArrayReader, TextWriter } =
-        await import('@zip.js/zip.js')
-      const entries = await new ZipReader(
-        new Uint8ArrayReader(bytes),
-      ).getEntries()
-      const names = entries.map((e) => e.filename)
-      info(`zip: ${bytes.byteLength} bytes, ${names.join(', ')}`)
-      if (entries.some((e) => e.encrypted))
-        throw new Error('the viewer zip is encrypted')
-      for (const want of [
-        'README.txt',
-        'report/run.json',
-        'report/report.txt',
-        'dropped-files.json',
-      ])
-        if (!names.includes(want)) throw new Error(`missing ${want}`)
-      if (
-        names.some((n) => n.startsWith('captures/') || n.startsWith('sample/'))
-      )
-        throw new Error('captures or a sample in the viewer zip')
-      const readmeEntry = entries.find((e) => e.filename === 'README.txt')
-      if (!readmeEntry || readmeEntry.directory) throw new Error('no README')
-      const readme = await readmeEntry.getData(new TextWriter())
-      if (!readme.includes('This archive holds no sample.'))
-        throw new Error('README does not say there is no sample')
-      writeFileSync(
-        shot('viewer-zip-listing').replace(/\.png$/, '.txt'),
-        `${names.join('\n')}\n\n${readme}`,
-      )
-      const denied = await page.request.get(
-        `${base}/api/run-zip/sandbox/${encodeURIComponent(JOB)}?token=${'0'.repeat(48)}`,
-      )
-      if (denied.status() !== 403)
-        throw new Error(`a viewer with a token got ${denied.status()}, not 403`)
+      if (response.status() !== 403)
+        throw new Error(`a viewer got ${response.status()}, not 403`)
     },
   )
   await context.close()

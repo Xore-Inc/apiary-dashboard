@@ -678,7 +678,12 @@ const readCache = new Map<
  * is "no such file", anything else throws. */
 async function raw(
   path: string,
-  opts: { mounted?: boolean; user?: Caller; search?: SearchParams } = {},
+  opts: {
+    mounted?: boolean
+    user?: Caller
+    search?: SearchParams
+    timeoutMs?: number
+  } = {},
   endpoint = 'getArtifactFile',
 ): Promise<Response> {
   const query = queryOf(opts.search)
@@ -689,7 +694,7 @@ async function raw(
         `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`,
         {
           headers: credentialHeaders(opts.user, 'GET', path, opts.mounted),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
         },
       ),
     )
@@ -770,6 +775,26 @@ export async function getRaw(
     contentType:
       response.headers.get('content-type') ?? 'application/octet-stream',
   }
+}
+
+/** How long the backend may take to build a run's zip (APIARY#4560): it
+ * reassembles every capture before the first byte. */
+const RUN_ZIP_TIMEOUT_MS = envInt('RUN_ZIP_TIMEOUT_MS', 600_000)
+
+/** APIARY#4560: a run's whole data as one zip, built by the backend
+ * (`GET /api/v1/run-reports/{kind}/{id}/zip`, the mounted instance, which
+ * sees the export directories) and handed on as it streams. Administrators
+ * only, there and at the caller. */
+export async function getRunZip(
+  kind: string,
+  id: string,
+  user: Caller,
+): Promise<Response> {
+  return raw(
+    `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/zip`,
+    { mounted: true, user, timeoutMs: RUN_ZIP_TIMEOUT_MS },
+    'serveDownload',
+  )
 }
 
 /** The per-user signal the Rust tier trusts (canonical L107-112: the
@@ -3759,21 +3784,6 @@ const requestRunReportLlm: Backend['requestRunReportLlm'] = async (
   return runReportLlmJob(wire.job)
 }
 
-/** APIARY#4146: a one-time grant for the zip with the sample (server/runZip.ts). Nothing reaches the backend. */
-const prepareRunZip: Backend['prepareRunZip'] = async (kind, id) => {
-  const { grantSampleZip, validRun } = await import('#/server/runZip')
-  const user = callerOf()
-  if (!user) throw new ApiError('expired', 'prepareRunZip')
-  if (!validRun(kind, id))
-    throw new ApiError('invalid', 'prepareRunZip', { detail: 'no such run' })
-  const grant = grantSampleZip(kind, id, user)
-  return {
-    href: `/api/run-zip/${encodeURIComponent(kind)}/${encodeURIComponent(id)}?token=${grant.token}`,
-    password: grant.password,
-    expiresAt: grant.expiresAt,
-  }
-}
-
 /** GET /api/v1/payloads. Without `text` this is the payload page's list:
  * `aggs=sources` is not optional there, because stores.rs #2179 appends the
  * per-source census (`source_buckets`) ONLY for that value, so without it the
@@ -5847,7 +5857,6 @@ const LIVE: Backend = {
   abortGpuJob,
   getRunReportLlm,
   requestRunReportLlm,
-  prepareRunZip,
   getSandboxRun,
   getCapeRaw,
   getSandboxLiveStatus,

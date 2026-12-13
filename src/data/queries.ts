@@ -667,11 +667,6 @@ const openSharedRunFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
 export const openSharedRun = announced('openSharedRun', openSharedRunFn) as Queries['openSharedRun']
 
-const prepareRunZipFn = createServerFn({ method: 'POST' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('prepareRunZip', data)) as Json)
-export const prepareRunZip = announced('prepareRunZip', prepareRunZipFn) as Queries['prepareRunZip']
-
 const previewReportFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('previewReport', data)) as Json)

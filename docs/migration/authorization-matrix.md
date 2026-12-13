@@ -181,7 +181,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/api/recording/$shasum/$format` | 401 | allow | allow | route handler session check |
 | `/api/report/$id/pdf` | 401 | allow | allow | route handler session check |
 | `/api/run-recording/$runId/$analyzerId` | 401 | 403 | allow | route handler session and role checks |
-| `/api/run-zip/$kind/$id` | 401 | allow | allow | route handler session check |
+| `/api/run-zip/$kind/$id` | 401 | 403 | allow | route handler session and role checks |
 | `/agent-campaigns/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/alerts/$key/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/asn/$asn/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -218,7 +218,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (161)
+## Server queries (160)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -355,7 +355,6 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `listRunPresets` | 401 | 403 | allow |
 | `liveControl` | 401 | 403 | allow |
 | `openSharedRun` | allow with the link's access code | allow | allow |
-| `prepareRunZip` | 401 | 403 | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |
