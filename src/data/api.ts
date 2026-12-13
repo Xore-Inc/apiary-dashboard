@@ -171,6 +171,7 @@ import type {
   FacetsWire,
   IocCatalogWire,
   IocDetailWire,
+  IocMembersWire,
   ReportPreviewWire,
   ReputationWire,
 } from './contracts/entities'
@@ -5263,11 +5264,9 @@ const getIoc: Backend['getIoc'] = async (kind, value) => {
   )
   if (!wire) return null
   const events = wire.recent_events.map((row) => pageEvent(summaryRow(row)))
-  const ips = wire.sources
-    .map((row) => String(row.key))
-    .filter((ip) => ip !== '')
-  const members = ips.length ? await memberProfiles('getIoc', ips) : []
-  const group = membersGroup(members, events, wire.events)
+  // The addresses, profiled, are their own read (getIocMembers): the page's
+  // frame and its other tabs no longer wait for them (apiary-dashboard#634).
+  const group = membersGroup([], events, wire.events)
   return {
     kind: wire.kind,
     value: wire.value,
@@ -5285,6 +5284,21 @@ const getIoc: Backend['getIoc'] = async (kind, value) => {
     ...(wire.first_seen ? { firstSeen: wire.first_seen } : {}),
     ...(wire.last_seen ? { lastSeen: wire.last_seen } : {}),
   }
+}
+
+/** GET /api/v1/ioc/{kind}/{value}/members (apiary-dashboard#634): the
+ * indicator's top 20 source addresses, each profiled by the backend, and
+ * their networks. A kind the hub does not list, or an indicator not seen in
+ * the window (404), is null. */
+const getIocMembers: Backend['getIocMembers'] = async (kind, value) => {
+  if (!IOC_KINDS.includes(kind as IocHubKind)) return null
+  const wire = await get<IocMembersWire>(
+    'getIocMembers',
+    `/api/v1/ioc/${encodeURIComponent(kind)}/${encodeURIComponent(value)}/members`,
+    { range: '30d' },
+  )
+  if (!wire) return null
+  return { members: sourceProfiles(wire), networks: wire.networks }
 }
 
 /** GET /api/v1/ioc/catalog (APIARY#3572) — every kind, the 100 busiest values
@@ -5482,6 +5496,7 @@ const LIVE: Backend = {
   getEntityTimeline,
   getRelated,
   getIoc,
+  getIocMembers,
   getIocCatalog,
   getFacets,
   getBlockedIps,

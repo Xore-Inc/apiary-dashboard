@@ -4135,8 +4135,8 @@ export interface IocEntity {
   /** The newest events (the backend's page of 20); the totals are below. */
   events: HoneypotEvent[]
   /** Every matching event, distinct source and distinct session in the window
-   * (the backend's own counts; `events`, `group.members` and `sessions` are
-   * the first page of each). */
+   * (the backend's own counts; `events` and `sessions` are the first page of
+   * each). `group.members` is empty: the addresses come from `getIocMembers`. */
   eventsTotal: number
   sourcesTotal: number
   sessionsTotal: number
@@ -4145,6 +4145,13 @@ export interface IocEntity {
   group: SourceGroup
   sessions: SessionSummary[]
   payloads: CountRow[]
+}
+
+/** The addresses that used an indicator, each profiled, and the networks
+ * they sit in (apiary-dashboard#634: read on the tabs that show them). */
+export interface IocMembers {
+  members: SourceProfile[]
+  networks: CountRow[]
 }
 
 /** Which entity a timeline belongs to. */

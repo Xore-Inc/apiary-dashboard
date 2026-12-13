@@ -817,12 +817,10 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
     ],
   }
 
-  it('reads one indicator: exact totals, its events, sessions, payloads and profiled sources', async () => {
-    const calls = stub({
-      '/api/v1/ioc/': iocDetail,
-      '/api/v1/sources': fixtures.sources,
-    })
+  it('reads one indicator: exact totals, its events, sessions and payloads, in one call', async () => {
+    const calls = stub({ '/api/v1/ioc/': iocDetail })
     const ioc = await live('getIoc')('command', 'uname -a')
+    expect(calls).toHaveLength(1)
     expect(new URL(calls[0]).pathname).toBe('/api/v1/ioc/command/uname%20-a')
     expect(params(calls[0])).toEqual({ range: '30d' })
     expect(ioc!.events).toHaveLength(1)
@@ -837,7 +835,8 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
       first: '2026-09-10T00:00:00Z',
       last: '2026-10-08T00:00:00Z',
     })
-    expect(ioc!.group.members.map((m) => m.ip)).toEqual(['203.0.113.4'])
+    // The addresses, profiled, are getIocMembers' (apiary-dashboard#634).
+    expect(ioc!.group.members).toEqual([])
     expect(ioc!.sessions).toEqual([
       expect.objectContaining({ id: 'ca4616fbf9f0', events: 3 }),
     ])
@@ -850,40 +849,24 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
     ])
   })
 
-  it("profiles an indicator's sources that the top 1000 lacks with one `ips=` call per 50, not one call each", async () => {
-    const ips = Array.from({ length: 120 }, (_, i) => `198.51.100.${i + 1}`)
-    const seen: string[] = []
+  it("reads an indicator's addresses as the backend profiled them, with their networks (apiary-dashboard#634)", async () => {
+    const row = fixtures.sources.rows[0]
+    const networks = [{ id: '203.0.113.0/24', label: '203.0.113.0/24', count: 1 }]
     const calls = stub({
-      '/api/v1/ioc/': {
-        ...iocDetail,
-        sources: ips.map((key) => ({ key, count: 1 })),
-      },
-      '/api/v1/sources': sourcesRoute(fixtures.sources, ips, seen),
+      '/api/v1/ioc/': { rows: [{ ...row, org: 'Example Net' }], networks },
     })
-    const ioc = await live('getIoc')('command', 'uname -a')
-    expect(seen.map((value) => value.split(',').length)).toEqual([50, 50, 20])
-    expect(
-      calls.filter((url) =>
-        new URL(url).pathname.startsWith('/api/v1/investigate/ip/'),
-      ),
-    ).toEqual([])
-    expect(ioc!.group.members.map((m) => m.ip)).toEqual(ips)
-    expect(ioc!.group.members[119]).toMatchObject({
-      org: 'Net of 198.51.100.120',
-    })
-  })
-
-  it('keeps only the addresses it asked for when the backend ignores `ips=` and answers its top list', async () => {
-    stub({
-      '/api/v1/ioc/': {
-        ...iocDetail,
-        sources: [{ key: '198.51.100.9', count: 1 }],
-      },
-      '/api/v1/sources': fixtures.sources,
-    })
-    expect(
-      (await live('getIoc')('command', 'uname -a'))!.group.members,
-    ).toEqual([])
+    const members = await live('getIocMembers')('command', 'uname -a')
+    expect(calls).toHaveLength(1)
+    expect(new URL(calls[0]).pathname).toBe(
+      '/api/v1/ioc/command/uname%20-a/members',
+    )
+    expect(params(calls[0])).toEqual({ range: '30d' })
+    expect(members!.members).toEqual([
+      expect.objectContaining({ ip: row.ip, org: 'Example Net' }),
+    ])
+    expect(members!.networks).toEqual(networks)
+    expect(await live('getIocMembers')('persona', 'x')).toBeNull()
+    expect(calls).toHaveLength(1)
   })
 
   it('answers null for an indicator not seen, and for a kind the backend has no such thing as, without asking', async () => {

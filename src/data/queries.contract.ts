@@ -135,6 +135,7 @@ import type {
   NetworkEntity,
   MlAnomaly,
   IocEntity,
+  IocMembers,
   IocHubKind,
   IocRow,
   TimelineEntity,
@@ -697,6 +698,7 @@ export interface Queries {
   ) => Promise<{ campaign: AgentCampaign; events: HoneypotEvent[] } | null>
   getIocCatalog: () => Promise<Record<IocHubKind, IocRow[]>>
   getIoc: (kind: string, value: string) => Promise<IocEntity | null>
+  getIocMembers: (kind: string, value: string) => Promise<IocMembers | null>
   getEntityTimeline: (
     kind: TimelineEntity,
     id: string,
