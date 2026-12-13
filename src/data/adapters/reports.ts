@@ -9,11 +9,9 @@ import type {
 } from '../types'
 import type {
   GenerateReportWire,
-  GeneratedReportPageWire,
   GeneratedReportWire,
   ReportDefinitionEnvelopeWire,
   ReportDefinitionWire,
-  ReportDefinitionsWire,
   ReportTemplatesWire,
 } from '../contracts/reports'
 
@@ -82,11 +80,6 @@ export function reportDefinition(wire: ReportDefinitionWire): ReportDefinition {
   }
 }
 
-/** GET /api/v1/reports/definitions. */
-export const reportDefinitions = (
-  wire: ReportDefinitionsWire,
-): ReportDefinition[] => wire.definitions.map(reportDefinition)
-
 /** POST / PUT /api/v1/reports/definitions[/{id}] response. */
 export const savedReportDefinition = (
   wire: ReportDefinitionEnvelopeWire,
@@ -145,14 +138,6 @@ export function generatedReport(wire: GeneratedReportWire): GeneratedReport {
     sizeBytes: wire.size_bytes,
     definitionId: wire.definition_id ?? '',
   }
-}
-
-/** GET /api/v1/store/generated-reports. */
-export function generatedReportPage(wire: GeneratedReportPageWire): {
-  total: number
-  reports: GeneratedReport[]
-} {
-  return { total: wire.total, reports: wire.rows.map(generatedReport) }
 }
 
 /** POST /api/v1/reports/definitions/{id}/generate. */
