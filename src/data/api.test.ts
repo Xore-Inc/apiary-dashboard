@@ -5215,6 +5215,49 @@ const emptyBars = { categories: [], values: [] }
 /** `emptyDashboard` is what a bodyless 200 maps to; every other slice's
  * fixture set includes the config doc the read-only guard reads before a
  * write, and this one needs it for the same reason. */
+/** The sixteen charts GET /api/v1/overview/views carries. */
+const OVERVIEW_CHARTS = [
+  'os-distribution',
+  'tcp-stack-clusters',
+  'ics-functions',
+  'decoy-requests',
+  'decoy-client-fingerprints',
+  'ja4h-fingerprints',
+  'ja4l-fingerprints',
+  'ja4x-fingerprints',
+  'tls-fingerprints',
+  'ssh-fingerprints',
+  'endlessh-held-histogram',
+  'dionaea-cves',
+  'ml-backlog',
+  'netflow-bytes',
+  'netflow-packets',
+  'anomaly-trend',
+]
+
+/** GET /api/v1/overview/views (#578) as the backend assembles it from the
+ * per-route fixtures: a part answering 404 is null, any other failed part
+ * fails the read. */
+const overviewViews = (fx: Record<string, unknown>) => {
+  let failed: unknown
+  const part = (path: string) => {
+    const value = fx[path]
+    if (typeof value !== 'function') return value ?? null
+    if ((value as () => Response)().status === 404) return null
+    failed ??= value
+    return null
+  }
+  const views = {
+    dashboard: part('/api/v1/overview/dashboard'),
+    payloads: part('/api/v1/payloads'),
+    campaigns: part('/api/v1/campaigns'),
+    charts: Object.fromEntries(
+      OVERVIEW_CHARTS.map((name) => [name, part(`/api/v1/charts/${name}`)]),
+    ),
+  }
+  return failed ?? views
+}
+
 /** GET /api/v1/ml-anomalies/page (#578) as the backend answers it for the
  * fixtures below: the parts as they are, the score series one row per
  * instant and the 24-hour figures as the backend counts them (tested there). */
@@ -5366,7 +5409,11 @@ const monitorFixtures = (overrides: Record<string, unknown> = {}) => {
     '/api/v1/config': configWire,
     ...overrides,
   }
-  return { '/api/v1/ml-anomalies/page': mlPage(fx), ...fx }
+  return {
+    '/api/v1/ml-anomalies/page': mlPage(fx),
+    '/api/v1/overview/views': overviewViews(fx),
+    ...fx,
+  }
 }
 
 describe('the Monitor slice reads the endpoints the Rust tier actually serves', () => {
@@ -5394,18 +5441,10 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     const calls = stub(monitorFixtures())
     const views = await live('getOverviewViews')()
     const paths = calls.map((url) => new URL(url).pathname)
-    // Neither the sensor catalog nor an attack-vectors read: the vectors are the overview page's.
-    expect(
-      paths.filter((p) => !p.startsWith('/api/v1/charts/')).sort(),
-    ).toEqual([
-      '/api/v1/campaigns',
-      '/api/v1/overview/dashboard',
-      '/api/v1/payloads',
-    ])
-    // Sixteen chart routes, each read through the same chart proxy path.
-    expect(paths.filter((p) => p.startsWith('/api/v1/charts/'))).toHaveLength(
-      16,
-    )
+    // One read (#578): the backend composes the dashboard, payloads,
+    // campaigns and sixteen charts. No sensor catalog and no attack-vectors
+    // read: the vectors are the overview page's.
+    expect(paths).toEqual(['/api/v1/overview/views'])
     expect(views.protocols).toEqual([{ id: 'ssh', label: 'ssh', count: 412 }])
     expect(views.credentials).toEqual([
       { id: 'root / toor', label: 'root / toor', count: 140 },
@@ -5992,7 +6031,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       [
         'getOverviewViews',
         () => live('getOverviewViews')(),
-        { '/api/v1/overview/dashboard': fail(502) },
+        { '/api/v1/overview/views': fail(502) },
       ],
       [
         'getMlAnomalies',

@@ -4873,56 +4873,35 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
 const getOverviewViews: Backend['getOverviewViews'] = async () => {
+  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
+  // with their sources, 15 campaigns and the sixteen charts, in one read.
+  const page = await get<{
+    dashboard: Dashboard | null
+    payloads: PayloadPageWire | null
+    campaigns: CampaignPageWire | null
+    charts: { [TChart in ChartName]?: Charts[TChart] | null }
+  }>('getOverviewViews', '/api/v1/overview/views')
   const chart = <TChart extends ChartName>(name: TChart) =>
-    liveChart(name, new URLSearchParams())
-  const [
-    dashboard,
-    payloads,
-    campaigns,
-    osDistribution,
-    tcpClusters,
-    icsFunctions,
-    decoyRequests,
-    decoyClients,
-    ja4h,
-    ja4l,
-    ja4x,
-    tls,
-    ssh,
-    endlessh,
-    cves,
-    mlBacklog,
-    netflowBytes,
-    netflowPackets,
-    anomalyTrend,
-  ] = await Promise.all([
-    get<Dashboard>('getOverviewViews', '/api/v1/overview/dashboard'),
-    get<PayloadPageWire>('getOverviewViews', '/api/v1/payloads', {
-      offset: 0,
-      size: 15,
-      aggs: 'sources',
-    }),
-    get<CampaignPageWire>('getOverviewViews', '/api/v1/campaigns', {
-      offset: 0,
-      size: 15,
-    }),
-    chart('os-distribution'),
-    chart('tcp-stack-clusters'),
-    chart('ics-functions'),
-    chart('decoy-requests'),
-    chart('decoy-client-fingerprints'),
-    chart('ja4h-fingerprints'),
-    chart('ja4l-fingerprints'),
-    chart('ja4x-fingerprints'),
-    chart('tls-fingerprints'),
-    chart('ssh-fingerprints'),
-    chart('endlessh-held-histogram'),
-    chart('dionaea-cves'),
-    chart('ml-backlog'),
-    chart('netflow-bytes'),
-    chart('netflow-packets'),
-    chart('anomaly-trend'),
-  ])
+    page?.charts[name] ?? null
+  const dashboard = page?.dashboard ?? null
+  const payloads = page?.payloads ?? null
+  const campaigns = page?.campaigns ?? null
+  const osDistribution = chart('os-distribution')
+  const tcpClusters = chart('tcp-stack-clusters')
+  const icsFunctions = chart('ics-functions')
+  const decoyRequests = chart('decoy-requests')
+  const decoyClients = chart('decoy-client-fingerprints')
+  const ja4h = chart('ja4h-fingerprints')
+  const ja4l = chart('ja4l-fingerprints')
+  const ja4x = chart('ja4x-fingerprints')
+  const tls = chart('tls-fingerprints')
+  const ssh = chart('ssh-fingerprints')
+  const endlessh = chart('endlessh-held-histogram')
+  const cves = chart('dionaea-cves')
+  const mlBacklog = chart('ml-backlog')
+  const netflowBytes = chart('netflow-bytes')
+  const netflowPackets = chart('netflow-packets')
+  const anomalyTrend = chart('anomaly-trend')
   return {
     // A missing dashboard leaves every field it fills unavailable.
     ...(dashboard ? toOverviewViews(dashboard) : DASHBOARD_GAPS),
