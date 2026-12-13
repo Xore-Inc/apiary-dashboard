@@ -57,17 +57,6 @@ const rawBytes =
   () =>
     new Response(body as BodyInit, { headers: { 'content-type': type } })
 
-/** The config the live export cap reads: `behavior.max_export_rows`, as
- * config.rs:804 writes it. */
-const config = (maxExportRows: number) =>
-  bytes(
-    JSON.stringify({
-      revision: 41,
-      payload: { behavior: { max_export_rows: maxExportRows } },
-    }),
-    'application/json',
-  )
-
 const CSV =
   'timestamp,sensor\n2026-10-04T20:41:03Z,cowrie\n2026-10-04T20:41:04Z,cowrie\n'
 
@@ -166,7 +155,6 @@ describe('the file routes reach the backend when it is configured', () => {
       'clusters.csv',
     ]) {
       const calls = stub({
-        '/api/v1/config': config(5000),
         '/api/v1/export/': bytes(CSV, 'text/csv'),
       })
       const response = await serve(
@@ -244,7 +232,6 @@ describe('a name or an id the backend does not know is an honest error', () => {
 
   it('502s an export the backend failed to build, rather than serving a truncated one', async () => {
     stub({
-      '/api/v1/config': config(5000),
       '/api/v1/export/events.csv': bytes(
         'elasticsearch unavailable',
         'text/plain',
@@ -262,74 +249,35 @@ describe('a name or an id the backend does not know is an honest error', () => {
   })
 })
 
-describe('the export cap: the tighter of the configured setting and the endpoint own', () => {
-  it('truncates a live export to the configured max_export_rows', async () => {
-    stub({
-      '/api/v1/config': config(2),
-      '/api/v1/export/events.csv': bytes(CSV, 'text/csv'),
-    })
-    const out = await (
-      await serve(
-        'http://dashboard.test/api/export/events.csv',
-        exportFile('events.csv'),
-      )
-    ).text()
-    // Header plus two rows: the header always survives, so the file can never
-    // be a valid zero-row download.
-    expect(out.split('\n').filter(Boolean)).toHaveLength(3)
-  })
-
-  it('cuts on a record boundary, never inside a quoted newline', async () => {
-    // `csv_body` quotes any field holding a quote, a comma or an LF
-    // (exports.rs:53), and attacker-controlled command input carries all
-    // three: a naive Nth-newline split would ship a file ending mid-record.
+describe('the export is the backend file, as it arrives (dash#630)', () => {
+  it('serves the body unchanged and reads nothing but the export', async () => {
+    // The backend applies the operator's max_export_rows itself (exports.rs
+    // export_cap); the route no longer reads the configuration, a second
+    // request that carried no caller and that strict identity refused.
     const body =
-      'timestamp,sensor,command\nt1,cowrie,"uname -a\nrm -rf /"\nt2,cowrie,id\nt3,cowrie,id\n'
-    stub({
-      '/api/v1/config': config(1),
+      'timestamp,sensor,command\nt1,cowrie,"uname -a\nrm -rf /"\nt2,cowrie,id\n'
+    const calls = stub({
       '/api/v1/export/commands.csv': bytes(body, 'text/csv'),
     })
-    const out = await (
-      await serve(
-        'http://dashboard.test/api/export/commands.csv',
-        exportFile('commands.csv'),
-      )
-    ).text()
-    expect(out).toBe(
-      'timestamp,sensor,command\nt1,cowrie,"uname -a\nrm -rf /"\n',
-    )
+    const response = await asUser(exportFile('commands.csv'), operator)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe(body)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/export/commands.csv',
+    ])
   })
 
-  it('keeps the endpoint own ceiling when it is tighter than the setting', async () => {
-    // ips.csv asks aggregates::sources for 1000 (exports.rs:316), so a
-    // 5000-row setting cannot widen it.
-    const body = `ip,country\n${'198.51.100.1,NL\n'.repeat(1200)}`
-    stub({
-      '/api/v1/config': config(5000),
-      '/api/v1/export/ips.csv': bytes(body, 'text/csv'),
-    })
-    const out = await (
-      await serve(
-        'http://dashboard.test/api/export/ips.csv',
-        exportFile('ips.csv'),
-      )
-    ).text()
-    expect(out.split('\n').filter(Boolean)).toHaveLength(1001)
-  })
-
-  it('keeps a zero-row cap from emptying the file', async () => {
-    stub({
-      '/api/v1/config': config(0),
-      '/api/v1/export/events.csv': bytes(CSV, 'text/csv'),
-    })
+  it('sends the caller with the export request', async () => {
+    stub({ '/api/v1/export/ips.csv': bytes(CSV, 'text/csv') })
+    await asUser(exportFile('ips.csv'), operator)
     expect(
-      await (
-        await serve(
-          'http://dashboard.test/api/export/events.csv',
-          exportFile('events.csv'),
-        )
-      ).text(),
-    ).toBe('timestamp,sensor\n')
+      Object.keys(
+        (vi.mocked(globalThis.fetch).mock.calls[0][1]?.headers ?? {}) as Record<
+          string,
+          string
+        >,
+      ).some((header) => header.startsWith('x-actor-')),
+    ).toBe(true)
   })
 })
 
@@ -489,7 +437,6 @@ describe('run artifacts are admin-only, and every download carries its user (das
     for (const [prefix, run] of cases) {
       vi.unstubAllGlobals()
       stub({
-        '/api/v1/config': config(5000),
         [prefix]: bytes('x\n', 'text/plain'),
       })
       expect((await run()).status, prefix).toBe(200)

@@ -157,81 +157,19 @@ const EVENT_FILTERS = [
   'since',
 ] as const
 
-/** The most rows each upstream export will ever return, and where that is
- * fixed — `EXPORT_MAX_ROWS` (exports.rs:32) for the four that search an
- * index, and the handler's own hard-coded window for the two that do not:
- * `ips_csv` asks aggregates::sources for 1000 (exports.rs:316) and
- * `history_json` forces 500 (exports.rs:506). Not a guess and not a
- * re-implementation: read off the handlers, which cannot be widened by any
- * parameter we could send.
- *
- * These are CEILINGS, not the row count. An operator who sets
- * `behavior.maxExportRows` lower than one of these is asking for fewer rows
- * than the backend offers, not for a different ceiling, so the export is
- * truncated to `min(both)` in `truncatedCsv`. */
-const UPSTREAM_EXPORT_ROWS: Record<string, number> = {
-  'events.csv': 10_000,
-  'commands.csv': 10_000,
-  'ips.csv': 1_000,
-  'campaigns.csv': 10_000,
-  'clusters.csv': 10_000,
-  'history.json': 500,
-}
-
-/** The live export's body, truncated to the tighter of the two caps.
- *
- * A record is not a line: `csv_body` quotes any field holding a quote, a
- * comma, a CR or an LF (exports.rs:53), and honeypot text carries all four —
- * a command input can be `printf 'a\nb'`. So the split tracks quoting
- * instead of cutting at the Nth newline, which is what would otherwise ship
- * a file ending mid-record.
- *
- * #83: only the CSV shapes go through here. `history.json` upstream is the
- * raw Elasticsearch envelope (`result.to_string()`, exports.rs:518), so it is
- * served as the backend sends it under its own 500-row window. */
-function truncatedCsv(body: Uint8Array, rows: number): string {
-  const csv = new TextDecoder().decode(body)
-  if (!csv) return csv
-  let lineStart = 0
-  let quoted = false
-  let records = 0
-  for (let i = 0; i < csv.length; i++) {
-    const c = csv[i]
-    if (c === '"') quoted = !quoted
-    else if (c === '\n' && !quoted) {
-      records += 1
-      // The header is record 1 and is never spent, so a cap of N rows ends
-      // after record N+1. A cap of zero therefore keeps the header alone,
-      // which is what makes a legitimately empty file distinguishable from
-      // a failed one.
-      if (records > rows + 1) return csv.slice(0, lineStart)
-      lineStart = i + 1
-    }
-  }
-  return csv
-}
-
-/** One allowlisted export name's builder. `shape` is what the body needs
- * before it is served: a row cap for the CSV shapes, nothing for
- * `history.json`, whose envelope the backend already bounds.
+/** One allowlisted export name's builder. The backend builds the whole file,
+ * the operator's `behavior.max_export_rows` cap included (exports.rs
+ * `export_cap`, dash#630); the body is served as it arrives.
  *
  * The name is checked against `EXPORTS` first, so an unknown name is a 404
  * before any call: an allowlist that only fails upstream would answer a
  * wrong name with whatever the backend felt like returning. A 404 from the
  * backend is the contract made visible (every key here is a route the
- * backend registers, lib.rs:531-536), so it is a 502 here, never an empty
- * file. */
+ * backend registers), so it is a 502 here, never an empty file. */
 const EXPORTS: Partial<
-  Record<
-    string,
-    (
-      search: URLSearchParams,
-      shape: () => Promise<(body: Uint8Array) => string>,
-      user: Caller,
-    ) => Promise<Response>
-  >
+  Record<string, (search: URLSearchParams, user: Caller) => Promise<Response>>
 > = {
-  'events.csv': async (search, shape, user) => {
+  'events.csv': async (search, user) => {
     const filters: Record<string, string> = {}
     for (const key of EVENT_FILTERS) {
       const value = search.get(key)
@@ -239,48 +177,36 @@ const EXPORTS: Partial<
     }
     const upstream = await live('/api/v1/export/events.csv', user, filters)
     return upstream.found
-      ? file((await shape())(upstream.body), upstream.contentType, 'events.csv')
+      ? file(upstream.body, upstream.contentType, 'events.csv')
       : text(502, 'export unavailable')
   },
-  'commands.csv': async (_search, shape, user) => {
+  'commands.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/commands.csv', user)
     return upstream.found
-      ? file(
-          (await shape())(upstream.body),
-          upstream.contentType,
-          'commands.csv',
-        )
+      ? file(upstream.body, upstream.contentType, 'commands.csv')
       : text(502, 'export unavailable')
   },
-  'ips.csv': async (_search, shape, user) => {
+  'ips.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/ips.csv', user)
     return upstream.found
-      ? file((await shape())(upstream.body), upstream.contentType, 'ips.csv')
+      ? file(upstream.body, upstream.contentType, 'ips.csv')
       : text(502, 'export unavailable')
   },
-  'campaigns.csv': async (_search, shape, user) => {
+  'campaigns.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/campaigns.csv', user)
     return upstream.found
-      ? file(
-          (await shape())(upstream.body),
-          upstream.contentType,
-          'campaigns.csv',
-        )
+      ? file(upstream.body, upstream.contentType, 'campaigns.csv')
       : text(502, 'export unavailable')
   },
-  'clusters.csv': async (search, shape, user) => {
+  'clusters.csv': async (search, user) => {
     const upstream = await live('/api/v1/export/clusters.csv', user, {
       kind: search.get('kind') ?? undefined,
     })
     return upstream.found
-      ? file(
-          (await shape())(upstream.body),
-          upstream.contentType,
-          'clusters.csv',
-        )
+      ? file(upstream.body, upstream.contentType, 'clusters.csv')
       : text(502, 'export unavailable')
   },
-  'history.json': async (search, _shape, user) => {
+  'history.json': async (search, user) => {
     const upstream = await live('/api/v1/export/history.json', user, {
       q: search.get('q') ?? undefined,
     })
@@ -290,29 +216,13 @@ const EXPORTS: Partial<
   },
 }
 
-/** How many rows an export may carry, as the body shaper for that name: the
- * tighter of this tier's configured cap (the backend's own shell
- * configuration, so an operator's setting is the one that binds) and the
- * endpoint's own ceiling.
- *
- * A cap of zero or below would empty the file, which is the one outcome this
- * path must never produce, so the header line always survives. */
-async function exportCap(name: string): Promise<(body: Uint8Array) => string> {
-  const configured = await (await seam()).liveShellCap()
-  const rows = Math.min(
-    configured,
-    UPSTREAM_EXPORT_ROWS[name] ?? Number.MAX_SAFE_INTEGER,
-  )
-  return (body) => truncatedCsv(body, rows)
-}
-
 export const exportFile =
   (name: string) => async (search: URLSearchParams, reach: Reach) => {
     const builder = EXPORTS[name]
     // The allowlist is a contract: a name that is not on it is a 404 here,
     // before any call.
     if (!builder) return text(404, 'unknown export')
-    return builder(search, () => exportCap(name), reach.user)
+    return builder(search, reach.user)
   }
 
 // ---- Payloads, recordings --------------------------------------------------
