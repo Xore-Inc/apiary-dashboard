@@ -56,14 +56,19 @@ export function usePredictivePrefetch() {
     const targets = PREDICTIONS[pathname] as string[] | undefined
     if (!targets || !prefetchEnabled()) return
     let cancelled = false
-    const run = () => {
-      if (cancelled) return
-      for (const href of targets)
-        router.preloadRoute({ to: href as '/' }).catch(() => {
-          /* a missed prediction costs nothing */
-        })
+    // One prediction per idle period (dash#578): preloading a route matches
+    // it and starts its loader, and three in one callback made a long task
+    // of their own on the overview.
+    const queue = [...targets]
+    let idle = whenIdle(next)
+    function next() {
+      const href = queue.shift()
+      if (cancelled || href === undefined) return
+      router.preloadRoute({ to: href as '/' }).catch(() => {
+        /* a missed prediction costs nothing */
+      })
+      idle = whenIdle(next)
     }
-    const idle = whenIdle(run)
     return () => {
       cancelled = true
       idle.cancel()
