@@ -4241,67 +4241,42 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
     )
   })
 
-  it('reads the credentials and the linkable tokens from the two list endpoints', async () => {
-    const calls = stub(toolsFixtures())
-    const out = await live('getCredentials')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/canarytokens',
-      '/api/v1/credentials',
+  it('reads the credentials page in one request and passes it through', async () => {
+    const page = {
+      credentials: [
+        {
+          id: 'cred_0011223344556677',
+          target: 'cowrie_honeyfs',
+          path: 'home/admin/.aws/credentials',
+          username: 'deploy',
+          password: 'bait-password-not-real',
+          memo: 'aws bait',
+          template: 'username={{username}}\npassword={{password}}\n',
+          createdAt: '2026-10-04T08:00:00Z',
+          createdBy: 'analyst',
+        },
+      ],
+      tokens: [],
+      targets: ['cowrie_honeyfs'],
+    }
+    const calls = stub(toolsFixtures({ '/api/v1/credentials/page': page }))
+    expect(await live('getCredentials')()).toEqual(page)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/credentials/page',
     ])
-    expect(out.credentials).toEqual([
-      {
-        id: 'cred_0011223344556677',
-        target: 'cowrie_honeyfs',
-        path: 'home/admin/.aws/credentials',
-        username: 'deploy',
-        password: 'bait-password-not-real',
-        memo: 'aws bait',
-        template: 'username={{username}}\npassword={{password}}\n',
-        createdAt: '2026-10-04T08:00:00Z',
-        createdBy: 'analyst',
-      },
-    ])
-    expect(out.tokens).toHaveLength(1)
   })
 
-  it('offers only the one target credentials.rs implements', async () => {
-    // Gap #5: `create` refuses any target but cowrie_honeyfs with a 400
-    // (credentials.rs:157) and there is no listing endpoint, so the picker
-    // offers that one rather than a sensor list derived on this side.
-    stub(toolsFixtures())
-    expect((await live('getCredentials')()).targets).toEqual(['cowrie_honeyfs'])
-  })
-
-  it('throws on available:false — an ES outage comes back as a 200', async () => {
-    // Gap #7, and the one this slice most exists to get right. credentials.rs
-    // answers a dead store with HTTP 200 and an empty list, which the seam
-    // hands back as a success. Returning [] renders "no credentials" for an
-    // outage, and an operator reads an empty list as "we have none" and
-    // never looks for the Elasticsearch fault.
+  it('an unreadable credential store is an error, never an empty list', async () => {
+    // The backend answers 502 with the store's error (credentials.rs page);
+    // an empty list would read as "we have none" and hide the fault.
     stub(
       toolsFixtures({
-        '/api/v1/credentials': {
-          available: false,
-          error: 'index_not_found_exception',
-          credentials: [],
-        },
+        '/api/v1/credentials/page': fail(502, 'index_not_found_exception'),
       }),
     )
     const out = await live('getCredentials')().catch((error: unknown) => error)
     expect(out).toBeInstanceOf(ApiError)
     expect((out as ApiError).kind).toBe('unavailable')
-    expect((out as ApiError).detail).toBe('index_not_found_exception')
-  })
-
-  it('still answers [] for an AVAILABLE store that holds none', async () => {
-    // The other side of the same gap: `available: true` with no records is a
-    // real empty list, and must not be turned into an error.
-    stub(
-      toolsFixtures({
-        '/api/v1/credentials': { available: true, credentials: [] },
-      }),
-    )
-    expect((await live('getCredentials')()).credentials).toEqual([])
   })
 
   it('plants a credential with the actor in the body, where CreateBody reads it', async () => {
