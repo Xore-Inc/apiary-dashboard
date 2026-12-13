@@ -9,7 +9,6 @@
 import type {
   AlertGroup,
   AlertRecord,
-  ContainerState,
   SensorMeasure,
   CountRow,
   DeadLetter,
@@ -23,8 +22,6 @@ import type {
   SensorSummary,
   SourceHealth,
   TimeBucket,
-  Topology,
-  TopologySensor,
 } from '../types'
 import type {
   AckAlertBody,
@@ -39,9 +36,7 @@ import type {
   SensorMeasureWire,
   SensorOverviewWire,
   SourceHealthWire,
-  TopologyWire,
 } from '../contracts/operations'
-import type { ServicesWire } from '../contracts/settings'
 import { formatMeasure } from '#/lib/format'
 
 const countRows = (rows: Array<{ key: string; count: number }>): CountRow[] =>
@@ -365,85 +360,6 @@ export const curatedSensors = (wire: CuratedSensorsWire) => ({
   tanner: wire.tanner.length,
   rows: wire,
 })
-
-// ---- Fleet topology --------------------------------------------------------
-
-/** GET /api/v1/topology. Three joins, not one document: the static shape from
- * /api/v1/topology, `feed` from /api/v1/source-health (the page renders it as
- * a column), and each container's state from /api/v1/services. The wire's
- * flow links are NAMES, and the page's Sankey wants node INDICES; the node
- * list is what makes the lookup. `value` is 1 per declared edge — the graph
- * is the fleet's shape, not a volume map. */
-export function topology(
-  wire: TopologyWire,
-  feeds: SensorFeed[],
-  services: ServicesWire,
-): Topology {
-  const index = new Map(wire.flow.nodes.map((n, i) => [n.name, i]))
-  const containerState = new Map<string, ContainerState>(
-    services.services.map((s) => [s.name, toContainerState(s.state)]),
-  )
-  return {
-    flow: {
-      nodes: wire.flow.nodes.map((n) => ({ name: n.name })),
-      links: wire.flow.links.map((l) => ({
-        source: index.get(l.source) ?? 0,
-        target: index.get(l.target) ?? 0,
-        value: 1,
-      })),
-    },
-    sensors: wire.sensors.map((s) => ({
-      sensor: s.sensor,
-      ingress: s.ingress.filter(isIngress),
-      hostnames: s.hostnames,
-      ports: s.ports.map((p) => ({
-        proto: p.proto === 'udp' ? 'udp' : 'tcp',
-        public: p.public,
-        host: p.host,
-      })),
-      rawIndex: s.rawIndex,
-      feed: feeds.find((f) => f.sensor === s.sensor)?.state ?? 'silent',
-    })),
-    stacks: wire.stacks.map((s) => ({
-      stack: s.stack,
-      containers: s.containers.map((c) => ({
-        name: c.name,
-        state: containerState.get(c.name) ?? 'unknown',
-        ...(exitCode(services, c.name) !== undefined
-          ? { exitCode: exitCode(services, c.name) }
-          : {}),
-      })),
-    })),
-  }
-}
-
-/** The backend reports Docker's own status strings; the page has four.
- * "created"/"removing"/"dead" are not running and not cleanly stopped, so
- * they read as `restarting`… except "dead", which has no counterpart. */
-const toContainerState = (state: string): ContainerState =>
-  state === 'running'
-    ? 'running'
-    : state === 'exited'
-      ? 'exited'
-      : state === 'restarting'
-        ? 'restarting'
-        : 'unknown'
-
-const exitCode = (services: ServicesWire, name: string): number | undefined => {
-  const found = services.services.find((s) => s.name === name)
-  return found?.state === 'exited' && typeof found.exit_code === 'number'
-    ? found.exit_code
-    : undefined
-}
-
-/** The topology's own ingress vocabulary is traefik / portbridge / tunnel-only;
- * the page adds "direct" and "+PROXY", neither of which the wire emits. */
-const isIngress = (kind: string): kind is TopologySensor['ingress'][number] =>
-  kind === 'traefik' ||
-  kind === 'portbridge' ||
-  kind === 'tunnel-only' ||
-  kind === 'direct' ||
-  kind === 'proxy'
 
 // ---- Dead letters ----------------------------------------------------------
 

@@ -833,6 +833,16 @@ export interface SensorReading {
   artefacts: Array<{ label: string; field: string | string[] }>
 }
 
+/** One sensor's page (apiary-dashboard#578): its detail, its feed row and
+ * its exposure as the backend found them, and every sensor's name for the
+ * switcher. */
+export interface SensorPage {
+  detail: SensorDetail
+  sensors: string[]
+  feed?: SensorFeed
+  exposure?: TopologySensor
+}
+
 export interface SensorDetail {
   sensor: Sensor
   uniqueSources: number

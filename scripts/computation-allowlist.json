@@ -49,7 +49,7 @@
   "data/adapters/explorer.ts": 2,
   "data/adapters/monitor.ts": 3,
   "data/adapters/netgw.ts": 2,
-  "data/adapters/operations.ts": 2,
+  "data/adapters/operations.ts": 1,
   "data/adapters/reportLlm.ts": 2,
   "data/adapters/settings.ts": 3,
   "data/adapters/sources.ts": 27,

@@ -95,10 +95,8 @@ import {
   purgedDeadLetters,
   sensorCatalog,
   sensorEvents,
-  sensorFeeds,
   sensorOverview,
   sourceHealth,
-  topology,
 } from './adapters/operations'
 import { baitCredential, createdCanarytoken } from './adapters/tools'
 import {
@@ -336,6 +334,7 @@ import type {
   SharedSignal,
   SourceGroup,
   Sensor,
+  SensorFeed,
   SensorFields,
   SessionUser,
   ShellConfig,
@@ -368,6 +367,8 @@ import type {
   ShellSummary,
   OverviewPageQuery,
   KillChainData,
+  Topology,
+  TopologySensor,
   ReportsData,
 } from './types'
 
@@ -2292,27 +2293,36 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
  * reason — the overview bundle carries neither (see the slice's gaps). */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   // GET /api/v1/sensors/{sensor}/page (#578): the overview, its events, and
-  // this sensor's feed state and exposure row, found by the backend.
+  // this sensor's feed row, exposure and the switcher's names, found by the
+  // backend.
   const page = await get<{
     overview: SensorOverviewWire
     events: SensorEventsWire | null
     feed_state: string | null
     exposure: TopologySensorWire | null
+    feed: SensorFeed | null
+    exposure_view: TopologySensor | null
+    sensors: string[]
   }>('getSensorDetail', `/api/v1/sensors/${encodeURIComponent(id)}/page`)
   if (!page) return null
   const { overview } = page
-  return sensorOverview(
-    overview,
-    sensorOf(
-      id,
-      overview.events,
-      overview.first_seen,
-      overview.last_seen,
-      page.feed_state ?? undefined,
-      page.exposure ?? undefined,
+  return {
+    detail: sensorOverview(
+      overview,
+      sensorOf(
+        id,
+        overview.events,
+        overview.first_seen,
+        overview.last_seen,
+        page.feed_state ?? undefined,
+        page.exposure ?? undefined,
+      ),
+      sensorPageEvents(page.events ?? { sensor: id, total: 0, rows: [] }),
     ),
-    sensorPageEvents(page.events ?? { sensor: id, total: 0, rows: [] }),
-  )
+    sensors: page.sensors,
+    ...(page.feed ? { feed: page.feed } : {}),
+    ...(page.exposure_view ? { exposure: page.exposure_view } : {}),
+  }
 }
 
 /** The eleven page fields `sensorEvents` deliberately omits
@@ -2511,29 +2521,23 @@ const getSourceHealth: Backend['getSourceHealth'] = async () =>
       EMPTY_HEALTH,
   )
 
-/** GET /api/v1/topology, joined with the two endpoints that carry liveness:
- * /api/v1/source-health for each sensor's feed and /api/v1/services for each
- * container's state. Three requests because the fleet's SHAPE and the fleet's
- * LIVENESS are three documents — topology.rs says so at the handler
- * ("static fleet shape; liveness joins live elsewhere", L707).
+/** GET /api/v1/topology/page `view`: the fleet's shape joined with each
+ * sensor's feed (source health) and each container's state (services), as
+ * the page draws it — the backend's join (page_compose.rs `topology_view`).
  *
- * A failure in any of the three throws rather than degrading the page to a
- * stack of unknowns: a topology that renders every container as `unknown`
- * reads as "nothing is running", which is the more dangerous of the two
- * wrong answers. */
+ * A failed or missing view throws rather than degrading the page to a stack
+ * of unknowns: a topology that renders every container as `unknown` reads as
+ * "nothing is running", which is the more dangerous of the two wrong
+ * answers. */
 const getTopology: Backend['getTopology'] = async () => {
-  // GET /api/v1/topology/page (#578): the shape, source health and services.
-  const page = await get<{
-    shape: TopologyWire | null
-    health: SourceHealthWire | null
-    services: ServicesWire | null
-  }>('getTopology', '/api/v1/topology/page')
-  if (!page?.shape) throw new ApiError('unavailable', 'getTopology')
-  return topology(
-    page.shape,
-    sensorFeeds(page.health ?? EMPTY_HEALTH),
-    page.services ?? { available: false, services: [] },
+  // GET /api/v1/topology/page (#578): the page as drawn, joined by the
+  // backend from the shape, source health and services.
+  const page = await get<{ view: Topology | null }>(
+    'getTopology',
+    '/api/v1/topology/page',
   )
+  if (!page?.view) throw new ApiError('unavailable', 'getTopology')
+  return page.view
 }
 
 /** GET /api/v1/store/dead-letters — the generic, allowlisted store

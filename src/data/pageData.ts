@@ -7,10 +7,7 @@ import type { LoaderCache } from '#/lib/query'
 import {
   payloadAnalysisQuery,
   payloadDeliveryQuery,
-  sensorCatalogQuery,
   sensorDetailQuery,
-  sourceHealthQuery,
-  topologyQuery,
 } from './resources'
 
 // ---- a payload and every analysis of it -------------------------------------
@@ -37,34 +34,18 @@ export const usePayloadPage = (hash: string) =>
 
 // ---- a sensor, with its feed's health and its exposure in the topology -------
 
-const sensorReads = (sensor: string) =>
-  [
-    sensorDetailQuery(sensor),
-    sensorCatalogQuery(),
-    sourceHealthQuery(),
-    topologyQuery(),
-  ] as const
+// One read (#578): the backend finds the sensor's feed row, its exposure and
+// the switcher's names, which the page used to look up in three more reads.
+const sensorReads = (sensor: string) => [sensorDetailQuery(sensor)] as const
 
 /** Null when no sensor has this name (the loader's not-found). */
-const sensorPage =
-  (sensor: string) =>
-  ([detail, catalog, health, topology]: Awaited<
-    ReturnType<typeof loadSensorParts>
-  >) =>
-    detail
-      ? {
-          detail,
-          catalog,
-          feed: health.feeds.find((f) => f.sensor === sensor),
-          exposure: topology.sensors.find((s) => s.sensor === sensor),
-        }
-      : null
+const sensorPage = ([page]: Awaited<ReturnType<typeof loadSensorParts>>) => page
 
 const loadSensorParts = (cache: LoaderCache, sensor: string) =>
   ensureAll(cache, sensorReads(sensor))
 
 export const loadSensorPage = async (cache: LoaderCache, sensor: string) =>
-  sensorPage(sensor)(await loadSensorParts(cache, sensor))
+  sensorPage(await loadSensorParts(cache, sensor))
 
 export const useSensorPage = (sensor: string) =>
-  usePageQueries(sensorReads(sensor), sensorPage(sensor))
+  usePageQueries(sensorReads(sensor), sensorPage)
