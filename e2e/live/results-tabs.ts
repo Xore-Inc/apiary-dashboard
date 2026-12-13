@@ -1,6 +1,8 @@
 // Analysis results, one tab at a time (APIARY#4091): each analyzer tab lists the
-// runs of its kind in the range, the tab's count (the badge) equals the rows it
-// lists, and the known runs are there. The default range is All time.
+// runs of its kind in the range, the tab's count (the badge) is every run of
+// it, the table lists the first page of them (the backend pages by cursor,
+// PAGE_SIZE rows at a time, dash#579), and the known runs are there. The
+// default range is All time.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/results-tabs.ts
 import {
@@ -28,6 +30,9 @@ const FLOOR: Record<string, { label: string; min: number }> = {
   ghidra: { label: 'Ghidra', min: 2 },
   revdeck: { label: 'RevDeck', min: 1 },
 }
+
+// The backend's page size for the runs list (analysis_runs.rs, dash#579).
+const PAGE_SIZE = 50
 
 const browser = await launch()
 const roles: Array<{
@@ -80,9 +85,9 @@ for (const { role, context, floors } of roles) {
     const rows =
       (await table.count()) > 0 ? (await table.getByRole('row').count()) - 1 : 0
     check(
-      rows === (badge ?? -1),
-      `${role}: ${label} badge equals the rows listed`,
-      `badge=${badge} rows=${rows}`,
+      badge !== undefined && rows === Math.min(badge, PAGE_SIZE),
+      `${role}: ${label} lists the first page of the runs its badge counts`,
+      `badge=${badge} rows=${rows} page size=${PAGE_SIZE}`,
     )
     info(`${role} ${label}: ${rows} run rows, badge ${badge}`)
     await page.screenshot({
