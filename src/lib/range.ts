@@ -12,6 +12,7 @@
 // span, served by the events read, which takes absolute bounds).
 
 import { formatAbsoluteDateTime } from '#/lib/format'
+import { RESULTS, RESULT_TABS } from '#/lib/resultsSearch'
 
 export const PRESETS = [
   { id: '1h', label: 'Last hour' },
@@ -78,6 +79,12 @@ export function rangeShort(range: RangeId | undefined): string {
 /** Each route that reads the range, and the scope it reads it at. A pattern
  * matches a pathname segment by segment; `:name` matches any one segment. Every
  * other route is 'none': it reads no window, so the picker is not shown. */
+/** The analysis results' lists in the window (apiary-dashboard#579). */
+const RESULT_LISTS = [
+  `${RESULTS}/all`,
+  ...RESULT_TABS.map((tab) => `${RESULTS}/${tab}`),
+]
+
 const TIME_SCOPES: Array<{
   pattern: string
   scope: Exclude<TimeScope, 'none'>
@@ -96,6 +103,8 @@ const TIME_SCOPES: Array<{
   { pattern: '/kill-chain', scope: 'week' },
   // The analysis results: the workbench's runs and each result store's runs, in the window (APIARY#4091).
   { pattern: '/payload-workbench/results', scope: 'full' },
+  // Its sub-pages (apiary-dashboard#579); the GPU queue is the queue as it stands, without a window.
+  ...RESULT_LISTS.map((pattern) => ({ pattern, scope: 'full' as const })),
   // Sessions and entity timelines: their backend reads take the presets only (All time and a custom span read as 30 days).
   { pattern: '/sources/:ip/sessions', scope: 'presets' },
   { pattern: '/asn/:asn/timeline', scope: 'presets' },
@@ -130,6 +139,7 @@ export function timeScopeOf(pathname: string): TimeScope {
  * own question is the whole history (the results), the day everywhere else. */
 const DEFAULT_RANGES: Array<{ pattern: string; range: PresetId }> = [
   { pattern: '/payload-workbench/results', range: 'all' },
+  ...RESULT_LISTS.map((pattern) => ({ pattern, range: 'all' as const })),
   // The alert list was the newest alerts of every age: All time keeps that, the day would hide the older ones.
   { pattern: '/alerts', range: 'all' },
 ]

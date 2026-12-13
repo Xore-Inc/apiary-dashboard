@@ -41,7 +41,12 @@ import type {
   SettingsData,
   AlertGroup,
   AlertPageData,
-  AnalysisResultsData,
+  PayloadAnalysisPaths,
+  PayloadAnalysisSummary,
+  CursorPage,
+  CursorPageQuery,
+  PayloadIndicatorRow,
+  PayloadAnalysisRunRow,
   AnalysisRunsPage,
   AnalysisRunsQuery,
   PayloadRunsPage,
@@ -317,11 +322,28 @@ export interface Queries {
     total: number
     next: string | null
   }>
-  /** The results page: the range, and how many runs each cursor-paged store loads at most (newest first, read a page at a time on the server). */
-  getAnalysisResults: (
-    range?: string,
-    limit?: number,
-  ) => Promise<AnalysisResultsData>
+  /** One payload's analysis paths, each with its newest run or why it has
+   * none, written out by the backend (GET /api/v1/analysis/runs/paths, #579). */
+  getAnalysisPaths: (hash: string, tz?: string) => Promise<PayloadAnalysisPaths>
+  /** One workbench run with its children (GET /api/v1/workbench/runs/{id});
+   * null when the caller cannot see it. */
+  getWorkbenchRun: (id: string) => Promise<WorkbenchRun | null>
+  /** The payload analysis page's summary (GET /api/v1/payloads/{hash}/analysis,
+   * #579); null when no payload has the hash. */
+  getPayloadAnalysisSummary: (
+    hash: string,
+    tz?: string,
+  ) => Promise<PayloadAnalysisSummary | null>
+  /** One page of the latest analysis's indicators, by cursor (#579). */
+  getPayloadAnalysisIndicators: (
+    hash: string,
+    query: CursorPageQuery,
+  ) => Promise<CursorPage<PayloadIndicatorRow>>
+  /** One page of the payload's deterministic runs, by cursor (#579). */
+  getPayloadAnalysisHistory: (
+    hash: string,
+    query: CursorPageQuery,
+  ) => Promise<CursorPage<PayloadAnalysisRunRow>>
   /** One page of every analysis path's runs, merged, filtered, counted and
    * formatted by the backend (GET /api/v1/analysis/runs, #578). */
   getAnalysisRuns: (query: AnalysisRunsQuery) => Promise<AnalysisRunsPage>

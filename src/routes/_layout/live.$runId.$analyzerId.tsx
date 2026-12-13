@@ -53,7 +53,7 @@ import {
   runVerdict,
 } from '#/components/workspace/WorkspaceTopBar'
 import { useLiveFeed } from '#/components/workspace/useLiveFeed'
-import { analysisResultsQuery, reputationQuery } from '#/data/resources'
+import { reputationQuery, workbenchRunQuery } from '#/data/resources'
 import { useRecordedFeed, useWebPages } from '#/data/runArtifacts'
 import type { LiveViewGrant } from '#/data/types'
 import { startAnalysisRunWrite, startLiveViewWrite } from '#/data/writes'
@@ -97,8 +97,9 @@ function LiveRunPage() {
   const isAdmin = useIsAdmin()
   const narrow = useMediaQuery('(max-width: 1023px)')
   const live = isLiveRoute(analyzerId)
-  const results = usePageQuery(isAdmin ? analysisResultsQuery() : undefined)
-  const run = results?.runs.find((r) => r.id === runId)
+  // The run itself, one backend read (#579); the backend scopes it.
+  const run =
+    usePageQuery(isAdmin ? workbenchRunQuery(runId) : undefined) ?? undefined
   const child = run?.children.find((c) => c.analyzerWire === analyzerId)
   // Only a final state is "finished": a claimed or accepted run is about to go live.
   const finished = Boolean(child && isTerminalRunState(child.state))

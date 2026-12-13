@@ -53,7 +53,7 @@ const quota = async (): Promise<number> => {
   return Number((await line.textContent())?.match(/(\d+) of/)?.[1] ?? NaN)
 }
 
-await page.goto(`${base}/payload-workbench/results?tab=workbench&mine=true`, {
+await page.goto(`${base}/payload-workbench/results?mine=true`, {
   waitUntil: 'load',
   timeout: 90_000,
 })
@@ -64,7 +64,7 @@ await page.screenshot({ path: shot('archive-before'), fullPage: true })
 
 // The run limit's link: the oldest 25 of the admin's own runs, all selected.
 await page.goto(
-  `${base}/payload-workbench/results?tab=workbench&order=oldest&mine=true&count=25&select=all`,
+  `${base}/payload-workbench/results?order=oldest&mine=true&count=25&select=all`,
   { waitUntil: 'load', timeout: 90_000 },
 )
 await settle(page, 25_000)
@@ -135,10 +135,10 @@ if (sample) {
 } else check(false, 'a new run starts below the limit', 'SAMPLE is unset')
 
 // An archived run stays listed under Archived and comes back.
-await page.goto(
-  `${base}/payload-workbench/results?tab=workbench&mine=true&runs=archived`,
-  { waitUntil: 'load', timeout: 90_000 },
-)
+await page.goto(`${base}/payload-workbench/results?mine=true&runs=archived`, {
+  waitUntil: 'load',
+  timeout: 90_000,
+})
 await settle(page, 25_000)
 const first = page.getByRole('checkbox', { name: /^Select run_/ }).first()
 await first.waitFor({ timeout: 30_000 })

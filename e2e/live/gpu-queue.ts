@@ -39,7 +39,7 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
 })
 const page = await context.newPage()
-await page.goto(`${base}/payload-workbench/results`, {
+await page.goto(`${base}/payload-workbench/results/queue`, {
   waitUntil: 'load',
   timeout: 90_000,
 })
@@ -88,15 +88,30 @@ check(
   `${rangeText || 'no range text'}, ${first.length} row(s) on page 1`,
 )
 const rows: Row[] = [...first]
+// Each next page by the pager (apiary-dashboard#579): the backend's cursor
+// for the page after this one, in the URL.
 for (let n = 2; n <= Math.min(pages, 40); n += 1) {
-  await page.goto(`${base}/payload-workbench/results?queue_page=${n}`, {
-    waitUntil: 'load',
-    timeout: 90_000,
-  })
+  const before = await page
+    .getByText(/^\d[\d,]*–\d[\d,]* of \d[\d,]*$/)
+    .first()
+    .innerText()
+  await page.getByRole('button', { name: /next/i }).first().click()
+  await page
+    .waitForFunction(
+      (text) => !document.body.innerText.includes(text),
+      before,
+      { timeout: 30_000 },
+    )
+    .catch(() => {})
   await settle(page, 20_000)
   await table.waitFor({ state: 'visible', timeout: 30_000 })
   rows.push(...(await rowsOf()))
 }
+check(
+  pages < 2 || new URL(page.url()).searchParams.has('cursor'),
+  'a page after the first is read by the backend cursor in the URL',
+  page.url().replace(base, ''),
+)
 info(`gpu-queue: read ${rows.length} job(s) over ${pages} page(s)`)
 check(
   statusAt >= 0 && ranAt >= 0 && resultAt >= 0,

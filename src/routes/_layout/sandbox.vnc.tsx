@@ -113,7 +113,7 @@ function SandboxLivePage() {
             title="No detonation is running"
             description="The view opens automatically when the Windows sandbox starts a sample."
             actions={
-              <ActionLink href="/payload-workbench/results?tab=sandbox">
+              <ActionLink href="/payload-workbench/results/sandbox">
                 Sandbox results
               </ActionLink>
             }

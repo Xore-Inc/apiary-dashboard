@@ -102,10 +102,10 @@ const getAlertsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlerts', data)) as Json)
 export const getAlerts = announced('getAlerts', getAlertsFn) as Queries['getAlerts']
 
-const getAnalysisResultsFn = createServerFn({ method: 'GET' })
+const getAnalysisPathsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisResults', data)) as Json)
-export const getAnalysisResults = announced('getAnalysisResults', getAnalysisResultsFn) as Queries['getAnalysisResults']
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisPaths', data)) as Json)
+export const getAnalysisPaths = announced('getAnalysisPaths', getAnalysisPathsFn) as Queries['getAnalysisPaths']
 
 const getAnalysisRunsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -371,6 +371,21 @@ const getPayloadAnalysisFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadAnalysis', data)) as Json)
 export const getPayloadAnalysis = announced('getPayloadAnalysis', getPayloadAnalysisFn) as Queries['getPayloadAnalysis']
+
+const getPayloadAnalysisHistoryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadAnalysisHistory', data)) as Json)
+export const getPayloadAnalysisHistory = announced('getPayloadAnalysisHistory', getPayloadAnalysisHistoryFn) as Queries['getPayloadAnalysisHistory']
+
+const getPayloadAnalysisIndicatorsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadAnalysisIndicators', data)) as Json)
+export const getPayloadAnalysisIndicators = announced('getPayloadAnalysisIndicators', getPayloadAnalysisIndicatorsFn) as Queries['getPayloadAnalysisIndicators']
+
+const getPayloadAnalysisSummaryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadAnalysisSummary', data)) as Json)
+export const getPayloadAnalysisSummary = announced('getPayloadAnalysisSummary', getPayloadAnalysisSummaryFn) as Queries['getPayloadAnalysisSummary']
 
 const getPayloadDeliveryFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -646,6 +661,11 @@ const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getWorkbenchRecipes', data)) as Json)
 export const getWorkbenchRecipes = announced('getWorkbenchRecipes', getWorkbenchRecipesFn) as Queries['getWorkbenchRecipes']
+
+const getWorkbenchRunFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getWorkbenchRun', data)) as Json)
+export const getWorkbenchRun = announced('getWorkbenchRun', getWorkbenchRunFn) as Queries['getWorkbenchRun']
 
 const linkCredentialTokenFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

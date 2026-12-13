@@ -53,11 +53,32 @@ describe('old URLs redirect to entity pages', () => {
     expect(await land(`/payload-analysis/${hash}`)).toBe(
       `/payload-analysis/${hash}`,
     )
+    expect(await land(`/payload-analysis/${hash}/indicators`)).toBe(
+      `/payload-analysis/${hash}/indicators`,
+    )
     expect(await land(`/ghidra/${hash}`)).toBe(`/payloads/${hash}/ghidra`)
     expect(await land(`/cape/${hash}`)).toBe(`/payloads/${hash}/cape`)
     expect(await land(`/revdeck/${hash}`)).toBe(`/payloads/${hash}/revdeck`)
     expect(await land(`/github-analysis/${hash}`)).toBe(
       `/payloads/${hash}/github`,
+    )
+  })
+
+  it('the one-page analysis results land on their sub-page (apiary-dashboard#579)', async () => {
+    expect(await land('/payload-workbench/results?tab=ghidra')).toBe(
+      '/payload-workbench/results/ghidra',
+    )
+    expect(await land('/payload-workbench/results?tab=workbench')).toBe(
+      '/payload-workbench/results',
+    )
+    expect(await land('/payload-workbench/results?queue_page=2')).toBe(
+      '/payload-workbench/results/queue',
+    )
+    expect(await land('/payload-workbench/results?status=failed&page=2')).toBe(
+      '/payload-workbench/results/all',
+    )
+    expect(await land('/payload-workbench/results/static')).toBe(
+      '/payload-workbench/results/static',
     )
   })
 

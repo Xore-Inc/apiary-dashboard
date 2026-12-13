@@ -105,7 +105,7 @@ await page.screenshot({ path: shot('payloads-custom-span'), fullPage: false })
 
 // Analysis results: the default is All time, so a run from two days ago shows;
 // an explicit last 24 hours does not.
-text = await open('/payload-workbench/results?tab=ghidra')
+text = await open('/payload-workbench/results/ghidra')
 check(
   !ERROR_TITLES.find((title) => text.includes(title)),
   'the results page loads on its default (All time)',
@@ -115,7 +115,7 @@ check(
   'the default (All time) shows the run older than 24 hours',
   `no row for ${oldRun.slice(0, 16)}`,
 )
-text = await open('/payload-workbench/results?tab=ghidra&range=24h')
+text = await open('/payload-workbench/results/ghidra?range=24h')
 check(
   !ERROR_TITLES.find((title) => text.includes(title)),
   'the results page loads for the last 24 hours',
@@ -124,7 +124,7 @@ check(
   !text.includes(oldRun.slice(0, 16)),
   'the last 24 hours does not show the run from two days ago',
 )
-text = await open('/payload-workbench/results?tab=ghidra&range=all')
+text = await open('/payload-workbench/results/ghidra?range=all')
 check(
   text.includes(oldRun.slice(0, 16)),
   'All time shows the run older than 24 hours',

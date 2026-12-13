@@ -14,17 +14,6 @@
 // The token is never logged, never in a URL, and never in an error message
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
-import {
-  mergeRuns,
-  runsFromCape,
-  runsFromGhidra,
-  runsFromGithub,
-  runsFromGpu,
-  runsFromRevDeck,
-  runsFromSandbox,
-  runsFromWorkbench,
-  runsFromYara,
-} from './analysisPaths'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ApiError, asApiError } from './errors'
 import {
@@ -144,16 +133,12 @@ import {
   artifactRows,
   capeRun,
   capeRuns,
-  ghidraRunPage,
-  sandboxRunPage,
   capturedPayload,
   capturedPayloads,
   createWorkbenchRunBody,
   ghidraAnalysis,
   githubAnalysis,
   githubAnalysisPage,
-  gpuJobs,
-  gpuQueue as gpuQueueOf,
   payloadAnalysis,
   absentPayload,
   revDeckRun,
@@ -163,7 +148,6 @@ import {
   savedWorkbenchRecipes,
   workbenchRun,
   workbenchRuns,
-  yaraRuns,
 } from './adapters/evidence'
 import type { ApiErrorKind } from './errors'
 import type {
@@ -261,8 +245,6 @@ import type {
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
-  GhidraRunPageWire,
-  SandboxRunPageWire,
   CapeRunWire,
   CreateWorkbenchRunWire,
   GhidraRunDetailWire,
@@ -271,7 +253,6 @@ import type {
   GithubAnalysisWire,
   GhidraSubmitWire,
   GpuAbortWire,
-  GpuQueueWire,
   RunReportLlmWire,
   RunReportLlmRequestWire,
   PayloadDetailWire,
@@ -285,7 +266,6 @@ import type {
   WorkbenchRunEnvelopeWire,
   WorkbenchRunListWire,
   ArchiveRunsWire,
-  YaraRunPageWire,
   RunPresetEnvelopeWire,
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
@@ -332,26 +312,21 @@ import type {
 import type { Backend, Caller } from './backend'
 import type {
   LiveStream,
-  AnalysisResult,
-  AnalysisSource,
-  AnalysisSourceGap,
-  ResultsCursors,
   AttackerEntity,
-  CapeRun,
+  CursorPage,
+  PayloadAnalysisPaths,
+  PayloadAnalysisRunRow,
+  PayloadAnalysisSummary,
+  PayloadIndicatorRow,
   ClusterEntity,
   CountRow,
   EventType,
-  GhidraAnalysis,
-  GithubAnalysis,
-  GpuJob,
   IdentityIndicatorPage,
   IndicatorKind,
   HoneypotEvent,
   IocHubKind,
   RelatedGroup,
   RevDeckAction,
-  RevDeckRun,
-  SandboxRun,
   TimelineEntity,
   MlAnomaly,
   Paged,
@@ -364,8 +339,6 @@ import type {
   SessionUser,
   ShellConfig,
   SourceProfile,
-  WorkbenchRecipe,
-  WorkbenchRun,
   QueuedShare,
   Detections,
   FeedFreshness,
@@ -4078,6 +4051,7 @@ const getAnalysisRuns: Backend['getAnalysisRuns'] = async (query) =>
       status: query.status,
       hash: query.hash,
       page: query.page,
+      cursor: query.cursor,
       tz: query.tz,
     },
     mounted: true,
@@ -4452,7 +4426,12 @@ const getWorkbenchRecipes: Backend['getWorkbenchRecipes'] = async () =>
 const getGpuQueuePage: Backend['getGpuQueuePage'] = async (query) =>
   (await request<GpuQueuePage>('getGpuQueuePage', '/api/v1/gpu-queue/page', {
     method: 'GET',
-    search: { status: query.status, page: query.page, tz: query.tz },
+    search: {
+      status: query.status,
+      page: query.page,
+      cursor: query.cursor,
+      tz: query.tz,
+    },
     user: callerOf(),
     missing: 'throw',
   }))!
@@ -4514,327 +4493,77 @@ const queuePayloadAction: Backend['queuePayloadAction'] = async (
   return labels[action]
 }
 
-/** There is no `GET /api/v1/results` in the Rust router and no canonical
- * `fetchResults` in docs/migration/server-functions.json — the brief's
- * mapping for it does not exist upstream. The page's `AnalysisResultsData`
- * is a composite, so it is answered from the four endpoints that answer
- * without a payload.
- *
- * `analyzers` stays empty: there is no registry-wide catalog. The one
- * catalog endpoint (workbench_api.rs `analyzers`) is per payload, with a
- * required `hash` it classifies, and asked without one it answers 400,
- * which failed this whole composite on every /payloads load (#290). A
- * payload's catalog is `getAnalyzerCatalog(hash)`, which the analysis
- * dialog reads for the sample it is about.
- *
- * The `range` argument is NOT honoured: the one endpoint that could filter
- * by it (`/store/yara`) pages by offset, not by time, and the other four
- * are the queue and the catalogs — always shown whole. Results therefore cover the rows those endpoints
- * return, not a date window. */
-/** The sources the results page reads, and the name each one shows under. */
-const ANALYSIS_SOURCES: Array<{ id: AnalysisSource; label: string }> = [
-  { id: 'gpu-queue', label: 'GPU queue' },
-  { id: 'workbench', label: 'Workbench runs' },
-  { id: 'recipes', label: 'Saved recipes' },
-  { id: 'yara', label: 'YARA results' },
-  { id: 'sandbox', label: 'Sandbox results' },
-  { id: 'ghidra', label: 'Ghidra results' },
-  { id: 'cape', label: 'CAPE results' },
-  { id: 'revdeck', label: 'RevDeck results' },
-  { id: 'github', label: 'GitHub analysis results' },
-]
+/** GET /api/v1/analysis/runs/paths (#579): one payload's analysis paths,
+ * each with its newest run or why it has none. The backend merges the runs
+ * and reads the payload's readiness catalog; this hands its answer on. */
+const getAnalysisPaths: Backend['getAnalysisPaths'] = async (hash, tz) =>
+  (await request<PayloadAnalysisPaths>(
+    'getAnalysisPaths',
+    '/api/v1/analysis/runs/paths',
+    {
+      method: 'GET',
+      search: { hash, tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
 
-/** A missing source as the page shows it, with the error kept for the
- * all-failed case, where the page's own error boundary takes over. */
-type AnalysisGap = AnalysisSourceGap & { error: unknown }
-
-/** Runs one source's read and mapping. A failure is recorded in `gaps` and
- * the fallback is used, so one source never fails the whole composite. (A
- * signed-out caller never reaches here: authorize() refuses the whole call.) */
-async function readSource<T>(
-  id: AnalysisSource,
-  gaps: AnalysisGap[],
-  fallback: T,
-  read: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await read()
-  } catch (error) {
-    const label =
-      ANALYSIS_SOURCES.find((source) => source.id === id)?.label ?? id
-    const api = asApiError(error)
-    const reason = api
-      ? `${api.status} ${api.kind}${api.detail ? `: ${api.detail}` : ''}`
-      : error instanceof Error
-        ? error.message.slice(0, 200)
-        : 'the response could not be read'
-    gaps.push({ source: id, label, reason, error })
-    return fallback
-  }
-}
-
-/** A page of a cursor-paged result store is at most this many rows (the store's own cap). */
-const RESULT_PAGE = 100
-/** The most workbench runs one list answers (backend workbench_domain.rs MAX_RUNS). */
-const WORKBENCH_RUNS_MAX = 500
-
-const getAnalysisResults: Backend['getAnalysisResults'] = async (
-  range,
-  limit,
-) => {
-  // The workbench orchestrator surface is spool-mounted (canonical L68).
-  // Both of these scope to ONE operator, read from `x-actor-username`:
-  // workbench_api.rs #3110 removed the `owner` query field as the access
-  // check ("it isn't deserialized at all, so no handler can make an access
-  // decision out of request data"), so no owner is sent here.
-  const mounted = { mounted: true, user: callerOf() }
-  // The app-wide range bounds every read (APIARY#4091). Each cursor-paged store
-  // is walked, newest first, until it has `limit` runs or runs out, so the page
-  // and the tab counts come from one answer: nothing is cut to a fixed window.
-  const window = eventWindow(range)
-  const want = Math.max(RESULT_PAGE, Math.min(limit ?? RESULT_PAGE, 5000))
-  const workbenchLimit = Math.min(want, WORKBENCH_RUNS_MAX)
-  // Each source is read and mapped on its own. A source that refuses, times
-  // out or holds a row the adapters cannot read drops out and is named in
-  // `missing`; the rest of the page still shows.
-  const gaps: AnalysisGap[] = []
-  const source = <T>(id: AnalysisSource, fallback: T, read: () => Promise<T>) =>
-    readSource(id, gaps, fallback, read)
-  // Every page of a cursor-paged store, newest first, until `want` rows are in hand.
-  const walk = async <TWire extends { total?: number; rows?: unknown[] }>(
-    path: string,
-  ): Promise<{ wires: TWire[]; next: string | null; total: number }> => {
-    const wires: TWire[] = []
-    let cursor: string | undefined
-    let rows = 0
-    let total = 0
-    for (;;) {
-      const wire = await get<TWire & { next?: string | null }>(
-        'getAnalysisResults',
-        path,
-        { size: RESULT_PAGE, paging: 'cursor', after: cursor, ...window },
-      )
-      if (!wire) break
-      wires.push(wire)
-      total = wire.total ?? total
-      rows += wire.rows?.length ?? 0
-      cursor = (wire as { next?: string | null }).next ?? undefined
-      if (!cursor || rows >= want) break
-    }
-    return { wires, next: cursor ?? null, total }
-  }
-  const [
-    gpu,
-    workbench,
-    recipes,
-    yara,
-    sandbox,
-    ghidra,
-    cape,
-    revdeck,
-    github,
-  ] = await Promise.all([
-    source<{ queue: GpuJob[]; results: AnalysisResult[] }>(
-      'gpu-queue',
-      { queue: [], results: [] },
-      async () => {
-        const wire =
-          (await get<GpuQueueWire>(
-            'getAnalysisResults',
-            '/api/v1/gpu-queue',
-          )) ?? []
-        return { queue: gpuQueueOf(wire), results: gpuJobs(wire) }
-      },
-    ),
-    // The run list, walked by its cursor like the stores (dash#554), newest
-    // first, until `want` runs are in hand: every run on record is reachable
-    // through "Show more", and `next` says exactly whether more remain. A
-    // backend that predates the cursor answers one page with no `next`; that
-    // answer is read as before (as many as the page wants, at most
-    // WORKBENCH_RUNS_MAX, a full one flagged as capped below).
-    source<{ runs: WorkbenchRun[]; next: string | null; paged: boolean }>(
-      'workbench',
-      { runs: [], next: null, paged: false },
-      async () => {
-        const runs: WorkbenchRun[] = []
-        let cursor: string | undefined
-        let cursorPaged = false
-        for (;;) {
-          const wire: WorkbenchRunListWire | null =
-            await get<WorkbenchRunListWire>(
-              'getAnalysisResults',
-              '/api/v1/workbench/runs',
-              {
-                limit: cursorPaged ? RESULT_PAGE : workbenchLimit,
-                paging: 'cursor',
-                after: cursor,
-                ...window,
-              },
-              mounted,
-            )
-          if (!wire) break
-          cursorPaged = cursorPaged || wire.next !== undefined
-          runs.push(...workbenchRuns(wire))
-          cursor = cursorPaged ? (wire.next ?? undefined) : undefined
-          // The backend hands out a cursor whenever a page is full, the last
-          // one included: the count says whether anything is actually left.
-          if (
-            cursorPaged &&
-            typeof wire.total === 'number' &&
-            runs.length >= wire.total
-          )
-            cursor = undefined
-          if (!cursor || runs.length >= want) break
-        }
-        return { runs, next: cursor ?? null, paged: cursorPaged }
-      },
-    ),
-    source<WorkbenchRecipe[]>('recipes', [], async () =>
-      savedWorkbenchRecipes(
-        (await get<WorkbenchRecipeListWire>(
-          'getAnalysisResults',
-          '/api/v1/workbench/recipes',
-          {},
-          mounted,
-        )) ?? { recipes: [] },
-      ),
-    ),
-    source<{ items: AnalysisResult[]; next: string | null; total: number }>(
-      'yara',
-      { items: [], next: null, total: 0 },
-      async () => {
-        const walked = await walk<YaraRunPageWire>('/api/v1/store/yara')
-        return {
-          items: walked.wires.flatMap((wire) => yaraRuns(wire)),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-    // The result indices, read as they stand: a direct sandbox, CAPE or Ghidra
-    // run has no workbench record, and its document is the only trace it left.
-    source<{ items: SandboxRun[]; next: string | null; total: number }>(
-      'sandbox',
-      { items: [], next: null, total: 0 },
-      async () => {
-        const walked = await walk<SandboxRunPageWire>(
-          '/api/v1/store/sandbox-runs',
-        )
-        return {
-          items: walked.wires.flatMap((wire) => sandboxRunPage(wire).runs),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-    source<{ items: GhidraAnalysis[]; next: string | null; total: number }>(
-      'ghidra',
-      { items: [], next: null, total: 0 },
-      async () => {
-        const walked = await walk<GhidraRunPageWire>(
-          '/api/v1/store/ghidra-runs',
-        )
-        return {
-          items: walked.wires.flatMap((wire) => ghidraRunPage(wire).runs),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-    source<{ items: CapeRun[]; next: string | null; total: number }>(
-      'cape',
-      { items: [], next: null, total: 0 },
-      async () => {
-        const walked = await walk<CapeRunPageWire>('/api/v1/store/cape')
-        return {
-          items: walked.wires.flatMap((wire) => capeRuns(wire)),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-    source<{ items: RevDeckRun[]; next: string | null; total: number }>(
-      'revdeck',
-      { items: [], next: null, total: 0 },
-      async () => {
-        const walked = await walk<RevDeckRunPageWire>('/api/v1/store/revdeck')
-        return {
-          items: walked.wires.flatMap((wire) => revDeckRuns(wire)),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-    source<{ items: GithubAnalysis[]; next: string | null; total: number }>(
-      'github',
-      { items: [], next: null, total: 0 },
-      async () => {
-        // The store's raw rows go through the adapter like the list page's: read
-        // as they stood, a row with no nested result rendered as
-        // "github:undefined" and crashed the results page on its hash.
-        const walked = await walk<GithubAnalysisPageWire>(
-          '/api/v1/store/github-analysis',
-        )
-        return {
-          items: walked.wires.flatMap((wire) => githubAnalysisPage(wire)),
-          next: walked.next,
-          total: walked.total,
-        }
-      },
-    ),
-  ])
-  // Every source failing is the backend being unreachable, not a partial page:
-  // that answer goes to the error boundary as it always has.
-  if (gaps.length === ANALYSIS_SOURCES.length) throw gaps[0].error
-  const next: ResultsCursors = {}
-  if (
-    workbench.paged ? workbench.next : workbench.runs.length >= workbenchLimit
+/** GET /api/v1/workbench/runs/{id}: one run with its children, scoped by the
+ * backend to the caller (every account's for an administrator). */
+const getWorkbenchRun: Backend['getWorkbenchRun'] = async (id) => {
+  const wire = await get<WorkbenchRunEnvelopeWire>(
+    'getWorkbenchRun',
+    `/api/v1/workbench/runs/${encodeURIComponent(id)}`,
+    {},
+    { mounted: true, user: callerOf() },
   )
-    next.workbench = workbench.next ?? 'capped'
-  const totals: Partial<
-    Record<
-      'yara' | 'sandbox' | 'ghidra' | 'cape' | 'revdeck' | 'github',
-      number
-    >
-  > = {}
-  for (const [id, staged] of [
-    ['yara', yara],
-    ['sandbox', sandbox],
-    ['ghidra', ghidra],
-    ['cape', cape],
-    ['revdeck', revdeck],
-    ['github', github],
-  ] as const) {
-    if (staged.next) next[id] = staged.next
-    totals[id] = staged.total
-  }
-  return {
-    // The results: every tab's rows, each from its own source. Verdicts and
-    // risk stay on the runs' own pages (their summaries say them here).
-    results: gpu.results.concat(yara.items),
-    gpuQueue: gpu.queue,
-    analyzers: [],
-    runs: workbench.runs,
-    recipes,
-    analysisRuns: mergeRuns(
-      runsFromWorkbench(workbench.runs),
-      runsFromGpu(gpu.queue),
-      runsFromSandbox(sandbox.items),
-      runsFromCape(cape.items),
-      runsFromGhidra(ghidra.items),
-      runsFromRevDeck(revdeck.items),
-      runsFromYara(yara.items),
-      runsFromGithub(github.items),
-    ),
-    missing: gaps.map((gap) => ({
-      source: gap.source,
-      label: gap.label,
-      reason: gap.reason,
-    })),
-    next,
-    totals,
-  }
+  return wire ? workbenchRun(wire.run) : null
 }
+
+/** GET /api/v1/payloads/{hash}/analysis (#579): the payload analysis page's
+ * summary, written out by the backend. Null when no payload has the hash. */
+const getPayloadAnalysisSummary: Backend['getPayloadAnalysisSummary'] = async (
+  hash,
+  tz,
+) =>
+  await request<PayloadAnalysisSummary>(
+    'getPayloadAnalysisSummary',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/analysis`,
+    { method: 'GET', search: { tz }, user: callerOf() },
+  )
+
+/** GET /api/v1/payloads/{hash}/analysis/indicators (#579): one page of the
+ * latest analysis's indicators, paged by the backend's cursor. */
+const getPayloadAnalysisIndicators: Backend['getPayloadAnalysisIndicators'] =
+  async (hash, query) =>
+    (await request<CursorPage<PayloadIndicatorRow>>(
+      'getPayloadAnalysisIndicators',
+      `/api/v1/payloads/${encodeURIComponent(hash)}/analysis/indicators`,
+      {
+        method: 'GET',
+        search: { cursor: query.cursor },
+        user: callerOf(),
+        missing: 'throw',
+      },
+    ))!
+
+/** GET /api/v1/payloads/{hash}/analysis/history (#579): one page of the
+ * payload's deterministic runs, paged by the backend's cursor. */
+const getPayloadAnalysisHistory: Backend['getPayloadAnalysisHistory'] = async (
+  hash,
+  query,
+) =>
+  (await request<CursorPage<PayloadAnalysisRunRow>>(
+    'getPayloadAnalysisHistory',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/analysis/history`,
+    {
+      method: 'GET',
+      search: { cursor: query.cursor, tz: query.tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
 
 // ---- the Monitor slice: overview, ML, LLM, campaigns, auth ------------------
 
@@ -5644,7 +5373,11 @@ const LIVE: Backend = {
   getPayloads,
   getPayloadDelivery,
   getPayloadAnalysis,
-  getAnalysisResults,
+  getAnalysisPaths,
+  getWorkbenchRun,
+  getPayloadAnalysisSummary,
+  getPayloadAnalysisIndicators,
+  getPayloadAnalysisHistory,
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
