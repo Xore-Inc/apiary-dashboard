@@ -4055,82 +4055,48 @@ const bodiesOf = (): Array<{ path: string; body: unknown }> =>
     .filter((call) => call.body !== undefined)
 
 describe('the tools slice reads the endpoints the Rust tier actually serves', () => {
-  it('builds the canarytokens page from types, the store page and the fired events', async () => {
-    const calls = stub(toolsFixtures())
-    const out = await live('getCanarytokens')()
-    expect(
-      calls
-        .map((url) => `${new URL(url).pathname}${new URL(url).search}`)
-        .sort(),
-    ).toEqual([
-      '/api/v1/canarytokens/types',
-      // A year of fired tokens: the page shows every trigger it can.
-      '/api/v1/events?sensor=canarytokens&size=50&since=365d',
-      // The store page, at the handler's own default size — the page does
-      // not page the token list, so no bigger one is invented.
-      '/api/v1/store/canarytokens?offset=0&size=25',
-    ])
-    expect(out.types.map((t) => t.type)).toEqual(['ms_word', 'web_image'])
-    expect(out.tokens).toEqual([
-      {
-        id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
-        type: 'ms_word',
-        memo: 'finance share bait',
-        url: 'http://canary.example.test/tags/a1b2/index.html',
-        hostname: 'a1b2.canary.example.test',
-        createdAt: '2026-10-04T09:00:00Z',
-        createdBy: 'analyst',
-        artifact: 'payroll.docx',
-      },
-    ])
-    expect(out.triggers).toEqual([
-      {
-        id: 'ev-f1',
-        tokenId: '',
-        memo: 'file opened',
-        type: 'ms_word',
-        triggeredAt: '2026-10-04T20:41:03Z',
-        srcIp: '203.0.113.42',
-        userAgent: '',
-        location: 'NL',
-        manageUrl: 'https://canary.example.test/manage?token=x',
-      },
-    ])
-  })
-
-  it('leaves the two event-row gaps empty rather than inventing them', async () => {
-    // Gaps #1 and #2. An events.rs row carries no canarytoken id and no user
-    // agent, so the adapter leaves both `''`. A guess would put a token id
-    // next to a wrong token's trigger.
-    stub(toolsFixtures())
-    const [trigger] = (await live('getCanarytokens')()).triggers
-    expect(trigger.tokenId).toBe('')
-    expect(trigger.userAgent).toBe('')
-  })
-
-  it('falls back to the row detail when the record carries no honeypot memo', async () => {
-    // Gap #3: `record.honeypot.memo` where there is one, `detail` otherwise.
-    stub(
-      toolsFixtures({
-        '/api/v1/events': {
-          total: 1,
-          offset: 0,
-          rows: [
-            {
-              id: 'ev-f2',
-              time: '2026-10-04T21:00:00Z',
-              sensor: 'canarytokens',
-              src_ip: '198.51.100.7',
-              country: '',
-              detail: 'dns lookup',
-              record: {},
-            },
-          ],
+  it('reads the canarytokens page in one request and passes it through', async () => {
+    const page = {
+      types: [
+        {
+          type: 'ms_word',
+          label: 'MS Word document',
+          description: 'Fires when opened.',
+          requiresUpload: false,
+          supportsSnippet: false,
         },
-      }),
-    )
-    const [trigger] = (await live('getCanarytokens')()).triggers
-    expect(trigger.memo).toBe('dns lookup')
+      ],
+      tokens: [
+        {
+          id: 'a1b2c3d4e5f6a7b8c9d0e1f2a',
+          type: 'ms_word',
+          memo: 'finance share bait',
+          url: 'http://canary.example.test/tags/a1b2/index.html',
+          hostname: 'a1b2.canary.example.test',
+          createdAt: '2026-10-04T09:00:00Z',
+          createdBy: 'analyst',
+          artifact: 'payroll.docx',
+        },
+      ],
+      triggers: [
+        {
+          id: 'ev-f1',
+          tokenId: '',
+          memo: 'file opened',
+          type: 'ms_word',
+          triggeredAt: '2026-10-04T20:41:03Z',
+          srcIp: '203.0.113.42',
+          userAgent: '',
+          location: 'NL',
+          manageUrl: 'https://canary.example.test/manage?token=x',
+        },
+      ],
+    }
+    const calls = stub(toolsFixtures({ '/api/v1/canarytokens/page': page }))
+    expect(await live('getCanarytokens')()).toEqual(page)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/canarytokens/page',
+    ])
   })
 
   it('mints a token through POST /api/v1/canarytokens, with the actor as created_by', async () => {
@@ -4420,12 +4386,12 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
       [
         'getCanarytokens',
         () => live('getCanarytokens')(),
-        { '/api/v1/canarytokens/types': fail(502) },
+        { '/api/v1/canarytokens/page': fail(502) },
       ],
       [
         'getCredentials',
         () => live('getCredentials')(),
-        { '/api/v1/credentials': fail(502) },
+        { '/api/v1/credentials/page': fail(502) },
       ],
       [
         'createCanarytoken',

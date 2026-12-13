@@ -3,7 +3,6 @@
   "getAnomaly": 2,
   "getAuthEvents": 2,
   "getCampaign": 2,
-  "getCanarytokens": 3,
   "getIpProfile": 3,
   "getMlAnomalies": 6,
   "getNetworkCampaigns": 2,
