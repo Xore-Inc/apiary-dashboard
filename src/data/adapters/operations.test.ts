@@ -8,9 +8,7 @@ import type {
   SensorEventsWire,
   SensorOverviewWire,
   SourceHealthWire,
-  TopologyWire,
 } from '../contracts/operations'
-import type { ServicesWire } from '../contracts/settings'
 import type { Sensor } from '../types'
 import {
   alertAckBody,
@@ -27,7 +25,6 @@ import {
   sensorOverview,
   sensorState,
   sourceHealth,
-  topology,
   windowLabel,
 } from './operations'
 
@@ -131,71 +128,6 @@ const health: SourceHealthWire = {
   },
   unattributed_24h: 118,
   fleet_internal_24h: 291_399,
-}
-
-const topologyWire: TopologyWire = {
-  generated_at: '2026-10-04T21:02:00Z',
-  sensors: [
-    {
-      sensor: 'cowrie',
-      stack: 'honeypots',
-      containers: ['hp-cowrie'],
-      ingress: ['portbridge', 'tunnel-only'],
-      hostnames: ['ssh.example.test'],
-      ports: [{ proto: 'tcp', public: 2222, host: 22, proxy: true }],
-      rawIndex: 'honeypot-v2-cowrie',
-    },
-    {
-      sensor: 'tanner',
-      stack: 'honeypots',
-      containers: [],
-      ingress: ['traefik'],
-      hostnames: [],
-      ports: [],
-      rawIndex: 'unmapped',
-    },
-  ],
-  flow: {
-    nodes: [
-      { name: 'portbridge', layer: 0 },
-      { name: 'cowrie', layer: 1 },
-      { name: 'pipeline', layer: 2 },
-    ],
-    links: [
-      { source: 'portbridge', target: 'cowrie' },
-      { source: 'cowrie', target: 'pipeline' },
-    ],
-  },
-  stacks: [
-    {
-      stack: 'honeypots',
-      containers: [
-        { name: 'hp-cowrie', adapter_visible: true },
-        { name: 'hp-unlisted', adapter_visible: false },
-      ],
-    },
-  ],
-}
-
-const services: ServicesWire = {
-  available: true,
-  services: [
-    {
-      name: 'hp-cowrie',
-      state: 'running',
-      exit_code: 0,
-      started_at: '2026-10-04T02:00:00Z',
-      restart_count: 0,
-      health: 'healthy',
-    },
-    {
-      name: 'hp-unlisted',
-      state: 'not_found',
-      exit_code: null,
-      started_at: null,
-      restart_count: null,
-    },
-  ],
 }
 
 const sensor: Sensor = {
@@ -592,110 +524,6 @@ describe('operations adapters', () => {
       })
       expect(page.ingest.state).toBe('silent')
       expect(page.ingest.ageSeconds).toBe(-1)
-    })
-  })
-
-  describe('topology', () => {
-    it('joins the static shape with feeds and services', () => {
-      const page = topology(topologyWire, sensorFeeds(health), services)
-      expect(page.flow.nodes).toEqual([
-        { name: 'portbridge' },
-        { name: 'cowrie' },
-        { name: 'pipeline' },
-      ])
-      expect(page.flow.links).toEqual([
-        { source: 0, target: 1, value: 1 },
-        { source: 1, target: 2, value: 1 },
-      ])
-      const [cowrie, tanner] = page.sensors
-      expect(cowrie).toMatchObject({
-        sensor: 'cowrie',
-        ingress: ['portbridge', 'tunnel-only'],
-        rawIndex: 'honeypot-v2-cowrie',
-        feed: 'fresh',
-      })
-      expect(cowrie.ports).toEqual([{ proto: 'tcp', public: 2222, host: 22 }])
-      expect(tanner).toMatchObject({
-        sensor: 'tanner',
-        ingress: ['traefik'],
-        rawIndex: 'unmapped',
-        feed: 'stale',
-      })
-      expect(page.stacks[0].containers).toEqual([
-        { name: 'hp-cowrie', state: 'running' },
-        { name: 'hp-unlisted', state: 'unknown' },
-      ])
-    })
-
-    it('an unavailable services adapter means no live state, not stopped', () => {
-      const page = topology(topologyWire, [], {
-        available: false,
-        reason: 'services adapter is unavailable',
-        services: [],
-      })
-      expect(page.sensors[0].feed).toBe('silent')
-      expect(page.stacks[0].containers.map((c) => c.state)).toEqual([
-        'unknown',
-        'unknown',
-      ])
-      expect(page.stacks[0].containers[0]).not.toHaveProperty('exitCode')
-    })
-
-    it('carries the exit code of an exited container only', () => {
-      const page = topology(topologyWire, [], {
-        available: true,
-        services: [
-          {
-            name: 'hp-cowrie',
-            state: 'exited',
-            exit_code: 137,
-            started_at: null,
-            restart_count: null,
-          },
-        ],
-      })
-      expect(page.stacks[0].containers[0]).toEqual({
-        name: 'hp-cowrie',
-        state: 'exited',
-        exitCode: 137,
-      })
-      expect(page.stacks[0].containers[0]).not.toHaveProperty('exitCode', null)
-    })
-
-    it('keeps a tunnel-only sensor ingress so a management-only sensor is not shown with none', () => {
-      const wire: TopologyWire = {
-        ...topologyWire,
-        sensors: [
-          {
-            ...topologyWire.sensors[0],
-            sensor: 'canarytokens',
-            ingress: ['tunnel-only'],
-            ports: [],
-          },
-        ],
-      }
-      expect(topology(wire, [], services).sensors[0].ingress).toEqual([
-        'tunnel-only',
-      ])
-    })
-
-    it('drops an ingress the page cannot colour and an unknown link endpoint', () => {
-      const wire: TopologyWire = {
-        ...topologyWire,
-        sensors: [
-          { ...topologyWire.sensors[0], ingress: ['traefik', 'quic-proxy'] },
-        ],
-        flow: {
-          nodes: [{ name: 'a', layer: 0 }],
-          links: [{ source: 'a', target: 'nowhere' }],
-        },
-      }
-      expect(topology(wire, [], services).sensors[0].ingress).toEqual([
-        'traefik',
-      ])
-      expect(topology(wire, [], services).flow.links).toEqual([
-        { source: 0, target: 0, value: 1 },
-      ])
     })
   })
 

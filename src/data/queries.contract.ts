@@ -107,7 +107,7 @@ import type {
   KillChainData,
   NetworkCampaign,
   Recording,
-  SensorDetail,
+  SensorPage,
   SensorSummary,
   AuthEventsData,
   CountRow,
@@ -235,7 +235,7 @@ export interface Queries {
   getExploits: (range?: string) => Promise<Exploits>
   getCommands: (page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getSensorCatalog: () => Promise<SensorSummary[]>
-  getSensorDetail: (id: string) => Promise<SensorDetail | null>
+  getSensorDetail: (id: string) => Promise<SensorPage | null>
   getRecordings: (ip?: string) => Promise<Recording[]>
   resolveHash: (value: string) => Promise<LookupTarget>
   /** One page of the alert list, newest first, in the window; `after` is the cursor of the next page (APIARY#426). */

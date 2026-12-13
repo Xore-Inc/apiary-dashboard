@@ -2889,6 +2889,9 @@ const withPages = (fx: Record<string, unknown>): Record<string, unknown> => {
             events: page.events,
             feed_state: of(page.health)?.state ?? null,
             exposure: of(page.topology),
+            feed: null,
+            exposure_view: null,
+            sensors: [sensor],
           }
   }
   return { ...fx, ...pages }
@@ -3466,16 +3469,14 @@ describe('source health', () => {
 })
 
 describe('the fleet topology', () => {
-  it('joins the static shape with the feeds and the container states', async () => {
-    const calls = stub(operationsFixtures())
-    const topo = await live('getTopology')()
-    // One request (#578): the backend composes the shape, the feeds and the
-    // container states, three documents (topology.rs: "static fleet shape;
-    // liveness joins live elsewhere").
-    expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/topology/page',
-    ])
-    expect(topo.sensors).toEqual([
+  // The backend joins the shape, the feeds and the container states into
+  // the page as drawn (#578, page_compose.rs `topology_view`, tested there).
+  const view = {
+    flow: {
+      nodes: [{ name: 'internet' }, { name: 'portbridge' }],
+      links: [{ source: 0, target: 1, value: 1 }],
+    },
+    sensors: [
       {
         sensor: 'cowrie',
         ingress: ['portbridge', 'tunnel-only'],
@@ -3484,62 +3485,30 @@ describe('the fleet topology', () => {
         rawIndex: 'honeypot-v2',
         feed: 'fresh',
       },
-      {
-        sensor: 'dionaea',
-        ingress: ['traefik'],
-        hostnames: ['smtp.example.test'],
-        ports: [],
-        rawIndex: 'unmapped',
-        feed: 'silent',
-      },
-    ])
-    expect(topo.stacks).toEqual([
+    ],
+    stacks: [
       {
         stack: 'honeypot-cowrie',
         containers: [{ name: 'hp-cowrie', state: 'running' }],
       },
+    ],
+  }
+
+  it('reads the page as the backend drew it, in one request', async () => {
+    const calls = stub({ '/api/v1/topology/page': { view } })
+    expect(await live('getTopology')()).toEqual(view)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/topology/page',
     ])
-  })
-
-  it('keeps every ingress the wire emits, tunnel-only included (#261)', async () => {
-    // The wire's vocabulary is traefik / portbridge / tunnel-only; all three
-    // are rendered, so a management-only sensor is not shown with no ingress.
-    stub(operationsFixtures())
-    expect((await live('getTopology')()).sensors[0].ingress).toEqual([
-      'portbridge',
-      'tunnel-only',
-    ])
-  })
-
-  it('turns flow node names into the indices the sankey wants', async () => {
-    stub(operationsFixtures())
-    const { flow } = await live('getTopology')()
-    expect(flow.links).toEqual([{ source: 0, target: 1, value: 1 }])
-  })
-
-  it('reads an unavailable services adapter as no live state, not as stopped', async () => {
-    stub(
-      operationsFixtures({
-        '/api/v1/services': { available: false, services: [] },
-      }),
-    )
-    expect((await live('getTopology')()).stacks[0].containers[0]).toEqual({
-      name: 'hp-cowrie',
-      state: 'unknown',
-    })
   })
 
   it('fails loudly rather than showing every container as unknown', async () => {
     // The dangerous wrong answer is a topology that reads "nothing is
-    // running" when the backend is merely down.
-    for (const path of [
-      '/api/v1/topology',
-      '/api/v1/source-health',
-      '/api/v1/services',
-    ]) {
-      stub(operationsFixtures({ [path]: fail(502) }))
-      await expect(live('getTopology')()).rejects.toThrow(ApiError)
-    }
+    // running" when the backend is merely down, or predates `view`.
+    stub({ '/api/v1/topology/page': fail(502) })
+    await expect(live('getTopology')()).rejects.toThrow(ApiError)
+    stub({ '/api/v1/topology/page': { shape: {} } })
+    await expect(live('getTopology')()).rejects.toThrow(ApiError)
   })
 })
 
@@ -3554,7 +3523,7 @@ describe('sensors', () => {
 
   it('builds a detail from the overview bundle and the sensor-event rows', async () => {
     const calls = stub(operationsFixtures())
-    const detail = (await live('getSensorDetail')('cowrie'))!
+    const { detail } = (await live('getSensorDetail')('cowrie'))!
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/sensors/cowrie/page',
     ])
@@ -3581,7 +3550,7 @@ describe('sensors', () => {
     // fill either, and a fabricated leaderboard would be a worse lie than a
     // blank panel.
     stub(operationsFixtures())
-    const detail = (await live('getSensorDetail')('cowrie'))!
+    const { detail } = (await live('getSensorDetail')('cowrie'))!
     expect(detail.byType).toEqual([])
     expect(detail.reading).toEqual({ what: '', columns: [], artefacts: [] })
   })
@@ -3591,7 +3560,7 @@ describe('sensors', () => {
     // last-seen, and no kind, ports, persona or location. The header's
     // "no listener" and blank decoy are the honest rendering of that.
     stub(operationsFixtures())
-    const { sensor } = (await live('getSensorDetail')('cowrie'))!
+    const { sensor } = (await live('getSensorDetail')('cowrie'))!.detail
     expect(sensor).toMatchObject({
       id: 'cowrie',
       name: 'cowrie',
@@ -3616,7 +3585,7 @@ describe('sensors', () => {
           },
         }),
       )
-      return (await live('getSensorDetail')('cowrie'))!.sensor.status
+      return (await live('getSensorDetail')('cowrie'))!.detail.sensor.status
     }
     expect(await detail('ACTIVE')).toBe('online')
     expect(await detail('QUIET')).toBe('degraded')
@@ -3641,7 +3610,7 @@ describe('sensors', () => {
     // filled at the seam with what is genuinely absent upstream — the kind
     // off the sensor's own event name, everything else absent.
     stub(operationsFixtures())
-    const [sensorEvent] = (await live('getSensorDetail')('cowrie'))!
+    const [sensorEvent] = (await live('getSensorDetail')('cowrie'))!.detail
       .recentEvents
     expect(sensorEvent).toMatchObject({
       id: 'ev-1',

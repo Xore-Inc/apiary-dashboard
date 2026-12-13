@@ -101,12 +101,7 @@ function SensorLayout() {
           </HStack>
         )
       }
-      actions={
-        <SensorPicker
-          current={id}
-          sensors={loaded?.catalog.map((c) => c.sensor) ?? [id]}
-        />
-      }
+      actions={<SensorPicker current={id} sensors={loaded?.sensors ?? [id]} />}
       facts={[
         {
           label: `Events / ${(detail?.window ?? '24 h').replace(' ', '')}`,
