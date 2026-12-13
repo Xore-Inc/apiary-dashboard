@@ -4,7 +4,6 @@
   "getAuthEvents": 2,
   "getCampaign": 2,
   "getCanarytokens": 3,
-  "getCredentials": 2,
   "getIpProfile": 3,
   "getMlAnomalies": 6,
   "getNetworkCampaigns": 2,

@@ -9,11 +9,9 @@ import type {
 import type {
   CanaryFiredPageWire,
   CanaryTokenTypeWire,
-  CanarytokenListWire,
   CanarytokenRecordWire,
   CanarytokenStorePageWire,
   CreatedCanarytokenWire,
-  CredentialListWire,
   CredentialRecordWire,
 } from '../contracts/tools'
 
@@ -48,10 +46,6 @@ export function canaryToken(
 /** POST /api/v1/canarytokens. */
 export const createdCanarytoken = (wire: CreatedCanarytokenWire): CanaryToken =>
   canaryToken(wire)
-
-/** GET /api/v1/canarytokens. */
-export const canarytokenList = (wire: CanarytokenListWire): CanaryToken[] =>
-  wire.tokens.map(canaryToken)
 
 /** GET /api/v1/store/canarytokens. */
 export function canarytokenStorePage(wire: CanarytokenStorePageWire): {
@@ -100,5 +94,3 @@ export function baitCredential(wire: CredentialRecordWire): BaitCredential {
 }
 
 /** GET /api/v1/credentials. */
-export const credentialList = (wire: CredentialListWire): BaitCredential[] =>
-  wire.credentials.map(baitCredential)

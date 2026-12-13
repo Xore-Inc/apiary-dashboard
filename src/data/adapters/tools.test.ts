@@ -7,12 +7,11 @@ import type {
 } from '../contracts/tools'
 import {
   baitCredential,
+  canaryToken,
   canaryTokenTypes,
   canaryTriggers,
-  canarytokenList,
   canarytokenStorePage,
   createdCanarytoken,
-  credentialList,
 } from './tools'
 
 const record: CanarytokenRecordWire = {
@@ -76,10 +75,8 @@ describe('tools adapters', () => {
     expect('artifact' in token).toBe(false)
   })
 
-  it('maps GET /canarytokens and the store page, filename_hint as the artifact', () => {
-    expect(canarytokenList({ tokens: [record] })[0].artifact).toBe(
-      'payroll.docx',
-    )
+  it('maps a token record and the store page, filename_hint as the artifact', () => {
+    expect(canaryToken(record).artifact).toBe('payroll.docx')
     const page = canarytokenStorePage({
       total: 26,
       rows: [{ ...record, _doc_id: record.id }],
@@ -138,25 +135,18 @@ describe('tools adapters', () => {
     expect('manageUrl' in bare).toBe(false)
   })
 
-  it('maps GET /credentials and the POST record', () => {
-    expect(
-      credentialList({ available: true, credentials: [credential] }),
-    ).toEqual([
-      {
-        id: credential.id,
-        path: credential.path,
-        target: 'cowrie_honeyfs',
-        username: 'deploy',
-        password: credential.password,
-        memo: 'aws bait',
-        template: credential.content_template,
-        createdAt: credential.created_at,
-        createdBy: 'analyst',
-      },
-    ])
-    expect(
-      credentialList({ available: false, error: 'es down', credentials: [] }),
-    ).toEqual([])
+  it('maps a credential record', () => {
+    expect(baitCredential(credential)).toEqual({
+      id: credential.id,
+      path: credential.path,
+      target: 'cowrie_honeyfs',
+      username: 'deploy',
+      password: credential.password,
+      memo: 'aws bait',
+      template: credential.content_template,
+      createdAt: credential.created_at,
+      createdBy: 'analyst',
+    })
   })
 
   it('maps rotate and link-token records, dropping an unlinked token', () => {

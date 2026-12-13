@@ -116,12 +116,10 @@ import {
 } from './adapters/operations'
 import {
   baitCredential,
-  canarytokenList,
   canarytokenStorePage,
   canaryTokenTypes,
   canaryTriggers,
   createdCanarytoken,
-  credentialList,
 } from './adapters/tools'
 import {
   DEFAULT_PREFERENCES_WIRE,
@@ -222,10 +220,8 @@ import type {
 import type {
   CanaryFiredPageWire,
   CanaryTokenTypeWire,
-  CanarytokenListWire,
   CanarytokenStorePageWire,
   CreatedCanarytokenWire,
-  CredentialListWire,
   CredentialRecordWire,
 } from './contracts/tools'
 import type {
@@ -1244,21 +1240,14 @@ const createCanarytoken: Backend['createCanarytoken'] = async (input) => {
  * invisible. So `available: false` throws, and the page's existing
  * error-with-retry state renders instead. An empty `credentials` WITH
  * `available: true` is the real answer and still returns []. */
-const getCredentials: Backend['getCredentials'] = async () => {
-  const [list, tokens] = await Promise.all([
-    get<CredentialListWire>('getCredentials', '/api/v1/credentials'),
-    get<CanarytokenListWire>('getCredentials', '/api/v1/canarytokens'),
-  ])
-  if (list && !list.available)
-    throw new ApiError('unavailable', 'getCredentials', {
-      detail: list.error || 'credentials are unavailable',
-    })
-  return {
-    credentials: credentialList(list ?? { available: true, credentials: [] }),
-    tokens: canarytokenList(tokens ?? { tokens: [] }),
-    targets: [CREDENTIAL_TARGET],
-  }
-}
+/** GET /api/v1/credentials/page (#578): the bait credentials, the
+ * canarytokens and the plant targets, shaped by the backend (administrators
+ * only, there and in authorize). */
+const getCredentials: Backend['getCredentials'] = async () =>
+  (await get<Awaited<ReturnType<Backend['getCredentials']>>>(
+    'getCredentials',
+    '/api/v1/credentials/page',
+  )) ?? { credentials: [], tokens: [], targets: [CREDENTIAL_TARGET] }
 
 /** The one implant target `credentials.rs` implements (L157, and the
  * `target` default at L176). Not a page setting: the backend refuses
