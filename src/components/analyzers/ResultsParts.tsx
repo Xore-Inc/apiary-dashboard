@@ -34,7 +34,7 @@ import type {
 import type { RunState } from '#/data/runState'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDataMutation } from '#/lib/mutation'
-import { orPending } from '#/lib/pending'
+import { useDeferredData } from '#/lib/pending'
 import { word } from '#/lib/resultsSearch'
 import type {
   QueueSearch,
@@ -159,7 +159,7 @@ function ResultCell({ job }: { job: GpuQueueRow }) {
 
 /** The GPU queue, one page at a time (#578): the backend pages, filters,
  * counts and formats it, and the region renders its answer as it comes,
- * under its own skeleton. Another page or status keeps the rows on screen
+ * under its own skeleton, as a transition (dash#578). Another page or status keeps the rows on screen
  * (marked busy) until the backend answers. */
 export function useQueuePage(search: QueueSearch) {
   const queue = useQuery({
@@ -167,7 +167,7 @@ export function useQueuePage(search: QueueSearch) {
     placeholderData: keepPreviousData,
   })
   return {
-    page: orPending(queue.data),
+    page: useDeferredData(queue.data),
     busy: queue.isPlaceholderData,
     error: queue.data ? undefined : (queue.error ?? undefined),
   }
@@ -354,6 +354,8 @@ export function runsArgs(
 
 /** One runs list's read: the loader's answer first, then each filter or
  * page as it answers, the rows on screen kept (and marked busy) until then.
+ * The rows draw as a transition (dash#578), in slices the browser can
+ * interrupt, not one long task.
  * Another tab or range is another view: its rows are never shown here. */
 export function useRunsPage(
   args: AnalysisRunsQuery,
@@ -368,7 +370,7 @@ export function useRunsPage(
     },
   })
   return {
-    page: orPending(runs.data),
+    page: useDeferredData(runs.data),
     busy: runs.isPlaceholderData,
     error: runs.data ? undefined : (runs.error ?? undefined),
   }
