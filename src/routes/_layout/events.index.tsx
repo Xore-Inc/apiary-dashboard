@@ -5,6 +5,7 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
+import { useDeferredData } from '#/lib/pending'
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { textParam } from '#/lib/searchParams'
 import { Button } from '@astryxdesign/core/Button'
@@ -299,10 +300,12 @@ function EventOpenIn({ event }: { event: HoneypotEvent }) {
 function EventsPage() {
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
-  const events = usePageQuery(
-    request && eventsQuery({ ...filters, ...request }),
+  // The rows and the facets draw as a transition (dash#578): the list's
+  // answer renders in slices the browser can interrupt, not one long task.
+  const events = useDeferredData(
+    usePageQuery(request && eventsQuery({ ...filters, ...request })),
   )
-  const facets = usePageQuery(facetsQuery())
+  const facets = useDeferredData(usePageQuery(facetsQuery()))
   const vocabulary = usePageQuery(
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
