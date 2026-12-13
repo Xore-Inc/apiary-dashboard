@@ -2,7 +2,7 @@ import { pageSsr } from '#/lib/pageSsr'
 import { GroupBreakdown, SkeletonPanels } from '#/components/EntityBlocks'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { usePageQuery } from '#/lib/query'
-import { iocQuery } from '#/data/resources'
+import { iocMembersQuery, iocQuery } from '#/data/resources'
 
 const parent = getRouteApi('/_layout/ioc/$kind/$value')
 
@@ -13,8 +13,12 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/breakdown')({
 })
 
 function TabView() {
-  const rec = usePageQuery(
-    iocQuery(parent.useParams().kind, parent.useParams().value),
-  )?.group
-  return rec ? <GroupBreakdown group={rec} /> : <SkeletonPanels />
+  const { kind, value } = parent.useParams()
+  const rec = usePageQuery(iocQuery(kind, value))?.group
+  const members = usePageQuery(iocMembersQuery(kind, value))
+  return rec ? (
+    <GroupBreakdown group={rec} networks={{ rows: members?.networks }} />
+  ) : (
+    <SkeletonPanels />
+  )
 }

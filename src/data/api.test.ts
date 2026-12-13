@@ -342,6 +342,7 @@ describe('which queries the real backend answers', () => {
         'getInfraClusters',
         'getIoc',
         'getIocCatalog',
+        'getIocMembers',
         'getIpProfile',
         'getKillChain',
         'getExploits',

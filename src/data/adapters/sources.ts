@@ -75,7 +75,9 @@ const networksOf = (members: ReadonlyArray<{ ip: string }>) =>
     return network ? [network] : []
   })
 
-export const sourceProfiles = (wire: SourcesPageWire): SourceProfile[] =>
+export const sourceProfiles = <TWire extends Pick<SourcesPageWire, 'rows'>>(
+  wire: TWire,
+): SourceProfile[] =>
   wire.rows.map((row) => ({
     ip: row.ip,
     country: row.country,

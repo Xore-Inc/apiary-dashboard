@@ -62,7 +62,7 @@ function IocOverview() {
         />
         <StatTile
           label="Source IPs"
-          value={ioc?.group.members.length}
+          value={ioc?.sourcesTotal}
           href={`${base}/sources`}
         />
         <StatTile
