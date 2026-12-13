@@ -1,6 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
-import { useDeferredValue, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { virusTotalLink } from '#/lib/toolLinks'
@@ -37,7 +37,7 @@ import { ensure, startQuery, usePageQuery } from '#/lib/query'
 import { Deferred } from '#/components/Deferred'
 import { PanelBackendGap } from '#/components/PanelBackendGap'
 import { isBackendGap } from '#/lib/backendGap'
-import { orPending } from '#/lib/pending'
+import { useDeferredData } from '#/lib/pending'
 import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { SeverityToken } from '#/components/SeverityToken'
@@ -336,7 +336,7 @@ function AttackVectorsPanel() {
   })
   // Rendered as a transition (dash#578): the region draws its answer in
   // slices the browser can interrupt, not one long task when it lands.
-  const read = useDeferredValue(orPending(data))
+  const read = useDeferredData(data)
   const offered = read?.sensors ?? []
   const [selected, setPicked] = usePicked(read?.selected, !isPlaceholderData)
   const setSensors = useSetSensors('vectorSensors', offered)
@@ -421,7 +421,7 @@ function ActivityPanel() {
   })
   // Rendered as a transition (dash#578): the region draws its answer in
   // slices the browser can interrupt, not one long task when it lands.
-  const read = useDeferredValue(orPending(data))
+  const read = useDeferredData(data)
   const offered = read?.offered ?? []
   const [selected, setPicked] = usePicked(read?.selected, !isPlaceholderData)
   const setSensors = useSetSensors('activitySensors', offered)
@@ -468,7 +468,7 @@ function OriginsPanel() {
   )
   // Rendered as a transition (dash#578): the region draws its answer in
   // slices the browser can interrupt, not one long task when it lands.
-  const read = useDeferredValue(orPending(data))
+  const read = useDeferredData(data)
   return (
     <Panel
       title="Attack origins"
@@ -1032,7 +1032,7 @@ function rangeOf(raw: unknown): RangeId | undefined {
 
 function OverviewPage() {
   const { window, tz } = useRegionArgs()
-  const head = useDeferredValue(
+  const head = useDeferredData(
     usePageQuery(overviewPageQuery.head({ part: 'head', tz, ...window })),
   )
   const { view = 'live', section } = Route.useSearch()
