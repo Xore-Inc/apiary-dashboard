@@ -21,6 +21,7 @@ import {
   eventsQuery,
   recordingSourceIpQuery,
 } from './adapters/explorer'
+import { reportDefinition } from './adapters/reports'
 import type {
   EventPageWire,
   FilterValuesWire,
@@ -4021,6 +4022,12 @@ const generatedWire = {
 }
 
 const reportsFixtures = (over: Record<string, unknown> = {}) => ({
+  '/api/v1/reports/page': {
+    templates: [],
+    elements: templatesWire.elements,
+    definitions: [],
+    generated: [],
+  },
   '/api/v1/reports/templates': templatesWire,
   '/api/v1/reports/definitions': { definitions: [definitionWire] },
   '/api/v1/store/generated-reports': {
@@ -4501,48 +4508,30 @@ const savedDefinition = {
   created: '',
 }
 
-describe('the reports studio reads its three documents', () => {
-  it('maps the catalog, the definitions and the generated history into one page', async () => {
-    const calls = stub(reportsFixtures())
-    const data = await live('getReports')()
-    // `size` is the generic store handler's own cap (stores.rs store_page).
-    expect(new URL(calls[2]).searchParams.get('size')).toBe('100')
-    expect(data.templates[0]).toEqual({
-      id: 'executive',
-      name: 'Executive',
-      description: 'One-page brief',
-      elements: ['summary'],
-    })
-    expect(data.elements).toEqual(templatesWire.elements)
-    expect(data.definitions[0]).toMatchObject({
-      id: 'rd_7f3a',
-      theme: 'light',
-      scope: { window: '7d', ip: ['203.0.113.42'], sensor: ['cowrie'] },
-    })
-    // The generated store row carries `_doc_id` beside the meta; the id comes
-    // off the meta and the extra field is dropped, not merged.
-    expect(data.generated).toEqual([
-      {
-        id: 'gr_19c2',
-        title: 'SSH activity',
-        template: 'executive',
-        origin: 'schedule',
-        createdAt: generatedWire.created_at,
-        sizeBytes: 184_320,
-        definitionId: 'rd_7f3a',
-      },
+describe('the reports studio reads its page', () => {
+  it('reads the page in one request and passes it through', async () => {
+    const page = {
+      templates: [
+        {
+          id: 'executive',
+          name: 'Executive',
+          description: 'One-page brief',
+          elements: ['summary'],
+        },
+      ],
+      elements: templatesWire.elements,
+      definitions: [reportDefinition(definitionWire)],
+      generated: [],
+    }
+    const calls = stub({ '/api/v1/reports/page': page })
+    expect(await live('getReports')()).toEqual(page)
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/reports/page',
     ])
   })
 
   it('fails as an error, never as a studio with nothing in it', async () => {
-    stub({ ...reportsFixtures(), '/api/v1/store/generated-reports': fail(502) })
-    await expect(live('getReports')()).rejects.toThrow(ApiError)
-    stub({
-      ...reportsFixtures(),
-      '/api/v1/reports/definitions': () => {
-        throw new TypeError('fetch failed')
-      },
-    })
+    stub({ '/api/v1/reports/page': fail(502) })
     await expect(live('getReports')()).rejects.toThrow(ApiError)
   })
 })
@@ -4551,8 +4540,7 @@ describe('the reports slice gaps, each one where it belongs', () => {
   it('GAP 1: a scope filter is one string on the wire and a list on the page, so both directions are lossy', async () => {
     // Read: three values on the page, the first on the wire. The store builds
     // a single term query, so a second value has nowhere to go.
-    stub(reportsFixtures())
-    const [def] = (await live('getReports')()).definitions
+    const def = reportDefinition(definitionWire)
     expect(def.scope.ip).toEqual(['203.0.113.42'])
 
     // Save: the page keeps three, the body keeps one.
@@ -4578,8 +4566,7 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // it, so the page never shows it and a save never sends it back — the
     // definition is silently re-scoped on the next edit. Asserted, not fixed:
     // adding a page field is a types.ts change this slice does not make.
-    stub(reportsFixtures())
-    const [def] = (await live('getReports')()).definitions
+    const def = reportDefinition(definitionWire)
     expect(definitionWire.scope.network).toBe('203.0.113.0/24')
     expect(JSON.stringify(def)).not.toContain('203.0.113.0/24')
 
@@ -4602,26 +4589,17 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // and the save body omits `schedule` entirely. That is the backend's own
     // behaviour (reports_store stores the absent schedule as disabled), not a
     // bug papered over here: the schedule the operator disabled stays off.
-    stub(
-      reportsFixtures({
-        '/api/v1/reports/definitions': {
-          definitions: [
-            {
-              ...definitionWire,
-              schedule: {
-                enabled: false,
-                frequency: 'weekly',
-                hour: 6,
-                minute: 30,
-                weekday: 1,
-                month_day: 1,
-              },
-            },
-          ],
-        },
-      }),
-    )
-    const [def] = (await live('getReports')()).definitions
+    const def = reportDefinition({
+      ...definitionWire,
+      schedule: {
+        enabled: false,
+        frequency: 'weekly',
+        hour: 6,
+        minute: 30,
+        weekday: 1,
+        month_day: 1,
+      },
+    })
     expect(def.schedule).toBeNull()
 
     stub(
@@ -4642,19 +4620,10 @@ describe('the reports slice gaps, each one where it belongs', () => {
     // by any success. The page type has no field for it, so a save would
     // reset it — here the body omits the whole schedule rather than sending a
     // fabricated `failures: 0`, which is what keeps the counter intact.
-    stub(
-      reportsFixtures({
-        '/api/v1/reports/definitions': {
-          definitions: [
-            {
-              ...definitionWire,
-              schedule: { ...definitionWire.schedule, failures: 7 },
-            },
-          ],
-        },
-      }),
-    )
-    const [def] = (await live('getReports')()).definitions
+    const def = reportDefinition({
+      ...definitionWire,
+      schedule: { ...definitionWire.schedule, failures: 7 },
+    })
     expect(JSON.stringify(def)).not.toContain('failures')
 
     stub(
@@ -4676,33 +4645,12 @@ describe('the reports slice gaps, each one where it belongs', () => {
     })
   })
 
-  it('GAP 4: the wire fields with no page field are dropped, and an empty generated title falls back to name', async () => {
-    // `updated` on the definition; the template's title/theme/window and its
-    // sandbox/payload/ghidra flags; the generated row's `name` and `theme`.
-    stub(reportsFixtures())
-    const data = await live('getReports')()
+  it('GAP 4: the definition fields with no page field are dropped', () => {
+    // `updated` on the definition. (The read side, templates and the
+    // generated history included, is the backend's: GET /api/v1/reports/page.)
     expect(definitionWire.updated).toBe('2026-09-20T10:00:00Z')
-    expect(JSON.stringify(data.definitions[0])).not.toContain(
+    expect(JSON.stringify(reportDefinition(definitionWire))).not.toContain(
       '2026-09-20T10:00:00Z',
-    )
-    // The artifact flag that says which template this is: `payload: true` on
-    // the wire, and nothing on the page to put it in.
-    expect(JSON.stringify(data.templates[1])).not.toContain('Payload report')
-    expect(JSON.stringify(data.templates[1])).not.toContain('30d')
-    expect(JSON.stringify(data.generated[0])).not.toContain('Executive brief')
-
-    // The fallback is the one that is not a loss: the history row's title
-    // reads from `name` when `title` is empty.
-    stub(
-      reportsFixtures({
-        '/api/v1/store/generated-reports': {
-          total: 1,
-          rows: [{ ...generatedWire, title: '', _doc_id: 'gr_19c2' }],
-        },
-      }),
-    )
-    expect((await live('getReports')()).generated[0].title).toBe(
-      'Weekly SSH brief',
     )
   })
 

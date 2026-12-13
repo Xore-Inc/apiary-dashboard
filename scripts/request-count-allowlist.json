@@ -11,7 +11,6 @@
   "getOverviewViews": 19,
   "getPayloadDelivery": 2,
   "getReplayDetail": 2,
-  "getReports": 3,
   "getSensorDetail": 4,
   "getSettings": 8,
   "getTopology": 3

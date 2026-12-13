@@ -7,9 +7,7 @@ import type {
 } from '../contracts/reports'
 import {
   generateReportResult,
-  generatedReportPage,
   reportDefinitionBody,
-  reportDefinitions,
   reportTemplates,
   savedReportDefinition,
 } from './reports'
@@ -89,8 +87,8 @@ describe('reports adapters', () => {
     })
   })
 
-  it('maps GET /reports/definitions', () => {
-    const [def] = reportDefinitions({ definitions: [definition] })
+  it('maps a saved definition (the POST/PUT envelope)', () => {
+    const def = savedReportDefinition({ definition })
     expect(def).toEqual({
       id: 'rd_7f3a',
       name: 'Weekly SSH brief',
@@ -136,7 +134,7 @@ describe('reports adapters', () => {
   })
 
   it('builds the POST/PUT body from a page definition, keeping the first scope value', () => {
-    const page = reportDefinitions({ definitions: [definition] })[0]
+    const page = savedReportDefinition({ definition })
     const body = reportDefinitionBody({
       ...page,
       scope: { ...page.scope, ip: ['198.51.100.4', '198.51.100.5'] },
@@ -157,27 +155,6 @@ describe('reports adapters', () => {
       month_day: 1,
     })
     expect(body.branding.header_left).toBe('')
-  })
-
-  it('maps GET /store/generated-reports', () => {
-    const page = generatedReportPage({
-      total: 1,
-      rows: [{ ...meta, _doc_id: meta.id }],
-    })
-    expect(page).toEqual({
-      total: 1,
-      reports: [
-        {
-          id: 'gr_19c2',
-          title: 'SSH activity',
-          template: 'executive',
-          origin: 'schedule',
-          createdAt: '2026-09-28T06:30:04Z',
-          sizeBytes: 184_320,
-          definitionId: 'rd_7f3a',
-        },
-      ],
-    })
   })
 
   it('maps POST /reports/definitions/{id}/generate', () => {

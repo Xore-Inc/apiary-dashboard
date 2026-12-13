@@ -74,9 +74,7 @@ import type { EventRowGap } from './adapters/events'
 import type { SensorEventGap } from './adapters/operations'
 import {
   generateReportResult,
-  generatedReportPage,
   reportDefinitionBody,
-  reportDefinitions,
   reportTemplates,
   savedReportDefinition,
 } from './adapters/reports'
@@ -232,10 +230,8 @@ import type {
 } from './contracts/tools'
 import type {
   GenerateReportWire,
-  GeneratedReportPageWire,
   ReportDeletedWire,
   ReportDefinitionEnvelopeWire,
-  ReportDefinitionsWire,
   ReportTemplatesWire,
 } from './contracts/reports'
 import type {
@@ -419,6 +415,7 @@ import type {
   ShellSummary,
   OverviewPageQuery,
   KillChainData,
+  ReportsData,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -2677,25 +2674,15 @@ const purgeDeadLetters: Backend['purgeDeadLetters'] = async (query) => {
  *
  * `Promise.all`, like every other composite read here: a half-built studio is
  * worse than an erroring one. */
-const getReports: Backend['getReports'] = async () => {
-  const [templates, definitions, generated] = await Promise.all([
-    get<ReportTemplatesWire>('getReports', '/api/v1/reports/templates'),
-    get<ReportDefinitionsWire>('getReports', '/api/v1/reports/definitions'),
-    get<GeneratedReportPageWire>(
-      'getReports',
-      '/api/v1/store/generated-reports',
-      { offset: 0, size: 100 },
-    ),
-  ])
-  const { reports } = generatedReportPage(generated ?? { total: 0, rows: [] })
-  return {
-    ...reportTemplates(templates ?? { templates: [], elements: [] }),
-    definitions: reportDefinitions(definitions ?? { definitions: [] }),
-    // The adapter names the page's list `reports`; the page type names it
-    // `generated`, and the rename is a field name, not a mapping.
-    generated: reports,
+/** GET /api/v1/reports/page (#578): the template catalog, the saved
+ * definitions and the newest generated reports, shaped by the backend. */
+const getReports: Backend['getReports'] = async () =>
+  (await get<ReportsData>('getReports', '/api/v1/reports/page')) ?? {
+    templates: [],
+    elements: [],
+    definitions: [],
+    generated: [],
   }
-}
 
 /** POST or PUT /api/v1/reports/definitions[/{id}].
  *
