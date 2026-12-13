@@ -14,7 +14,6 @@ import type {
   IdentityFusion,
   InfraCluster,
   IpProfile,
-  KillChainData,
   NetworkCampaign,
   SourceProfile,
   SharedSignal,
@@ -25,11 +24,8 @@ import type {
   AttackerEntityWire,
   AttackerGraphWire,
   BlockedIpsWire,
-  AttckGridWire,
-  CampaignTimelineWire,
   CampaignWire,
   FusionWire,
-  SankeyWire,
   CampaignPageWire,
   ClusterPageWire,
   CorrelationWire,
@@ -330,65 +326,7 @@ export const ipProfile = (wire: IpProfileWire): IpProfile => {
   }
 }
 
-// ---- GET /api/v1/charts/{attck-coverage,kill-chain-sankey,campaign-timeline}
-
-/** GET /api/v1/charts/attck-coverage. The wire's `techniques` entries are
- * `"T1059.004 Unix Shell"` — id and name joined by one space — so they are
- * split back apart here rather than the page rendering the joined string as
- * a name. A cell is positional (`tactic_idx` / `technique_idx`), and a cell
- * pointing outside either list is dropped rather than rendered as `undefined`. */
-export const attackCoverage = (
-  wire: AttckGridWire,
-): Pick<KillChainData, 'tactics' | 'coverage'> => {
-  const ids = wire.techniques.map((entry) => entry.split(' ')[0])
-  return {
-    tactics: wire.tactics,
-    coverage: wire.cells.flatMap((cell) => {
-      const id = ids[cell.technique_idx]
-      const tactic = wire.tactics[cell.tactic_idx]
-      return id && tactic
-        ? [
-            {
-              tactic,
-              technique: id,
-              name: wire.techniques[cell.technique_idx].slice(id.length + 1),
-              events: cell.count,
-            },
-          ]
-        : []
-    }),
-  }
-}
-
-/** GET /api/v1/charts/kill-chain-sankey. The links name their tactics; the
- * page's Sankey indexes into `nodes`, so the names are resolved here. A
- * link naming a node the list does not hold is dropped, not drawn to 0. */
-export const killChainFlow = (wire: SankeyWire) => {
-  const index = new Map(wire.nodes.map((node, i) => [node.name, i]))
-  return {
-    nodes: wire.nodes.map((node) => ({ name: node.name })),
-    links: wire.links.flatMap((link) => {
-      const source = index.get(link.source)
-      const target = index.get(link.target)
-      return source === undefined || target === undefined
-        ? []
-        : [{ source, target, value: link.value }]
-    }),
-  }
-}
-
-/** GET /api/v1/charts/campaign-timeline. Epoch millis in, ISO strings out —
- * the page's timeline parses with `Date.parse`, so the conversion happens
- * once here rather than in the chart. */
-export const campaignTimeline = (
-  wire: CampaignTimelineWire[],
-): KillChainData['timeline'] =>
-  wire.map((row) => ({
-    cidr: row.cidr,
-    first: new Date(row.start_ms).toISOString(),
-    last: new Date(row.end_ms).toISOString(),
-    events: row.events,
-  }))
+// ---- GET /api/v1/charts/attacker-fusion
 
 /** GET /api/v1/charts/attacker-fusion. The three page fields are the wire's
  * three arrays; the category a sensor does not produce is a zero column

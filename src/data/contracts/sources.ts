@@ -441,37 +441,6 @@ export interface IpBlockWrittenWire {
   BlockedAt: string
   ExpiresAt: string | null
 }
-// ---- GET /api/v1/charts/{attck-coverage,kill-chain-sankey,campaign-timeline}
-
-/** GET /api/v1/charts/attck-coverage — kill_chain.rs `AttckGrid`. The
- * cells index into BOTH lists (`tactic_idx`, `technique_idx`), and
- * `techniques` entries are `"T1059.004 Unix Shell"` — id and name joined by
- * one space, so the seam splits them back apart. */
-export interface AttckGridWire {
-  tactics: string[]
-  techniques: string[]
-  cells: Array<{ tactic_idx: number; technique_idx: number; count: number }>
-}
-
-/** GET /api/v1/charts/kill-chain-sankey — kill_chain.rs `SankeyData`. Links
- * carry tactic NAMES as source/target, unlike the topology's own flow graph
- * (operations.ts), so the page's index-shaped links need a name→index pass. */
-export interface SankeyWire {
-  nodes: Array<{ name: string }>
-  links: Array<{ source: string; target: string; value: number }>
-}
-
-/** GET /api/v1/charts/campaign-timeline — kill_chain.rs `TimelineRow`, a
- * bare array over campaigns-v1 sorted by `first` ascending. Times are epoch
- * MILLIS (`start_ms`, `end_ms`), which the page renders through Date. */
-export interface CampaignTimelineWire {
-  cidr: string
-  start_ms: number
-  end_ms: number
-  score: number
-  events: number
-}
-
 // ---- GET /api/v1/charts/attacker-fusion?id= -------------------------------
 
 /** GET /api/v1/charts/attacker-fusion — fusion.rs `Fusion`. `categories`

@@ -6473,70 +6473,37 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     expect(out[0].id).toBe('credential:AS15169 Google LLC')
   })
 
-  it('fans the kill-chain page out over its three chart documents', async () => {
-    const calls = stub(
-      sourcesFixtures({
-        '/api/v1/charts/attck-coverage': {
-          tactics: ['Execution', 'Initial Access'],
-          techniques: [
-            'T1059.004 Unix Shell',
-            'T1190 Exploit Public-Facing Application',
-          ],
-          cells: [
-            { tactic_idx: 0, technique_idx: 0, count: 40 },
-            { tactic_idx: 1, technique_idx: 1, count: 7 },
-          ],
+  it('reads the kill-chain page in one request and passes it through', async () => {
+    const page = {
+      tactics: ['Execution', 'Initial Access'],
+      coverage: [
+        {
+          tactic: 'Execution',
+          technique: 'T1059.004',
+          name: 'Unix Shell',
+          events: 40,
         },
-        '/api/v1/charts/kill-chain-sankey': {
-          nodes: [{ name: 'Reconnaissance' }, { name: 'Initial Access' }],
-          links: [
-            { source: 'Reconnaissance', target: 'Initial Access', value: 12 },
-          ],
+      ],
+      flow: {
+        nodes: [{ name: 'Reconnaissance' }, { name: 'Initial Access' }],
+        links: [{ source: 0, target: 1, value: 12 }],
+      },
+      timeline: [
+        {
+          cidr,
+          first: '2025-09-04T15:33:20.000Z',
+          last: '2025-09-05T19:20:00.000Z',
+          events: 4210,
         },
-        '/api/v1/charts/campaign-timeline': [
-          {
-            cidr,
-            start_ms: 1_757_000_000_000,
-            end_ms: 1_757_100_000_000,
-            score: 71,
-            events: 4210,
-          },
-        ],
-      }),
-    )
-    const out = await live('getKillChain')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/charts/attck-coverage',
-      '/api/v1/charts/campaign-timeline',
-      '/api/v1/charts/kill-chain-sankey',
+      ],
+    }
+    const calls = stub(sourcesFixtures({ '/api/v1/kill-chain/page': page }))
+    const out = await live('getKillChain')('24h')
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/kill-chain/page',
     ])
-    // The grid's technique entries are "T1059.004 Unix Shell"; the page wants
-    // the id and the name apart.
-    expect(out.coverage).toEqual([
-      {
-        tactic: 'Execution',
-        technique: 'T1059.004',
-        name: 'Unix Shell',
-        events: 40,
-      },
-      {
-        tactic: 'Initial Access',
-        technique: 'T1190',
-        name: 'Exploit Public-Facing Application',
-        events: 7,
-      },
-    ])
-    // The sankey names its tactics; the page's Sankey indexes into nodes.
-    expect(out.flow.links).toEqual([{ source: 0, target: 1, value: 12 }])
-    // The timeline's times are epoch millis; the chart parses ISO strings.
-    expect(out.timeline).toEqual([
-      {
-        cidr,
-        first: '2025-09-04T15:33:20.000Z',
-        last: '2025-09-05T19:20:00.000Z',
-        events: 4210,
-      },
-    ])
+    expect(new URL(calls[0]).searchParams.get('since')).toBe('24h')
+    expect(out).toEqual(page)
   })
 
   it('answers the ip profile from investigate/ip joined with the block and the entity', async () => {
