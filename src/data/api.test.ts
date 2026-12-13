@@ -759,19 +759,23 @@ describe('the responses it maps', () => {
     expect(out!.events[0].severity).toBeUndefined()
   })
 
-  it('maps the recordings list and the replay, filtered to the one shasum', async () => {
-    stub({
-      '/api/v1/recordings/': replayWire,
-      '/api/v1/recordings': recordingPage,
+  it('maps the recordings page: the replay and the sessions the backend chose (#578)', async () => {
+    const calls = stub({
+      '/api/v1/recordings/ab12cd34/page': {
+        replay: replayWire,
+        sessions: recordingPage.rows.filter((row) => row.shasum === 'ab12cd34'),
+      },
     })
     const out = await live('getReplayDetail')('ab12cd34')
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/recordings/ab12cd34/page',
+    ])
     expect(out).toMatchObject({
       replay: { shasum: 'ab12cd34', frames: 118 },
       sessions: [{ shasum: 'ab12cd34' }],
       attacker: null,
     })
   })
-
   it('maps the grouped search, keeping the overflow link', async () => {
     stub({ '/api/v1/search': searchWire })
     expect(await live('searchAll')('uname')).toEqual([
@@ -2347,10 +2351,32 @@ const settingsFixtures = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-describe('the settings page, fanned out over its eight documents', () => {
-  it('reads the wire ones and leaves preferences at the backend default', async () => {
-    const calls = stub(settingsFixtures())
+/** The settings page as GET /api/v1/settings/page answers it (#578): each
+ * part the body of the endpoint it was read from, null where the backend left
+ * it out (the admin-only history for a viewer, preferences without a subject). */
+const settingsPage = (over: Record<string, unknown> = {}) => {
+  const docs = settingsFixtures()
+  return {
+    config: docs['/api/v1/config'],
+    users: docs['/api/v1/users'],
+    history: docs['/api/v1/config/history'],
+    audit: docs['/api/v1/audit'],
+    services: docs['/api/v1/services'],
+    reporter: docs['/api/v1/reporter-stats'],
+    storage: docs['/api/v1/settings/storage'],
+    templates: docs['/api/v1/reports/templates'],
+    preferences: null,
+    ...over,
+  }
+}
+
+describe('the settings page, composed by the backend in one read (#578)', () => {
+  it('maps every part, and leaves preferences at the backend default without an operator', async () => {
+    const calls = stub({ '/api/v1/settings/page': settingsPage() })
     const out = await liveAs('getSettings', ADMIN_CALLER)()
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/settings/page',
+    ])
     expect(out.config.revision).toBe(14)
     expect(out.config.presentation.appName).toBe('APIARY')
     expect(out.users[0]).toMatchObject({
@@ -2367,36 +2393,39 @@ describe('the settings page, fanned out over its eight documents', () => {
       indexCount: 42,
     })
     expect(out.reportTemplates).toHaveLength(1)
-    // No signed-in operator in this file, so the stored document is the
-    // backend's default_preferences. The operator's own document is covered
-    // in api.preferences.test.ts.
+    // No signed-in operator in this file, so no subject goes on the query and
+    // the stored document is the backend's default_preferences. The operator's
+    // own document is covered in api.preferences.test.ts.
+    expect(new URL(calls[0]).searchParams.has('subject')).toBe(false)
     expect(out.preferences).toMatchObject({
       theme: 'system',
       rowsPerPage: 50,
       notifyCanary: false,
     })
-    expect(calls.some((url) => url.includes('/api/v1/preferences'))).toBe(false)
   })
 
   it('APIARY#3976: a viewer reads the settings without the config history', async () => {
-    const calls = stub(settingsFixtures())
+    // The backend leaves the admin-only part out (null) for a viewer.
+    stub({ '/api/v1/settings/page': settingsPage({ history: null }) })
     const out = await liveAs('getSettings', VIEWER_CALLER)()
     expect(out.config.revision).toBe(14)
     expect(out.history).toEqual([])
-    expect(
-      calls.some((url) => new URL(url).pathname === '/api/v1/config/history'),
-    ).toBe(false)
   })
 
-  it('fails the whole read when one leg fails, rather than building a panel of defaults', async () => {
+  it('fails the whole read when the backend could not read a part, rather than building a panel of defaults', async () => {
     // A `revision: 0` fallback would be a real baseline every later save then
-    // conflicts against, blaming an editor who never existed.
-    stub(settingsFixtures({ '/api/v1/users': fail(502, 'store down') }))
+    // conflicts against, blaming an editor who never existed. The backend
+    // answers a failed part with that part's status.
+    stub({ '/api/v1/settings/page': fail(502, 'users: store down') })
     await expect(live('getSettings')()).rejects.toThrow(ApiError)
   })
 
   it('renders a never-written config document as the shell reads it', async () => {
-    stub(settingsFixtures({ '/api/v1/config': { revision: 0, payload: {} } }))
+    stub({
+      '/api/v1/settings/page': settingsPage({
+        config: { revision: 0, payload: {} },
+      }),
+    })
     const out = await live('getSettings')()
     expect(out.config.revision).toBe(0)
     expect(out.config.presentation.appName).toBe('')
@@ -2994,57 +3023,101 @@ const sensorOverviewWire = {
   measures: [{ label: 'commands', total: 120, max: 9, unit: 'count' }],
 }
 
-const operationsFixtures = (over: Record<string, unknown> = {}) => ({
-  '/api/v1/alerts': alertPageWire,
-  '/api/v1/source-health': healthWire,
-  '/api/v1/topology': topologyWire,
-  '/api/v1/services': {
-    available: true,
-    services: [
-      {
-        name: 'hp-cowrie',
-        state: 'running',
-        exit_code: null,
-        started_at: '2026-10-04T08:00:00Z',
-        restart_count: 0,
-      },
-    ],
-  },
-  '/api/v1/config': configWire,
-  '/api/v1/sensors/catalog': {
-    window: 'now-14d',
-    sensors: [
-      { sensor: 'cowrie', events: 900, last_seen: '2026-10-04T20:41:03Z' },
-    ],
-  },
-  '/api/v1/sensors/cowrie/overview': sensorOverviewWire,
-  '/api/v1/sensors/cowrie/events': {
-    sensor: 'cowrie',
-    total: 1,
-    rows: [
-      {
-        id: 'ev-1',
-        when: '2026-10-04T20:41:03Z',
-        src_ip: '203.0.113.42',
-        src_port: 51322,
-        dst_port: 19022,
-        fields: { eventid: 'cowrie.command.input', input: 'uname -a' },
-      },
-    ],
-  },
-  '/api/v1/store/dead-letters': {
-    total: 1,
-    rows: [
-      {
-        _doc_id: 'dl-1',
-        '@timestamp': '2026-10-04T19:00:00Z',
-        reason: 'mapper_parsing_exception',
-        logset: 'nginx',
-      },
-    ],
-  },
-  ...over,
-})
+/** The composed page reads (#578) as the backend answers them, assembled
+ * from a test's own per-part fixtures so each test keeps saying which part it
+ * varies. Assembly only (the folds and counts are the backend's, tested
+ * there): a part that fails fails the page, a part with no fixture is null. */
+const withPages = (fx: Record<string, unknown>): Record<string, unknown> => {
+  const failed = (paths: string[]) =>
+    paths.map((path) => fx[path]).find((value) => typeof value === 'function')
+  const compose = (parts: Record<string, string>) =>
+    failed(Object.values(parts)) ??
+    Object.fromEntries(
+      Object.entries(parts).map(([key, path]) => [key, fx[path] ?? null]),
+    )
+  const pages: Record<string, unknown> = {
+    '/api/v1/topology/page': compose({
+      shape: '/api/v1/topology',
+      health: '/api/v1/source-health',
+      services: '/api/v1/services',
+    }),
+  }
+  for (const path of Object.keys(fx)) {
+    const sensor = /^\/api\/v1\/sensors\/([^/]+)\/overview$/.exec(path)?.[1]
+    if (!sensor) continue
+    const page = compose({
+      overview: path,
+      events: `/api/v1/sensors/${sensor}/events`,
+      health: '/api/v1/source-health',
+      topology: '/api/v1/topology',
+    }) as Record<string, any>
+    const of = (doc: any) =>
+      doc?.sensors?.find((row: any) => row.sensor === sensor) ?? null
+    pages[`/api/v1/sensors/${sensor}/page`] =
+      typeof page === 'function'
+        ? page
+        : {
+            overview: page.overview,
+            events: page.events,
+            feed_state: of(page.health)?.state ?? null,
+            exposure: of(page.topology),
+          }
+  }
+  return { ...fx, ...pages }
+}
+
+const operationsFixtures = (over: Record<string, unknown> = {}) =>
+  withPages({
+    '/api/v1/alerts': alertPageWire,
+    '/api/v1/source-health': healthWire,
+    '/api/v1/topology': topologyWire,
+    '/api/v1/services': {
+      available: true,
+      services: [
+        {
+          name: 'hp-cowrie',
+          state: 'running',
+          exit_code: null,
+          started_at: '2026-10-04T08:00:00Z',
+          restart_count: 0,
+        },
+      ],
+    },
+    '/api/v1/config': configWire,
+    '/api/v1/sensors/catalog': {
+      window: 'now-14d',
+      sensors: [
+        { sensor: 'cowrie', events: 900, last_seen: '2026-10-04T20:41:03Z' },
+      ],
+    },
+    '/api/v1/sensors/cowrie/overview': sensorOverviewWire,
+    '/api/v1/sensors/cowrie/events': {
+      sensor: 'cowrie',
+      total: 1,
+      rows: [
+        {
+          id: 'ev-1',
+          when: '2026-10-04T20:41:03Z',
+          src_ip: '203.0.113.42',
+          src_port: 51322,
+          dst_port: 19022,
+          fields: { eventid: 'cowrie.command.input', input: 'uname -a' },
+        },
+      ],
+    },
+    '/api/v1/store/dead-letters': {
+      total: 1,
+      rows: [
+        {
+          _doc_id: 'dl-1',
+          '@timestamp': '2026-10-04T19:00:00Z',
+          reason: 'mapper_parsing_exception',
+          logset: 'nginx',
+        },
+      ],
+    },
+    ...over,
+  })
 
 describe('alerts', () => {
   it('reads the store page the issue documents, one single-member group per document', async () => {
@@ -3568,13 +3641,11 @@ describe('the fleet topology', () => {
   it('joins the static shape with the feeds and the container states', async () => {
     const calls = stub(operationsFixtures())
     const topo = await live('getTopology')()
-    // Three requests: the shape, the feeds and the container states are
-    // three documents (topology.rs: "static fleet shape; liveness joins
-    // live elsewhere").
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/services',
-      '/api/v1/source-health',
-      '/api/v1/topology',
+    // One request (#578): the backend composes the shape, the feeds and the
+    // container states, three documents (topology.rs: "static fleet shape;
+    // liveness joins live elsewhere").
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/topology/page',
     ])
     expect(topo.sensors).toEqual([
       {
@@ -3656,11 +3727,8 @@ describe('sensors', () => {
   it('builds a detail from the overview bundle and the sensor-event rows', async () => {
     const calls = stub(operationsFixtures())
     const detail = (await live('getSensorDetail')('cowrie'))!
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/sensors/cowrie/events',
-      '/api/v1/sensors/cowrie/overview',
-      '/api/v1/source-health',
-      '/api/v1/topology',
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/sensors/cowrie/page',
     ])
     expect(detail).toMatchObject({
       uniqueSources: 40,
@@ -5147,116 +5215,159 @@ const emptyBars = { categories: [], values: [] }
 /** `emptyDashboard` is what a bodyless 200 maps to; every other slice's
  * fixture set includes the config doc the read-only guard reads before a
  * write, and this one needs it for the same reason. */
-const monitorFixtures = (overrides: Record<string, unknown> = {}) => ({
-  '/api/v1/overview/kpis': kpisWire,
-  '/api/v1/overview/dashboard': dashboardWire,
-  '/api/v1/payloads': { total: 37, rows: [] },
-  '/api/v1/campaigns': { total: 1, rows: [] },
-  '/api/v1/events': { total: 2, offset: 0, rows: [] },
-  '/api/v1/store/ml-anomalies': {
-    total: 1,
-    rows: [{ ...mlRow, _doc_id: 'anom-1' }],
-  },
-  // The 24-hour window: three anomalies, two critical from one address and one from none.
-  '/api/v1/store/ml-anomalies#q': {
+/** GET /api/v1/ml-anomalies/page (#578) as the backend answers it for the
+ * fixtures below: the parts as they are, the score series one row per
+ * instant and the 24-hour figures as the backend counts them (tested there). */
+const mlPage = (
+  fx: Record<string, unknown>,
+  over: Record<string, unknown> = {},
+) => ({
+  page: fx['/api/v1/store/ml-anomalies'],
+  acks: fx['/api/v1/ml-anomalies/acks'] ?? {},
+  stats: fx['/api/v1/ml-anomalies/stats'],
+  health: fx['/api/v1/ml-health'],
+  scores: [
+    {
+      time: '2026-10-04T20:00:00Z',
+      isolation_forest: 0.91,
+      lstm_ae: 0,
+      hbos: 0,
+    },
+    {
+      time: '2026-10-04T21:00:00Z',
+      isolation_forest: 0.55,
+      lstm_ae: 0,
+      hbos: 0,
+    },
+  ],
+  day: {
     total: 3,
-    offset: 0,
-    rows: [
-      {
-        ...mlRow,
-        _doc_id: 'anom-w1',
-        severity: 'critical',
-        src_ip: '203.0.113.42',
-        event_type: 'ssh',
-      },
-      {
-        ...mlRow,
-        _doc_id: 'anom-w2',
-        severity: 'high',
-        src_ip: '203.0.113.42',
-        event_type: 'http',
-      },
-      {
-        ...mlRow,
-        _doc_id: 'anom-w3',
-        severity: 'critical',
-        src_ip: null,
-        event_type: 'ssh',
-      },
+    by_severity: [
+      { key: 'critical', count: 2 },
+      { key: 'high', count: 1 },
+    ],
+    top_sources: [{ key: '203.0.113.42', count: 2 }],
+    event_types: [
+      { key: 'ssh', count: 2 },
+      { key: 'http', count: 1 },
     ],
   },
-  '/api/v1/ml-anomalies/acks': {},
-  '/api/v1/ml-anomalies/stats': { total: 9, open: 4 },
-  '/api/v1/ml-health': [
-    {
-      model: 'isolation_forest',
-      timestamp: '2026-10-04T17:00:00Z',
-      accepted: true,
-      reason: 'within tolerance',
-      anomaly_rate_new: 0.021,
-      anomaly_rate_previous: 0.019,
-      train_samples: 184_220,
+  ...over,
+})
+
+const monitorFixtures = (overrides: Record<string, unknown> = {}) => {
+  const fx: Record<string, unknown> = {
+    '/api/v1/overview/kpis': kpisWire,
+    '/api/v1/overview/dashboard': dashboardWire,
+    '/api/v1/payloads': { total: 37, rows: [] },
+    '/api/v1/campaigns': { total: 1, rows: [] },
+    '/api/v1/events': { total: 2, offset: 0, rows: [] },
+    '/api/v1/store/ml-anomalies': {
+      total: 1,
+      rows: [{ ...mlRow, _doc_id: 'anom-1' }],
     },
-  ],
-  '/api/v1/charts/ml-anomaly-scores': [
-    {
-      name: 'isolation_forest',
-      points: [
-        { time: '2026-10-04T20:00:00Z', value: 0.91 },
-        { time: '2026-10-04T21:00:00Z', value: 0.55 },
+    // The 24-hour window: three anomalies, two critical from one address and one from none.
+    '/api/v1/store/ml-anomalies#q': {
+      total: 3,
+      offset: 0,
+      rows: [
+        {
+          ...mlRow,
+          _doc_id: 'anom-w1',
+          severity: 'critical',
+          src_ip: '203.0.113.42',
+          event_type: 'ssh',
+        },
+        {
+          ...mlRow,
+          _doc_id: 'anom-w2',
+          severity: 'high',
+          src_ip: '203.0.113.42',
+          event_type: 'http',
+        },
+        {
+          ...mlRow,
+          _doc_id: 'anom-w3',
+          severity: 'critical',
+          src_ip: null,
+          event_type: 'ssh',
+        },
       ],
     },
-  ],
-  '/api/v1/store/llm-analysis': {
-    total: 1,
-    rows: [{ ...llmRow, _doc_id: 'llm-1' }],
-  },
-  '/api/v1/llm-search': { available: true, hits: [] },
-  '/api/v1/store/agent-campaigns': {
-    total: 1,
-    rows: [{ ...campaignRow, _doc_id: 'cmp-doc-1' }],
-  },
-  '/api/v1/store/auth-events': {
-    total: 1,
-    rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
-  },
-  '/api/v1/store/auth-events#q': {
-    total: 1,
-    rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
-  },
-  '/api/v1/sources': recordedSources,
-  '/api/v1/sensors/catalog': recordedCatalog,
-  '/api/v1/charts/os-distribution': recordedOsDistribution,
-  '/api/v1/charts/ja4h-fingerprints': recordedJa4h,
-  '/api/v1/charts/endlessh-held-histogram': recordedEndlessh,
-  '/api/v1/charts/netflow-bytes': recordedNetflowBytes,
-  '/api/v1/charts/tcp-stack-clusters': [],
-  '/api/v1/charts/ml-backlog': [],
-  '/api/v1/charts/netflow-packets': [],
-  '/api/v1/charts/anomaly-trend': [],
-  '/api/v1/charts/ics-functions': emptyBars,
-  '/api/v1/charts/decoy-requests': emptyBars,
-  '/api/v1/charts/decoy-client-fingerprints': emptyBars,
-  '/api/v1/charts/ja4l-fingerprints': emptyBars,
-  '/api/v1/charts/ja4x-fingerprints': emptyBars,
-  '/api/v1/charts/tls-fingerprints': emptyBars,
-  '/api/v1/charts/ssh-fingerprints': emptyBars,
-  '/api/v1/charts/dionaea-cves': emptyBars,
-  '/api/v1/ml-anomalies/ack': {
-    Key: 'anom-1',
-    Acknowledged: true,
-    AckedBy: '',
-    AckedAt: '2026-10-05T00:00:00Z',
-  },
-  '/api/v1/ml-anomalies/ack-all': { changed: 4 },
-  '/api/v1/ml-anomalies/disposition': {
-    key: 'anom-1',
-    status: 'true_positive',
-    disposed_at: '2026-10-05T00:00:00Z',
-  },
-  '/api/v1/config': configWire,
-  ...overrides,
-})
+    '/api/v1/ml-anomalies/acks': {},
+    '/api/v1/ml-anomalies/stats': { total: 9, open: 4 },
+    '/api/v1/ml-health': [
+      {
+        model: 'isolation_forest',
+        timestamp: '2026-10-04T17:00:00Z',
+        accepted: true,
+        reason: 'within tolerance',
+        anomaly_rate_new: 0.021,
+        anomaly_rate_previous: 0.019,
+        train_samples: 184_220,
+      },
+    ],
+    '/api/v1/charts/ml-anomaly-scores': [
+      {
+        name: 'isolation_forest',
+        points: [
+          { time: '2026-10-04T20:00:00Z', value: 0.91 },
+          { time: '2026-10-04T21:00:00Z', value: 0.55 },
+        ],
+      },
+    ],
+    '/api/v1/store/llm-analysis': {
+      total: 1,
+      rows: [{ ...llmRow, _doc_id: 'llm-1' }],
+    },
+    '/api/v1/llm-search': { available: true, hits: [] },
+    '/api/v1/store/agent-campaigns': {
+      total: 1,
+      rows: [{ ...campaignRow, _doc_id: 'cmp-doc-1' }],
+    },
+    '/api/v1/store/auth-events': {
+      total: 1,
+      rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
+    },
+    '/api/v1/store/auth-events#q': {
+      total: 1,
+      rows: [{ ...authRow, _doc_id: 'kc-doc-1' }],
+    },
+    '/api/v1/sources': recordedSources,
+    '/api/v1/sensors/catalog': recordedCatalog,
+    '/api/v1/charts/os-distribution': recordedOsDistribution,
+    '/api/v1/charts/ja4h-fingerprints': recordedJa4h,
+    '/api/v1/charts/endlessh-held-histogram': recordedEndlessh,
+    '/api/v1/charts/netflow-bytes': recordedNetflowBytes,
+    '/api/v1/charts/tcp-stack-clusters': [],
+    '/api/v1/charts/ml-backlog': [],
+    '/api/v1/charts/netflow-packets': [],
+    '/api/v1/charts/anomaly-trend': [],
+    '/api/v1/charts/ics-functions': emptyBars,
+    '/api/v1/charts/decoy-requests': emptyBars,
+    '/api/v1/charts/decoy-client-fingerprints': emptyBars,
+    '/api/v1/charts/ja4l-fingerprints': emptyBars,
+    '/api/v1/charts/ja4x-fingerprints': emptyBars,
+    '/api/v1/charts/tls-fingerprints': emptyBars,
+    '/api/v1/charts/ssh-fingerprints': emptyBars,
+    '/api/v1/charts/dionaea-cves': emptyBars,
+    '/api/v1/ml-anomalies/ack': {
+      Key: 'anom-1',
+      Acknowledged: true,
+      AckedBy: '',
+      AckedAt: '2026-10-05T00:00:00Z',
+    },
+    '/api/v1/ml-anomalies/ack-all': { changed: 4 },
+    '/api/v1/ml-anomalies/disposition': {
+      key: 'anom-1',
+      status: 'true_positive',
+      disposed_at: '2026-10-05T00:00:00Z',
+    },
+    '/api/v1/config': configWire,
+    ...overrides,
+  }
+  return { '/api/v1/ml-anomalies/page': mlPage(fx), ...fx }
+}
 
 describe('the Monitor slice reads the endpoints the Rust tier actually serves', () => {
   it('leaves the dashboard views and the campaigns null per field when their endpoints have no answer', async () => {
@@ -5404,13 +5515,8 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
   it('reads the anomaly rows, the ack sidecar, the backlog and the model health', async () => {
     const calls = stub(monitorFixtures())
     const out = await live('getMlAnomalies')()
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/charts/ml-anomaly-scores',
-      '/api/v1/ml-anomalies/acks',
-      '/api/v1/ml-anomalies/stats',
-      '/api/v1/ml-health',
-      '/api/v1/store/ml-anomalies',
-      '/api/v1/store/ml-anomalies',
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/ml-anomalies/page',
     ])
     expect(out.anomalies).toMatchObject([
       {
@@ -5468,15 +5574,9 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     })
   })
 
-  it('counts the 24-hour figures from a windowed store read', async () => {
-    // The store takes a Lucene `q`; the 24 h window is the one the old
-    // dashboard sent. The total is the exact count in the window, and the
-    // breakdowns are counted over its rows.
-    const calls = stub(monitorFixtures())
+  it('shows the 24-hour figures the backend counted over the whole window', async () => {
+    stub(monitorFixtures())
     const out = await live('getMlAnomalies')()
-    expect(
-      calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean),
-    ).toEqual(['@timestamp:[now-24h TO now]'])
     expect(out.total24h).toBe(3)
     expect(out.bySeverity).toEqual([
       { id: 'critical', label: 'critical', count: 2 },
@@ -5486,48 +5586,28 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       { id: '203.0.113.42', label: '203.0.113.42', count: 2 },
     ])
     expect(out.eventTypes).toEqual(['ssh', 'http'])
-    // Every window row is counted, so no "latest N" note is due.
+    // Counted over the whole window, so no "latest N" note is due.
     expect(out.breakdownRows).toBeUndefined()
     // `folded` is the page's own same-address-and-second grouping over the
     // loaded page; one stored document is one anomaly, so nothing is claimed.
     expect(out.anomalies.map((a) => a.folded)).toEqual([1])
   })
 
-  it('says how many rows the breakdowns cover when the window holds more than were loaded', async () => {
-    stub(
-      monitorFixtures({
-        '/api/v1/store/ml-anomalies#q': {
-          total: 9000,
-          offset: 0,
-          rows: [
-            {
-              ...mlRow,
-              _doc_id: 'anom-w1',
-              src_ip: '203.0.113.42',
-              event_type: 'ssh',
-            },
-          ],
-        },
-      }),
-    )
-    const out = await live('getMlAnomalies')()
-    expect(out.total24h).toBe(9000)
-    expect(out.breakdownRows).toBe(1)
-  })
-
   it('reports an empty window as zero, a real answer, not as unavailable', async () => {
     // A failed read throws; an empty window is a real count of nothing.
-    stub(
-      monitorFixtures({
-        '/api/v1/store/ml-anomalies#q': { total: 0, offset: 0, rows: [] },
+    const fx = monitorFixtures()
+    stub({
+      ...fx,
+      '/api/v1/ml-anomalies/page': mlPage(fx, {
+        day: { total: 0, by_severity: [], top_sources: [], event_types: [] },
       }),
-    )
+    })
     const out = await live('getMlAnomalies')()
     expect(out.total24h).toBe(0)
     expect(out.bySeverity).toEqual([])
   })
 
-  it('transposes the ml-anomaly-scores chart into the page one-row-per-instant shape', async () => {
+  it('maps the score timeline the backend transposed, one row per instant', async () => {
     stub(monitorFixtures())
     expect((await live('getMlAnomalies')()).scoreTimeline).toEqual([
       {
@@ -5542,26 +5622,6 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         lstmAe: 0,
         hbos: 0,
       },
-    ])
-  })
-
-  it('drops a detector outside the three the page has a column for', async () => {
-    // The chart answers one Series per model, taken from the data so a new
-    // detector shows up with no dashboard change. The page's ScorePoint has a
-    // fixed field per detector, so an unknown one has no column — it is
-    // dropped, not folded into a detector that did not score it.
-    stub(
-      monitorFixtures({
-        '/api/v1/charts/ml-anomaly-scores': [
-          {
-            name: 'autoencoder',
-            points: [{ time: '2026-10-04T20:00:00Z', value: 0.99 }],
-          },
-        ],
-      }),
-    )
-    expect((await live('getMlAnomalies')()).scoreTimeline).toEqual([
-      { time: '2026-10-04T20:00:00Z', isolationForest: 0, lstmAe: 0, hbos: 0 },
     ])
   })
 
@@ -5828,11 +5888,11 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     }
   })
 
-  it('reads an anomaly detail, its acknowledgement and its source event from the live backend', async () => {
-    const calls = stub(
-      monitorFixtures({
-        '/api/v1/store/ml-anomalies/anom-1': mlRow,
-        '/api/v1/ml-anomalies/acks': {
+  it('reads an anomaly detail, its acknowledgement and its source event in one read (#578)', async () => {
+    const calls = stub({
+      '/api/v1/ml-anomalies/anom-1/page': {
+        row: { ...mlRow, _doc_id: 'anom-1' },
+        acks: {
           'anom-1': {
             Key: 'anom-1',
             Acknowledged: true,
@@ -5840,26 +5900,23 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
             AckedAt: '2026-10-05T00:00:00Z',
           },
         },
-        '/api/v1/event/ev_9f2c1a': eventPageWire,
-      }),
-    )
+        event: eventPageWire,
+      },
+    })
     const out = await live('getAnomaly')('anom-1')
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/store/ml-anomalies/anom-1',
-      '/api/v1/ml-anomalies/acks',
-      '/api/v1/event/ev_9f2c1a',
+      '/api/v1/ml-anomalies/anom-1/page',
     ])
     expect(out).toMatchObject({
       anomaly: { id: 'anom-1', status: 'acknowledged', folded: 1 },
       event: { id: 'ev_9f2c1a' },
     })
   })
-
   it('maps a missing Monitor detail to null without querying related data', async () => {
     for (const [name, path] of [
       ['getAgentCampaign', '/api/v1/store/agent-campaigns/missing'],
       ['getLlmAnalysis', '/api/v1/store/llm-analysis/missing'],
-      ['getAnomaly', '/api/v1/store/ml-anomalies/missing'],
+      ['getAnomaly', '/api/v1/ml-anomalies/missing/page'],
     ] as const) {
       const calls = stub({ [path]: fail(404) })
       expect(await live(name)('missing'), name).toBeNull()
@@ -5867,27 +5924,38 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     }
   })
 
-  it('reads the auth-events list, and counts its 24-hour figures from a windowed read', async () => {
-    // The window counts against the wall clock; the list read is the first call.
-    const calls = stub(monitorFixtures())
+  it('reads the auth-events page, with the 24-hour figures the backend counted (#578)', async () => {
+    const calls = stub({
+      '/api/v1/auth-events/page': {
+        page: {
+          total: 1,
+          offset: 0,
+          rows: [{ ...authRow, _doc_id: 'kc-4411' }],
+        },
+        day: {
+          total: 250,
+          by_client: [{ key: 'grafana', count: 1 }],
+          top_sources: [{ key: '203.0.113.42', count: 1 }],
+        },
+      },
+    })
     const out = await live('getAuthEvents')()
-    expect(calls[0]).toContain('/api/v1/store/auth-events?offset=0&size=100')
-    expect(
-      calls.map((url) => new URL(url).searchParams.get('q')).filter(Boolean),
-    ).toEqual(['@timestamp:[now-24h TO now]'])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/auth-events/page',
+    ])
     // username and redirect_uri are nested under `details` by the
     // auth-events-worker, not at the top level; Keycloak leaves the redirect
     // unset on most event types, and `''` means absent.
     expect(out.events).toMatchObject([
       {
-        id: 'kc-4411',
         ip: '203.0.113.42',
         username: 'admin',
         clientId: 'grafana',
         redirectUri: undefined,
       },
     ])
-    expect(out.failed24h).toBe(1)
+    // The window's own total, and breakdowns counted over the whole window.
+    expect(out.failed24h).toBe(250)
     expect(out.byClient).toEqual([
       { id: 'grafana', label: 'grafana', count: 1 },
     ])
@@ -5897,23 +5965,18 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     expect(out.breakdownRows).toBeUndefined()
   })
 
-  it('counts the whole 24-hour window, and says the breakdowns cover only the rows loaded', async () => {
-    // The 100-row list used to stand in for the window; the window's own total
-    // is the figure now, and its breakdowns say how many rows they were counted over.
-    stub(
-      monitorFixtures({
-        '/api/v1/store/auth-events#q': {
-          total: 250,
-          offset: 0,
-          rows: [{ ...authRow, _doc_id: 'kc-w1' }],
-        },
-      }),
-    )
+  it('shows the 24-hour figures as unavailable when the backend could not count them', async () => {
+    stub({
+      '/api/v1/auth-events/page': {
+        page: { total: 0, offset: 0, rows: [] },
+        day: null,
+      },
+    })
     const out = await live('getAuthEvents')()
-    expect(out.failed24h).toBe(250)
-    expect(out.breakdownRows).toBe(1)
+    expect(out.failed24h).toBeNull()
+    expect(out.byClient).toBeNull()
+    expect(out.topSources).toBeNull()
   })
-
   it('maps a failed Monitor fetch to an error, never to an empty panel', async () => {
     // The whole point of the seam: an anomaly list that renders empty because
     // the backend was down reads as "no anomalies", and an operator cannot
@@ -5934,7 +5997,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       [
         'getMlAnomalies',
         () => live('getMlAnomalies')(),
-        { '/api/v1/store/ml-anomalies': fail(502) },
+        { '/api/v1/ml-anomalies/page': fail(502) },
       ],
       [
         'acknowledgeAllAnomalies',
@@ -5969,7 +6032,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       [
         'getAuthEvents',
         () => live('getAuthEvents')(),
-        { '/api/v1/store/auth-events': fail(502) },
+        { '/api/v1/auth-events/page': fail(502) },
       ],
       [
         'getAgentCampaign',
@@ -5984,7 +6047,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       [
         'getAnomaly',
         () => live('getAnomaly')('anom-1'),
-        { '/api/v1/store/ml-anomalies/anom-1': fail(502) },
+        { '/api/v1/ml-anomalies/anom-1/page': fail(502) },
       ],
     ]
     for (const [name, call, fixtures] of cases) {
@@ -6173,41 +6236,64 @@ const mapPointsWire = {
 
 /** The two endpoints that must never be registered twice, and the two that
  * answer the same path for two different page types. */
-const sourcesFixtures = (over: Record<string, unknown> = {}) => ({
-  '/api/v1/sources': sourcesWire,
-  '/api/v1/attackers': {
-    total: 1,
-    rows: [{ ...attackerWire, _doc_id: attackerWire.id }],
-  },
-  '/api/v1/campaigns': { total: 1, rows: [{ ...campaignWire, _doc_id: cidr }] },
-  '/api/v1/clusters': {
-    total: 1,
-    rows: [{ ...clusterWire, _doc_id: 'asn:AS15169 Google LLC' }],
-  },
-  '/api/v1/cred-reuse': [credEdgeWire],
-  '/api/v1/overview/dashboard': mapPointsWire,
-  '/api/v1/investigate/ip/203.0.113.42': ipProfileWire,
-  '/api/v1/ip-block/203.0.113.42': {
-    IP: ip,
-    Blocked: true,
-    Active: true,
-    BlockedBy: 'analyst',
-    BlockedAt: '2026-10-04T12:00:00Z',
-    ExpiresAt: null,
-  },
-  '/api/v1/investigate/cidr/203.0.113.0%2F24': {
-    cidr,
-    correlation: correlationWire,
-  },
-  '/api/v1/investigate/cluster': {
-    kind: 'fingerprint',
-    value: 'hassh:a7b1c0',
-    ip_count: 2,
-    correlation: correlationWire,
-  },
-  '/api/v1/config': configWire,
-  ...over,
-})
+const sourcesFixtures = (over: Record<string, unknown> = {}) => {
+  const fx: Record<string, unknown> = {
+    '/api/v1/sources': sourcesWire,
+    '/api/v1/attackers': {
+      total: 1,
+      rows: [{ ...attackerWire, _doc_id: attackerWire.id }],
+    },
+    '/api/v1/campaigns': {
+      total: 1,
+      rows: [{ ...campaignWire, _doc_id: cidr }],
+    },
+    '/api/v1/clusters': {
+      total: 1,
+      rows: [{ ...clusterWire, _doc_id: 'asn:AS15169 Google LLC' }],
+    },
+    '/api/v1/campaigns/page': {
+      campaigns: { total: 1, rows: [{ ...campaignWire, _doc_id: cidr }] },
+      cred_reuse: [credEdgeWire],
+    },
+    '/api/v1/cred-reuse': [credEdgeWire],
+    '/api/v1/overview/dashboard': mapPointsWire,
+    '/api/v1/investigate/ip/203.0.113.42': ipProfileWire,
+    '/api/v1/ip-block/203.0.113.42': {
+      IP: ip,
+      Blocked: true,
+      Active: true,
+      BlockedBy: 'analyst',
+      BlockedAt: '2026-10-04T12:00:00Z',
+      ExpiresAt: null,
+    },
+    '/api/v1/investigate/cidr/203.0.113.0%2F24': {
+      cidr,
+      correlation: correlationWire,
+    },
+    '/api/v1/investigate/cluster': {
+      kind: 'fingerprint',
+      value: 'hassh:a7b1c0',
+      ip_count: 2,
+      correlation: correlationWire,
+    },
+    '/api/v1/config': configWire,
+    ...over,
+  }
+  // GET /api/v1/investigate/ip/{ip}/page (#578), assembled from the parts.
+  const profile = fx['/api/v1/investigate/ip/203.0.113.42']
+  const attackers = fx['/api/v1/attackers'] as { rows?: Array<{ id: string }> }
+  return {
+    '/api/v1/investigate/ip/203.0.113.42/page':
+      typeof profile === 'function'
+        ? profile
+        : {
+            profile,
+            block: fx['/api/v1/ip-block/203.0.113.42'] ?? null,
+            attacker_id: attackers.rows?.[0]?.id ?? null,
+          },
+    ...fx,
+  }
+}
 
 describe('the sources slice reads the endpoints the Rust tier actually serves', () => {
   it('getSourcesPage asks the backend once and hands its page on unchanged (#578)', async () => {
@@ -6273,9 +6359,8 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       'getNetworkCampaigns',
       ADMIN_CALLER,
     )()
-    expect(campaignCalls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/campaigns',
-      '/api/v1/cred-reuse',
+    expect(campaignCalls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/campaigns/page',
     ])
     expect(campaigns).toHaveLength(1)
     expect(credReuse[0]).toEqual({
@@ -6324,18 +6409,22 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   })
 
   it('APIARY#3976: a viewer gets the campaigns without the reused credential pairs', async () => {
-    const calls = stub(sourcesFixtures())
+    // The backend leaves the admin-only part out for a viewer (null).
+    stub(
+      sourcesFixtures({
+        '/api/v1/campaigns/page': {
+          campaigns: { total: 1, rows: [{ ...campaignWire, _doc_id: cidr }] },
+          cred_reuse: null,
+        },
+      }),
+    )
     const { campaigns, credReuse } = await liveAs(
       'getNetworkCampaigns',
       VIEWER_CALLER,
     )()
-    expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/campaigns',
-    ])
     expect(campaigns).toHaveLength(1)
     expect(credReuse).toEqual([])
   })
-
   it('GAP 5: an unknown cluster kind degrades to fingerprint, never a wider union', async () => {
     // The page's fifth kind, `credential`, has no cluster document at all,
     // and ClusterKind is not widened to match a backend that never writes
@@ -6398,10 +6487,8 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   it('answers the ip profile from investigate/ip joined with the block and the entity', async () => {
     const calls = stub(sourcesFixtures())
     const out = (await live('getIpProfile')(ip))!
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/attackers',
-      '/api/v1/investigate/ip/203.0.113.42',
-      '/api/v1/ip-block/203.0.113.42',
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/investigate/ip/203.0.113.42/page',
     ])
     expect(out.source).toMatchObject({
       ip,
@@ -6698,7 +6785,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       [
         'getNetworkCampaigns',
         () => live('getNetworkCampaigns')(),
-        { '/api/v1/campaigns': fail(502) },
+        { '/api/v1/campaigns/page': fail(502) },
       ],
       [
         'getInfraClusters',
