@@ -851,7 +851,9 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
 
   it("reads an indicator's addresses as the backend profiled them, with their networks (apiary-dashboard#634)", async () => {
     const row = fixtures.sources.rows[0]
-    const networks = [{ id: '203.0.113.0/24', label: '203.0.113.0/24', count: 1 }]
+    const networks = [
+      { id: '203.0.113.0/24', label: '203.0.113.0/24', count: 1 },
+    ]
     const calls = stub({
       '/api/v1/ioc/': { rows: [{ ...row, org: 'Example Net' }], networks },
     })
