@@ -5921,16 +5921,6 @@ export function liveQuery(
 /** The names this module answers, for the report and the tests. */
 export const liveQueryNames = (): string[] => Object.keys(LIVE)
 
-/** The shell's export cap, read through the same `getShellConfig` the pages
- * use — `GET /api/v1/config`'s `behavior.max_export_rows`, whose default is
- * 5000 (config.rs:804). The download route needs this through its own path,
- * not `liveQuery`: `liveQuery` is reachable only from `runForRequest`'s
- * server-function funnel, and a direct handler in `serveDownload` never
- * passes through that. */
-export async function liveShellCap(): Promise<number> {
-  return (await getShellConfig()).behavior.maxExportRows
-}
-
 /** Re-exported for the test that asserts the response handling degrades
  * rather than throwing on a body the endpoints really send. */
 export const __testing = { paged, pageEvent, get, EMPTY_PAGE }
