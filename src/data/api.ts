@@ -68,7 +68,6 @@ import {
   toOpenBacklog,
   toOverviewViews,
   toSemanticSearch,
-  toSeverity,
 } from './adapters/monitor'
 import type { EventRowGap } from './adapters/events'
 import type { SensorEventGap } from './adapters/operations'
@@ -92,12 +91,10 @@ import {
   networkCampaign,
   networkCampaigns,
   sharedSignals,
-  sessionSummaries,
   sessionBuckets,
   keyCounts,
   asLabel,
   setIpBlockBody,
-  sourceCounts,
   sourceProfiles,
   sourceTimeline,
 } from './adapters/sources'
@@ -205,12 +202,7 @@ import {
   reputation,
   summaryRow,
 } from './adapters/entities'
-import type {
-  ChartName,
-  Charts,
-  FlowGraph,
-  Series as SeriesWire,
-} from './contracts/charts'
+import type { ChartName, Charts, FlowGraph } from './contracts/charts'
 import type {
   CreatedCanarytokenWire,
   CredentialRecordWire,
@@ -320,7 +312,6 @@ import { redis } from '../server/session'
 import { oidcConfigured } from '../server/policy'
 import type {
   AttackerEntityWire,
-  AttackerPageWire,
   BlockedIpsWire,
   CampaignPageWire,
   ClusterCorrelationWire,
@@ -333,7 +324,6 @@ import type {
   IpBlockWire,
   IpProfileWire,
   AsnWire,
-  PayloadDeliveryWire,
   SessionSummaryWire,
   SourceNetworkWire,
   SourceSessionsWire,
@@ -366,7 +356,9 @@ import type {
   MlAnomaly,
   Paged,
   Preferences,
-  ScorePoint,
+  SessionSummary,
+  SharedSignal,
+  SourceGroup,
   Sensor,
   SensorFields,
   SessionUser,
@@ -1353,32 +1345,44 @@ async function sessionOf(): Promise<{
  * `/api/v1/preferences` is not among the nine: it is per-subject, and it is
  * the eighth leg here only through `storedPreferencesWire`, the read
  * `getPreferences` and `savePreferences` share. */
+/** GET /api/v1/settings/page (#578): the dialog's nine reads, composed by the
+ * backend (config, users, the admin-only config history, the newest 100 audit
+ * events, services, reporter, storage, report templates and the operator's
+ * stored preferences). A part the backend could not read is null. */
+type SettingsPageWire = {
+  config: ConfigWire | null
+  users: UsersWire | null
+  history: ConfigHistoryWire | null
+  audit: AuditWire | null
+  services: ServicesWire | null
+  reporter: ReporterStatsWire | null
+  storage: StorageWire | null
+  templates: ReportTemplatesWire | null
+  preferences: PreferencesWire | null
+}
 const getSettings: Backend['getSettings'] = async () => {
   const session = await sessionOf()
-  const [
-    config,
-    users,
-    history,
-    audit,
-    services,
-    reporter,
-    storage,
-    templates,
-    stored,
-  ] = await Promise.all([
-    get<ConfigWire>('getSettings', '/api/v1/config'),
-    get<UsersWire>('getSettings', '/api/v1/users'),
-    // Config history is admin-only (APIARY#3976); a viewer's page has none.
-    isAdminCaller()
-      ? get<ConfigHistoryWire>('getSettings', '/api/v1/config/history')
-      : Promise.resolve(null),
-    get<AuditWire>('getSettings', '/api/v1/audit', { limit: 100 }),
-    get<ServicesWire>('getSettings', '/api/v1/services'),
-    get<ReporterStatsWire>('getSettings', '/api/v1/reporter-stats'),
-    get<StorageWire>('getSettings', '/api/v1/settings/storage'),
-    get<ReportTemplatesWire>('getSettings', '/api/v1/reports/templates'),
-    storedPreferencesWire(session, 'getSettings'),
-  ])
+  const page = await get<Partial<SettingsPageWire>>(
+    'getSettings',
+    '/api/v1/settings/page',
+    session.subject
+      ? {
+          ...preferencesQuery(session.subject, {
+            username: session.username,
+            role: session.user?.roles[0],
+          }),
+        }
+      : {},
+  )
+  const config = page?.config ?? null
+  const users = page?.users ?? null
+  const history = page?.history ?? null
+  const audit = page?.audit ?? null
+  const services = page?.services ?? null
+  const reporter = page?.reporter ?? null
+  const storage = page?.storage ?? null
+  const templates = page?.templates ?? null
+  const stored = page?.preferences?.preferences ?? DEFAULT_PREFERENCES_WIRE
   return settingsData({
     // The signed-in operator. The wire has no session, so it comes from the
     // one this process holds, so the identity panel names who is signed in.
@@ -1837,18 +1841,15 @@ const getPayloadsPage: Backend['getPayloadsPage'] = async (query) =>
  * it is not paged and carries no envelope; a 200 with no body is the only
  * way it reads empty. */
 const getNetworkCampaigns: Backend['getNetworkCampaigns'] = async () => {
-  // The reused credential pairs are admin-only (APIARY#3976); a viewer sees the campaigns alone.
-  const [page, edges] = await Promise.all([
-    get<CampaignPageWire>('getNetworkCampaigns', '/api/v1/campaigns', {
-      size: 100,
-    }),
-    isAdminCaller()
-      ? get<CredEdgeWire[]>('getNetworkCampaigns', '/api/v1/cred-reuse')
-      : Promise.resolve(null),
-  ])
+  // GET /api/v1/campaigns/page (#578): the first 100 campaigns and, for an
+  // administrator, the reused credential pairs (APIARY#3976; null for a viewer).
+  const page = await get<{
+    campaigns: CampaignPageWire | null
+    cred_reuse: CredEdgeWire[] | null
+  }>('getNetworkCampaigns', '/api/v1/campaigns/page')
   return {
-    campaigns: networkCampaigns(page ?? { total: 0, rows: [] }),
-    credReuse: credReuse(edges ?? []),
+    campaigns: networkCampaigns(page?.campaigns ?? { total: 0, rows: [] }),
+    credReuse: credReuse(page?.cred_reuse ?? []),
   }
 }
 
@@ -1903,29 +1904,22 @@ const EMPTY_KILL_CHAIN: KillChainData = {
  * directly. The page treats it as optional, so a store that holds none
  * simply leaves the link off. */
 const getIpProfile: Backend['getIpProfile'] = async (ip) => {
-  const [wire, block, entities] = await Promise.all([
-    get<IpProfileWire>(
-      'getIpProfile',
-      `/api/v1/investigate/ip/${encodeURIComponent(ip)}`,
-    ),
-    get<IpBlockWire>(
-      'getIpProfile',
-      `/api/v1/ip-block/${encodeURIComponent(ip)}`,
-    ),
-    get<AttackerPageWire>('getIpProfile', '/api/v1/attackers', {
-      offset: 0,
-      size: 100,
-      ip,
-    }),
-  ])
-  if (!wire) return null
-  const record = block ? ipBlockRecord(block) : null
+  // GET /api/v1/investigate/ip/{ip}/page (#578): the profile, the block and
+  // the attacker identity holding the address; 404 is nothing known.
+  const page = await get<{
+    profile: IpProfileWire
+    block: IpBlockWire | null
+    attacker_id: string | null
+  }>('getIpProfile', `/api/v1/investigate/ip/${encodeURIComponent(ip)}/page`)
+  if (!page) return null
+  const wire = page.profile
+  const record = page.block ? ipBlockRecord(page.block) : null
   return {
     ...ipProfile(wire),
     blocked: Boolean(record),
     ...(record ? { block: record } : {}),
     events: wire.events.map(pageEvent),
-    ...(entities?.rows[0] ? { attackerId: entities.rows[0].id } : {}),
+    ...(page.attacker_id ? { attackerId: page.attacker_id } : {}),
   }
 }
 
@@ -2179,24 +2173,53 @@ const getAsn: Backend['getAsn'] = async (id) => {
  * no events in the window has no correlation: the group is empty rather than
  * invented. A 404 on the document is the page's null. */
 const getCampaign: Backend['getCampaign'] = async (id) => {
-  const doc = await get<CampaignDocWire>(
+  // GET /api/v1/campaigns/{id}/page (#578): the campaign, its block's
+  // correlated rows, and the group and shared signals the backend folded
+  // from them; 404 is no campaign.
+  const page = await get<CampaignViewWire>(
     'getCampaign',
-    `/api/v1/investigate/campaign/${encodeURIComponent(id)}`,
+    `/api/v1/campaigns/${encodeURIComponent(id)}/page`,
   )
-  if (!doc) return null
-  const wire = await get<CidrCorrelationWire>(
-    'getCampaign',
-    `/api/v1/investigate/cidr/${encodeURIComponent(doc.cidr)}`,
-  )
-  const events = wire ? wire.correlation.records.map(pageEvent) : []
-  const group = wire
-    ? correlationGroup(wire.correlation, events)
-    : membersGroup([], [], 0)
+  if (!page) return null
+  const events = page.events.map(pageEvent)
   return {
-    campaign: networkCampaign(doc),
-    group,
-    shared: sharedSignals(events),
+    campaign: networkCampaign(page.campaign),
+    group: {
+      ...page.group,
+      events,
+      totalMatches: page.correlation.total,
+      tunnelConnections: page.correlation.tunnel_connections,
+      tunnelOsGuesses: page.correlation.tunnel_os_guesses,
+      sensors: page.correlation.sensors,
+      sensorsTotal: page.correlation.sensors_total,
+    },
+    shared: page.shared,
   }
+}
+
+/** GET /api/v1/campaigns/{id}/page: the group as the backend folded it
+ * (source_group.rs); the page adds the mapped events and the correlation's
+ * own counts. */
+type CampaignViewWire = {
+  campaign: CampaignDocWire
+  events: EventRow[]
+  correlation: {
+    total: number
+    tunnel_connections: number
+    tunnel_os_guesses: string[]
+    sensors: CountRow[]
+    sensors_total: number
+  }
+  group: Omit<
+    SourceGroup,
+    | 'events'
+    | 'totalMatches'
+    | 'tunnelConnections'
+    | 'tunnelOsGuesses'
+    | 'sensors'
+    | 'sensorsTotal'
+  >
+  shared: SharedSignal[]
 }
 
 /** GET /api/v1/investigate/cluster?kind=&value= — the same endpoint
@@ -2294,22 +2317,16 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
  * fabricated identity. `byType` and `reading` stay empty for the same
  * reason — the overview bundle carries neither (see the slice's gaps). */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
-  const [overview, events, health, exposure] = await Promise.all([
-    get<SensorOverviewWire>(
-      'getSensorDetail',
-      `/api/v1/sensors/${encodeURIComponent(id)}/overview`,
-    ),
-    get<SensorEventsWire>(
-      'getSensorDetail',
-      `/api/v1/sensors/${encodeURIComponent(id)}/events`,
-      { limit: 200 },
-    ),
-    get<SourceHealthWire>('getSensorDetail', '/api/v1/source-health'),
-    get<TopologyWire>('getSensorDetail', '/api/v1/topology'),
-  ])
-  if (!overview) return null
-  const feed = health?.sensors.find((s) => s.sensor === id)
-  const row = exposure?.sensors.find((s) => s.sensor === id)
+  // GET /api/v1/sensors/{sensor}/page (#578): the overview, its events, and
+  // this sensor's feed state and exposure row, found by the backend.
+  const page = await get<{
+    overview: SensorOverviewWire
+    events: SensorEventsWire | null
+    feed_state: string | null
+    exposure: TopologySensorWire | null
+  }>('getSensorDetail', `/api/v1/sensors/${encodeURIComponent(id)}/page`)
+  if (!page) return null
+  const { overview } = page
   return sensorOverview(
     overview,
     sensorOf(
@@ -2317,10 +2334,10 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
       overview.events,
       overview.first_seen,
       overview.last_seen,
-      feed?.state,
-      row,
+      page.feed_state ?? undefined,
+      page.exposure ?? undefined,
     ),
-    sensorPageEvents(events ?? { sensor: id, total: 0, rows: [] }),
+    sensorPageEvents(page.events ?? { sensor: id, total: 0, rows: [] }),
   )
 }
 
@@ -2531,16 +2548,17 @@ const getSourceHealth: Backend['getSourceHealth'] = async () =>
  * reads as "nothing is running", which is the more dangerous of the two
  * wrong answers. */
 const getTopology: Backend['getTopology'] = async () => {
-  const [shape, health, services] = await Promise.all([
-    get<TopologyWire>('getTopology', '/api/v1/topology'),
-    get<SourceHealthWire>('getTopology', '/api/v1/source-health'),
-    get<ServicesWire>('getTopology', '/api/v1/services'),
-  ])
-  if (!shape) throw new ApiError('unavailable', 'getTopology')
+  // GET /api/v1/topology/page (#578): the shape, source health and services.
+  const page = await get<{
+    shape: TopologyWire | null
+    health: SourceHealthWire | null
+    services: ServicesWire | null
+  }>('getTopology', '/api/v1/topology/page')
+  if (!page?.shape) throw new ApiError('unavailable', 'getTopology')
   return topology(
-    shape,
-    sensorFeeds(health ?? EMPTY_HEALTH),
-    services ?? { available: false, services: [] },
+    page.shape,
+    sensorFeeds(page.health ?? EMPTY_HEALTH),
+    page.services ?? { available: false, services: [] },
   )
 }
 
@@ -2909,25 +2927,19 @@ const getRecordings: Backend['getRecordings'] = async (ip) => {
 }
 
 const getReplayDetail: Backend['getReplayDetail'] = async (shasum) => {
-  const [wire, page] = await Promise.all([
-    get<ReplayWire>(
-      'getReplayDetail',
-      `/api/v1/recordings/${encodeURIComponent(shasum)}`,
-    ),
-    get<RecordingsPageWire>('getReplayDetail', '/api/v1/recordings', {
-      offset: 0,
-      size: 100,
-    }),
-  ])
-  // One recording is shared by every session that produced the same bytes,
-  // so the sessions are the rows carrying this shasum. The attacker block
-  // needs /api/v1/investigate/ip/{ip}, which is the sources slice's seam, so
-  // it stays null.
+  // GET /api/v1/recordings/{shasum}/page (#578): the replay, and the rows of
+  // the newest 100 recordings that carry this shasum (one recording is shared
+  // by every session that produced the same bytes), chosen by the backend.
+  // The attacker block needs /api/v1/investigate/ip/{ip}, which is the sources
+  // slice's seam, so it stays null.
+  const page = await get<{
+    replay: ReplayWire | null
+    sessions: RecordingsPageWire['rows']
+  }>('getReplayDetail', `/api/v1/recordings/${encodeURIComponent(shasum)}/page`)
+  const sessions = page?.sessions ?? []
   return replayDetail(
-    wire,
-    recordingRows(page ?? { total: 0, rows: [] }).filter(
-      (row) => row.shasum === shasum,
-    ),
+    page?.replay ?? null,
+    recordingRows({ total: sessions.length, rows: sessions }),
   )
 }
 
@@ -2962,11 +2974,6 @@ const requestScope = new AsyncLocalStorage<{
 /** The operator of the request being served — undefined for the trusted
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
-
-/** Whether the request's caller is an admin, for the admin-only reads that
- * ride inside a viewer-visible query (APIARY#3976). */
-const isAdminCaller = (): boolean =>
-  callerOf()?.roles.includes('admin') ?? false
 
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
@@ -4866,56 +4873,35 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
 const getOverviewViews: Backend['getOverviewViews'] = async () => {
+  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
+  // with their sources, 15 campaigns and the sixteen charts, in one read.
+  const page = await get<{
+    dashboard: Dashboard | null
+    payloads: PayloadPageWire | null
+    campaigns: CampaignPageWire | null
+    charts: { [TChart in ChartName]?: Charts[TChart] | null }
+  }>('getOverviewViews', '/api/v1/overview/views')
   const chart = <TChart extends ChartName>(name: TChart) =>
-    liveChart(name, new URLSearchParams())
-  const [
-    dashboard,
-    payloads,
-    campaigns,
-    osDistribution,
-    tcpClusters,
-    icsFunctions,
-    decoyRequests,
-    decoyClients,
-    ja4h,
-    ja4l,
-    ja4x,
-    tls,
-    ssh,
-    endlessh,
-    cves,
-    mlBacklog,
-    netflowBytes,
-    netflowPackets,
-    anomalyTrend,
-  ] = await Promise.all([
-    get<Dashboard>('getOverviewViews', '/api/v1/overview/dashboard'),
-    get<PayloadPageWire>('getOverviewViews', '/api/v1/payloads', {
-      offset: 0,
-      size: 15,
-      aggs: 'sources',
-    }),
-    get<CampaignPageWire>('getOverviewViews', '/api/v1/campaigns', {
-      offset: 0,
-      size: 15,
-    }),
-    chart('os-distribution'),
-    chart('tcp-stack-clusters'),
-    chart('ics-functions'),
-    chart('decoy-requests'),
-    chart('decoy-client-fingerprints'),
-    chart('ja4h-fingerprints'),
-    chart('ja4l-fingerprints'),
-    chart('ja4x-fingerprints'),
-    chart('tls-fingerprints'),
-    chart('ssh-fingerprints'),
-    chart('endlessh-held-histogram'),
-    chart('dionaea-cves'),
-    chart('ml-backlog'),
-    chart('netflow-bytes'),
-    chart('netflow-packets'),
-    chart('anomaly-trend'),
-  ])
+    page?.charts[name] ?? null
+  const dashboard = page?.dashboard ?? null
+  const payloads = page?.payloads ?? null
+  const campaigns = page?.campaigns ?? null
+  const osDistribution = chart('os-distribution')
+  const tcpClusters = chart('tcp-stack-clusters')
+  const icsFunctions = chart('ics-functions')
+  const decoyRequests = chart('decoy-requests')
+  const decoyClients = chart('decoy-client-fingerprints')
+  const ja4h = chart('ja4h-fingerprints')
+  const ja4l = chart('ja4l-fingerprints')
+  const ja4x = chart('ja4x-fingerprints')
+  const tls = chart('tls-fingerprints')
+  const ssh = chart('ssh-fingerprints')
+  const endlessh = chart('endlessh-held-histogram')
+  const cves = chart('dionaea-cves')
+  const mlBacklog = chart('ml-backlog')
+  const netflowBytes = chart('netflow-bytes')
+  const netflowPackets = chart('netflow-packets')
+  const anomalyTrend = chart('anomaly-trend')
   return {
     // A missing dashboard leaves every field it fills unavailable.
     ...(dashboard ? toOverviewViews(dashboard) : DASHBOARD_GAPS),
@@ -4969,27 +4955,6 @@ const DASHBOARD_GAPS: { [K in keyof DashboardViews]: null } = {
   alertCategories: null,
 }
 
-/** The page's own `CountRow` rollup: group by a key, count, keep the top
- * `limit`: three lines, no shared helper exists for the seam. */
-const counted = (
-  values: Array<string | undefined>,
-  limit: number,
-): CountRow[] => {
-  const counts = new Map<string, number>()
-  for (const value of values)
-    if (value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1)
-  return [...counts]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([label, count]) => ({ id: label, label, count }))
-}
-
-/** The Lucene window the old dashboard sent for "last 24 hours". */
-const WINDOW_24H = '@timestamp:[now-24h TO now]'
-/** Rows the windowed reads load. The count is exact (`total`); the breakdowns
- * are counted over these rows, so a busier window reports `breakdownRows`. */
-const WINDOW_ROWS = 500
-
 /** GET /api/v1/store/ml-anomalies + the ML documents the page needs, fanned out as one read.
  *
  * The ack sidecar and the stats rollup are the two things that cannot be
@@ -5003,89 +4968,53 @@ const WINDOW_ROWS = 500
  * counted over the window's first rows, and `breakdownRows` says how many
  * when that is fewer than the total. A failed read is unavailable, not zero. */
 const getMlAnomalies: Backend['getMlAnomalies'] = async () => {
-  const [page, acks, stats, health, scores, day] = await Promise.all([
-    get<StorePage<MlAnomalyRow>>(
-      'getMlAnomalies',
-      '/api/v1/store/ml-anomalies',
-      { offset: 0, size: 100 },
-    ),
-    get<MlAcks>('getMlAnomalies', '/api/v1/ml-anomalies/acks'),
-    get<MlAnomalyStats>('getMlAnomalies', '/api/v1/ml-anomalies/stats'),
-    get<MlModelHealth[]>('getMlAnomalies', '/api/v1/ml-health'),
-    get<SeriesWire[]>('getMlAnomalies', '/api/v1/charts/ml-anomaly-scores'),
-    get<StorePage<MlAnomalyRow>>(
-      'getMlAnomalies',
-      '/api/v1/store/ml-anomalies',
-      { offset: 0, size: WINDOW_ROWS, q: WINDOW_24H },
-    ),
-  ])
-  const anomalies = toMlAnomalies(page ?? { total: 0, rows: [] }, acks ?? {})
+  // GET /api/v1/ml-anomalies/page (#578): the page, acknowledgements, stats,
+  // model health, the score timeline one row per instant, and the 24-hour
+  // figures counted by the backend over the whole window.
+  const page = await get<{
+    page: StorePage<MlAnomalyRow> | null
+    acks: MlAcks | null
+    stats: MlAnomalyStats | null
+    health: MlModelHealth[] | null
+    scores: Array<{
+      time: string
+      isolation_forest: number
+      lstm_ae: number
+      hbos: number
+    }>
+    day: {
+      total: number
+      by_severity: KeyCountWire[]
+      top_sources: KeyCountWire[]
+      event_types: KeyCountWire[]
+    } | null
+  }>('getMlAnomalies', '/api/v1/ml-anomalies/page')
+  const anomalies = toMlAnomalies(
+    page?.page ?? { total: 0, rows: [] },
+    page?.acks ?? {},
+  )
+  const day = page?.day ?? null
   return {
     // `folded` is the page's own client-side grouping (same address and
     // second), which the adapter omits by type. Against live rows it is 1 for
-    // every row: the grouping is over the LOADED page, and each stored
-    // document is one anomaly. A real fold would need the windowed reads the
-    // gap above names, so no row is claimed to stand for more than it is.
-    // `MlAnomaly extends Record<string, unknown>`, so `Omit<MlAnomaly,
-    // 'folded'>` is structurally vacuous — `keyof` is `string | number` and
-    // the omission subtracts nothing, which is why the adapter's own return
-    // type cannot carry the field this adds. The fields are all genuinely
-    // present; only the omission's promise of which ones is inexpressible.
+    // every row: each stored document is one anomaly, so no row is claimed to
+    // stand for more than it is. `MlAnomaly extends Record<string, unknown>`,
+    // so `Omit<MlAnomaly, 'folded'>` is structurally vacuous, which is why
+    // the adapter's own return type cannot carry the field this adds.
     anomalies: anomalies.map((a) => ({ ...a, folded: 1 }) as MlAnomaly),
     total24h: day ? day.total : null,
-    openBacklog: toOpenBacklog(stats ?? { total: 0, open: 0 }),
-    bySeverity:
-      day &&
-      counted(
-        day.rows.map((r) => toSeverity(r.severity)),
-        5,
-      ),
-    topSources:
-      day &&
-      counted(
-        day.rows.map((r) => r.src_ip ?? undefined),
-        10,
-      ),
-    eventTypes:
-      day &&
-      counted(
-        day.rows.map((r) => r.event_type ?? undefined),
-        10,
-      ).map((row) => row.label),
-    ...(day && day.total > day.rows.length
-      ? { breakdownRows: day.rows.length }
-      : {}),
-    scoreTimeline: scorePoints(scores ?? []),
-    modelHealth: (health ?? []).map(toModelHealth),
+    openBacklog: toOpenBacklog(page?.stats ?? { total: 0, open: 0 }),
+    bySeverity: day && countRows(day.by_severity),
+    topSources: day && countRows(day.top_sources),
+    eventTypes: day && day.event_types.map((row) => row.key),
+    scoreTimeline: (page?.scores ?? []).map((row) => ({
+      time: row.time,
+      isolationForest: row.isolation_forest,
+      lstmAe: row.lstm_ae,
+      hbos: row.hbos,
+    })),
+    modelHealth: (page?.health ?? []).map(toModelHealth),
   }
-}
-
-/** `/api/v1/charts/ml-anomaly-scores` → the page's `ScorePoint` series. The
- * chart answers one `Series` per model (`{name, points: [{time, value}]}`),
- * taken from the data itself so a new detector shows up with no dashboard
- * change; the page's `ScorePoint` is the transpose — one row per instant with
- * a fixed field per detector. The three the page names are filled; a detector
- * outside that set has no column and is dropped rather than folded into one of
- * them, which is the same reason the adapter's `modelScores` is a fixed object.
- */
-const scorePoints = (series: SeriesWire[]): ScorePoint[] => {
-  const byModel = new Map(
-    series.map((s) => [
-      s.name,
-      new Map(s.points.map((p) => [p.time, p.value])),
-    ]),
-  )
-  const times = [
-    ...new Set(series.flatMap((s) => s.points.map((p) => p.time))),
-  ].sort()
-  const scoreOf = (name: string, time: string): number =>
-    byModel.get(name)?.get(time) ?? 0
-  return times.map((time) => ({
-    time,
-    isolationForest: scoreOf('isolation_forest', time),
-    lstmAe: scoreOf('lstm_ae', time),
-    hbos: scoreOf('hbos', time),
-  }))
 }
 
 /** POST /api/v1/ml-anomalies/ack-all (detail.rs `ml_anomaly_ack_all`, L754).
@@ -5256,21 +5185,17 @@ const getLlmAnalysis: Backend['getLlmAnalysis'] = async (id) => {
 /** GET /api/v1/store/ml-anomalies/{id}. The acknowledgement remains in its
  * sidecar, and the source event remains on the existing event endpoint. */
 const getAnomaly: Backend['getAnomaly'] = async (id) => {
-  const row = await get<MlAnomalyRow>(
-    'getAnomaly',
-    `/api/v1/store/ml-anomalies/${encodeURIComponent(id)}`,
-  )
+  // GET /api/v1/ml-anomalies/{id}/page (#578): the anomaly document, the
+  // acknowledgements and its source event, in one read; 404 is no anomaly.
+  const page = await get<{
+    row: MlAnomalyRow | null
+    acks: MlAcks | null
+    event: EventPageWire | null
+  }>('getAnomaly', `/api/v1/ml-anomalies/${encodeURIComponent(id)}/page`)
+  const row = page?.row
   if (!row) return null
-  const [acks, detail] = await Promise.all([
-    get<MlAcks>('getAnomaly', '/api/v1/ml-anomalies/acks'),
-    // The event alone: the anomaly page shows no relation tabs.
-    row.source_event_id
-      ? get<EventPageWire>(
-          'getAnomaly',
-          `/api/v1/event/${encodeURIComponent(row.source_event_id)}`,
-        )
-      : null,
-  ])
+  const acks = page.acks
+  const detail = page.event
   const [anomaly] = toMlAnomalies(
     { total: 1, rows: [{ ...row, _doc_id: id }] },
     acks ?? {},
@@ -5281,44 +5206,27 @@ const getAnomaly: Backend['getAnomaly'] = async (id) => {
   }
 }
 
-/** GET /api/v1/store/auth-events: the list the page shows, and the 24 h
- * figures, which are a windowed read (`q`, as the ML slice does) and not a
- * count over the first rows of the list. `failed24h` is the exact count in the
- * window. `byClient` and `topSources` are counted here over the window's first
- * rows, and `breakdownRows` says how many when that is fewer than the total.
- * Neither `/api/v1/store/auth-events` (a raw passthrough) nor anything else
- * exposes a Keycloak-event aggregation. */
+/** GET /api/v1/auth-events/page (#578): the newest 100 failures, and the
+ * 24-hour total, top clients and top sources, counted by the backend over the
+ * whole window. */
+type KeyCountWire = { key: string; count: number }
+const countRows = (rows: KeyCountWire[]): CountRow[] =>
+  rows.map(({ key, count }) => ({ id: key, label: key, count }))
 const getAuthEvents: Backend['getAuthEvents'] = async () => {
-  const [page, day] = await Promise.all([
-    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', {
-      offset: 0,
-      size: 100,
-    }),
-    get<StorePage<AuthEventRow>>('getAuthEvents', '/api/v1/store/auth-events', {
-      offset: 0,
-      size: WINDOW_ROWS,
-      q: WINDOW_24H,
-    }),
-  ])
-  const inWindow = day ? day.rows.map(toAuthFailure) : null
+  const page = await get<{
+    page: StorePage<AuthEventRow> | null
+    day: {
+      total: number
+      by_client: KeyCountWire[]
+      top_sources: KeyCountWire[]
+    } | null
+  }>('getAuthEvents', '/api/v1/auth-events/page')
+  const day = page?.day ?? null
   return {
-    events: (page ?? { total: 0, rows: [] }).rows.map(toAuthFailure),
+    events: (page?.page ?? { total: 0, rows: [] }).rows.map(toAuthFailure),
     failed24h: day ? day.total : null,
-    byClient:
-      inWindow &&
-      counted(
-        inWindow.map((e) => e.clientId),
-        10,
-      ),
-    topSources:
-      inWindow &&
-      counted(
-        inWindow.map((e) => e.ip),
-        10,
-      ),
-    ...(day && day.total > day.rows.length
-      ? { breakdownRows: day.rows.length }
-      : {}),
+    byClient: day && countRows(day.by_client),
+    topSources: day && countRows(day.top_sources),
   }
 }
 
@@ -5431,24 +5339,20 @@ const getSessionEvents: Backend['getSessionEvents'] = async (sessionId) =>
  * belong to. A 404 on the delivery document (no event carries the hash)
  * falls back to the rows, which are then empty too. */
 const getPayloadDelivery: Backend['getPayloadDelivery'] = async (hash) => {
-  const [delivery, page] = await Promise.all([
-    get<PayloadDeliveryWire>(
-      'getPayloadDelivery',
-      `/api/v1/payloads/${encodeURIComponent(hash)}/delivery`,
-    ),
-    eventsWire('getPayloadDelivery', { shasum: hash, since: '365d' }),
-  ])
-  const events = paged(page).rows
-  if (!delivery)
-    return {
-      events,
-      sessions: sessionSummaries(events),
-      sources: sourceCounts(events),
-    }
+  // GET /api/v1/payloads/{id}/delivery/page (#578): the rows carrying the
+  // hash, and the sessions and sources the backend counted.
+  const page = await get<{
+    events: EventRow[]
+    sessions: SessionSummary[]
+    sources: CountRow[]
+  }>(
+    'getPayloadDelivery',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/delivery/page`,
+  )
   return {
-    events,
-    sessions: sessionBuckets(delivery.sessions, events),
-    sources: keyCounts(delivery.sources),
+    events: (page?.events ?? []).map(pageEvent),
+    sessions: page?.sessions ?? [],
+    sources: page?.sources ?? [],
   }
 }
 

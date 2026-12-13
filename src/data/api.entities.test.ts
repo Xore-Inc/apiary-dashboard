@@ -250,40 +250,34 @@ describe('the events-derived reads', () => {
     expect(params(aggregation)).toEqual({ range: '30d' })
   })
 
-  it("reads a payload's sessions and sources from the delivery aggregation, and its events from the events list", async () => {
+  it("reads a payload's delivery in one read: the rows, and the sessions and sources the backend counted (#578)", async () => {
     const calls = stub({
-      '/api/v1/events': fixtures.eventsIp,
       '/api/v1/payloads/': {
-        total: 120,
-        events: [{ '@timestamp': '2026-10-01T00:00:00Z' }],
+        events: fixtures.eventsIp.rows,
         sessions: [
           {
-            session: 's1',
-            events: 7,
+            id: 's1',
+            srcIp: '',
+            sensors: [],
             first: '2026-10-01T00:00:00Z',
             last: '2026-10-01T00:01:00Z',
+            events: 7,
           },
         ],
         sources: [
-          { key: '203.0.113.4', count: 100 },
-          { key: '198.51.100.7', count: 20 },
+          { id: '203.0.113.4', label: '203.0.113.4', count: 100 },
+          { id: '198.51.100.7', label: '198.51.100.7', count: 20 },
         ],
       },
     })
     const delivery = await live('getPayloadDelivery')(
       'd41d8cd98f00b204e9800998ecf8427e',
     )
-    expect(calls.map((url) => new URL(url).pathname).sort()).toEqual([
-      '/api/v1/events',
-      '/api/v1/payloads/d41d8cd98f00b204e9800998ecf8427e/delivery',
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/payloads/d41d8cd98f00b204e9800998ecf8427e/delivery/page',
     ])
-    expect(params(calls.find((url) => url.includes('/events'))!)).toEqual({
-      offset: '0',
-      size: '100',
-      shasum: 'd41d8cd98f00b204e9800998ecf8427e',
-      since: '365d',
-    })
     expect(delivery.events).toHaveLength(2)
+    expect(delivery.events[0]).toMatchObject({ srcIp: '203.0.113.4' })
     expect(delivery.sources).toEqual([
       { id: '203.0.113.4', label: '203.0.113.4', count: 100 },
       { id: '198.51.100.7', label: '198.51.100.7', count: 20 },
@@ -298,20 +292,6 @@ describe('the events-derived reads', () => {
         events: 7,
       },
     ])
-  })
-
-  it("derives a payload's delivery from the events when the delivery document 404s", async () => {
-    stub({
-      '/api/v1/events': fixtures.eventsIp,
-      '/api/v1/payloads/': { status: 404 },
-    })
-    const delivery = await live('getPayloadDelivery')(
-      'd41d8cd98f00b204e9800998ecf8427e',
-    )
-    expect(delivery.sources).toEqual([
-      { id: '203.0.113.4', label: '203.0.113.4', count: 2 },
-    ])
-    expect(delivery.sessions).toEqual([])
   })
 })
 
@@ -647,42 +627,78 @@ describe('the identity and campaign pages', () => {
     ).rejects.toBeInstanceOf(ApiError)
   })
 
-  it('builds a campaign from its document and the correlation of its /24', async () => {
+  it('builds a campaign from the one read the backend composes and folds (#578)', async () => {
+    const records = groups.cidr.correlation.records
     const calls = stub({
-      '/api/v1/investigate/campaign/': groups.campaign,
-      '/api/v1/investigate/cidr/': groups.cidr,
+      '/api/v1/campaigns/': {
+        campaign: groups.campaign,
+        events: records,
+        correlation: {
+          total: groups.cidr.correlation.total,
+          tunnel_connections: 0,
+          tunnel_os_guesses: [],
+          sensors: [{ id: 'cowrie', label: 'cowrie', count: 2 }],
+          sensors_total: 1,
+        },
+        group: {
+          members: [
+            {
+              ip: '198.51.100.73',
+              country: '',
+              org: '',
+              events: 1,
+              logins: 0,
+              sessions: 1,
+              sensors: ['cowrie'],
+              first: 'a',
+              last: 'a',
+            },
+            {
+              ip: '198.51.100.75',
+              country: '',
+              org: '',
+              events: 1,
+              logins: 0,
+              sessions: 1,
+              sensors: ['cowrie'],
+              first: 'b',
+              last: 'b',
+            },
+          ],
+          countries: [],
+          networks: [
+            { id: '198.51.100.0/24', label: '198.51.100.0/24', count: 2 },
+          ],
+          ports: [],
+          credentials: [],
+          commands: [],
+          payloads: [],
+        },
+        shared: [],
+      },
     })
     const entity = await live('getCampaign')('198.51.100.0/24')
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/investigate/campaign/198.51.100.0%2F24',
-      '/api/v1/investigate/cidr/198.51.100.0%2F24',
+      '/api/v1/campaigns/198.51.100.0%2F24/page',
     ])
     expect(entity!.campaign).toMatchObject({
       cidr: '198.51.100.0/24',
       score: groups.campaign.score,
       uniqueIps: groups.campaign.unique_ips,
     })
-    expect(entity!.group.members.map((m) => m.ip).sort()).toEqual([
+    expect(entity!.group.members.map((m) => m.ip)).toEqual([
       '198.51.100.73',
       '198.51.100.75',
     ])
+    expect(entity!.group.events).toHaveLength(records.length)
     expect(entity!.group.totalMatches).toBe(groups.cidr.correlation.total)
+    expect(entity!.group.sensorsTotal).toBe(1)
   })
 
-  it('gives a campaign whose prefix has no events an empty group, and answers null for an unknown campaign', async () => {
-    stub({
-      '/api/v1/investigate/campaign/': groups.campaign,
-      '/api/v1/investigate/cidr/': { status: 404 },
-    })
-    const entity = await live('getCampaign')('198.51.100.0/24')
-    expect(entity!.group).toMatchObject({
-      members: [],
-      events: [],
-      totalMatches: 0,
-    })
-    stub({ '/api/v1/investigate/campaign/': { status: 404 } })
+  it('answers null for an unknown campaign, and an error for a failed read', async () => {
+    stub({ '/api/v1/campaigns/': { status: 404 } })
     expect(await live('getCampaign')('192.0.2.0/24')).toBeNull()
-    stub({ '/api/v1/investigate/campaign/': { status: 502 } })
+    stub({ '/api/v1/campaigns/': { status: 502 } })
     await expect(live('getCampaign')('192.0.2.0/24')).rejects.toBeInstanceOf(
       ApiError,
     )

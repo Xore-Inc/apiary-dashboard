@@ -108,7 +108,9 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
       () => undefined,
     )
     const call = sent.find((c) => c.url.pathname.includes('/investigate/ip/'))!
-    expect(call.url.pathname).toBe('/api/v1/investigate/ip/2001%3Adb8%3A%3A1')
+    expect(call.url.pathname).toBe(
+      '/api/v1/investigate/ip/2001%3Adb8%3A%3A1/page',
+    )
     expect(claimsOf(call.headers)).toMatchObject({
       role: 'viewer',
       username: 'vera',

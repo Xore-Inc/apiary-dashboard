@@ -229,8 +229,8 @@ describe('getSettings preferences leg', () => {
     preferences: { ...DEFAULT_PREFERENCES_WIRE, rows_per_page: 100 },
   }
 
-  /** Answers the stored document for the preferences route, the settings
-   * documents as absent (the shell tolerates a null leg), and a PUT with 200. */
+  /** Answers the stored document for the preferences route and inside the
+   * settings page (its other parts absent), and a PUT with 200. */
   const route = () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const path = new URL(url).pathname
@@ -238,6 +238,18 @@ describe('getSettings preferences leg', () => {
         return new Response(JSON.stringify(stored), { status: 200 })
       if (path === '/api/v1/preferences')
         return new Response(JSON.stringify(stored), { status: 200 })
+      // The settings page (#578): the backend composes the operator's stored
+      // document into it, named by the subject the query carries.
+      if (path === '/api/v1/settings/page')
+        return new Response(
+          JSON.stringify({
+            preferences:
+              new URL(url).searchParams.get('subject') === 'oidc|1'
+                ? stored
+                : null,
+          }),
+          { status: 200 },
+        )
       return new Response('', { status: 404 })
     })
     vi.stubGlobal('fetch', fetchMock)

@@ -56,7 +56,7 @@
   "data/adapters/settings.ts": 3,
   "data/adapters/sources.ts": 27,
   "data/analysisPaths.ts": 7,
-  "data/api.ts": 23,
+  "data/api.ts": 19,
   "lib/behaviourTags.ts": 4,
   "lib/chartOptions.ts": 12,
   "lib/chartTheme.ts": 1,

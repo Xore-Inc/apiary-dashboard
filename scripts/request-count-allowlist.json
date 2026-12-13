@@ -1,15 +1,3 @@
 {
-  "getAnalysisResults": 9,
-  "getAnomaly": 2,
-  "getAuthEvents": 2,
-  "getCampaign": 2,
-  "getIpProfile": 3,
-  "getMlAnomalies": 6,
-  "getNetworkCampaigns": 2,
-  "getOverviewViews": 19,
-  "getPayloadDelivery": 2,
-  "getReplayDetail": 2,
-  "getSensorDetail": 4,
-  "getSettings": 8,
-  "getTopology": 3
+  "getAnalysisResults": 9
 }
