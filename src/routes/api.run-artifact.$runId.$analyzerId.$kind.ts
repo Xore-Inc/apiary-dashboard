@@ -12,7 +12,9 @@ import { resolveUser, isAdmin } from '#/server/identity'
 import { asApiError } from '#/data/errors'
 
 const RUN = /^run_[0-9a-f]{8,64}$/
-const ANALYZERS = new Set(['windows-sandbox', 'linux-sandbox'])
+// CAPE serves its recorded replay (`feed`, `stream-<conn>`, APIARY#4429); the
+// backend answers its 404 for the kinds a CAPE run does not keep here.
+const ANALYZERS = new Set(['windows-sandbox', 'linux-sandbox', 'cape'])
 const KINDS: Record<
   string,
   { type: string; ext: string; inline?: boolean } | undefined
