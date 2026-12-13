@@ -1,12 +1,44 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { paletteSyntax } from './neutral/neutralVariants'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { resolveThemeTokens } from '@astryxdesign/core/theme/tokens'
-import { ASTRYX_THEMES, appTheme } from './appTheme'
+import type { DefinedTheme } from '@astryxdesign/core/theme'
+import { THEME_NAMES, loadTheme, loadedTheme, themeName } from './appTheme'
+import { ASTRYX_THEMES } from './astryxThemes'
+import * as family from './neutral/neutral-family'
 import { APIARY_PALETTES } from './neutral/apiaryPalettes.generated'
 import type { ApiaryPalette } from './neutral/apiaryPalettes.generated'
 import type { Palette } from '#/data/types'
+import { familyMembers } from '../../scripts/theme-members'
 
 const PALETTES = Object.keys(APIARY_PALETTES) as ApiaryPalette[]
+
+// The page loads one theme; these checks read all of them, loaded first.
+beforeAll(() => Promise.all(THEME_NAMES.map(loadTheme)))
+const appTheme = (palette: Palette | undefined, highContrast = false) =>
+  loadedTheme(themeName(palette, highContrast)) as DefinedTheme
+
+describe('theme members', () => {
+  it('load as exactly what the family module exports', () => {
+    const source = readFileSync(
+      join(import.meta.dirname, 'neutral', 'neutral-family.js'),
+      'utf8',
+    )
+    const members = familyMembers(source)
+    expect(members).toHaveLength(Object.keys(family).length)
+    for (const { exportName, themeName: name } of members) {
+      const exported = (family as Record<string, DefinedTheme>)[exportName]
+      expect(loadedTheme(name), name).toStrictEqual(exported)
+      expect(loadedTheme(name)?.icons, name).toBe(exported.icons)
+    }
+  })
+
+  it('has a theme for every palette, contrast and Astryx theme', () => {
+    expect(THEME_NAMES).toHaveLength(PALETTES.length * 2 + 7)
+    for (const name of THEME_NAMES) expect(loadedTheme(name)?.name).toBe(name)
+  })
+})
 
 describe('appTheme', () => {
   it('defaults to Claude, as APIARY does', () => {

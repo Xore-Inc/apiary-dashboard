@@ -109,3 +109,70 @@ index 45fee9c2caef29ba419564f7420d7398db10f4f8..f667a33e96559d9df6515e551c55fb2e
    @media (pointer: coarse){.x1ikgzpo.x1ikgzpo.x1ikgzpo:where(.x1odsvnm[data-astryx-press="on"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
    @media (pointer: coarse){.xsozn46.xsozn46.xsozn46:where(.x1odsvnm[data-astryx-press="fading"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
    .xe80sof:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{bottom:-2px}
+diff --git a/dist/Text/useTruncation.js b/dist/Text/useTruncation.js
+index 75d33acdc1514fea1cc066457aa9589882ca2c59..325f5088c5ff1ef4d0ee897ffd73b25cac644891 100644
+--- a/dist/Text/useTruncation.js
++++ b/dist/Text/useTruncation.js
+@@ -83,12 +83,19 @@ export function useTruncation(options) {
+     elementRef.current = element;
+     if (element && maxLines > 0) {
+       // Observe via shared singleton (if available).
+-      // observeResize fires the callback once on registration,
+-      // so no separate initial check is needed.
++      // apiary-dashboard#578: measured when the observer reports the
++      // element, after the browser's own layout, and not in the call
++      // observeResize makes on registration: that call runs inside React's
++      // commit, so every mounted Text forced a layout there and set state
++      // that re-rendered it in the same task; a table of truncating cells
++      // held its commit for 100+ ms. Observing an element always gets one
++      // report (observe() restarts its observation), unless it has no box.
+       if (typeof ResizeObserver !== 'undefined') {
++        let registering = true;
+         unobserveRef.current = observeResize(element, () => {
+-          checkTruncation(element);
++          if (!registering) checkTruncation(element);
+         });
++        registering = false;
+       } else {
+         checkTruncation(element);
+       }
+diff --git a/dist/hooks/useScrollableArea.js b/dist/hooks/useScrollableArea.js
+index 72e7ab914d37b0659cbf5943f9ed9947ddf274a2..6eb00f440e116edfc781f2cfc6ce6162f69a77b8 100644
+--- a/dist/hooks/useScrollableArea.js
++++ b/dist/hooks/useScrollableArea.js
+@@ -160,7 +160,13 @@ export function useScrollableArea({
+       frame = window.requestAnimationFrame(measure);
+     };
+     registerScrollOwner(viewport, stateRef.current);
+-    measure();
++    // apiary-dashboard#578: the first measurement waits for the next frame,
++    // like every later one. Made here, inside React's commit, it forced the
++    // page's style and layout in the commit's own task: a table mounting
++    // with its rows held the main thread for 100+ ms. Until then the area is
++    // not a scroll container (the initial state), which is what a table that
++    // fits is anyway.
++    scheduleMeasure();
+     const stopObservingViewport = observeResize(viewport, scheduleMeasure);
+     const stopObservingContent = observeResize(content, scheduleMeasure);
+     viewport.addEventListener('scroll', scheduleMeasure, {
+@@ -198,7 +204,11 @@ export function useScrollableArea({
+     }
+     const fonts = document.fonts;
+     fonts?.addEventListener?.('loadingdone', scheduleMeasure);
+-    void fonts?.ready.then(scheduleMeasure);
++    // apiary-dashboard#578: reading fonts.ready brings style up to date, so
++    // it is read in the next frame, not inside React's commit.
++    const fontsFrame = window.requestAnimationFrame(() => {
++      if (isActive) void fonts?.ready.then(scheduleMeasure);
++    });
+     return () => {
+       isActive = false;
+       unregisterScrollOwner(viewport);
+@@ -214,6 +224,7 @@ export function useScrollableArea({
+       content.removeEventListener('transitionend', scheduleMeasure);
+       content.removeEventListener('animationend', scheduleMeasure);
+       fonts?.removeEventListener?.('loadingdone', scheduleMeasure);
++      window.cancelAnimationFrame(fontsFrame);
+       if (frame != null) {
+         window.cancelAnimationFrame(frame);
+       }

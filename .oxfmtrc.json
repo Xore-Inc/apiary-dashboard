@@ -15,6 +15,7 @@
     "src/themes/neutral/*.generated.*",
     "src/themes/neutral/neutral-family.*",
     "src/themes/neutral/*.d.ts",
+    "src/themes/neutral/members/**",
     "src/themes/astryx/*/*.js",
     "src/themes/astryx/*/*.d.ts",
     "src/themes/astryx/*/*.css",

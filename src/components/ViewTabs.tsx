@@ -366,9 +366,13 @@ function TabStrip({
     0,
     model.tabs.findIndex((tab) => tab.id === model.value),
   )
-  const labels = model.tabs.map(labelOf).join('|')
+  const ids = model.tabs.map((tab) => tab.id).join('|')
 
-  // Measure every entry in an invisible copy, then keep what fits.
+  // Measure every entry in an invisible copy, then keep what fits: at once
+  // when the tabs or the current one change, so the first paint fits. A
+  // label that changes (a count arriving with the page's data) is measured
+  // by the observer after the browser's own layout: measuring it here forced
+  // a layout inside the data's render, the page's longest task (#578).
   useLayoutEffect(() => {
     const strip = stripRef.current
     const measure = measureRef.current
@@ -411,6 +415,9 @@ function TabStrip({
     // measured in (and when counts arrive): measure again, or tabs overflow
     // under the end controls.
     observer.observe(measure)
+    // Each entry too: the copy's own box stops growing once it is as wide as
+    // the bar, while an entry still grows with its label.
+    for (const child of measure.children) observer.observe(child)
     const end = document.getElementById(TOP_NAV_END_ID)
     if (end) observer.observe(end)
     window.addEventListener('resize', compute)
@@ -418,7 +425,7 @@ function TabStrip({
       observer.disconnect()
       window.removeEventListener('resize', compute)
     }
-  }, [labels, activeIndex])
+  }, [ids, activeIndex])
 
   const entry = (tab: ViewTab) => {
     const isActive = tab.id === model.value

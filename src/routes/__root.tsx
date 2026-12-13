@@ -12,7 +12,7 @@ import { LinkProvider } from '@astryxdesign/core/Link'
 import { Theme } from '@astryxdesign/core/theme'
 import { RouterLink } from '../components/RouterLink'
 import { ContextMenuPolicy } from '../components/ContextMenuPolicy'
-import { appTheme } from '#/themes/appTheme'
+import { useAppTheme } from '#/themes/appTheme'
 import { preferencesQuery } from '#/data/resources'
 import { ensure } from '#/lib/query'
 import type { Preferences } from '#/data/types'
@@ -143,6 +143,7 @@ function useTimePreferences(prefs: RootPreferences | undefined) {
 function RootDocument({ children }: { children: React.ReactNode }) {
   const prefs = usePreferences()
   useTimePreferences(prefs)
+  const theme = useAppTheme(prefs?.palette, prefs?.highContrast)
   // From here on the router takes every link click (lib/earlyNavigation.ts).
   useEffect(markHydrated, [])
   // The request's CSP nonce (router.tsx); the browser hides it after load.
@@ -158,10 +159,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <Theme
-          theme={appTheme(prefs?.palette, prefs?.highContrast)}
-          mode={prefs?.theme ?? 'system'}
-        >
+        <Theme theme={theme} mode={prefs?.theme ?? 'system'}>
           <LinkProvider component={RouterLink}>{children}</LinkProvider>
           <ContextMenuPolicy />
         </Theme>

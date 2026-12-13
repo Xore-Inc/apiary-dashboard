@@ -9,7 +9,13 @@ import { dirname, join, resolve } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Theme } from '@astryxdesign/core/theme'
 import { APIARY_PALETTES } from '../src/themes/neutral/apiaryPalettes.generated'
-import { ASTRYX_THEMES, appTheme } from '../src/themes/appTheme'
+import {
+  THEME_NAMES,
+  loadTheme,
+  loadedTheme,
+  themeName,
+} from '../src/themes/appTheme'
+import { ASTRYX_THEMES } from '../src/themes/astryxThemes'
 import type { Palette } from '../src/data/types'
 import { GROUPS } from './specimens'
 
@@ -40,6 +46,10 @@ const styles = imports
 
 // Every theme Settings offers, and the wrapper the Theme provider renders
 // for each in each mode: the toolbar swaps between these.
+// The app loads one theme at a time; the studio renders them all.
+await Promise.all(THEME_NAMES.map(loadTheme))
+const appTheme = (palette: Palette, highContrast: boolean) =>
+  loadedTheme(themeName(palette, highContrast))!
 const palettes = [
   ...(Object.keys(APIARY_PALETTES) as Palette[]),
   ...(Object.keys(ASTRYX_THEMES) as Palette[]),
