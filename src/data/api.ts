@@ -81,15 +81,12 @@ import {
   savedReportDefinition,
 } from './adapters/reports'
 import {
-  attackCoverage,
-  campaignTimeline,
   correlationGroup,
   credReuse,
   identityFusion,
   infraClusters,
   ipBlockRecord,
   ipProfile,
-  killChainFlow,
   activeBlockIps,
   attacker,
   MEMBER_LIMIT,
@@ -341,10 +338,8 @@ import { oidcConfigured } from '../server/policy'
 import type {
   AttackerEntityWire,
   AttackerPageWire,
-  AttckGridWire,
   BlockedIpsWire,
   CampaignPageWire,
-  CampaignTimelineWire,
   ClusterCorrelationWire,
   ClusterPageWire,
   CampaignDocWire,
@@ -359,7 +354,6 @@ import type {
   SessionSummaryWire,
   SourceNetworkWire,
   SourceSessionsWire,
-  SankeyWire,
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
@@ -424,6 +418,7 @@ import type {
   SourcesListPage,
   ShellSummary,
   OverviewPageQuery,
+  KillChainData,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -1915,10 +1910,6 @@ const getInfraClusters: Backend['getInfraClusters'] = async () =>
     })) ?? { total: 0, rows: [] },
   )
 
-/** GET /api/v1/charts/{attck-coverage,kill-chain-sankey,campaign-timeline} —
- * the kill-chain page's three charts. Three documents: the ATT&CK grid, the
- * tactic sankey and the campaign timeline are three aggregations, and the
- * page shows all three at once. */
 /** GET /api/v1/exploits (APIARY#4076). */
 const getExploits: Backend['getExploits'] = async (range = '30d') => {
   const wire = await get<ExploitsWire>('getExploits', '/api/v1/exploits', {
@@ -1928,25 +1919,21 @@ const getExploits: Backend['getExploits'] = async (range = '30d') => {
   return exploits(wire)
 }
 
-const getKillChain: Backend['getKillChain'] = async (since) => {
+/** GET /api/v1/kill-chain/page (#578): the page's ATT&CK coverage, tactic
+ * flow and campaign timeline in one answer, shaped by the backend. */
+const getKillChain: Backend['getKillChain'] = async (since) =>
   // The window the picker chose (APIARY#426); unset, the endpoint's own 48 hours.
-  const window = since ? { since } : {}
-  const [grid, sankey, timeline] = await Promise.all([
-    get<AttckGridWire>('getKillChain', '/api/v1/charts/attck-coverage', window),
-    get<SankeyWire>('getKillChain', '/api/v1/charts/kill-chain-sankey', window),
-    get<CampaignTimelineWire[]>(
-      'getKillChain',
-      '/api/v1/charts/campaign-timeline',
-    ),
-  ])
-  const coverage = attackCoverage(
-    grid ?? { tactics: [], techniques: [], cells: [] },
-  )
-  return {
-    ...coverage,
-    flow: killChainFlow(sankey ?? { nodes: [], links: [] }),
-    timeline: campaignTimeline(timeline ?? []),
-  }
+  (await get<KillChainData>(
+    'getKillChain',
+    '/api/v1/kill-chain/page',
+    since ? { since } : {},
+  )) ?? EMPTY_KILL_CHAIN
+
+const EMPTY_KILL_CHAIN: KillChainData = {
+  tactics: [],
+  coverage: [],
+  flow: { nodes: [], links: [] },
+  timeline: [],
 }
 
 /** GET /api/v1/investigate/ip/{ip}, joined with the two endpoints the page

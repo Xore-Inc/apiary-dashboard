@@ -54,7 +54,7 @@
   "data/adapters/operations.ts": 2,
   "data/adapters/reportLlm.ts": 2,
   "data/adapters/settings.ts": 3,
-  "data/adapters/sources.ts": 29,
+  "data/adapters/sources.ts": 27,
   "data/analysisPaths.ts": 7,
   "data/api.ts": 23,
   "lib/behaviourTags.ts": 4,

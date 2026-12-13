@@ -6,7 +6,6 @@
   "getCanarytokens": 3,
   "getCredentials": 2,
   "getIpProfile": 3,
-  "getKillChain": 3,
   "getMlAnomalies": 6,
   "getNetworkCampaigns": 2,
   "getOverviewViews": 19,
