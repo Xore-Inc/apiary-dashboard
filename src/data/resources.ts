@@ -15,7 +15,11 @@ import {
   getAgentCampaigns,
   getAlertDetail,
   getAlerts,
-  getAnalysisResults,
+  getAnalysisPaths,
+  getWorkbenchRun,
+  getPayloadAnalysisSummary,
+  getPayloadAnalysisIndicators,
+  getPayloadAnalysisHistory,
   getAnalysisRuns,
   getGpuQueuePage,
   getRunTargets,
@@ -331,9 +335,32 @@ export const githubAnalysesQuery = resource(
   getGithubAnalyses,
   'normal',
 )
-export const analysisResultsQuery = resource(
-  'getAnalysisResults',
-  getAnalysisResults,
+/** One payload's analysis paths, each with its newest run (#579). */
+export const analysisPathsQuery = resource(
+  'getAnalysisPaths',
+  getAnalysisPaths,
+  'normal',
+)
+/** One workbench run with its children, for its workspace page. */
+export const workbenchRunQuery = resource(
+  'getWorkbenchRun',
+  getWorkbenchRun,
+  'live',
+)
+/** The payload analysis page's sub-pages, one backend read each (#579). */
+export const payloadAnalysisSummaryQuery = resource(
+  'getPayloadAnalysisSummary',
+  getPayloadAnalysisSummary,
+  'normal',
+)
+export const payloadAnalysisIndicatorsQuery = resource(
+  'getPayloadAnalysisIndicators',
+  getPayloadAnalysisIndicators,
+  'slow',
+)
+export const payloadAnalysisHistoryQuery = resource(
+  'getPayloadAnalysisHistory',
+  getPayloadAnalysisHistory,
   'normal',
 )
 /** The results page's runs, one page per answer (#578). */

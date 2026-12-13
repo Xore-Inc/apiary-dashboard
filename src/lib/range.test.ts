@@ -64,6 +64,9 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/sources/10.0.0.1/timeline')).toBe('full')
     expect(timeScopeOf('/payloads')).toBe('full')
     expect(timeScopeOf('/payload-workbench/results')).toBe('full')
+    expect(timeScopeOf('/payload-workbench/results/cape')).toBe('full')
+    expect(timeScopeOf('/payload-workbench/results/all')).toBe('full')
+    expect(timeScopeOf('/payload-workbench/results/queue')).toBe('none')
     expect(timeScopeOf('/sources/10.0.0.1/sessions')).toBe('presets')
     expect(timeScopeOf('/identities/abc/timeline')).toBe('presets')
     // Single-entity detail, source health, overview and the rest read no window.
@@ -77,6 +80,7 @@ describe('the app-wide time range', () => {
 
   it('shows All time on the results page when the URL names no range, the day elsewhere', () => {
     expect(defaultRangeOf('/payload-workbench/results')).toBe('all')
+    expect(defaultRangeOf('/payload-workbench/results/yara')).toBe('all')
     expect(defaultRangeOf('/events')).toBe('24h')
     expect(defaultRangeOf('/payloads')).toBe('24h')
   })

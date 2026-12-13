@@ -19,7 +19,15 @@ import {
   signedIn,
 } from './lib'
 
-const TABS = ['', 'static', 'yara', 'sandbox', 'ghidra'] as const
+const TABS = [
+  '',
+  'queue',
+  'all',
+  'static',
+  'yara',
+  'sandbox',
+  'ghidra',
+] as const
 const browser = await launch()
 const roles: Array<{
   role: string
@@ -43,7 +51,7 @@ for (const { role, context } of roles) {
     const name = tab || 'workbench'
     const before = routeErrors.length
     await page.goto(
-      `${base}/payload-workbench/results${tab ? `?tab=${tab}` : ''}`,
+      `${base}/payload-workbench/results${tab ? `/${tab}` : ''}`,
       { waitUntil: 'load', timeout: 90_000 },
     )
     await settle(page, 20_000)

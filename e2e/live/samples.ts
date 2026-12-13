@@ -253,7 +253,42 @@ export async function resolveSamples(
     `inventory: ${first.total} payloads, ${elfs.length} ELF (${elfKinds.join(', ') || 'no ELF kind'}), ${pes.length}+ PE (${peKinds.join(', ') || 'no PE kind'})`,
   )
 
-  const results = await read<Results>('getAnalysisResults', 'all')
+  // The merged runs, a backend page at a time by its cursor (apiary-dashboard#579),
+  // and the operator's newest workbench runs.
+  type RunsPage = {
+    rows: Array<{
+      path: string
+      hash: string
+      at: string
+      status: string
+      result_href: string | null
+    }>
+    next: string | null
+  }
+  const merged: Run[] = []
+  let cursor: string | undefined
+  for (let n = 0; n < 40; n++) {
+    const page = await read<RunsPage>('getAnalysisRuns', {
+      range: 'all',
+      cursor,
+    })
+    for (const row of page.rows)
+      merged.push({
+        path: row.path,
+        hash: row.hash,
+        at: row.at,
+        status: row.status,
+        resultHref: row.result_href ?? undefined,
+      })
+    if (!page.next) break
+    cursor = page.next
+  }
+  const recent = await read<{ runs: WorkbenchRun[] }>(
+    'getRecentWorkbenchRuns',
+    'all',
+    { size: 100 },
+  )
+  const results: Results = { analysisRuns: merged, runs: recent.runs }
   Object.assign(
     out,
     pickRuns(results.analysisRuns ?? []),

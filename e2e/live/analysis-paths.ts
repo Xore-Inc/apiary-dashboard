@@ -64,7 +64,7 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
 })
 const page = await context.newPage()
-await page.goto(`${base}/payload-workbench/results`, {
+await page.goto(`${base}/payload-workbench/results/all`, {
   waitUntil: 'load',
   timeout: 90_000,
 })

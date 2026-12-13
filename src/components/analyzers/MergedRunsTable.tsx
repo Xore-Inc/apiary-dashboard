@@ -1,5 +1,4 @@
 import { Banner } from '@astryxdesign/core/Banner'
-import { Pagination } from '@astryxdesign/core/Pagination'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -9,12 +8,19 @@ import { Text } from '@astryxdesign/core/Text'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
 import { SkeletonTable } from '../SkeletonTable'
+import { CursorPager } from '../CursorPager'
 import { RunStateToken } from './RunStateToken'
 import type { RunState } from '#/data/runState'
 import type { AnalysisRunRow, AnalysisRunsPage } from '#/data/types'
 
-/** What the operator changes: a filter, or the page. */
-export type RunListChange = { path?: string; status?: string; page?: number }
+/** What the operator changes: a filter, or the page (by the backend's
+ * cursor when it is the page before or after, #579). */
+export type RunListChange = {
+  path?: string
+  status?: string
+  page?: number
+  cursor?: string
+}
 
 /** Every column the backend's rows can fill; `columns` in its answer says
  * which of the optional ones this list shows. */
@@ -171,17 +177,7 @@ export function MergedRunsTable({
           />
         </div>
       )}
-      {page && page.pages > 1 && (
-        <HStack hAlign="end">
-          <Pagination
-            page={page.page}
-            onChange={(next) => onChange({ page: next })}
-            totalItems={page.total}
-            pageSize={page.size}
-            variant="count"
-          />
-        </HStack>
-      )}
+      <CursorPager paged={page} onMove={onChange} />
     </VStack>
   )
 }

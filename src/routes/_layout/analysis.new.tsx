@@ -1,8 +1,10 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { ensure, usePageQuery } from '#/lib/query'
-import { analysisResultsQuery } from '#/data/resources'
+import { startQuery } from '#/lib/query'
+import { recentWorkbenchRunsQuery } from '#/data/resources'
+import { Deferred } from '#/components/Deferred'
+import { isBackendGap } from '#/lib/backendGap'
 import {
   WorkbenchRuns,
   queuedMessage,
@@ -27,7 +29,11 @@ import { useIsAdmin } from '#/lib/session'
 
 export const Route = createFileRoute('/_layout/analysis/new')({
   ssr: pageSsr,
-  loader: ({ context }) => ensure(context, analysisResultsQuery('all')),
+  // The form needs no data; the recent runs load beside it under their own
+  // skeleton (#579), from the operator's one run list.
+  loader: ({ context }) => {
+    startQuery(context, recentWorkbenchRunsQuery('all'))
+  },
   component: NewAnalysisPage,
   pendingComponent: NewAnalysisPage,
 })
@@ -55,7 +61,6 @@ const isUrl = (value: string) => {
  * with what was given already in it. */
 function NewAnalysisPage() {
   const isAdmin = useIsAdmin()
-  const data = usePageQuery(analysisResultsQuery('all'))
   const [open, setOpen] = useState<RunDialogInit | null>(null)
   const [url, setUrl] = useState('')
   const [check, setCheck] = useState('')
@@ -212,7 +217,19 @@ function NewAnalysisPage() {
         </Card>
         <VStack gap={3}>
           <Heading level={2}>Your recent runs</Heading>
-          <WorkbenchRuns runs={data?.runs} />
+          <Deferred query={recentWorkbenchRunsQuery('all')}>
+            {(recent) =>
+              isBackendGap(recent) ? (
+                <Banner
+                  status="warning"
+                  title="Your runs did not load"
+                  description={recent.gap}
+                />
+              ) : (
+                <WorkbenchRuns runs={recent?.runs} />
+              )
+            }
+          </Deferred>
         </VStack>
       </VStack>
       <AnalysisRunDialog

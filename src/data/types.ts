@@ -1,6 +1,5 @@
 import type { TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
-import type { AnalysisPath } from './analysisPaths'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
 // adapters (./adapters) map the backend's wire shapes into them.
 
@@ -1244,24 +1243,6 @@ export type AnalyzerTab =
   | 'revdeck'
   | 'github'
 
-/** One run of one analysis path on one payload, whatever produced it: a workbench
- * child, a GPU job, or a document in a result index (analysisPaths.ts). */
-export interface AnalysisRun extends Record<string, unknown> {
-  id: string
-  path: AnalysisPath
-  hash: string
-  /** When it ran or finished: the time the page shows. */
-  at: string
-  status: RunState
-  summary: string
-  /** The model that produced it, when a model did (the LLM path). */
-  model?: string
-  /** The run's own result page, when it has one. */
-  resultHref?: string
-  /** The account that started a workbench run (APIARY#426: an administrator sees every account's). */
-  startedBy?: string
-}
-
 export interface AnalysisResult extends Record<string, unknown> {
   id: string
   analyzer: AnalyzerTab
@@ -1883,44 +1864,6 @@ export interface AnalysisRunConfig {
   tools?: RunTool[]
 }
 
-/** A source the results page reads: the GPU queue, the operator's workbench,
- * its saved recipes, the YARA store and the four result indices. */
-export type AnalysisSource =
-  | 'gpu-queue'
-  | 'workbench'
-  | 'recipes'
-  | 'yara'
-  | 'sandbox'
-  | 'ghidra'
-  | 'cape'
-  | 'revdeck'
-  | 'github'
-
-/** A source the page could not read this time: the rest of the page still
- * shows, and the banner names this source and why it is missing. */
-export interface AnalysisSourceGap {
-  source: AnalysisSource
-  label: string
-  reason: string
-}
-
-export interface AnalysisResultsData {
-  results: AnalysisResult[]
-  /** Every analysis path's runs, merged from the workbench and the result indices (analysisPaths.ts). */
-  analysisRuns: AnalysisRun[]
-  gpuQueue: GpuJob[]
-  analyzers: AnalyzerInfo[]
-  /** The signed-in operator's own runs, newest first. */
-  runs: WorkbenchRun[]
-  recipes: WorkbenchRecipe[]
-  /** Sources that did not load; empty when every source answered. */
-  missing: AnalysisSourceGap[]
-  /** The cursor-paged result stores that have runs past the rows loaded: where each one's next page starts (APIARY#4091). */
-  next?: ResultsCursors
-  /** Each cursor-paged store's matching count in the range, whatever was loaded. */
-  totals?: Partial<Record<ResultsPagedSource, number>>
-}
-
 /** What the results page asks the backend for (apiary-dashboard#578): one
  * page of the merged runs in the range, of one tab, path, status or payload.
  * `tz` is the browser's IANA zone, used when the operator's time-zone
@@ -1932,6 +1875,8 @@ export interface AnalysisRunsQuery {
   status?: string
   hash?: string
   page?: number
+  /** A `next` or `prev` cursor of an earlier page (#579); replaces `page`. */
+  cursor?: string
   tz?: string
 }
 
@@ -1974,6 +1919,9 @@ export interface AnalysisRunsPage {
   pages: number
   size: number
   total: number
+  /** The cursors of the pages after and before this one (#579). */
+  next: string | null
+  prev: string | null
   range_text: string
   filters: { tab: string; path: string; status: string }
   options: {
@@ -2647,6 +2595,8 @@ export interface RunViewerPages {
 export interface GpuQueuePageQuery {
   status?: string
   page?: number
+  /** A `next` or `prev` cursor of an earlier page (#579); replaces `page`. */
+  cursor?: string
   tz?: string
 }
 
@@ -2689,6 +2639,9 @@ export interface GpuQueuePage {
   pages: number
   size: number
   total: number
+  /** The cursors of the pages after and before this one (#579). */
+  next: string | null
+  prev: string | null
   range_text: string
   filters: { status: string }
   options: { statuses: AnalysisRunOption[] }
@@ -2764,21 +2717,6 @@ export interface ShellSummary {
   /** What is wrong right now; null when source health could not be read. */
   conditions: ShellCondition[] | null
 }
-
-/** The result stores that page by cursor, newest first, within the range. */
-export type ResultsPagedSource =
-  | 'yara'
-  | 'sandbox'
-  | 'ghidra'
-  | 'cape'
-  | 'revdeck'
-  | 'github'
-/** Where each paged store's next page starts. A store with no older runs is absent. */
-/** A store's next cursor. `workbench` has no cursor: it is set ('capped') when
- * the run list came back full, so the page says some runs are not shown. */
-export type ResultsCursors = Partial<
-  Record<ResultsPagedSource | 'workbench', string>
->
 
 // ---- Detail pages ----------------------------------------------------------
 
@@ -4396,4 +4334,79 @@ export interface DomainIntel {
   fromCache: boolean
   /** Why there are no facts (no RDAP for the TLD, not registered, budget spent). */
   reason: string
+}
+
+/** One payload's analysis paths, each with its newest run or why it has
+ * none (GET /api/v1/analysis/runs/paths, #579): written out by the backend. */
+export interface AnalysisPathRow extends Record<string, unknown> {
+  id: string
+  label: string
+  /** The newest run's state; null when the path has no run on the payload. */
+  status: string | null
+  at_display: string
+  at_title: string | null
+  detail: string
+  result_href: string | null
+  result_label: string | null
+}
+
+export interface PayloadAnalysisPaths {
+  hash: string
+  rows: AnalysisPathRow[]
+  missing_notice: { title: string; description: string } | null
+}
+
+/** A cursor-paged list as the backend pages it (#579). */
+export interface CursorPage<TRow> {
+  rows: TRow[]
+  total: number
+  size: number
+  page: number
+  next: string | null
+  prev: string | null
+  range_text: string
+  empty_text: string
+}
+
+/** The payload analysis page's summary (GET /api/v1/payloads/{hash}/analysis, #579). */
+export interface PayloadAnalysisSummary {
+  hash: string
+  state: 'result' | 'summary_only' | 'none'
+  text: string
+  run_id: string | null
+  risk: { label: string; color: 'red' | 'orange' | 'default' } | null
+  facts_text: string
+  rules: Array<{
+    id: string
+    name: string
+    severity: string
+    description: string
+  }>
+  rules_title: string
+  rules_empty: string
+  yara: string[]
+  yara_title: string
+  indicators_text: string
+  tabs: Array<{ id: string; label: string; href: string; count: number | null }>
+  legacy: { text: string; href: string; label: string }
+}
+
+export interface PayloadIndicatorRow extends Record<string, unknown> {
+  id: string
+  value: string
+}
+
+export interface PayloadAnalysisRunRow extends Record<string, unknown> {
+  id: string
+  run_id: string
+  latest: boolean
+  created_display: string
+  created_title: string
+  state: string
+  result_text: string
+}
+
+export interface CursorPageQuery {
+  cursor?: string
+  tz?: string
 }

@@ -327,11 +327,7 @@ if (identity) await openGraph(g, 'identity graph', `${identity}/members`)
     fail('related graph', `no Graph view on any of ${sources.length} sources`)
 }
 {
-  const runs = await first(
-    g,
-    '/payload-workbench/results?tab=ghidra',
-    /\/ghidra/,
-  )
+  const runs = await first(g, '/payload-workbench/results/ghidra', /\/ghidra/)
   // A Ghidra run the results tab links; without one, the captured control sample
   // (ghidra-page.ts) that has a Ghidra analysis, so the graph is checked on data
   // that exists rather than skipped.

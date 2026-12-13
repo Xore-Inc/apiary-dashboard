@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (209)
+## HTTP routes (214)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -50,8 +50,6 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/llm-analysis/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ml-anomalies/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/payload-analysis/$hash` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/payload-workbench/results` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/problem-reports/$id` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/recordings/$shasum` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -133,6 +131,11 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/networks/$cidr/events` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/sources` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-analysis/$hash/history` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-analysis/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/$tab` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/all` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/queue` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/cape` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/delivered-by` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/ghidra` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -191,6 +194,8 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/llm-analysis/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ml-anomalies/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-analysis/$hash/` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/recordings/$shasum/` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sensors/$sensor/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -218,7 +223,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (160)
+## Server queries (164)
 
 Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -242,7 +247,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getAgentCampaigns` | 401 | allow | allow |
 | `getAlertDetail` | 401 | allow | allow |
 | `getAlerts` | 401 | allow | allow |
-| `getAnalysisResults` | 401 | allow | allow |
+| `getAnalysisPaths` | 401 | allow | allow |
 | `getAnalysisRuns` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |
@@ -296,6 +301,9 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getOverviewPage` | 401 | allow | allow |
 | `getOverviewViews` | 401 | allow | allow |
 | `getPayloadAnalysis` | 401 | allow | allow |
+| `getPayloadAnalysisHistory` | 401 | allow | allow |
+| `getPayloadAnalysisIndicators` | 401 | allow | allow |
+| `getPayloadAnalysisSummary` | 401 | allow | allow |
 | `getPayloadDelivery` | 401 | allow | allow |
 | `getPayloadRuns` | 401 | allow | allow |
 | `getPayloadStatic` | 401 | allow | allow |
@@ -351,6 +359,7 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourcesPage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `getWorkbenchRecipes` | 401 | allow | allow |
+| `getWorkbenchRun` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
 | `listRunPresets` | 401 | 403 | allow |
 | `liveControl` | 401 | 403 | allow |

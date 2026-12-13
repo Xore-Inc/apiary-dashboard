@@ -59,7 +59,7 @@ const badgeOf = (text: string, label: string): number | undefined => {
 for (const { role, context, floors } of roles) {
   const page = await context.newPage()
   for (const [tab, { label, min }] of Object.entries(FLOOR)) {
-    await page.goto(`${base}/payload-workbench/results?tab=${tab}`, {
+    await page.goto(`${base}/payload-workbench/results/${tab}`, {
       waitUntil: 'load',
       timeout: 90_000,
     })

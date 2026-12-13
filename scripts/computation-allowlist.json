@@ -1,6 +1,4 @@
 {
-  "components/analyzers/AnalysisPaths.tsx": 1,
-  "components/analyzers/AnalysisRunsTable.tsx": 1,
   "components/analyzers/RevDeckControls.tsx": 3,
   "components/analyzers/RevDeckConversation.tsx": 1,
   "components/analyzers/RevDeckFollowups.tsx": 1,
@@ -55,8 +53,7 @@
   "data/adapters/reportLlm.ts": 2,
   "data/adapters/settings.ts": 3,
   "data/adapters/sources.ts": 27,
-  "data/analysisPaths.ts": 7,
-  "data/api.ts": 19,
+  "data/api.ts": 13,
   "lib/behaviourTags.ts": 4,
   "lib/chartOptions.ts": 12,
   "lib/chartTheme.ts": 1,

@@ -48,8 +48,11 @@ import {
 import {
   alertDetailQuery,
   alertsQuery,
-  analysisResultsQuery,
+  analysisPathsQuery,
   analysisRunsQuery,
+  workbenchRunQuery,
+  payloadAnalysisSummaryQuery,
+  payloadAnalysisHistoryQuery,
   gpuQueuePageQuery,
   recentWorkbenchRunsQuery,
   payloadRunsQuery,
@@ -229,7 +232,10 @@ export const submitProblemReportWrite = () => ({
 /** Every read that lists runs: a queued, retried, aborted or shared run
  * shows in each of them. */
 const RUN_LISTS = [
-  analysisResultsQuery.key,
+  analysisPathsQuery.key,
+  workbenchRunQuery.key,
+  payloadAnalysisSummaryQuery.key,
+  payloadAnalysisHistoryQuery.key,
   analysisRunsQuery.key,
   recentWorkbenchRunsQuery.key,
   gpuQueuePageQuery.key,

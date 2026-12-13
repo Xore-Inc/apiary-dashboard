@@ -4,11 +4,13 @@
 // top-bar entry (the Astryx TopNav "Multiple Dropdowns" block).
 import {
   BoltIcon,
+  CpuChipIcon,
   ListBulletIcon,
   TableCellsIcon,
   TvIcon,
 } from '@heroicons/react/24/outline'
-import { linkTabs } from '#/components/ViewTabs'
+import { entityTabs, linkTabs } from '#/components/ViewTabs'
+import { RESULTS } from '#/lib/resultsSearch'
 import type { ViewTab, ViewTabsFn } from '#/components/ViewTabs'
 
 /** The tab whose page (or one of whose section pages) this path is. */
@@ -59,14 +61,32 @@ export const reportTabs = family('Reports studio', REPORT_TABS)
 
 // ---- Analysis results -------------------------------------------------------
 
-const RESULTS = '/payload-workbench/results'
-
 /** Every analyzer's results; the result lists of CAPE, GitHub and RevDeck
- * and the sandbox's live view are pages of their own under the same tabs. */
+ * and the sandbox's live view are pages of their own under the same tabs.
+ * The workbench's own lists are pages too (apiary-dashboard#579): the
+ * operator's runs, the GPU queue, and every path's runs. */
 export const ANALYSIS_TABS: ViewTab[] = [
-  { id: 'workbench', label: 'Workbench', href: RESULTS },
-  { id: 'static', label: 'Static analysis', href: `${RESULTS}?tab=static` },
-  { id: 'yara', label: 'YARA', href: `${RESULTS}?tab=yara` },
+  {
+    id: 'workbench',
+    label: 'Workbench',
+    sections: [
+      { id: 'runs', label: 'My runs', icon: ListBulletIcon, href: RESULTS },
+      {
+        id: 'queue',
+        label: 'GPU queue',
+        icon: CpuChipIcon,
+        href: `${RESULTS}/queue`,
+      },
+      {
+        id: 'all',
+        label: 'All analysis paths',
+        icon: TableCellsIcon,
+        href: `${RESULTS}/all`,
+      },
+    ],
+  },
+  { id: 'static', label: 'Static analysis', href: `${RESULTS}/static` },
+  { id: 'yara', label: 'YARA', href: `${RESULTS}/yara` },
   {
     id: 'sandbox',
     label: 'Sandbox',
@@ -75,15 +95,15 @@ export const ANALYSIS_TABS: ViewTab[] = [
         id: 'results',
         label: 'Results',
         icon: TableCellsIcon,
-        href: `${RESULTS}?tab=sandbox`,
+        href: `${RESULTS}/sandbox`,
       },
       { id: 'live', label: 'Live view', icon: TvIcon, href: '/sandbox/vnc' },
     ],
   },
-  { id: 'ghidra', label: 'Ghidra', href: `${RESULTS}?tab=ghidra` },
-  { id: 'cape', label: 'CAPE', href: `${RESULTS}?tab=cape` },
-  { id: 'github', label: 'GitHub analysis', href: `${RESULTS}?tab=github` },
-  { id: 'revdeck', label: 'RevDeck', href: `${RESULTS}?tab=revdeck` },
+  { id: 'ghidra', label: 'Ghidra', href: `${RESULTS}/ghidra` },
+  { id: 'cape', label: 'CAPE', href: `${RESULTS}/cape` },
+  { id: 'github', label: 'GitHub analysis', href: `${RESULTS}/github` },
+  { id: 'revdeck', label: 'RevDeck', href: `${RESULTS}/revdeck` },
 ]
 
 /** Analysis results tabs, with the results page's own counts when loaded. */
@@ -160,3 +180,25 @@ export const indicatorTabs = family(
   'Indicator kinds',
   IOC_KINDS.map((kind) => iocKindTab(kind)),
 )
+
+// ---- Payload analysis -------------------------------------------------------
+
+/** The payload analysis page's sub-pages (apiary-dashboard#579): the latest
+ * analysis, its indicators, and the payload's runs. The counts come with the
+ * summary page's answer; the other two pages read only their own list. */
+export const payloadAnalysisTabs = entityTabs({
+  label: 'Payload analysis views',
+  basePath: (params) => `/payload-analysis/${encodeURIComponent(params.hash)}`,
+  tabs: (data) => {
+    const counts = (
+      data as { tabs?: Array<{ id: string; count: number | null }> } | undefined
+    )?.tabs
+    const count = (id: string) =>
+      counts?.find((tab) => tab.id === id)?.count ?? undefined
+    return [
+      { id: 'summary', label: 'Latest analysis' },
+      { id: 'indicators', label: 'Indicators', count: count('indicators') },
+      { id: 'history', label: 'History', count: count('history') },
+    ]
+  },
+})
