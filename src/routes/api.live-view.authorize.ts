@@ -7,6 +7,9 @@
 // the backend minted for this same user that is still inside its connect
 // window. The token's signature is the sandbox host's to check (it holds the
 // key); this tier only refuses a token that is plainly someone else's.
+//
+// With `x-live-recheck: 1` (dash#650) it answers only the first part, for a
+// socket already open: is this cookie's session still a signed-in admin.
 import { createHash } from 'node:crypto'
 import { createFileRoute } from '@tanstack/react-router'
 import { isAdmin, resolveUser } from '#/server/identity'
@@ -24,6 +27,10 @@ export async function authorizeLive(request: Request): Promise<Response> {
   const user = await resolveUser(request)
   if (!user) return deny(401, 'sign in to watch a run live')
   if (!isAdmin(user)) return deny(403, 'viewers have no live view access')
+  // dash#650: the open socket's periodic question needs only the session;
+  // its token was checked when it opened and has expired since.
+  if (request.headers.get('x-live-recheck') === '1')
+    return Response.json({ ok: true })
   const payload = livePayloadOf(request.headers.get('x-live-token') ?? '')
   if (!payload) return deny(400, 'malformed live view token')
   const username = actorOf(user)?.username ?? user.name

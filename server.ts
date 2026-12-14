@@ -574,6 +574,25 @@ async function initializeServer() {
         }
   }
 
+  // dash#650: asked while a live view socket is open; the same in-process
+  // route answers whether the session behind the socket's cookie is still a
+  // signed-in admin (it re-checks at Keycloak once a minute has passed).
+  const recheckLive = async (request: Request): Promise<boolean> => {
+    const headers = new Headers({
+      'x-live-internal': process.env.LIVE_RELAY_INTERNAL ?? '',
+      'x-live-recheck': '1',
+    })
+    const cookie = request.headers.get('cookie')
+    if (cookie) headers.set('cookie', cookie)
+    const answer = await handler.fetch(
+      new Request(new URL('/api/live-view/authorize', request.url), {
+        headers,
+      }),
+    )
+    const body = (await answer.json().catch(() => ({}))) as { ok?: boolean }
+    return answer.ok && body.ok === true
+  }
+
   // Create Bun server
   const server = Bun.serve({
     // The relay's handlers carry their own per-socket data type (LiveData).
@@ -600,7 +619,8 @@ async function initializeServer() {
       [LIVE_PATH]: async (
         req: Request,
         srv: Parameters<typeof upgradeLive>[1],
-      ) => (await upgradeLive(req, srv, authorizeLive)) as Response,
+      ) =>
+        (await upgradeLive(req, srv, authorizeLive, recheckLive)) as Response,
 
       // Fallback to TanStack Start handler for all other routes
       '/*': (req: Request) => {

@@ -10,6 +10,11 @@
 // or failure and the session's end. A failure exits 1 and leaves the old state
 // in place (the new one is written beside it and renamed over it).
 //
+// The probe also keeps a session alive: the dashboard re-checks a session at
+// Keycloak once its last answer is a minute old (dash#599), and that refresh
+// counts as activity for the realm's 1 h SSO idle timeout. The timer runs
+// every 30 minutes for that reason (dash#650).
+//
 // A state whose cookie is still valid is also probed against the dashboard
 // (session-probe.ts, dash#565): the session store is memory-only, so a store
 // recreate ends every session while the cookies still look valid. A session
