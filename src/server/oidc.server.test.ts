@@ -4,7 +4,16 @@ import type * as SessionModule from './session'
 import type { MemorySessionStore } from './session'
 
 const grant = vi.fn()
+const refresh = vi.fn()
+/** openid-client's error for an OAuth error answer (invalid_grant and kin). */
+class ResponseBodyError extends Error {
+  constructor(readonly error: string) {
+    super(error)
+  }
+}
 vi.mock('openid-client', () => ({
+  ResponseBodyError,
+  refreshTokenGrant: (...args: unknown[]) => refresh(...args),
   discovery: vi.fn(async () => ({ issuer: 'kc' })),
   allowInsecureRequests: vi.fn(),
   randomPKCECodeVerifier: () => 'verifier',
@@ -25,8 +34,14 @@ vi.mock('./session', async (original) => {
   return { ...actual, sessions: store.current, redis: () => null }
 })
 
-const { beginLogin, completeLogin, clientId, LoginRefused, logoutURL } =
-  await import('./oidc.server')
+const {
+  beginLogin,
+  completeLogin,
+  clientId,
+  LoginRefused,
+  logoutURL,
+  recheckSession,
+} = await import('./oidc.server')
 const { BINDING_COOKIE, signBinding } = await import('./loginBinding')
 
 const SECRET = 'x'.repeat(40)
@@ -52,6 +67,7 @@ describe('Keycloak sign-in', () => {
     vi.stubEnv('OIDC_LOGIN_RATE_EXEMPT', '')
     vi.stubEnv('TRUSTED_EDGE_CIDRS', '')
     grant.mockReset()
+    refresh.mockReset()
   })
 
   async function begin(returnTo: string, redis = fakeRedis(), ip?: string) {
@@ -121,6 +137,7 @@ describe('Keycloak sign-in', () => {
     const { redis, state, cookie } = await begin('/sources')
     grant.mockResolvedValue({
       id_token: 'idt',
+      refresh_token: 'rt',
       claims: () =>
         claims({
           resource_access: { 'apiary-dashboard-rewrite': { roles: ['admin'] } },
@@ -146,6 +163,7 @@ describe('Keycloak sign-in', () => {
       username: 'ada',
       role: 'admin',
       idToken: 'idt',
+      refreshToken: 'rt',
     })
     expect(await completeLogin(callback, redis)).toEqual({ kind: 'expired' })
   })
@@ -378,5 +396,62 @@ describe('Keycloak sign-in', () => {
     expect(url.searchParams.get('post_logout_redirect_uri')).toBe(
       'https://dash.example.test/auth/login?signed_out=1',
     )
+  })
+
+  describe('re-check (#599)', () => {
+    const session = {
+      sub: 'kc-1',
+      username: 'ada',
+      displayName: 'Ada',
+      email: 'ada@example.test',
+      role: 'admin' as const,
+      createdAt: 1,
+      idToken: 'idt',
+      refreshToken: 'rt-1',
+    }
+
+    it('trades the refresh token and takes the current client role and the rotated tokens', async () => {
+      refresh.mockResolvedValue({
+        id_token: 'idt-2',
+        refresh_token: 'rt-2',
+        claims: () => claims({ resource_access: {} }),
+      })
+      expect(await recheckSession(session)).toEqual({
+        kind: 'ok',
+        update: {
+          username: 'ada',
+          displayName: 'Ada',
+          email: 'ada@example.test',
+          role: 'viewer',
+          idToken: 'idt-2',
+          refreshToken: 'rt-2',
+        },
+      })
+      expect(refresh).toHaveBeenCalledWith({ issuer: 'kc' }, 'rt-1')
+    })
+
+    it('revokes on an OAuth error answer: disabled user, ended SSO session, expired token', async () => {
+      refresh.mockRejectedValue(new ResponseBodyError('invalid_grant'))
+      expect(await recheckSession(session)).toEqual({
+        kind: 'revoked',
+        reason: 'invalid_grant',
+      })
+    })
+
+    it('revokes when the answer names another subject or carries no id token', async () => {
+      refresh.mockResolvedValue({ claims: () => claims({ sub: 'kc-2' }) })
+      expect(await recheckSession(session)).toMatchObject({ kind: 'revoked' })
+      refresh.mockResolvedValue({ claims: () => undefined })
+      expect(await recheckSession(session)).toMatchObject({ kind: 'revoked' })
+    })
+
+    it('decides nothing when Keycloak does not answer', async () => {
+      const error = new TypeError('fetch failed')
+      refresh.mockRejectedValue(error)
+      expect(await recheckSession(session)).toEqual({
+        kind: 'unreachable',
+        error,
+      })
+    })
   })
 })

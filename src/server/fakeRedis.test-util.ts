@@ -1,7 +1,7 @@
 import type { RedisLike } from './session'
 import type { LimitStore } from './loginLimits'
 
-/** A Redis for tests: the commands the sign-in code uses. TTLs are recorded,
+/** A Redis for tests: the commands the sign-in and session code use. TTLs are recorded,
  * never counted down (expiry is tested by the callers' own clocks); `expires`
  * lists every EXPIRE call so a test can see which starts set one. */
 export function fakeRedis(): RedisLike &
@@ -19,10 +19,14 @@ export function fakeRedis(): RedisLike &
   return {
     keys,
     expires,
-    set: async (key: string, value: string) => (
-      keys.set(key, value),
-      'OK' as const
-    ),
+    // NX (only if absent) and XX (only if present) as Redis has them; the
+    // expiry arguments are accepted and not counted down.
+    set: (async (key: string, value: string, ...flags: unknown[]) => {
+      if (flags.includes('NX') && keys.has(key)) return null
+      if (flags.includes('XX') && !keys.has(key)) return null
+      keys.set(key, value)
+      return 'OK'
+    }) as never,
     get: async (key: string) => keys.get(key) ?? null,
     getdel: async (key: string) => {
       const value = keys.get(key) ?? null

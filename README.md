@@ -97,7 +97,8 @@ docker run -p 3000:3000 -e BACKEND_URL=… -e SERVICE_TOKEN=… -e OIDC_ISSUER_U
 Every page needs a session. With `OIDC_ISSUER_URL` set, `/auth/login` sends the browser to Keycloak (authorization code with PKCE; the one-time state waits in Redis under `bff:oidc:pending:` for 10 minutes), `/auth/callback` creates the session, and `/auth/logout` also ends the Keycloak session. The `admin` role of the dashboard client (`resource_access.<client>.roles`) makes an admin, anyone else is a viewer. Without `OIDC_ISSUER_URL` only a development instance with `OIDC_DISABLED=1` starts, and nobody signs in there: every request is the development operator. The session:
 
 - an opaque id in the `__Host-apiary_bff` cookie (HttpOnly, Secure, SameSite=Lax, 12 h);
-- the identity behind it in Redis under `bff:session:`, shared by every instance.
+- the identity behind it in Redis under `bff:session:`, shared by every instance, with Keycloak's refresh token;
+- **re-checked at Keycloak** (dash#599, `src/server/sessionRecheck.ts`): once Keycloak's last answer is a minute old, the next request trades the refresh token for the user's current role. A user disabled, signed out or whose session was ended at Keycloak is refused and the session is deleted; a demoted admin is a viewer from that answer on. So the session also ends with Keycloak's SSO session (its idle and maximum lifetimes). Keycloak rotates refresh tokens, so one request per session refreshes, under a lock in Redis (`bff:session-check:`). While Keycloak cannot be reached, a session stays valid for 5 minutes past its last good check, then answers as signed out until Keycloak is back. A session from before this change has no refresh token and ends on its next request.
 
 A server function call whose session has gone (401) sends the browser to sign in once, then back to the same page (`src/lib/reauth.ts`).
 
