@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { Redis } from 'ioredis'
 import { warnThrottled } from './faults'
 import { DEV_HTTP_COOKIE_ENV, oidcConfigured } from './policy'
+import { RecheckingSessionStore, redisRecheckLock } from './sessionRecheck'
 
 export type Role = 'admin' | 'viewer'
 
@@ -18,6 +19,11 @@ export type Session = {
   createdAt: number
   /** Keycloak's id token, the hint its end-session endpoint wants. */
   idToken?: string
+  /** Keycloak's refresh token: sessionRecheck.ts trades it, every
+   * RECHECK_INTERVAL_MS, for the user's current role (#599). Server-side only. */
+  refreshToken?: string
+  /** When Keycloak last confirmed this session (ms since the epoch). */
+  checkedAt?: number
 }
 
 /** What the Redis store and the in-memory one both do. */
@@ -27,11 +33,18 @@ export interface SessionStore {
   destroy: (sid: string | undefined) => Promise<void>
 }
 
+/** A store that can also rewrite a live session in place, keeping its expiry
+ * (sessionRecheck.ts). Writing a session that has expired or been destroyed
+ * meanwhile does nothing. */
+export interface UpdatableSessionStore extends SessionStore {
+  update: (sid: string, session: Session) => Promise<void>
+}
+
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
 /** The canonical cookie: `__Host-` pins it to this origin, path `/`, Secure. */
 export const SESSION_COOKIE = '__Host-apiary_bff'
 
-export class MemorySessionStore implements SessionStore {
+export class MemorySessionStore implements UpdatableSessionStore {
   private readonly sessions = new Map<
     string,
     { session: Session; expires: number }
@@ -58,6 +71,12 @@ export class MemorySessionStore implements SessionStore {
     return Promise.resolve(entry.session)
   }
 
+  update(sid: string, session: Session): Promise<void> {
+    const entry = this.sessions.get(sid)
+    if (entry && entry.expires > this.now()) entry.session = session
+    return Promise.resolve()
+  }
+
   destroy(sid: string | undefined): Promise<void> {
     if (sid) this.sessions.delete(sid)
     return Promise.resolve()
@@ -69,7 +88,7 @@ export type RedisLike = Pick<Redis, 'set' | 'get' | 'getdel' | 'del'>
 
 const SESSION_PREFIX = 'bff:session:'
 
-export class RedisSessionStore implements SessionStore {
+export class RedisSessionStore implements UpdatableSessionStore {
   constructor(
     private readonly client: RedisLike,
     private readonly now: () => number = Date.now,
@@ -90,6 +109,16 @@ export class RedisSessionStore implements SessionStore {
     if (!sid || sid.length > 128) return null
     const raw = await this.client.get(SESSION_PREFIX + sid)
     return raw ? (JSON.parse(raw) as Session) : null
+  }
+
+  async update(sid: string, session: Session): Promise<void> {
+    // XX: never recreate a session that expired or was signed out meanwhile.
+    await this.client.set(
+      SESSION_PREFIX + sid,
+      JSON.stringify(session),
+      'KEEPTTL',
+      'XX',
+    )
   }
 
   async destroy(sid: string | undefined): Promise<void> {
@@ -124,14 +153,25 @@ export function redis(): Redis {
   return holder.__apiaryRedis
 }
 
+/** Keycloak's current word on a session (oidc.server.ts), loaded on first use:
+ * that module imports this one. */
+const keycloakRecheck = async (session: Session) =>
+  (await import('./oidc.server')).recheckSession(session)
+
 /** The process's store. Kept on the process, not the module: in
  * development a code reload re-evaluates this module, and a fresh store
- * would sign everyone out. */
+ * would sign everyone out. Keycloak sessions are re-checked (#599). */
 const holder = globalThis as typeof globalThis & {
   __apiarySessions?: SessionStore
 }
 export const sessions: SessionStore = (holder.__apiarySessions ??=
-  oidcConfigured() ? new RedisSessionStore(redis()) : new MemorySessionStore())
+  oidcConfigured()
+    ? new RecheckingSessionStore(
+        new RedisSessionStore(redis()),
+        keycloakRecheck,
+        redisRecheckLock(redis()),
+      )
+    : new MemorySessionStore())
 
 /** Development over plain HTTP from another machine: browsers refuse a
  * Secure (and so a `__Host-`) cookie there, and sign-in would loop. With

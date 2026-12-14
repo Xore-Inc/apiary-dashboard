@@ -31,6 +31,7 @@ import type { LimitStore, Reservation } from './loginLimits'
 import { oidcDisabled } from './policy'
 import { redis, sessions } from './session'
 import type { RedisLike, Session } from './session'
+import type { RecheckResult } from './sessionRecheck'
 
 export { oidcDisabled }
 
@@ -167,6 +168,23 @@ function bindingMatches(
   return presented !== null && sameValue(presented, expected)
 }
 
+/** The user as Keycloak's id token describes them. Roles are the dashboard
+ * client's own (resource_access.<client>.roles). */
+function identityFrom(
+  claims: oidc.IDToken,
+): Pick<Session, 'username' | 'displayName' | 'email' | 'role'> {
+  const username = String(claims.preferred_username ?? claims.sub)
+  const access = claims.resource_access as
+    | Record<string, { roles?: string[] } | undefined>
+    | undefined
+  return {
+    username,
+    displayName: String(claims.name ?? username),
+    email: String(claims.email ?? ''),
+    role: access?.[clientId()]?.roles?.includes('admin') ? 'admin' : 'viewer',
+  }
+}
+
 /** Finishes a sign-in. The state is spent before anything else is checked, so
  * a refused callback cannot be replayed. Throws when Keycloak refuses the code
  * or Redis does not answer. */
@@ -202,17 +220,11 @@ export async function completeLogin(
   )
   const claims = tokens.claims()
   if (!claims?.sub) throw new Error('the identity provider returned no subject')
-  const username = String(claims.preferred_username ?? claims.sub)
-  const access = claims.resource_access as
-    | Record<string, { roles?: string[] } | undefined>
-    | undefined
   const session: Omit<Session, 'createdAt'> = {
     sub: claims.sub,
-    username,
-    displayName: String(claims.name ?? username),
-    email: String(claims.email ?? ''),
-    role: access?.[clientId()]?.roles?.includes('admin') ? 'admin' : 'viewer',
+    ...identityFrom(claims),
     idToken: tokens.id_token,
+    refreshToken: tokens.refresh_token,
   }
   return {
     kind: 'signed-in',
@@ -230,4 +242,37 @@ export async function logoutURL(
     post_logout_redirect_uri: `${externalURL(request)}/auth/login?signed_out=1`,
     ...(idToken ? { id_token_hint: idToken } : {}),
   }).href
+}
+
+/** Keycloak's current word on a session (sessionRecheck.ts, #599): a
+ * refresh-token grant. Keycloak refuses it for a disabled user, an ended SSO
+ * session or an expired refresh token; otherwise its new id token carries
+ * the user's current role. An OAuth error answer revokes; anything else
+ * (network, timeout, a 5xx page) decides nothing. */
+export async function recheckSession(session: Session): Promise<RecheckResult> {
+  if (!session.refreshToken)
+    return { kind: 'revoked', reason: 'no refresh token' }
+  let tokens: Awaited<ReturnType<typeof oidc.refreshTokenGrant>>
+  try {
+    tokens = await oidc.refreshTokenGrant(
+      await oidcConfig(),
+      session.refreshToken,
+    )
+  } catch (error) {
+    if (error instanceof oidc.ResponseBodyError)
+      return { kind: 'revoked', reason: error.error }
+    return { kind: 'unreachable', error }
+  }
+  const claims = tokens.claims()
+  if (!claims) return { kind: 'revoked', reason: 'no id token in the refresh' }
+  if (claims.sub !== session.sub)
+    return { kind: 'revoked', reason: 'the subject changed' }
+  return {
+    kind: 'ok',
+    update: {
+      ...identityFrom(claims),
+      idToken: tokens.id_token ?? session.idToken,
+      refreshToken: tokens.refresh_token ?? session.refreshToken,
+    },
+  }
 }
