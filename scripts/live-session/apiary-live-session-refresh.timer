@@ -1,11 +1,14 @@
 [Unit]
-Description=Refresh the Playwright live-check sessions every 3 hours (APIARY#4079)
+Description=Keep the Playwright live-check sessions alive and refresh them (APIARY#4079, dash#650)
 
 [Timer]
-# The script signs in only for a state that ends within 6 hours, so a session of
-# about 12 hours is renewed with at least 3 hours to spare.
-OnCalendar=*-*-* 00/3:10:00
-RandomizedDelaySec=300
+# Every 30 minutes. Each run probes both sessions, and a probe more than a
+# minute after the last one re-checks the session at Keycloak (dash#599), which
+# keeps its SSO session inside the realm's 1 h idle timeout (dash#650: on a
+# 3-hour cadence the saved sessions idled out between runs). The script signs
+# in again only for a state that ends within 6 hours (the 12 h SSO maximum).
+OnCalendar=*-*-* *:10,40:00
+RandomizedDelaySec=120
 Persistent=true
 
 [Install]

@@ -17,6 +17,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { admissionGate, envInt } from '#/server/admission'
 import type { Holder } from '#/server/admission'
 import { resolveUser } from '#/server/identity'
+import { sameAccess, watchSession } from '#/server/sessionWatch'
+import type { StillAllowed } from '#/server/sessionWatch'
 import { clientIp } from '#/server/loginLimits'
 import { sidFrom } from '#/server/session'
 import { asApiError } from '#/data/errors'
@@ -93,7 +95,12 @@ async function openLive(request: Request): Promise<Response> {
     // admin. Before, this ran outside any request scope on the bearer alone,
     // and every reader got the unredacted feed.
     const upstream = await openLiveStream(request.signal, user)
-    return new Response(relay(upstream.body!, release), { headers: SSE })
+    // dash#650: the stream ends once the session does, or its role changes.
+    const allowed: StillAllowed = async () =>
+      sameAccess(user, await resolveUser(request))
+    return new Response(relay(upstream.body!, release, allowed), {
+      headers: SSE,
+    })
   } catch (error) {
     release()
     // The tier refused or never answered. Canonical answers 502 for the
@@ -125,6 +132,7 @@ async function openLive(request: Request): Promise<Response> {
 function relay(
   upstream: ReadableStream<Uint8Array>,
   release: () => void,
+  allowed?: StillAllowed,
 ): ReadableStream<Uint8Array> {
   const reader = upstream.getReader()
   const decoder = new TextDecoder()
@@ -133,12 +141,30 @@ function relay(
   // Set by cancel(): the browser left, so nothing may be enqueued or closed
   // afterwards (doing so throws, and a throw out of pull is a 500 upstream).
   let cancelled = false
+  let unwatch = () => {}
   return new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (!allowed) return
+      // The session ended (or changed role) while the stream was open: end
+      // it as the browser leaving would, then close it for the browser.
+      unwatch = watchSession(allowed, () => {
+        if (cancelled) return
+        cancelled = true
+        release()
+        void reader.cancel().catch(() => {})
+        try {
+          controller.close()
+        } catch {
+          /* already closed */
+        }
+      })
+    },
     async pull(controller) {
       try {
         const { done, value } = await reader.read()
         if (cancelled) return
         if (done) {
+          unwatch()
           release()
           // Whatever the upstream left unterminated (a frame cut by a close),
           // passed on as it stands rather than dropped.
@@ -163,6 +189,7 @@ function relay(
       } catch {
         // The upstream failed mid-stream. Closing is the honest end: the
         // browser's EventSource reconnects and re-syncs from /api/v1/events.
+        unwatch()
         release()
         if (cancelled) return
         try {
@@ -174,6 +201,7 @@ function relay(
     },
     cancel() {
       cancelled = true
+      unwatch()
       release()
       void reader.cancel().catch(() => {})
     },

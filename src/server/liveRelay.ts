@@ -12,6 +12,8 @@
 // `apiary-live.v1`.
 //
 // Imported by server.ts: no TanStack or app modules here (Dockerfile COPY list).
+import { watchSession } from './sessionWatch'
+import type { StillAllowed } from './sessionWatch'
 
 export const LIVE_PATH = '/api/live-view'
 export const LIVE_PROTOCOL = 'apiary-live.v1'
@@ -101,6 +103,9 @@ type Ws = {
 export interface LiveData {
   token: string
   session: string
+  /** Asked while the socket is open (dash#650): no ends it. */
+  stillAllowed?: StillAllowed
+  unwatch?: () => void
   upstream?: Upstream
   ready: boolean
   closed: boolean
@@ -124,6 +129,11 @@ const give = (session: string) => {
   if (left > 0) open.set(session, left)
   else open.delete(session)
 }
+
+/** WebSocket close code for a session that ended or lost its live view
+ * access while the socket was open (dash#650). Final: the page does not
+ * reconnect (lib/liveView.ts). */
+export const CLOSE_SIGNED_OUT = 4401
 
 /** WebSocket close code the browser reads as "the server is restarting, try again" (RFC 6455 1012). */
 export const CLOSE_RESTARTING = 1012
@@ -175,6 +185,9 @@ export async function upgradeLive(
     ) => boolean
   },
   authorize: LiveAuth,
+  /** dash#650: is the session behind this request still allowed to watch?
+   * Asked every WATCH_INTERVAL_MS while the socket is open. */
+  recheck?: (request: Request) => Promise<boolean>,
 ): Promise<Response | undefined> {
   if (
     request.method !== 'GET' ||
@@ -203,6 +216,7 @@ export async function upgradeLive(
   const data: LiveData = {
     token,
     session: auth.session,
+    ...(recheck ? { stillAllowed: () => recheck(request) } : {}),
     ready: false,
     closed: false,
     hello: new Uint8Array(),
@@ -265,6 +279,7 @@ export function liveWebSocket(
   socketPath = process.env.APIARY_LIVE_SOCKET ?? '/run/apiary-live/bridge.sock',
 ) {
   const finish = (ws: Ws, code: number, reason: string) => {
+    ws.data.unwatch?.()
     if (ws.data.closed) return
     ws.data.closed = true
     try {
@@ -280,6 +295,14 @@ export function liveWebSocket(
     backpressureLimit: 8 * 1024 * 1024,
     open(ws: Ws) {
       sockets.add(ws)
+      if (ws.data.stillAllowed)
+        ws.data.unwatch = watchSession(ws.data.stillAllowed, () =>
+          finish(
+            ws,
+            CLOSE_SIGNED_OUT,
+            'the session ended or lost live view access',
+          ),
+        )
       Bun.connect({
         unix: socketPath,
         socket: {
@@ -344,6 +367,7 @@ export function liveWebSocket(
     },
     close(ws: Ws) {
       sockets.delete(ws)
+      ws.data.unwatch?.()
       if (!ws.data.closed) {
         ws.data.closed = true
         try {

@@ -17,6 +17,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { admissionGate, envInt } from '#/server/admission'
 import type { Holder } from '#/server/admission'
 import { resolveUser } from '#/server/identity'
+import { sameAccess, watchSession } from '#/server/sessionWatch'
 import { clientIp } from '#/server/loginLimits'
 import { sidFrom } from '#/server/session'
 import { asApiError } from '#/data/errors'
@@ -92,10 +93,32 @@ export async function serveLiveFeed(
       request.signal,
     )
     const reader = body.getReader()
+    let ended = false
+    let unwatch = () => {}
     const relayed = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // dash#650: the feed ends once the session does, or its role changes.
+        unwatch = watchSession(
+          async () => sameAccess(user, await resolveUser(request)),
+          () => {
+            if (ended) return
+            ended = true
+            release()
+            void reader.cancel().catch(() => {})
+            try {
+              controller.close()
+            } catch {
+              /* already closed */
+            }
+          },
+        )
+      },
       async pull(controller) {
         const { done, value } = await reader.read()
+        if (ended) return
         if (done) {
+          ended = true
+          unwatch()
           release()
           controller.close()
           return
@@ -103,6 +126,8 @@ export async function serveLiveFeed(
         controller.enqueue(value)
       },
       cancel() {
+        ended = true
+        unwatch()
         release()
         void reader.cancel()
       },
