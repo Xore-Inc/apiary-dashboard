@@ -987,6 +987,9 @@ export interface SourceHealth {
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
   workbench: {
+    coverage?: 'complete' | 'partial' | 'unavailable' | 'stale'
+    inspected?: number
+    observedAt?: string
     checked: boolean
     stuckRuns: number
     stuckChildren: number
