@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ghidraAnalysis } from '#/data/adapters/evidence'
 import { callGraph, callGraphLit } from '#/lib/graphModels'
 import { Code } from './GhidraResult'
+
 vi.mock('#/lib/session', () => ({ useIsAdmin: () => false }))
 vi.mock('./CallGraph', () => ({ CallGraph: () => null }))
 afterEach(cleanup)
