@@ -377,9 +377,7 @@ export const toParam = (values: string[]): string | undefined =>
   values.length ? values.join(',') : undefined
 /** Like toParam, but a single number stays a number, so the URL reads
  * ?port=22 rather than the router's quoted ?port="22". */
-export const toNumericParam = (
-  values: string[],
-): string | number | undefined =>
+export const toNumericParam = (values: string[]): string | number | undefined =>
   values.length === 1 && /^\d+$/.test(values[0])
     ? Number(values[0])
     : toParam(values)

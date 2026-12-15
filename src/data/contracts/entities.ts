@@ -1,3 +1,4 @@
+import type { Facets } from '../types'
 // Wire shapes of the IOC and entity endpoints (APIARY#3572, entity_details.rs)
 // and the facets and report-preview endpoints (APIARY#3569, facets.rs and
 // reports_data.rs). Snake_case as on the wire.
@@ -185,7 +186,7 @@ export interface FacetValueWire {
 
 /** GET /api/v1/facets/events — facets.rs `Facets`. */
 export interface FacetsWire {
-  coverage?: import('../types').Facets['coverage']
+  coverage?: Facets['coverage']
   kind: string
   total: number
   sensors: FacetValueWire[]

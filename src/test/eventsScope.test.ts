@@ -1,9 +1,10 @@
+import type * as query from '#/lib/query'
 import { expect, it, vi } from 'vitest'
 import { Route } from '#/routes/_layout/events.index'
 
 const keys = vi.hoisted(() => [] as unknown[][])
 vi.mock('#/lib/query', async (original) => ({
-  ...(await original<typeof import('#/lib/query')>()),
+  ...(await original<typeof query>()),
   ensure: async (_: unknown, { queryKey }: { queryKey: unknown[] }) => {
     keys.push(queryKey)
     return { rowsPerPage: 25 }
@@ -12,9 +13,9 @@ vi.mock('#/lib/query', async (original) => ({
 
 it('scopes event counts like rows across sensor changes, paging and back', async () => {
   const route = Route.options as unknown as {
-    validateSearch(input: object): object
-    loaderDeps(input: { search: object }): object
-    loader(input: { deps: object; context: object }): Promise<unknown>
+    validateSearch: (input: object) => object
+    loaderDeps: (input: { search: object }) => object
+    loader: (input: { deps: object; context: object }) => Promise<unknown>
   }
   async function visit(sensor: string, page = 1) {
     keys.length = 0

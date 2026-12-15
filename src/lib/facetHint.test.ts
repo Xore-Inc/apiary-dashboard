@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { facetHint } from './facetHint'
+
 const complete = {
   available: true,
   clipped: false,
