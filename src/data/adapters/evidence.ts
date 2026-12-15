@@ -6,7 +6,6 @@
 // superset the extras are dropped, and where it is a subset the lost page
 // fields are named in the doc comment on that adapter (and in the slice's
 // gaps) rather than widening a page type to hold them.
-import type { GhidraRefWire } from '../contracts/evidence'
 import type { ArtifactRow } from '../queries.contract'
 import type {
   AnalyzerCatalog,
@@ -49,6 +48,7 @@ import type {
   CreateWorkbenchRunBody,
   GhidraCallGraphWire,
   GhidraAnnotationEntriesWire,
+  GhidraRefWire,
   GhidraRunDetailWire,
   GhidraRunPageWire,
   GithubAnalysisPageWire,
