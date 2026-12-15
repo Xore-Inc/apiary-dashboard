@@ -1,3 +1,4 @@
+import { facetHint } from '#/lib/facetHint'
 import { hashKey } from '@tanstack/react-query'
 import { memo, useMemo } from 'react'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
@@ -107,27 +108,27 @@ const FILTERS: Array<{
     | 'kind'
   label: string
   width: number
-  options: (f: Facets) => FilterOption[]
+  field: Exclude<keyof Facets, 'coverage'>
 }> = [
-  { key: 'ip', label: 'Source IP', width: 170, options: (f) => f.sources },
-  { key: 'sensor', label: 'Sensor', width: 170, options: (f) => f.sensors },
+  { key: 'ip', label: 'Source IP', width: 170, field: 'sources' },
+  { key: 'sensor', label: 'Sensor', width: 170, field: 'sensors' },
   {
     key: 'persona',
     label: 'Decoy persona',
     width: 190,
-    options: (f) => f.personas,
+    field: 'personas',
   },
   {
     key: 'provider',
     label: 'Provider',
     width: 130,
-    options: (f) => f.providers,
+    field: 'providers',
   },
-  { key: 'country', label: 'Country', width: 130, options: (f) => f.countries },
-  { key: 'city', label: 'City', width: 140, options: (f) => f.cities },
-  { key: 'proto', label: 'Protocol', width: 130, options: (f) => f.protocols },
-  { key: 'port', label: 'Port', width: 110, options: (f) => f.ports },
-  { key: 'kind', label: 'Kind', width: 130, options: (f) => f.kinds },
+  { key: 'country', label: 'Country', width: 130, field: 'countries' },
+  { key: 'city', label: 'City', width: 140, field: 'cities' },
+  { key: 'proto', label: 'Protocol', width: 130, field: 'protocols' },
+  { key: 'port', label: 'Port', width: 110, field: 'ports' },
+  { key: 'kind', label: 'Kind', width: 130, field: 'kinds' },
 ]
 
 /** The search keys the events read takes. */
@@ -209,7 +210,7 @@ function optionsOf(
 ): FilterOption[] {
   if (!facets) return []
   if (!isBackendGap(facets))
-    return FILTERS.find((f) => f.key === key)!.options(facets)
+    return facets[FILTERS.find((f) => f.key === key)!.field]
   if (!values) return []
   switch (key) {
     case 'sensor':
@@ -402,6 +403,11 @@ const EventFilterBar = memo(function EventFilterBar({
             width={f.width}
             placeholder={f.label}
             options={optionsOf(f.key, facets, vocabulary)}
+            coverageHint={
+              facets && !isBackendGap(facets)
+                ? facetHint(facets.coverage?.[f.field])
+                : undefined
+            }
             allowCustom={f.key === 'ip' || f.key === 'port'}
             value={listParam(search[f.key])}
             onChange={(values) =>
