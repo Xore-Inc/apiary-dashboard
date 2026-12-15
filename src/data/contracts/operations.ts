@@ -323,6 +323,9 @@ export interface SourceHealthWire {
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */
   workbench?: {
+    coverage?: 'complete' | 'partial' | 'unavailable' | 'stale'
+    inspected?: number
+    observed_at?: string | null
     checked: boolean
     stuck_runs: number
     stuck_children: number
