@@ -1,4 +1,5 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
+import { useToast } from '@astryxdesign/core/Toast'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
@@ -38,7 +39,7 @@ import type {
   HoneypotEvent,
 } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
-import { downloadJson } from '#/lib/export'
+import { downloadEvents, downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
@@ -298,6 +299,8 @@ function EventOpenIn({ event }: { event: HoneypotEvent }) {
 }
 
 function EventsPage() {
+  const toast = useToast()
+  const [exporting, setExporting] = useState(false)
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
   // The rows and the facets draw as a transition (dash#578): the list's
@@ -332,7 +335,20 @@ function EventsPage() {
             variant="secondary"
             icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
             tooltip="Export matching events up to the configured row limit"
-            href={apiHref('/api/export/events.csv', filters)}
+            isDisabled={exporting}
+            onClick={async () => {
+              setExporting(true)
+              try {
+                const body = await downloadEvents(
+                  apiHref('/api/export/events.csv', filters),
+                )
+                toast({ body })
+              } catch {
+                toast({ type: 'error', body: 'CSV export failed. Try again.' })
+              } finally {
+                setExporting(false)
+              }
+            }}
           />
           <Button
             label="JSON"

@@ -185,9 +185,11 @@ const EXPORTS: Partial<
       user,
       eventScope(filters),
     )
-    return upstream.found
-      ? file(upstream.body, upstream.contentType, 'events.csv')
-      : text(502, 'export unavailable')
+    if (!upstream.found) return text(502, 'export unavailable')
+    const response = file(upstream.body, upstream.contentType, 'events.csv')
+    for (const [name, value] of Object.entries(upstream.exportHeaders ?? {}))
+      response.headers.set(name, value)
+    return response
   },
   'commands.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/commands.csv', user)

@@ -697,3 +697,26 @@ it.each(['1h', 'all', '2026-11-01T00:00Z..2026-11-08T00:00Z'])(
     })
   },
 )
+
+it('passes only the export metadata and preserves the CSV bytes in one read', async () => {
+  const calls = stub({
+    '/api/v1/export/events.csv': () =>
+      new Response(CSV, {
+        headers: {
+          'content-type': 'text/csv',
+          'x-export-rows': '2',
+          'x-export-limit': '2',
+          'x-export-state': 'limited',
+          'x-private': 'secret',
+        },
+      }),
+  })
+  const res = await asUser(exportFile('events.csv'), operator)
+  expect(await res.text()).toBe(CSV)
+  expect(res.headers.get('x-export-rows')).toBe('2')
+  expect(res.headers.get('x-export-limit')).toBe('2')
+  expect(res.headers.get('x-export-state')).toBe('limited')
+  expect(res.headers.has('x-private')).toBe(false)
+  expect(res.headers.get('cache-control')).toBe('no-store')
+  expect(calls).toHaveLength(1)
+})

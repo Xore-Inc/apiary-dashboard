@@ -681,7 +681,12 @@ const queryOf = (
 /** What a file route answers: the bytes and the type to serve them under.
  * `found: false` is the 404 an endpoint gives when nothing carries the id. */
 export type RawFile =
-  | { found: true; body: Uint8Array; contentType: string }
+  | {
+      found: true
+      body: Uint8Array
+      contentType: string
+      exportHeaders?: Record<string, string>
+    }
   | { found: false }
 
 /** GET a file the dashboard hands over — a recording, a payload's bytes, a
@@ -715,8 +720,16 @@ export async function getRaw(
 ): Promise<RawFile> {
   const response = await raw(path, { search, user }, endpoint)
   if (response.status === 404) return { found: false }
+  const exportHeaders: Record<string, string> = {}
+  if (path === '/api/v1/export/events.csv') {
+    for (const key of ['x-export-state', 'x-export-rows', 'x-export-limit']) {
+      const value = response.headers.get(key)
+      if (value !== null) exportHeaders[key] = value
+    }
+  }
   return {
     found: true,
+    ...(path === '/api/v1/export/events.csv' ? { exportHeaders } : {}),
     body: new Uint8Array(await response.arrayBuffer()),
     contentType:
       response.headers.get('content-type') ?? 'application/octet-stream',
