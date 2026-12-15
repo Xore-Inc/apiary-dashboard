@@ -185,6 +185,7 @@ export interface FacetValueWire {
 
 /** GET /api/v1/facets/events — facets.rs `Facets`. */
 export interface FacetsWire {
+  coverage?: import('../types').Facets['coverage']
   kind: string
   total: number
   sensors: FacetValueWire[]

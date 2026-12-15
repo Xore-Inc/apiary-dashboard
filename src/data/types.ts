@@ -1121,7 +1121,16 @@ export interface FacetValue {
 }
 
 /** Every value each filter can take, for pickers that show them all. */
+export interface FacetCoverage {
+  available: boolean
+  upstream_omitted: boolean | null
+  clipped: boolean
+  partial: boolean | null
+  count_error_upper_bound: number | null
+}
+
 export interface Facets {
+  coverage?: Record<string, FacetCoverage>
   sensors: FacetValue[]
   sources: FacetValue[]
   countries: FacetValue[]

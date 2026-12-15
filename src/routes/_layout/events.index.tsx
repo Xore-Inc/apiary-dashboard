@@ -1,4 +1,6 @@
-import { memo } from 'react'
+import { facetHint } from '#/lib/facetHint'
+import { hashKey } from '@tanstack/react-query'
+import { memo, useMemo } from 'react'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
@@ -106,27 +108,27 @@ const FILTERS: Array<{
     | 'kind'
   label: string
   width: number
-  options: (f: Facets) => FilterOption[]
+  field: Exclude<keyof Facets, 'coverage'>
 }> = [
-  { key: 'ip', label: 'Source IP', width: 170, options: (f) => f.sources },
-  { key: 'sensor', label: 'Sensor', width: 170, options: (f) => f.sensors },
+  { key: 'ip', label: 'Source IP', width: 170, field: 'sources' },
+  { key: 'sensor', label: 'Sensor', width: 170, field: 'sensors' },
   {
     key: 'persona',
     label: 'Decoy persona',
     width: 190,
-    options: (f) => f.personas,
+    field: 'personas',
   },
   {
     key: 'provider',
     label: 'Provider',
     width: 130,
-    options: (f) => f.providers,
+    field: 'providers',
   },
-  { key: 'country', label: 'Country', width: 130, options: (f) => f.countries },
-  { key: 'city', label: 'City', width: 140, options: (f) => f.cities },
-  { key: 'proto', label: 'Protocol', width: 130, options: (f) => f.protocols },
-  { key: 'port', label: 'Port', width: 110, options: (f) => f.ports },
-  { key: 'kind', label: 'Kind', width: 130, options: (f) => f.kinds },
+  { key: 'country', label: 'Country', width: 130, field: 'countries' },
+  { key: 'city', label: 'City', width: 140, field: 'cities' },
+  { key: 'proto', label: 'Protocol', width: 130, field: 'protocols' },
+  { key: 'port', label: 'Port', width: 110, field: 'ports' },
+  { key: 'kind', label: 'Kind', width: 130, field: 'kinds' },
 ]
 
 /** The search keys the events read takes. */
@@ -186,7 +188,7 @@ export const Route = createFileRoute('/_layout/events/')({
       pageRequest(context, page).then((request) =>
         ensure(context, eventsQuery({ ...filters, ...request })),
       ),
-      ensure(context, facetsQuery()),
+      ensure(context, facetsQuery('events', filters)),
     ])
     // Only without the counted facets does a picker need the vocabulary,
     // and that read is `slow`: a revisit does not ask for it again.
@@ -208,7 +210,7 @@ function optionsOf(
 ): FilterOption[] {
   if (!facets) return []
   if (!isBackendGap(facets))
-    return FILTERS.find((f) => f.key === key)!.options(facets)
+    return facets[FILTERS.find((f) => f.key === key)!.field]
   if (!values) return []
   switch (key) {
     case 'sensor':
@@ -300,12 +302,15 @@ function EventOpenIn({ event }: { event: HoneypotEvent }) {
 function EventsPage() {
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
-  // The rows and the facets draw as a transition (dash#578): the list's
-  // answer renders in slices the browser can interrupt, not one long task.
-  const events = useDeferredData(
-    usePageQuery(request && eventsQuery({ ...filters, ...request })),
-  )
-  const facets = useDeferredData(usePageQuery(facetsQuery()))
+  const counts = facetsQuery('events', filters)
+  const facets = usePageQuery(counts)
+  const rows = usePageQuery(request && eventsQuery({ ...filters, ...request }))
+  // Keep the table visible during live refreshes, but discard deferred
+  // rows as soon as the filter scope or page changes.
+  const scope = hashKey([...counts.queryKey, page])
+  const current = useMemo(() => ({ scope, rows }), [scope, rows])
+  const deferred = useDeferredData(current)
+  const events = deferred?.scope === scope ? deferred.rows : undefined
   const vocabulary = usePageQuery(
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
@@ -383,6 +388,11 @@ const EventFilterBar = memo(function EventFilterBar({
   const active = FILTER_KEYS.filter((key) => search[key] !== undefined)
   return (
     <VStack gap={3}>
+      {facets && isBackendGap(facets) && vocabulary && (
+        <Text type="supporting">
+          Filter choices are global. Counts unavailable.
+        </Text>
+      )}
       <HStack gap={2} wrap="wrap" vAlign="center">
         {FILTERS.map((f) => (
           <FilterSelect
@@ -393,6 +403,11 @@ const EventFilterBar = memo(function EventFilterBar({
             width={f.width}
             placeholder={f.label}
             options={optionsOf(f.key, facets, vocabulary)}
+            coverageHint={
+              facets && !isBackendGap(facets)
+                ? facetHint(facets.coverage?.[f.field])
+                : undefined
+            }
             allowCustom={f.key === 'ip' || f.key === 'port'}
             value={listParam(search[f.key])}
             onChange={(values) =>
