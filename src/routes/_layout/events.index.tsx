@@ -310,7 +310,6 @@ function EventsPage() {
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
   const data = events && facets && { ...events, facets }
-  const search = Route.useSearch()
   // New events join the list as they arrive, a few seconds at a time; the
   // filter counts (a 30 s aggregate) follow at their own pace.
   const arrived = useLiveRefresh(3000, { staleOnly: true })
@@ -332,11 +331,8 @@ function EventsPage() {
             size="sm"
             variant="secondary"
             icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
-            tooltip="Every event matching the filters, not only the rows loaded here"
-            href={apiHref(
-              '/api/export/events.csv',
-              Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])),
-            )}
+            tooltip="Export matching events up to the configured row limit"
+            href={apiHref('/api/export/events.csv', filters)}
           />
           <Button
             label="JSON"

@@ -88,13 +88,12 @@ const techniques = (rows: TechniqueWire[]): Technique[] =>
  * `offset` and `size` are not filters and are added by `eventsQuery` from
  * the page's own window; `limit` becomes `size`, and an absent limit asks
  * for the handler's default 25 rather than an unbounded page. */
-export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
+export function eventScope(filters: EventFilters) {
   // As the address holds them: a comma list reads every value and a custom
   // span (`<start>..<end>`) is the window, both in the backend (#578).
   const value = (v: string | number | undefined) =>
     v === undefined ? undefined : String(v)
   const params: EventsQueryWire = {
-    offset: 0,
     ip: value(filters.ip),
     sensor: value(filters.sensor),
     country: value(filters.country),
@@ -119,6 +118,10 @@ export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined),
   )
+}
+
+export function eventsQuery(filters: EventFilters = {}): EventsQueryWire {
+  return { offset: 0, ...eventScope(filters) }
 }
 
 /** The same, plus the result window: `limit` is the page's page size and
