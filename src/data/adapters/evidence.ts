@@ -6,6 +6,7 @@
 // superset the extras are dropped, and where it is a subset the lost page
 // fields are named in the doc comment on that adapter (and in the slice's
 // gaps) rather than widening a page type to hold them.
+import type { GhidraRefWire } from '../contracts/evidence'
 import type { ArtifactRow } from '../queries.contract'
 import type {
   AnalyzerCatalog,
@@ -19,6 +20,7 @@ import type {
   CountRow,
   FacetOption,
   GhidraAnalysis,
+  GhidraFunction,
   GithubAnalysis,
   GithubStatus,
   Ioc,
@@ -619,6 +621,79 @@ function annotationEntries(
   }))
 }
 
+// IDs are scoped to one analysis and artifact. Use a row discriminator
+// only where the producer omitted an address or repeated a location.
+function ghidraFunctions({ ghidra: doc, _doc_id }: GhidraRunDetailWire) {
+  const key = (...parts: string[]) =>
+    'g1:' + parts.map(encodeURIComponent).join('/')
+  const run = [doc.sha256, doc.run_id ?? _doc_id ?? doc.completed_at]
+  const groups = new Map<string, number[]>()
+  const rows = doc.functions.map((fn, index) => {
+    const artifact = fn.artifact_id ?? doc.artifact_id ?? doc.sha256
+    const space = fn.address_space ?? ''
+    const address = fn.address?.trim() ?? ''
+    const location =
+      (fn.artifact_id ? fn.artifact_id + ' · ' : '') +
+      (space ? space + ':' : '') +
+      (address || 'Address unavailable')
+    const aliases = [key(...run, artifact, 'name', fn.name)]
+    if (address) {
+      aliases.push(key(...run, artifact, 'address', address))
+      if (space) aliases.push(key(...run, artifact, 'space', space, address))
+    }
+    for (const alias of aliases) {
+      const group = groups.get(alias) ?? []
+      group.push(index)
+      groups.set(alias, group)
+    }
+    return { fn, artifact, address, location, aliases }
+  })
+  const ids = rows.map(({ aliases, address }, index) => {
+    const addressKey = aliases[aliases.length - 1]
+    return address && groups.get(addressKey)?.length === 1
+      ? addressKey
+      : key(addressKey, 'row', String(index))
+  })
+  const destinations = new Map<string, number[]>()
+  const functions: GhidraFunction[] = rows.map(
+    ({ fn, artifact, address, location, aliases }, index) => {
+      for (const token of new Set([ids[index], ...aliases, fn.name])) {
+        const indices = destinations.get(token) ?? []
+        indices.push(index)
+        destinations.set(token, indices)
+      }
+      const reference = (ref: GhidraRefWire) => {
+        const targetArtifact = ref.artifact_id ?? artifact
+        const addr = ref.addr?.trim()
+        const alias = !addr
+          ? key(...run, targetArtifact, 'name', ref.name)
+          : ref.address_space
+            ? key(...run, targetArtifact, 'space', ref.address_space, addr)
+            : key(...run, targetArtifact, 'address', addr)
+        const group = groups.get(alias)
+        return {
+          name: ref.name,
+          address: addr,
+          target: group?.length === 1 ? ids[group[0]] : alias,
+        }
+      }
+      return {
+        id: ids[index],
+        location,
+        name: fn.name,
+        address,
+        size: fn.size ?? 0,
+        calls: fn.callees?.length ?? 0,
+        signature: fn.signature ?? '',
+        callers: (fn.callers ?? []).map(reference),
+        callees: (fn.callees ?? []).map(reference),
+        decompiled: fn.decompiled ?? '',
+      }
+    },
+  )
+  return { functions, functionIndex: Object.fromEntries(destinations) }
+}
+
 export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
   const doc = wire.ghidra
   const floss = doc.floss?.strings ?? {}
@@ -652,16 +727,7 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
         : { error: `Ghidra worker exited ${doc.exit_status}.` }),
     },
     functionsTotal: doc.functions.length,
-    functions: doc.functions.map((fn) => ({
-      name: fn.name,
-      address: fn.address,
-      size: fn.size ?? 0,
-      calls: (fn.callees ?? []).length,
-      signature: fn.signature ?? '',
-      callers: (fn.callers ?? []).map((c) => c.name),
-      callees: (fn.callees ?? []).map((c) => c.name),
-      decompiled: fn.decompiled ?? '',
-    })),
+    ...ghidraFunctions(wire),
     imports: (doc.imports ?? []).map((i) => ({
       id: typeof i === 'string' ? i : i.name,
       label: typeof i === 'string' ? i : i.name,

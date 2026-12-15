@@ -628,7 +628,13 @@ describe('evidence adapters', () => {
       name: 'main',
       calls: 1,
       callers: [],
-      callees: ['connect'],
+      callees: [
+        {
+          name: 'connect',
+          address: '0x1500',
+          target: analysis.functions[1].id,
+        },
+      ],
     })
     expect(analysis.lief).toMatchObject({
       format: 'PE',

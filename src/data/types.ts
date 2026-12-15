@@ -3573,7 +3573,15 @@ export interface WindowsForensics {
   exiftool: string
 }
 
+export interface GhidraReference {
+  name: string
+  address?: string
+  target: string
+}
+
 export interface GhidraFunction extends Record<string, unknown> {
+  id: string
+  location: string
   name: string
   address: string
   size: number
@@ -3581,9 +3589,8 @@ export interface GhidraFunction extends Record<string, unknown> {
   calls: number
   /** The decompiler's recovered signature. */
   signature: string
-  /** Function names that call it, and that it calls: the call graph. */
-  callers: string[]
-  callees: string[]
+  callers: GhidraReference[]
+  callees: GhidraReference[]
   decompiled: string
 }
 
@@ -3612,6 +3619,7 @@ export interface GhidraAnalysis {
   /** Functions Ghidra found; only the deepened ones are listed. */
   functionsTotal: number
   functions: GhidraFunction[]
+  functionIndex: Record<string, number[]>
   imports: CountRow[]
   strings: string[]
   cryptoConstants: Array<{ name: string; address: string; algorithm: string }>

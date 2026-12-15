@@ -513,6 +513,8 @@ export type GhidraAnnotationEntriesWire =
     }>
 
 export interface GhidraRunWire {
+  run_id?: string
+  artifact_id?: string
   version?: number
   sha256: string
   requested_at: string
@@ -617,12 +619,21 @@ export interface GhidraRunWire {
 /** One recovered Ghidra function. `callers`/`callees` are the cross-
  * reference entries ({addr, name}); the deepening pass fills them only for
  * the functions it covered. */
-export interface GhidraFunctionWire {
+export interface GhidraRefWire {
   name: string
-  address: string
+  addr?: string
+  address_space?: string
+  artifact_id?: string
+}
+
+export interface GhidraFunctionWire {
+  artifact_id?: string
+  address_space?: string
+  name: string
+  address?: string
   size?: number
-  callers?: Array<{ addr: string; name: string }>
-  callees?: Array<{ addr: string; name: string }>
+  callers?: GhidraRefWire[]
+  callees?: GhidraRefWire[]
   signature?: string
   decompiled?: string
 }
