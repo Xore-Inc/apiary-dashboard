@@ -663,3 +663,60 @@ describe('the reports, canarytokens and raw reports', () => {
     )
   })
 })
+
+it.each(['1h', 'all', '2026-11-01T00:00Z..2026-11-08T00:00Z'])(
+  'exports exactly the event scope for %s',
+  async (since) => {
+    const { eventsQueryWindowed } = await import('./adapters/explorer')
+    const { apiHref } = await import('#/lib/apiHref')
+    const scope = {
+      since,
+      sensor: 'east,west',
+      username: 'a+b',
+      command: 'echo a,b & c',
+      path: '/test?foo=1&bar=2',
+      signature: 'x#y',
+    }
+    const calls = stub({ '/api/v1/export/events.csv': bytes(CSV, 'text/csv') })
+    const href = apiHref('http://dashboard.test/api/export/events.csv', scope)
+    await serve(
+      href + '&size=1&offset=2&q=bad&cred=other&cursor=no',
+      exportFile('events.csv'),
+    )
+    const query = Object.fromEntries(new URL(calls[0]).searchParams)
+    expect({ ...query, offset: 50, size: 50 }).toEqual(
+      eventsQueryWindowed(scope, { offset: 50, limit: 50 }),
+    )
+    expect(query).toEqual({
+      since,
+      sensor: scope.sensor,
+      cred: scope.username,
+      cmd: scope.command,
+      path: scope.path,
+      sig: scope.signature,
+    })
+  },
+)
+
+it('passes only the export metadata and preserves the CSV bytes in one read', async () => {
+  const calls = stub({
+    '/api/v1/export/events.csv': () =>
+      new Response(CSV, {
+        headers: {
+          'content-type': 'text/csv',
+          'x-export-rows': '2',
+          'x-export-limit': '2',
+          'x-export-state': 'limited',
+          'x-private': 'secret',
+        },
+      }),
+  })
+  const res = await asUser(exportFile('events.csv'), operator)
+  expect(await res.text()).toBe(CSV)
+  expect(res.headers.get('x-export-rows')).toBe('2')
+  expect(res.headers.get('x-export-limit')).toBe('2')
+  expect(res.headers.get('x-export-state')).toBe('limited')
+  expect(res.headers.has('x-private')).toBe(false)
+  expect(res.headers.get('cache-control')).toBe('no-store')
+  expect(calls).toHaveLength(1)
+})

@@ -14,6 +14,7 @@
 // its admin-only reads, and gets the redacted view), on top of the role
 // checks below. Before, the calls went out as the trusted internal caller,
 // so a viewer reached a run's captures through /api/artifact.
+import { eventScope } from './adapters/explorer'
 import { asApiError } from './errors'
 import { admissionGate, envInt } from '#/server/admission'
 import type { Holder } from '#/server/admission'
@@ -154,6 +155,10 @@ const EVENT_FILTERS = [
   'city',
   'fingerprint',
   'kind',
+  'username',
+  'command',
+  'path',
+  'signature',
   'since',
 ] as const
 
@@ -175,10 +180,16 @@ const EXPORTS: Partial<
       const value = search.get(key)
       if (value) filters[key] = value
     }
-    const upstream = await live('/api/v1/export/events.csv', user, filters)
-    return upstream.found
-      ? file(upstream.body, upstream.contentType, 'events.csv')
-      : text(502, 'export unavailable')
+    const upstream = await live(
+      '/api/v1/export/events.csv',
+      user,
+      eventScope(filters),
+    )
+    if (!upstream.found) return text(502, 'export unavailable')
+    const response = file(upstream.body, upstream.contentType, 'events.csv')
+    for (const [name, value] of Object.entries(upstream.exportHeaders ?? {}))
+      response.headers.set(name, value)
+    return response
   },
   'commands.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/commands.csv', user)

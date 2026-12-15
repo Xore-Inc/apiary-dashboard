@@ -1,3 +1,4 @@
+import { facetHint } from '#/lib/facetHint'
 /**
  * Report creation as an inline wizard (Astryx `form-wizard-inline`): every
  * step stays stacked in one column and expands in place, finished steps
@@ -267,8 +268,8 @@ export function automaticChecks(
  * The pickers that take a typed value still accept one. */
 const facetOptions = (
   facets: Facets | BackendGap,
-  key: keyof Facets,
-): Facets[keyof Facets] => (isBackendGap(facets) ? [] : facets[key])
+  key: Exclude<keyof Facets, 'coverage'>,
+): Facets['sources'] => (isBackendGap(facets) ? [] : facets[key])
 
 export function ReportWizard({
   data,
@@ -836,16 +837,26 @@ export function ReportWizard({
                       <FilterSelect
                         label="Source IP"
                         options={facetOptions(facets, 'sources')}
+                        coverageHint={
+                          isBackendGap(facets)
+                            ? undefined
+                            : facetHint(facets.coverage?.sources)
+                        }
                         value={draft.scope.ip}
                         onChange={(ip) => setScope({ ip })}
                         placeholder="Any address"
                         allowCustom
                         status={fieldStatus('ip')}
-                        description="Every address seen, busiest first. You can also type one that is not listed."
+                        description="Busiest addresses first. You can also type one that is not listed."
                       />
                       <FilterSelect
                         label="Sensor"
                         options={facetOptions(facets, 'sensors')}
+                        coverageHint={
+                          isBackendGap(facets)
+                            ? undefined
+                            : facetHint(facets.coverage?.sensors)
+                        }
                         value={draft.scope.sensor}
                         onChange={(sensor) => setScope({ sensor })}
                         placeholder="Every sensor"
@@ -853,6 +864,11 @@ export function ReportWizard({
                       <FilterSelect
                         label="Port"
                         options={facetOptions(facets, 'ports')}
+                        coverageHint={
+                          isBackendGap(facets)
+                            ? undefined
+                            : facetHint(facets.coverage?.ports)
+                        }
                         value={draft.scope.port}
                         onChange={(port) => setScope({ port })}
                         placeholder="Any port"
@@ -862,6 +878,11 @@ export function ReportWizard({
                       <FilterSelect
                         label="IDS signature"
                         options={facetOptions(facets, 'signatures')}
+                        coverageHint={
+                          isBackendGap(facets)
+                            ? undefined
+                            : facetHint(facets.coverage?.signatures)
+                        }
                         value={draft.scope.signature}
                         onChange={(signature) => setScope({ signature })}
                         placeholder="Any signature"
