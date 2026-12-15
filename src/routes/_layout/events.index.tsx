@@ -1,4 +1,5 @@
-import { memo } from 'react'
+import { hashKey } from '@tanstack/react-query'
+import { memo, useMemo } from 'react'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
@@ -186,7 +187,7 @@ export const Route = createFileRoute('/_layout/events/')({
       pageRequest(context, page).then((request) =>
         ensure(context, eventsQuery({ ...filters, ...request })),
       ),
-      ensure(context, facetsQuery()),
+      ensure(context, facetsQuery('events', filters)),
     ])
     // Only without the counted facets does a picker need the vocabulary,
     // and that read is `slow`: a revisit does not ask for it again.
@@ -300,12 +301,15 @@ function EventOpenIn({ event }: { event: HoneypotEvent }) {
 function EventsPage() {
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
-  // The rows and the facets draw as a transition (dash#578): the list's
-  // answer renders in slices the browser can interrupt, not one long task.
-  const events = useDeferredData(
-    usePageQuery(request && eventsQuery({ ...filters, ...request })),
-  )
-  const facets = useDeferredData(usePageQuery(facetsQuery()))
+  const counts = facetsQuery('events', filters)
+  const facets = usePageQuery(counts)
+  const rows = usePageQuery(request && eventsQuery({ ...filters, ...request }))
+  // Keep the table visible during live refreshes, but discard deferred
+  // rows as soon as the filter scope or page changes.
+  const scope = hashKey([...counts.queryKey, page])
+  const current = useMemo(() => ({ scope, rows }), [scope, rows])
+  const deferred = useDeferredData(current)
+  const events = deferred?.scope === scope ? deferred.rows : undefined
   const vocabulary = usePageQuery(
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
@@ -383,6 +387,11 @@ const EventFilterBar = memo(function EventFilterBar({
   const active = FILTER_KEYS.filter((key) => search[key] !== undefined)
   return (
     <VStack gap={3}>
+      {facets && isBackendGap(facets) && vocabulary && (
+        <Text type="supporting">
+          Filter choices are global. Counts unavailable.
+        </Text>
+      )}
       <HStack gap={2} wrap="wrap" vAlign="center">
         {FILTERS.map((f) => (
           <FilterSelect
