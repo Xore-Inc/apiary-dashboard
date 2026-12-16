@@ -223,6 +223,7 @@ const facetValues = (rows: FacetValueWire[] | undefined): FacetValue[] =>
 
 /** GET /api/v1/facets/events → the pickers' value lists. */
 export const facets = (wire: FacetsWire): Facets => ({
+  coverage: wire.coverage,
   sensors: facetValues(wire.sensors),
   sources: facetValues(wire.sources),
   countries: facetValues(wire.countries),

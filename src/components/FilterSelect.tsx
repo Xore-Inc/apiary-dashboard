@@ -47,6 +47,7 @@ type FilterSelectProps = {
   /** Search on the server: `options` are the matches for the text last given
    * to `onSearch`, and the list does not narrow them again in the browser. */
   onSearch?: (text: string) => void
+  coverageHint?: string
   searchHint?: string
   /** Adds "Select all" and names the clear action "Select none" (dash#525). */
   hasSelectAll?: boolean
@@ -89,6 +90,7 @@ type FilterListProps = {
   initialQuery: string
   label: string
   onSearch?: (text: string) => void
+  coverageHint?: string
   searchHint?: string
   hasSelectAll: boolean
 }
@@ -103,6 +105,7 @@ function FilterList({
   initialQuery,
   label,
   onSearch,
+  coverageHint,
   searchHint,
   hasSelectAll,
 }: FilterListProps) {
@@ -174,6 +177,7 @@ function FilterList({
           else if (matches.length === 1) toggle(matches[0].value)
         }}
       />
+      {coverageHint && <Text type="supporting">{coverageHint}</Text>}
       <HStack gap={2} vAlign="center">
         <StackItem size="fill">
           <Text type="supporting">
@@ -287,6 +291,7 @@ export function FilterSelect({
   allowCustom = false,
   status,
   onSearch,
+  coverageHint,
   searchHint,
   hasSelectAll = false,
   allLabel,
@@ -349,6 +354,7 @@ export function FilterSelect({
               initialQuery={seed.current}
               label={label}
               onSearch={onSearch}
+              coverageHint={coverageHint}
               searchHint={searchHint}
               hasSelectAll={hasSelectAll}
             />
