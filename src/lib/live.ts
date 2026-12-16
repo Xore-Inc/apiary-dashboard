@@ -154,15 +154,21 @@ export function useLiveRefresh(
     last.current = Date.now()
   }, [])
   const pending = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const refresh = useCallback(() => {
-    last.current = Date.now()
+  const cancelPending = useCallback(() => {
+    clearTimeout(pending.current)
     pending.current = undefined
+  }, [])
+  const refresh = useCallback(() => {
+    cancelPending()
+    if (isLivePaused()) return
+    last.current = Date.now()
     setArrived(seen.current)
     // The page's reads, in the background; a read still running is joined,
     // never restarted (lib/query.ts refreshPageData).
     void refreshPageData(queryClient, { staleOnly })
-  }, [queryClient, staleOnly])
+  }, [cancelPending, queryClient, staleOnly])
   const onEvent = useCallback(() => {
+    if (isLivePaused()) return
     seen.current += 1
     if (Date.now() - last.current >= minMs) refresh()
     else
@@ -173,11 +179,16 @@ export function useLiveRefresh(
   }, [minMs, refresh])
   useLiveEvents(onEvent)
   useEffect(() => {
+    const onStateChange = () => {
+      if (isLivePaused()) cancelPending()
+    }
+    listeners.add(onStateChange)
     window.addEventListener(LIVE_RESUMED, refresh)
     return () => {
       window.removeEventListener(LIVE_RESUMED, refresh)
-      clearTimeout(pending.current)
+      listeners.delete(onStateChange)
+      cancelPending()
     }
-  }, [refresh])
+  }, [cancelPending, refresh])
   return arrived
 }

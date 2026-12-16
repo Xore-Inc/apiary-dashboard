@@ -18,27 +18,78 @@ vi.mock('#/data/liveStream', () => ({
 }))
 const refreshes = vi.fn()
 vi.mock('#/lib/query', () => ({
-  refreshPageData: () => {
-    refreshes()
+  refreshPageData: (...args: unknown[]) => {
+    refreshes(...args)
     return Promise.resolve()
   },
 }))
 
-const { useLiveRefresh } = await import('./live')
+const { isLivePaused, toggleLive, useLiveRefresh } = await import('./live')
 
 afterEach(() => {
   cleanup()
+  if (isLivePaused()) toggleLive()
   vi.useRealTimers()
   refreshes.mockReset()
 })
 
-describe('useLiveRefresh (#578)', () => {
+function setup() {
+  vi.useFakeTimers()
+  const client = new QueryClient()
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
+  return { client, wrapper }
+}
+
+describe('useLiveRefresh', () => {
+  it.each([1000, 4000])(
+    'resumes once after a pause of %i ms (#705)',
+    (pauseMs) => {
+      const { client, wrapper } = setup()
+      const { result } = renderHook(
+        () => useLiveRefresh(3000, { staleOnly: true }),
+        { wrapper },
+      )
+      act(() => {
+        stream.onEvent?.({})
+        toggleLive()
+        vi.advanceTimersByTime(pauseMs)
+      })
+      expect(refreshes).not.toHaveBeenCalled()
+      expect(result.current).toBe(0)
+      act(() => toggleLive())
+      expect(refreshes).toHaveBeenCalledTimes(1)
+      expect(refreshes).toHaveBeenCalledWith(client, { staleOnly: true })
+      expect(result.current).toBe(1)
+
+      act(() => {
+        stream.onEvent?.({})
+        vi.advanceTimersByTime(2999)
+      })
+      expect(refreshes).toHaveBeenCalledTimes(1)
+      expect(result.current).toBe(1)
+      act(() => vi.advanceTimersByTime(1))
+      expect(refreshes).toHaveBeenCalledTimes(2)
+      expect(result.current).toBe(2)
+    },
+  )
+
+  it('discards queued work and the resume listener on unmount', () => {
+    const { wrapper } = setup()
+    const { unmount } = renderHook(() => useLiveRefresh(3000), { wrapper })
+    act(() => stream.onEvent?.({}))
+    unmount()
+    act(() => {
+      toggleLive()
+      toggleLive()
+      vi.advanceTimersByTime(3000)
+    })
+    expect(refreshes).not.toHaveBeenCalled()
+  })
+
   it('renders once per refresh, however many events arrive in between', () => {
-    vi.useFakeTimers()
-    const client = new QueryClient()
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    )
+    const { wrapper } = setup()
     let renders = 0
     const { result } = renderHook(
       () => {
