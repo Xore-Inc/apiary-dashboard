@@ -215,7 +215,9 @@ export function ShellAppShell({
         }}
       />
       <LiveToasts />
-      <EventNotifications />
+      <EventNotifications
+        key={JSON.stringify([user.email, user.name, user.roles])}
+      />
       {settingsPane && (
         <Suspense fallback={null}>
           <SettingsDialog
