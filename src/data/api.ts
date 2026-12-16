@@ -721,7 +721,9 @@ export async function getRaw(
   const response = await raw(path, { search, user }, endpoint)
   if (response.status === 404) return { found: false }
   const exportHeaders: Record<string, string> = {}
-  if (path === '/api/v1/export/events.csv') {
+  const hasExportMetadata =
+    path === '/api/v1/export/events.csv' || path === '/api/v1/export/ips.csv'
+  if (hasExportMetadata) {
     for (const key of ['x-export-state', 'x-export-rows', 'x-export-limit']) {
       const value = response.headers.get(key)
       if (value !== null) exportHeaders[key] = value
@@ -729,7 +731,7 @@ export async function getRaw(
   }
   return {
     found: true,
-    ...(path === '/api/v1/export/events.csv' ? { exportHeaders } : {}),
+    ...(hasExportMetadata ? { exportHeaders } : {}),
     body: new Uint8Array(await response.arrayBuffer()),
     contentType:
       response.headers.get('content-type') ?? 'application/octet-stream',

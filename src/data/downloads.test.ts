@@ -720,3 +720,34 @@ it('passes only the export metadata and preserves the CSV bytes in one read', as
   expect(res.headers.get('cache-control')).toBe('no-store')
   expect(calls).toHaveLength(1)
 })
+
+it('exports the applied source filter once without page or scope overrides', async () => {
+  const { apiHref } = await import('#/lib/apiHref')
+  const calls = stub({
+    '/api/v1/export/ips.csv': () =>
+      new Response(CSV, {
+        headers: {
+          'content-type': 'text/csv',
+          'x-export-state': 'limited',
+          'x-export-limit': '2',
+          'x-export-rows': '2',
+        },
+      }),
+  })
+  const q = 'A&B + IPv6::1'
+  const response = await serve(
+    apiHref('http://dashboard.test/api/export/ips.csv', {
+      q,
+      page: 2,
+      size: 10,
+      ip: 'bad',
+    }),
+    exportFile('ips.csv'),
+  )
+  expect(calls).toHaveLength(1)
+  expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({ q })
+  expect(response.headers.get('x-export-state')).toBe('limited')
+  expect(response.headers.get('x-export-limit')).toBe('2')
+  expect(response.headers.get('x-export-rows')).toBe('2')
+  expect(await response.text()).toBe(CSV)
+})
