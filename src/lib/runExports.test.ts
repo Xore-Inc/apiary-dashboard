@@ -306,6 +306,33 @@ describe("exports name the run's route, image and OS (dash#548)", () => {
     }),
   )
 
+  it('exports observed indicators without promoting an unscored run to a verdict', () => {
+    const report = sandboxReportModel(
+      sandboxRun({
+        sandbox: {
+          ...base,
+          platform: 'Linux',
+          risk_score: null,
+          iocs: { dns_domains: ['example.test'] },
+        },
+      }),
+    )
+    expect(JSON.parse(jsonSummary(report))).toMatchObject({
+      verdict: 'unknown',
+      score: 'no score',
+    })
+    expect(textReport(report)).toContain('Assessment unavailable')
+    const event = JSON.parse(mispEvent(report, ctx)).Event
+    expect(event.threat_level_id).toBe('4')
+    expect(event.Attribute).toContainEqual(
+      expect.objectContaining({ value: 'example.test', to_ids: false }),
+    )
+    const bundle = JSON.parse(stixBundle(report, ctx))
+    expect(bundle.objects).toContainEqual(
+      expect.objectContaining({ type: 'indicator', labels: ['unknown'] }),
+    )
+  })
+
   it('the text, JSON, STIX and MISP exports of a Windows run say Windows 10 and never Linux', () => {
     const all = [
       textReport(windows),

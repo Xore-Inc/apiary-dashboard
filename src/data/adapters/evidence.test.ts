@@ -29,7 +29,6 @@ import {
   revDeckRun,
   revDeckRuns,
   sandboxRun,
-  sandboxVerdict,
   workbenchRun,
   yaraRuns,
 } from './evidence'
@@ -401,7 +400,9 @@ describe('evidence adapters', () => {
 
   it('maps GET /sandbox/{job} and /store/sandbox-runs, keeping the risk verdict', () => {
     const run = sandboxRun(sandboxDetail)
-    expect(sandboxVerdict(78)).toBe('malicious')
+    expect(
+      sandboxRun({ sandbox: { ...sandboxWire, run_status: 'failed' } }),
+    ).toMatchObject({ risk: null, verdict: 'unknown' })
     expect(run).toMatchObject({
       job: 'sbx-8812',
       hash: 'f'.repeat(64),

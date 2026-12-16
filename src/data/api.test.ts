@@ -1562,7 +1562,7 @@ describe('the Evidence queries against a fixture per endpoint', () => {
           sha256: 'd'.repeat(64),
           completed_at: '2026-10-01T09:00:00Z',
           exit_status: 'ok',
-          run_status: 'ok',
+          run_status: 'completed',
           duration_seconds: 5,
           risk_score: 80,
           platform: 'windows-kvm',

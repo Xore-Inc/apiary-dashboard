@@ -196,8 +196,9 @@ export interface SandboxRunWire {
   failure_reason?: string
   timeout_reason?: string
   duration_seconds: number
-  risk_score: number
-  risk_level: string
+  /** Raw engine value. Legacy records can omit it or carry malformed data. */
+  risk_score?: unknown
+  risk_level?: string
   network?: string
   file_type?: string
   platform: string

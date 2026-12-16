@@ -91,9 +91,24 @@ import { psChanges } from '#/lib/runReport'
 import type { RunPrivacy, SandboxRunOptions, RunTool } from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
-/** A sandbox risk score as the run page words it. */
-export const sandboxVerdict = (risk: number): SandboxRun['verdict'] =>
-  risk > 70 ? 'malicious' : risk > 40 ? 'suspicious' : 'benign'
+/** Raw sandbox records can predate run_status. A missing score is never zero. */
+function sandboxAssessment(
+  value: unknown,
+  status?: string,
+): Pick<SandboxRun, 'risk' | 'verdict'> {
+  if (
+    (status && status !== 'completed') ||
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 100
+  )
+    return { risk: null, verdict: 'unknown' }
+  return {
+    risk: value,
+    verdict: value > 70 ? 'malicious' : value > 40 ? 'suspicious' : 'benign',
+  }
+}
 
 const lines = (value: string | string[] | undefined | null): string[] =>
   Array.isArray(value) ? value : value ? [value] : []
@@ -335,8 +350,7 @@ export function sandboxRun(wire: SandboxRunDetailWire): SandboxRun {
     at: run.completed_at,
     startedAt: run.started_at,
     fileType: run.file_type ?? '',
-    verdict: sandboxVerdict(run.risk_score),
-    risk: run.risk_score,
+    ...sandboxAssessment(run.risk_score, run.run_status),
     platform: run.platform,
     durationSeconds: run.duration_seconds,
     packets: Number(net.packets) || 0,

@@ -3327,8 +3327,8 @@ export interface SandboxRun {
   startedAt: string
   /** `file(1)`'s description of the sample, for its architecture. */
   fileType: string
-  verdict: 'malicious' | 'suspicious' | 'benign'
-  risk: number
+  verdict: 'malicious' | 'suspicious' | 'benign' | 'unknown'
+  risk: number | null
   platform: string
   durationSeconds: number
   packets: number

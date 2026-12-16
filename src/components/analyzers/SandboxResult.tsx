@@ -44,6 +44,7 @@ const VERDICT_COLOR = {
   malicious: 'red',
   suspicious: 'orange',
   benign: 'green',
+  unknown: 'gray',
 } as const
 
 function List({
@@ -110,7 +111,11 @@ function Verdict({ run }: { run: SandboxRun }) {
                 label={run.verdict}
               />
             </MetadataListItem>
-            <MetadataListItem label="Dynamic risk">{`${run.risk} / 100`}</MetadataListItem>
+            <MetadataListItem label="Sandbox risk">
+              {run.risk === null
+                ? 'Assessment unavailable'
+                : `${run.risk} / 100`}
+            </MetadataListItem>
             <MetadataListItem label="Platform">{run.platform}</MetadataListItem>
           </MetadataList>
         </Panel>

@@ -131,7 +131,9 @@ export function stixBundle(model: RunReportModel, ctx: ExportContext): string {
     labels: [
       model.verdict === 'malicious'
         ? 'malicious-activity'
-        : 'suspicious-activity',
+        : model.verdict === 'unknown'
+          ? 'unknown'
+          : 'suspicious-activity',
     ],
   }))
   const attacks = model.techniques.map((t) => ({
@@ -171,7 +173,9 @@ export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
       ? '1'
       : model.verdict === 'suspicious'
         ? '2'
-        : '3'
+        : model.verdict === 'unknown'
+          ? '4'
+          : '3'
   const event = {
     Event: {
       uuid: ctx.uuid(),
@@ -185,7 +189,7 @@ export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
         type: MISP_TYPE[i.kind].type,
         category: MISP_TYPE[i.kind].category,
         value: i.value,
-        to_ids: true,
+        to_ids: model.verdict !== 'unknown',
         comment: `Seen in ${i.source}`,
       })),
       Tag: model.techniques.map((t) => ({
