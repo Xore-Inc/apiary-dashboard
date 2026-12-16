@@ -2,7 +2,7 @@
 // severity threshold, and for canarytoken fires when asked for. Throttled:
 // one notice per interval, a burst folded into "N events". Nothing is shown
 // in the page itself; operational problems are the toasts' job.
-import { useCallback, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { HoneypotEvent, Severity } from '#/data/types'
 import { useLiveEvents } from '#/lib/live'
 import { usePreferences } from '#/lib/prefs'
@@ -51,45 +51,82 @@ function chime() {
 
 export function EventNotifications() {
   const prefs = usePreferences()
-  const last = useRef(0)
-  const pending = useRef<HoneypotEvent[]>([])
+  const desktop = prefs?.notifyDesktop
+  const sound = prefs?.notifySound
+  const severity = prefs?.notifySeverity
+  const canary = prefs?.notifyCanary
+  const next = useRef(0)
+  const receive = useRef<((event: HoneypotEvent) => void) | null>(null)
 
+  // Keep the stream subscription stable across preference changes.
   const onEvent = useCallback(
-    (event: HoneypotEvent) => {
-      if (!prefs || (!prefs.notifyDesktop && !prefs.notifySound)) return
-      const canary = event.sensor === 'canarytokens' && prefs.notifyCanary
-      if (!canary && rankOf(event.severity) < RANK[prefs.notifySeverity]) return
-      pending.current.push(event)
-      if (Date.now() - last.current < MIN_GAP_MS) return
-      last.current = Date.now()
-      const batch = pending.current
-      pending.current = []
-      const head = batch[0]
-      const title =
-        batch.length === 1
-          ? [head.severity, detailOf(head)].filter(Boolean).join(': ')
-          : `${batch.length} events at ${prefs.notifySeverity} or above`
-      const body =
-        batch.length === 1
-          ? `${head.sensor} · from ${head.srcIp}`
-          : `Newest: ${detailOf(head)}`
+    (event: HoneypotEvent) => receive.current?.(event),
+    [],
+  )
+  useLiveEvents(onEvent)
+
+  useLayoutEffect(() => {
+    if ((!desktop && !sound) || !severity) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let count = 0
+    let exceptions = 0
+    let newest: HoneypotEvent | undefined
+
+    function cancel() {
+      clearTimeout(timer)
+      timer = undefined
+      count = exceptions = 0
+      newest = undefined
+    }
+
+    function flush() {
+      if (!newest) return
+      const event = newest
+      const single = count === 1
+      const title = single
+        ? exceptions
+          ? 'Canary alert'
+          : [event.severity, detailOf(event)].filter(Boolean).join(': ')
+        : exceptions
+          ? `${count} events including ${exceptions} below-threshold canary ${exceptions === 1 ? 'alert' : 'alerts'}`
+          : `${count} events at ${severity} or above`
+      const body = single
+        ? `${exceptions ? detailOf(event) + ' · ' : ''}${event.sensor} · from ${event.srcIp}`
+        : `Newest: ${detailOf(event)}`
+      cancel()
+      next.current = Date.now() + MIN_GAP_MS
+      if (sound) chime()
       if (
-        prefs.notifyDesktop &&
+        desktop &&
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted'
       ) {
         const note = new Notification(title, { body, tag: 'apiary-events' })
+        const href = single ? `/events/${event.id}` : '/events?since=1h'
         note.onclick = () => {
           window.focus()
-          window.location.assign(
-            batch.length === 1 ? `/events/${head.id}` : '/events?since=1h',
-          )
+          window.location.assign(href)
         }
       }
-      if (prefs.notifySound) chime()
-    },
-    [prefs],
-  )
-  useLiveEvents(onEvent)
+    }
+
+    receive.current = (event) => {
+      if (rankOf(event.severity) < RANK[severity]) {
+        if (!canary || event.sensor !== 'canarytokens') return
+        exceptions++
+      }
+      count++
+      newest = event // Arrival order, even when sensor clocks disagree.
+      const delay = next.current - Date.now()
+      if (delay <= 0) flush()
+      else timer ??= setTimeout(flush, delay)
+    }
+    window.addEventListener('pagehide', cancel)
+    return () => {
+      receive.current = null
+      cancel()
+      window.removeEventListener('pagehide', cancel)
+    }
+  }, [desktop, sound, severity, canary])
   return null
 }

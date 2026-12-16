@@ -29,9 +29,7 @@ export function CallGraph({
       model.links.map((l) => ({ ...l, pressed: l.id === `fn:${selected}` })),
     [model, selected],
   )
-  const focus = selected
-    ? functions.find((f) => f.name === selected)
-    : undefined
+  const focus = selected ? functions.find((f) => f.id === selected) : undefined
   const decorate = useCallback(
     (cy: Core) => {
       const lit = callGraphLit(functions, selected, filter)
