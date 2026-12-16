@@ -237,18 +237,18 @@ function FunctionDetail({
   f: GhidraFunction
   onSelect: (name: string) => void
 }) {
-  const refs = (names: string[]) =>
+  const refs = (names: GhidraFunction['callers']) =>
     names.length === 0 ? (
       <Text type="supporting">none</Text>
     ) : (
       <HStack gap={1} wrap="wrap">
-        {names.map((n) => (
+        {names.map((n, i) => (
           <Button
-            key={n}
-            label={n}
+            key={i}
+            label={n.address ? n.name + ' · ' + n.address : n.name}
             size="sm"
             variant="ghost"
-            onClick={() => onSelect(n)}
+            onClick={() => onSelect(n.target)}
           />
         ))}
       </HStack>
@@ -274,7 +274,7 @@ function FunctionDetail({
   )
 }
 
-function Code({
+export function Code({
   g,
   fn,
   onSelect,
@@ -283,7 +283,11 @@ function Code({
   fn?: string
   onSelect: (name?: string) => void
 }) {
-  const selected = g.functions.find((f) => f.name === fn)
+  const matches =
+    fn && Object.hasOwn(g.functionIndex, fn)
+      ? g.functionIndex[fn].map((index) => g.functions[index])
+      : []
+  const selected = matches.length === 1 ? matches[0] : undefined
   // The SVG file is a run artifact, administrators' only (dash#546); the graph itself is drawn for everyone.
   const isAdmin = useIsAdmin()
   return (
@@ -304,9 +308,9 @@ function Code({
       >
         <CallGraph
           functions={g.functions}
-          selected={selected?.name}
+          selected={selected?.id}
           onSelect={(name) =>
-            onSelect(name === selected?.name ? undefined : name)
+            onSelect(name === selected?.id ? undefined : name)
           }
         />
       </Panel>
@@ -323,10 +327,8 @@ function Code({
                   <Button
                     label={row.name}
                     size="sm"
-                    variant={
-                      row.name === selected?.name ? 'secondary' : 'ghost'
-                    }
-                    onClick={() => onSelect(row.name)}
+                    variant={row.id === selected?.id ? 'secondary' : 'ghost'}
+                    onClick={() => onSelect(row.id)}
                   />
                 ),
               },
@@ -334,12 +336,12 @@ function Code({
                 key: 'address',
                 header: 'Address',
                 width: pixel(104),
-                renderCell: (row) => code(row.address),
+                renderCell: (row) => code(row.location),
               },
               { key: 'size', header: 'Size', width: pixel(72), align: 'end' },
               { key: 'calls', header: 'Calls', width: pixel(64), align: 'end' },
             ]}
-            idKey="name"
+            idKey="id"
             density="compact"
           />
           <Text type="supporting">{`The ${g.functions.length} deepened of ${formatNumber(g.functionsTotal)} functions found.`}</Text>
@@ -349,6 +351,22 @@ function Code({
       <Panel title="Function">
         {selected ? (
           <FunctionDetail f={selected} onSelect={onSelect} />
+        ) : matches.length ? (
+          <VStack gap={2}>
+            <Text type="supporting">
+              Multiple functions match. Choose a location.
+            </Text>
+            {matches.map((f, i) => (
+              <Button
+                key={f.id}
+                variant="ghost"
+                label={`${f.name} · ${f.location} (${i + 1})`}
+                onClick={() => onSelect(f.id)}
+              />
+            ))}
+          </VStack>
+        ) : fn ? (
+          <Text type="supporting">Function unavailable in this analysis.</Text>
         ) : (
           <Text type="supporting">
             Select a function in the graph or the list.

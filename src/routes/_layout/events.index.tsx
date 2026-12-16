@@ -1,5 +1,7 @@
+import { facetHint } from '#/lib/facetHint'
 import { hashKey } from '@tanstack/react-query'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useState } from 'react'
+import { useToast } from '@astryxdesign/core/Toast'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden'
@@ -39,7 +41,7 @@ import type {
   HoneypotEvent,
 } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
-import { downloadJson } from '#/lib/export'
+import { downloadEvents, downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
@@ -107,27 +109,27 @@ const FILTERS: Array<{
     | 'kind'
   label: string
   width: number
-  options: (f: Facets) => FilterOption[]
+  field: Exclude<keyof Facets, 'coverage'>
 }> = [
-  { key: 'ip', label: 'Source IP', width: 170, options: (f) => f.sources },
-  { key: 'sensor', label: 'Sensor', width: 170, options: (f) => f.sensors },
+  { key: 'ip', label: 'Source IP', width: 170, field: 'sources' },
+  { key: 'sensor', label: 'Sensor', width: 170, field: 'sensors' },
   {
     key: 'persona',
     label: 'Decoy persona',
     width: 190,
-    options: (f) => f.personas,
+    field: 'personas',
   },
   {
     key: 'provider',
     label: 'Provider',
     width: 130,
-    options: (f) => f.providers,
+    field: 'providers',
   },
-  { key: 'country', label: 'Country', width: 130, options: (f) => f.countries },
-  { key: 'city', label: 'City', width: 140, options: (f) => f.cities },
-  { key: 'proto', label: 'Protocol', width: 130, options: (f) => f.protocols },
-  { key: 'port', label: 'Port', width: 110, options: (f) => f.ports },
-  { key: 'kind', label: 'Kind', width: 130, options: (f) => f.kinds },
+  { key: 'country', label: 'Country', width: 130, field: 'countries' },
+  { key: 'city', label: 'City', width: 140, field: 'cities' },
+  { key: 'proto', label: 'Protocol', width: 130, field: 'protocols' },
+  { key: 'port', label: 'Port', width: 110, field: 'ports' },
+  { key: 'kind', label: 'Kind', width: 130, field: 'kinds' },
 ]
 
 /** The search keys the events read takes. */
@@ -209,7 +211,7 @@ function optionsOf(
 ): FilterOption[] {
   if (!facets) return []
   if (!isBackendGap(facets))
-    return FILTERS.find((f) => f.key === key)!.options(facets)
+    return facets[FILTERS.find((f) => f.key === key)!.field]
   if (!values) return []
   switch (key) {
     case 'sensor':
@@ -299,6 +301,8 @@ function EventOpenIn({ event }: { event: HoneypotEvent }) {
 }
 
 function EventsPage() {
+  const toast = useToast()
+  const [exporting, setExporting] = useState(false)
   const { page, ...filters } = Route.useLoaderDeps()
   const request = usePageRequest(page)
   const counts = facetsQuery('events', filters)
@@ -314,7 +318,6 @@ function EventsPage() {
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
   const data = events && facets && { ...events, facets }
-  const search = Route.useSearch()
   // New events join the list as they arrive, a few seconds at a time; the
   // filter counts (a 30 s aggregate) follow at their own pace.
   const arrived = useLiveRefresh(3000, { staleOnly: true })
@@ -336,11 +339,21 @@ function EventsPage() {
             size="sm"
             variant="secondary"
             icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
-            tooltip="Every event matching the filters, not only the rows loaded here"
-            href={apiHref(
-              '/api/export/events.csv',
-              Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])),
-            )}
+            tooltip="Export matching events up to the configured row limit"
+            isDisabled={exporting}
+            onClick={async () => {
+              setExporting(true)
+              try {
+                const body = await downloadEvents(
+                  apiHref('/api/export/events.csv', filters),
+                )
+                toast({ body })
+              } catch {
+                toast({ type: 'error', body: 'CSV export failed. Try again.' })
+              } finally {
+                setExporting(false)
+              }
+            }}
           />
           <Button
             label="JSON"
@@ -402,6 +415,11 @@ const EventFilterBar = memo(function EventFilterBar({
             width={f.width}
             placeholder={f.label}
             options={optionsOf(f.key, facets, vocabulary)}
+            coverageHint={
+              facets && !isBackendGap(facets)
+                ? facetHint(facets.coverage?.[f.field])
+                : undefined
+            }
             allowCustom={f.key === 'ip' || f.key === 'port'}
             value={listParam(search[f.key])}
             onChange={(values) =>
