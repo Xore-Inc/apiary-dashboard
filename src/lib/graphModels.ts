@@ -203,31 +203,31 @@ export function callGraph(
   functions: GhidraFunction[],
   selected?: string,
 ): GraphModel {
-  const names = new Set(functions.map((f) => f.name))
+  const names = new Set(functions.map((f) => f.id))
   const roots = functions
-    .filter((f) => f.callers.every((c) => !names.has(c)))
-    .map((f) => `fn:${f.name}`)
+    .filter((f) => f.callers.every((c) => !names.has(c.target)))
+    .map((f) => `fn:${f.id}`)
   return {
     elements: [
       ...functions.map((f) => ({
-        data: { id: `fn:${f.name}`, name: f.name, label: short(f.name, 18) },
+        data: { id: `fn:${f.id}`, name: f.id, label: short(f.name, 18) },
       })),
       ...functions.flatMap((f) =>
         f.callees
-          .filter((c) => names.has(c))
-          .map((c) => ({
+          .filter((c) => names.has(c.target))
+          .map(({ target: c }, i) => ({
             data: {
-              id: `call:${f.name}->${c}`,
-              source: `fn:${f.name}`,
+              id: `call:${f.id}->${c}:${i}`,
+              source: `fn:${f.id}`,
               target: `fn:${c}`,
             },
           })),
       ),
     ],
     links: functions.map((f) => ({
-      id: `fn:${f.name}`,
-      label: `Function ${f.name}`,
-      pressed: f.name === selected,
+      id: `fn:${f.id}`,
+      label: `Function ${f.name} · ${f.location}`,
+      pressed: f.id === selected,
     })),
     layout: {
       name: 'breadthfirst',
@@ -247,21 +247,23 @@ export function callGraphLit(
   selected: string | undefined,
   filter: string,
 ): Set<string> {
-  const focus = selected
-    ? functions.find((f) => f.name === selected)
-    : undefined
+  const focus = selected ? functions.find((f) => f.id === selected) : undefined
   const near = focus
-    ? new Set([focus.name, ...focus.callers, ...focus.callees])
+    ? new Set([
+        focus.id,
+        ...focus.callers.map((c) => c.target),
+        ...focus.callees.map((c) => c.target),
+      ])
     : undefined
   const needle = filter.trim().toLowerCase()
   return new Set(
     functions
       .filter(
         (f) =>
-          (!near || near.has(f.name)) &&
+          (!near || near.has(f.id)) &&
           (!needle || f.name.toLowerCase().includes(needle)),
       )
-      .map((f) => f.name),
+      .map((f) => f.id),
   )
 }
 
