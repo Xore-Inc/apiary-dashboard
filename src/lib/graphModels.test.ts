@@ -26,8 +26,10 @@ const fn = (
 ): GhidraFunction =>
   ({
     name,
-    callers,
-    callees,
+    id: name,
+    location: '0x0',
+    callers: callers.map((target) => ({ target })),
+    callees: callees.map((target) => ({ target })),
     address: '0x0',
     decompiled: '',
   }) as unknown as GhidraFunction
@@ -85,15 +87,15 @@ describe('call graph', () => {
       roots: ['fn:entry', 'fn:orphan'],
     })
     expect(edges(g.elements).map((e) => e.data.id)).toEqual([
-      'call:entry->parse',
-      'call:entry->send',
+      'call:entry->parse:0',
+      'call:entry->send:1',
     ])
   })
 
   it('is a button per function for the keyboard, the selected one pressed', () => {
     expect(
       callGraph(functions, 'parse').links.find((l) => l.pressed)?.label,
-    ).toBe('Function parse')
+    ).toBe('Function parse · 0x0')
   })
 
   it('keeps the selected function and its neighbours lit, then narrows by the filter', () => {

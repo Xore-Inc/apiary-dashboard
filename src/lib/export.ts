@@ -1,7 +1,6 @@
-// CSV for the served exports (/api/export/*), and the one client-side
-// download: the event explorer's loaded rows as JSON, as production does.
+// Browser downloads for the event explorer.
 
-function download(filename: string, type: string, body: string) {
+function download(filename: string, type: string, body: string | Blob) {
   const url = URL.createObjectURL(new Blob([body], { type }))
   const link = document.createElement('a')
   link.href = url
@@ -35,4 +34,25 @@ export function toCsv<T extends Record<string, unknown>>(
 
 export function downloadJson(filename: string, value: unknown) {
   download(filename, 'application/json', JSON.stringify(value, null, 2))
+}
+
+/** One authenticated response supplies both the original file and its status. */
+export async function downloadEvents(href: string): Promise<string> {
+  const response = await fetch(href, { cache: 'no-store', redirect: 'error' })
+  if (
+    !response.ok ||
+    response.headers.get('content-type')?.split(';')[0] !== 'text/csv'
+  )
+    throw new Error('CSV unavailable')
+  const rows = response.headers.get('x-export-rows')
+  const limit = response.headers.get('x-export-limit')
+  const state = response.headers.get('x-export-state')
+  download('events.csv', 'text/csv', await response.blob())
+  if (!rows || !limit || !/^\d+$/.test(rows) || !/^[1-9]\d*$/.test(limit))
+    return 'CSV downloaded. Completeness unknown.'
+  const summary = `${rows} ${rows === '1' ? 'row' : 'rows'} exported (limit ${limit}).`
+  if (state === 'limited')
+    return `CSV limited. ${summary} More matches exist. Narrow the filters to export fewer rows.`
+  if (state === 'complete') return `CSV complete. ${summary}`
+  return `CSV completeness unknown. ${summary}`
 }
