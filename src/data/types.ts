@@ -677,7 +677,7 @@ export interface SourcesListPage {
   stats: {
     unique: number
     unique_display: string
-    countries: number
+    countries: number | null
     countries_display: string
     sessions: number
     sessions_display: string
@@ -690,6 +690,16 @@ export interface SourcesListPage {
     events_display: string
     href: string
   }>
+  country_coverage?: {
+    window_days: number
+    exclusions: string[]
+    as_of: string
+    complete: boolean
+    eligible_events: number | null
+    unknown_events: number | null
+    other_known_events: number | null
+  }
+  map_window_hours?: number
   map_points: MapPoint[]
   listed_note: string | null
   empty_text: string
