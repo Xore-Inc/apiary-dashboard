@@ -162,6 +162,14 @@ const EVENT_FILTERS = [
   'since',
 ] as const
 
+function csvDownload(upstream: RawFile, filename: string): Response {
+  if (!upstream.found) return text(502, 'export unavailable')
+  const response = file(upstream.body, upstream.contentType, filename)
+  for (const [name, value] of Object.entries(upstream.exportHeaders ?? {}))
+    response.headers.set(name, value)
+  return response
+}
+
 /** One allowlisted export name's builder. The backend builds the whole file,
  * the operator's `behavior.max_export_rows` cap included (exports.rs
  * `export_cap`, dash#630); the body is served as it arrives.
@@ -185,11 +193,7 @@ const EXPORTS: Partial<
       user,
       eventScope(filters),
     )
-    if (!upstream.found) return text(502, 'export unavailable')
-    const response = file(upstream.body, upstream.contentType, 'events.csv')
-    for (const [name, value] of Object.entries(upstream.exportHeaders ?? {}))
-      response.headers.set(name, value)
-    return response
+    return csvDownload(upstream, 'events.csv')
   },
   'commands.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/commands.csv', user)
@@ -197,11 +201,11 @@ const EXPORTS: Partial<
       ? file(upstream.body, upstream.contentType, 'commands.csv')
       : text(502, 'export unavailable')
   },
-  'ips.csv': async (_search, user) => {
-    const upstream = await live('/api/v1/export/ips.csv', user)
-    return upstream.found
-      ? file(upstream.body, upstream.contentType, 'ips.csv')
-      : text(502, 'export unavailable')
+  'ips.csv': async (search, user) => {
+    const upstream = await live('/api/v1/export/ips.csv', user, {
+      q: search.get('q') || undefined,
+    })
+    return csvDownload(upstream, 'ips.csv')
   },
   'campaigns.csv': async (_search, user) => {
     const upstream = await live('/api/v1/export/campaigns.csv', user)
