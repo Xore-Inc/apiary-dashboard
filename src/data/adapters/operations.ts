@@ -208,6 +208,9 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
     modbusPdus: wire.modbus_pdus ?? 0,
     workbench: {
+      coverage: wire.workbench?.coverage,
+      inspected: wire.workbench?.inspected,
+      observedAt: wire.workbench?.observed_at ?? undefined,
       checked: wire.workbench?.checked ?? false,
       stuckRuns: wire.workbench?.stuck_runs ?? 0,
       stuckChildren: wire.workbench?.stuck_children ?? 0,

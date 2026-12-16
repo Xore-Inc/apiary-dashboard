@@ -1,5 +1,7 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useQueryClient } from '@tanstack/react-query'
+import { WorkbenchNotice } from '#/components/WorkbenchNotice'
+import { orPending } from '#/lib/pending'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Grid } from '@astryxdesign/core/Grid'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -280,7 +282,8 @@ const feedColumns: TableColumn<SensorFeed>[] = [
 ]
 
 function SourceHealthPage() {
-  const health = usePageQuery(sourceHealthQuery())
+  const snapshot = useQuery(sourceHealthQuery())
+  const health = orPending(snapshot.data)
   const upstream = usePageQuery(feedsQuery())
   const queryClient = useQueryClient()
   // Health moves in minutes: re-read it on the live interval.
@@ -390,24 +393,10 @@ function SourceHealthPage() {
             />
           ))}
 
-        {/* Payload Workbench: an open step past its own limit means the reconcile sweep is not finishing it (health.rs workbench). */}
-        {health &&
-          health.workbench.checked &&
-          health.workbench.stuckChildren > 0 && (
-            <Banner
-              status="error"
-              title={`${formatNumber(health.workbench.stuckRuns)} analysis ${health.workbench.stuckRuns === 1 ? 'run is' : 'runs are'} not finishing`}
-              description={`${formatNumber(health.workbench.stuckChildren)} step${health.workbench.stuckChildren === 1 ? '' : 's'} still open, up to ${formatNumber(health.workbench.oldestStuckMinutes)} minutes past their limit. The sweep times those out within about a minute, so check the Ghidra and Rev·Deck workers and their results spools.`}
-              endContent={
-                <Link href="/payload-workbench/results">Analysis results</Link>
-              }
-            />
-          )}
-        {health && !health.workbench.checked && (
-          <Banner
-            status="warning"
-            title="Analysis runs could not be checked"
-            description="The runs index did not answer, so no stuck analysis runs are counted here."
+        {health && (
+          <WorkbenchNotice
+            scan={health.workbench}
+            failed={snapshot.isRefetchError}
           />
         )}
 
