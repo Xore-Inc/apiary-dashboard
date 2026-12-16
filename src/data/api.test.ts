@@ -7221,11 +7221,18 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
         await liveQuery('getRunViewerPages', admin)!(
           'run_a',
           'windows-sandbox',
-          '',
+          'login',
           true,
-          1,
+          2,
+          true,
         ),
       ).toEqual(pages)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        q: 'login',
+        important: 'true',
+        unresolved: 'true',
+        page: '2',
+      })
       expect(
         await liveQuery('getRunViewerBehaviours', admin)!(
           'run_a',

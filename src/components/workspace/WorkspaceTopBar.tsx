@@ -11,6 +11,7 @@ import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { ArrowLeftIcon, LinkIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import type { PageVerdict } from '#/lib/webPages'
 import type { WorkspaceState } from '#/lib/liveWorkspace'
 
 export type RunVerdict = {
@@ -24,7 +25,7 @@ export function runVerdict(
   s: WorkspaceState,
   summary: string,
   finished: boolean,
-  pageVerdict?: 'malicious' | 'suspicious' | 'no-threats',
+  pageVerdict?: PageVerdict,
 ): RunVerdict {
   if (!finished && !s.hello?.recorded)
     return { label: 'Analysis in progress', color: 'blue' }
@@ -48,6 +49,8 @@ export function runVerdict(
     return { label: 'Malicious activity', color: 'red' }
   if (worst === 'suspicious')
     return { label: 'Suspicious activity', color: 'orange' }
+  if (pageVerdict === 'unresolved')
+    return { label: 'Assessment unavailable', color: 'gray' }
   if (worst === 'no-threats')
     return { label: 'No threats detected', color: 'green' }
   return { label: 'No verdict yet', color: 'gray' }

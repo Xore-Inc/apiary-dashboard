@@ -4344,6 +4344,7 @@ const viewerRecordsTable =
     q: string,
     important: boolean,
     page: number,
+    unresolved = false,
   ) =>
     (await request<T>(
       name,
@@ -4352,6 +4353,7 @@ const viewerRecordsTable =
         method: 'GET',
         search: {
           q: q || undefined,
+          unresolved: section === 'pages' && unresolved ? 'true' : undefined,
           important: important ? 'true' : undefined,
           page: page > 1 ? String(page) : undefined,
         },
