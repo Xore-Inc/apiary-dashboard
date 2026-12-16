@@ -127,10 +127,10 @@ export function PayloadRunsView({
       resetScroll: false,
     } as never)
   }, [selected, search.run, read.data, hash, kind, navigate, queryClient])
-  const select = (run: string) =>
+  const select = (runId: string) =>
     void navigate({
       to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, run }),
+      search: (prev: Record<string, unknown>) => ({ ...prev, run: runId }),
       resetScroll: false,
     } as never)
   if (!page) {

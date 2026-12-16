@@ -402,7 +402,7 @@ export function useRunDialog(
     })
   const setOs = (os: OsId) =>
     change((cur) => {
-      const picks = withOs(cur.picks, os, rows)
+      const nextPicks = withOs(cur.picks, os, rows)
       const image = GUEST_IMAGE_OF_OS[os]
       // The Browser-only check keeps its pick and runs the chosen Windows image.
       if (cur.tab === 'browser' && image) {
@@ -419,7 +419,7 @@ export function useRunDialog(
         }
       }
       // The Linux sandbox runs the chosen Linux guest (Ubuntu desktop, Debian ARM, Android; APIARY#4182).
-      if (picks.includes('linux')) {
+      if (nextPicks.includes('linux')) {
         const route = 'linux-sandbox' as const
         const runOptions = {
           ...cur.runOptions,
@@ -429,11 +429,11 @@ export function useRunDialog(
             guestImage: image ?? 'default',
           },
         }
-        return { ...cur, usePreset: false, picks, runOptions }
+        return { ...cur, usePreset: false, picks: nextPicks, runOptions }
       }
       // The Windows sandbox runs the chosen Windows as its guest image (APIARY#4227).
-      if (!image || !picks.includes('windows'))
-        return { ...cur, usePreset: false, picks }
+      if (!image || !nextPicks.includes('windows'))
+        return { ...cur, usePreset: false, picks: nextPicks }
       const route = 'windows-sandbox' as const
       const runOptions = {
         ...cur.runOptions,
@@ -443,7 +443,7 @@ export function useRunDialog(
           guestImage: image,
         },
       }
-      return { ...cur, usePreset: false, picks, runOptions }
+      return { ...cur, usePreset: false, picks: nextPicks, runOptions }
     })
   const setRun = (patchValue: Partial<SandboxRunOptions>) =>
     change((cur) => {

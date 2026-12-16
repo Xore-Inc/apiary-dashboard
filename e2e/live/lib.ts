@@ -407,10 +407,10 @@ export async function callServerFn(
   if (!known) return result
   const payload = JSON.stringify(await toJSONAsync({ data: args }))
   return page.evaluate(
-    async ({ id, method, payload }) => {
+    async ({ id, method, payload: requestPayload }) => {
       const url =
         method === 'GET'
-          ? `/_serverFn/${id}?${new URLSearchParams({ payload })}`
+          ? `/_serverFn/${id}?${new URLSearchParams({ payload: requestPayload })}`
           : `/_serverFn/${id}`
       const headers: Record<string, string> = {
         'x-tsr-serverFn': 'true',
@@ -421,7 +421,7 @@ export async function callServerFn(
       const r = await fetch(url, {
         method,
         headers,
-        body: method === 'POST' ? payload : undefined,
+        body: method === 'POST' ? requestPayload : undefined,
         credentials: 'same-origin',
       })
       const text = await r.text()
@@ -460,10 +460,10 @@ export async function readServerFn(
     throw new Error(`no loaded chunk names the server function ${name}`)
   const payload = JSON.stringify(await toJSONAsync({ data: args }))
   const answer = await page.evaluate(
-    async ({ id, method, payload }) => {
+    async ({ id, method, payload: requestPayload }) => {
       const url =
         method === 'GET'
-          ? `/_serverFn/${id}?${new URLSearchParams({ payload })}`
+          ? `/_serverFn/${id}?${new URLSearchParams({ payload: requestPayload })}`
           : `/_serverFn/${id}`
       const headers: Record<string, string> = {
         'x-tsr-serverFn': 'true',
@@ -474,7 +474,7 @@ export async function readServerFn(
       const r = await fetch(url, {
         method,
         headers,
-        body: method === 'POST' ? payload : undefined,
+        body: method === 'POST' ? requestPayload : undefined,
         credentials: 'same-origin',
       })
       return { status: r.status, text: await r.text() }

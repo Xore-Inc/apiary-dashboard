@@ -3526,10 +3526,10 @@ const revokeRunShare: Backend['revokeRunShare'] = async (runId, shareId) => {
 async function visitor(): Promise<{ ip: string; userAgent: string }> {
   try {
     const { getRequest } = await import('@tanstack/react-start/server')
-    const request = getRequest()
+    const incomingRequest = getRequest()
     return {
-      ip: clientIp(request),
-      userAgent: request.headers.get('user-agent') ?? '',
+      ip: clientIp(incomingRequest),
+      userAgent: incomingRequest.headers.get('user-agent') ?? '',
     }
   } catch {
     // Outside a request (tests, scripts): one shared bucket, as clientIp does.
@@ -4279,7 +4279,7 @@ const getRunViewerRow: Backend['getRunViewerRow'] = async (
   analyzerId,
   tab,
   row,
-  stream,
+  streamIndex,
   page,
   all,
 ) =>
@@ -4289,7 +4289,7 @@ const getRunViewerRow: Backend['getRunViewerRow'] = async (
     {
       method: 'GET',
       search: {
-        stream: stream > 1 ? String(stream) : undefined,
+        stream: streamIndex > 1 ? String(streamIndex) : undefined,
         page: page > 1 ? String(page) : undefined,
         all: all ? 'true' : undefined,
       },
