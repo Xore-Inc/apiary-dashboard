@@ -493,13 +493,12 @@ export function capeReportModel(
 /** The Linux sandbox's stored run (`sandbox-analysis-v1`, through the sandbox adapter). */
 export function sandboxReportModel(run: SandboxRun): RunReportModel {
   const incomplete = incompleteRun(run)
-  const verdict: RunVerdict = incomplete
-    ? 'unknown'
-    : run.verdict === 'malicious'
-      ? 'malicious'
-      : run.verdict === 'suspicious'
-        ? 'suspicious'
-        : 'benign'
+  const verdict: RunVerdict = incomplete ? 'unknown' : run.verdict
+  const assessmentNote =
+    incomplete ??
+    (run.risk === null
+      ? 'The sandbox supplied no valid risk score on its 0–100 scale. Review the recorded findings.'
+      : null)
   // APIARY#4182: the desktop guest records the process tree (strace); older runs only ps.
   const traced = (run.processTree?.length ?? 0) > 0
   const processes = traced
@@ -556,10 +555,14 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
     startedAt: run.startedAt || null,
     durationSeconds: run.durationSeconds || null,
     verdict,
-    verdictLabel: incomplete ? 'Run did not complete' : VERDICT_WORD[verdict],
-    score: incomplete ? 'no score' : `${run.risk} / 100`,
+    verdictLabel: incomplete
+      ? 'Run did not complete'
+      : verdict === 'unknown'
+        ? 'Assessment unavailable'
+        : VERDICT_WORD[verdict],
+    score: assessmentNote ? 'no score' : `${run.risk} / 100`,
     findings: [
-      ...(incomplete ? [incomplete] : []),
+      ...(assessmentNote ? [assessmentNote] : []),
       ...techniques.slice(0, 5),
       ...(iocs > 0 ? [`${iocs} IOC(s) from the run and the static pass`] : []),
     ],
@@ -601,7 +604,7 @@ export function sandboxReportModel(run: SandboxRun): RunReportModel {
       run.interaction ?? record(run.runOptions?.applied?.interaction),
     ),
     notes: [
-      ...(incomplete ? [incomplete] : []),
+      ...(assessmentNote ? [assessmentNote] : []),
       traced
         ? identity.kind === 'windows'
           ? "The process tree comes from the guest's Sysmon log: every process the run started, under the process that started it. There is no per-process API log in the Windows sandbox."

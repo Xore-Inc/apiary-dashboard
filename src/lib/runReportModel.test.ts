@@ -33,6 +33,47 @@ describe('sandboxReportModel verdict', () => {
     expect(model.score).toBe('0 / 100')
   })
 
+  it.each([undefined, null, '0', false, -1, 101, NaN, Infinity])(
+    'keeps a completed run unassessed for risk %s',
+    (score) => {
+      const run = sandboxRun({
+        sandbox: {
+          ...wire,
+          risk_score: score,
+          techniques: [
+            { id: 'T1000', name: 'Observed technique', evidence: 'fixture' },
+          ],
+        },
+      })
+      expect(run.diagnostics.run_status).toBe('completed')
+      expect(run.risk).toBeNull()
+      const model = sandboxReportModel(run)
+      expect(model.verdict).toBe('unknown')
+      expect(model.verdictLabel).toBe('Assessment unavailable')
+      expect(model.score).toBe('no score')
+      expect(model.findings[0]).toContain('sandbox')
+      expect(model.techniques[0].id).toBe('T1000')
+    },
+  )
+
+  it.each([
+    [0, 'benign'],
+    [40, 'benign'],
+    [41, 'suspicious'],
+    [70, 'suspicious'],
+    [71, 'malicious'],
+    [100, 'malicious'],
+  ] as const)(
+    'preserves score %i and its threshold on legacy records',
+    (score, expected) => {
+      const run = sandboxRun({
+        sandbox: { ...wire, run_status: undefined, risk_score: score },
+      })
+      expect(run.risk).toBe(score)
+      expect(run.verdict).toBe(expected)
+    },
+  )
+
   it('never says no threats detected for a run that did not complete', () => {
     const model = sandboxReportModel(
       sandboxRun({ sandbox: { ...wire, run_status: 'failed' } }),
@@ -44,12 +85,12 @@ describe('sandboxReportModel verdict', () => {
     expect(model.notes[0]).toContain('no verdict')
   })
 
-  it('treats an unknown run status as not complete', () => {
+  it.each(['timeout', 'ok'])('treats run status %s as incomplete', (status) => {
     const model = sandboxReportModel(
-      sandboxRun({ sandbox: { ...wire, run_status: 'timeout' } }),
+      sandboxRun({ sandbox: { ...wire, run_status: status } }),
     )
     expect(model.verdict).toBe('unknown')
-    expect(model.findings[0]).toContain('run status timeout')
+    expect(model.findings[0]).toContain(`run status ${status}`)
   })
 })
 
