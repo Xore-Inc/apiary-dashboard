@@ -5,7 +5,7 @@
 // server-made screenshot and the link into the web-page analysis. Filtered
 // and paged by the backend.
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -13,6 +13,7 @@ import { Card } from '@astryxdesign/core/Card'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Switch } from '@astryxdesign/core/Switch'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Thumbnail } from '@astryxdesign/core/Thumbnail'
@@ -27,6 +28,7 @@ const BADGE = {
   danger: 'error',
   warning: 'warning',
   success: 'success',
+  neutral: 'neutral',
 } as const
 
 export function BrowserPages({
@@ -39,12 +41,12 @@ export function BrowserPages({
   important: boolean
 }) {
   const [search, setSearch] = useState('')
+  const [unresolved, setUnresolved] = useState(false)
   const [page, setPage] = useState(1)
   const q = useDebouncedValue(search.trim(), 300)
-  const read = useQuery({
-    ...runViewerPagesQuery(runId, analyzerId, q, important, page),
-    placeholderData: keepPreviousData,
-  })
+  const read = useQuery(
+    runViewerPagesQuery(runId, analyzerId, q, important, page, unresolved),
+  )
   const data = read.data
   return (
     <VStack gap={3} data-viewer-pages>
@@ -58,6 +60,14 @@ export function BrowserPages({
         value={search}
         onChange={(next) => {
           setSearch(next)
+          setPage(1)
+        }}
+      />
+      <Switch
+        label="Only unresolved assessments"
+        value={unresolved}
+        onChange={(next) => {
+          setUnresolved(next)
           setPage(1)
         }}
       />
@@ -84,10 +94,13 @@ export function BrowserPages({
       ) : data.pages.length === 0 ? (
         <Text type="supporting">{data.empty}</Text>
       ) : (
-        <VStack gap={3} aria-busy={read.isPlaceholderData}>
+        <VStack gap={3} aria-busy={read.isFetching}>
           {data.pages.map((p) => (
             <PageCard key={p.id} page={p} />
           ))}
+          {data.pager.range_text && (
+            <Text type="supporting">{data.pager.range_text}</Text>
+          )}
           {data.pager.pages > 1 && (
             <Pagination
               page={data.pager.page}

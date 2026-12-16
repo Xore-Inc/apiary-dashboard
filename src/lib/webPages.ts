@@ -16,7 +16,11 @@ const obj = (v: unknown): Raw =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}
 
 export type Severity = 'high' | 'medium' | 'low'
-export type PageVerdict = 'malicious' | 'suspicious' | 'no-threats'
+export type PageVerdict =
+  | 'malicious'
+  | 'suspicious'
+  | 'no-threats'
+  | 'unresolved'
 
 export interface Detection {
   group: string
@@ -261,7 +265,7 @@ function pageOf(v: unknown, index: number): WebPage {
     firstSeen: numOrNull(p.first_seen),
     verdict: VERDICTS.includes(p.verdict as PageVerdict)
       ? (p.verdict as PageVerdict)
-      : 'no-threats',
+      : 'unresolved',
     detections: arr(p.detections).map((d) => {
       const x = obj(d)
       return {
@@ -421,10 +425,11 @@ export function ageText(days: number | null): string {
 
 export const VERDICT_PILL: Record<
   PageVerdict,
-  { label: string; color: 'red' | 'orange' | 'green' }
+  { label: string; color: 'red' | 'orange' | 'green' | 'gray' }
 > = {
   malicious: { label: 'Malicious activity', color: 'red' },
   suspicious: { label: 'Suspicious activity', color: 'orange' },
+  unresolved: { label: 'Assessment unavailable', color: 'gray' },
   'no-threats': { label: 'No threats detected', color: 'green' },
 }
 

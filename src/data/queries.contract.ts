@@ -604,6 +604,7 @@ export interface Queries {
     q: string,
     important: boolean,
     page: number,
+    unresolved?: boolean,
   ) => Promise<RunViewerPages>
   /** The run viewer's Actions tab: the detected behaviours by priority
    * (apiary-dashboard#612, step 5). */

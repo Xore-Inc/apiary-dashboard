@@ -768,7 +768,9 @@ describe('the responses it maps', () => {
     const calls = stub({
       '/api/v1/recordings/ab12cd34/page': {
         replay: replayWire,
-        sessions: recordingPage.rows.filter((row) => row.shasum === 'ab12cd34'),
+        sessions: recordingPage.rows.filter(
+          (session) => session.shasum === 'ab12cd34',
+        ),
       },
     })
     const out = await live('getReplayDetail')('ab12cd34')
@@ -1393,7 +1395,7 @@ describe('getPayloadsPage (#578)', () => {
 
 describe('the Evidence queries against a fixture per endpoint', () => {
   it('asks the payload list its kind and platform filters, and the option counts on the first page (#430)', async () => {
-    const page = {
+    const payloadPage = {
       total: 2,
       rows: [],
       kind_buckets: [
@@ -1402,7 +1404,7 @@ describe('the Evidence queries against a fixture per endpoint', () => {
       ],
       platform_buckets: [{ key: 'Windows', count: 3304 }],
     }
-    const calls = stub({ '/api/v1/payloads': page })
+    const calls = stub({ '/api/v1/payloads': payloadPage })
     const answer = await live('getPayloads')(undefined, {
       window: { since: '7d' },
       kinds: ['pe-dll', 'elf-exe'],
@@ -2350,7 +2352,7 @@ describe('the config writes', () => {
     // A fresh deployment: GET /api/v1/config is `payload: {}`, so the page
     // reads 0 and '' for every field it has. Those are the backend's
     // defaults, not values: the save sends only what the operator changed.
-    const page = dashboardConfig({ revision: 0, payload: {} })
+    const config = dashboardConfig({ revision: 0, payload: {} })
     const fetchMock = vi.fn(
       async (url: string, _init?: RequestInit) =>
         new Response(
@@ -2363,7 +2365,7 @@ describe('the config writes', () => {
         ),
     )
     vi.stubGlobal('fetch', fetchMock)
-    const form = { ...page.behavior, maintenanceMode: true }
+    const form = { ...config.behavior, maintenanceMode: true }
     expect(
       await live('validateConfig')('behavior', form, ['maintenanceMode']),
     ).toEqual({})
@@ -2378,11 +2380,11 @@ describe('the config writes', () => {
     // Nothing changed and nothing stored: no validation call at all, and a
     // save stores an empty section (every field at its default).
     fetchMock.mockClear()
-    expect(await live('validateConfig')('honeypot', page.honeypot, [])).toEqual(
-      {},
-    )
+    expect(
+      await live('validateConfig')('honeypot', config.honeypot, []),
+    ).toEqual({})
     expect(fetchMock).not.toHaveBeenCalled()
-    await live('saveConfigSection')('honeypot', page.honeypot, [])
+    await live('saveConfigSection')('honeypot', config.honeypot, [])
     expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body))).toEqual(
       {},
     )
@@ -2404,10 +2406,10 @@ describe('the config writes', () => {
       honeypot: [],
       reportPresets: ['executive'],
     })
-    const page = dashboardConfig(wire)
+    const config = dashboardConfig(wire)
     // The stored export cap rides along with a changed toggle; the rest stays out.
     expect(
-      configSectionBody('behavior', { ...page.behavior, readOnly: true }, [
+      configSectionBody('behavior', { ...config.behavior, readOnly: true }, [
         ...set.behavior!,
         'readOnly',
       ]),
@@ -2428,11 +2430,11 @@ describe('the config writes', () => {
         ),
     )
     vi.stubGlobal('fetch', fetchMock)
-    const page = dashboardConfig({ revision: 0, payload: {} })
+    const config = dashboardConfig({ revision: 0, payload: {} })
     expect(
       await live('validateConfig')(
         'behavior',
-        { ...page.behavior, maxExportRows: 5 },
+        { ...config.behavior, maxExportRows: 5 },
         ['maxExportRows'],
       ),
     ).toEqual({
@@ -2873,22 +2875,23 @@ const withPages = (fx: Record<string, unknown>): Record<string, unknown> => {
   for (const path of Object.keys(fx)) {
     const sensor = /^\/api\/v1\/sensors\/([^/]+)\/overview$/.exec(path)?.[1]
     if (!sensor) continue
-    const page = compose({
+    const sensorPage = compose({
       overview: path,
       events: `/api/v1/sensors/${sensor}/events`,
       health: '/api/v1/source-health',
       topology: '/api/v1/topology',
     }) as Record<string, any>
     const of = (doc: any) =>
-      doc?.sensors?.find((row: any) => row.sensor === sensor) ?? null
+      doc?.sensors?.find((sensorRow: any) => sensorRow.sensor === sensor) ??
+      null
     pages[`/api/v1/sensors/${sensor}/page`] =
-      typeof page === 'function'
-        ? page
+      typeof sensorPage === 'function'
+        ? sensorPage
         : {
-            overview: page.overview,
-            events: page.events,
-            feed_state: of(page.health)?.state ?? null,
-            exposure: of(page.topology),
+            overview: sensorPage.overview,
+            events: sensorPage.events,
+            feed_state: of(sensorPage.health)?.state ?? null,
+            exposure: of(sensorPage.topology),
             feed: null,
             exposure_view: null,
             sensors: [sensor],
@@ -3921,7 +3924,7 @@ const bodiesOf = (): Array<{ path: string; body: unknown }> =>
 
 describe('the tools slice reads the endpoints the Rust tier actually serves', () => {
   it('reads the canarytokens page in one request and passes it through', async () => {
-    const page = {
+    const canaryPage = {
       types: [
         {
           type: 'ms_word',
@@ -3957,8 +3960,10 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
         },
       ],
     }
-    const calls = stub(toolsFixtures({ '/api/v1/canarytokens/page': page }))
-    expect(await live('getCanarytokens')()).toEqual(page)
+    const calls = stub(
+      toolsFixtures({ '/api/v1/canarytokens/page': canaryPage }),
+    )
+    expect(await live('getCanarytokens')()).toEqual(canaryPage)
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/canarytokens/page',
     ])
@@ -4073,7 +4078,7 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
   })
 
   it('reads the credentials page in one request and passes it through', async () => {
-    const page = {
+    const credentialsPage = {
       credentials: [
         {
           id: 'cred_0011223344556677',
@@ -4090,8 +4095,10 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
       tokens: [],
       targets: ['cowrie_honeyfs'],
     }
-    const calls = stub(toolsFixtures({ '/api/v1/credentials/page': page }))
-    expect(await live('getCredentials')()).toEqual(page)
+    const calls = stub(
+      toolsFixtures({ '/api/v1/credentials/page': credentialsPage }),
+    )
+    expect(await live('getCredentials')()).toEqual(credentialsPage)
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/credentials/page',
     ])
@@ -4316,7 +4323,7 @@ const savedDefinition = {
 
 describe('the reports studio reads its page', () => {
   it('reads the page in one request and passes it through', async () => {
-    const page = {
+    const reportsPage = {
       templates: [
         {
           id: 'executive',
@@ -4329,8 +4336,8 @@ describe('the reports studio reads its page', () => {
       definitions: [reportDefinition(definitionWire)],
       generated: [],
     }
-    const calls = stub({ '/api/v1/reports/page': page })
-    expect(await live('getReports')()).toEqual(page)
+    const calls = stub({ '/api/v1/reports/page': reportsPage })
+    expect(await live('getReports')()).toEqual(reportsPage)
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/reports/page',
     ])
@@ -6288,7 +6295,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
   })
 
   it('reads the kill-chain page in one request and passes it through', async () => {
-    const page = {
+    const killChainPage = {
       tactics: ['Execution', 'Initial Access'],
       coverage: [
         {
@@ -6311,13 +6318,15 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
         },
       ],
     }
-    const calls = stub(sourcesFixtures({ '/api/v1/kill-chain/page': page }))
+    const calls = stub(
+      sourcesFixtures({ '/api/v1/kill-chain/page': killChainPage }),
+    )
     const out = await live('getKillChain')('24h')
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/kill-chain/page',
     ])
     expect(new URL(calls[0]).searchParams.get('since')).toBe('24h')
-    expect(out).toEqual(page)
+    expect(out).toEqual(killChainPage)
   })
 
   it('answers the ip profile from investigate/ip joined with the block and the entity', async () => {
@@ -7221,11 +7230,18 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
         await liveQuery('getRunViewerPages', admin)!(
           'run_a',
           'windows-sandbox',
-          '',
+          'login',
           true,
-          1,
+          2,
+          true,
         ),
       ).toEqual(pages)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        q: 'login',
+        important: 'true',
+        unresolved: 'true',
+        page: '2',
+      })
       expect(
         await liveQuery('getRunViewerBehaviours', admin)!(
           'run_a',

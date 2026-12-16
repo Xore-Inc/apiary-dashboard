@@ -176,15 +176,16 @@ for (const { role, context } of roles) {
   const showAll = page.getByRole('button', { name: /^Show all / }).first()
   if (role === 'admin') {
     // Open every tool-call row until one offers the whole output.
-    const rows = page.getByRole('button', {
+    const toolButtons = page.getByRole('button', {
       name: /get_|list_|decompile_|query_/,
     })
     for (
       let i = 0;
-      i < Math.min(await rows.count(), 30) && (await showAll.count()) === 0;
+      i < Math.min(await toolButtons.count(), 30) &&
+      (await showAll.count()) === 0;
       i++
     ) {
-      await rows
+      await toolButtons
         .nth(i)
         .click()
         .catch(() => {})

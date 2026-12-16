@@ -268,11 +268,11 @@ export async function resolveSamples(
   const merged: Run[] = []
   let cursor: string | undefined
   for (let n = 0; n < 40; n++) {
-    const page = await read<RunsPage>('getAnalysisRuns', {
+    const runsPage = await read<RunsPage>('getAnalysisRuns', {
       range: 'all',
       cursor,
     })
-    for (const row of page.rows)
+    for (const row of runsPage.rows)
       merged.push({
         path: row.path,
         hash: row.hash,
@@ -280,8 +280,8 @@ export async function resolveSamples(
         status: row.status,
         resultHref: row.result_href ?? undefined,
       })
-    if (!page.next) break
-    cursor = page.next
+    if (!runsPage.next) break
+    cursor = runsPage.next
   }
   const recent = await read<{ runs: WorkbenchRun[] }>(
     'getRecentWorkbenchRuns',

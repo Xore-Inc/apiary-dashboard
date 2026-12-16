@@ -2594,7 +2594,10 @@ export interface RunViewerPages {
     title: string
     url: string
     first_seen: string
-    verdict: { label: string; tone: 'danger' | 'warning' | 'success' }
+    verdict: {
+      label: string
+      tone: 'danger' | 'warning' | 'success' | 'neutral'
+    }
     important: boolean
     facts: DisplayFact[]
     detections_text: string
