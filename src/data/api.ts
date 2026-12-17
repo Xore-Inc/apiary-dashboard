@@ -3764,6 +3764,8 @@ const getPayloadAnalysis: Backend['getPayloadAnalysis'] = async (hash) => {
   const wire = await get<PayloadDetailWire>(
     'getPayloadAnalysis',
     `/api/v1/payloads/${encodeURIComponent(hash)}`,
+    {},
+    { user: callerOf() },
   )
   if (!wire) return null
   // No inventory row is not "no such payload": the backend answers 404 for that. It means the file left the
@@ -3795,7 +3797,7 @@ const getSandboxRun: Backend['getSandboxRun'] = async (job) => {
     'getSandboxRun',
     `/api/v1/sandbox/${encodeURIComponent(job)}`,
     {},
-    { mounted: true },
+    { mounted: true, user: callerOf() },
   )
   if (!wire) return null
   const run = sandboxRun(wire)

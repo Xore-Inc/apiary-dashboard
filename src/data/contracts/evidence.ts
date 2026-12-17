@@ -121,6 +121,16 @@ export interface YaraDocWire {
   }
 }
 
+export interface SandboxOverview {
+  display: string
+  tab: string
+  job?: string | null
+  run_status?: string
+  risk_score?: number | null
+  risk_level?: string | null
+  last_completed?: Omit<SandboxOverview, 'tab' | 'last_completed'>
+}
+
 /** GET /api/v1/payloads/{hash} (payload_detail.rs `PayloadDetail`). */
 export interface PayloadDetailWire {
   hash: string
@@ -132,12 +142,13 @@ export interface PayloadDetailWire {
   /** The newest Workbench run with a deterministic child (payload_detail.rs
    * `workbench_static`); absent or null when none has run. */
   workbench_static?: WorkbenchStaticWire | null
+  sandbox?: SandboxOverview | null
   /** False when neither an inventory row nor mirrored bytes exist: the file
    * left the store and only analysis records remain (APIARY#4078). Absent on
    * a backend from before it: the inventory row decides then. */
   sample_in_store?: boolean
   /** The analyses that hold a record for this hash, in tab order: static,
-   * yara, workbench, ghidra, revdeck, cape, github. */
+   * yara, workbench, sandbox, ghidra, revdeck, cape, github. */
   analyses?: string[]
 }
 
