@@ -1,3 +1,10 @@
+import { Pagination } from '@astryxdesign/core/Pagination'
+import { Banner } from '@astryxdesign/core/Banner'
+import { useQuery } from '@tanstack/react-query'
+import { startQuery } from '#/lib/query'
+import { pageParam } from '#/lib/paging'
+import { orPending } from '#/lib/pending'
+import { sensorEventsQuery } from '#/data/resources'
 import { pageSsr } from '#/lib/pageSsr'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { ActionLink } from '#/components/ActionLink'
@@ -21,6 +28,15 @@ const parent = getRouteApi('/_layout/sensors/$sensor')
 
 export const Route = createFileRoute('/_layout/sensors/$sensor/events')({
   ssr: pageSsr,
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page: pageParam(search.page),
+  }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: ({ context, params, deps }) =>
+    startQuery(
+      context,
+      sensorEventsQuery(params.sensor, deps.page, context.user),
+    ),
   component: SensorEvents,
   pendingComponent: SensorEvents,
 })
@@ -103,6 +119,12 @@ function SensorEvents() {
   // The sensor's id is in the address: the panel and its link need no data.
   const { sensor: id } = parent.useParams()
   const detail = loaded?.detail
+  const page = Route.useSearch().page ?? 1
+  const navigate = Route.useNavigate()
+  const { user } = Route.useRouteContext()
+  const history = useQuery(sensorEventsQuery(id, page, user))
+  const events = orPending(history.data)
+  const failed = orPending(history.isError)
   return (
     <VStack gap={4}>
       <Panel
@@ -113,19 +135,50 @@ function SensorEvents() {
           </ActionLink>
         }
       >
-        {detail ? (
+        {failed ? (
+          <Banner
+            status="warning"
+            title="Event history is unavailable"
+            description="Try again later or open All events."
+          />
+        ) : detail && events ? (
           <>
             <Text type="supporting">
-              {detail.reading.what}. The newest events, with this sensor's own
-              fields; open a row for the full record.
+              {detail.reading.what} Open an event for its full record.
             </Text>
-            <Table
-              data={detail.recentEvents}
-              columns={columnsFor(detail.reading)}
-              idKey="id"
-              density="compact"
-              textOverflow="truncate"
-            />
+            {events.rows.length === 0 ? (
+              <Text type="supporting">No events on this page.</Text>
+            ) : (
+              <Table
+                data={events.rows}
+                columns={columnsFor(detail.reading)}
+                idKey="id"
+                density="compact"
+                textOverflow="truncate"
+              />
+            )}
+            {events.pageable > 50 && (
+              <Pagination
+                page={page}
+                pageSize={50}
+                totalItems={events.pageable}
+                variant="count"
+                onChange={(next) =>
+                  void navigate({
+                    search: (previous) => ({
+                      ...previous,
+                      page: next === 1 ? undefined : next,
+                    }),
+                  })
+                }
+              />
+            )}
+            {events.total > events.pageable && (
+              <Text type="supporting">
+                Showing the newest {events.pageable} of {events.total} events.
+                Open All events to search further.
+              </Text>
+            )}
           </>
         ) : (
           // The columns are this sensor's own, known with its data.
@@ -141,15 +194,24 @@ function SensorEvents() {
           />
         )}
       </Panel>
-      {id === 'mailoney' && detail && (
-        <MailSessions events={detail.recentEvents} />
+      {id === 'mailoney' && detail && events && !failed && (
+        <MailSessions
+          events={events.rows}
+          canReadMail={user.roles.includes('admin')}
+        />
       )}
     </VStack>
   )
 }
 
 /** A mail sensor's point: the messages, one session each, opened on demand. */
-function MailSessions({ events }: { events: HoneypotEvent[] }) {
+function MailSessions({
+  events,
+  canReadMail,
+}: {
+  events: HoneypotEvent[]
+  canReadMail: boolean
+}) {
   // A row with no session has no message to open, so it is not listed; keying
   // on an absent id would fold every such row into one.
   const withSession = events.filter(
@@ -177,7 +239,7 @@ function MailSessions({ events }: { events: HoneypotEvent[] }) {
                 Session
               </EntityLink>
             </HStack>
-            <CapturedMailInline sessionId={e.sessionId} />
+            {canReadMail && <CapturedMailInline sessionId={e.sessionId} />}
           </VStack>
         ))}
       </VStack>

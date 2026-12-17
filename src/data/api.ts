@@ -2296,29 +2296,21 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
     )) ?? { window: '', sensors: [] },
   )
 
-/** GET /api/v1/sensors/{sensor}/overview (sensors.rs `overview`, L707) and
- * GET /api/v1/sensors/{sensor}/events?limit=200 (`events`, L482).
- *
- * The `Sensor` the page's header renders is the one field the wire cannot
- * supply and it is NOT guessed: the catalog is a bare aggregation, so a live
- * sensor has no kind, ports, persona or location — it has a name, a count,
- * its activity window and whatever liveness /api/v1/source-health judges.
- * Every unknown is a visible blank ("no listener", no decoy), never a
- * fabricated identity. `byType` and `reading` stay empty for the same
- * reason — the overview bundle carries neither (see the slice's gaps). */
+/** The shared page excludes the history loaded by the Events route. */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
-  // GET /api/v1/sensors/{sensor}/page (#578): the overview, its events, and
-  // this sensor's feed row, exposure and the switcher's names, found by the
-  // backend.
   const page = await get<{
     overview: SensorOverviewWire
-    events: SensorEventsWire | null
     feed_state: string | null
     exposure: TopologySensorWire | null
     feed: SensorFeed | null
     exposure_view: TopologySensor | null
     sensors: string[]
-  }>('getSensorDetail', `/api/v1/sensors/${encodeURIComponent(id)}/page`)
+  }>(
+    'getSensorDetail',
+    `/api/v1/sensors/${encodeURIComponent(id)}/page`,
+    { view: 'summary' },
+    { user: callerOf() },
+  )
   if (!page) return null
   const { overview } = page
   return {
@@ -2332,7 +2324,6 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
         page.feed_state ?? undefined,
         page.exposure ?? undefined,
       ),
-      sensorPageEvents(page.events ?? { sensor: id, total: 0, rows: [] }),
     ),
     sensors: page.sensors,
     ...(page.feed ? { feed: page.feed } : {}),
@@ -2340,27 +2331,23 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   }
 }
 
-/** The eleven page fields `sensorEvents` deliberately omits
- * (SensorEventGap), filled here because the seam's signature IS the page
- * type. These rows are sensors.rs `SensorEvent`, not an events.rs `EventRow`:
- * the sensor's own fields, no pivots and no enrichment, so every one of the
- * eleven is genuinely absent upstream and none is inferred:
- *
- * - `type` / `eventName` — `eventName` is the sensor's own event name verbatim
- *   and `type` is read off it the same way `TYPE_OF_EVENT` does for a real
- *   row, falling to `connection` (see `pageEvent` for why not
- *   `protocol.request`).
- * - `techniques` — empty, meaning none assigned. An ATT&CK mapping is a
- *   pipeline result, not part of this endpoint.
- * - `severity`, `summary`, `asn` / `org` / `city` / `country` / `provider`,
- *   `sessionId` — not upstream: nothing classifies the row (the endpoint has
- *   no ICS severity), and the network enrichment and session correlation are
- *   on the events slice's pipeline, not this endpoint. Left absent, never
- *   `info`, `''` or `network`.
- *
- * `srcIpClaimed`, `persona`, `site`, `asset`, `fingerprint` and friends stay
- * absent rather than blank: `sensorEvents` already omits them and the page
- * reads them as "this sensor never said". */
+const getSensorEvents: Backend['getSensorEvents'] = async (id, page) => {
+  const events = await get<SensorEventsWire>(
+    'getSensorEvents',
+    `/api/v1/sensors/${encodeURIComponent(id)}/events`,
+    { view: 'table', page },
+    { user: callerOf() },
+  )
+  if (!events || events.sensor !== id)
+    throw new ApiError('unavailable', 'getSensorEvents')
+  return {
+    rows: sensorPageEvents(events),
+    total: events.total,
+    pageable: events.pageable ?? events.rows.length,
+  }
+}
+
+/** Preserve the sensor's own fields and session link. The table has no enrichment or pivots. */
 const sensorPageEvents = (wire: SensorEventsWire): HoneypotEvent[] =>
   sensorEvents(wire).map((row) => {
     // The adapter's own return type cannot carry this: `HoneypotEvent`
@@ -5480,6 +5467,7 @@ const LIVE: Backend = {
   // Operations (#77)
   getSensorCatalog,
   getSensorDetail,
+  getSensorEvents,
   getAlerts,
   getShellSummary,
   setAlertsAcknowledged,

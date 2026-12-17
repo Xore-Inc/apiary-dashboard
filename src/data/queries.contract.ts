@@ -235,6 +235,10 @@ export interface Queries {
   getExploits: (range?: string) => Promise<Exploits>
   getCommands: (page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getSensorCatalog: () => Promise<SensorSummary[]>
+  getSensorEvents: (
+    id: string,
+    page: number,
+  ) => Promise<{ rows: HoneypotEvent[]; total: number; pageable: number }>
   getSensorDetail: (id: string) => Promise<SensorPage | null>
   getRecordings: (ip?: string) => Promise<Recording[]>
   resolveHash: (value: string) => Promise<LookupTarget>

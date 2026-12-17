@@ -2,6 +2,8 @@
 // the one function that combines them, shared by the page's loader (which
 // awaits them, lib/query.ts ensureAll) and by every component of the page and
 // its tabs (usePageQueries), so a refetch of any part re-renders all of them.
+import { getRouteApi } from '@tanstack/react-router'
+import type { SessionUser } from './types'
 import { ensureAll, usePageQueries } from '#/lib/query'
 import type { LoaderCache } from '#/lib/query'
 import {
@@ -36,16 +38,24 @@ export const usePayloadPage = (hash: string) =>
 
 // One read (#578): the backend finds the sensor's feed row, its exposure and
 // the switcher's names, which the page used to look up in three more reads.
-const sensorReads = (sensor: string) => [sensorDetailQuery(sensor)] as const
+const layout = getRouteApi('/_layout')
+const sensorReads = (sensor: string, user: SessionUser) =>
+  [sensorDetailQuery(sensor, user)] as const
 
 /** Null when no sensor has this name (the loader's not-found). */
 const sensorPage = ([page]: Awaited<ReturnType<typeof loadSensorParts>>) => page
 
-const loadSensorParts = (cache: LoaderCache, sensor: string) =>
-  ensureAll(cache, sensorReads(sensor))
+const loadSensorParts = (
+  cache: LoaderCache,
+  sensor: string,
+  user: SessionUser,
+) => ensureAll(cache, sensorReads(sensor, user))
 
-export const loadSensorPage = async (cache: LoaderCache, sensor: string) =>
-  sensorPage(await loadSensorParts(cache, sensor))
+export const loadSensorPage = async (
+  cache: LoaderCache,
+  sensor: string,
+  user: SessionUser,
+) => sensorPage(await loadSensorParts(cache, sensor, user))
 
 export const useSensorPage = (sensor: string) =>
-  usePageQueries(sensorReads(sensor), sensorPage)
+  usePageQueries(sensorReads(sensor, layout.useRouteContext().user), sensorPage)

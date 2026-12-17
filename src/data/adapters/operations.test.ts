@@ -231,7 +231,7 @@ describe('operations adapters', () => {
           },
         ],
       }
-      const detail = sensorOverview(wire, sensor, [])
+      const detail = sensorOverview(wire, sensor)
       expect(detail.sensor).toBe(sensor)
       expect(detail.uniqueSources).toBe(318)
       expect(detail.timeline.map((b) => b.total)).toEqual([1, 2, 3])
@@ -278,7 +278,7 @@ describe('operations adapters', () => {
           { label: 'commands', total: 120, max: 9, unit: 'count' },
         ],
       } as SensorOverviewWire
-      expect(sensorOverview(wire, sensor, []).measures).toEqual([
+      expect(sensorOverview(wire, sensor).measures).toEqual([
         {
           label: 'session time',
           value: 3_229_815_628,
