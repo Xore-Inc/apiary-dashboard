@@ -868,7 +868,6 @@ export interface SensorDetail {
   /** This sensor type's own leaderboards. */
   topLists: Array<{ label: string; rows: CountRow[] }>
   byType: CountRow[]
-  recentEvents: HoneypotEvent[]
   /** How to read this sensor's own fields. */
   reading: SensorReading
 }

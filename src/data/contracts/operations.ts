@@ -127,6 +127,7 @@ export interface SensorEventsWire {
   sensor: string
   total: number
   rows: SensorEventWire[]
+  pageable?: number
 }
 
 /** sensors.rs `SensorSummaryRow` — one leaderboard row; `key` is a string

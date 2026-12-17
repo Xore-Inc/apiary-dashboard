@@ -29,8 +29,12 @@ export const Route = createFileRoute('/_layout/sensors/$sensor')({
       tabs: tabsFor,
     }),
   },
+  beforeLoad: ({ params }) => {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(params.sensor))
+      throw notFound()
+  },
   loader: async ({ params, context }) => {
-    const page = await loadSensorPage(context, params.sensor)
+    const page = await loadSensorPage(context, params.sensor, context.user)
     if (!page) throw notFound()
     return page
   },

@@ -261,7 +261,6 @@ export function windowLabel(window: string, hours: number): string {
 export function sensorOverview(
   wire: SensorOverviewWire,
   sensor: Sensor,
-  recentEvents: HoneypotEvent[],
 ): SensorDetail {
   const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({
     time: new Date(
@@ -284,7 +283,6 @@ export function sensorOverview(
       rows: countRows(l.rows),
     })),
     byType: [],
-    recentEvents,
     reading: { what: '', columns: [], artefacts: [] },
   }
 }
@@ -317,9 +315,9 @@ const measure = (m: SensorMeasureWire): SensorMeasure => {
   }
 }
 
-/** GET /api/v1/sensors/{sensor}/events?limit=200. Not the shared event row:
+/** GET /api/v1/sensors/{sensor}/events?view=table. Not the shared event row:
  * these are sensors.rs SensorEvent — the sensor's own fields, no pivots, no
- * country, no session — so this maps to HoneypotEvent with only the fields the
+ * country, optional session — so this maps to HoneypotEvent with only the fields the
  * endpoint can actually answer and leaves the rest absent (see gaps). It
  * sets no `protocol`: the endpoint does not say which protocol a row is.
  *
@@ -337,7 +335,6 @@ export type SensorEventGap =
   | 'provider'
   | 'city'
   | 'country'
-  | 'sessionId'
 
 export function sensorEvents(
   wire: SensorEventsWire,
@@ -350,6 +347,9 @@ export function sensorEvents(
     dstPort: row.dst_port,
     srcPort: row.src_port,
     fields: row.fields as HoneypotEvent['fields'],
+    ...(typeof row.fields.session_id === 'string'
+      ? { sessionId: row.fields.session_id }
+      : {}),
   }))
 }
 

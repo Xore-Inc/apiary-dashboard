@@ -372,6 +372,7 @@ describe('which queries the real backend answers', () => {
         'getShellSummary',
         'getSensorCatalog',
         'getSensorDetail',
+        'getSensorEvents',
         'getSourceHealth',
         'getFeeds',
         'getDetections',
@@ -2877,7 +2878,6 @@ const withPages = (fx: Record<string, unknown>): Record<string, unknown> => {
     if (!sensor) continue
     const sensorPage = compose({
       overview: path,
-      events: `/api/v1/sensors/${sensor}/events`,
       health: '/api/v1/source-health',
       topology: '/api/v1/topology',
     }) as Record<string, any>
@@ -2889,7 +2889,6 @@ const withPages = (fx: Record<string, unknown>): Record<string, unknown> => {
         ? sensorPage
         : {
             overview: sensorPage.overview,
-            events: sensorPage.events,
             feed_state: of(sensorPage.health)?.state ?? null,
             exposure: of(sensorPage.topology),
             feed: null,
@@ -3524,7 +3523,7 @@ describe('sensors', () => {
     expect(new URL(calls[0]).pathname).toBe('/api/v1/sensors/catalog')
   })
 
-  it('builds a detail from the overview bundle and the sensor-event rows', async () => {
+  it('loads the shared summary without event rows', async () => {
     const calls = stub(operationsFixtures())
     const { detail } = (await live('getSensorDetail')('cowrie'))!
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
@@ -3545,7 +3544,54 @@ describe('sensors', () => {
         peak: 'largest single value 9',
       },
     ])
-    expect(detail.recentEvents).toHaveLength(1)
+    expect(new URL(calls[0]).searchParams.get('view')).toBe('summary')
+    expect(detail).not.toHaveProperty('recentEvents')
+  })
+
+  it('pages mail sessions separately and preserves the exact total', async () => {
+    const calls = stub({
+      '/api/v1/sensors/mailoney/events': {
+        sensor: 'mailoney',
+        total: 12000,
+        pageable: 10000,
+        rows: [
+          {
+            id: 'm1',
+            fields: {
+              session_id: 's1',
+              mail_from: 'alice@example.test',
+              rcpt_to: 'bob@example.test',
+            },
+          },
+        ],
+      },
+    })
+    const result = await live('getSensorEvents')('mailoney', 2)
+    expect(result).toMatchObject({
+      total: 12000,
+      pageable: 10000,
+      rows: [
+        {
+          id: 'm1',
+          sessionId: 's1',
+          fields: {
+            mail_from: 'alice@example.test',
+            rcpt_to: 'bob@example.test',
+          },
+        },
+      ],
+    })
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      view: 'table',
+      page: '2',
+    })
+  })
+
+  it('keeps a failed history read out of the summary', async () => {
+    stub(operationsFixtures({ '/api/v1/sensors/cowrie/events': fail(502) }))
+    expect(await live('getSensorDetail')('cowrie')).not.toBeNull()
+    await expect(live('getSensorEvents')('cowrie', 1)).rejects.toThrow(ApiError)
   })
 
   it('leaves byType and reading empty: the overview carries neither', async () => {
@@ -3613,8 +3659,7 @@ describe('sensors', () => {
     // filled at the seam with what is genuinely absent upstream — the kind
     // off the sensor's own event name, everything else absent.
     stub(operationsFixtures())
-    const [sensorEvent] = (await live('getSensorDetail')('cowrie'))!.detail
-      .recentEvents
+    const [sensorEvent] = (await live('getSensorEvents')('cowrie', 1)).rows
     expect(sensorEvent).toMatchObject({
       id: 'ev-1',
       sensor: 'cowrie',
@@ -3661,8 +3706,8 @@ describe('the operations slice fails as an error, never as an empty panel', () =
         { '/api/v1/sensors/cowrie/overview': fail(502) },
       ],
       [
-        'getSensorDetail (events)',
-        () => live('getSensorDetail')('cowrie'),
+        'getSensorEvents',
+        () => live('getSensorEvents')('cowrie', 1),
         {
           '/api/v1/sensors/cowrie/overview': sensorOverviewWire,
           '/api/v1/sensors/cowrie/events': fail(502),

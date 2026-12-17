@@ -168,3 +168,29 @@ describe('page routes', () => {
     ).toEqual([])
   })
 })
+
+it('reuses warm sensor history only for the same sensor, page and access context', async () => {
+  const client = createQueryClient()
+  const viewer = { name: 'a', email: 'a@example.test', roles: ['viewer'] }
+  const admin = { ...viewer, roles: ['admin'] }
+  const first = resources.sensorEventsQuery('cowrie', 1, viewer)
+  let calls = 0
+  const read: typeof first = {
+    ...first,
+    queryFn: async () => {
+      calls++
+      return { total: 0, pageable: 0, rows: [] }
+    },
+  }
+  await Promise.all([client.query(read), client.query(read)])
+  await client.query(read)
+  expect(calls).toBe(1)
+  for (const other of [
+    resources.sensorEventsQuery('mailoney', 1, viewer),
+    resources.sensorEventsQuery('cowrie', 2, viewer),
+    resources.sensorEventsQuery('cowrie', 1, admin),
+    resources.sensorDetailQuery('cowrie', viewer),
+  ])
+    expect(client.getQueryData(other.queryKey)).toBeUndefined()
+  client.clear()
+})

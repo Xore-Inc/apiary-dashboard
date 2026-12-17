@@ -582,6 +582,11 @@ const getSensorDetailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSensorDetail', data)) as Json)
 export const getSensorDetail = announced('getSensorDetail', getSensorDetailFn) as Queries['getSensorDetail']
 
+const getSensorEventsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSensorEvents', data)) as Json)
+export const getSensorEvents = announced('getSensorEvents', getSensorEventsFn) as Queries['getSensorEvents']
+
 const getServiceLogsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getServiceLogs', data)) as Json)
