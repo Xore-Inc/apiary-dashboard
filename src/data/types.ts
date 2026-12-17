@@ -1,4 +1,4 @@
-import type { TelemetryWire } from './contracts/evidence'
+import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
 // adapters (./adapters) map the backend's wire shapes into them.
@@ -3303,7 +3303,7 @@ export interface PayloadAnalysis {
   decoded: Array<{ encoding: string; value: string }>
   sections: Array<{ name: string; size: number; entropy: number }>
   preview: string
-  sandbox?: { job: string; risk: number; verdict: string }
+  sandbox?: SandboxOverview
   ghidra: boolean
   github?: { status: GithubStatus; detections: number; engines: number }
   /** False when the captured file is not in the store and only its analysis

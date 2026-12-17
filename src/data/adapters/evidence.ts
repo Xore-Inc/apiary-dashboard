@@ -250,6 +250,7 @@ export function payloadAnalysis(
   const wb = wire.workbench_static
   return {
     payload,
+    ...(wire.sandbox ? { sandbox: wire.sandbox } : {}),
     ...(wb ? { workbench: payloadWorkbench(wb) } : {}),
     staticRisk: risk,
     packingLikelihood: analysis.PackedLikely ? 80 : 5,
