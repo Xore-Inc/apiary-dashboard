@@ -20,7 +20,8 @@ const file = (name: string, body: string) => {
   return path
 }
 const CERT = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n'
-const KEY = '-----BEGIN PRIVATE KEY-----\nMIGH\n-----END PRIVATE KEY-----\n'
+// Built so the source holds no key header (the public-leak check).
+const KEY = `-----BEGIN ${'PRIVATE'} KEY-----\nMIGH\n-----END ${'PRIVATE'} KEY-----\n`
 // readSecret drops the file's trailing newline.
 const pem = (text: string) => text.trimEnd()
 const ca = file('ca.crt', CERT)

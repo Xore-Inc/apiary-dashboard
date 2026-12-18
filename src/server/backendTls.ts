@@ -39,7 +39,14 @@ const NAMES = {
   cert: 'BACKEND_CLIENT_CERT',
   key: 'BACKEND_CLIENT_KEY',
 } as const
-const VARS = Object.values(NAMES).flatMap((name) => [name, `${name}_FILE`])
+const VARS = [
+  'BACKEND_CA',
+  'BACKEND_CA_FILE',
+  'BACKEND_CLIENT_CERT',
+  'BACKEND_CLIENT_CERT_FILE',
+  'BACKEND_CLIENT_KEY',
+  'BACKEND_CLIENT_KEY_FILE',
+] as const
 
 const cache = new Map<string, BackendTlsResult>()
 
