@@ -73,6 +73,16 @@ services:
       # secrets dir and set e.g. /run/dashboard-secrets/backend-ca.pem; empty
       # trusts the system store only. Verification is never turned off.
       - NODE_EXTRA_CA_CERTS=${BACKEND_CA_BUNDLE_FILE:-}
+      # APIARY#3577: mutual TLS to the backend's TLS listeners (a dashboard on
+      # another host). Files under the secrets mount, e.g.
+      # /run/dashboard-secrets/backend-ca.crt, backend-client.crt and
+      # backend-client.key. BACKEND_CA_FILE pins trust to APIARY's CA (the
+      # system store is not consulted); the client pair is this deploy's
+      # certificate. Both URLs must be https when they are set. Empty: no
+      # client certificate (the co-located plain path).
+      - BACKEND_CA_FILE=${BACKEND_CA_FILE:-}
+      - BACKEND_CLIENT_CERT_FILE=${BACKEND_CLIENT_CERT_FILE:-}
+      - BACKEND_CLIENT_KEY_FILE=${BACKEND_CLIENT_KEY_FILE:-}
       # The dashboard also reads SERVICE_TOKEN_FILE / EXPORT_TOKEN_FILE (a
       # secret file, exactly one of file or value); this stack uses the value.
       - SERVICE_TOKEN=${SERVICE_TOKEN:?set SERVICE_TOKEN}
