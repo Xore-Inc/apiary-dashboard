@@ -22,9 +22,9 @@ const span = process.env.SPAN?.trim() || '2026-11-01T00:00Z..2026-11-08T00:00Z'
 const parseCompact = (value: string): number => {
   const match = value.trim().match(/^([\d,]*\.?\d+)\s*([KMB]?)$/)
   if (!match) return NaN
-  const base = Number(match[1].replace(/,/g, ''))
+  const magnitude = Number(match[1].replace(/,/g, ''))
   return (
-    base *
+    magnitude *
     ({ '': 1, K: 1e3, M: 1e6, B: 1e9 } as Record<string, number>)[match[2]]
   )
 }

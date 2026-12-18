@@ -29,7 +29,6 @@ import {
   revDeckRun,
   revDeckRuns,
   sandboxRun,
-  sandboxVerdict,
   workbenchRun,
   yaraRuns,
 } from './evidence'
@@ -321,6 +320,30 @@ describe('evidence adapters', () => {
     )
   })
 
+  it('keeps sandbox activity, previous evidence and lookup failures distinct from no run', () => {
+    const sandbox = {
+      display: 'running · last completed: suspicious, risk 60',
+      run_status: 'running',
+      tab: 'sandbox?run=run_' + 'a'.repeat(64),
+      last_completed: {
+        job: 'linux-1',
+        run_status: 'completed',
+        risk_level: 'suspicious',
+        risk_score: 60,
+        display: 'suspicious, risk 60',
+      },
+    }
+    for (const value of [
+      sandbox,
+      { display: 'unavailable', tab: 'sandbox' },
+      null,
+    ]) {
+      expect(
+        payloadAnalysis({ ...detail, sandbox: value }, {} as never, 0).sandbox,
+      ).toEqual(value ?? undefined)
+    }
+  })
+
   it('maps GET /payloads/{hash}, classifying bare IOC strings by shape', () => {
     const analysis = payloadAnalysis(
       { ...detail, hash: 'b'.repeat(64), analysis: staticDoc },
@@ -401,7 +424,9 @@ describe('evidence adapters', () => {
 
   it('maps GET /sandbox/{job} and /store/sandbox-runs, keeping the risk verdict', () => {
     const run = sandboxRun(sandboxDetail)
-    expect(sandboxVerdict(78)).toBe('malicious')
+    expect(
+      sandboxRun({ sandbox: { ...sandboxWire, run_status: 'failed' } }),
+    ).toMatchObject({ risk: null, verdict: 'unknown' })
     expect(run).toMatchObject({
       job: 'sbx-8812',
       hash: 'f'.repeat(64),
@@ -628,7 +653,13 @@ describe('evidence adapters', () => {
       name: 'main',
       calls: 1,
       callers: [],
-      callees: ['connect'],
+      callees: [
+        {
+          name: 'connect',
+          address: '0x1500',
+          target: analysis.functions[1].id,
+        },
+      ],
     })
     expect(analysis.lief).toMatchObject({
       format: 'PE',

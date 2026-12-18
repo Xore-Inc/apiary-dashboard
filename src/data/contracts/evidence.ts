@@ -121,6 +121,16 @@ export interface YaraDocWire {
   }
 }
 
+export interface SandboxOverview {
+  display: string
+  tab: string
+  job?: string | null
+  run_status?: string
+  risk_score?: number | null
+  risk_level?: string | null
+  last_completed?: Omit<SandboxOverview, 'tab' | 'last_completed'>
+}
+
 /** GET /api/v1/payloads/{hash} (payload_detail.rs `PayloadDetail`). */
 export interface PayloadDetailWire {
   hash: string
@@ -132,12 +142,13 @@ export interface PayloadDetailWire {
   /** The newest Workbench run with a deterministic child (payload_detail.rs
    * `workbench_static`); absent or null when none has run. */
   workbench_static?: WorkbenchStaticWire | null
+  sandbox?: SandboxOverview | null
   /** False when neither an inventory row nor mirrored bytes exist: the file
    * left the store and only analysis records remain (APIARY#4078). Absent on
    * a backend from before it: the inventory row decides then. */
   sample_in_store?: boolean
   /** The analyses that hold a record for this hash, in tab order: static,
-   * yara, workbench, ghidra, revdeck, cape, github. */
+   * yara, workbench, sandbox, ghidra, revdeck, cape, github. */
   analyses?: string[]
 }
 
@@ -196,8 +207,9 @@ export interface SandboxRunWire {
   failure_reason?: string
   timeout_reason?: string
   duration_seconds: number
-  risk_score: number
-  risk_level: string
+  /** Raw engine value. Legacy records can omit it or carry malformed data. */
+  risk_score?: unknown
+  risk_level?: string
   network?: string
   file_type?: string
   platform: string
@@ -513,6 +525,8 @@ export type GhidraAnnotationEntriesWire =
     }>
 
 export interface GhidraRunWire {
+  run_id?: string
+  artifact_id?: string
   version?: number
   sha256: string
   requested_at: string
@@ -617,12 +631,21 @@ export interface GhidraRunWire {
 /** One recovered Ghidra function. `callers`/`callees` are the cross-
  * reference entries ({addr, name}); the deepening pass fills them only for
  * the functions it covered. */
-export interface GhidraFunctionWire {
+export interface GhidraRefWire {
   name: string
-  address: string
+  addr?: string
+  address_space?: string
+  artifact_id?: string
+}
+
+export interface GhidraFunctionWire {
+  artifact_id?: string
+  address_space?: string
+  name: string
+  address?: string
   size?: number
-  callers?: Array<{ addr: string; name: string }>
-  callees?: Array<{ addr: string; name: string }>
+  callers?: GhidraRefWire[]
+  callees?: GhidraRefWire[]
   signature?: string
   decompiled?: string
 }

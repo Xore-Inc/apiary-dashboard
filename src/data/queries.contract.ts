@@ -235,6 +235,10 @@ export interface Queries {
   getExploits: (range?: string) => Promise<Exploits>
   getCommands: (page?: PageRequest) => Promise<Paged<HoneypotEvent>>
   getSensorCatalog: () => Promise<SensorSummary[]>
+  getSensorEvents: (
+    id: string,
+    page: number,
+  ) => Promise<{ rows: HoneypotEvent[]; total: number; pageable: number }>
   getSensorDetail: (id: string) => Promise<SensorPage | null>
   getRecordings: (ip?: string) => Promise<Recording[]>
   resolveHash: (value: string) => Promise<LookupTarget>
@@ -604,6 +608,7 @@ export interface Queries {
     q: string,
     important: boolean,
     page: number,
+    unresolved?: boolean,
   ) => Promise<RunViewerPages>
   /** The run viewer's Actions tab: the detected behaviours by priority
    * (apiary-dashboard#612, step 5). */

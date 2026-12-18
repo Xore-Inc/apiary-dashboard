@@ -9,7 +9,7 @@ import { resource } from '#/lib/query'
 import { shareRowsById } from '#/lib/rowIdentity'
 import { DEFAULT_PREFERENCES_WIRE, preferences } from './adapters/settings'
 import { asApiError } from './errors'
-import type { OverviewPageQuery, OverviewPart } from './types'
+import type { OverviewPageQuery, OverviewPart, SessionUser } from './types'
 import {
   getAgentCampaign,
   getAgentCampaigns,
@@ -111,6 +111,7 @@ import {
   getCapeRaw,
   getSensorCatalog,
   getSensorDetail,
+  getSensorEvents,
   getSessionDetail,
   getSessionUser,
   getRunShareAccess,
@@ -656,8 +657,14 @@ export const sourceNetworkQuery = resource(
 )
 export const sensorDetailQuery = resource(
   'getSensorDetail',
-  getSensorDetail,
+  (sensor: string, _user: SessionUser) => getSensorDetail(sensor),
   'slow',
+)
+export const sensorEventsQuery = resource(
+  'getSensorEvents',
+  (sensor: string, page: number, _user: SessionUser) =>
+    getSensorEvents(sensor, page),
+  'normal',
 )
 export const sensorCatalogQuery = resource(
   'getSensorCatalog',

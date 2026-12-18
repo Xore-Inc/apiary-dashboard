@@ -76,8 +76,8 @@ function PayloadOverview() {
   const analyses: Array<[string, string, string | null | undefined]> = [
     [
       'Sandbox',
-      'sandbox',
-      a && (a.sandbox ? `${a.sandbox.verdict}, risk ${a.sandbox.risk}` : null),
+      a?.sandbox?.tab ?? 'sandbox',
+      a && (a.sandbox?.display ?? null),
     ],
     ['Ghidra', 'ghidra', a && (a.ghidra ? 'decompiled' : null)],
     ['CAPE', 'cape', lineOf(cape, (run) => `malscore ${run.malscore}`)],

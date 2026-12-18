@@ -1,4 +1,4 @@
-import type { TelemetryWire } from './contracts/evidence'
+import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
 // adapters (./adapters) map the backend's wire shapes into them.
@@ -677,7 +677,7 @@ export interface SourcesListPage {
   stats: {
     unique: number
     unique_display: string
-    countries: number
+    countries: number | null
     countries_display: string
     sessions: number
     sessions_display: string
@@ -690,6 +690,16 @@ export interface SourcesListPage {
     events_display: string
     href: string
   }>
+  country_coverage?: {
+    window_days: number
+    exclusions: string[]
+    as_of: string
+    complete: boolean
+    eligible_events: number | null
+    unknown_events: number | null
+    other_known_events: number | null
+  }
+  map_window_hours?: number
   map_points: MapPoint[]
   listed_note: string | null
   empty_text: string
@@ -858,7 +868,6 @@ export interface SensorDetail {
   /** This sensor type's own leaderboards. */
   topLists: Array<{ label: string; rows: CountRow[] }>
   byType: CountRow[]
-  recentEvents: HoneypotEvent[]
   /** How to read this sensor's own fields. */
   reading: SensorReading
 }
@@ -987,6 +996,9 @@ export interface SourceHealth {
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
   workbench: {
+    coverage?: 'complete' | 'partial' | 'unavailable' | 'stale'
+    inspected?: number
+    observedAt?: string
     checked: boolean
     stuckRuns: number
     stuckChildren: number
@@ -1118,7 +1130,16 @@ export interface FacetValue {
 }
 
 /** Every value each filter can take, for pickers that show them all. */
+export interface FacetCoverage {
+  available: boolean
+  upstream_omitted: boolean | null
+  clipped: boolean
+  partial: boolean | null
+  count_error_upper_bound: number | null
+}
+
 export interface Facets {
+  coverage?: Record<string, FacetCoverage>
   sensors: FacetValue[]
   sources: FacetValue[]
   countries: FacetValue[]
@@ -2582,7 +2603,10 @@ export interface RunViewerPages {
     title: string
     url: string
     first_seen: string
-    verdict: { label: string; tone: 'danger' | 'warning' | 'success' }
+    verdict: {
+      label: string
+      tone: 'danger' | 'warning' | 'success' | 'neutral'
+    }
     important: boolean
     facts: DisplayFact[]
     detections_text: string
@@ -3278,7 +3302,7 @@ export interface PayloadAnalysis {
   decoded: Array<{ encoding: string; value: string }>
   sections: Array<{ name: string; size: number; entropy: number }>
   preview: string
-  sandbox?: { job: string; risk: number; verdict: string }
+  sandbox?: SandboxOverview
   ghidra: boolean
   github?: { status: GithubStatus; detections: number; engines: number }
   /** False when the captured file is not in the store and only its analysis
@@ -3312,8 +3336,8 @@ export interface SandboxRun {
   startedAt: string
   /** `file(1)`'s description of the sample, for its architecture. */
   fileType: string
-  verdict: 'malicious' | 'suspicious' | 'benign'
-  risk: number
+  verdict: 'malicious' | 'suspicious' | 'benign' | 'unknown'
+  risk: number | null
   platform: string
   durationSeconds: number
   packets: number
@@ -3573,7 +3597,15 @@ export interface WindowsForensics {
   exiftool: string
 }
 
+export interface GhidraReference {
+  name: string
+  address?: string
+  target: string
+}
+
 export interface GhidraFunction extends Record<string, unknown> {
+  id: string
+  location: string
   name: string
   address: string
   size: number
@@ -3581,9 +3613,8 @@ export interface GhidraFunction extends Record<string, unknown> {
   calls: number
   /** The decompiler's recovered signature. */
   signature: string
-  /** Function names that call it, and that it calls: the call graph. */
-  callers: string[]
-  callees: string[]
+  callers: GhidraReference[]
+  callees: GhidraReference[]
   decompiled: string
 }
 
@@ -3612,6 +3643,7 @@ export interface GhidraAnalysis {
   /** Functions Ghidra found; only the deepened ones are listed. */
   functionsTotal: number
   functions: GhidraFunction[]
+  functionIndex: Record<string, number[]>
   imports: CountRow[]
   strings: string[]
   cryptoConstants: Array<{ name: string; address: string; algorithm: string }>
