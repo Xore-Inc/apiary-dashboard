@@ -1661,7 +1661,7 @@ describe('evidence adapters', () => {
         hasResult: false,
       },
     ])
-    expect(payloadAnalysis(base as never, {} as never, 0)).not.toHaveProperty(
+    expect(payloadAnalysis(base, {} as never, 0)).not.toHaveProperty(
       'workbench',
     )
   })

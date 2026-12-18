@@ -32,11 +32,7 @@ export const Route = createFileRoute('/_layout/payload-workbench/results/all')({
     ensure(
       context,
       analysisRunsQuery(
-        runsArgs(
-          deps.range,
-          undefined,
-          validateRunsList(location.search as Record<string, unknown>),
-        ),
+        runsArgs(deps.range, undefined, validateRunsList(location.search)),
       ),
     ),
   component: AllPathsPage,

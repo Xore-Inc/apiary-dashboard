@@ -272,10 +272,7 @@ describe('the export is the backend file, as it arrives (dash#630)', () => {
     await asUser(exportFile('ips.csv'), operator)
     expect(
       Object.keys(
-        (vi.mocked(globalThis.fetch).mock.calls[0][1]?.headers ?? {}) as Record<
-          string,
-          string
-        >,
+        vi.mocked(globalThis.fetch).mock.calls[0][1]?.headers ?? {},
       ).some((header) => header.startsWith('x-actor-')),
     ).toBe(true)
   })

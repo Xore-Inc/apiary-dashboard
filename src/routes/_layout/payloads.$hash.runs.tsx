@@ -29,9 +29,7 @@ export const Route = createFileRoute('/_layout/payloads/$hash/runs')({
       context,
       payloadRunsQuery(
         params.hash,
-        payloadRunsArgs(
-          validateRunsSearch(location.search as Record<string, unknown>),
-        ),
+        payloadRunsArgs(validateRunsSearch(location.search)),
       ),
     )
   },
