@@ -47,7 +47,7 @@ async function round(n: number): Promise<string | null> {
     port: 0,
     websocket: liveWebSocket(socketPath),
     fetch: async (req, srv) =>
-      (await upgradeLive(req, srv as never, async () => ({
+      (await upgradeLive(req, srv, async () => ({
         ok: true,
         session: 'check-session',
       }))) ?? undefined,

@@ -40,7 +40,7 @@ export const Route = createFileRoute('/_layout/payload-workbench/results/$tab')(
           runsArgs(
             deps.range,
             params.tab as ResultTab,
-            validateRunsList(location.search as Record<string, unknown>),
+            validateRunsList(location.search),
           ),
         ),
       ),

@@ -35,7 +35,7 @@ export const Route = createFileRoute('/_layout/payload-workbench/results/all')({
         runsArgs(
           deps.range,
           undefined,
-          validateRunsList(location.search as Record<string, unknown>),
+          validateRunsList(location.search),
         ),
       ),
     ),
