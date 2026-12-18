@@ -5,6 +5,7 @@
 import { readActorKey } from './actorAssertion'
 import { backendAudiencePolicy, readServiceKey } from './serviceAssertion'
 import { backendUrlRefusal } from './backendUrl'
+import { loadBackendTls } from './backendTls'
 import { readSecret } from './secret'
 import { exportIdentityPolicy } from './exportIdentity'
 
@@ -52,6 +53,21 @@ export function backendUrlPolicy(env: Env = process.env): Policy<'backend'> {
     }
   }
   return { kind: 'backend' }
+}
+
+/** APIARY#3577: the backend's private CA and this deploy's client
+ * certificate, when set, must be readable PEM, a complete pair, and used
+ * with https backend URLs only (backendTls.ts). */
+export function backendTlsPolicy(
+  env: Env = process.env,
+): Policy<'off' | 'tls'> {
+  const result = loadBackendTls(env)
+  if (result.kind === 'refuse')
+    return {
+      kind: 'refuse',
+      message: result.message.replace('] ', '] refusing to start: '),
+    }
+  return { kind: result.kind }
 }
 
 export function serviceTokenPolicy(
@@ -157,6 +173,7 @@ export function serviceAssertionPolicy(
 export function assertBootPolicies(env: Env = process.env): void {
   for (const policy of [
     backendUrlPolicy(env),
+    backendTlsPolicy(env),
     serviceTokenPolicy(env),
     exportTokenPolicy(env),
     oidcDisabledPolicy(env),

@@ -15,6 +15,7 @@
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { backendFetchTls } from '../server/backendTls'
 import { ApiError, asApiError } from './errors'
 import {
   ACTOR_ASSERTION_HEADER,
@@ -639,6 +640,7 @@ async function raw(
       fetch(
         `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`,
         {
+          ...backendFetchTls(),
           headers: credentialHeaders(opts.user, 'GET', path, opts.mounted),
           signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
         },
@@ -863,6 +865,7 @@ async function request<T>(
   try {
     response = await limited(endpoint, () =>
       fetch(url, {
+        ...backendFetchTls(),
         method: opts.method,
         // Only a request that carries a body declares a content type: a
         // bodyless PUT/PATCH declares none, so the tier is not invited to
@@ -980,6 +983,7 @@ async function stream(
     // actor headers without it: the backend refuses an actor claim with no
     // assertion, which would cut the feed instead of degrading it.
     response = await fetch(url, {
+      ...backendFetchTls(),
       headers: credentialHeaders(user, 'GET', path, false, false),
       signal,
     })
@@ -3015,6 +3019,7 @@ export async function streamUpload(
       fetch(
         `${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`,
         {
+          ...backendFetchTls(),
           method: 'POST',
           headers: {
             'content-type': 'application/octet-stream',
@@ -3428,6 +3433,7 @@ export async function streamRunArtifact(
   try {
     return await limited(endpoint, () =>
       fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+        ...backendFetchTls(),
         headers: { ...credentialHeaders(user, 'GET', path, true), ...ranged },
         signal,
       }),
@@ -3455,6 +3461,7 @@ export async function streamRunRecording(
   try {
     return await limited(endpoint, () =>
       fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+        ...backendFetchTls(),
         headers: {
           ...credentialHeaders(user, 'GET', path, true),
           ...(range ? { range } : {}),
