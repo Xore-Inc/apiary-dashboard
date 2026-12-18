@@ -148,7 +148,7 @@ services:
     # substitutes a placeholder for unset required values, which is no IP.
     # Unset therefore binds where the VPS bridge cannot reach: unexposed.
     ports:
-      - '${HP_BIND:-127.0.0.1}:19092:3000'
+      - '${HP_BIND:-127.0.0.1}:${HP_PORT:-19092}:3000'
     volumes:
       - ${DASHBOARD_SECRETS_DIR:-/var/dockge/stacks/apiary-dashboard/secrets}:/run/dashboard-secrets:ro
       # APIARY#4220: the sandbox live view bridge's socket directory (APIARY
