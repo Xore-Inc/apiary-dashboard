@@ -41,9 +41,7 @@ export const Route = createFileRoute('/_layout/payloads/$hash/static')({
       context,
       payloadStaticQuery(
         params.hash,
-        staticArgs(
-          validateStaticSearch(location.search),
-        ),
+        staticArgs(validateStaticSearch(location.search)),
       ),
     )
   },
