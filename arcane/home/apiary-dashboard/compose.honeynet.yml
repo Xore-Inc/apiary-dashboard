@@ -37,8 +37,9 @@ services:
     # APIARY's own socat relay image (Xore-Inc/APIARY#4284, #3923): alpine's
     # fixes applied at build time, non-root, same contract as alpine/socat
     # (ENTRYPOINT socat, the arguments are the address pair). Repinned by digest
-    # from the APIARY Containers run, like the 33 other relays.
-    image: ghcr.io/xore-inc/honeypot-socat@sha256:e065084a74db16434db19687c3e3ca5a16e299c42b4fa4ba627531347e057813
+    # from the APIARY Containers run, like the other relays (the alpine 3.25
+    # build of Xore-Inc/APIARY#4840).
+    image: ghcr.io/xore-inc/honeypot-socat@sha256:63af414d912f32f784964d9942b13380c9107f88bf5f1235bce17084e643f965
     container_name: hp-apiary-dashboard-oidc-sessions-relay
     restart: unless-stopped
     # The stack's Valkey uses endpoint_mode dnsrr (no VIP, so no IPVS idle
