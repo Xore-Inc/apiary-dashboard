@@ -13,7 +13,7 @@ Owner: deployment operator. This expands the system; it does not change canonica
 ## Deploy
 
 1. Verify provenance: `gh attestation verify oci://ghcr.io/xore-inc/apiary-dashboard@sha256:<digest> --owner Xore-Inc`.
-2. Pin the rewrite Arcane project to that digest. The project is [`arcane/home/apiary-dashboard/compose.yml`](../../arcane/home/apiary-dashboard/compose.yml), with its own Valkey; its host-local `.env` follows the [`.env.example`](../../arcane/home/apiary-dashboard/.env.example) beside it. Registration and the first sync are in the [cutover plan](../cutover-plan.md), section 2.
+2. On the APIARY homeserver the dashboard is APIARY's Swarm stack `dashboard` since APIARY#3592 (group 6): re-pin the digest in APIARY's `swarm/stacks/dashboard/stack.yml` in a pull request there, and after the merge run `ops/swarm/stackctl.py deploy dashboard` (APIARY `docs/BACKEND-DEPLOY.md`, section "The dashboard"); then continue with step 4. The Arcane project below holds only the stopped rollback there. Elsewhere, pin the rewrite Arcane project to that digest. The project is [`arcane/home/apiary-dashboard/compose.yml`](../../arcane/home/apiary-dashboard/compose.yml), with its own Valkey; its host-local `.env` follows the [`.env.example`](../../arcane/home/apiary-dashboard/.env.example) beside it. Registration and the first sync are in the [cutover plan](../cutover-plan.md), section 2.
 3. Pull and redeploy through the normal Arcane operation. Do not edit the canonical project.
 4. Wait for the container health check, then run:
 

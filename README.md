@@ -185,7 +185,11 @@ stopped rollback (profile `legacy`), and `oidc-sessions-relay` answers as
 `oidc-sessions` on the private session network and forwards to APIARY's
 Swarm stack `dashboard-sessions` (overlay `dashboard-sessions_store`, which
 must exist; [APIARY #3596](https://github.com/Xore-Inc/APIARY/issues/3596)).
-The dashboard keeps its session URL and never joins the overlay. The cross-host auth, mounted
+The dashboard keeps its session URL and never joins the overlay. Since
+[APIARY #3592](https://github.com/Xore-Inc/APIARY/issues/3592) the homeserver
+runs the dashboard as APIARY's Swarm stack `dashboard` instead; there the
+override puts the dashboard and the relay behind the `legacy` profile as the
+stopped rollback. The cross-host auth, mounted
 write, SSE, download, and rollback smoke in [APIARY #3579](https://github.com/Xore-Inc/APIARY/issues/3579)
 is still the deployment acceptance gate.
 
