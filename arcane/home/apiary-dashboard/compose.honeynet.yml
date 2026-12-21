@@ -12,8 +12,16 @@
 # it starts. If dockerd starts the relay before the overlay exists, APIARY's
 # apiary-overlay-attach service starts it afterwards. The session client
 # reconnects by name, so the dashboard waits through that without a restart.
+#
+# Since Xore-Inc/APIARY#3592 (group 6) the homeserver runs the dashboard as
+# APIARY's Swarm stack `dashboard` (swarm/stacks/dashboard there), which joins
+# the session overlay itself. The dashboard and the relay below are the
+# stopped rollback (profile legacy), like the Valkey: a sync of this project
+# starts nothing, and nothing here may run beside the stack (both publish
+# 19092). The rollback steps are in that stack's README.
 services:
   dashboard:
+    profiles: [legacy]
     environment:
       DASHBOARD_BFF_LOG_FILE: /logs/dashboard-bff/rewrite.jsonl
     volumes:
@@ -33,7 +41,10 @@ services:
   oidc-sessions:
     profiles: [legacy]
 
+  # Rollback only since the dashboard stack (APIARY#3592 group 6), with the
+  # Compose dashboard above.
   oidc-sessions-relay:
+    profiles: [legacy]
     # APIARY's own socat relay image (Xore-Inc/APIARY#4284, #3923): alpine's
     # fixes applied at build time, non-root, same contract as alpine/socat
     # (ENTRYPOINT socat, the arguments are the address pair). Repinned by digest
