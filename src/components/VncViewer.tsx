@@ -70,7 +70,18 @@ const PAN =
 
 /** Shows the guest as asked. While the picture is dragged noVNC sends no
  * input: a drag that did not move would otherwise be a click in the guest. */
-function show(rfb: RFB, view: VncView, viewOnly: boolean) {
+export function show(
+  rfb: Pick<
+    RFB,
+    | 'scaleViewport'
+    | 'clipViewport'
+    | 'dragViewport'
+    | 'viewOnly'
+    | 'focusOnClick'
+  >,
+  view: VncView,
+  viewOnly: boolean,
+) {
   const pans = view === 'pan' || (view === 'actual' && viewOnly)
   rfb.scaleViewport = view === 'fit'
   rfb.clipViewport = view !== 'fit'
@@ -211,7 +222,13 @@ export function VncViewer({
           data-vnc-state={state}
           data-vnc-view={view}
           data-vnc-mode={viewOnly ? 'view' : inputHeld ? 'held' : 'interact'}
-          style={{ position: 'absolute', inset: 0 }}
+          // noVNC counts in screen pixels, so the interface's own zoom on
+          // large screens (styles.css) is taken back out here.
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zoom: 'calc(1 / var(--ui-zoom, 1))',
+          }}
         />
       </div>
     </VStack>
