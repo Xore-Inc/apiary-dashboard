@@ -40,6 +40,7 @@ import { downloadEvents, downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
+import { ReadingLine, RecordedLine } from '#/components/LineReading'
 import { useLiveRefresh } from '#/lib/live'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { OpenInMenu } from '#/components/OpenInMenu'
@@ -216,8 +217,9 @@ const columns: TableColumn<HoneypotEvent>[] = [
     // The #3213 credential facts, for the two decoys that carry them (#271).
     renderCell: (row) => (
       <VStack gap={0.5}>
-        <Text type="code">{row.summary ?? '—'}</Text>
+        <RecordedLine text={row.summary ?? '—'} reading={row.reading} />
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
+        <ReadingLine reading={row.reading} />
       </VStack>
     ),
   },

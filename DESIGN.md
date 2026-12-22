@@ -282,6 +282,8 @@ Xore-Inc/APIARY#5108 gives APIARY a new identity; the direction chosen is **Verb
 
 The tape was softened on purpose: a long shift should not be spent between pure black and pure white. In dark mode both grounds are dark, so the tape is a well below the page, set off by its edge and by the typeface, not by brightness alone. Status is never colour alone: a shape and a word come with it. Shapes are cut straight (no rounding).
 
+**Readings.** Beside a recorded line stands what it means, in a plain sentence: `LineReading.tsx`. The sentences, the rule that made each one and the offsets of the quoted parts come from the backend (Xore-Inc/APIARY `docs/READINGS.md`); the dashboard only sets them. The recorded line stays complete and comes first; the marker (`bg-mark`) lies under the quoted parts and changes no character. A line no rule covers has no reading, and the event's page says so. Recorded text is always set as text, never as markup or a link.
+
 **Typefaces** are self-hosted from `@fontsource-variable`; both are under the SIL Open Font License 1.1 (`src/themes/apiary/licenses/`).
 
 ## Do's and Don'ts

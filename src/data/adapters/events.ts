@@ -63,6 +63,8 @@ export function toHoneypotEvent(
     password: opt(p.pass),
     command: opt(p.command),
     summary: opt(row.detail),
+    // Passed through as the backend wrote it; absent without a rule.
+    ...(row.reading ? { reading: row.reading } : {}),
     headline: opt(row.headline ?? ''),
     // The sensor's own object, passed through as written (credentials
     // already replaced with [redacted] for the two decoys the backend
