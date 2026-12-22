@@ -6,12 +6,20 @@
 // the bridge drops keyboard, pointer and clipboard messages whatever a
 // browser sends; control exists only when the backend granted it.
 //
+// The guest is shown whole (Fit) or pixel for pixel (1:1, #658), where Pan
+// drags the picture and sends the guest nothing. That is this side's own
+// view: the connection stays, and the guest is never resized.
+//
 // noVNC is loaded inside an effect: its own chunk, only on this page. The
 // div it draws into is never one React renders children into.
 import { useEffect, useRef, useState } from 'react'
 import type RFB from '@novnc/novnc'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Text } from '@astryxdesign/core/Text'
-import { VStack } from '@astryxdesign/core/Stack'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { canvasWorks, domResolver, TOKENS } from '#/lib/chartTheme'
 
 type State = 'connecting' | 'connected' | 'disconnected' | 'error'
@@ -23,7 +31,12 @@ const MESSAGES: Record<State, string> = {
   error: 'The bridge refused the connection.',
 }
 
+export type VncView = 'fit' | 'actual' | 'pan'
+
 type Props = {
+  /** How the guest is shown; the parent keeps it over a reconnect. */
+  view: VncView
+  onView: (next: VncView) => void
   bridge: string
   label: string
   /** WebSocket subprotocols (the live view's `apiary-live.v1` and its token). */
@@ -50,7 +63,25 @@ const HELD =
 const CONTROL =
   "Connected: you control the guest's mouse and keyboard. Click into the screen to type."
 
+const SCREEN_HEIGHT = 'calc(64dvh / var(--ui-zoom, 1))'
+
+const PAN =
+  'Drag to move the picture. Nothing is sent to the guest in this view.'
+
+/** Shows the guest as asked. While the picture is dragged noVNC sends no
+ * input: a drag that did not move would otherwise be a click in the guest. */
+function show(rfb: RFB, view: VncView, viewOnly: boolean) {
+  const pans = view === 'pan' || (view === 'actual' && viewOnly)
+  rfb.scaleViewport = view === 'fit'
+  rfb.clipViewport = view !== 'fit'
+  rfb.dragViewport = pans
+  rfb.viewOnly = viewOnly || pans
+  rfb.focusOnClick = !rfb.viewOnly
+}
+
 export function VncViewer({
+  view,
+  onView,
   bridge,
   label,
   protocols,
@@ -60,6 +91,9 @@ export function VncViewer({
   onConnected,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
+  const rfbRef = useRef<RFB | null>(null)
+  const viewRef = useRef(view)
+  viewRef.current = view
   const [state, setState] = useState<State>('connecting')
   const [message, setMessage] = useState(MESSAGES.connecting)
 
@@ -93,9 +127,8 @@ export function VncViewer({
         )
         return
       }
-      rfb.viewOnly = viewOnly
-      rfb.focusOnClick = !viewOnly
-      rfb.scaleViewport = true
+      rfbRef.current = rfb
+      show(rfb, viewRef.current, viewOnly)
       rfb.background = domResolver(box)(TOKENS.muted)
       rfb.addEventListener('connect', () => {
         setState('connected')
@@ -129,19 +162,43 @@ export function VncViewer({
     })()
     return () => {
       life.disposed = true
+      rfbRef.current = null
       rfb?.disconnect()
     }
   }, [bridge, viewOnly, protocols?.join(',')])
+  useEffect(() => {
+    if (rfbRef.current) show(rfbRef.current, view, viewOnly)
+  }, [view, viewOnly])
+  const pans = view === 'pan' || (view === 'actual' && viewOnly)
 
   return (
     <VStack gap={2}>
-      <Text type="supporting" role="status">
-        {state === 'connected' && !viewOnly && inputHeld ? HELD : message}
-      </Text>
+      <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+        <Text type="supporting" role="status">
+          {state === 'connected' && pans
+            ? PAN
+            : state === 'connected' && !viewOnly && inputHeld
+              ? HELD
+              : message}
+        </Text>
+        <SegmentedControl
+          label="Screen size"
+          size="sm"
+          value={view}
+          onChange={(next) => onView(next as VncView)}
+        >
+          <SegmentedControlItem value="fit" label="Fit" />
+          <SegmentedControlItem value="actual" label="1:1" />
+          {viewOnly ? null : <SegmentedControlItem value="pan" label="Pan" />}
+        </SegmentedControl>
+      </HStack>
       <div
         style={{
           position: 'relative',
-          height: 540,
+          // The whole guest needs its shape; a part of it, room.
+          ...(view === 'fit'
+            ? { aspectRatio: '16 / 10', maxHeight: SCREEN_HEIGHT }
+            : { height: SCREEN_HEIGHT }),
           borderRadius: 8,
           overflow: 'hidden',
           backgroundColor: 'var(--color-background-muted)',
@@ -152,6 +209,7 @@ export function VncViewer({
           role="img"
           aria-label={label}
           data-vnc-state={state}
+          data-vnc-view={view}
           data-vnc-mode={viewOnly ? 'view' : inputHeld ? 'held' : 'interact'}
           style={{ position: 'absolute', inset: 0 }}
         />

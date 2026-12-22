@@ -1,11 +1,9 @@
 import { useEffect } from 'react'
 import {
-  Outlet,
   createFileRoute,
   redirect,
   retainSearchParams,
   useLocation,
-  useMatches,
   useNavigate,
 } from '@tanstack/react-router'
 import { accountKey, bindAccount } from '#/lib/accountStorage'
@@ -123,12 +121,12 @@ export const Route = createFileRoute('/_layout')({
 
 let firstClientLoad = true
 
-// APIARY#4338 addendum 2: a focused page (the live workspace) keeps the
-// session guard and the redirects above but renders without the app shell:
-// no side navigation and no page header, the whole viewport is its own.
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    focused?: boolean
+    /** The page holds a live session or a playback position (the live
+     * workspace, #677): a changed time setting must not mount it again. It
+     * reads the preferences itself. */
+    holdsSession?: boolean
   }
 }
 
@@ -170,15 +168,11 @@ function LayoutComponent() {
   // Router-level navigate: '.' is the current page, so the modal opens over
   // it (the route-bound one would resolve '.' to this layout's '/').
   const navigate = useNavigate()
-  const focused = useMatches({
-    select: (matches) => matches.some((m) => m.staticData.focused === true),
-  })
   const setSettings = (pane: PaneId | undefined) =>
     void navigate({
       to: '.',
       search: (prev: Record<string, unknown>) => ({ ...prev, settings: pane }),
     })
-  if (focused) return <Outlet />
   return (
     <ShellAppShell
       user={user}

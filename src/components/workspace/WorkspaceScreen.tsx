@@ -26,6 +26,7 @@ import {
 import { EChart } from '#/components/EChart'
 import { SkeletonLines } from '#/components/EntityBlocks'
 import { VncViewer } from '#/components/VncViewer'
+import type { VncView } from '#/components/VncViewer'
 import type { LiveViewGrant } from '#/data/types'
 import { LIVE_PROTOCOL, liveSocketUrl } from '#/lib/liveView'
 import type { ChartTheme } from '#/lib/chartTheme'
@@ -50,6 +51,7 @@ export function LiveScreen({
   onClosed: (d: { code: number; reason: string }) => void
   onConnected: () => void
 }) {
+  const [view, setView] = useState<VncView>('fit')
   if (!isAdmin)
     return (
       <EmptyState
@@ -64,6 +66,8 @@ export function LiveScreen({
   return (
     <VncViewer
       key={grant.token}
+      view={view}
+      onView={setView}
       bridge={liveSocketUrl(window.location)}
       protocols={[LIVE_PROTOCOL, grant.token]}
       viewOnly={grant.mode !== 'interact'}
