@@ -16,7 +16,7 @@ import { formatNumber } from '#/lib/format'
 import type { AnalyzerId, AnalyzerInfo } from '#/data/types'
 import type { PickerId, PickerRow } from '#/lib/runPlan'
 import { statusOf } from '../../WizardDialog'
-import type { RunDialog } from './useRunDialog'
+import type { RunEditorState } from './useRunDialog'
 
 const STATE_TOKEN: Record<
   PickerRow['state'],
@@ -81,7 +81,7 @@ export function AnalyzerChecklist({
   d,
   groups = GROUPS,
 }: {
-  d: RunDialog
+  d: RunEditorState
   groups?: typeof GROUPS
 }) {
   const toolsTicked = d.picks.includes('ghidra')
@@ -132,7 +132,7 @@ export function AnalyzerChecklist({
 }
 
 /** Simple mode's "what to run": Auto by default, a saved preset, or a hand-picked set. */
-export function SimpleAnalyzerStep({ d }: { d: RunDialog }) {
+export function SimpleAnalyzerStep({ d }: { d: RunEditorState }) {
   const selected = d.state.auto
     ? 'auto'
     : d.state.usePreset && d.selectedPreset
@@ -169,7 +169,7 @@ export function SimpleAnalyzerStep({ d }: { d: RunDialog }) {
   )
 }
 
-export function AutoSummary({ d }: { d: RunDialog }) {
+export function AutoSummary({ d }: { d: RunEditorState }) {
   if (!d.catalog) return <Text type="supporting">{d.plan.reasons[0]}</Text>
   return (
     <VStack gap={2}>
@@ -193,7 +193,7 @@ export function AutoSummary({ d }: { d: RunDialog }) {
   )
 }
 
-function PickSummary({ d }: { d: RunDialog }) {
+function PickSummary({ d }: { d: RunEditorState }) {
   if (d.picks.length === 0)
     return <Text type="supporting">Nothing chosen yet.</Text>
   return (
@@ -214,7 +214,7 @@ export function AnalyzerPanel({
   d,
   shown,
 }: {
-  d: RunDialog
+  d: RunEditorState
   shown: Record<string, string>
 }) {
   return (

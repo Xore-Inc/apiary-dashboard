@@ -3084,6 +3084,23 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
     ),
     { mounted: true, user: callerOf() },
   )
+  return queuedRun(wire)
+}
+
+/** POST /api/v1/workbench/runs/{id}/again (apiary-dashboard#683): the backend
+ * copies every setting and refuses what it can no longer repeat. */
+const runAgain: Backend['runAgain'] = async (runId) =>
+  queuedRun(
+    await postValue<CreateWorkbenchRunWire>(
+      'runAgain',
+      `/api/v1/workbench/runs/${encodeURIComponent(runId)}/again`,
+      {},
+      { mounted: true, user: callerOf() },
+    ),
+  )
+
+/** The answer to a queued run, new or repeated. */
+function queuedRun(wire: CreateWorkbenchRunWire) {
   // APIARY#4228: each queue-time link with the token the backend signed
   // (apiary-dashboard#578); its code comes back once and is never stored here.
   const shares: QueuedShare[] = (wire.shares ?? []).map((s) =>
@@ -5538,6 +5555,7 @@ const LIVE: Backend = {
   getWorkbenchRecipes,
   getAnalyzerCatalog,
   startAnalysisRun,
+  runAgain,
   listRunPresets,
   saveRunPreset,
   deleteRunPreset,

@@ -1,8 +1,14 @@
 import { createContext } from 'react'
 import type { ReactNode } from 'react'
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs'
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
+import {
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  LayoutHeader,
+} from '@astryxdesign/core/Layout'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { Section } from '@astryxdesign/core/Section'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { useLocation } from '@tanstack/react-router'
@@ -29,6 +35,9 @@ type PageFrameProps = {
   /** Caps the work's width (a single-column form); the header and its left
    * edge stay where every other page has them. */
   contentWidth?: number
+  /** Pinned under the work: the submit area of a form longer than the
+   * screen. */
+  footer?: ReactNode
   children: ReactNode
 }
 
@@ -107,6 +116,7 @@ export function PageFrame({
   toolbar,
   trail,
   contentWidth,
+  footer,
   children,
 }: PageFrameProps) {
   return (
@@ -155,7 +165,6 @@ export function PageFrame({
                 ))}
               </MetadataList>
             )}
-            {toolbar && <div className="apiary-not-phone">{toolbar}</div>}
           </VStack>
         </LayoutHeader>
       }
@@ -169,7 +178,16 @@ export function PageFrame({
           label={typeof title === 'string' ? title : 'Page content'}
         >
           <VStack gap={5}>
-            {toolbar && <div className="apiary-phone-only">{toolbar}</div>}
+            {toolbar && (
+              <Section
+                className="sticky top-0 z-10 max-sm:static"
+                dividers={['bottom']}
+                paddingBlock={3}
+                paddingInline={6}
+              >
+                {toolbar}
+              </Section>
+            )}
             {contentWidth ? (
               <VStack maxWidth={contentWidth}>{children}</VStack>
             ) : (
@@ -178,6 +196,7 @@ export function PageFrame({
           </VStack>
         </LayoutContent>
       }
+      footer={footer ? <LayoutFooter>{footer}</LayoutFooter> : undefined}
     />
   )
 }

@@ -38,17 +38,13 @@ const cursorOf = (value: unknown): string | undefined =>
 const flag = (value: unknown): true | undefined =>
   value === true || value === 'true' ? true : undefined
 
-/** The new-run dialog is open. In the URL, not in component state: the
- * page renders first as its own pending state and then as itself, two
- * different elements, so state held in the page is lost when the data
- * arrives and a click made while it loaded was dropped (#578). The URL
- * survives that, the back button closes the dialog, and the button is a
- * link, so a click before the page is interactive still opens it. */
-export type NewRunSearch = { new?: true }
+/** An old link that opened the new-run dialog; the pages send it on to the
+ * run editor (NewRunAction). */
+export type OldNewRunSearch = { new?: true }
 
 /** A runs list's filters and page: the page number, and the backend's
  * cursor when the operator stepped to the page before or after. */
-export type RunsListSearch = NewRunSearch & {
+export type RunsListSearch = OldNewRunSearch & {
   path?: string
   status?: string
   page?: number
@@ -81,7 +77,7 @@ export function validateQueue(search: Record<string, unknown>): QueueSearch {
 /** The operator's own run list (apiary-dashboard#607): archived or every run
  * instead of the active ones, oldest first, only the caller's own, how many,
  * and every listed run selected (the run limit's link). */
-export type MyRunsSearch = NewRunSearch & {
+export type MyRunsSearch = OldNewRunSearch & {
   runs?: 'archived' | 'all'
   order?: 'oldest'
   mine?: true

@@ -1,16 +1,12 @@
-// The live workspace's slim top bar and status banner (APIARY#4338 addenda 2
-// and 3). The workspace is a focused page: no app navigation and no page
-// header, only back, the run's name, its verdict, share and close. Under it
-// one banner says what the screen is: starting, interactive, automated, or a
+// The live workspace's verdict, share button and status banner (APIARY#4338
+// addenda 2 and 3; in the shell since #677, whose page header holds them).
+// One banner says what the screen is: starting, interactive, automated, or a
 // recording of a finished run. Each banner can be dismissed.
 import { useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
-import { IconButton } from '@astryxdesign/core/IconButton'
-import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
-import { ArrowLeftIcon, LinkIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { LinkIcon } from '@heroicons/react/24/outline'
 import type { PageVerdict } from '#/lib/webPages'
 import type { WorkspaceState } from '#/lib/liveWorkspace'
 
@@ -56,17 +52,8 @@ export function runVerdict(
   return { label: 'No verdict yet', color: 'gray' }
 }
 
-export function WorkspaceTopBar({
-  name,
-  verdict,
-  onBack,
-  onClose,
-}: {
-  name: string
-  verdict: RunVerdict
-  onBack: () => void
-  onClose: () => void
-}) {
+/** Copies the run's link. */
+export function ShareLink() {
   const [copied, setCopied] = useState('')
   const share = async () => {
     try {
@@ -78,20 +65,12 @@ export function WorkspaceTopBar({
     setTimeout(() => setCopied(''), 4000)
   }
   return (
-    <HStack gap={2} vAlign="center" wrap="wrap">
-      <IconButton
-        label="Back"
-        icon={<ArrowLeftIcon />}
-        size="sm"
-        variant="ghost"
-        onClick={onBack}
-      />
-      <Text weight="semibold" maxLines={1}>
-        {name}
-      </Text>
-      <Token size="sm" color={verdict.color} label={verdict.label} />
-      <StackItem size="fill" />
-      {copied && <Text type="supporting">{copied}</Text>}
+    <>
+      {copied && (
+        <Text type="supporting" role="status">
+          {copied}
+        </Text>
+      )}
       <Button
         label="Share"
         icon={<LinkIcon />}
@@ -99,14 +78,7 @@ export function WorkspaceTopBar({
         variant="secondary"
         onClick={() => void share()}
       />
-      <IconButton
-        label="Close the workspace"
-        icon={<XMarkIcon />}
-        size="sm"
-        variant="ghost"
-        onClick={onClose}
-      />
-    </HStack>
+    </>
   )
 }
 

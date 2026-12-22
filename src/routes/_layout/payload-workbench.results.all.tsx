@@ -48,7 +48,7 @@ function AllPathsPage() {
     <PageFrame
       title={RESULTS_DESCRIPTIONS.all.label}
       description={RESULTS_DESCRIPTIONS.all.description}
-      actions={<NewRunAction onQueued={() => undefined} />}
+      actions={<NewRunAction />}
     >
       <RunsList
         read={read}

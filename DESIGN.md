@@ -245,7 +245,11 @@ Refined and restrained, through `Button` / `IconButton` variants only.
 
 Every modal goes through `AppDialog` / `ConfirmDialog` (Astryx `Dialog`): scrim, Escape and the close button close it; unsaved input asks first; focus returns to the opener.
 
-The analysis-run dialog (`AnalysisRunDialog`) is the one large form: a top bar (Deep analysis and Browser-only check tabs, the live-video switch, help, close), a Simple / Pro switch with the visibility summary, and a footer with the presets and the one primary Run button. Simple is a narrow column of numbered steps; Pro is two columns that stack on a phone. The options shown follow the chosen analyzers, and an option that cannot run says why beside it (the route's capability reason, or the issue that brings the capability), never a bare grey control.
+Setting up an analysis run is a page, not a dialog (`/analysis/new`, `RunEditor`, #676): the tabs Deep analysis and Browser-only check, a Simple / Pro switch with the visibility summary, the live-video switch and help beside the title, and a pinned footer (`PageFrame`'s `footer`) with what still blocks the run, Cancel and the one primary Run button. Simple is a narrow column of numbered steps; Pro starts with the presets and is two columns where the page has room for them. Every entry point links to it (`lib/newRun.ts`), with the page to go back to in the link; an address, a file, private options and share codes never go into the URL, the history or the browser's storage. The answer replaces the form on the same page, with the share codes once, and leaving with unsaved input or uncopied codes asks first. The options shown follow the chosen analyzers, and an option that cannot run says why beside it (the route's capability reason, or the issue that brings the capability), never a bare grey control.
+
+The live workspace (`/live/<run>/<analyzer>`, #677) is a page of the shell like any other: `PageFrame` with the run's name, verdict and Share. The screen and its evidence take two thirds beside the run's facts where the page itself is at least 960 px wide (`useWide`: the sidebar, the zoom and the window all count), one column below that, in one element tree, so a resize never opens a second session or loses the playback position. The route declares `holdsSession`: a changed time setting does not mount it again. The guest screen shows the whole guest (Fit) or its own pixels (1:1), and Pan drags the picture without sending the guest anything (#658); the guest is never resized.
+
+A record opened from a list to be read (a run's process, behaviour, threat, request or stream; a web page's request) opens in the page, never over it (`DetailRegion`, `SplitDetail`, #675, #689): beside its list where the region has room for both, each pane scrolling on its own with the opened row in view, and in the list's place with a way back where it has not. What is open is in the URL. Opening it is one step in the browser's history, so Back finds the list with its filter, page, scroll and focus; picking another record in the index, or another section, replaces that step. A new parent (run, process, table) drops what was open below it. A record that is not there says so in its place.
 
 ### Tables (signature)
 
@@ -257,6 +261,9 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 
 - **Do** read `bunx astryx docs layout` and the component docs before building a page; start from `bunx astryx build "<idea>"`.
 - **Do** reach every value through a component prop, a semantic token or a token-backed utility.
+- **Do** give a page's filters to `PageFrame`'s `toolbar`: one instance, sticky over the work and scrolling with it on a phone, so a resize keeps the open filter and the focus (#690).
+- **Do** draw heatmaps and rankings through `charts.tsx`: each has a Chart / Data switch, and Data is a table of the same values with links and copy buttons for a keyboard (#710).
+- **Do** keep a table's `columns` one array between renders (module constant or `useMemo`): a new array redraws every row (#709).
 - **Do** keep copper to action and location; let status tokens speak for status.
 - **Do** render collections as Table or List rows, and use Section before Card.
 - **Do** set every attacker- or machine-produced value as code.
@@ -266,7 +273,7 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 
 ### Don't:
 
-- **Don't** write hex colors, raw px spacing, hand-written shadows, `style={{…}}` or raw `<div>` layout in app code.
+- **Don't** write hex colors, raw px spacing, hand-written shadows, `style={{…}}` or raw `<div>` layout in app code (`scripts/layout-guard.ts` holds this in CI).
 - **Don't** override `--color-*` in `:root` or tint components locally; color belongs to the theme.
 - **Don't** wrap rows or page sections in Cards, or nest Cards.
 - **Don't** elevate a surface that does not sit above other content.

@@ -1,3 +1,4 @@
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
@@ -47,9 +48,9 @@ function columnsOf(
       header: 'Time',
       width: pixel(168),
       renderCell: (row) => (
-        <span title={row.at_title}>
+        <Tooltip content={row.at_title}>
           <Text type="supporting">{row.at_display}</Text>
-        </span>
+        </Tooltip>
       ),
     },
     ...(page?.columns.started_by
@@ -167,7 +168,7 @@ export function MergedRunsTable({
       ) : page.rows.length === 0 ? (
         <Text type="supporting">{page.empty_text}</Text>
       ) : (
-        <div aria-busy={busy || undefined}>
+        <VStack aria-busy={busy || undefined}>
           <Table
             data={page.rows}
             columns={columns}
@@ -175,7 +176,7 @@ export function MergedRunsTable({
             density="compact"
             aria-label={label}
           />
-        </div>
+        </VStack>
       )}
       <CursorPager paged={page} onMove={onChange} />
     </VStack>

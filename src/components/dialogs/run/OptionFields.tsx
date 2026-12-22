@@ -1,5 +1,5 @@
 /**
- * The sandbox option controls, one group per place they sit in the dialog
+ * The sandbox option controls, one group per place they sit in the editor
  * (addenda 3 and 4). They read the scoped capability list of the chosen
  * dynamic analyzers (`lib/runPlan.ts scopedSpec`): an option is disabled only
  * where a chosen route cannot honour it, with that route's own reason shown
@@ -50,7 +50,7 @@ import { Table } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 
 import { MAX_TOOLS, TOOL_LIMIT_BYTES } from './useRunDialog'
-import type { RunDialog } from './useRunDialog'
+import type { RunEditorState } from './useRunDialog'
 
 type AppRow = { id: string; name: string; version: string; publisher: string }
 type FixRow = { key: string; id: string; description: string }
@@ -77,7 +77,7 @@ type Scope = {
 }
 
 /** The scope the controls share, or none when no sandbox analyzer is picked. */
-export function scopeOf(d: RunDialog): Scope | undefined {
+export function scopeOf(d: RunEditorState): Scope | undefined {
   if (!d.scoped || !d.shared) return undefined
   return {
     spec: d.scoped,
@@ -675,7 +675,7 @@ export function NetworkPanel({ s }: { s: Scope }) {
  * (addendum 4). The first two come from the image's build-time inventory
  * (APIARY#4224); the tools collection is uploaded here and placed into the
  * guest before the run (APIARY#4223), where the chosen routes take it. */
-export function ImageTabs({ d, s }: { d: RunDialog; s: Scope }) {
+export function ImageTabs({ d, s }: { d: RunEditorState; s: Scope }) {
   const [tab, setTab] = useState<'apps' | 'fixes' | 'tools'>('apps')
   const inventory = inventoryOf(s)
   const tools = s.urlRun ? URL_ONLY : gate(s.spec, 'tools_upload')

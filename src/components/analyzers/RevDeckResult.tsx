@@ -1,3 +1,4 @@
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { ActionLink } from '#/components/ActionLink'
 import { Banner } from '@astryxdesign/core/Banner'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
@@ -35,13 +36,13 @@ export function RevDeckResult({ run }: { run: RevDeckRun }) {
           <ActionLink href={`/ghidra/${run.sha}`}>Ghidra result</ActionLink>
           <Text type="supporting">{`${formatDateTime(run.at)} · workflow ${run.workflow} · ${run.toolCalls ?? run.steps.length} tool calls`}</Text>
           {run.profile && (
-            <span title={run.profile.reasons.join('; ')}>
+            <Tooltip content={run.profile.reasons.join('; ')}>
               <Token
                 size="sm"
                 color="blue"
                 label={`Profile: ${run.profile.title}${run.profile.auto ? '' : ' (chosen by an analyst)'}`}
               />
-            </span>
+            </Tooltip>
           )}
         </HStack>
         {run.status === 'failed' ? (

@@ -31,12 +31,7 @@ export function Timeline({
             preload="metadata"
             src={apiHref(timeline.recording.href)}
             aria-label={timeline.recording.label}
-            style={{
-              width: '100%',
-              maxHeight: 480,
-              borderRadius: 8,
-              backgroundColor: 'var(--color-background-muted)',
-            }}
+            className="max-h-120 w-full rounded-lg bg-muted"
           />
         )}
         {timeline.frames.length > 0 && (

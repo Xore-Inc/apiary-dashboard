@@ -384,6 +384,13 @@ export interface Queries {
     reused: boolean
     shares?: QueuedShare[]
   } | null>
+  /** Repeats a run with exactly its settings, or says why it cannot
+   * (apiary-dashboard#683). */
+  runAgain: (runId: string) => Promise<{
+    run: WorkbenchRun
+    reused: boolean
+    shares?: QueuedShare[]
+  }>
   listRunPresets: () => Promise<{
     presets: RunPreset[]
     prefs: RunPresetPrefs

@@ -148,6 +148,7 @@ const PAGE_PREFIXES: Array<[string, string]> = [
   ['/revdeck/', 'RevDeck result'],
   ['/cape/', 'CAPE result'],
   ['/github-analysis/', 'GitHub analysis'],
+  ['/live/', 'Live workspace'],
   ['/sessions/', 'Session'],
   ['/event/', 'Event'],
   ['/investigate/ip/', 'Source IP'],
@@ -205,6 +206,7 @@ export function navHrefFor(pathname: string): string {
   // Analyzer lists and their result pages all roll up to Analysis results.
   if (
     pathname.startsWith('/payload-workbench/') ||
+    pathname.startsWith('/live/') ||
     pathname.startsWith('/sandbox/') ||
     pathname.startsWith('/ghidra/') ||
     /^\/(revdeck|cape|github-analysis)(\/|$)/.test(pathname)

@@ -14,6 +14,7 @@
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… SHOTS_DIR=… bun e2e/live/run.ts
 //   ONLY=records bun e2e/live/run.ts
+import { editorOf } from './run-dialog-lib'
 import type { Page } from 'playwright-core'
 import {
   SKELETON,
@@ -176,7 +177,7 @@ async function pickerChecks(target: Page) {
     .getByText('New analysis run', { exact: false })
     .first()
     .click()
-  const dialog = target.locator('dialog[open]').first()
+  const dialog = editorOf(target)
   await dialog.waitFor({ timeout: 30_000 })
   await dialog.getByText(PAYLOAD_KIND).first().waitFor({ timeout: 30_000 })
   const opened = (await dialog.textContent()) ?? ''
@@ -188,7 +189,7 @@ async function pickerChecks(target: Page) {
     .waitForFunction(
       () =>
         !/Reading the analyzers|Reading the sample/.test(
-          document.querySelector('dialog[open]')?.textContent ?? '',
+          document.querySelector('[role="main"]')?.textContent ?? '',
         ),
       null,
       { timeout: 45_000 },
@@ -232,9 +233,9 @@ async function pickerChecks(target: Page) {
     path: shot('payload-picker-search'),
     fullPage: true,
   })
-  // Close without queuing: Escape out of the picker and the dialog.
+  // Close without queuing: Escape out of the picker, then away from the editor.
   await target.keyboard.press('Escape')
-  await target.keyboard.press('Escape')
+  await target.goBack()
 }
 
 info(`page errors=${pageErrors.length}`)

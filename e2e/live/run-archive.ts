@@ -19,7 +19,7 @@ import {
   settle,
   shot,
 } from './lib'
-import { dialogOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
+import { editorOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
 import type { Locator } from 'playwright-core'
 
 if (process.env.ARCHIVE_PROOF !== '1') {
@@ -122,7 +122,7 @@ if (sample) {
     if (!(await box.count()) || (await box.isDisabled())) continue
     if (await box.isChecked()) await box.setChecked(false)
   }
-  await dialogOf(page).getByRole('button', { name: 'Run analysis' }).click()
+  await editorOf(page).getByRole('button', { name: 'Run analysis' }).click()
   const banner = page
     .getByText(
       /Run run_[0-9a-f]{64} queued|An identical run|analysis run limit/,

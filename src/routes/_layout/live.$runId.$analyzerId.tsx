@@ -1,11 +1,11 @@
 // /live/{run}/{analyzer}: the workspace of one sandbox child (APIARY#4220
-// screen, #4338 workspace, addenda 2 and 3 layout and replay). A focused,
-// full-height page: no app navigation and no page header, a slim top bar
-// (back, run name, verdict, share, close), the guest screen at about two
-// thirds of the width, a narrow right column (target, guest, times, findings,
-// tags and indicators, Results and Restart, session controls, CPU/RAM, the
-// Processes / Browser data / Actions tabs) and a collapsible bottom strip
-// (network, files, debug). Details open on top.
+// screen, #4338 workspace, addenda 2 and 3 layout and replay; in the shell
+// since #677). Under the page's header (run name, verdict, share) the guest
+// screen at about two thirds of the width, a narrow right column (target,
+// guest, times, findings, tags and indicators, Results and Run again, session
+// controls, CPU/RAM, the Processes / Browser data / Actions tabs) and a
+// collapsible bottom strip (network, files, debug); one column where the page
+// is narrow. Details open on top.
 //
 // While the run goes, the data streams from the sandbox host (/api/live-feed
 // SSE). After it, the same page plays the screen recording in the screen's
@@ -14,15 +14,16 @@
 // the playback position. Control is the run's owner's or an admin's; viewers
 // watch what the backend lets them read and never control.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { Grid, GridSpan } from '@astryxdesign/core/Grid'
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
+import { PageFrame } from '#/components/PageFrame'
+import { RunAgain } from '#/components/RunAgain'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary } from '#/components/workspace/WorkspaceHeader'
 import { behaviourTags } from '#/lib/behaviourTags'
@@ -47,8 +48,8 @@ import {
   ThreatBanner,
 } from '#/components/workspace/WorkspaceSide'
 import {
+  ShareLink,
   StatusBanner,
-  WorkspaceTopBar,
   bannerState,
   runVerdict,
 } from '#/components/workspace/WorkspaceTopBar'
@@ -56,7 +57,7 @@ import { useLiveFeed } from '#/components/workspace/useLiveFeed'
 import { reputationQuery, workbenchRunQuery } from '#/data/resources'
 import { useRecordedFeed, useWebPages } from '#/data/runArtifacts'
 import type { LiveViewGrant } from '#/data/types'
-import { startAnalysisRunWrite, startLiveViewWrite } from '#/data/writes'
+import { startLiveViewWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { connRows, httpRows, iocsOf, startOf } from '#/lib/liveWorkspace'
@@ -68,14 +69,16 @@ import {
 } from '#/lib/liveView'
 import { useDataMutation } from '#/lib/mutation'
 import { pageSsr } from '#/lib/pageSsr'
+import { usePreferences } from '#/lib/prefs'
 import { usePageQuery } from '#/lib/query'
 import { ReplayCursor } from '#/lib/replay'
 import { useIsAdmin } from '#/lib/session'
+import { useWide } from '#/lib/useWide'
 import { isTerminalRunState } from '#/data/runState'
 
 export const Route = createFileRoute('/_layout/live/$runId/$analyzerId')({
   ssr: pageSsr,
-  staticData: { focused: true },
+  staticData: { holdsSession: true },
   // Another run or analyzer is another workspace: the feed, the timers, the
   // replay position and the opened evidence all start over (#684).
   remountDeps: ({ params }) => params,
@@ -95,10 +98,12 @@ const MODE_LABEL: Record<string, string> = {
 
 function LiveRunPage() {
   const { runId, analyzerId } = Route.useParams()
-  const navigate = useNavigate()
-  const router = useRouter()
   const isAdmin = useIsAdmin()
-  const narrow = useMediaQuery('(max-width: 1023px)')
+  // Two columns where the page itself has the room: the sidebar, the zoom and
+  // a phone all count.
+  const [columns, wide] = useWide(960)
+  // A changed time setting does not mount this page again (holdsSession).
+  usePreferences()
   const live = isLiveRoute(analyzerId)
   // The run itself, one backend read (#579); the backend scopes it.
   const run =
@@ -212,8 +217,6 @@ function LiveRunPage() {
         : undefined,
     ) ?? {}
 
-  const restart = useDataMutation(startAnalysisRunWrite())
-  const [restartError, setRestartError] = useState('')
   const [iocsOpen, setIocsOpen] = useState(false)
   const [request, setRequest] = useState<HttpRow | null>(null)
   const [stream, setStream] = useState<Conn | null>(null)
@@ -223,13 +226,13 @@ function LiveRunPage() {
 
   if (!live) {
     return (
-      <VStack gap={3}>
+      <PageFrame title="Live workspace">
         <EmptyState
           title="No live workspace for this analyzer"
           description="Live runs exist for the Windows sandbox, the Linux sandbox and CAPE."
         />
         <ActionLink href="/payload-workbench/results">All runs</ActionLink>
-      </VStack>
+      </PageFrame>
     )
   }
 
@@ -259,34 +262,6 @@ function LiveRunPage() {
     ? s.control.mode === 'analyst' && !s.control.stopping
     : grant?.mode === 'interact'
   const iocCount = iocsOf(s).length
-
-  const doRestart = () => {
-    if (!run || !child) return
-    setRestartError('')
-    const analyzer = child.analyzerId
-    restart
-      .mutateAsync([
-        {
-          hash: run.hash,
-          analyzers: [analyzer],
-          options: child.limits ? { [analyzer]: child.limits } : {},
-          ...(child.runOptions
-            ? { runOptions: { [analyzerId]: child.runOptions } }
-            : {}),
-          wireRoutes: { [analyzer]: analyzerId },
-          ...(run.target ? { target: run.target } : {}),
-        },
-      ])
-      .then(
-        (answer) =>
-          answer &&
-          void navigate({
-            to: '/live/$runId/$analyzerId',
-            params: { runId: answer.run.id, analyzerId },
-          }),
-        (failure: unknown) => setRestartError(describeError(failure)),
-      )
-  }
 
   const screen =
     recorded && rec ? (
@@ -355,7 +330,7 @@ function LiveRunPage() {
     )
 
   const right = (
-    <VStack gap={3}>
+    <VStack gap={3} className="min-w-0">
       <ThreatBanner verdict={verdict} findings={findings} />
       <RunHeader
         s={s}
@@ -376,15 +351,14 @@ function LiveRunPage() {
         >
           Results
         </ActionLink>
-        <Button
-          label="Restart"
-          tooltip="Run it again with the same options"
-          size="sm"
-          variant="secondary"
-          onClick={doRestart}
-          isDisabled={!run || !child}
-          isLoading={restart.isPending}
-        />
+        {run && isAdmin && (
+          <RunAgain
+            runId={runId}
+            analyzerId={analyzerId}
+            label="Run again"
+            blocked={finished ? '' : 'The run is still going.'}
+          />
+        )}
         <Button
           label={`IOCs ${formatNumber(iocCount)}`}
           size="sm"
@@ -392,13 +366,6 @@ function LiveRunPage() {
           onClick={() => setIocsOpen(true)}
         />
       </HStack>
-      {restartError && (
-        <Banner
-          status="error"
-          title="Not restarted"
-          description={restartError}
-        />
-      )}
       {!recorded && <SessionControls s={s} />}
       <ResourceBars s={s} />
       <SideTabs
@@ -413,7 +380,7 @@ function LiveRunPage() {
   )
 
   const centre = (
-    <VStack gap={3}>
+    <VStack gap={3} className="min-w-0">
       <StatusBanner state={bannerState(s, recorded, finished)} />
       {feed.health === 'refused' && !recorded && !finished && (
         <Banner
@@ -446,51 +413,25 @@ function LiveRunPage() {
     </VStack>
   )
 
-  const back = () =>
-    window.history.length > 1
-      ? router.history.back()
-      : void navigate({ to: '/payload-workbench/results' })
-  const close = () => void navigate({ to: '/payload-workbench/results' })
-
   return (
-    <VStack className="h-dvh">
-      <Layout
-        height="fill"
-        padding={3}
-        header={
-          <LayoutHeader hasDivider>
-            <WorkspaceTopBar
-              name={name}
-              verdict={verdict}
-              onBack={back}
-              onClose={close}
-            />
-          </LayoutHeader>
-        }
-        content={
-          <LayoutContent>
-            {/* Two columns, not a side panel: the right column is part of the
-                workspace, the same in every state. min-w-0 lets the screen
-                canvas shrink into its track instead of overflowing it. */}
-            {narrow ? (
-              // A phone: one column; a flex column keeps every child at the page's width.
-              <VStack gap={4}>
-                {centre}
-                {right}
-              </VStack>
-            ) : (
-              <Grid columns={3} gap={4}>
-                <GridSpan columns={2} className="min-w-0">
-                  {centre}
-                </GridSpan>
-                <GridSpan columns={1} className="min-w-0 wrap-anywhere">
-                  {right}
-                </GridSpan>
-              </Grid>
-            )}
-          </LayoutContent>
-        }
-      />
+    <PageFrame
+      title={name}
+      tokens={<Token size="sm" color={verdict.color} label={verdict.label} />}
+      actions={<ShareLink />}
+    >
+      {/* One tree at every width: the screen's connection and the playback
+          survive a resize. min-w-0 lets the screen's canvas shrink into its
+          track instead of overflowing it. */}
+      <VStack ref={columns}>
+        <Grid columns={wide ? 3 : 1} gap={4} align="start">
+          <GridSpan columns={wide ? 2 : 1} className="min-w-0">
+            {centre}
+          </GridSpan>
+          <GridSpan columns={1} className="min-w-0 wrap-anywhere">
+            {right}
+          </GridSpan>
+        </Grid>
+      </VStack>
       <IocSummary s={s} isOpen={iocsOpen} onClose={() => setIocsOpen(false)} />
       <RequestDetails
         row={request}
@@ -517,6 +458,6 @@ function LiveRunPage() {
         s={s}
         onClose={() => setGuestEvent(null)}
       />
-    </VStack>
+    </PageFrame>
   )
 }

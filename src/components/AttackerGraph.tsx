@@ -3,6 +3,7 @@
 // address; past the cap, the rest fold into one "+N more" node that opens the
 // member list.
 import { useMemo } from 'react'
+import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { useNavigate } from '@tanstack/react-router'
 import { attackerGraph, attackerStyle } from '#/lib/graphModels'
@@ -24,10 +25,10 @@ export function AttackerGraph({
   )
   const overflow = model.links.some((l) => l.id === 'overflow')
   return (
-    <div>
+    <VStack>
       <CytoscapeGraph
         model={model}
-        style={attackerStyle}
+        stylesheet={attackerStyle}
         height={420}
         label={`Attacker identity ${id.slice(0, 8)} and its ${ips.length} member addresses`}
         onNodeTap={(nodeId) => {
@@ -42,6 +43,6 @@ export function AttackerGraph({
         }}
       />
       <Text type="supporting">{`${ips.length} member ${ips.length === 1 ? 'address' : 'addresses'}. Open one for its own page${overflow ? '; the rest are in the member list' : ''}. Drag to pan, scroll to zoom.`}</Text>
-    </div>
+    </VStack>
   )
 }

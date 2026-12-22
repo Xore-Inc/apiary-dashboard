@@ -32,7 +32,7 @@ import {
 } from './lib'
 import {
   analyzerStates,
-  dialogOf,
+  editorOf,
   openFromEntry,
   pickSample,
   ticked,
@@ -124,7 +124,7 @@ async function axeDialog(): Promise<void> {
         }
       }
     ).axe
-    const root = document.querySelector('dialog[open]')
+    const root = document.querySelector('[role="main"]')
     if (!root)
       return [
         {
@@ -168,7 +168,7 @@ await settle(page)
 await step(
   'the entry screen has the Full behavioral analysis and Browser-only check cards with both drop zones',
   async () => {
-    await dialog.getByRole('button', { name: 'Close' }).first().click()
+    await page.goBack()
     await dialog.waitFor({ state: 'detached', timeout: 10_000 })
     const text = await page.evaluate(() => document.body.innerText)
     for (const needle of [
@@ -187,14 +187,14 @@ await step(
 )
 
 await step(
-  'a URL entered on the entry screen opens the dialog with it prefilled',
+  'a URL entered on the entry screen opens the editor with it prefilled',
   async () => {
     await page
       .getByLabel('Address', { exact: true })
       .first()
       .fill('https://example.test/landing')
     await page.getByRole('button', { name: 'Analyze URL' }).click()
-    dialog = dialogOf(page)
+    dialog = editorOf(page)
     await dialog.waitFor({ timeout: 15_000 })
     const value = await dialog.getByLabel('Address').first().inputValue()
     if (value !== 'https://example.test/landing')
@@ -210,8 +210,8 @@ await step(
     await dialog
       .getByRole('tab', { name: 'Browser-only check' })
       .waitFor({ timeout: 5000 })
-    await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape').catch(() => undefined)
+    if (page.url().includes('example.test'))
+      throw new Error('the address is in the page URL')
   },
 )
 
@@ -232,7 +232,7 @@ await step(
 )
 
 await step(
-  'axe (WCAG 2.1 A/AA) finds no violation in the open dialog, Simple layout',
+  'axe (WCAG 2.1 A/AA) finds no violation in the editor, Simple layout',
   axeDialog,
 )
 
@@ -264,7 +264,7 @@ await step(
 )
 
 await step(
-  'axe (WCAG 2.1 A/AA) finds no violation in the open dialog, Pro layout',
+  'axe (WCAG 2.1 A/AA) finds no violation in the editor, Pro layout',
   axeDialog,
 )
 
@@ -331,7 +331,7 @@ await step(
       /always run elevated/,
     ]) {
       if (!reason.test(text))
-        throw new Error(`the dialog does not show ${reason}`)
+        throw new Error(`the editor does not show ${reason}`)
     }
     // CAPE takes no extra files: the field is off and says so.
     await dialog.getByRole('tab', { name: 'Tools collection' }).click()
@@ -437,12 +437,6 @@ if (!skip.has('github'))
 await step(
   'the ELF: Auto picks static, Ghidra and the Linux sandbox, and CAPE is disabled',
   async () => {
-    await dialog
-      .getByRole('button', { name: 'Close' })
-      .first()
-      .click()
-      .catch(() => page.keyboard.press('Escape'))
-    await page.keyboard.press('Escape').catch(() => undefined)
     dialog = await openFromEntry(page, base)
     await pickSample(page, dialog, ELF)
     await toPro(dialog)
@@ -496,7 +490,6 @@ if (!TRUNCATED)
   )
 if (TRUNCATED) {
   await step('a truncated ELF: Auto picks static analysis only', async () => {
-    await page.keyboard.press('Escape')
     dialog = await openFromEntry(page, base)
     await pickSample(page, dialog, TRUNCATED)
     await toPro(dialog)
@@ -519,7 +512,6 @@ if (process.env.PROOF_CAPE === '1') {
   await step(
     'Pro with CAPE and the guarded network: the options reach the run record',
     async () => {
-      await page.keyboard.press('Escape')
       dialog = await openFromEntry(page, base)
       await pickSample(page, dialog, PE)
       await toPro(dialog)
@@ -563,14 +555,14 @@ if (process.env.PROOF_CAPE === '1') {
   )
 }
 
-// Phone: the entry screen and both dialog layouts, no sideways scroll.
+// Phone: the entry screen and both editor layouts, no sideways scroll.
 await context.close()
 const phone = await adminSignedIn(browser, {
   viewport: { width: 390, height: 844 },
 })
 const small = await phone.newPage()
 await step(
-  'phone: entry screen and both dialog layouts fit the screen',
+  'phone: entry screen and both editor layouts fit the screen',
   async () => {
     dialog = await openFromEntry(small, base)
     await small.screenshot({ path: shot('simple-empty-phone') })
@@ -582,7 +574,7 @@ await step(
       (el) => el.scrollWidth - el.clientWidth,
     )
     if (overflow > 1)
-      throw new Error(`the dialog scrolls sideways by ${overflow}px on a phone`)
+      throw new Error(`the editor scrolls sideways by ${overflow}px on a phone`)
   },
 )
 

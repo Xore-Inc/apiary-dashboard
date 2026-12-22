@@ -34,6 +34,8 @@ export function markerStripOption(
 ): EChartsOption {
   const rows = MARKER_ROWS.filter((r) => markers.some((m) => m.kind === r.kind))
   return {
+    // The playhead moves the whole time: nothing grows in again.
+    animation: false,
     grid: { top: 4, right: 8, bottom: 4, left: 72 },
     tooltip: {
       trigger: 'item',
@@ -105,6 +107,10 @@ export function resourceBarsOption(
   )
   const percent = key === 'cpu' || points.some((p) => p.memPct !== null)
   return {
+    // Redrawn with every sample, so nothing grows in again. With the large
+    // mode below, 41 ms per update became 14 on a CPU slowed four times
+    // (two charts, 300 samples, dash#657).
+    animation: false,
     grid: { top: 2, right: 2, bottom: 2, left: 2 },
     tooltip: {
       trigger: 'axis',
@@ -136,6 +142,9 @@ export function resourceBarsOption(
       {
         type: 'bar',
         data: values,
+        // One path for all the bars.
+        large: true,
+        largeThreshold: 1,
         barCategoryGap: '20%',
         itemStyle: { color: t.c(key === 'cpu' ? DATA_INK : PALETTE[2]) },
       },

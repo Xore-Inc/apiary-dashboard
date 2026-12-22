@@ -1,10 +1,8 @@
 /**
- * The dialog's top bar (addenda 4 and 5): the tabs Deep analysis and
- * Browser-only check, the live-video toggle, help and close, then the
- * Simple / Pro switch with the visibility summary beside or under it.
+ * The top of the run editor (addenda 4 and 5): the tabs Deep analysis and
+ * Browser-only check, the Simple / Pro switch with the visibility summary
+ * under it, and, beside the page's title, the live-video switch and help.
  */
-import { AppDialogHeader } from '../../AppDialog'
-import { LayoutHeader } from '@astryxdesign/core/Layout'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { IconButton } from '@astryxdesign/core/IconButton'
@@ -19,10 +17,10 @@ import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { visibilitySummary } from '#/lib/runPlan'
 import { liveVideoGate } from '#/lib/runOptions'
-import type { RunDialog, RunTab, UiMode } from './useRunDialog'
+import type { RunEditorState, RunTab, UiMode } from './useRunDialog'
 
-/** The id of the dialog's body, which the two top tabs control. */
-export const RUN_PANEL_ID = 'run-dialog-panel'
+/** The id of the editor's body, which the two top tabs control. */
+export const RUN_PANEL_ID = 'run-editor-panel'
 
 function Help() {
   return (
@@ -30,7 +28,7 @@ function Help() {
       placement="below"
       alignment="end"
       width={340}
-      label="Help for the run dialog"
+      label="Help for the run editor"
       content={
         <VStack gap={2}>
           <Heading level={3}>New analysis</Heading>
@@ -66,7 +64,7 @@ function Help() {
  * an admin while it runs and records it for the report. It follows the chosen
  * sandbox routes' `live_video` capability; with no sandbox analyzer picked
  * there is nothing to stream. Turning it off also drops analyst control. */
-function LiveVideoSwitch({ d, phone }: { d: RunDialog; phone: boolean }) {
+function LiveVideoSwitch({ d, phone }: { d: RunEditorState; phone: boolean }) {
   const gate = liveVideoGate(d.dynamic ? d.scoped : undefined)
   const on = Boolean(d.shared?.liveVideo) && !gate.isDisabled
   return (
@@ -96,55 +94,49 @@ function LiveVideoSwitch({ d, phone }: { d: RunDialog; phone: boolean }) {
   )
 }
 
-export function TopBar({ d }: { d: RunDialog }) {
-  const pro = d.mode === 'pro'
+/** Beside the page's title: the live-video switch and the help. */
+export function EditorActions({ d }: { d: RunEditorState }) {
   const phone = useMediaQuery('(max-width: 640px)')
   return (
     <>
-      <AppDialogHeader
-        title="New analysis"
-        hasDivider={false}
-        endContent={
-          <HStack gap={2} vAlign="center">
-            <LiveVideoSwitch d={d} phone={phone} />
-            <Help />
-          </HStack>
-        }
-      />
-      <LayoutHeader hasDivider={false}>
-        <VStack gap={2}>
-          <HStack gap={3} vAlign="center" wrap="wrap">
-            <TabList
-              value={d.state.tab}
-              onChange={(v) => d.patch({ tab: v as RunTab })}
-              size="sm"
-              role="tablist"
-            >
-              <Tab value="deep" label="Deep analysis" panelId={RUN_PANEL_ID} />
-              <Tab
-                value="browser"
-                label="Browser-only check"
-                panelId={RUN_PANEL_ID}
-              />
-            </TabList>
-            <StackItem size="fill" />
-            <SegmentedControl
-              label="Options view"
-              value={d.mode}
-              size="sm"
-              onChange={(v) => d.patch({ mode: v as UiMode })}
-            >
-              <SegmentedControlItem value="simple" label="Simple" />
-              <SegmentedControlItem value="pro" label="Pro" />
-            </SegmentedControl>
-          </HStack>
-          <HStack hAlign={pro ? 'end' : 'start'}>
-            <Text type="supporting">
-              {visibilitySummary(d.picks, d.state.privacy)}
-            </Text>
-          </HStack>
-        </VStack>
-      </LayoutHeader>
+      <LiveVideoSwitch d={d} phone={phone} />
+      <Help />
     </>
+  )
+}
+
+/** The two kinds of analysis, the Simple / Pro switch, and who will see it. */
+export function EditorTabs({ d }: { d: RunEditorState }) {
+  return (
+    <VStack gap={2}>
+      <HStack gap={3} vAlign="center" wrap="wrap">
+        <TabList
+          value={d.state.tab}
+          onChange={(v) => d.patch({ tab: v as RunTab })}
+          size="sm"
+          role="tablist"
+        >
+          <Tab value="deep" label="Deep analysis" panelId={RUN_PANEL_ID} />
+          <Tab
+            value="browser"
+            label="Browser-only check"
+            panelId={RUN_PANEL_ID}
+          />
+        </TabList>
+        <StackItem size="fill" />
+        <SegmentedControl
+          label="Options view"
+          value={d.mode}
+          size="sm"
+          onChange={(v) => d.patch({ mode: v as UiMode })}
+        >
+          <SegmentedControlItem value="simple" label="Simple" />
+          <SegmentedControlItem value="pro" label="Pro" />
+        </SegmentedControl>
+      </HStack>
+      <Text type="supporting">
+        {visibilitySummary(d.picks, d.state.privacy)}
+      </Text>
+    </VStack>
   )
 }

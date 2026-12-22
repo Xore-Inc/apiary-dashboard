@@ -27,7 +27,7 @@ import type { RunState } from '#/data/runState'
 import { orPending } from '#/lib/pending'
 import { keepWithin } from '#/lib/query'
 
-import { payloadRunsArgs, runParam } from './payloadRunsArgs'
+import { payloadRunsArgs, runParam, viewerSearch } from './payloadRunsArgs'
 
 export { payloadRunsArgs, runParam }
 
@@ -126,7 +126,12 @@ export function PayloadRunsView({
   const select = (runId: string) =>
     void navigate({
       to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, run: runId }),
+      // Another run: nothing opened in this one's viewer goes along.
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...viewerSearch({}),
+        run: runId,
+      }),
       resetScroll: false,
     } as never)
   if (!page) {

@@ -325,6 +325,7 @@ describe('which queries the real backend answers', () => {
         'setRunChild',
         'setRunPresetPrefs',
         'startAnalysisRun',
+        'runAgain',
         'startLiveView',
         'liveControl',
         'getLiveStream',
@@ -2028,6 +2029,37 @@ describe('the mutations', () => {
         error: 'share links are not configured on this backend',
       },
     ])
+  })
+
+  it('repeats a run through the backend and passes a refusal on as it is worded (#683)', async () => {
+    const run = {
+      id: 'wr-2',
+      payload_sha256: 'a'.repeat(64),
+      owner: 'alice',
+      state: 'queued',
+      created_at: '',
+      updated_at: '',
+      children: [],
+    }
+    const calls = stub({
+      '/api/v1/workbench/runs/wr-1/again': { run, reused: false, shares: [] },
+    })
+    const again = liveQuery('runAgain', admin) as Backend['runAgain']
+    expect(await again('wr-1')).toMatchObject({
+      run: { id: 'wr-2' },
+      reused: false,
+      shares: [],
+    })
+    expect(calls[0]).toContain('/api/v1/workbench/runs/wr-1/again')
+    const reason =
+      'This run cannot be repeated with the same settings: network mode vpn is not available'
+    stub({
+      '/api/v1/workbench/runs/wr-1/again': fail(
+        400,
+        JSON.stringify({ error: reason }),
+      ),
+    })
+    await expect(again('wr-1')).rejects.toThrow(reason)
   })
 
   it('POSTs a child action and reports what the abort route said', async () => {

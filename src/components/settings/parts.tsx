@@ -1,8 +1,8 @@
 // Building blocks of the settings dialog, after the Astryx settings-dialog
 // template. The template styles with StyleX; this project does not compile
-// StyleX, so the few layout rules it needs ride on component props or inline
-// styles, and the one container query (rows stacking together) is a
-// ResizeObserver on the panel column instead.
+// StyleX, so the few layout rules it needs ride on component props or
+// token-backed utilities, and the one container query (rows stacking
+// together) is a ResizeObserver on the panel column instead.
 import {
   Children,
   createContext,
@@ -28,7 +28,7 @@ import {
   SideNavItem,
   SideNavSection,
 } from '@astryxdesign/core/SideNav'
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
+import { HStack, Stack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
@@ -76,11 +76,11 @@ export function PanelColumn({ children }: { children: ReactNode }) {
     return () => observer.disconnect()
   }, [])
   return (
-    <div ref={ref}>
+    <VStack ref={ref} gap={4}>
       <StackedContext.Provider value={stacked}>
-        <VStack gap={4}>{children}</VStack>
+        {children}
       </StackedContext.Provider>
-    </div>
+    </VStack>
   )
 }
 
@@ -159,20 +159,17 @@ export function SettingsRow({
   const s = settingOf(setting)
   return (
     <VStack padding={4} gap={2} data-setting={s.id}>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: stacked ? 'column' : 'row',
-          alignItems: stacked ? 'stretch' : 'center',
-          gap: stacked ? 8 : 12,
-        }}
+      <Stack
+        direction={stacked ? 'vertical' : 'horizontal'}
+        align={stacked ? 'stretch' : 'center'}
+        gap={stacked ? 2 : 3}
       >
         <StackItem size="fill">
           <HStack gap={2} vAlign="start">
             <VStack paddingBlockStart={0.5}>
               <Icon icon={s.icon} size="sm" color="secondary" />
             </VStack>
-            <VStack gap={0.5} style={{ maxWidth: stacked ? 'none' : 420 }}>
+            <VStack gap={0.5} maxWidth={stacked ? undefined : 420}>
               <HStack gap={1.5} vAlign="center">
                 <Text type="label">{s.title}</Text>
                 {accessory}
@@ -184,9 +181,9 @@ export function SettingsRow({
           </HStack>
         </StackItem>
         {control !== undefined && (
-          <div style={{ flexShrink: 0 }}>{control}</div>
+          <StackItem className="shrink-0">{control}</StackItem>
         )}
-      </div>
+      </Stack>
       {detail}
     </VStack>
   )
@@ -196,54 +193,29 @@ export function SettingsRow({
 
 function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
   const bar = (width: string) => (
-    <div
-      style={{
-        height: 4,
-        width,
-        borderRadius: 999,
-        backgroundColor: 'var(--color-border-emphasized)',
-      }}
-    />
+    <StackItem className={`h-1 rounded-full bg-border-strong ${width}`} />
   )
   return (
     <Theme theme={neutralTheme} mode={mode}>
-      <div
-        style={{
-          height: '100%',
-          padding: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          backgroundColor: 'var(--color-background-muted)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          {bar('66%')}
-          {bar('50%')}
-        </div>
-        <div
-          style={{
-            flex: 1,
-            padding: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 4,
-            backgroundColor: 'var(--color-background-surface)',
-          }}
-        >
-          {bar('50%')}
-          {bar('50%')}
-          {bar('50%')}
-        </div>
-      </div>
+      <VStack height="100%" padding={2} gap={1.5} className="bg-muted">
+        <VStack hAlign="center" gap={1}>
+          {bar('w-2/3')}
+          {bar('w-1/2')}
+        </VStack>
+        <StackItem size="fill">
+          <VStack
+            height="100%"
+            padding={2}
+            gap={1}
+            vAlign="center"
+            className="bg-surface"
+          >
+            {bar('w-1/2')}
+            {bar('w-1/2')}
+            {bar('w-1/2')}
+          </VStack>
+        </StackItem>
+      </VStack>
     </Theme>
   )
 }
@@ -289,31 +261,20 @@ export function ThemeChoiceCards({
           >
             <VStack gap={1.5}>
               <AspectRatio ratio={3 / 2}>
-                <div
+                <HStack
                   aria-hidden
-                  style={{
-                    height: '100%',
-                    overflow: 'hidden',
-                    borderRadius: 'var(--radius-element)',
-                    pointerEvents: 'none',
-                    display: 'flex',
-                  }}
+                  height="100%"
+                  className="pointer-events-none overflow-hidden rounded-lg"
                 >
-                  {choice.value === 'system' ? (
-                    <>
-                      <div style={{ flex: 1 }}>
-                        <ThemePreviewCanvas mode="light" />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <ThemePreviewCanvas mode="dark" />
-                      </div>
-                    </>
-                  ) : (
-                    <div style={{ flex: 1 }}>
-                      <ThemePreviewCanvas mode={choice.value} />
-                    </div>
-                  )}
-                </div>
+                  {(choice.value === 'system'
+                    ? (['light', 'dark'] as const)
+                    : [choice.value]
+                  ).map((mode) => (
+                    <StackItem key={mode} size="fill">
+                      <ThemePreviewCanvas mode={mode} />
+                    </StackItem>
+                  ))}
+                </HStack>
               </AspectRatio>
               <HStack gap={1} vAlign="center" hAlign="center">
                 <Icon icon={choice.icon} size="sm" color="secondary" />
@@ -475,14 +436,9 @@ export function SettingsSideNav({
   return (
     <SideNav
       aria-label="Settings sections"
-      style={{ flexShrink: 0 }}
+      className="shrink-0"
       header={
-        <HStack
-          gap={2}
-          vAlign="center"
-          paddingInline={2}
-          style={{ minHeight: 32 }}
-        >
+        <HStack gap={2} vAlign="center" paddingInline={2} minHeight={32}>
           <Heading level={4} id={titleId}>
             Settings
           </Heading>
@@ -502,7 +458,7 @@ export function SettingsSideNav({
           <SideNavSection
             key={group.label}
             title={`${group.label} · ${group.scope}`}
-            style={{ paddingBlock: 'var(--spacing-2)' }}
+            className="py-2"
           >
             {group.panels.map((panel) => (
               <SideNavItem
@@ -550,24 +506,8 @@ export function SettingsPanelHeading({
 /** The close control, pinned to the pane's top corner while the panel scrolls. */
 export function PinnedClose({ onClose }: { onClose: () => void }) {
   return (
-    <div
-      style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 1,
-        height: 0,
-        display: 'flex',
-        justifyContent: 'flex-end',
-        width: '100%',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          backgroundColor: 'var(--color-background-surface)',
-          borderRadius: 'var(--radius-element)',
-        }}
-      >
+    <HStack hAlign="end" width="100%" className="sticky top-0 z-1 h-0">
+      <HStack className="h-fit rounded-lg bg-surface">
         <IconButton
           label="Close"
           variant="ghost"
@@ -575,8 +515,8 @@ export function PinnedClose({ onClose }: { onClose: () => void }) {
           icon={<Icon icon="close" size="sm" />}
           onClick={onClose}
         />
-      </div>
-    </div>
+      </HStack>
+    </HStack>
   )
 }
 
@@ -596,28 +536,29 @@ export function SettingsPanelTabs({
       ?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [active])
   return (
-    <div ref={ref}>
-      <HStack
-        as="nav"
-        aria-label="Settings sections"
-        gap={1}
-        wrap="nowrap"
-        isScrollable
-        paddingInline={3}
-        paddingBlock={2}
-      >
-        {PANELS.filter((panel) => !isAdminPanel(panel.id)).map((panel) => (
-          <Button
-            key={panel.id}
-            label={panel.label}
-            icon={<Icon icon={panel.icon} size="sm" />}
-            variant={panel.id === active ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-current={panel.id === active ? 'page' : undefined}
-            onClick={() => onSelect(panel.id)}
-          />
-        ))}
-      </HStack>
-    </div>
+    <HStack
+      ref={ref}
+      as="nav"
+      className="shrink-0"
+      aria-label="Settings sections"
+      gap={1}
+      wrap="nowrap"
+      isScrollable
+      paddingInline={3}
+      paddingBlock={2}
+    >
+      {PANELS.filter((panel) => !isAdminPanel(panel.id)).map((panel) => (
+        <Button
+          key={panel.id}
+          label={panel.label}
+          className="shrink-0"
+          icon={<Icon icon={panel.icon} size="sm" />}
+          variant={panel.id === active ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-current={panel.id === active ? 'page' : undefined}
+          onClick={() => onSelect(panel.id)}
+        />
+      ))}
+    </HStack>
   )
 }

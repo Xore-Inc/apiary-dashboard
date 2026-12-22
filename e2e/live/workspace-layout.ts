@@ -6,19 +6,22 @@
 //     [WEB_PAGE=1] [EXPECT_TLS=1] [SHOTS_ONLY=1] bun e2e/live/workspace-layout.ts
 //
 // LIVE_RUN (a run with live video, still running):
-// 1. the page is focused: no app navigation, a top bar (back, name, verdict,
-//    share, close), the status banner, the screen, the right column (Results,
-//    Restart, the Processes / Browser data / Actions tabs) and the bottom strip
+// 1. the page is in the app shell (#677): the navigation, the page header (name,
+//    verdict, share), the status banner, the screen, the right column (Results,
+//    Run again, the Processes / Browser data / Actions tabs) and the bottom strip
 //    (HTTP requests / Connections / DNS requests / Network threats);
 // 2. an HTTP row opens the Request details drawer with its Request and
-//    Response sections.
+//    Response sections;
+// 3. one session at every width, sidebar state and time setting: the screen's
+//    element stays and no second connection opens; Fit, 1:1 and Pan change the
+//    picture only, and a drag in Pan sends the guest nothing (#658).
 // REPLAY_RUN (finished, recorded):
-// 3. the same layout with the Recorded banner, the recording, the scrubber,
+// 4. the same layout with the Recorded banner, the recording, the scrubber,
 //    play/pause, speed and Show all;
-// 4. time sync: at the start fewer rows than with Show all; seeking back drops them again;
-// 5. request details of a decrypted row show pseudo-headers (HTTP/2) and the body.
+// 5. time sync: at the start fewer rows than with Show all; seeking back drops them again;
+// 6. request details of a decrypted row show pseudo-headers (HTTP/2) and the body.
 // WEB_PAGE=1 (with REPLAY_RUN, a URL run):
-// 6. /analysis/web/<run>/1: verdict, summary row (domain, SSL, created, age,
+// 7. /analysis/web/<run>/1: verdict, summary row (domain, SSL, created, age,
 //    registrar), the four tabs, certificate, DNS A records, screenshots,
 //    technologies; EXPECT_TLS=1 requires a valid certificate chain.
 // Every step takes a desktop (1440×900) and a phone (390×844) screenshot.
@@ -31,6 +34,7 @@ import {
   info,
   launch,
   pass,
+  requireSession,
   shot,
 } from './lib'
 import type { BrowserContext, Page } from 'playwright-core'
@@ -98,17 +102,13 @@ const tabCount = async (name: string): Promise<number> => {
   return Number(/([\d,]+)\s*$/.exec(label)?.[1]?.replace(/,/g, '') ?? '0')
 }
 
-async function focusedLayout(label: string) {
+async function shellLayout(label: string) {
   await page
-    .getByRole('button', { name: 'Back' })
+    .getByRole('button', { name: 'Share' })
     .first()
     .waitFor({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'Close the workspace' }).waitFor()
-  await page.getByRole('button', { name: 'Share' }).first().waitFor()
-  if (
-    await page.getByRole('navigation', { name: /main|primary|side/i }).count()
-  )
-    throw new Error('the app navigation is shown on the focused workspace')
+  if (!(await page.getByRole('navigation').first().isVisible()))
+    throw new Error('the app navigation is not on the workspace')
   for (const t of [
     'Processes',
     'Browser data',
@@ -121,49 +121,163 @@ async function focusedLayout(label: string) {
     await tabOf(page, t).waitFor({ timeout: 15_000 })
   }
   await page.getByRole('link', { name: 'Results' }).first().waitFor()
-  await page.getByRole('button', { name: 'Restart' }).first().waitFor()
+  await page.getByRole('button', { name: 'Run again' }).first().waitFor()
   await page.screenshot({ path: shot(label), fullPage: false })
 }
 
+const WIDTHS = [
+  [1920, 1000],
+  [1200, 800],
+  [820, 1100],
+  [390, 844],
+  [640, 400],
+  [1440, 900],
+] as const
+
+/** The element at `selector` is the same one at every width and after a time
+ * setting changed; nothing scrolls sideways. */
+async function keepsItsElement(selector: string) {
+  const held = page.locator(selector).first()
+  await held.waitFor({ timeout: 60_000 })
+  await held.evaluate((el) => {
+    ;(window as unknown as { held?: Element }).held = el
+  })
+  const same = async (when: string) => {
+    if (
+      !(await held.evaluate(
+        (el) => (window as unknown as { held?: Element }).held === el,
+      ))
+    )
+      throw new Error(`${selector} was mounted again: ${when}`)
+  }
+  for (const [width, height] of WIDTHS) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(800)
+    await same(`${width}x${height}`)
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    if (over > 1)
+      throw new Error(`${width}x${height} scrolls sideways by ${over}px`)
+    await page.screenshot({ path: shot(`workspace-${width}`) })
+  }
+  // The clock, changed and put back in the settings over the page.
+  await page
+    .getByRole('navigation', { name: 'Side navigation' })
+    .locator('button[aria-haspopup="menu"]')
+    .last()
+    .click()
+  await page.getByRole('menuitem', { name: 'Settings' }).first().click()
+  const settings = page.locator('dialog[open]').first()
+  await settings.getByText('Time & live data').first().click()
+  // This writes a preference: the test accounts only.
+  await requireSession(page, browser)
+  const clock = settings.getByRole('radiogroup', { name: 'Clock' })
+  const chosen = await clock.getByRole('radio', { checked: true }).innerText()
+  const other = chosen.includes('24') ? '12-hour' : '24-hour'
+  await clock.getByText(other, { exact: true }).click()
+  await page.waitForTimeout(2000)
+  await same(`the clock is ${other}`)
+  await clock.getByText(chosen.trim(), { exact: true }).click()
+  await page.waitForTimeout(2000)
+  await page.keyboard.press('Escape')
+  await same('the clock is back')
+}
+
 if (liveRun) {
-  await step(
-    'the live workspace is a focused page with the new layout',
-    async () => {
-      await page.goto(`${base}/live/${liveRun}/${route}`)
-      await page
-        .getByText(
-          /Starting|Interactive|Automated|Recorded|The live session is over/,
-        )
-        .first()
-        .waitFor({ timeout: 60_000 })
-      if (!shotsOnly) await focusedLayout('workspace-live')
-      else
-        await page.screenshot({ path: shot('workspace-live'), fullPage: false })
-      const deadline = Date.now() + 240_000
-      while (!shotsOnly && (await tabCount('HTTP requests')) === 0) {
-        if (Date.now() > deadline)
-          throw new Error('no HTTP request arrived live')
-        await page.waitForTimeout(3000)
-      }
-      info(
-        `live: HTTP ${await tabCount('HTTP requests')}, connections ${await tabCount('Connections')}, DNS ${await tabCount('DNS requests')}`,
+  await step('the live workspace is in the shell with its layout', async () => {
+    await page.goto(`${base}/live/${liveRun}/${route}`)
+    await page
+      .getByText(
+        /Starting|Interactive|Automated|Recorded|The live session is over/,
       )
-      await page.screenshot({
-        path: shot('workspace-live-filled'),
-        fullPage: false,
+      .first()
+      .waitFor({ timeout: 60_000 })
+    if (!shotsOnly) await shellLayout('workspace-live')
+    else
+      await page.screenshot({ path: shot('workspace-live'), fullPage: false })
+    const deadline = Date.now() + 240_000
+    while (!shotsOnly && (await tabCount('HTTP requests')) === 0) {
+      if (Date.now() > deadline) throw new Error('no HTTP request arrived live')
+      await page.waitForTimeout(3000)
+    }
+    info(
+      `live: HTTP ${await tabCount('HTTP requests')}, connections ${await tabCount('Connections')}, DNS ${await tabCount('DNS requests')}`,
+    )
+    await page.screenshot({
+      path: shot('workspace-live-filled'),
+      fullPage: false,
+    })
+    await phone(
+      admin,
+      `${base}/live/${liveRun}/${route}`,
+      'workspace-live',
+      (p) =>
+        p
+          .getByText(/Starting|Interactive|Automated/)
+          .first()
+          .waitFor({ timeout: 30_000 }),
+    )
+  })
+
+  await step('one session at every width and time setting', async () => {
+    let sockets = 0
+    page.on('websocket', (ws) => {
+      if (ws.url().includes('/api/live-view')) sockets += 1
+    })
+    await page.locator('[data-vnc-state="connected"]').waitFor({
+      timeout: 60_000,
+    })
+    await keepsItsElement('[data-vnc-state]')
+    if (sockets) throw new Error(`${sockets} more connections were opened`)
+  })
+
+  await step('Fit, 1:1 and Pan change the picture only', async () => {
+    let input = 0
+    page.on('websocket', (ws) => {
+      if (!ws.url().includes('/api/live-view')) return
+      // RFB: 4 is a key, 5 the pointer.
+      ws.on('framesent', ({ payload }) => {
+        if (typeof payload !== 'string' && [4, 5].includes(payload[0]))
+          input += 1
       })
-      await phone(
-        admin,
-        `${base}/live/${liveRun}/${route}`,
-        'workspace-live',
-        (p) =>
-          p
-            .getByText(/Starting|Interactive|Automated/)
-            .first()
-            .waitFor({ timeout: 30_000 }),
-      )
-    },
-  )
+    })
+    await page.reload({ waitUntil: 'load' })
+    await page.locator('[data-vnc-state="connected"]').waitFor({
+      timeout: 60_000,
+    })
+    const screen = page.locator('[data-vnc-state]')
+    const size = page.getByRole('radiogroup', { name: 'Screen size' })
+    const drag = async () => {
+      const box = await screen.boundingBox()
+      if (!box) throw new Error('the screen has no box')
+      await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 20, box.y + 20, { steps: 10 })
+      await page.mouse.up()
+      await page.mouse.click(box.x + 40, box.y + 40)
+      await page.waitForTimeout(500)
+    }
+    const interacts = (await screen.getAttribute('data-vnc-mode')) !== 'view'
+    await size.getByText('1:1', { exact: true }).click()
+    await page.waitForTimeout(500)
+    const actual = await screen
+      .locator('canvas')
+      .evaluate((c: HTMLCanvasElement) => c.width === c.clientWidth)
+    if (!actual) throw new Error('1:1 does not show the guest pixel for pixel')
+    await page.screenshot({ path: shot('workspace-live-actual') })
+    if (interacts) await size.getByText('Pan', { exact: true }).click()
+    await page.mouse.move(5, 5)
+    await page.waitForTimeout(500)
+    input = 0
+    await drag()
+    if (input) throw new Error(`panning sent the guest ${input} input messages`)
+    await page.screenshot({ path: shot('workspace-live-pan') })
+    await size.getByText('Fit', { exact: true }).click()
+    info(
+      `mode ${interacts ? 'interactive' : 'view only'}, no input sent by Pan`,
+    )
+  })
 
   await step('a request opens the Request details drawer', async () => {
     await tabOf(page, 'HTTP requests').click()
@@ -190,7 +304,7 @@ if (replayRun) {
       .getByText('Recorded', { exact: true })
       .first()
       .waitFor({ timeout: 60_000 })
-    if (!shotsOnly) await focusedLayout('workspace-replay')
+    if (!shotsOnly) await shellLayout('workspace-replay')
     await page.getByTestId('replay-video').waitFor({ timeout: 30_000 })
     await page.getByRole('button', { name: /^Play$|^Pause$/ }).waitFor()
     await page.getByRole('slider', { name: 'Playback position' }).waitFor()
@@ -211,6 +325,21 @@ if (replayRun) {
           .first()
           .waitFor({ timeout: 30_000 }),
     )
+  })
+
+  await step('the playback survives every width and time setting', async () => {
+    const video = page.getByTestId('replay-video')
+    const slider = page.getByRole('slider', { name: 'Playback position' })
+    await slider.focus()
+    for (let i = 0; i < 12; i += 1) await page.keyboard.press('ArrowRight')
+    const at = () =>
+      video.evaluate((v) => Math.round((v as HTMLVideoElement).currentTime))
+    await page.waitForTimeout(800)
+    const before = await at()
+    await keepsItsElement('[data-testid="replay-video"]')
+    if ((await at()) !== before)
+      throw new Error(`the playback moved from ${before} to ${await at()} s`)
+    info(`position kept at ${before} s`)
   })
 
   await step('the tables follow the playback position', async () => {

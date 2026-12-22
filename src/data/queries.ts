@@ -762,6 +762,11 @@ const rotateCredentialFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('rotateCredential', data)) as Json)
 export const rotateCredential = announced('rotateCredential', rotateCredentialFn) as Queries['rotateCredential']
 
+const runAgainFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('runAgain', data)) as Json)
+export const runAgain = announced('runAgain', runAgainFn) as Queries['runAgain']
+
 const runServiceActionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('runServiceAction', data)) as Json)

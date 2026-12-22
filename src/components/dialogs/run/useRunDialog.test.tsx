@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-// What the dialog may submit while its own reads and writes are still moving
+// What the editor may submit while its own reads and writes are still moving
 // (#678, #679, #680, #682).
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useRunDialog } from './useRunDialog'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emptyRunSpec } from '#/lib/runOptions'
+import { useRunEditor } from './useRunDialog'
 
 const read = vi.hoisted(() => (key: string) => () => ({
   queryKey: [key],
   queryFn: () => Promise.resolve(null),
 }))
+const catalog = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 vi.mock('#/data/resources', () => ({
   analyzerCatalogQuery: (hash: string, url?: string) => ({
     queryKey: ['catalog', hash, url ?? ''],
-    queryFn: () => Promise.resolve(null),
+    queryFn: () => catalog(),
   }),
   payloadAnalysisQuery: read('payload'),
   runPresetsQuery: read('presets'),
@@ -31,6 +33,7 @@ vi.mock('#/data/writes', () => ({
 const uploadTool = vi.hoisted(() => vi.fn<(file: File) => Promise<unknown>>())
 vi.mock('#/lib/upload', () => ({ uploadTool, uploadSample: vi.fn() }))
 
+beforeEach(() => void catalog.mockResolvedValue(null))
 afterEach(() => {
   cleanup()
   uploadTool.mockReset()
@@ -40,17 +43,49 @@ const stored = (file: File) =>
   Promise.resolve({ sha256: file.name, name: file.name, size: 1, kind: 'exe' })
 const tool = (name: string) => new File(['x'], name)
 
-const dialog = (init: Parameters<typeof useRunDialog>[0]) => {
+const editor = (init: Parameters<typeof useRunEditor>[0]) => {
   const client = new QueryClient()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return renderHook(() => useRunDialog(init, true), { wrapper }).result
+  const name = crypto.randomUUID()
+  return renderHook(() => useRunEditor(init, name), { wrapper }).result
 }
 
-describe('useRunDialog', () => {
+describe('useRunEditor', () => {
+  it('keeps a browser for a URL run once any option was changed', async () => {
+    catalog.mockResolvedValue({
+      classification: {
+        code: 'url',
+        category: 'url',
+        dynamic: true,
+        platform: 'Windows',
+      },
+      analyzers: [
+        {
+          id: 'sandbox',
+          wireId: 'windows-sandbox',
+          label: 'Windows sandbox',
+          available: true,
+          applicable: true,
+          runSpec: emptyRunSpec('windows-sandbox'),
+        },
+      ],
+    })
+    const d = editor({ url: 'https://a.example.test/' })
+    await waitFor(() => expect(d.current.picks).toEqual(['windows']))
+    expect(d.current.shared?.browser).toBe('default')
+    act(() => d.current.setPrivacy({ autoDeleteDays: 7 }))
+    expect(d.current.shared?.browser).toBe('default')
+    act(() => d.current.setRun({ durationSeconds: 90 }))
+    expect(d.current.valueOf('windows-sandbox')).toMatchObject({
+      browser: 'default',
+      durationSeconds: 90,
+    })
+  })
+
   it('blocks the run until the address in the box has settled (#679)', async () => {
-    const d = dialog({ url: 'https://a.example.test/' })
+    const d = editor({ url: 'https://a.example.test/' })
     await waitFor(() => expect(d.current.url).toBe('https://a.example.test/'))
     act(() => d.current.patch({ url: 'https://b.example.test/' }))
     expect(d.current.url).toBe('https://a.example.test/')
@@ -59,7 +94,7 @@ describe('useRunDialog', () => {
   })
 
   it('keeps a publication confirmation to the sample it was given for (#680)', () => {
-    const d = dialog({ hash: 'a'.repeat(64) })
+    const d = editor({ hash: 'a'.repeat(64) })
     act(() =>
       d.current.patch({ confirmPublish: true, confirmedHash: d.current.hash }),
     )
@@ -69,7 +104,7 @@ describe('useRunDialog', () => {
   })
 
   it('blocks the run until the last tool has arrived (#682)', async () => {
-    const d = dialog({ hash: 'a'.repeat(64) })
+    const d = editor({ hash: 'a'.repeat(64) })
     let finish = () => {}
     uploadTool.mockImplementationOnce(stored).mockImplementationOnce(
       (file) =>
@@ -89,7 +124,7 @@ describe('useRunDialog', () => {
     `${name} was not added. Retry or remove it under Tools collection.`
 
   it('blocks the run after a failed upload until it is retried or removed (#682)', async () => {
-    const d = dialog({ hash: 'a'.repeat(64) })
+    const d = editor({ hash: 'a'.repeat(64) })
     uploadTool.mockImplementation(stored)
     uploadTool.mockRejectedValueOnce(new Error('Upload refused (502).'))
     await act(() => d.current.addTools([tool('a.exe'), tool('b.exe')]))
@@ -108,7 +143,7 @@ describe('useRunDialog', () => {
   })
 
   it('names files with an equal name or past the limit instead of dropping them (#682)', async () => {
-    const d = dialog({ hash: 'a'.repeat(64) })
+    const d = editor({ hash: 'a'.repeat(64) })
     uploadTool.mockImplementation(stored)
     await act(() => d.current.addTools([tool('a.exe'), tool('A.EXE')]))
     expect(uploadTool).toHaveBeenCalledTimes(1)

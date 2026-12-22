@@ -1,7 +1,7 @@
 // The live workspace's right column (APIARY#4338, addenda 2 and 3): narrow and
 // dense. The threat banner with the key findings; the target (copy), its mode,
 // the guest, start and total or remaining time; tags and indicator icons from
-// observed behaviour; Results and Restart; while live, the session timer with
+// observed behaviour; Results and Run again; while live, the session timer with
 // Add time and Stop and who drives; CPU and RAM as bars over the run; and the
 // Processes / Browser data / Actions tabs with counts and one search box.
 import { actionText } from '#/lib/runActions'

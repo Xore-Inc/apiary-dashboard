@@ -29,7 +29,7 @@ import {
   shot,
   signedIn,
 } from './lib'
-import { dialogOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
+import { editorOf, openFromEntry, pickSample, toPro } from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 const elf = process.env.SAMPLE_ELF?.trim() || process.env.SAMPLE?.trim() || ''
@@ -125,7 +125,7 @@ if (!runId) {
     fail('sample', 'SAMPLE_ELF is unset')
     await done(browser)
   }
-  const dialog = dialogOf(page)
+  const dialog = editorOf(page)
   await step('open the dialog with the Linux sandbox', async () => {
     await openFromEntry(page, base)
     await pickSample(page, dialog, elf)

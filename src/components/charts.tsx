@@ -2,6 +2,8 @@
 // #/lib/chartOptions (pure, tested), the painting in <EChart>, and the
 // legends and empty states here, in Astryx, beside the canvas.
 import { useCallback, useMemo } from 'react'
+import { ScrollableArea } from '@astryxdesign/core/ScrollableArea'
+import { Center } from '@astryxdesign/core/Center'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -42,6 +44,7 @@ import {
   toRows,
 } from '#/lib/chartOptions'
 import type { LineSeries } from '#/lib/chartOptions'
+import { ChartOrData, CoverageData, RankData, SensorData } from './ChartData'
 import { EChart } from './EChart'
 import { SkeletonBlock } from './EntityBlocks'
 import { FlowZoom, useFlowZoom } from './FlowZoom'
@@ -58,20 +61,11 @@ function ChartEmpty({
   label?: string
 }) {
   return (
-    <div
-      style={{
-        height,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 8,
-        backgroundColor: 'var(--color-background-muted)',
-      }}
-    >
+    <Center height={height} className="rounded-lg bg-muted">
       <Text type="supporting" color="secondary">
         {label}
       </Text>
-    </div>
+    </Center>
   )
 }
 
@@ -119,7 +113,7 @@ export function ProtocolTimeline({ buckets }: { buckets: TimeBucket[] }) {
 
 export function Sparkline({ data }: { data: number[] }) {
   const build = useCallback((t: ChartTheme) => sparklineOption(data, t), [data])
-  if (data.length === 0) return <div style={{ height: 36 }} />
+  if (data.length === 0) return <VStack minHeight={36} />
   return <EChart height={36} build={build} label="Trend" />
 }
 
@@ -222,15 +216,11 @@ function HeatScale({ steps }: { steps: number[] }) {
       <Text type="supporting">Fewer events</Text>
       <HStack gap={0.5}>
         {steps.map((pct) => (
-          <span
+          <Icon
             key={pct}
-            aria-hidden="true"
-            style={{
-              width: 20,
-              height: 12,
-              borderRadius: 2,
-              backgroundColor: inkShade(pct),
-            }}
+            icon={StopIcon}
+            size="md"
+            style={{ color: inkShade(pct) }}
           />
         ))}
       </HStack>
@@ -239,21 +229,23 @@ function HeatScale({ steps }: { steps: number[] }) {
   )
 }
 
-/** ATT&CK techniques grouped by tactic; darker = more observed events (one
- * hue, light to dark), never severity. Columns share the panel's width, never
- * narrower than a technique name needs (then the grid scrolls sideways). */
-export function CoverageHeatmap({
-  tactics,
-  cells,
-  hrefOf,
-  label = 'ATT&CK technique coverage by tactic',
-}: {
+type Coverage = {
   tactics: string[]
   cells: KillChainData['coverage']
   /** APIARY#4076: makes each cell open a page (the technique's indicator page). */
   hrefOf?: (technique: string) => string
   label?: string
-}) {
+}
+
+/** ATT&CK techniques grouped by tactic; darker = more observed events (one
+ * hue, light to dark), never severity. Columns share the panel's width, never
+ * narrower than a technique name needs (then the grid scrolls sideways). */
+function CoverageChart({
+  tactics,
+  cells,
+  hrefOf,
+  label,
+}: Coverage & { label: string }) {
   const navigate = useNavigate()
   const [ref, measured] = useMeasuredWidth<HTMLDivElement>()
   const width = Math.max(tactics.length * 126, measured ?? tactics.length * 156)
@@ -262,64 +254,68 @@ export function CoverageHeatmap({
     (t: ChartTheme) => coverageOption(tactics, cells, cellWidth, t),
     [tactics, cells, cellWidth],
   )
-  if (cells.length === 0 || tactics.length === 0)
-    return (
-      <ChartEmpty height={160} label="No techniques observed in this window." />
-    )
   const { rows } = coverageLayout(tactics, cells)
   return (
     <VStack gap={3}>
-      {/* Scrolls sideways when narrow, so a keyboard can reach and scroll it. */}
-      <div
-        ref={ref}
-        style={{ overflowX: 'auto' }}
-        tabIndex={0}
-        role="region"
-        aria-label="ATT&CK technique coverage, scrollable"
-      >
-        <EChart
-          height={30 + rows * 50}
-          width={width}
-          build={build}
-          label={
-            hrefOf
-              ? `${label}. Click a technique for its events and sessions.`
-              : label
-          }
-          onItemClick={
-            hrefOf
-              ? (e) => {
-                  const technique = (
-                    e.data as { cell?: { technique?: string } } | undefined
-                  )?.cell?.technique
-                  if (technique) void navigate({ href: hrefOf(technique) })
-                }
-              : undefined
-          }
-        />
-      </div>
+      <VStack ref={ref}>
+        <ScrollableArea axis="inline" role="region" label={label}>
+          <EChart
+            height={30 + rows * 50}
+            width={width}
+            build={build}
+            label={
+              hrefOf
+                ? `${label}. Click a technique for its events and sessions.`
+                : label
+            }
+            onItemClick={
+              hrefOf
+                ? (e) => {
+                    const technique = (
+                      e.data as { cell?: { technique?: string } } | undefined
+                    )?.cell?.technique
+                    if (technique) void navigate({ href: hrefOf(technique) })
+                  }
+                : undefined
+            }
+          />
+        </ScrollableArea>
+      </VStack>
       <HeatScale steps={HEAT_STEPS} />
     </VStack>
   )
 }
 
+export function CoverageHeatmap({
+  label = 'ATT&CK technique coverage by tactic',
+  ...coverage
+}: Coverage) {
+  if (coverage.cells.length === 0 || coverage.tactics.length === 0)
+    return (
+      <ChartEmpty height={160} label="No techniques observed in this window." />
+    )
+  return (
+    <ChartOrData
+      label={label}
+      chart={() => <CoverageChart {...coverage} label={label} />}
+      data={() => (
+        <CoverageData cells={coverage.cells} hrefOf={coverage.hrefOf} />
+      )}
+    />
+  )
+}
+
 /** Sensors × hours, one hue light→dark; the exact count is in each cell's
  * tooltip, and a click opens that sensor's events. */
-export function SensorHeatmap({
-  rows,
-  startIso,
-}: {
-  rows: HeatmapRow[]
-  startIso: string
-}) {
+type SensorHours = { rows: HeatmapRow[]; startIso: string }
+
+function SensorChart({ rows, startIso }: SensorHours) {
   const navigate = useNavigate()
   const [ref, measured] = useMeasuredWidth<HTMLDivElement>()
   const build = useCallback(
     (t: ChartTheme) => sensorHeatmapOption(rows, startIso, t),
     [rows, startIso],
   )
-  if (rows.length === 0)
-    return <ChartEmpty height={160} label="No sensors reporting." />
   // Never narrower than a readable cell; below that the grid scrolls.
   const width = Math.max(
     HEAT_LABEL_W + 24 * 12,
@@ -327,30 +323,42 @@ export function SensorHeatmap({
   )
   return (
     <VStack gap={2}>
-      <div
-        ref={ref}
-        style={{ overflowX: 'auto' }}
-        tabIndex={0}
-        role="region"
-        aria-label="Hourly events per sensor, scrollable"
-      >
-        <EChart
-          height={rows.length * 23 + 22}
-          width={width}
-          build={build}
-          label="Hourly events per sensor, last 24 hours"
-          onItemClick={(e) => {
-            const sensor = rows[(e.value as number[])[1]]?.sensor
-            if (sensor)
-              void navigate({ to: '/events', search: { sensor } as never })
-          }}
-        />
-      </div>
+      <VStack ref={ref}>
+        <ScrollableArea
+          axis="inline"
+          role="region"
+          label="Hourly events per sensor"
+        >
+          <EChart
+            height={rows.length * 23 + 22}
+            width={width}
+            build={build}
+            label="Hourly events per sensor, last 24 hours"
+            onItemClick={(e) => {
+              const sensor = rows[(e.value as number[])[1]]?.sensor
+              if (sensor)
+                void navigate({ to: '/events', search: { sensor } as never })
+            }}
+          />
+        </ScrollableArea>
+      </VStack>
       <Text type="supporting">
-        Darker cells mean more events. Hover a cell for the exact count; click
-        it for the sensor's events.
+        Darker cells mean more events. Hover a cell for the exact count and
+        click it for the sensor's events, or choose Data.
       </Text>
     </VStack>
+  )
+}
+
+export function SensorHeatmap(hours: SensorHours) {
+  if (hours.rows.length === 0)
+    return <ChartEmpty height={160} label="No sensors reporting." />
+  return (
+    <ChartOrData
+      label="Hourly events per sensor"
+      chart={() => <SensorChart {...hours} />}
+      data={() => <SensorData {...hours} />}
+    />
   )
 }
 
@@ -358,34 +366,48 @@ export function SensorHeatmap({
  * to fit, so a click copies the full value. */
 export function RankBars({
   rows,
+  label,
   height,
 }: {
   rows: CountRow[]
+  /** What is ranked, as the panel's title says it. */
+  label: string
   height?: number
 }) {
   const toast = useToast()
   const build = useCallback((t: ChartTheme) => rankBarsOption(rows, t), [rows])
+  const copy = useCallback(
+    (label: string) => {
+      navigator.clipboard.writeText(label).then(
+        () =>
+          toast({
+            body: `Copied ${label.length > 60 ? `${label.slice(0, 59)}…` : label}`,
+          }),
+        () =>
+          toast({
+            type: 'error',
+            body: 'Could not copy: the browser refused clipboard access.',
+          }),
+      )
+    },
+    [toast],
+  )
   if (rows.length === 0) return <ChartEmpty height={height ?? 140} />
   return (
-    <EChart
-      height={height ?? rankBarsHeight(rows.length)}
-      build={build}
-      label={`${rows.length} values ranked by count. Click a bar to copy its value.`}
-      onItemClick={(e) => {
-        const label = rows[e.dataIndex]?.label
-        if (!label) return
-        navigator.clipboard.writeText(label).then(
-          () =>
-            toast({
-              body: `Copied ${label.length > 60 ? `${label.slice(0, 59)}…` : label}`,
-            }),
-          () =>
-            toast({
-              type: 'error',
-              body: 'Could not copy: the browser refused clipboard access.',
-            }),
-        )
-      }}
+    <ChartOrData
+      label={label}
+      chart={() => (
+        <EChart
+          height={height ?? rankBarsHeight(rows.length)}
+          build={build}
+          label={`${label}: ${rows.length} values ranked by count. Click a bar to copy its value.`}
+          onItemClick={(e) => {
+            const value = rows[e.dataIndex]?.label
+            if (value) copy(value)
+          }}
+        />
+      )}
+      data={() => <RankData rows={rows} onCopy={copy} />}
     />
   )
 }

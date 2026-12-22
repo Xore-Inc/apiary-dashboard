@@ -35,9 +35,11 @@ export function DisplayFacts({ facts }: { facts: DisplayFact[] }) {
 function RegionTable({
   table,
   onOpen,
+  openRow,
 }: {
   table: DisplayTable
   onOpen?: (row: DisplayRow) => void
+  openRow?: string
 }) {
   const columns: TableColumn<DisplayRow>[] = table.columns.map((column) => ({
     key: column.key,
@@ -51,7 +53,7 @@ function RegionTable({
         (row.cells[column.key] ?? '')
       ),
   }))
-  // A row with a detail dialog (the backend's `detail` cell) gets its button.
+  // A row with a detail (the backend's `detail` cell) gets its button.
   if (onOpen)
     columns.push({
       key: 'detail',
@@ -62,7 +64,8 @@ function RegionTable({
           <Button
             label="Details"
             size="sm"
-            variant="ghost"
+            variant={row.cells.detail === openRow ? 'secondary' : 'ghost'}
+            aria-current={row.cells.detail === openRow || undefined}
             onClick={() => onOpen(row)}
             data-viewer-row-open={row.cells.detail}
           />
@@ -111,16 +114,19 @@ export function DisplayRegionPanel({
   onPage,
   busy,
   onOpen,
+  openRow,
 }: {
   region: DisplayRegion
   onPage?: (param: string, page: number) => void
   busy?: boolean
-  /** Opens a row's detail dialog; tables show a Details button per row. */
+  /** Opens a row's detail; tables show a Details button per row. */
   onOpen?: (row: DisplayRow) => void
+  /** The `detail` cell of the row whose detail is open. */
+  openRow?: string
 }) {
   const pager = region.pager
   return (
-    <section data-region={region.id} aria-busy={busy || undefined}>
+    <VStack as="section" data-region={region.id} aria-busy={busy || undefined}>
       <Panel title={region.title}>
         <VStack gap={3}>
           {region.description && (
@@ -144,7 +150,12 @@ export function DisplayRegionPanel({
                 />
               )}
               {region.tables?.map((table) => (
-                <RegionTable key={table.id} table={table} onOpen={onOpen} />
+                <RegionTable
+                  key={table.id}
+                  table={table}
+                  onOpen={onOpen}
+                  openRow={openRow}
+                />
               ))}
               {region.lists?.map((list) => (
                 <RegionList key={list.id} list={list} />
@@ -167,6 +178,6 @@ export function DisplayRegionPanel({
           )}
         </VStack>
       </Panel>
-    </section>
+    </VStack>
   )
 }

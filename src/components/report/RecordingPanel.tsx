@@ -37,12 +37,7 @@ export function RecordingPanel({
           preload="metadata"
           src={apiHref(view.src)}
           aria-label={label}
-          style={{
-            width: '100%',
-            maxHeight: 540,
-            borderRadius: 8,
-            backgroundColor: 'var(--color-background-muted)',
-          }}
+          className="max-h-135 w-full rounded-lg bg-muted"
         />
       ) : (
         <Text type="supporting">

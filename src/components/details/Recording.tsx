@@ -231,7 +231,7 @@ export function Player({ replay }: { replay: Replay }) {
           <Text type="supporting">Full transcript, as text</Text>
         </summary>
         <Card variant="muted" padding={3}>
-          <VStack gap={0} isScrollable style={{ maxHeight: 360 }}>
+          <VStack gap={0} isScrollable className="max-h-90">
             {transcript.split('\n').map((line, i) => (
               <Text key={i} type="code" textWrap="nowrap">
                 {line || ' '}

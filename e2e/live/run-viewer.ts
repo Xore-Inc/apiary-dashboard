@@ -12,7 +12,7 @@
 // answer.
 //
 // Run as the administrator (BETA_ADMIN_STORAGE_STATE). Nothing is written:
-// the Restart run button is never pressed, the menu is opened and closed.
+// the Run again button is never pressed, the menu is opened and closed.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… bun e2e/live/run-viewer.ts
 import {
@@ -79,7 +79,7 @@ for (const [label, target] of [
   )
   check(/Results/.test(text), `${label}: the Results action is shown`)
   check(/Download sample/.test(text), `${label}: Download sample is shown`)
-  check(/Restart run/.test(text), `${label}: Restart run is shown`)
+  check(/Run again/.test(text), `${label}: Run again is shown`)
   check(
     /Key findings/.test(text) && /Network threats/.test(text),
     `${label}: the Key findings are shown`,
@@ -157,9 +157,9 @@ for (const [label, target] of [
       fullPage: true,
     })
 
-    // The full-screen process detail (step 7, ?detail=), its events tables
-    // with the time segment (step 8) and the Behavior activities dialog
-    // (step 9). Opening and closing only.
+    // The process detail in the page (step 7, ?detail=; #675), its events
+    // tables with the time segment (step 8) and the Behavior activities
+    // (step 9). run-details.ts checks the way back.
     await drawer.locator('[data-viewer-more-info]').click()
     await page
       .waitForURL(/[?&]detail=main/, { timeout: 10_000 })
@@ -173,7 +173,7 @@ for (const [label, target] of [
     check(
       new RegExp(`\\[${pid}\\] rundll32\\.exe`).test(
         (await page
-          .getByRole('dialog')
+          .locator('[data-detail-region]')
           .first()
           .innerText()
           .catch(() => '')) || '',
@@ -181,7 +181,7 @@ for (const [label, target] of [
         /\/ 100/.test(detailText) &&
         /Runs a DLL through rundll32/.test(detailText) &&
         /Process timeline/.test(detailText),
-      'windows: "More info" opens the full-screen detail with score, lifetime and behaviours',
+      'windows: "More info" opens the process detail with score, lifetime and behaviours',
     )
     const nav = await detail
       .locator('[data-viewer-detail-nav]')
@@ -194,23 +194,23 @@ for (const [label, target] of [
     await page.screenshot({ path: shot('run-viewer-process-detail') })
     await detail.locator('[data-viewer-behaviour]').first().click()
     await page.waitForURL(/[?&]behaviour=/, { timeout: 10_000 }).catch(() => {})
-    const behaviourDialog = page.locator('[data-viewer-behaviour-dialog]')
-    await behaviourDialog
+    const behaviour = page.locator('[data-viewer-behaviour-detail]')
+    await behaviour
       .locator('[data-viewer-position]')
       .waitFor({ timeout: 30_000 })
       .catch(() => {})
     check(
-      /\d+ of \d+/.test(await behaviourDialog.innerText().catch(() => '')),
-      'windows: a behaviour opens its activities dialog at "1 of N"',
+      /\d+ of \d+/.test(await behaviour.innerText().catch(() => '')),
+      'windows: a behaviour opens its activities at "1 of N"',
     )
-    await behaviourDialog.getByRole('tab', { name: 'AI Sigma rule' }).click()
+    await behaviour.getByRole('tab', { name: 'AI Sigma rule' }).click()
     await page.waitForTimeout(500)
     check(
-      /Sigma/.test(await behaviourDialog.innerText().catch(() => '')),
+      /Sigma/.test(await behaviour.innerText().catch(() => '')),
       'windows: the AI Sigma rule tab shows the rules or why there are none',
     )
-    await page.screenshot({ path: shot('run-viewer-behaviour-dialog') })
-    await page.keyboard.press('Escape')
+    await page.screenshot({ path: shot('run-viewer-behaviour') })
+    await page.getByRole('button', { name: 'Back to the process' }).click()
     await page
       .waitForURL((url) => !url.searchParams.has('behaviour'), {
         timeout: 10_000,
@@ -231,7 +231,7 @@ for (const [label, target] of [
       'windows: an events table has the time-segment slider and the table',
     )
     await page.screenshot({ path: shot('run-viewer-process-events') })
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Back to processes' }).click()
     await page
       .waitForURL((url) => !url.searchParams.has('detail'), {
         timeout: 10_000,
@@ -359,27 +359,27 @@ for (const [label, target] of [
     await page.keyboard.press('Escape')
     await page.screenshot({ path: shot('run-viewer-network'), fullPage: true })
 
-    // The row detail dialogs (step 3, refs 15-18 and 27): Threat details,
+    // The row details (step 3, refs 15-18 and 27): Threat details,
     // whose stream button opens the Network stream; Request details.
     await threats.locator('[data-viewer-row-open]').first().click()
-    const threat = page.locator('[data-viewer-row-dialog="threats"]')
+    const threat = page.locator('[data-viewer-row-detail="threats"]')
     await threat
       .getByText(/SID/)
       .first()
       .waitFor({ timeout: 20_000 })
       .catch(() => {})
-    const threatDialog = await threat.innerText().catch(() => '')
+    const threatDetail = await threat.innerText().catch(() => '')
     check(
-      /Src ⇄ Dst/.test(threatDialog) &&
-        /Packets to server/.test(threatDialog) &&
-        /Rule metadata/.test(threatDialog) &&
-        /not exported/.test(threatDialog),
+      /Src ⇄ Dst/.test(threatDetail) &&
+        /Packets to server/.test(threatDetail) &&
+        /Rule metadata/.test(threatDetail) &&
+        /not exported/.test(threatDetail),
       'windows: Threat details write out the alert, its flow and the rule gap',
     )
     const openStream = threat.getByRole('button', { name: 'Open the stream' })
     if (await openStream.isEnabled().catch(() => false)) {
       await openStream.click()
-      const stream = page.locator('[data-viewer-row-dialog="connections"]')
+      const stream = page.locator('[data-viewer-row-detail="connections"]')
       await stream
         .locator('[data-viewer-chunk], [data-viewer-empty="stream"]')
         .first()
@@ -406,11 +406,13 @@ for (const [label, target] of [
         )
       }
     }
-    await page.keyboard.press('Escape')
+    const toThreat = page.getByRole('button', { name: 'Back to the threat' })
+    if (await toThreat.count()) await toThreat.click()
+    await page.getByRole('button', { name: 'Back to network threats' }).click()
     await threat.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => {})
     check(
-      (await page.locator('[data-viewer-row-dialog]').count()) === 0,
-      'windows: Escape closes the row dialog',
+      (await page.locator('[data-viewer-row-detail]').count()) === 0,
+      'windows: Back closes the row detail',
     )
     await page.goto(
       `${base}/payloads/${target.hash}/sandbox?run=${target.run}&analyzer=${target.analyzer}&view=http`,
@@ -421,7 +423,7 @@ for (const [label, target] of [
     await openRequest.waitFor({ timeout: 30_000 }).catch(() => {})
     if ((await openRequest.count()) > 0) {
       await openRequest.click()
-      const request = page.locator('[data-viewer-row-dialog="http"]')
+      const request = page.locator('[data-viewer-row-detail="http"]')
       await request
         .getByText('Headers')
         .first()
@@ -439,7 +441,7 @@ for (const [label, target] of [
         path: shot('run-viewer-request'),
         fullPage: true,
       })
-      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Back to HTTP requests' }).click()
     } else {
       check(
         /No row matches|no HTTP|did not/i.test(

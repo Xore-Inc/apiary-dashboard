@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/APIARY",
   "path": "arcane/home/honeypot-dashboard/backend-service/openapi.json",
-  "ref": "fix/dash4-export-parity",
-  "sha": "feb256ff5cfac01eb0155a2f5e56f3229c5124ea",
+  "ref": "7adc29a5",
+  "sha": "7adc29a5eb63579398a66444a5284b66f06e6853",
   "apiVersion": 1
 }

@@ -57,13 +57,7 @@ export function AppDialogCancel({ label = 'Cancel' }: { label?: string }) {
   return <Button label={label} variant="secondary" onClick={requestClose} />
 }
 
-export type DialogKind =
-  | 'confirm'
-  | 'form'
-  | 'wizard'
-  | 'large'
-  | 'drawer'
-  | 'fullscreen'
+export type DialogKind = 'confirm' | 'form' | 'wizard' | 'large' | 'drawer'
 
 export const DIALOG_WIDTH: Record<DialogKind, number> = {
   confirm: 440,
@@ -71,8 +65,6 @@ export const DIALOG_WIDTH: Record<DialogKind, number> = {
   wizard: 640,
   large: 960,
   drawer: 760,
-  // A full-screen view (the run viewer's process detail, apiary-dashboard#612) fills the viewport; the width is unused.
-  fullscreen: 1280,
 }
 
 type AppDialogProps = {
@@ -138,7 +130,7 @@ export function AppDialog({
         isOpen={isOpen}
         onOpenChange={(open) => !open && requestClose()}
         purpose="info"
-        variant={phone || kind === 'fullscreen' ? 'fullscreen' : 'standard'}
+        variant={phone ? 'fullscreen' : 'standard'}
         width={width ?? DIALOG_WIDTH[kind]}
         // A drawer (details of a row, APIARY#4338) sits at the end edge, full height, over the page it details.
         {...(kind === 'drawer' && !phone

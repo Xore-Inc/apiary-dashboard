@@ -1,6 +1,10 @@
+/* Utilities last: a token-backed utility on className may override a
+   component's default (bunx astryx docs styling-libraries/tailwind). */
+@layer theme, base, components, reset, astryx-base, astryx-theme, utilities;
 @import 'tailwindcss';
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/core/tailwind-theme.css';
 @import './themes/neutral/neutral-family.css';
 @import './themes/astryx/butter/butter.css';
 @import './themes/astryx/chocolate/chocolate.css';
@@ -119,20 +123,6 @@ html[data-motion='reduced'] *::after {
    its tabs and breadcrumb from the first paint so they never pile up. */
 @media (max-width: 1279px) {
   .apiary-desktop-start {
-    display: none !important;
-  }
-}
-
-/* Phones (below 640 px): the page's views and the range leave the top bar
-   for a row of their own under it. */
-.apiary-phone-only {
-  display: none !important;
-}
-@media (max-width: 639px) {
-  .apiary-phone-only {
-    display: flex !important;
-  }
-  .apiary-not-phone {
     display: none !important;
   }
 }
