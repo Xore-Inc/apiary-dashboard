@@ -22,6 +22,7 @@
     "src/themes/apiary/*/*.js",
     "src/themes/apiary/*/*.d.ts",
     "src/themes/apiary/*/*.css",
+    "public/brand/verbatim/tokens.*",
     "src/data/__fixtures__/**",
     "docs/migration/**",
     "docs/baselines/**",
