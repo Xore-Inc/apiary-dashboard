@@ -1,6 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { virusTotalLink } from '#/lib/toolLinks'
@@ -275,6 +275,28 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
 /** The columns before the zone is known: the skeleton's. */
 const skeletonEventColumns = eventColumns('…')
 
+/** The columns stay the same array while the zone does, so Table draws only
+ * the rows that changed (dash#709). */
+function RecentEvents({
+  rows,
+  zone,
+}: {
+  rows: OverviewEventRow[]
+  zone: string
+}) {
+  const columns = useMemo(() => eventColumns(zone), [zone])
+  return (
+    <Table
+      data={rows}
+      columns={columns}
+      idKey="id"
+      density="compact"
+      textOverflow="truncate"
+      hasHover
+    />
+  )
+}
+
 /** The query of one region over the page's range and a selection. */
 function useRegionArgs() {
   const range = useSearch({
@@ -513,14 +535,7 @@ function LiveView({ head }: { head: OverviewHead | undefined }) {
           />
         ) : (
           available(head.recent, (rows) => (
-            <Table
-              data={rows}
-              columns={eventColumns(head.zone)}
-              idKey="id"
-              density="compact"
-              textOverflow="truncate"
-              hasHover
-            />
+            <RecentEvents rows={rows} zone={head.zone} />
           ))
         )}
       </Panel>
@@ -765,7 +780,7 @@ function Bars({
       {bars.map(([title, key]) => (
         <Panel key={key} title={title}>
           {available(views[key], (rows) => (
-            <RankBars rows={rows} />
+            <RankBars rows={rows} label={title} />
           ))}
         </Panel>
       ))}

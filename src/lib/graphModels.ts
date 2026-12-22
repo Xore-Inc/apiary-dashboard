@@ -45,6 +45,10 @@ function baseStyle(t: ChartTheme): StylesheetJson {
         color: t.c(TOKENS.textSecondary),
         'font-family': t.fontFamily,
         'font-size': 10,
+        // Fitted into its card a dense graph is too small to label (#314):
+        // no label is better than one nobody can read. The line under the
+        // graph names the node in hand.
+        'min-zoomed-font-size': 8,
         'text-valign': 'bottom',
         'text-margin-y': 5,
         'text-background-color': t.c(TOKENS.card),
@@ -324,6 +328,24 @@ export function callGraphStyle(t: ChartTheme): StylesheetJson {
 
 const isKind = (kind: string): kind is EntityKind => kind in ENTITIES
 
+/** Each kind's own outline, so the kinds past the fifth colour, and any
+ * reader who does not tell the colours apart, still have a cue (#314). */
+const GROUP_SHAPES = [
+  ['ellipse', '●'],
+  ['rectangle', '■'],
+  ['triangle', '▲'],
+  ['diamond', '◆'],
+  ['star', '★'],
+  ['hexagon', '⬢'],
+  ['pentagon', '⬟'],
+] as const
+
+export const groupShape = (index: number) =>
+  GROUP_SHAPES[index % GROUP_SHAPES.length][0]
+/** The same outline for the legend. */
+export const groupMark = (index: number) =>
+  GROUP_SHAPES[index % GROUP_SHAPES.length][1]
+
 /** Groups past the fifth colour fall back to neutral. */
 export const groupColor = (index: number) =>
   PALETTE[index] ?? TOKENS.textSecondary
@@ -401,7 +423,10 @@ export function relatedStyle(
     ...Array.from({ length: groupCount }, (_, g) => [
       {
         selector: `node[group = ${g}]`,
-        style: { 'background-color': t.c(groupColor(g)) },
+        style: {
+          'background-color': t.c(groupColor(g)),
+          shape: groupShape(g),
+        },
       },
       {
         selector: `edge[group = ${g}]`,
