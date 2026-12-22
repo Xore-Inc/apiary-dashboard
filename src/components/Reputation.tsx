@@ -4,6 +4,7 @@
 // is one row with its verdict, its own words, the version it came from and
 // when it was looked up. Feeds are matched at ingest and on read; lookup
 // services are asked for hashes, addresses and domains only.
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Link } from '@astryxdesign/core/Link'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
@@ -46,15 +47,15 @@ export function RepToken({ rep }: { rep?: RepBadge }) {
       ? `${LEVEL_LABEL[rep.level]} · ${rep.flagged}`
       : LEVEL_LABEL[rep.level]
   return (
-    <span
-      title={
+    <Tooltip
+      content={
         rep.names.length
           ? `Flagged by ${rep.names.join(', ')}`
           : 'No source flagged it'
       }
     >
       <Token size="sm" color={LEVEL_COLOR[rep.level]} label={label} />
-    </span>
+    </Tooltip>
   )
 }
 

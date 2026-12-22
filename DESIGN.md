@@ -261,6 +261,9 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 
 - **Do** read `bunx astryx docs layout` and the component docs before building a page; start from `bunx astryx build "<idea>"`.
 - **Do** reach every value through a component prop, a semantic token or a token-backed utility.
+- **Do** give a page's filters to `PageFrame`'s `toolbar`: one instance, sticky over the work and scrolling with it on a phone, so a resize keeps the open filter and the focus (#690).
+- **Do** draw heatmaps and rankings through `charts.tsx`: each has a Chart / Data switch, and Data is a table of the same values with links and copy buttons for a keyboard (#710).
+- **Do** keep a table's `columns` one array between renders (module constant or `useMemo`): a new array redraws every row (#709).
 - **Do** keep copper to action and location; let status tokens speak for status.
 - **Do** render collections as Table or List rows, and use Section before Card.
 - **Do** set every attacker- or machine-produced value as code.
@@ -270,7 +273,7 @@ The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge wi
 
 ### Don't:
 
-- **Don't** write hex colors, raw px spacing, hand-written shadows, `style={{…}}` or raw `<div>` layout in app code.
+- **Don't** write hex colors, raw px spacing, hand-written shadows, `style={{…}}` or raw `<div>` layout in app code (`scripts/layout-guard.ts` holds this in CI).
 - **Don't** override `--color-*` in `:root` or tint components locally; color belongs to the theme.
 - **Don't** wrap rows or page sections in Cards, or nest Cards.
 - **Don't** elevate a surface that does not sit above other content.

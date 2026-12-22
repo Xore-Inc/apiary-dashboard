@@ -34,6 +34,16 @@ const EMPHASIZED = 'var(--color-border-emphasized, var(--color-border))'
 const short = (text: string, n: number) =>
   text.length > n ? `${text.slice(0, n - 1)}…` : text
 
+/** Below this zoom the 10 px labels are under 8 px on the screen: no label is
+ * better than one nobody can read (#314). Cytoscape's own
+ * `min-zoomed-font-size` only counts in steps of two. */
+export const LABEL_ZOOM = 0.8
+
+const UNLABELLED = {
+  selector: 'node.unlabelled',
+  style: { 'text-opacity': 0, 'text-background-opacity': 0 },
+}
+
 /** Shared node and edge looks: labels in the theme's text colours and font,
  * hover and dimming by class. */
 function baseStyle(t: ChartTheme): StylesheetJson {
@@ -83,6 +93,7 @@ function baseStyle(t: ChartTheme): StylesheetJson {
       style: { width: 2, 'line-color': t.c(TOKENS.textSecondary) },
     },
     { selector: '.dim', style: { opacity: 0.2 } },
+    UNLABELLED,
   ]
 }
 
@@ -324,6 +335,24 @@ export function callGraphStyle(t: ChartTheme): StylesheetJson {
 
 const isKind = (kind: string): kind is EntityKind => kind in ENTITIES
 
+/** Each kind's own outline, so the kinds past the fifth colour, and any
+ * reader who does not tell the colours apart, still have a cue (#314). */
+const GROUP_SHAPES = [
+  ['ellipse', '●'],
+  ['rectangle', '■'],
+  ['triangle', '▲'],
+  ['diamond', '◆'],
+  ['star', '★'],
+  ['hexagon', '⬢'],
+  ['pentagon', '⬟'],
+] as const
+
+export const groupShape = (index: number) =>
+  GROUP_SHAPES[index % GROUP_SHAPES.length][0]
+/** The same outline for the legend. */
+export const groupMark = (index: number) =>
+  GROUP_SHAPES[index % GROUP_SHAPES.length][1]
+
 /** Groups past the fifth colour fall back to neutral. */
 export const groupColor = (index: number) =>
   PALETTE[index] ?? TOKENS.textSecondary
@@ -401,7 +430,10 @@ export function relatedStyle(
     ...Array.from({ length: groupCount }, (_, g) => [
       {
         selector: `node[group = ${g}]`,
-        style: { 'background-color': t.c(groupColor(g)) },
+        style: {
+          'background-color': t.c(groupColor(g)),
+          shape: groupShape(g),
+        },
       },
       {
         selector: `edge[group = ${g}]`,

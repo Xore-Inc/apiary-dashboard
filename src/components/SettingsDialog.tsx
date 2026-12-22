@@ -2159,7 +2159,7 @@ export function SettingsDialog({
             <SettingsPanelHeading panel={pane} status={status} />
           </StackItem>
           {/* Holds the column the pinned close floats over. */}
-          <div aria-hidden style={{ width: 32 }} />
+          <StackItem aria-hidden className="w-8" />
         </HStack>
         <VStack gap={4}>
           {!isAdmin && pane !== 'account' && (
@@ -2186,7 +2186,7 @@ export function SettingsDialog({
         padding={0}
         aria-labelledby={titleId}
       >
-        <VStack style={{ height: SHELL_HEIGHT }}>
+        <VStack height={SHELL_HEIGHT}>
           {isNarrow ? (
             <VStack gap={0} height="100%">
               <HStack

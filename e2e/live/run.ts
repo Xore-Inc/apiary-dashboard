@@ -58,6 +58,7 @@ const CHECKS = [
   'payload-static',
   'revdeck-chat',
   'run-editor',
+  'charts-layout',
   'run-dialog',
   'palette',
   'payload-filters',

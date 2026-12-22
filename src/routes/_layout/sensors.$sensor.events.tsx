@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Banner } from '@astryxdesign/core/Banner'
 import { useQuery } from '@tanstack/react-query'
@@ -120,6 +121,10 @@ function SensorEvents() {
   // The sensor's id is in the address: the panel and its link need no data.
   const { sensor: id } = parent.useParams()
   const detail = loaded?.detail
+  // The same array while the sensor's reading is, so Table draws only the rows
+  // that changed (dash#709).
+  const reading = detail?.reading
+  const columns = useMemo(() => (reading ? columnsFor(reading) : []), [reading])
   const page = Route.useSearch().page ?? 1
   const navigate = Route.useNavigate()
   // Not the route context: a server-rendered page hydrates without one.
@@ -154,7 +159,7 @@ function SensorEvents() {
             ) : (
               <Table
                 data={events.rows}
-                columns={columnsFor(detail.reading)}
+                columns={columns}
                 idKey="id"
                 density="compact"
                 textOverflow="truncate"

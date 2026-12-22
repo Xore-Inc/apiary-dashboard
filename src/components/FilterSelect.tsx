@@ -162,7 +162,7 @@ function FilterList({
   }
 
   return (
-    <VStack gap={2} style={{ width: '100%', minWidth: 320 }}>
+    <VStack gap={2} width="100%" className="min-w-80">
       <TextInput
         label={`Search ${label.toLowerCase()}`}
         isLabelHidden
@@ -234,7 +234,7 @@ function FilterList({
           onClick={() => toggle(custom)}
         />
       )}
-      <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+      <VStack isScrollable className="max-h-80">
         {matches.length + extra.length > 0 && (
           <CheckboxList
             label={`${label} values`}
@@ -278,7 +278,7 @@ function FilterList({
         {matches.length > MAX_ROWS && (
           <Text type="supporting">{`Showing ${MAX_ROWS} of ${formatNumber(matches.length)}; type to narrow.`}</Text>
         )}
-      </div>
+      </VStack>
     </VStack>
   )
 }
@@ -328,7 +328,7 @@ export function FilterSelect({
   }
 
   return (
-    <div onKeyDown={onKeyDown} style={{ width }}>
+    <VStack onKeyDown={onKeyDown} width={width}>
       <ComplexSelector
         label={isLabelHidden ? `${label}: ${triggerText}` : label}
         isLabelHidden={isLabelHidden}
@@ -369,6 +369,6 @@ export function FilterSelect({
           ) : null
         }
       </ComplexSelector>
-    </div>
+    </VStack>
   )
 }

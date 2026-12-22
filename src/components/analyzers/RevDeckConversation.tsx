@@ -6,6 +6,7 @@
 // Markdown through SafeMarkdown, tool output is code. A long output shows its
 // first part and loads the rest on demand from the run's transcript artifact:
 // cut for size, never dropped.
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { Avatar } from '@astryxdesign/core/Avatar'
 import { Button } from '@astryxdesign/core/Button'
 import {
@@ -170,9 +171,9 @@ function StepTokens({ steps }: { steps: RevDeckStep[] }) {
       </Text>
       <HStack gap={1} wrap="wrap">
         {steps.map((step, i) => (
-          <span key={i} title={step.why}>
+          <Tooltip key={i} content={step.why}>
             <Token size="sm" color="blue" label={describeStep(step)} />
-          </span>
+          </Tooltip>
         ))}
       </HStack>
     </VStack>

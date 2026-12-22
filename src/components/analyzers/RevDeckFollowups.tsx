@@ -1,6 +1,7 @@
 // The automatic follow-ups of a RevDeck run (APIARY#4173): the steps its first
 // answer recommended, which ran, what each found, the budget they spent and
 // why they stopped. The conversation below shows each turn in full.
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -100,9 +101,9 @@ export function RevDeckFollowupsSummary({
           </Text>
           <HStack gap={1} wrap="wrap">
             {followups.pending.map((step, i) => (
-              <span key={i} title={step.why}>
+              <Tooltip key={i} content={step.why}>
                 <Token size="sm" color="blue" label={stepLabel(step)} />
-              </span>
+              </Tooltip>
             ))}
           </HStack>
         </VStack>
@@ -114,9 +115,9 @@ export function RevDeckFollowupsSummary({
           </Text>
           <HStack gap={1} wrap="wrap">
             {followups.notRun.map((step, i) => (
-              <span key={i} title={step.why}>
+              <Tooltip key={i} content={step.why}>
                 <Token size="sm" color="gray" label={stepLabel(step)} />
-              </span>
+              </Tooltip>
             ))}
           </HStack>
         </VStack>

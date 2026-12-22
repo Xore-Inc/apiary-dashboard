@@ -14,7 +14,12 @@ import type { EntityKind } from '#/lib/entities'
 import { isBackendGap } from '#/lib/backendGap'
 import type { BackendGap } from '#/lib/backendGap'
 import type { ChartTheme } from '#/lib/chartTheme'
-import { groupColor, relatedGraph, relatedStyle } from '#/lib/graphModels'
+import {
+  groupColor,
+  groupMark,
+  relatedGraph,
+  relatedStyle,
+} from '#/lib/graphModels'
 import { Panel } from './DashboardBlocks'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
@@ -76,7 +81,7 @@ function RelationGraph({
     <VStack gap={2}>
       <CytoscapeGraph
         model={model}
-        style={style}
+        stylesheet={style}
         height={460}
         label={`Relationships of ${center}`}
         onNodeTap={(id) => {
@@ -87,15 +92,9 @@ function RelationGraph({
       <HStack gap={3} wrap="wrap">
         {groups.map((group, g) => (
           <HStack key={`${group.kind}-${group.label}`} gap={1} vAlign="center">
-            <span
-              aria-hidden="true"
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: '50%',
-                backgroundColor: groupColor(g),
-              }}
-            />
+            <span aria-hidden="true" style={{ color: groupColor(g) }}>
+              {groupMark(g)}
+            </span>
             <Text type="supporting">{group.label}</Text>
           </HStack>
         ))}

@@ -126,7 +126,7 @@ export function DisplayRegionPanel({
 }) {
   const pager = region.pager
   return (
-    <section data-region={region.id} aria-busy={busy || undefined}>
+    <VStack as="section" data-region={region.id} aria-busy={busy || undefined}>
       <Panel title={region.title}>
         <VStack gap={3}>
           {region.description && (
@@ -178,6 +178,6 @@ export function DisplayRegionPanel({
           )}
         </VStack>
       </Panel>
-    </section>
+    </VStack>
   )
 }

@@ -337,6 +337,9 @@ export function RecordList<T extends Record<string, unknown>>({
                 textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
                 hasHover
                 plugins={plugins}
+                // "Row 51 of 1,204", also while the page's rows still mount.
+                rowIndexStart={(currentPage - 1) * pageSize + 1}
+                rowCount={total}
               />
               {pageCount > 1 && (
                 <HStack hAlign="end">

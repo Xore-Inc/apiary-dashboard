@@ -1,5 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { reportPdfHref } from '#/lib/reportPdf'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
@@ -46,6 +46,83 @@ export const Route = createFileRoute('/_layout/reports/history')({
   pendingComponent: HistoryPage,
 })
 
+const historyColumns = (
+  isAdmin: boolean,
+  setConfirm: (row: ReportHistoryRow) => void,
+): TableColumn<ReportHistoryRow>[] => [
+  {
+    key: 'createdAt',
+    header: 'Generated',
+    width: pixel(184),
+    renderCell: (row) => (
+      <Text type="supporting">{formatDateTime(row.createdAt)}</Text>
+    ),
+  },
+  {
+    key: 'title',
+    header: 'Title',
+    width: proportional(2),
+    renderCell: (row) => <Text weight="semibold">{row.title}</Text>,
+  },
+  {
+    key: 'template',
+    header: 'Template',
+    width: pixel(168),
+    renderCell: (row) => row.templateName,
+  },
+  {
+    key: 'definitionId',
+    header: 'From',
+    width: proportional(1),
+    renderCell: (row) => <Text type="supporting">{row.source}</Text>,
+  },
+  {
+    key: 'origin',
+    header: 'Origin',
+    width: pixel(96),
+    renderCell: (row) => (
+      <Token
+        size="sm"
+        label={row.origin}
+        color={row.origin === 'schedule' ? 'blue' : 'gray'}
+      />
+    ),
+  },
+  {
+    key: 'sizeBytes',
+    header: 'Size',
+    width: pixel(80),
+    align: 'end',
+    renderCell: (row) => `${Math.round(row.sizeBytes / 1024)} KB`,
+  },
+  {
+    key: 'id',
+    header: '',
+    width: pixel(160),
+    renderCell: (row) => (
+      <HStack gap={1}>
+        <Button
+          label="PDF"
+          size="sm"
+          variant="ghost"
+          tooltip="Open the PDF in a new tab"
+          href={reportPdfHref(row)}
+          target="_blank"
+          rel="noopener noreferrer"
+        />
+        {isAdmin && (
+          <Button
+            label="Delete"
+            size="sm"
+            variant="ghost"
+            onClick={() => setConfirm(row)}
+          />
+        )}
+      </HStack>
+    ),
+  },
+]
+
 /** Every PDF generated, newest first; a row opens the report. */
 function HistoryPage() {
   const { origin, template } = Route.useSearch()
@@ -58,79 +135,9 @@ function HistoryPage() {
   const [busy, setBusy] = useState(false)
   const { error, guard } = useGuardedAction()
   const isAdmin = useIsAdmin()
-  const columns: TableColumn<ReportHistoryRow>[] = [
-    {
-      key: 'createdAt',
-      header: 'Generated',
-      width: pixel(184),
-      renderCell: (row) => (
-        <Text type="supporting">{formatDateTime(row.createdAt)}</Text>
-      ),
-    },
-    {
-      key: 'title',
-      header: 'Title',
-      width: proportional(2),
-      renderCell: (row) => <Text weight="semibold">{row.title}</Text>,
-    },
-    {
-      key: 'template',
-      header: 'Template',
-      width: pixel(168),
-      renderCell: (row) => row.templateName,
-    },
-    {
-      key: 'definitionId',
-      header: 'From',
-      width: proportional(1),
-      renderCell: (row) => <Text type="supporting">{row.source}</Text>,
-    },
-    {
-      key: 'origin',
-      header: 'Origin',
-      width: pixel(96),
-      renderCell: (row) => (
-        <Token
-          size="sm"
-          label={row.origin}
-          color={row.origin === 'schedule' ? 'blue' : 'gray'}
-        />
-      ),
-    },
-    {
-      key: 'sizeBytes',
-      header: 'Size',
-      width: pixel(80),
-      align: 'end',
-      renderCell: (row) => `${Math.round(row.sizeBytes / 1024)} KB`,
-    },
-    {
-      key: 'id',
-      header: '',
-      width: pixel(160),
-      renderCell: (row) => (
-        <HStack gap={1}>
-          <Button
-            label="PDF"
-            size="sm"
-            variant="ghost"
-            tooltip="Open the PDF in a new tab"
-            href={reportPdfHref(row)}
-            target="_blank"
-            rel="noopener noreferrer"
-          />
-          {isAdmin && (
-            <Button
-              label="Delete"
-              size="sm"
-              variant="ghost"
-              onClick={() => setConfirm(row)}
-            />
-          )}
-        </HStack>
-      ),
-    },
-  ]
+  // One array while the rights stay, so Table draws only the rows that
+  // changed (dash#709).
+  const columns = useMemo(() => historyColumns(isAdmin, setConfirm), [isAdmin])
 
   return (
     <>

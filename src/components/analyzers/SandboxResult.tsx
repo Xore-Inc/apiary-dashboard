@@ -58,9 +58,9 @@ function List({
     <VStack gap={1}>
       {items.map((item) => (
         // Paths and command lines run long; they break rather than spill.
-        <div key={item} style={{ overflowWrap: 'anywhere' }}>
-          <Text type="code">{item}</Text>
-        </div>
+        <Text key={item} type="code" display="block" className="wrap-anywhere">
+          {item}
+        </Text>
       ))}
     </VStack>
   ) : (
@@ -184,9 +184,9 @@ function ProcessTree({ run }: { run: SandboxRun }) {
               header: 'Command line',
               width: proportional(4),
               renderCell: (row) => (
-                <div style={{ overflowWrap: 'anywhere' }}>
-                  <Text type="code">{row.commandLine}</Text>
-                </div>
+                <Text type="code" className="wrap-anywhere">
+                  {row.commandLine}
+                </Text>
               ),
             },
             { key: 'integrity', header: 'Integrity', width: pixel(96) },
@@ -245,7 +245,7 @@ function Screenshots({ run }: { run: SandboxRun }) {
         <img
           src={href}
           alt={`Screenshots of run ${run.job}`}
-          style={{ maxWidth: '100%', height: 'auto' }}
+          className="h-auto max-w-full"
         />
       </a>
       <Link

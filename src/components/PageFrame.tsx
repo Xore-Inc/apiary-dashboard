@@ -8,6 +8,7 @@ import {
   LayoutHeader,
 } from '@astryxdesign/core/Layout'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { Section } from '@astryxdesign/core/Section'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { useLocation } from '@tanstack/react-router'
@@ -164,7 +165,6 @@ export function PageFrame({
                 ))}
               </MetadataList>
             )}
-            {toolbar && <div className="apiary-not-phone">{toolbar}</div>}
           </VStack>
         </LayoutHeader>
       }
@@ -178,7 +178,16 @@ export function PageFrame({
           label={typeof title === 'string' ? title : 'Page content'}
         >
           <VStack gap={5}>
-            {toolbar && <div className="apiary-phone-only">{toolbar}</div>}
+            {toolbar && (
+              <Section
+                className="sticky top-0 z-10 max-sm:static"
+                dividers={['bottom']}
+                paddingBlock={3}
+                paddingInline={6}
+              >
+                {toolbar}
+              </Section>
+            )}
             {contentWidth ? (
               <VStack maxWidth={contentWidth}>{children}</VStack>
             ) : (

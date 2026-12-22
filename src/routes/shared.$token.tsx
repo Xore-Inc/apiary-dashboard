@@ -113,45 +113,43 @@ function SharedReport({ view }: { view: SharedRunView }) {
   const { run, share } = view
   return (
     // A named region: what the link grants.
-    <section aria-label="Shared analysis report">
-      <VStack gap={4}>
-        <Heading level={2} accessibilityLevel={1}>
-          Shared analysis report
-        </Heading>
-        <Card padding={4}>
-          <MetadataList orientation="vertical">
-            <MetadataListItem label="Run">{run.id}</MetadataListItem>
-            <MetadataListItem label="Status">
-              <RunStateToken state={run.state} />
-            </MetadataListItem>
-            <MetadataListItem label="Started">
-              {formatDateTime(run.createdAt)}
-            </MetadataListItem>
-            <MetadataListItem label="Last update">
-              {formatDateTime(run.updatedAt)}
-            </MetadataListItem>
-            <MetadataListItem label="Link expires">
-              {formatDateTime(share.expiresAt)}
-            </MetadataListItem>
-          </MetadataList>
-        </Card>
-        <List density="compact" hasDividers>
-          {run.children.map((child) => (
-            <ListItem
-              key={child.analyzerId}
-              label={
-                <VStack gap={0.5}>
-                  <Text weight="semibold">{child.displayName}</Text>
-                  <RunStateToken state={child.state} />
-                </VStack>
-              }
-              description={
-                <Text type="supporting">{child.summary || 'No summary.'}</Text>
-              }
-            />
-          ))}
-        </List>
-      </VStack>
-    </section>
+    <VStack as="section" aria-label="Shared analysis report" gap={4}>
+      <Heading level={2} accessibilityLevel={1}>
+        Shared analysis report
+      </Heading>
+      <Card padding={4}>
+        <MetadataList orientation="vertical">
+          <MetadataListItem label="Run">{run.id}</MetadataListItem>
+          <MetadataListItem label="Status">
+            <RunStateToken state={run.state} />
+          </MetadataListItem>
+          <MetadataListItem label="Started">
+            {formatDateTime(run.createdAt)}
+          </MetadataListItem>
+          <MetadataListItem label="Last update">
+            {formatDateTime(run.updatedAt)}
+          </MetadataListItem>
+          <MetadataListItem label="Link expires">
+            {formatDateTime(share.expiresAt)}
+          </MetadataListItem>
+        </MetadataList>
+      </Card>
+      <List density="compact" hasDividers>
+        {run.children.map((child) => (
+          <ListItem
+            key={child.analyzerId}
+            label={
+              <VStack gap={0.5}>
+                <Text weight="semibold">{child.displayName}</Text>
+                <RunStateToken state={child.state} />
+              </VStack>
+            }
+            description={
+              <Text type="supporting">{child.summary || 'No summary.'}</Text>
+            }
+          />
+        ))}
+      </List>
+    </VStack>
   )
 }
