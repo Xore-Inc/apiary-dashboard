@@ -104,7 +104,7 @@
   "routes/_layout/networks.$cidr.tsx": 1,
   "routes/_layout/payloads.$hash.tsx": 1,
   "routes/_layout/reports.definitions.$id.tsx": 1,
-  "routes/_layout/reports.history.tsx": 3,
+  "routes/_layout/reports.history.tsx": 1,
   "routes/_layout/reports.templates.tsx": 1,
   "routes/_layout/sensors.$sensor.events.tsx": 1,
   "routes/_layout/sessions.$id.raw.tsx": 1,

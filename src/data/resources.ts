@@ -103,6 +103,7 @@ import {
   getRecordings,
   getRelated,
   getReplayDetail,
+  getReportHistory,
   getReports,
   getRevDeckOutput,
   getRevDeckRun,
@@ -685,6 +686,11 @@ export const sensorCatalogQuery = resource(
 )
 export const settingsQuery = resource('getSettings', getSettings, 'slow')
 export const reportsQuery = resource('getReports', getReports, 'slow')
+export const reportHistoryQuery = resource(
+  'getReportHistory',
+  getReportHistory,
+  'slow',
+)
 
 /** The related panel and entity timelines: slow aggregates (APIARY#3856,
  * up to 30 s on a heavy source), so kept for minutes once answered. A

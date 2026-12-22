@@ -98,6 +98,8 @@ import type {
   ReportDefinition,
   Facets,
   ReportPreview,
+  ReportHistory,
+  ReportHistoryFilters,
   ReportsData,
   SourceHealth,
   Topology,
@@ -283,6 +285,7 @@ export interface Queries {
     page?: PageRequest,
   ) => Promise<Paged<HoneypotEvent>>
   getReports: () => Promise<ReportsData>
+  getReportHistory: (filters: ReportHistoryFilters) => Promise<ReportHistory>
   saveReportDefinition: (
     definition: ReportDefinition,
   ) => Promise<ReportDefinition>

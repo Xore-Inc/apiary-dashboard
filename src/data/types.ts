@@ -1139,6 +1139,27 @@ export interface GeneratedReport extends Record<string, unknown> {
   definitionId: string
 }
 
+/** A row of the report history, with its labels in words. */
+export interface ReportHistoryRow extends GeneratedReport {
+  templateName: string
+  /** The definition it came from, "deleted definition" or "one-off". */
+  source: string
+}
+
+/** What the report history page asks for: comma lists, unset for any. */
+export type ReportHistoryFilters = { origin?: string; template?: string }
+
+/** The report history (GET /api/v1/reports/history): the whole of it, since
+ * the store keeps only the newest `kept` reports. */
+export interface ReportHistory {
+  rows: ReportHistoryRow[]
+  matched: number
+  total: number
+  kept: number
+  origins: FacetValue[]
+  templates: FacetValue[]
+}
+
 /** One value a filter can take, with how many events carry it. */
 export interface FacetValue {
   value: string

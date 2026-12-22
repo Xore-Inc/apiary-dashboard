@@ -372,6 +372,7 @@ import type {
   KillChainData,
   Topology,
   TopologySensor,
+  ReportHistory,
   ReportsData,
 } from './types'
 
@@ -2695,6 +2696,22 @@ const getReports: Backend['getReports'] = async () =>
     definitions: [],
     generated: [],
   }
+
+/** GET /api/v1/reports/history (#700): the matching reports with their labels,
+ * the totals and each filter's counts, all worked out by the backend. */
+const getReportHistory: Backend['getReportHistory'] = async ({
+  origin,
+  template,
+}) => {
+  const wire = await get<ReportHistory>(
+    'getReportHistory',
+    '/api/v1/reports/history',
+    { origin, template },
+  )
+  // Never an empty history for a backend without the route.
+  if (!wire) throw new ApiError('unavailable', 'getReportHistory')
+  return wire
+}
 
 /** POST or PUT /api/v1/reports/definitions[/{id}].
  *
@@ -5585,6 +5602,7 @@ const LIVE: Backend = {
   linkCredentialToken,
   // Reports (#79)
   getReports,
+  getReportHistory,
   saveReportDefinition,
   deleteReportDefinition,
   generateReport,
