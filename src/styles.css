@@ -60,6 +60,13 @@
 @import '@fontsource/crimson-text/latin-600.css';
 @import '@fontsource/crimson-text/latin-700.css';
 
+/* The marker of the Verbatim look as utilities (bg-mark, text-on-mark), the
+   way Astryx's tailwind-theme.css maps its own tokens. The values are the
+   theme's local tokens (src/themes/apiary/roles.ts). */
+@theme reference inline {
+  --color-mark: var(--apiary-mark);
+  --color-on-mark: var(--apiary-on-mark);
+}
 * {
   box-sizing: border-box;
 }

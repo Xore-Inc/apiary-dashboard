@@ -12,6 +12,7 @@ import { RelatedPanel } from '#/components/Related'
 import { Panel } from '#/components/DashboardBlocks'
 import { EventsPanel, attckUrl } from '#/components/DetailBlocks'
 import { EntityLink } from '#/components/EntityLink'
+import { ReadingDetail, RecordedLine } from '#/components/LineReading'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { fieldBlock, readField } from '#/lib/sensorFields'
@@ -59,7 +60,8 @@ function EventOverview() {
     <VStack gap={4}>
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="What the sensor captured">
-          <Text type="code">{event.summary ?? '—'}</Text>
+          <RecordedLine text={event.summary ?? '—'} reading={event.reading} />
+          <ReadingDetail reading={event.reading} />
           {reading.what && (
             <Text type="supporting">{`${event.sensor}: ${reading.what}.`}</Text>
           )}
