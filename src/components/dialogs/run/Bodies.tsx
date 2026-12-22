@@ -34,7 +34,7 @@ import {
 import { OsPicker } from './OsPicker'
 import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
-import type { RunEditorState } from './useRunEditor'
+import type { RunEditorState } from './useRunDialog'
 
 function MissingFile() {
   return (

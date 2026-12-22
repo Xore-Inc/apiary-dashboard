@@ -13,7 +13,7 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useState } from 'react'
-import type { RunEditorState } from './useRunEditor'
+import type { RunEditorState } from './useRunDialog'
 
 export function PresetBar({ d }: { d: RunEditorState }) {
   const [open, setOpen] = useState(false)

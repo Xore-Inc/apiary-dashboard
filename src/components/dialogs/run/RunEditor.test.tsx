@@ -8,7 +8,7 @@ import { RunEditor } from './RunEditor'
 
 const queue = vi.hoisted(() => vi.fn())
 const guard = vi.hoisted(() => vi.fn())
-vi.mock('./useRunEditor', () => ({
+vi.mock('./useRunDialog', () => ({
   useRunEditor: () => ({
     state: { tab: 'deep', url: '', file: null },
     mode: 'simple',

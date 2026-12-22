@@ -13,8 +13,8 @@ import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
-import { MAX_QUEUE_LINKS } from './useRunEditor'
-import type { RunEditorState } from './useRunEditor'
+import { MAX_QUEUE_LINKS } from './useRunDialog'
+import type { RunEditorState } from './useRunDialog'
 
 type Choice = 'only_me' | 'team' | 'link' | 'public'
 

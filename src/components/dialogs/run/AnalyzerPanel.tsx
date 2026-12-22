@@ -15,8 +15,8 @@ import { Token } from '@astryxdesign/core/Token'
 import { formatNumber } from '#/lib/format'
 import type { AnalyzerId, AnalyzerInfo } from '#/data/types'
 import type { PickerId, PickerRow } from '#/lib/runPlan'
-import { statusOf } from '../WizardDialog'
-import type { RunEditorState } from './useRunEditor'
+import { statusOf } from '../../WizardDialog'
+import type { RunEditorState } from './useRunDialog'
 
 const STATE_TOKEN: Record<
   PickerRow['state'],

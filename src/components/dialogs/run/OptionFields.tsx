@@ -49,8 +49,8 @@ import { ScrollableArea } from '@astryxdesign/core/ScrollableArea'
 import { Table } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 
-import { MAX_TOOLS, TOOL_LIMIT_BYTES } from './useRunEditor'
-import type { RunEditorState } from './useRunEditor'
+import { MAX_TOOLS, TOOL_LIMIT_BYTES } from './useRunDialog'
+import type { RunEditorState } from './useRunDialog'
 
 type AppRow = { id: string; name: string; version: string; publisher: string }
 type FixRow = { key: string; id: string; description: string }

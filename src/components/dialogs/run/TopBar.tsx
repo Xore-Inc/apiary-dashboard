@@ -17,7 +17,7 @@ import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { visibilitySummary } from '#/lib/runPlan'
 import { liveVideoGate } from '#/lib/runOptions'
-import type { RunEditorState, RunTab, UiMode } from './useRunEditor'
+import type { RunEditorState, RunTab, UiMode } from './useRunDialog'
 
 /** The id of the editor's body, which the two top tabs control. */
 export const RUN_PANEL_ID = 'run-editor-panel'

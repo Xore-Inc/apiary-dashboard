@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyRunSpec } from '#/lib/runOptions'
-import { useRunEditor } from './useRunEditor'
+import { useRunEditor } from './useRunDialog'
 
 const read = vi.hoisted(() => (key: string) => () => ({
   queryKey: [key],
