@@ -188,9 +188,7 @@ export function GpuQueue({
       header: 'Type',
       width: pixel(136),
       renderCell: (row) => (
-        <span data-job-type={row.job_type}>
-          <Text>{row.type_label}</Text>
-        </span>
+        <Text data-job-type={row.job_type}>{row.type_label}</Text>
       ),
     },
     {
@@ -294,7 +292,7 @@ export function GpuQueue({
       ) : page.rows.length === 0 ? (
         <Text type="supporting">{page.empty_text}</Text>
       ) : (
-        <div aria-busy={placeholder || undefined}>
+        <VStack aria-busy={placeholder || undefined}>
           <Table
             data={page.rows}
             columns={columns}
@@ -302,7 +300,7 @@ export function GpuQueue({
             density="compact"
             aria-label="GPU queue jobs"
           />
-        </div>
+        </VStack>
       )}
       <CursorPager
         paged={page}

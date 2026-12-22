@@ -18,16 +18,15 @@ export function AuthFrame({
   children: ReactNode
 }) {
   return (
-    <main
-      style={{
-        minHeight: 'calc(100dvh / var(--ui-zoom, 1))',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 16,
-        background: 'var(--color-background-body)',
-      }}
+    <VStack
+      hAlign="center"
+      vAlign="center"
+      as="main"
+      minHeight="calc(100dvh / var(--ui-zoom, 1))"
+      padding={4}
+      className="bg-body"
     >
-      <VStack gap={4} style={{ width: '100%', maxWidth: 440 }}>
+      <VStack gap={4} width="100%" maxWidth={440}>
         <HStack gap={2} vAlign="center" hAlign="center">
           <NavIcon icon={<Icon icon={ShieldCheckIcon} size="sm" />} />
           <Text type="label">APIARY</Text>
@@ -39,7 +38,7 @@ export function AuthFrame({
           </VStack>
         </Card>
       </VStack>
-    </main>
+    </VStack>
   )
 }
 

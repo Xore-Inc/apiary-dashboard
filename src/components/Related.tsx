@@ -81,7 +81,7 @@ function RelationGraph({
     <VStack gap={2}>
       <CytoscapeGraph
         model={model}
-        style={style}
+        stylesheet={style}
         height={460}
         label={`Relationships of ${center}`}
         onNodeTap={(id) => {

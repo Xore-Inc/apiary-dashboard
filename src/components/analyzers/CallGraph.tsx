@@ -69,7 +69,7 @@ export function CallGraph({
       />
       <CytoscapeGraph
         model={{ ...model, links }}
-        style={callGraphStyle}
+        stylesheet={callGraphStyle}
         height={height}
         label="Call graph of the decompiled functions"
         decorate={decorate}

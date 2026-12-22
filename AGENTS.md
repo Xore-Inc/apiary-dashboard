@@ -4,35 +4,35 @@ Project-specific guidance for AI coding agents.
 
 <!-- ASTRYX:START -->
 
-Astryx v0.6.2 · 164 components
+Astryx v0.6.8 · 168 components
 CLI: run every command as `bunx astryx <cmd>` (shown below as `astryx ...`).
 
-SETUP (once, in your app entry e.g. main.tsx) — without these, components render unstyled:
+SETUP (once, in app entry e.g. main.tsx) — without these, components render unstyled:
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 
-WORKFLOW — discover, don't guess. Before writing UI:
+WORKFLOW — start every page from a template, never from scratch:
 
-1. `astryx build "<idea>"` — START HERE: returns a kit (closest [page] + [block]s + [component]s). No args = full playbook.
-2. `astryx template <name> [--skeleton]` — scaffold the [page]/[block]s it named, or study their layout. Templates are reference code.
-3. `astryx component <Name>` — props + examples for every component you use.
+1. `astryx build "<idea>"` — names the template to scaffold from and the parts it lacks.
+2. `astryx template <name> <path>` — scaffold it; keep its frame, gap and padding; replace the content.
+3. `astryx template <Block>` for parts it lacks; `astryx component <Name>` to read props before using one.
+   Changing an existing page? Keep it: skip step 2 and add blocks/components inside its sections.
 
 RULES:
 
-- No <div> — components do all layout/spacing, page frame included.
-- Frame first: read `astryx docs layout` before writing any page or screen — page frame, region widths, breakpoint behavior.
-- Dense data = rows (Table, List/Item), never Card-wrapped list items; Card is for standalone widgets. Status = StatusDot/Token; Badge = counts only.
-- Custom styling: component props first; else Tailwind utilities backed by tokens (bg-surface, text-primary, rounded-lg) via tailwind-theme.css. No raw hex/px.
-- Tokens for every value (`astryx docs tokens`). Brand/accent belongs in the theme (`astryx theme list` / `theme add <slug>`, or `astryx theme template` for a custom one) — never override --color-* in :root.
-- SELF-CHECK before you finish: re-read the file and replace any style={{…}}, raw <div>/<span> layout, imported .css/@apply, or hardcoded/arbitrary value (e.g. bg-[#fff], p-[13px]) with the component or a token-backed utility. If unsure a component/prop exists, run `astryx component <Name>` / `astryx search "<thing>"`; don't hand-roll CSS.
+- No <div> — components handle all layout and spacing.
+- Read `astryx docs layout` before changing a template's frame.
+- Dense data = rows (Table, List/Item), not Card-wrapped lists. Badge = counts only.
+- Style with component props first, then Tailwind utilities backed by tokens. No raw hex/px.
+- Palettes and custom colors go through the theme, never :root overrides. See `astryx docs theme`.
+- SELF-CHECK: re-read the file; replace any style={{…}}, raw <div>/<span>, imported .css/@apply, or hardcoded/arbitrary value (bg-[#fff], p-[13px]) with the component or a token-backed utility.
 
-MORE CLI:
-search "<query>" find any component / hook / doc / template / block
-component --list 164 components by category
-template --list page + block recipes
-docs <topic> browser-support, cli-integrations, color, elevation, getting-started, icons, illustrations, internationalization, layout, migration, motion, principles, shape, spacing, styling-libraries, styling, theme, tokens, typography, working-with-ai
-swizzle <Name> eject component source for deep customization
-upgrade --apply run after any Astryx or integration dependency bump
+`astryx help` lists every command. Key ones beyond the workflow:
+search "<query>" find any component / hook / doc / template
+discover <words> integrations you could add
+docs <topic> getting-started, principles, tokens, theme … (`astryx docs` lists all)
+docs cli commands, API reference, integration authoring
+upgrade --from <old version> --apply run after a dependency bump
 <!-- ASTRYX:END -->
 
 ## Backend computes, the dashboard displays (HARD RULE)
@@ -45,6 +45,11 @@ Xore, 2026-12-11, no exceptions (dash#578). Every change is checked against it.
 - **Existing computation in the dashboard is a defect** to move into a backend endpoint (one with the dashboard's signed service identity and the actor assertion under `IDENTITY_MODE=strict`, APIARY `docs/BACKEND-TRUST-BOUNDARY.md`). The phase-1 audit on dash#578 lists them.
 - **CI guard.** `src/test/computation-guard.test.ts` (`scripts/computation-guard.ts`) counts sort/filter/reduce/flatMap/groupBy calls in `src/data`, `src/server`, `src/routes` and `src/lib`. A file may not exceed its entry in `scripts/computation-allowlist.json`; the allowlist matches the code exactly and may only shrink (CI rejects a pull request that adds an entry or raises one). When you remove computation, lower the entry in the same change. Never raise it: add the backend endpoint instead.
 - **One backend request per server function.** `src/test/request-count.test.ts` (`scripts/request-count-guard.ts`) runs every live query against a stub backend and counts its requests. A query may make at most one, unless `scripts/request-count-allowlist.json` names it; the allowlist matches the counts exactly and may only shrink (CI rejects a pull request that adds an entry or raises one). A page that needs several reads gets a composed backend endpoint, not a fan-out in the BFF. When you compose one, lower or remove its entry in the same change.
+
+## Astryx lays out the app
+
+- **No raw layout, no inline styles** (DESIGN.md, dash#690). An Astryx component or prop first; a token-backed Tailwind utility (`bg-muted`, `rounded-lg`, `max-h-80`, through Astryx's `tailwind-theme.css`) where no prop covers it; never `<div style={{…}}>` or `p-[13px]`.
+- **CI guard.** `src/test/layout-guard.test.ts` (`scripts/layout-guard.ts`) counts raw wrappers, native controls, `style=` and arbitrary utilities in `src/components` and `src/routes`. A file may not exceed its entry in `scripts/layout-allowlist.json`, which matches the code exactly and may only shrink. The boxes other libraries draw into, measured nodes and document pages are named in `INTEGRATIONS` with their reason.
 
 ## Project conventions
 

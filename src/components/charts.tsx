@@ -3,6 +3,7 @@
 // legends and empty states here, in Astryx, beside the canvas.
 import { useCallback, useMemo } from 'react'
 import { ScrollableArea } from '@astryxdesign/core/ScrollableArea'
+import { Center } from '@astryxdesign/core/Center'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -60,20 +61,11 @@ function ChartEmpty({
   label?: string
 }) {
   return (
-    <div
-      style={{
-        height,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 8,
-        backgroundColor: 'var(--color-background-muted)',
-      }}
-    >
+    <Center height={height} className="rounded-lg bg-muted">
       <Text type="supporting" color="secondary">
         {label}
       </Text>
-    </div>
+    </Center>
   )
 }
 
@@ -121,7 +113,7 @@ export function ProtocolTimeline({ buckets }: { buckets: TimeBucket[] }) {
 
 export function Sparkline({ data }: { data: number[] }) {
   const build = useCallback((t: ChartTheme) => sparklineOption(data, t), [data])
-  if (data.length === 0) return <div style={{ height: 36 }} />
+  if (data.length === 0) return <VStack minHeight={36} />
   return <EChart height={36} build={build} label="Trend" />
 }
 
@@ -224,15 +216,11 @@ function HeatScale({ steps }: { steps: number[] }) {
       <Text type="supporting">Fewer events</Text>
       <HStack gap={0.5}>
         {steps.map((pct) => (
-          <span
+          <Icon
             key={pct}
-            aria-hidden="true"
-            style={{
-              width: 20,
-              height: 12,
-              borderRadius: 2,
-              backgroundColor: inkShade(pct),
-            }}
+            icon={StopIcon}
+            size="md"
+            style={{ color: inkShade(pct) }}
           />
         ))}
       </HStack>
@@ -269,7 +257,7 @@ function CoverageChart({
   const { rows } = coverageLayout(tactics, cells)
   return (
     <VStack gap={3}>
-      <div ref={ref}>
+      <VStack ref={ref}>
         <ScrollableArea axis="inline" role="region" label={label}>
           <EChart
             height={30 + rows * 50}
@@ -292,7 +280,7 @@ function CoverageChart({
             }
           />
         </ScrollableArea>
-      </div>
+      </VStack>
       <HeatScale steps={HEAT_STEPS} />
     </VStack>
   )
@@ -335,7 +323,7 @@ function SensorChart({ rows, startIso }: SensorHours) {
   )
   return (
     <VStack gap={2}>
-      <div ref={ref}>
+      <VStack ref={ref}>
         <ScrollableArea
           axis="inline"
           role="region"
@@ -353,7 +341,7 @@ function SensorChart({ rows, startIso }: SensorHours) {
             }}
           />
         </ScrollableArea>
-      </div>
+      </VStack>
       <Text type="supporting">
         Darker cells mean more events. Hover a cell for the exact count and
         click it for the sensor's events, or choose Data.

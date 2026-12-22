@@ -30,11 +30,11 @@ function TabView() {
           <SkeletonPanels count={1} lines={8} />
         )}
       </Panel>
-      <div id="member-addresses">
+      <VStack id="member-addresses">
         <Panel title="Member addresses">
           <SourcesTable sources={d?.group.members} />
         </Panel>
-      </div>
+      </VStack>
     </VStack>
   )
 }

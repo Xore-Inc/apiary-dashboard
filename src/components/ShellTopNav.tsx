@@ -98,15 +98,15 @@ export function ShellTopNav({
         // The tab strip measures up to here, so tabs never run under it.
         <HStack id={TOP_NAV_END_ID} gap={2} vAlign="center">
           {isMobile && (
-            <span className="apiary-not-phone">
+            <StackItem className="max-sm:hidden">
               <ViewTabsMenu />
-            </span>
+            </StackItem>
           )}
           {/* On a phone the range moves to a row of its own: the top bar has
               no room for it beside the controls. */}
-          <span className="apiary-not-phone">
+          <StackItem className="max-sm:hidden">
             <DesktopRangePicker compact={isMobile} />
-          </span>
+          </StackItem>
           {isMobile ? (
             <Button
               data-replay
@@ -157,7 +157,7 @@ export function PhoneViewBar() {
   const timeScope = useTimeScope()
   const defaultRange = useDefaultRange()
   return (
-    <VStack gap={0} className="apiary-phone-only">
+    <VStack gap={0} className="sm:hidden">
       <HStack
         gap={2}
         vAlign="center"

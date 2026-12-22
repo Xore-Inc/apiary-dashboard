@@ -98,7 +98,7 @@ function fit(g: Core) {
 
 export function CytoscapeGraph({
   model,
-  style,
+  stylesheet,
   height,
   label,
   onNodeTap,
@@ -106,7 +106,7 @@ export function CytoscapeGraph({
 }: {
   model: GraphModel
   /** The stylesheet from the resolved theme. */
-  style: (theme: ChartTheme) => StylesheetJson
+  stylesheet: (theme: ChartTheme) => StylesheetJson
   height: number
   /** What the graph shows, for screen readers. */
   label: string
@@ -118,8 +118,8 @@ export function CytoscapeGraph({
   const hostRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const reduced = usePreferences()?.motion === 'on'
-  const latest = useRef({ style, onNodeTap, decorate, reduced })
-  latest.current = { style, onNodeTap, decorate, reduced }
+  const latest = useRef({ stylesheet, onNodeTap, decorate, reduced })
+  latest.current = { stylesheet, onNodeTap, decorate, reduced }
   const [cy, setCy] = useState<Core | null>(null)
   const [at, setAt] = useState<string | null>(null)
   // Where the reader zoomed or panned to, over a resize and new data.
@@ -147,7 +147,7 @@ export function CytoscapeGraph({
       const g = cytoscape({
         container: box,
         elements: model.elements,
-        style: latest.current.style(theme()),
+        style: latest.current.stylesheet(theme()),
         layout: model.layout,
         minZoom: 0.25,
         maxZoom: 4,
@@ -189,7 +189,7 @@ export function CytoscapeGraph({
       })
       observer.observe(box)
       unsubscribe = onThemeChange(() =>
-        g.style().fromJson(latest.current.style(theme())).update(),
+        g.style().fromJson(latest.current.stylesheet(theme())).update(),
       )
       setCy(g)
     })()

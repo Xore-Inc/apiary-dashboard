@@ -716,7 +716,7 @@ function BehaviourDetail({
             panelId="viewer-behaviour-panel"
           />
         </TabList>
-        <div id="viewer-behaviour-panel" role="tabpanel">
+        <VStack id="viewer-behaviour-panel" role="tabpanel">
           {read.error ? (
             <Failed
               title="The behaviour did not load"
@@ -795,7 +795,7 @@ function BehaviourDetail({
               ))}
             </VStack>
           )}
-        </div>
+        </VStack>
       </VStack>
     </DetailRegion>
   )

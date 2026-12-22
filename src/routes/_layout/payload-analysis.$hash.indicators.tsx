@@ -70,7 +70,7 @@ function IndicatorsPage() {
         ) : answer.rows.length === 0 ? (
           <Text type="supporting">{answer.empty_text}</Text>
         ) : (
-          <div aria-busy={read.isPlaceholderData || undefined}>
+          <VStack aria-busy={read.isPlaceholderData || undefined}>
             <Table
               data={answer.rows}
               columns={COLUMNS}
@@ -78,7 +78,7 @@ function IndicatorsPage() {
               density="compact"
               aria-label="Indicators"
             />
-          </div>
+          </VStack>
         )}
         <CursorPager
           paged={answer}

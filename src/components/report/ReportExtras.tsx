@@ -103,7 +103,7 @@ export function ReportExtras({
             ) : (
               <CytoscapeGraph
                 model={processGraphModel(model.processes)}
-                style={callGraphStyle}
+                stylesheet={callGraphStyle}
                 height={320}
                 label={`Process graph of ${model.title}`}
               />
