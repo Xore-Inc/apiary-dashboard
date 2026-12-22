@@ -9,7 +9,8 @@
 // in it, a reload of its link, Back twice to the tree as it was with the
 // focus where it left; a threat, its stream and Back; a row's own link; a row
 // that does not exist; another run (OTHER_RUN, the payload's next one by
-// default) shows nothing of the first. At a desktop, a narrow, a phone and a
+// default) shows nothing of the first; with TWO_RUNS=<payload> the same while
+// the server's answers are slowed by three seconds. At a desktop, a narrow, a phone and a
 // zoomed size: no dialog over the page, the navigation usable, no sideways
 // scroll.
 import {
@@ -285,6 +286,40 @@ if ((await others.count()) > 1) {
     new URL(page.url()).search.replace(/run=[^&]+/, 'run=…'),
   )
 } else info('the payload has one run, so switching runs did not run')
+
+// ---- another run while the server is slow (TWO_RUNS=<payload with two runs>) --
+const two = process.env.TWO_RUNS
+if (!two) info('TWO_RUNS is unset, so the slow switch of runs did not run')
+else {
+  let slow = false
+  await page.route('**/_serverFn/**', async (route) => {
+    if (slow) await new Promise((r) => setTimeout(r, 3000))
+    await route.continue().catch(() => {})
+  })
+  await page.goto(`${base}/payloads/${two}/sandbox`, {
+    waitUntil: 'load',
+    timeout: 90_000,
+  })
+  await page.waitForURL((url) => url.searchParams.has('run'))
+  const first = param('run') ?? ''
+  await page.getByRole('main').getByText(first).first().waitFor()
+  await page.getByRole('combobox', { name: 'Run', exact: true }).click()
+  slow = true
+  await page.locator('[role="option"][aria-selected="false"]').first().click()
+  await page.waitForURL((url) => url.searchParams.get('run') !== first)
+  const second = param('run') ?? ''
+  let left = 0
+  let loaded = false
+  for (let i = 0; i < 100 && !loaded; i += 1) {
+    const text = await page.getByRole('main').innerText()
+    if (text.includes(first)) left += 1
+    loaded = text.includes(second)
+    await page.waitForTimeout(100)
+  }
+  check(loaded, 'the chosen run opens')
+  check(left === 0, 'nothing of the last run shows while it loads', `${left}`)
+  await page.unroute('**/_serverFn/**')
+}
 
 // ---- other sizes ---------------------------------------------------------------
 for (const [label, viewport] of [
