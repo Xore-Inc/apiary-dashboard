@@ -26,7 +26,7 @@ function EventIocs() {
       <ValueList title="Autonomous system" kind="asn" values={opt(event.asn)} />
       <ValueList title="Country" kind="country" values={opt(event.country)} />
       <ValueList
-        title="Username"
+        title={loaded.reading.nameLabel ?? 'Username'}
         kind="username"
         values={opt(event.username)}
       />

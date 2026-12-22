@@ -297,6 +297,19 @@ const LABELS: Record<string, string> = {
   'zeek.ja4ssh': 'JA4SSH (SSH traffic)',
   'zeek.ja4d': 'JA4D (DHCP client)',
   'zeek.mei_type': 'MEI type',
+  // MQTT (#574). The event's own line, written by the backend, says what
+  // they add up to.
+  'zeek.client_id': 'MQTT client id',
+  'zeek.connect_status': 'Broker answer',
+  'zeek.proto_name': 'Protocol name',
+  'zeek.proto_version': 'Protocol version',
+  'zeek.from_client': 'Sent by the client',
+  'zeek.qos': 'QoS requested',
+  'zeek.retain': 'Retain flag',
+  'zeek.payload_len': 'Message size (bytes)',
+  'zeek.qos_levels': 'QoS requested per topic',
+  'zeek.granted_qos_level': 'QoS granted by the broker',
+  'zeek.ack': 'Acknowledged by the broker',
   'suricata.eve.alert.signature_id': 'Rule id (SID)',
   'suricata.eve.alert.gid': 'Generator id',
   'suricata.eve.alert.rev': 'Rule revision',
@@ -1441,16 +1454,33 @@ export const DECODERS: Decoder[] = [
         : undefined
     },
   },
+  // HASSH hashes each side's own key-exchange offer, so the two directions say
+  // something about different machines (#571). The fingerprint lookup indexes
+  // the client side only (the sensors' canonical fingerprint): a server's
+  // digest stays visible and copyable, without a link that would match nothing
+  // or, worse, a visitor.
   {
     name: 'fingerprint.hassh',
-    fields: ['zeek.hassh', 'zeek.hasshServer', 'honeypot.hassh'],
+    fields: ['zeek.hassh', 'honeypot.hassh'],
     decode: (v) =>
       typeof v === 'string'
         ? {
             text: v,
             code: true,
-            note: 'HASSH: MD5 of the SSH key-exchange, cipher, MAC and compression lists; identifies the SSH client or library',
+            note: 'HASSH: MD5 of the key-exchange, cipher, MAC and compression lists the SSH client offered. It describes the client software and its settings, which many machines share; the link finds other clients that offered the same lists',
             link: { kind: 'fingerprint', id: v },
+          }
+        : undefined,
+  },
+  {
+    name: 'fingerprint.hassh_server',
+    fields: ['zeek.hasshServer'],
+    decode: (v) =>
+      typeof v === 'string'
+        ? {
+            text: v,
+            code: true,
+            note: 'HASSH server: MD5 of the key-exchange, cipher, MAC and compression lists the SSH server offered. It describes the software that answered (here usually the decoy), not the visitor',
           }
         : undefined,
   },
@@ -1494,7 +1524,7 @@ export const DECODERS: Decoder[] = [
         ? {
             text: v || '(empty)',
             code: true,
-            note: 'the mstshash cookie: usually the user name the RDP client was told to log in as',
+            note: 'the mstshash cookie of the first RDP packet: a name the client claims before any authentication. No password goes with it',
           }
         : undefined,
   },
