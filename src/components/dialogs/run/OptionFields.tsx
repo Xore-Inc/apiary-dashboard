@@ -779,13 +779,30 @@ export function ImageTabs({ d, s }: { d: RunDialog; s: Scope }) {
                 tools,
               )}
             />
-            {d.state.toolsError && (
+            {d.state.toolsFailed.map((failed) => (
               <Banner
+                key={failed.id}
                 status="error"
-                title="A file was not added"
-                description={d.state.toolsError}
+                title={`${failed.file.name} was not added`}
+                description={failed.why}
+                endContent={
+                  <HStack gap={2}>
+                    <Button
+                      label={`Retry ${failed.file.name}`}
+                      size="sm"
+                      isDisabled={d.state.toolsBusy}
+                      onClick={() => void d.retryTool(failed)}
+                    />
+                    <Button
+                      label={`Remove ${failed.file.name}`}
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => d.dropFailedTool(failed.id)}
+                    />
+                  </HStack>
+                }
               />
-            )}
+            ))}
             {d.state.tools.map((t) => (
               <HStack key={`${t.sha256}-${t.name}`} gap={2} vAlign="center">
                 <Text type="body">{t.name}</Text>

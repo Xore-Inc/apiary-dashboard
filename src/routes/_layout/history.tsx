@@ -82,9 +82,12 @@ function HistoryPage() {
   const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useQueryDraft(q)
-  const run = (query: string) =>
-    void navigate({ search: { q: query.trim() || undefined } })
+  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const run = (text: string) => {
+    const query = text.trim() || undefined
+    onSubmit(query)
+    void navigate({ search: { q: query } })
+  }
 
   return (
     <RecordList

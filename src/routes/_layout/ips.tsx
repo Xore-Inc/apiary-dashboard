@@ -122,12 +122,13 @@ function SourcesPage() {
     request && sourcesPageQuery(pageArgs(request, deps)),
   )
   // The filter lives in the address; typing settles before the page asks again.
-  const [filter, setFilter] = useQueryDraft(deps.q)
+  const [filter, setFilter, onSubmit] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
   useEffect(() => {
     // A settled value that is no longer what the box shows is a pending edit
     // that a navigation replaced: it must not undo the navigation (#687).
     if (settled !== filter.trim() || settled === (deps.q ?? '')) return
+    onSubmit(settled)
     void navigate({
       search: (prev) => ({ ...prev, q: settled || undefined, page: undefined }),
       replace: true,

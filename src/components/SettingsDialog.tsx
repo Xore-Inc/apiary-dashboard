@@ -43,7 +43,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Icon } from '@astryxdesign/core/Icon'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
-import { useBlocker, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { ContainerStateLabel } from './FeedState'
 import {
   CONTROL_WIDTH,
@@ -61,7 +61,7 @@ import {
   ThemeChoiceCards,
   useSettingsSearch,
 } from './settings/parts'
-import { isAdminPanel, panelOf } from './settings/registry'
+import { adminPaneOf, isAdminPanel, panelOf } from './settings/registry'
 import type { PaneId } from './settings/registry'
 import { getServiceLogs, validateConfig } from '#/data/queries'
 import {
@@ -100,6 +100,7 @@ import { settingsQuery } from '#/data/resources'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useUnsavedGuard } from '#/lib/useUnsavedGuard'
 
 export type { PaneId } from './settings/registry'
 export { PANE_IDS } from './settings/registry'
@@ -1958,11 +1959,7 @@ export function AdminPanelView({
     (_: PaneId, next: boolean) => setDirtyState(next),
     [],
   )
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirty,
-    enableBeforeUnload: () => dirty,
-    withResolver: true,
-  })
+  const blocker = useUnsavedGuard(dirty, adminPaneOf)
   return (
     <SettingsContext.Provider
       value={{

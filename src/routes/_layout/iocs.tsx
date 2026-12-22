@@ -11,11 +11,7 @@ import { IocLookup } from '#/components/IocLookup'
 import { RepToken } from '#/components/Reputation'
 import { RecordList } from '#/components/RecordList'
 import { searchTabs } from '#/components/ViewTabs'
-import {
-  iocCatalogQuery,
-  networkCampaignsQuery,
-  sourcesPageQuery,
-} from '#/data/resources'
+import { iocCatalogQuery, networkCampaignsQuery } from '#/data/resources'
 import type { IocHubKind, IocRow } from '#/data/types'
 import { iocHref } from '#/lib/entities'
 import { IOC_KINDS, iocKindTab } from '#/lib/navFamilies'
@@ -39,21 +35,14 @@ const KINDS = IOC_KINDS.map((k) => ({ ...k, lede: LEDES[k.id] }))
 const isKind = (value: unknown): value is IocHubKind =>
   KINDS.some((k) => k.id === value)
 
-const reads = () =>
-  [
-    iocCatalogQuery(),
-    // The busiest source, for an example: one row of the sources page.
-    sourcesPageQuery({ page: 1, size: 1 }),
-    networkCampaignsQuery(),
-  ] as const
+const reads = () => [iocCatalogQuery(), networkCampaignsQuery()] as const
 
 /** The catalog, and a few values to try from the fleet's own data. */
-const withExamples = ([catalog, { rows: sources }, { campaigns }]: Awaited<
+const withExamples = ([catalog, { campaigns }]: Awaited<
   ReturnType<typeof ensureAll<ReturnType<typeof reads>>>
 >) => ({
   catalog,
   examples: [
-    sources[0]?.ip,
     campaigns[0]?.cidr,
     catalog.hash[0]?.value,
     catalog.cve[0]?.value,

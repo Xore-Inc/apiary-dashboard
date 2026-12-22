@@ -28,7 +28,17 @@ vi.mock('#/data/writes', () => ({
   startAnalysisRunWrite: () => ({ mutationFn: vi.fn() }),
 }))
 
-afterEach(cleanup)
+const uploadTool = vi.hoisted(() => vi.fn<(file: File) => Promise<unknown>>())
+vi.mock('#/lib/upload', () => ({ uploadTool, uploadSample: vi.fn() }))
+
+afterEach(() => {
+  cleanup()
+  uploadTool.mockReset()
+})
+
+const stored = (file: File) =>
+  Promise.resolve({ sha256: file.name, name: file.name, size: 1, kind: 'exe' })
+const tool = (name: string) => new File(['x'], name)
 
 const dialog = (init: Parameters<typeof useRunDialog>[0]) => {
   const client = new QueryClient()
@@ -58,9 +68,59 @@ describe('useRunDialog', () => {
     expect(d.current.publishConfirmed).toBe(false)
   })
 
-  it('blocks the run while tools are still uploading (#682)', () => {
+  it('blocks the run until the last tool has arrived (#682)', async () => {
     const d = dialog({ hash: 'a'.repeat(64) })
-    act(() => d.current.patch({ toolsBusy: true }))
+    let finish = () => {}
+    uploadTool.mockImplementationOnce(stored).mockImplementationOnce(
+      (file) =>
+        new Promise((resolve) => {
+          finish = () => resolve(stored(file))
+        }),
+    )
+    act(() => void d.current.addTools([tool('a.exe'), tool('b.exe')]))
+    await waitFor(() => expect(uploadTool).toHaveBeenCalledTimes(2))
     expect(d.current.blockers).toContain('Uploading the tools.')
+    await act(async () => finish())
+    expect(d.current.state.tools.map((t) => t.name)).toEqual(['a.exe', 'b.exe'])
+    expect(d.current.blockers).not.toContain('Uploading the tools.')
+  })
+
+  const notAdded = (name: string) =>
+    `${name} was not added. Retry or remove it under Tools collection.`
+
+  it('blocks the run after a failed upload until it is retried or removed (#682)', async () => {
+    const d = dialog({ hash: 'a'.repeat(64) })
+    uploadTool.mockImplementation(stored)
+    uploadTool.mockRejectedValueOnce(new Error('Upload refused (502).'))
+    await act(() => d.current.addTools([tool('a.exe'), tool('b.exe')]))
+    expect(d.current.state.tools.map((t) => t.name)).toEqual(['b.exe'])
+    expect(d.current.blockers).toContain(notAdded('a.exe'))
+
+    await act(() => d.current.retryTool(d.current.state.toolsFailed[0]))
+    expect(d.current.state.tools.map((t) => t.name)).toEqual(['b.exe', 'a.exe'])
+    expect(d.current.blockers).not.toContain(notAdded('a.exe'))
+
+    uploadTool.mockRejectedValueOnce(new Error('Upload refused (502).'))
+    await act(() => d.current.addTools([tool('c.exe')]))
+    expect(d.current.blockers).toContain(notAdded('c.exe'))
+    act(() => d.current.dropFailedTool(d.current.state.toolsFailed[0].id))
+    expect(d.current.blockers).not.toContain(notAdded('c.exe'))
+  })
+
+  it('names files with an equal name or past the limit instead of dropping them (#682)', async () => {
+    const d = dialog({ hash: 'a'.repeat(64) })
+    uploadTool.mockImplementation(stored)
+    await act(() => d.current.addTools([tool('a.exe'), tool('A.EXE')]))
+    expect(uploadTool).toHaveBeenCalledTimes(1)
+    expect(d.current.state.tools.map((t) => t.name)).toEqual(['a.exe'])
+    expect(d.current.blockers).toContain(notAdded('A.EXE'))
+    act(() => d.current.dropFailedTool(d.current.state.toolsFailed[0].id))
+
+    const more = Array.from({ length: 10 }, (_, i) => tool(`${i}.exe`))
+    await act(() => d.current.addTools(more))
+    expect(d.current.state.tools).toHaveLength(10)
+    expect(d.current.state.toolsFailed.map((f) => f.file.name)).toEqual([
+      '9.exe',
+    ])
   })
 })
