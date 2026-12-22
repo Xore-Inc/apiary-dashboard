@@ -34,6 +34,16 @@ const EMPHASIZED = 'var(--color-border-emphasized, var(--color-border))'
 const short = (text: string, n: number) =>
   text.length > n ? `${text.slice(0, n - 1)}…` : text
 
+/** Below this zoom the 10 px labels are under 8 px on the screen: no label is
+ * better than one nobody can read (#314). Cytoscape's own
+ * `min-zoomed-font-size` only counts in steps of two. */
+export const LABEL_ZOOM = 0.8
+
+const UNLABELLED = {
+  selector: 'node.unlabelled',
+  style: { 'text-opacity': 0, 'text-background-opacity': 0 },
+}
+
 /** Shared node and edge looks: labels in the theme's text colours and font,
  * hover and dimming by class. */
 function baseStyle(t: ChartTheme): StylesheetJson {
@@ -45,10 +55,6 @@ function baseStyle(t: ChartTheme): StylesheetJson {
         color: t.c(TOKENS.textSecondary),
         'font-family': t.fontFamily,
         'font-size': 10,
-        // Fitted into its card a dense graph is too small to label (#314):
-        // no label is better than one nobody can read. The line under the
-        // graph names the node in hand.
-        'min-zoomed-font-size': 8,
         'text-valign': 'bottom',
         'text-margin-y': 5,
         'text-background-color': t.c(TOKENS.card),
@@ -87,6 +93,7 @@ function baseStyle(t: ChartTheme): StylesheetJson {
       style: { width: 2, 'line-color': t.c(TOKENS.textSecondary) },
     },
     { selector: '.dim', style: { opacity: 0.2 } },
+    UNLABELLED,
   ]
 }
 

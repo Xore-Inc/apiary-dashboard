@@ -20,6 +20,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { canvasWorks, domResolver, onThemeChange } from '#/lib/chartTheme'
 import type { ChartTheme } from '#/lib/chartTheme'
+import { LABEL_ZOOM } from '#/lib/graphModels'
 import type { GraphLink, GraphModel } from '#/lib/graphModels'
 import { usePreferences } from '#/lib/prefs'
 
@@ -153,8 +154,12 @@ export function CytoscapeGraph({
         boxSelectionEnabled: false,
       })
       instance = g
+      const label = () =>
+        g.nodes().toggleClass('unlabelled', g.zoom() < LABEL_ZOOM)
+      g.on('zoom', label)
       const kept = view.current
       if (kept) g.viewport(kept)
+      label()
       g.on('scrollzoom dragpan pinchzoom', () => {
         view.current = { zoom: g.zoom(), pan: { ...g.pan() } }
         setOwn(true)
