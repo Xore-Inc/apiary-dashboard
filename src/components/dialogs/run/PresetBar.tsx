@@ -4,6 +4,7 @@
  * and the privacy choice (addendum 6).
  */
 import { PlusIcon } from '@heroicons/react/24/outline'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -13,10 +14,13 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useState } from 'react'
+import { useGuardedAction } from '#/lib/useGuardedAction'
 import type { RunEditorState } from './useRunDialog'
 
 export function PresetBar({ d }: { d: RunEditorState }) {
   const [open, setOpen] = useState(false)
+  // A refused preset says why here; the setup on the page stays as it is.
+  const { error, guard, clearError } = useGuardedAction()
   const name = d.state.presetName
   const tooLong = name.length > 80
   return (
@@ -58,7 +62,7 @@ export function PresetBar({ d }: { d: RunEditorState }) {
               variant="primary"
               isDisabled={!name.trim() || tooLong}
               clickAction={async () => {
-                await d.saveNewPreset()
+                await guard(d.saveNewPreset)
                 setOpen(false)
               }}
             />
@@ -75,7 +79,7 @@ export function PresetBar({ d }: { d: RunEditorState }) {
         <Button
           label={`Update ${d.selectedPreset.name}`}
           variant="secondary"
-          onClick={d.updatePreset}
+          onClick={() => void guard(d.updatePreset)}
         />
       )}
       <CheckboxInput
@@ -89,6 +93,15 @@ export function PresetBar({ d }: { d: RunEditorState }) {
         isDisabled={!d.selectedPreset}
         disabledMessage="Pick a preset first."
       />
+      {error && (
+        <Banner
+          status="error"
+          title="Preset not saved"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
+        />
+      )}
     </HStack>
   )
 }

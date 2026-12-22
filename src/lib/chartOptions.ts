@@ -752,6 +752,8 @@ export function rankBarsOption(rows: CountRow[], t: ChartTheme): EChartsOption {
         type: 'bar',
         cursor: 'pointer',
         barCategoryGap: 6,
+        // One or two rows do not grow into blocks.
+        barMaxWidth: 24,
         data: rows.map((r) => r.count),
         itemStyle: { color: t.c(DATA_INK), borderRadius: [0, 4, 4, 0] },
         label: {

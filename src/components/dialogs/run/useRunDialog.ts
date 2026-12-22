@@ -641,9 +641,13 @@ export function useRunEditor(
     selectedPreset: '',
   }
   const selectedPreset = presets.find((p) => p.id === prefs.selectedPreset)
+  // A preset holds the options of file runs: the backend refuses the whole
+  // preset for a route that opens addresses only.
   const presetRouteOptions = (): Record<string, SandboxRunOptions> =>
     Object.fromEntries(
-      RUN_OPTION_ROUTES.filter((r) => specs[r]).map((r) => [r, valueOf(r)]),
+      RUN_OPTION_ROUTES.filter((r) => specs[r]?.targets.includes('file')).map(
+        (r) => [r, valueOf(r)],
+      ),
     )
   const presetBody = (name: string, id?: string) => ({
     ...(id ? { id } : {}),
@@ -701,11 +705,12 @@ export function useRunEditor(
     ])
     patch({ presetName: '', edited: false })
   }
-  const updatePreset = () => {
-    if (selectedPreset)
-      void savePreset
-        .mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)])
-        .then(() => patch({ edited: false }))
+  const updatePreset = async () => {
+    if (!selectedPreset) return
+    await savePreset.mutateAsync([
+      presetBody(selectedPreset.name, selectedPreset.id),
+    ])
+    patch({ edited: false })
   }
 
   // ---- What blocks the run -------------------------------------------------
