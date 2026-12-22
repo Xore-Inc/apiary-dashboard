@@ -19,11 +19,12 @@ const SINK =
   /dangerouslySetInnerHTML|\.(?:inner|outer)HTML\s*\+?=(?!=)|insertAdjacentHTML|document\.write(?:ln)?\s*\(|\bsrc[dD]oc\b|createContextualFragment|parseFromString|setHTMLUnsafe|parseHTMLUnsafe/
 
 /** The audited sinks: file and exact line. __root.tsx injects the constant
- * EARLY_NAVIGATION_SCRIPT with the request's CSP nonce. */
+ * EARLY_SCRIPTS (early link and button clicks) with the request's CSP
+ * nonce. */
 const ALLOWED = [
   {
     file: 'routes/__root.tsx',
-    line: 'dangerouslySetInnerHTML={{ __html: EARLY_NAVIGATION_SCRIPT }}',
+    line: 'dangerouslySetInnerHTML={{ __html: EARLY_SCRIPTS }}',
   },
 ]
 

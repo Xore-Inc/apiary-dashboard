@@ -84,6 +84,7 @@ function CredentialsPage() {
           </Text>
           {isAdmin && (
             <Button
+              data-replay
               label="Plant bait credential"
               size="sm"
               onClick={() => setCreating(true)}

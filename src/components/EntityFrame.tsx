@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { BookmarkIcon as BookmarkSolidIcon } from '@heroicons/react/24/solid'
 import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useReady } from '#/lib/earlyClick'
 import { basePathOf, readListContext } from '#/lib/listContext'
 import type { ListContext } from '#/lib/listContext'
 import { formatNumber } from '#/lib/format'
@@ -131,8 +132,10 @@ function PinButton({
 }) {
   const pins = useSyncExternalStore(subscribe, getPins, getServerPins)
   const pinned = pins.some((p) => p.href === href)
+  const ready = useReady()
   return (
     <Button
+      isDisabled={!ready}
       label={pinned ? 'Unpin from watchlist' : 'Pin to watchlist'}
       isIconOnly
       size="sm"

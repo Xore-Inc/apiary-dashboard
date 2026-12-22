@@ -1,3 +1,4 @@
+import { useReady } from '#/lib/earlyClick'
 import { pageSsr } from '#/lib/pageSsr'
 import { textParam } from '#/lib/searchParams'
 import { useState } from 'react'
@@ -64,6 +65,7 @@ const columns: TableColumn<DeadLetter>[] = [
 ]
 
 function DeadLettersPage() {
+  const ready = useReady()
   const list = usePageQuery(deadLettersQuery(Route.useLoaderDeps().q))
   const { total = 0, rows } = list ?? {}
   const { q } = Route.useSearch()
@@ -117,7 +119,12 @@ function DeadLettersPage() {
                 onEnter={run}
               />
             </StackItem>
-            <Button label="Filter" variant="secondary" onClick={run} />
+            <Button
+              label="Filter"
+              variant="secondary"
+              isDisabled={!ready}
+              onClick={run}
+            />
           </HStack>
         }
         rows={rows}

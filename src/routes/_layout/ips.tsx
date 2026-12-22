@@ -140,6 +140,7 @@ function SourcesPage() {
       description="Every source address the sensors observed, with event volume, location, and activity window."
       actions={
         <Button
+          data-replay
           label="CSV"
           size="sm"
           variant="secondary"

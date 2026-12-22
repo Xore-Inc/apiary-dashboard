@@ -115,6 +115,7 @@ function CanarytokensPage() {
   const create = isAdmin && (
     <>
       <Button
+        data-replay
         label="Create token"
         size="sm"
         onClick={() => setCreating(true)}

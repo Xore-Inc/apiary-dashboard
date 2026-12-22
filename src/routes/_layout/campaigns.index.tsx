@@ -118,6 +118,7 @@ function CampaignsPage() {
             </Pending>
           </Text>
           <Button
+            data-replay
             label="CSV"
             size="sm"
             variant="secondary"

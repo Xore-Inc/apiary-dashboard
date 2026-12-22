@@ -171,6 +171,7 @@ function NewAnalysisPage() {
             <HStack gap={2} vAlign="center">
               <Text type="supporting">Already captured by the honeypots?</Text>
               <Button
+                data-replay
                 label="Choose a captured sample"
                 variant="secondary"
                 size="sm"
