@@ -7,6 +7,7 @@ import {
   check,
   done,
   fail,
+  hydrated,
   info,
   launch,
   requireSession,
@@ -29,6 +30,7 @@ for (const vp of [
   const label = (text: string) => `${vp.name}: ${text}`
   const search = () => new URL(page.url()).searchParams
   const openDialog = async () => {
+    await hydrated(page)
     await page
       .getByRole('button', { name: /^(Investigations|Saved investigations)/ })
       .click()

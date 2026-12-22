@@ -3,7 +3,7 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { SkeletonTable } from './SkeletonTable'
 import { ActionLink } from '#/components/ActionLink'
 import { useEffect, useMemo, useState } from 'react'
-import type { RefObject } from 'react'
+import type { RefCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { TextInput } from '@astryxdesign/core/TextInput'
@@ -302,7 +302,7 @@ function ValuePanel({
   onPage: (page: number) => void
   query: string
   onQuery: (query: string) => void
-  field: RefObject<HTMLInputElement | null>
+  field: RefCallback<HTMLInputElement>
   empty: string
 }) {
   const label = title.toLowerCase()
