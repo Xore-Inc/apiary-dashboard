@@ -1,7 +1,7 @@
 // Sigma hits and entity timelines, 50 entries at a time (#450), as a viewer.
 // Read-only.
 //
-//   BETA_URL=… BETA_STORAGE_STATE=… bun e2e/live/paging.ts
+//   BETA_URL=… BETA_STORAGE_STATE=… [SOURCE_IP=…] bun e2e/live/paging.ts
 //
 // On a desktop and on a phone:
 // 1. Hits: at most 50 rows, the next page has other rows and is in the URL, a
@@ -173,7 +173,9 @@ for (const [device, viewport] of [
     }
     await page.screenshot({ path: shot(`paging-timeline-${name}-${device}`) })
   }
-  const source = await hrefOf('/attackers?range=7d', '/sources/')
+  const source = process.env.SOURCE_IP
+    ? `/sources/${process.env.SOURCE_IP}`
+    : await hrefOf('/attackers?range=7d', '/sources/')
   const payload = await hrefOf('/payloads', '/payloads/')
   if (source) {
     await timeline('source', source)
