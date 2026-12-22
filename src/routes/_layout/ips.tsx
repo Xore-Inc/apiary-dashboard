@@ -1,5 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -22,6 +22,7 @@ import { sourcesPageQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 type SourcesSearch = { q?: string; page?: number }
 
@@ -121,15 +122,17 @@ function SourcesPage() {
     request && sourcesPageQuery(pageArgs(request, deps)),
   )
   // The filter lives in the address; typing settles before the page asks again.
-  const [filter, setFilter] = useState(deps.q ?? '')
+  const [filter, setFilter] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
   useEffect(() => {
-    if (settled === (deps.q ?? '')) return
+    // A settled value that is no longer what the box shows is a pending edit
+    // that a navigation replaced: it must not undo the navigation (#687).
+    if (settled !== filter.trim() || settled === (deps.q ?? '')) return
     void navigate({
       search: (prev) => ({ ...prev, q: settled || undefined, page: undefined }),
       replace: true,
     })
-  }, [settled, deps.q, navigate])
+  }, [settled, filter, deps.q, navigate])
   const stats = data?.stats
 
   return (

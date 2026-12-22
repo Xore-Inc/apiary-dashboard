@@ -21,6 +21,7 @@ import { formatDateTime } from '#/lib/format'
 import { healthTabs } from '#/lib/navFamilies'
 import { ensure, usePageQuery } from '#/lib/query'
 import { deadLettersQuery } from '#/data/resources'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/dead-letters/')({
   ssr: pageSsr,
@@ -66,7 +67,7 @@ function DeadLettersPage() {
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const purge = useDataMutation(purgeDeadLettersWrite())
-  const [draft, setDraft] = useState(q ?? '')
+  const [draft, setDraft] = useQueryDraft(q)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()

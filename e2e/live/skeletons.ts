@@ -66,7 +66,17 @@ async function visit(ctx: BrowserContext, path: string) {
   const page = await ctx.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)))
-  await page.goto(base + path, { waitUntil: 'commit', timeout: 90_000 })
+  try {
+    await page.goto(base + path, { waitUntil: 'commit', timeout: 90_000 })
+  } catch (error) {
+    // An aborted or failed navigation is this page's finding, not the end of
+    // the whole check (#371).
+    findings.push(
+      `${path}: navigation failed (${String(error).split('\n')[0].slice(0, 120)})`,
+    )
+    await page.close()
+    return
+  }
   try {
     // The page's title: PageFrame draws it a size smaller, as an h2 with
     // aria-level 1 (#367), so an h1 selector alone never matched (and

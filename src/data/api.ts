@@ -630,6 +630,9 @@ async function raw(
     user?: Caller
     search?: SearchParams
     timeoutMs?: number
+    /** Statuses handed back with their body instead of thrown: a refusal the
+     * backend words for the operator. */
+    passThrough?: number[]
   } = {},
   endpoint = 'getArtifactFile',
 ): Promise<Response> {
@@ -650,7 +653,11 @@ async function raw(
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
   }
-  if (!response.ok && response.status !== 404)
+  if (
+    !response.ok &&
+    response.status !== 404 &&
+    !opts.passThrough?.includes(response.status)
+  )
     throw new ApiError(
       kindOf(response.status),
       endpoint,
@@ -755,7 +762,14 @@ export async function getRunZip(
 ): Promise<Response> {
   return raw(
     `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/zip`,
-    { mounted: true, user, timeoutMs: RUN_ZIP_TIMEOUT_MS },
+    {
+      mounted: true,
+      user,
+      timeoutMs: RUN_ZIP_TIMEOUT_MS,
+      // Over the archive's size limit (413), or another archive is being
+      // built (503): the administrator reads the backend's own words (#647).
+      passThrough: [413, 503],
+    },
     'serveDownload',
   )
 }

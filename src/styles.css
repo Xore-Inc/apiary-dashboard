@@ -136,3 +136,10 @@ html[data-motion='reduced'] *::after {
     display: none !important;
   }
 }
+
+/* The page's title is the document's h1 (#493), set in the h2 type size. */
+h1.apiary-page-title {
+  font-size: var(--text-heading-2-size);
+  font-weight: var(--text-heading-2-weight);
+  line-height: var(--text-heading-2-leading);
+}
