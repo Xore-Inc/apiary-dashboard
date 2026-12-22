@@ -286,6 +286,10 @@ async function record(out: ListName) {
 }
 
 function compare() {
+  if (!existsSync(LISTS.before) || !existsSync(LISTS.after)) {
+    console.log('SKIP record both lists first (record before, record after)')
+    process.exit(2)
+  }
   const before = JSON.parse(readFileSync(LISTS.before, 'utf8')) as Inventory
   const after = JSON.parse(readFileSync(LISTS.after, 'utf8')) as Inventory
   let items = 0
