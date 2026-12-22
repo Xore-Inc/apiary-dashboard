@@ -1,3 +1,4 @@
+import { useReady } from '#/lib/earlyClick'
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
@@ -77,6 +78,7 @@ const columns: TableColumn<HoneypotEvent>[] = [
 ]
 
 function HistoryPage() {
+  const ready = useReady()
   const deps = Route.useLoaderDeps()
   const request = usePageRequest(deps.page)
   const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
@@ -102,6 +104,7 @@ function HistoryPage() {
             </Pending>
           </Text>
           <Button
+            data-replay
             label="JSON"
             size="sm"
             variant="secondary"
@@ -124,7 +127,11 @@ function HistoryPage() {
                 onEnter={() => run(draft)}
               />
             </StackItem>
-            <Button label="Search" onClick={() => run(draft)} />
+            <Button
+              label="Search"
+              isDisabled={!ready}
+              onClick={() => run(draft)}
+            />
           </HStack>
           <HStack gap={1.5} wrap="wrap" vAlign="center">
             <Text type="supporting">Examples:</Text>

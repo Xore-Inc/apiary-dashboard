@@ -12,6 +12,8 @@
 // The script runs inline in <head> (with the request's CSP nonce), so it is
 // listening before the first link is parsed.
 
+import { EARLY_CLICK_SCRIPT } from '#/lib/earlyClick'
+
 /** Set on window once the root has hydrated; the listener then steps aside. */
 export const HYDRATED_FLAG = '__APIARY_HYDRATED__'
 
@@ -48,6 +50,9 @@ export function followsNatively(
 
 /** The inline script: the same test as followsNatively, plus the listener. */
 export const EARLY_NAVIGATION_SCRIPT = `(function(){var w=window;function f(e){if(w.${HYDRATED_FLAG}){w.removeEventListener('click',f,true);return}var t=e.target,a=t&&t.closest?t.closest('a[href]'):null;if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(a.target&&a.target!=='_self'||a.hasAttribute('download'))return;var o;try{o=new URL(a.href).origin}catch(x){return}if(o!==location.origin)return;e.stopImmediatePropagation()}w.addEventListener('click',f,true)})()`
+
+/** Everything the page's one inline script does before it has hydrated. */
+export const EARLY_SCRIPTS = `${EARLY_NAVIGATION_SCRIPT};${EARLY_CLICK_SCRIPT}`
 
 /** Called once the root has hydrated (the root's first effect). */
 export function markHydrated(): void {

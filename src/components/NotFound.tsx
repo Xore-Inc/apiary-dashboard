@@ -27,6 +27,7 @@ export function NotFound({
         actions={
           <HStack gap={3} vAlign="center">
             <Button
+              data-replay
               label="Go back"
               variant="secondary"
               onClick={() => window.history.back()}
