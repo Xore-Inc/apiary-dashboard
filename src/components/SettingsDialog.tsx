@@ -61,7 +61,7 @@ import {
   ThemeChoiceCards,
   useSettingsSearch,
 } from './settings/parts'
-import { isAdminPanel, panelOf } from './settings/registry'
+import { adminPaneOf, isAdminPanel, panelOf } from './settings/registry'
 import type { PaneId } from './settings/registry'
 import { getServiceLogs, validateConfig } from '#/data/queries'
 import {
@@ -100,6 +100,7 @@ import { settingsQuery } from '#/data/resources'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useUnsavedGuard } from '#/lib/useUnsavedGuard'
 
 export type { PaneId } from './settings/registry'
 export { PANE_IDS } from './settings/registry'
@@ -1951,6 +1952,14 @@ export function AdminPanelView({
   // Administration changes save per panel (Save / Revert); nothing personal
   // is edited here.
   const noop = useCallback(() => {}, [])
+  // Another tab, Back, a link or a reload would drop unsaved edits: ask
+  // first (#694).
+  const [dirty, setDirtyState] = useState(false)
+  const setDirty = useCallback(
+    (_: PaneId, next: boolean) => setDirtyState(next),
+    [],
+  )
+  const blocker = useUnsavedGuard(dirty, adminPaneOf)
   return (
     <SettingsContext.Provider
       value={{
@@ -1959,10 +1968,20 @@ export function AdminPanelView({
         prefs: data.preferences,
         setPref: noop,
         locked: false,
-        setDirty: noop,
+        setDirty,
         openPage: (href) => void navigate({ href }),
       }}
     >
+      <ConfirmDialog
+        isOpen={blocker.status === 'blocked'}
+        onOpenChange={(open) => !open && blocker.reset?.()}
+        title="Discard changes?"
+        description={`Unsaved changes in ${panelOf(pane).label} are staged, not saved.`}
+        cancelLabel="Keep editing"
+        actionLabel="Discard changes"
+        actionVariant="destructive"
+        onAction={() => blocker.proceed?.()}
+      />
       {GRID_PANELS.has(pane) ? (
         <SettingsGrid>
           <PanelBody key={pane} panel={pane} />
@@ -2012,11 +2031,19 @@ export function SettingsDialog({
     label: string
   } | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The first read failed: say so instead of a skeleton for good (#695). A
+  // later failure keeps the settings already shown.
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const reload = useCallback(async () => {
-    const next = await queryClient.query(settingsQuery())
-    setData(next)
-    setPrefs((current) => current ?? next.preferences)
+    setLoadFailed(false)
+    try {
+      const next = await queryClient.query(settingsQuery())
+      setData(next)
+      setPrefs((current) => current ?? next.preferences)
+    } catch {
+      setLoadFailed(true)
+    }
   }, [queryClient])
   useEffect(() => {
     void reload()
@@ -2103,6 +2130,17 @@ export function SettingsDialog({
       }}
     />
   )
+  const placeholder = loadFailed ? (
+    <Banner
+      status="error"
+      title="Settings could not be read"
+      endContent={
+        <Button label="Retry" size="sm" onClick={() => void reload()} />
+      }
+    />
+  ) : (
+    <Skeleton height={320} />
+  )
   const body = data && prefs && (
     <SettingsContext.Provider
       value={{
@@ -2187,7 +2225,7 @@ export function SettingsDialog({
                   <Divider />
                   <StackItem size="fill">
                     <VStack padding={4} isScrollable height="100%">
-                      {body ?? <Skeleton height={320} />}
+                      {body || placeholder}
                     </VStack>
                   </StackItem>
                 </>
@@ -2206,7 +2244,7 @@ export function SettingsDialog({
               content={
                 <LayoutContent isScrollable padding={4}>
                   <PinnedClose onClose={requestClose} />
-                  {body ?? <Skeleton height={320} />}
+                  {body || placeholder}
                 </LayoutContent>
               }
             />

@@ -53,6 +53,30 @@ afterEach(() => {
 })
 
 describe('FilterSelect', () => {
+  it('picks nothing on Enter while the rows do not answer the text (#685)', async () => {
+    const user = userEvent.setup()
+    const picked: string[][] = []
+    render(
+      <Theme theme={neutralTheme}>
+        <FilterSelect
+          label="Sensor"
+          mode="single"
+          options={[OPTIONS[0]]}
+          value={[]}
+          onSearch={() => {}}
+          isSearching
+          onChange={(next) => picked.push(next)}
+        />
+      </Theme>,
+    )
+    await user.click(screen.getByRole('button', { name: /Sensor/ }))
+    await user.type(
+      await screen.findByPlaceholderText('Search 1 values'),
+      'dio{Enter}',
+    )
+    expect(picked).toEqual([])
+  })
+
   it('selects every value and none with the bulk actions, and names a full selection (dash#525)', async () => {
     const user = userEvent.setup()
     render(<Harness hasSelectAll />)

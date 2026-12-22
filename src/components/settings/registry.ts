@@ -203,8 +203,13 @@ export const PANELS: Panel[] = PANEL_GROUPS.flatMap((group) => group.panels)
 export const PANE_IDS: PaneId[] = PANELS.map((panel) => panel.id)
 export const panelOf = (id: PaneId): Panel =>
   PANELS.find((panel) => panel.id === id)!
+/** The panels of the administration page, one per tab. */
+export const ADMIN_PANES = PANEL_GROUPS[1].panels
 export const isAdminPanel = (id: PaneId) =>
-  PANEL_GROUPS[1].panels.some((panel) => panel.id === id)
+  ADMIN_PANES.some((panel) => panel.id === id)
+/** The tab an address of /admin shows: the first one unless it names another. */
+export const adminPaneOf = (search: { pane?: unknown }): PaneId =>
+  (ADMIN_PANES.find((panel) => panel.id === search.pane) ?? ADMIN_PANES[0]).id
 
 export type Setting = {
   id: string

@@ -35,8 +35,12 @@ function SearchPage() {
   const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useQueryDraft(q)
-  const run = () => void navigate({ search: { q: draft.trim() || undefined } })
+  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const run = () => {
+    const query = draft.trim() || undefined
+    onSubmit(query)
+    void navigate({ search: { q: query } })
+  }
 
   return (
     <PageFrame

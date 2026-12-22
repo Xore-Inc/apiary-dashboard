@@ -29,7 +29,30 @@ describe('useQueryDraft (#687, #701)', () => {
   it('keeps the typed text when it becomes the applied query', () => {
     const { result, rerender } = draftFor(undefined)
     act(() => result.current[1]('ssh '))
+    act(() => result.current[2]('ssh'))
     rerender({ q: 'ssh' })
     expect(result.current[0]).toBe('ssh ')
+  })
+
+  it('keeps what was typed while its own earlier query was loading (#780)', () => {
+    const { result, rerender } = draftFor(undefined)
+    act(() => result.current[1]('185.'))
+    act(() => result.current[2]('185.'))
+    act(() => result.current[1]('185.2'))
+    rerender({ q: '185.' })
+    expect(result.current[0]).toBe('185.2')
+    // Only that one commit is the box's own: Back still replaces the text.
+    rerender({ q: undefined })
+    expect(result.current[0]).toBe('')
+    rerender({ q: '185.' })
+    expect(result.current[0]).toBe('185.')
+  })
+
+  it('follows a link clicked while its own query was loading', () => {
+    const { result, rerender } = draftFor(undefined)
+    act(() => result.current[1]('185.'))
+    act(() => result.current[2]('185.'))
+    rerender({ q: 'NL' })
+    expect(result.current[0]).toBe('NL')
   })
 })

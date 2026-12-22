@@ -10,7 +10,7 @@
 // every script tag the framework and react-dom emit.
 //
 // default-src 'self' (Xore, 2026-11-27): everything comes from the dashboard
-// itself except the attack map's tiles. Inline styles stay allowed because
+// itself except the attack map's tiles and the proxy's analytics script. Inline styles stay allowed because
 // Astryx needs them; inline scripts need the nonce. A proxy in front must not
 // replace this header. CSP_CONNECT_SRC adds origins the browser may open a
 // socket to (a sandbox VNC bridge on another host), space separated.
@@ -35,6 +35,11 @@ const tileSource = (template: string) => {
   return host ? `${scheme}${host.replace(/^\{s\}/i, '*')}` : ''
 }
 
+/** Cloudflare Web Analytics (Xore, 2026-12-22): the proxy in front adds this
+ * script to every page, one version per path below it. It reports to the
+ * dashboard's own /cdn-cgi/rum, which 'self' already covers. */
+const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com/beacon.min.js/'
+
 export function buildCsp(
   nonce: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -47,7 +52,7 @@ export function buildCsp(
   ])
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}' ${ANALYTICS_SCRIPT}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${[...images].join(' ')}`,
     "font-src 'self' data:",

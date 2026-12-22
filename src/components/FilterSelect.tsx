@@ -47,6 +47,9 @@ type FilterSelectProps = {
   /** Search on the server: `options` are the matches for the text last given
    * to `onSearch`, and the list does not narrow them again in the browser. */
   onSearch?: (text: string) => void
+  /** With `onSearch`: `options` do not yet answer the typed text, so Enter
+   * picks nothing (#685). */
+  isSearching?: boolean
   coverageHint?: string
   searchHint?: string
   /** Adds "Select all" and names the clear action "Select none" (dash#525). */
@@ -90,6 +93,7 @@ type FilterListProps = {
   initialQuery: string
   label: string
   onSearch?: (text: string) => void
+  isSearching?: boolean
   coverageHint?: string
   searchHint?: string
   hasSelectAll: boolean
@@ -105,6 +109,7 @@ function FilterList({
   initialQuery,
   label,
   onSearch,
+  isSearching,
   coverageHint,
   searchHint,
   hasSelectAll,
@@ -174,7 +179,8 @@ function FilterList({
         }}
         onEnter={() => {
           if (custom) toggle(custom)
-          else if (matches.length === 1) toggle(matches[0].value)
+          else if (!isSearching && matches.length === 1)
+            toggle(matches[0].value)
         }}
       />
       {coverageHint && <Text type="supporting">{coverageHint}</Text>}
@@ -291,6 +297,7 @@ export function FilterSelect({
   allowCustom = false,
   status,
   onSearch,
+  isSearching,
   coverageHint,
   searchHint,
   hasSelectAll = false,
@@ -354,6 +361,7 @@ export function FilterSelect({
               initialQuery={seed.current}
               label={label}
               onSearch={onSearch}
+              isSearching={isSearching}
               coverageHint={coverageHint}
               searchHint={searchHint}
               hasSelectAll={hasSelectAll}

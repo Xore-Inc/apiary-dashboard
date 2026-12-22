@@ -67,7 +67,12 @@ function DeadLettersPage() {
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const purge = useDataMutation(purgeDeadLettersWrite())
-  const [draft, setDraft] = useQueryDraft(q)
+  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const run = () => {
+    const query = draft.trim() || undefined
+    onSubmit(query)
+    void navigate({ search: { q: query } })
+  }
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -103,18 +108,10 @@ function DeadLettersPage() {
                 placeholder="Optional query, e.g. mapper_parsing_exception"
                 value={draft}
                 onChange={setDraft}
-                onEnter={() =>
-                  void navigate({ search: { q: draft.trim() || undefined } })
-                }
+                onEnter={run}
               />
             </StackItem>
-            <Button
-              label="Filter"
-              variant="secondary"
-              onClick={() =>
-                void navigate({ search: { q: draft.trim() || undefined } })
-              }
-            />
+            <Button label="Filter" variant="secondary" onClick={run} />
           </HStack>
         }
         rows={rows}

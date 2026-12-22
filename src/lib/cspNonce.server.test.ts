@@ -15,7 +15,12 @@ describe('buildCsp (#326)', () => {
   it('limits every source to the dashboard and the default map tiles', () => {
     const csp = directives({})
     expect(csp.get('default-src')).toEqual(["'self'"])
-    expect(csp.get('script-src')).toEqual(["'self'", "'nonce-n0nce'"])
+    expect(csp.get('script-src')).toEqual([
+      "'self'",
+      "'nonce-n0nce'",
+      // One script of Cloudflare's, not its whole host.
+      'https://static.cloudflareinsights.com/beacon.min.js/',
+    ])
     expect(csp.get('style-src')).toEqual(["'self'", "'unsafe-inline'"])
     expect(csp.get('img-src')).toEqual([
       "'self'",

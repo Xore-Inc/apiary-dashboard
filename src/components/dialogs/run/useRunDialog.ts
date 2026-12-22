@@ -108,6 +108,12 @@ export interface RunDialogInit {
   mode?: UiMode
 }
 
+export interface FailedTool {
+  id: string
+  file: File
+  why: string
+}
+
 interface State {
   tab: RunTab
   mode: UiMode
@@ -125,6 +131,8 @@ interface State {
   analyzerOptions: Partial<Record<AnalyzerId, AnalyzerOptions>>
   privacy: RunPrivacy
   confirmPublish: boolean
+  /** The sample the public upload was confirmed for (#680). */
+  confirmedHash: string
   /** The analyzers come from the selected preset (Simple's "What to run" shows it). */
   usePreset: boolean
   /** The name typed for a new preset. */
@@ -137,7 +145,9 @@ interface State {
   /** APIARY#4223: the tools collection. */
   tools: RunTool[]
   toolsBusy: boolean
-  toolsError: string
+  /** Chosen files that are not in the collection. The run waits until each
+   * one is retried or removed (#682). */
+  toolsFailed: FailedTool[]
 }
 
 const initialState = (init: RunDialogInit): State => ({
@@ -156,6 +166,7 @@ const initialState = (init: RunDialogInit): State => ({
   analyzerOptions: {},
   privacy: DEFAULT_PRIVACY,
   confirmPublish: false,
+  confirmedHash: '',
   usePreset: false,
   presetName: '',
   edited: false,
@@ -164,7 +175,7 @@ const initialState = (init: RunDialogInit): State => ({
   uploadError: '',
   tools: [],
   toolsBusy: false,
-  toolsError: '',
+  toolsFailed: [],
 })
 
 async function sha256Hex(file: File): Promise<string> {
@@ -512,39 +523,56 @@ export function useRunDialog(
         ? { ...cur, kind: 'url', url: part.url }
         : { ...cur, kind: 'sample', hash: part.sha256 },
     )
+  /** Uploads files one after another. Every file ends up in the collection or
+   * in the failed list; none is left out silently (#682). */
   const addTools = async (files: File[]) => {
-    const room = MAX_TOOLS - state.tools.length
-    const take = files.slice(0, Math.max(0, room))
-    if (take.length === 0) return
-    patch({ toolsBusy: true, toolsError: '' })
+    if (files.length === 0) return
+    patch({ toolsBusy: true })
+    const names = new Set(state.tools.map((t) => t.name.toLowerCase()))
     const added: RunTool[] = []
-    let failed = ''
-    for (const file of take) {
-      if (file.size > TOOL_LIMIT_BYTES) {
-        failed = `${file.name} is larger than ${TOOL_LIMIT_BYTES / 1024 ** 2} MiB.`
-        continue
-      }
-      try {
-        added.push(await uploadTool(file))
-      } catch (e) {
-        failed = `${file.name}: ${describeError(e)}`
-      }
+    const failed: FailedTool[] = []
+    const refusal = (file: File) => {
+      if (names.has(file.name.toLowerCase()))
+        return 'Another file in the collection has this name.'
+      if (names.size >= MAX_TOOLS)
+        return `The collection takes at most ${MAX_TOOLS} files.`
+      if (file.size > TOOL_LIMIT_BYTES)
+        return `Larger than ${TOOL_LIMIT_BYTES / 1024 ** 2} MiB.`
+      return undefined
+    }
+    for (const file of files) {
+      let why = refusal(file)
+      if (!why)
+        try {
+          const tool = await uploadTool(file)
+          // The backend may store another name than the one sent.
+          if (names.has(tool.name.toLowerCase()))
+            why = `Another file in the collection has the name ${tool.name}.`
+          else {
+            names.add(tool.name.toLowerCase())
+            added.push(tool)
+          }
+        } catch (e) {
+          why = describeError(e)
+        }
+      if (why) failed.push({ id: crypto.randomUUID(), file, why })
     }
     setState((cur) => ({
       ...cur,
       edited: true,
       toolsBusy: false,
-      toolsError: failed,
-      tools: [
-        ...cur.tools,
-        ...added.filter(
-          (t) =>
-            !cur.tools.some(
-              (o) => o.name.toLowerCase() === t.name.toLowerCase(),
-            ),
-        ),
-      ].slice(0, MAX_TOOLS),
+      tools: [...cur.tools, ...added],
+      toolsFailed: [...cur.toolsFailed, ...failed],
     }))
+  }
+  const dropFailedTool = (id: string) =>
+    setState((cur) => ({
+      ...cur,
+      toolsFailed: cur.toolsFailed.filter((f) => f.id !== id),
+    }))
+  const retryTool = (failed: FailedTool) => {
+    dropFailedTool(failed.id)
+    return addTools([failed.file])
   }
   const removeTool = (sha256: string, name: string) =>
     setState((cur) => ({
@@ -700,6 +728,10 @@ export function useRunDialog(
     if (!state.url.trim()) blockers.push('Type the address to analyze.')
     else if (!validUrl(state.url))
       blockers.push('Enter an address that starts with http:// or https://.')
+    // The catalog and the request read the settled address: until it is the
+    // one in the box, nothing may be submitted (#679).
+    else if (urlText !== state.url.trim())
+      blockers.push('Checking the address.')
     else if (sample.isError) blockers.push(describeError(sample.error))
     else if (!catalog) blockers.push('Checking the address.')
   } else if (state.kind === 'file' && !state.file)
@@ -718,6 +750,11 @@ export function useRunDialog(
     blockers.push(
       rowOf(rows, 'browser')?.reason ||
         'The Browser-only check is not available on this host.',
+    )
+  if (state.toolsBusy) blockers.push('Uploading the tools.')
+  else if (state.toolsFailed.length)
+    blockers.push(
+      `${state.toolsFailed[0].file.name} was not added. Retry or remove it under Tools collection.`,
     )
   if (state.tools.length && routes.length === 0)
     blockers.push(
@@ -754,7 +791,9 @@ export function useRunDialog(
         ? 'Auto found nothing to run for this sample.'
         : 'Pick at least one analyzer.',
     )
-  if (notice.publishes && !state.confirmPublish)
+  // A confirmation given for one sample never publishes another (#680).
+  const publishConfirmed = state.confirmPublish && state.confirmedHash === hash
+  if (notice.publishes && !publishConfirmed)
     blockers.push(
       'Confirm the public upload to GitHub, or untick GitHub analysis.',
     )
@@ -810,23 +849,27 @@ export function useRunDialog(
             ...(state.tools.length ? { tools: state.tools } : {}),
           },
         ])) ?? null
+    let githubError: string | undefined
     if (wb.github) {
       try {
         await queueAction.mutateAsync([hash, 'github'])
       } catch (e) {
-        throw new Error(
-          `${queued ? `The run was queued (${queued.run.id}), but the` : 'The'} GitHub analysis was not queued: ${describeError(e)}`,
-        )
+        const why = `GitHub analysis was not queued: ${describeError(e)}`
+        // Without a run nothing happened: the form stays for a retry. With
+        // one, its share codes are given only now, so it counts as queued
+        // and only GitHub is left to retry, from the payload's page (#681).
+        if (!queued) throw new Error(`The ${why}`)
+        githubError = `The run was queued (${queued.run.id}), but the ${why} Queue it again from the payload's page.`
       }
     }
     const shares = queued?.shares ?? []
     onQueued?.({
       run: queued?.run ?? null,
       reused: queued?.reused ?? false,
-      github: wb.github,
+      github: wb.github && !githubError,
       shares,
     })
-    return shares
+    return { shares, githubError }
   }
 
   return {
@@ -835,6 +878,8 @@ export function useRunDialog(
     mode: state.mode,
     // target
     search: setSearch,
+    /** The picker's rows do not yet answer the typed text (#685). */
+    searching: search !== text || listing.isPlaceholderData,
     listing,
     targets,
     hash,
@@ -846,6 +891,8 @@ export function useRunDialog(
     uploadDropped,
     useEmailPart,
     addTools,
+    retryTool,
+    dropFailedTool,
     removeTool,
     // analyzers
     catalog,
@@ -891,6 +938,7 @@ export function useRunDialog(
     notice,
     fieldProblems,
     blockers,
+    publishConfirmed,
     queue,
     busy: startRun.isPending || queueAction.isPending,
     /** Changes the operator has made, so closing asks first. */
