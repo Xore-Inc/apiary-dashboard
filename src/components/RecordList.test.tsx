@@ -31,6 +31,7 @@ const rows: Row[] = [
 function renderList(
   listRows: Row[] = rows,
   onThingLoad: (id: string) => void = () => {},
+  paging?: { total: number; pageable?: number; offset: number },
 ) {
   const root = createRootRoute()
   const list = createRoute({
@@ -40,6 +41,8 @@ function renderList(
       <RecordList
         title="Things"
         rows={listRows}
+        paging={paging}
+        pageSize={25}
         columns={[
           { key: 'name', header: 'Name' },
           { key: 'colour', header: 'Colour' },
@@ -160,5 +163,24 @@ describe('RecordList', () => {
     } finally {
       window.IntersectionObserver = original
     }
+  })
+})
+
+describe('a list longer than its pages reach', () => {
+  it('ends the pager where the pages end, and says so', async () => {
+    renderList(rows, undefined, { total: 73_830, pageable: 50, offset: 25 })
+    expect(
+      await screen.findByText(
+        /^73,830 records · page 2 of 2 · pages reach the first 50;/,
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: /next/i }).disabled,
+    ).toBe(true)
+  })
+
+  it('pages through every match otherwise', async () => {
+    renderList(rows, undefined, { total: 75, offset: 25 })
+    expect(await screen.findByText('75 records · page 2 of 3')).toBeTruthy()
   })
 })

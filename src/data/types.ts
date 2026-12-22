@@ -420,6 +420,8 @@ export interface EventFilters {
 export interface Paged<T> {
   rows: T[]
   total: number
+  /** How many of `total` a page can reach, where the backend says so. */
+  pageable?: number
   offset: number
 }
 

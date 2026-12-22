@@ -1032,10 +1032,12 @@ async function detailOf(response: Response): Promise<{ detail?: string }> {
 /** The page's event list, off one wire page. */
 const paged = (wire: {
   total: number
+  pageable?: number
   offset: number
   rows: EventRow[]
 }): Paged<HoneypotEvent> => ({
   total: wire.total,
+  pageable: wire.pageable,
   // events.rs clamps the requested offset to 10_000 - size, so paging must
   // follow the offset the response reports rather than the one asked for.
   offset: wire.offset,
@@ -1048,10 +1050,16 @@ const storeSlice = (page: PageRequest = {}) => ({
   size: page.limit ?? 100,
 })
 const storePaged = <TRow, T>(
-  wire: { total: number; offset?: number; rows: TRow[] } | null,
+  wire: {
+    total: number
+    pageable?: number
+    offset?: number
+    rows: TRow[]
+  } | null,
   rows: T[],
 ): Paged<T> => ({
   total: wire?.total ?? 0,
+  pageable: wire?.pageable,
   offset: wire?.offset ?? 0,
   rows,
 })

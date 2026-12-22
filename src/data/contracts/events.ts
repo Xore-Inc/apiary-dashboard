@@ -127,6 +127,8 @@ export interface CorrelatedIp {
  * page with the returned value. `total` is exact (`track_total_hits`). */
 export interface EventsPage {
   total: number
+  /** How many of `total` can be paged to (Elasticsearch's result window). */
+  pageable?: number
   offset: number
   rows: EventRow[]
   /** null unless a `?fingerprint=` filter matched more than one address

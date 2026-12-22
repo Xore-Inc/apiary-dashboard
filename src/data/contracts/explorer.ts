@@ -341,6 +341,8 @@ export interface RecordingWire {
  * query string. */
 export interface RecordingsPageWire {
   total: number
+  /** How many of `total` can be paged to (Elasticsearch's result window). */
+  pageable?: number
   /** Where the page starts: the backend clamps an offset past its window. */
   offset?: number
   rows: RecordingWire[]

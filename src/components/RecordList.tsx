@@ -83,8 +83,9 @@ type RecordListProps<T extends Record<string, unknown>> = {
   pageSize?: number
   /** Server-paged: `rows` is one page of `total` matches, starting at
    * `offset`. The page lives in `?page=`, so the loader fetches only it;
-   * without this, `rows` is the whole list and pages are cut here. */
-  paging?: { total: number; offset: number }
+   * without this, `rows` is the whole list and pages are cut here. Of a very
+   * long list only the first `pageable` can be reached by page. */
+  paging?: { total: number; pageable?: number; offset: number }
 }
 
 /** A store-backed record page: summary band, filter row, and a paged
@@ -140,7 +141,8 @@ export function RecordList<T extends Record<string, unknown>>({
   }
 
   const total = paging ? paging.total : (rows?.length ?? 0)
-  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const pageable = paging?.pageable ?? total
+  const pageCount = Math.max(1, Math.ceil(pageable / pageSize))
   // A page past the end (the filters now match fewer rows): go to the last.
   const pastTheEnd =
     rows !== undefined && paging !== undefined && rows.length === 0 && total > 0
@@ -323,6 +325,9 @@ export function RecordList<T extends Record<string, unknown>>({
               <Text type="supporting">
                 {formatNumber(total)} {total === 1 ? 'record' : 'records'}
                 {pageCount > 1 ? ` · page ${currentPage} of ${pageCount}` : ''}
+                {pageable < total
+                  ? ` · pages reach the first ${formatNumber(pageable)}; filter the list to see the others`
+                  : ''}
               </Text>
               <Table
                 data={visible}
@@ -338,7 +343,7 @@ export function RecordList<T extends Record<string, unknown>>({
                   <Pagination
                     page={currentPage}
                     onChange={goToPage}
-                    totalItems={total}
+                    totalItems={pageable}
                     pageSize={pageSize}
                     variant="count"
                   />
