@@ -53,6 +53,7 @@ import {
   savedAs,
   subscribe,
 } from '#/lib/investigations'
+import { useHandedState } from '#/lib/useTypedText'
 
 // Each value filter lists every value seen, with counts, under the field.
 const FILTERS: Array<{
@@ -327,7 +328,7 @@ function InvestigationsButton() {
     getInvestigations,
     getServerInvestigations,
   )
-  const [isOpen, setOpen] = useState(false)
+  const [isOpen, setOpen] = useHandedState('investigations open', false)
   const current = savedAs(list, filters, range)
   return (
     <>

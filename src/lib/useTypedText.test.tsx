@@ -13,7 +13,7 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useQueryDraft } from './useQueryDraft'
-import { useTypedText } from './useTypedText'
+import { useHandedState, useTypedText } from './useTypedText'
 
 let answer = () => {}
 /** A page left: its fields' text is forgotten right after. */
@@ -27,8 +27,12 @@ afterEach(leave)
 function Page() {
   const [text, setText, field] = useTypedText('filter')
   const [draft, setDraft, , box] = useQueryDraft('applied')
+  const [isOpen, setOpen] = useHandedState('dialog open', false)
   return (
     <>
+      <button onClick={() => setOpen(true)}>
+        {isOpen ? 'Opened' : 'Open'}
+      </button>
       <input
         aria-label="Filter"
         ref={field}
@@ -98,6 +102,13 @@ it('does the same for a search box whose value is in the address', async () => {
   await load(before)
   expect(field('Query').value).toBe('typed')
   expect(field('Filter').value).toBe('')
+})
+
+it('keeps a dialog opened during the load open', async () => {
+  const { user } = await open()
+  await user.click(screen.getByText('Open'))
+  await load(field('Filter'))
+  expect(screen.getByText('Opened')).toBeTruthy()
 })
 
 it('takes no focus nobody had, and forgets the text with the page', async () => {

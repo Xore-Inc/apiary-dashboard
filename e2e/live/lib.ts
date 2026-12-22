@@ -213,8 +213,27 @@ export const ERROR_TITLES = [
 ]
 
 /** Client-side navigation through the app's own router. */
-export const navigate = (page: Page, href: string) =>
-  page.evaluate(
+export const navigate = async (page: Page, href: string) => {
+  // Once the page is hydrated and its own load has settled: the router exists
+  // before that, and a navigation then is one no visitor can make (React #418).
+  await page.waitForFunction(
+    () => {
+      const router = (
+        window as unknown as {
+          __TSR_ROUTER__?: {
+            state: { status: string; resolvedLocation?: unknown }
+          }
+        }
+      ).__TSR_ROUTER__
+      return (
+        router?.state.status === 'idle' &&
+        router.state.resolvedLocation !== undefined
+      )
+    },
+    undefined,
+    { timeout: 60_000 },
+  )
+  await page.evaluate(
     (h) =>
       (
         window as unknown as {
@@ -223,6 +242,7 @@ export const navigate = (page: Page, href: string) =>
       ).__TSR_ROUTER__.navigate({ href: h }),
     href,
   )
+}
 
 export const settle = (page: Page, ms = 20_000) =>
   page.waitForLoadState('networkidle', { timeout: ms }).catch(() => {})
