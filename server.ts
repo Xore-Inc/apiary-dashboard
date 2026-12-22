@@ -66,6 +66,7 @@
 import path from 'node:path'
 import { assertBootPolicies } from './src/server/policy'
 import { serverIdleTimeoutSeconds } from './src/server/idleTimeout'
+import { privateByDefault } from './src/server/cacheDefault'
 import { FOLDED_TAB_ROUTES, foldedTabRedirect } from './src/server/foldedTabs'
 import { randomUUID } from 'node:crypto'
 import {
@@ -623,9 +624,9 @@ async function initializeServer() {
         (await upgradeLive(req, srv, authorizeLive, recheckLive)) as Response,
 
       // Fallback to TanStack Start handler for all other routes
-      '/*': (req: Request) => {
+      '/*': async (req: Request) => {
         try {
-          return handler.fetch(req)
+          return privateByDefault(await handler.fetch(req))
         } catch (error) {
           log.error(`Server handler error: ${String(error)}`)
           return new Response('Internal Server Error', { status: 500 })

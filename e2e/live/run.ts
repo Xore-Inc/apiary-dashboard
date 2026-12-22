@@ -38,6 +38,7 @@ const CHECKS = [
   'event-page',
   'event-evidence',
   'investigations',
+  'http-privacy',
   'early-clicks',
   'retry-after',
   'profile-editor',
