@@ -69,7 +69,10 @@ check(at() === '/analysis/new?edit=url', 'the URL names the kind only', at())
 const stored = await page.evaluate(() =>
   JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]),
 )
-check(!stored.includes(ADDRESS), 'the address is not stored in the browser')
+check(
+  !stored.includes('run-editor-check'),
+  'the address is not stored in the browser',
+)
 const field = editor.getByLabel('Address').first()
 check((await field.inputValue()) === ADDRESS, 'the editor has the address')
 check(
