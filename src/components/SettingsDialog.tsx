@@ -92,6 +92,7 @@ import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
 import { APIARY_PALETTES } from '#/themes/neutral/apiaryPalettes.generated'
 import type { ApiaryPalette } from '#/themes/neutral/apiaryPalettes.generated'
 import { ASTRYX_THEMES } from '#/themes/astryxThemes'
+import { ROLES } from '#/themes/apiary/roles'
 import { resolveThemeTokens } from '@astryxdesign/core/theme/tokens'
 import { prefetchEnabled, setPrefetchEnabled } from '#/lib/prefetch'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
@@ -324,6 +325,14 @@ const PALETTES = [
       accent: tokens['--color-accent'],
     }
   }),
+  // The new look (Xore-Inc/APIARY#5108), a preview until every page is done:
+  // the swatch is its paper with its tape on it.
+  {
+    value: 'verbatim' as const,
+    label: 'Verbatim (preview of the new look)',
+    ground: ROLES.paper[0],
+    accent: ROLES.tape[0],
+  },
 ]
 
 const swatch = (ground: string, accent: string) => (

@@ -77,7 +77,16 @@ const FAMILY: Record<string, Load> = {
   ),
 }
 
-const LOADERS: Record<string, Load> = { ...ASTRYX, ...FAMILY }
+/** The new look, "Verbatim" (Xore-Inc/APIARY#5108), and its high-contrast
+ * version. A preview choice until every page is done; then it is the theme. */
+const VERBATIM: Record<string, Load> = {
+  verbatim: () =>
+    import('./apiary/verbatim/verbatim').then((m) => m.verbatimTheme),
+  'verbatim-hc': () =>
+    import('./apiary/verbatim-hc/verbatim-hc').then((m) => m.verbatimHcTheme),
+}
+
+const LOADERS: Record<string, Load> = { ...ASTRYX, ...FAMILY, ...VERBATIM }
 
 /** Every theme name the dashboard can show. */
 export const THEME_NAMES = Object.keys(LOADERS)
@@ -90,6 +99,7 @@ export function themeName(
   palette: Palette | undefined,
   highContrast = false,
 ): string {
+  if (palette === 'verbatim') return highContrast ? 'verbatim-hc' : 'verbatim'
   if (palette && Object.hasOwn(ASTRYX, palette)) return palette
   const name =
     palette && Object.hasOwn(FAMILY, `neutral-${palette}`)

@@ -35,12 +35,21 @@ describe('theme members', () => {
   })
 
   it('has a theme for every palette, contrast and Astryx theme', () => {
-    expect(THEME_NAMES).toHaveLength(PALETTES.length * 2 + 7)
+    // Every palette twice, Astryx's seven, and the new look with its
+    // high-contrast version.
+    expect(THEME_NAMES).toHaveLength(PALETTES.length * 2 + 7 + 2)
     for (const name of THEME_NAMES) expect(loadedTheme(name)?.name).toBe(name)
   })
 })
 
 describe('appTheme', () => {
+  it('maps the new look to its theme and its high-contrast version', () => {
+    expect(themeName('verbatim')).toBe('verbatim')
+    expect(themeName('verbatim', true)).toBe('verbatim-hc')
+    expect(appTheme('verbatim').name).toBe('verbatim')
+    expect(appTheme('verbatim', true).name).toBe('verbatim-hc')
+  })
+
   it('defaults to Claude, as APIARY does', () => {
     expect(appTheme(undefined)).toBe(appTheme('claude'))
     expect(PALETTES).toEqual([
