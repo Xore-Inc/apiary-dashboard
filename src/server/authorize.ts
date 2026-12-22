@@ -58,6 +58,9 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewerBehaviours',
   'getRevDeckOutput',
   'getProblemReports',
+  'getProblemReport',
+  // Counts what an administrator is about to acknowledge.
+  'getOpenAlertCount',
   'getDeadLetters',
 ])
 

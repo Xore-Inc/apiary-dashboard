@@ -161,6 +161,8 @@ export interface ClusterWire {
 
 export interface ClusterPageWire {
   total: number
+  /** Where the page starts: the backend clamps an offset past its window. */
+  offset?: number
   rows: Array<ClusterWire & { _doc_id: string }>
 }
 

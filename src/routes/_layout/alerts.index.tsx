@@ -7,6 +7,7 @@ import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { useToast } from '@astryxdesign/core/Toast'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { searchTabs } from '#/components/ViewTabs'
@@ -15,17 +16,17 @@ import { SeverityToken } from '#/components/SeverityToken'
 import { alertKeyOf } from '#/data/queries'
 import { acknowledgeAllAlertsWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { AlertGroup, AlertPageData } from '#/data/types'
+import type { AlertGroup, AlertPageData, OpenAlertCount } from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 import { AckButton } from '#/components/details/Alert'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
-import { alertsQuery } from '#/data/resources'
-import { useQueries } from '@tanstack/react-query'
+import { alertsQuery, openAlertCountQuery } from '#/data/resources'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { eventWindow, isRange } from '#/lib/range'
-import type { RangeId } from '#/lib/range'
+import type { RangeId, WindowParams } from '#/lib/range'
 
 type View = 'new' | 'acknowledged'
 
@@ -163,16 +164,34 @@ function AlertsPage() {
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
   const [filter, setFilter] = useState('')
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  // The open alerts the confirmation is about, as the backend counted them.
+  const [confirming, setConfirming] = useState<{
+    window: WindowParams
+    count: OpenAlertCount
+  }>()
   const { error, guard } = useGuardedAction()
   const [acking, setAcking] = useState(false)
+  const [counting, setCounting] = useState(false)
+  const toast = useToast()
+  const queryClient = useQueryClient()
   const { view = 'new' } = Route.useSearch()
 
-  // "Acknowledge all" acts on the newest page on the server, so its count is that page's.
-  const newest = first?.groups.filter((g) => !g.acknowledged)
   const open = groups?.filter((g) => !g.acknowledged)
   const acked = groups?.filter((g) => g.acknowledged)
-  const openRecords = newest?.reduce((sum, g) => sum + g.members.length, 0) ?? 0
+  const askAll = async () => {
+    setCounting(true)
+    try {
+      await guard(async () => {
+        const count = await queryClient.fetchQuery(
+          openAlertCountQuery(timeWindow),
+        )
+        if (count.matching) setConfirming({ window: timeWindow, count })
+        else void toast({ body: 'No open alerts in the range' })
+      })
+    } finally {
+      setCounting(false)
+    }
+  }
   const needle = filter.trim().toLowerCase()
   const rows = (view === 'new' ? open : acked)?.filter(
     (g) =>
@@ -196,8 +215,9 @@ function AlertsPage() {
                 label="Acknowledge all"
                 size="sm"
                 variant="secondary"
-                isDisabled={openRecords === 0}
-                onClick={() => setConfirmOpen(true)}
+                isLoading={counting}
+                isDisabled={!first?.total}
+                onClick={() => void askAll()}
               />
             )}
           </HStack>
@@ -266,22 +286,34 @@ function AlertsPage() {
         }
       />
       <ConfirmDialog
-        isOpen={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Acknowledge every open alert?"
-        description={`Moves the ${formatNumber(openRecords)} open alerts of the newest page (100 at most) to Acknowledged. Older open alerts stay open. Each can be reopened individually.`}
+        isOpen={confirming !== undefined}
+        onOpenChange={(isOpen) => !isOpen && setConfirming(undefined)}
+        title={`Acknowledge ${formatNumber(confirming?.count.matching ?? 0)} open alerts?`}
+        description="Every open alert of the chosen time range moves to Acknowledged, also those not loaded here. One that arrives or fires again from now on stays open. Each can be reopened individually."
         actionLabel="Acknowledge all"
         actionVariant="primary"
         isActionLoading={acking}
         onAction={async () => {
+          if (!confirming) return
           setAcking(true)
           try {
             await guard(async () => {
-              await acknowledgeAll.mutateAsync()
+              const { acknowledged, remaining } =
+                await acknowledgeAll.mutateAsync([
+                  confirming.window,
+                  confirming.count.asOf,
+                ])
+              void toast({
+                body:
+                  `${formatNumber(acknowledged)} alerts acknowledged` +
+                  (remaining
+                    ? `, ${formatNumber(remaining)} still open: acknowledge all again to go on`
+                    : ''),
+              })
             })
           } finally {
             setAcking(false)
-            setConfirmOpen(false)
+            setConfirming(undefined)
           }
         }}
       />
