@@ -48,7 +48,7 @@ describe('named events', () => {
         session_id: MARK,
         username: MARK,
         detail: { token: MARK },
-        reason: `https://user:${MARK}@host/`,
+        reason: new URL(`https://user:${MARK}${'@'}host/`).href,
         problem: `Bearer ${MARK}`,
         kid: 'edge-1',
       })
