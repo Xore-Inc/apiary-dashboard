@@ -17,7 +17,7 @@
 //   call its onChange.
 import { useCallback, useLayoutEffect, useState } from 'react'
 import type { Dispatch, RefCallback, SetStateAction } from 'react'
-import { leftField } from '#/lib/leftField'
+import { labelOf, leftField } from '#/lib/leftField'
 
 type Caret = [number | null, number | null]
 type Focus = { from: HTMLInputElement; caret: Caret }
@@ -111,8 +111,6 @@ const caretOf = (field: HTMLInputElement): Caret => [
   field.selectionStart,
   field.selectionEnd,
 ]
-const labelOf = (field: HTMLInputElement) =>
-  field.getAttribute('aria-label') ?? field.labels?.[0]?.textContent
 
 /** Every field a hook has had: what is left is the server's own HTML. */
 const known = new WeakSet<HTMLInputElement>()
