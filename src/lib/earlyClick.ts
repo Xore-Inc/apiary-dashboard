@@ -4,7 +4,9 @@
 // until the page has hydrated and its route has loaded, a click did nothing.
 // The inline script below takes such a click (keyboard activation is a click
 // too) before React sees it, so it can only take effect once, and keeps the
-// last one. When the page is ready, the control is pressed if all of this
+// last one. A mouse press the page is redrawn under, so that the release
+// lands on the new copy and no click reaches any control, counts too.
+// When the page is ready, the control is pressed if all of this
 // holds: it is still there, enabled, with the same name and target, the only
 // one of its kind then and now, the address is the same, a few seconds at most
 // have passed, and it is a control that only opens or shows something. Anything
@@ -33,7 +35,7 @@ export type EarlyClick = {
 }
 
 /** The inline script, in <head> before the first control is parsed. */
-export const EARLY_CLICK_SCRIPT = `(function(){var w=window,S='${CONTROLS}';function off(){w.removeEventListener('click',click,true);w.removeEventListener('pointerdown',down,true)}function drop(){var r=w.${RECORD};if(r){r.control.removeAttribute('aria-busy');delete w.${RECORD}}}function down(){if(w.${READY}){off();return}drop()}function click(e){if(w.${READY}){off();return}var t=e.target,c=t&&t.closest?t.closest(S):null;if(!c||c.closest('a[href]')||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();drop();var p=Array.prototype.filter.call(document.querySelectorAll(S),function(x){return x.getClientRects().length});c.setAttribute('aria-busy','true');w.${RECORD}={control:c,peers:p,at:Date.now(),url:location.href}}w.addEventListener('click',click,true);w.addEventListener('pointerdown',down,true)})()`
+export const EARLY_CLICK_SCRIPT = `(function(){var w=window,S='${CONTROLS}',P=null;function off(){w.removeEventListener('click',click,true);w.removeEventListener('pointerdown',down,true);w.removeEventListener('pointerup',up,true)}function drop(){var r=w.${RECORD};if(r){r.control.removeAttribute('aria-busy');delete w.${RECORD}}}function pick(e){var t=e.target,c=t&&t.closest?t.closest(S):null;return!c||c.closest('a[href]')||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey?null:c}function shown(c){return{control:c,peers:Array.prototype.filter.call(document.querySelectorAll(S),function(x){return x.getClientRects().length}),url:location.href}}function keep(r){drop();r.at=Date.now();r.control.setAttribute('aria-busy','true');w.${RECORD}=r}function down(e){if(w.${READY}){off();return}drop();var c=pick(e);P=c?shown(c):null;if(P){P.x=e.clientX;P.y=e.clientY}}function up(e){var r=P;P=null;if(w.${READY}||!r||r.control.isConnected||Math.abs(e.clientX-r.x)>10||Math.abs(e.clientY-r.y)>10)return;keep(r)}function click(e){if(w.${READY}){off();return}var c=pick(e);if(!c||e.defaultPrevented)return;e.preventDefault();e.stopImmediatePropagation();keep(shown(c))}w.addEventListener('click',click,true);w.addEventListener('pointerdown',down,true);w.addEventListener('pointerup',up,true)})()`
 
 const nameOf = (el: Element) =>
   (el.getAttribute('aria-label') ?? el.textContent).replace(/\s+/g, ' ').trim()

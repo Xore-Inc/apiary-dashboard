@@ -19,17 +19,20 @@ const LOADS = Number(process.env.LOADS ?? 6)
 const CONTROLS = [
   { name: 'Investigations', button: /^(Investigations|Saved investigations)/ },
   { name: 'Search', button: /^Search$/ },
-  { name: 'Source IP', button: /^Source IP$/ },
+  { name: 'Source IP', button: /^Source IP/ },
 ]
 
 const browser = await launch()
 let pageErrors = 0
 
-/** How many overlays are open: a dialog or a popover. */
+/** How many overlays are open: a dialog or a popover. The toast area is an
+ * always-open popover with nothing in it, so empty ones do not count. */
 const openCount = (page: Page) =>
   page.evaluate(
     () =>
-      document.querySelectorAll('dialog[open], [popover]:popover-open').length,
+      [
+        ...document.querySelectorAll('dialog[open], [popover]:popover-open'),
+      ].filter((el) => el.textContent.trim() !== '').length,
   )
 
 for (const vp of [
@@ -66,8 +69,22 @@ for (const vp of [
           present += 1
           const ready = await page.evaluate(() => '__APIARY_READY__' in window)
           if (!ready) early += 1
-          if (by === 'mouse') await button.click()
-          else await button.press('Enter')
+          // Raw input, as a person's: a locator click retries when the page
+          // is redrawn under it, and would press a second time.
+          if (by === 'mouse') {
+            const box = await button.boundingBox().catch(() => null)
+            if (!box) {
+              present -= 1
+              continue
+            }
+            await page.mouse.click(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            )
+          } else {
+            await button.focus()
+            await page.keyboard.press('Enter')
+          }
           await page.waitForTimeout(4_000)
           // One overlay, still open: pressed once, not twice and not lost.
           if ((await openCount(page)) === 1) opened += 1
