@@ -1,6 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { ensure, usePageQuery } from '#/lib/query'
-import { useState } from 'react'
 import { HStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
@@ -18,6 +17,7 @@ import { IOC_KINDS, iocKindTab } from '#/lib/navFamilies'
 import { formatNumber, formatTime } from '#/lib/format'
 import { CommandValue } from '#/components/CommandValue'
 import { useIsAdmin } from '#/lib/session'
+import { useTypedText } from '#/lib/useTypedText'
 
 const LEDES: Record<(typeof IOC_KINDS)[number]['id'], string> = {
   hash: 'Payloads captured from download events.',
@@ -132,7 +132,7 @@ function IocsPage() {
   const catalog = usePageQuery(iocCatalogQuery())
   const data = catalog && withExamples(catalog)
   const { kind = 'hash' } = Route.useSearch()
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter, field] = useTypedText('filter')
   const current = KINDS.find((k) => k.id === kind)!
   const needle = filter.trim().toLowerCase()
   const rows = data?.catalog[kind].filter(
@@ -150,6 +150,7 @@ function IocsPage() {
       toolbar={
         <HStack gap={3} vAlign="center" wrap="wrap">
           <TextInput
+            ref={field}
             label={`Filter ${current.label.toLowerCase()}`}
             isLabelHidden
             size="sm"

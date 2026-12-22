@@ -27,6 +27,7 @@ import { useShellConfig } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
 import { llmAnalysesQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { useTypedText } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/llm-analysis/')({
   ssr: pageSsr,
@@ -107,7 +108,7 @@ const hitColumns: TableColumn<SemanticHit>[] = [
 ]
 
 function SemanticSearch() {
-  const [query, setQuery] = useState('')
+  const [query, setQuery, field] = useTypedText('semantic search')
   const [submitted, setSubmitted] = useState('')
   const [result, setResult] = useState<SemanticSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -133,6 +134,7 @@ function SemanticSearch() {
       <HStack gap={2} vAlign="end">
         <StackItem size="fill">
           <TextInput
+            ref={field}
             label="Semantic search query"
             isLabelHidden
             placeholder='e.g. "attacker installed a cryptominer via wget"'

@@ -21,6 +21,7 @@ import { formatNumber, formatTime } from '#/lib/format'
 import { AckButton } from '#/components/details/Alert'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
+import { useTypedText } from '#/lib/useTypedText'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertsQuery, openAlertCountQuery } from '#/data/resources'
@@ -163,7 +164,7 @@ function AlertsPage() {
   }
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter, field] = useTypedText('filter')
   // The open alerts the confirmation is about, as the backend counted them.
   const [confirming, setConfirming] = useState<{
     window: WindowParams
@@ -225,6 +226,7 @@ function AlertsPage() {
         toolbar={
           <HStack gap={3} vAlign="center" wrap="wrap">
             <TextInput
+              ref={field}
               label="Filter alerts"
               isLabelHidden
               size="sm"

@@ -8,6 +8,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { useNavigate } from '@tanstack/react-router'
 import { resolveHash } from '#/data/queries'
 import { clusterHref } from '#/lib/entities'
+import { useTypedText } from '#/lib/useTypedText'
 import { Panel } from './DashboardBlocks'
 import { EntityLink } from './EntityLink'
 
@@ -74,7 +75,7 @@ function hrefOf(shape: Shape): string | undefined {
  * recognised by shape. */
 export function IocLookup({ examples }: { examples: string[] }) {
   const navigate = useNavigate()
-  const [value, setValue] = useState('')
+  const [value, setValue, field] = useTypedText('look up')
   const [status, setStatus] = useState<'idle' | 'busy' | 'not-found'>('idle')
   const [lastHash, setLastHash] = useState('')
 
@@ -105,6 +106,7 @@ export function IocLookup({ examples }: { examples: string[] }) {
         <HStack gap={2} vAlign="end">
           <StackItem size="fill">
             <TextInput
+              ref={field}
               label="Value to look up"
               isLabelHidden
               placeholder="203.0.113.7, 203.0.113.0/24, AS64500, a payload hash, CVE-2017-0144, root:toor…"
