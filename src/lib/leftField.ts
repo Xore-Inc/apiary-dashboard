@@ -4,6 +4,10 @@
 // after the server's copy of its field is gone (see useTypedText).
 export const leftField: { current?: HTMLInputElement } = {}
 
+export const labelOf = (field: HTMLInputElement) =>
+  field.getAttribute('aria-label') ?? field.labels?.[0]?.textContent
+const isShown = (field: HTMLInputElement) => field.getClientRects().length > 0
+
 if (typeof document !== 'undefined') {
   document.addEventListener(
     'focusout',
@@ -13,7 +17,7 @@ if (typeof document !== 'undefined') {
       leftField.current = target
       queueMicrotask(() => {
         // Still in its place: the operator left it.
-        if (leftField.current === target && target.getClientRects().length)
+        if (leftField.current === target && isShown(target))
           leftField.current = undefined
       })
     },
@@ -23,6 +27,22 @@ if (typeof document !== 'undefined') {
     'focusin',
     () => {
       leftField.current = undefined
+    },
+    true,
+  )
+  // A click made while the page swaps arrives after it, at the copy that was
+  // just hidden. The browser would focus the page instead of the field.
+  document.addEventListener(
+    'mousedown',
+    (event) => {
+      const { target } = event
+      if (!(target instanceof HTMLInputElement) || isShown(target)) return
+      for (const field of document.querySelectorAll('input')) {
+        if (!isShown(field) || labelOf(field) !== labelOf(target)) continue
+        event.preventDefault()
+        field.focus()
+        return
+      }
     },
     true,
   )

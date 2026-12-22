@@ -53,3 +53,22 @@ it('stops once another field has the focus', async () => {
   focused('')
   expect(leftField.current).toBeUndefined()
 })
+
+it('passes a click on the copy just hidden to the one shown', () => {
+  const copy = (shown: number, label = 'Filter') => {
+    const field = document.createElement('input')
+    field.setAttribute('aria-label', label)
+    field.getClientRects = rects(shown)
+    document.body.append(field)
+    return field
+  }
+  const [hidden, , shown] = [copy(0), copy(1, 'Other'), copy(1)]
+  const press = (field: HTMLElement) =>
+    field.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+    )
+  expect(press(hidden)).toBe(false)
+  expect(document.activeElement).toBe(shown)
+  // An ordinary click is the browser's own business.
+  expect(press(shown)).toBe(true)
+})
