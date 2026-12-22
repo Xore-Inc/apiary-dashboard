@@ -202,7 +202,7 @@ function PayloadsPage() {
           </HStack>
         }
         rows={data?.rows}
-        paging={data && { total: data.pageable, offset: data.offset }}
+        paging={data}
         columns={columns}
         getId={(row) => row.hash}
         getHref={(row) => row.href}

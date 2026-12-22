@@ -6408,7 +6408,12 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
         offset: 250,
         rows: [{ ...cluster, _doc_id: 'x' }],
       },
-      '/api/v1/recordings': { total: 73_729, offset: 9_975, rows: [] },
+      '/api/v1/recordings': {
+        total: 73_729,
+        pageable: 10_000,
+        offset: 9_975,
+        rows: [],
+      },
       '/api/v1/store/agent-campaigns': {
         total: 3,
         offset: 0,
@@ -6425,6 +6430,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // Past the window the backend can serve: the page follows its answer.
     expect(await live('getRecordings')('192.0.2.1', at(73_725))).toMatchObject({
       total: 73_729,
+      pageable: 10_000,
       offset: 9_975,
     })
     expect(
