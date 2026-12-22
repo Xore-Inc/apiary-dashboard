@@ -232,11 +232,6 @@ const getEntityTimelineFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEntityTimeline', data)) as Json)
 export const getEntityTimeline = announced('getEntityTimeline', getEntityTimelineFn) as Queries['getEntityTimeline']
 
-const getTimelinePageFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTimelinePage', data)) as Json)
-export const getTimelinePage = announced('getTimelinePage', getTimelinePageFn) as Queries['getTimelinePage']
-
 const getEventDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEventDetail', data)) as Json)
@@ -676,6 +671,11 @@ const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesPage', data)) as Json)
 export const getSourcesPage = announced('getSourcesPage', getSourcesPageFn) as Queries['getSourcesPage']
+
+const getTimelinePageFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTimelinePage', data)) as Json)
+export const getTimelinePage = announced('getTimelinePage', getTimelinePageFn) as Queries['getTimelinePage']
 
 const getTopologyFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
