@@ -73,9 +73,9 @@ function ChildRow({
  * analyzer's outcome. The run is in the URL (`?run=`); the backend picks,
  * labels and writes out everything shown. `kind="sandbox"` lists the runs
  * with a sandbox analyzer. */
-/** The view's read: the payload's runs, the previous answer kept on screen
- * (marked busy) while another run loads; `page` is undefined while the page
- * is its own pending state (lib/pending.ts). */
+/** The view's read: the payload's runs. The previous answer is kept for the
+ * drop-down while another run loads; its run is not shown then. `page` is
+ * undefined while the page is its own pending state (lib/pending.ts). */
 export function usePayloadRunsPage(
   hash: string,
   run: string | undefined,
@@ -170,7 +170,7 @@ export function PayloadRunsView({
       <VStack gap={1}>
         <Selector
           label="Run"
-          value={page.selected ?? ''}
+          value={run ?? page.selected ?? ''}
           onChange={select}
           options={page.options.map((option) => ({
             value: option.value,
@@ -179,28 +179,35 @@ export function PayloadRunsView({
         />
         <Text type="supporting">{page.scope_text}</Text>
       </VStack>
-      {page.notice && <Banner status="info" title={page.notice} />}
-      <Panel
-        title={page.run.title}
-        action={
-          <ArchiveRunAction
-            id={page.run.id}
-            archived={page.run.archived ?? false}
-          />
-        }
-      >
-        <VStack gap={4}>
-          <DisplayFacts facts={page.run.facts} />
-          {page.run.children.map((child) => (
-            <ChildRow
-              key={child.analyzer_id}
-              runId={runId}
-              child={child}
-              first={child.analyzer_id === firstSandbox}
-            />
-          ))}
-        </VStack>
-      </Panel>
+      {read.isPlaceholderData ? (
+        // Another run is loading: its actions and facts are not the last one's.
+        <SkeletonPanels count={1} lines={8} />
+      ) : (
+        <>
+          {page.notice && <Banner status="info" title={page.notice} />}
+          <Panel
+            title={page.run.title}
+            action={
+              <ArchiveRunAction
+                id={page.run.id}
+                archived={page.run.archived ?? false}
+              />
+            }
+          >
+            <VStack gap={4}>
+              <DisplayFacts facts={page.run.facts} />
+              {page.run.children.map((child) => (
+                <ChildRow
+                  key={child.analyzer_id}
+                  runId={runId}
+                  child={child}
+                  first={child.analyzer_id === firstSandbox}
+                />
+              ))}
+            </VStack>
+          </Panel>
+        </>
+      )}
     </VStack>
   )
 }

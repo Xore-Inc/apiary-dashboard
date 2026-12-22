@@ -23,10 +23,21 @@ vi.mock('#/data/resources', () => ({
   runTargetsQuery: read('targets'),
   workbenchRecipesQuery: read('recipes'),
 }))
+const savePreset = vi.hoisted(() =>
+  vi.fn<(vars: unknown) => Promise<unknown>>(),
+)
 vi.mock('#/data/writes', () => ({
   queuePayloadActionWrite: () => ({ mutationFn: vi.fn() }),
-  saveRunPresetWrite: () => ({ mutationFn: vi.fn() }),
-  setRunPresetPrefsWrite: () => ({ mutationFn: vi.fn() }),
+  saveRunPresetWrite: () => ({
+    write: savePreset,
+    invalidates: [],
+    reloadRoutes: false,
+  }),
+  setRunPresetPrefsWrite: () => ({
+    write: vi.fn(),
+    invalidates: [],
+    reloadRoutes: false,
+  }),
   startAnalysisRunWrite: () => ({ mutationFn: vi.fn() }),
 }))
 
@@ -82,6 +93,34 @@ describe('useRunEditor', () => {
       browser: 'default',
       durationSeconds: 90,
     })
+  })
+
+  it('saves a preset without the routes that open addresses only', async () => {
+    const analyzer = (route: string, targets: string[]) => ({
+      id: 'sandbox',
+      wireId: route,
+      label: route,
+      available: true,
+      applicable: true,
+      runSpec: { ...emptyRunSpec(route), targets },
+    })
+    catalog.mockResolvedValue({
+      classification: { code: 'pe', category: 'pe', dynamic: true },
+      analyzers: [
+        analyzer('windows-sandbox', ['file', 'url']),
+        analyzer('browser-check', ['url']),
+      ],
+    })
+    savePreset.mockResolvedValue({ id: 'p1' })
+    const d = editor({ hash: 'a'.repeat(64) })
+    await waitFor(() => expect(Object.keys(d.current.specs)).toHaveLength(2))
+    act(() => d.current.patch({ presetName: 'mine' }))
+    await act(() => d.current.saveNewPreset())
+    const [body] = savePreset.mock.calls[0][0] as [
+      { name: string; routeOptions: Record<string, unknown> },
+    ]
+    expect(body.name).toBe('mine')
+    expect(Object.keys(body.routeOptions)).toEqual(['windows-sandbox'])
   })
 
   it('blocks the run until the address in the box has settled (#679)', async () => {

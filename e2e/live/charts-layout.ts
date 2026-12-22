@@ -45,8 +45,9 @@ const heat = page.getByRole('radiogroup', {
   name: 'Hourly events per sensor: chart or data',
 })
 await heat.waitFor({ timeout: 60_000 })
-await heat.scrollIntoViewIfNeeded()
+// The panel draws again when its data arrives.
 await page.waitForTimeout(3000)
+await heat.scrollIntoViewIfNeeded()
 let reads = 0
 page.on('request', (r) => {
   if (r.url().includes('_serverFn') && r.method() === 'GET') reads += 1
@@ -76,7 +77,9 @@ check(
 )
 info(`${reads} reads while switching (live updates included)`)
 await page.screenshot({ path: shot('charts-sensor-data') })
-const rank = page.getByRole('radiogroup', { name: /: chart or data$/ }).last()
+await go('/?view=behavior&section=decoys')
+const rank = page.getByRole('radiogroup', { name: /: chart or data$/ }).first()
+await rank.waitFor({ timeout: 60_000 })
 await rank.scrollIntoViewIfNeeded()
 await rank.getByText('Data', { exact: true }).click()
 const copy = page.getByRole('button', { name: /^Copy ./ }).first()
@@ -104,8 +107,8 @@ await page.setViewportSize({ width: 1440, height: 900 })
 const [identity] = await discover(page, '/attackers', /^\/identities\/[^/]+$/)
 if (!identity) info('no identity to open: the graph is not checked')
 else {
-  await go(identity)
-  const graph = page.getByRole('img', { name: /^Attacker identity/ })
+  await go(`${identity}/members`)
+  const graph = page.getByRole('img', { name: /member addresses$/ })
   if (!(await graph.count())) info('this identity page has no graph')
   else {
     await graph.scrollIntoViewIfNeeded()
@@ -113,8 +116,8 @@ else {
     const fit = page.getByRole('button', { name: 'Fit', exact: true }).first()
     check(await fit.isDisabled(), 'the graph starts fitted')
     const node = page
-      .getByRole('navigation', { name: /^Attacker identity/ })
-      .getByRole('link')
+      .getByRole('navigation', { name: /member addresses/ })
+      .locator('a, button')
       .first()
     const name = (await node.textContent()) ?? ''
     await node.focus()
@@ -143,7 +146,9 @@ for (const path of ['/events', '/ml-anomalies', '/reports/history']) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(path)
   const controls = page
-    .locator('[role=main] button[aria-haspopup], main button[aria-haspopup]')
+    .locator('[role=main], main')
+    .first()
+    .locator('input:visible, button[aria-haspopup]:visible')
     .first()
   await controls.focus()
   const label = await controls.evaluate((el) => {
