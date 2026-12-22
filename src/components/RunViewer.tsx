@@ -1,7 +1,7 @@
 // The sandbox run viewer's shell (apiary-dashboard#612, steps 1, 1a and 1b),
 // one per sandbox analyzer in the run view: the header (name, hashes, guest
 // system, start, run time), the verdict banner, the tags, the actions
-// (Results, Download sample, Restart run), the Key findings, the tabs and the
+// (Results, Download sample, Run again), the Key findings, the tabs and the
 // bottom panel's sections with their counts, and the status line with the
 // latest warning. The backend computes and words every value (GET
 // /api/v1/workbench/runs/{id}/viewer/{analyzer_id}, and .../results for the
@@ -35,26 +35,23 @@ import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { BrowserPages } from '#/components/RunViewerPages'
+import { RunAgain } from '#/components/RunAgain'
 import { ProcessTree } from '#/components/RunViewerProcesses'
 import { Timeline } from '#/components/RunViewerTimeline'
 import { ViewerTable } from '#/components/RunViewerTable'
 import type { ViewerTableView } from '#/components/RunViewerTable'
 import { runViewerQuery, runViewerResultsQuery } from '#/data/resources'
 import type {
-  AnalyzerId,
   RunViewer as Viewer,
   RunViewerCount,
   RunViewerFilter,
   RunViewerDetailSection,
   RunViewerView,
 } from '#/data/types'
-import { setRunChildWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { browserTimeZone } from '#/lib/browserZone'
-import { useDataMutation } from '#/lib/mutation'
 import { useIsAdmin } from '#/lib/session'
-import { useGuardedAction } from '#/lib/useGuardedAction'
 
 type ViewerSearch = {
   analyzer?: string
@@ -243,10 +240,11 @@ function ViewerHeader({ data }: { data: Viewer }) {
         <HStack gap={2} vAlign="center" wrap="wrap">
           <ResultsMenu runId={data.run_id} analyzerId={data.analyzer_id} />
           <DownloadSample action={actions.download} />
-          <RestartRun
+          <RunAgain
             runId={data.run_id}
             analyzerId={data.analyzer_id}
-            action={actions.restart}
+            label={actions.restart.label}
+            blocked={actions.restart.reason}
           />
         </HStack>
       </HStack>
@@ -294,52 +292,6 @@ function DownloadSample({ action }: { action: Viewer['actions']['download'] }) {
       isDisabled
       tooltip={action.reason}
     />
-  )
-}
-
-function RestartRun({
-  runId,
-  analyzerId,
-  action,
-}: {
-  runId: string
-  analyzerId: string
-  action: Viewer['actions']['restart']
-}) {
-  const setChild = useDataMutation(setRunChildWrite())
-  const { error, guard, clearError } = useGuardedAction()
-  const [busy, setBusy] = useState(false)
-  const restart = async () => {
-    setBusy(true)
-    try {
-      await guard(() =>
-        setChild.mutateAsync([runId, analyzerId as AnalyzerId, 'retry']),
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <VStack gap={1}>
-      <Button
-        label={action.label}
-        size="sm"
-        variant="secondary"
-        isDisabled={!action.enabled}
-        tooltip={action.enabled ? undefined : action.reason}
-        isLoading={busy}
-        onClick={() => void restart()}
-      />
-      {error && (
-        <Banner
-          status="error"
-          title="Not restarted"
-          description={error}
-          isDismissable
-          onDismiss={clearError}
-        />
-      )}
-    </VStack>
   )
 }
 

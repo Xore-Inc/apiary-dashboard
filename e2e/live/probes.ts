@@ -47,6 +47,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   rotateCredential: () => [NONE],
   linkCredentialToken: () => [NONE],
   setRunChild: () => [NONE, 'sandbox', 'cancel'],
+  runAgain: () => [NONE],
   // APIARY#4220: a token for a run that does not exist; nothing is opened.
   startLiveView: () => [NONE, 'windows-sandbox', 'view'],
   // APIARY#4338: a control action and a stream on a run that does not exist; a

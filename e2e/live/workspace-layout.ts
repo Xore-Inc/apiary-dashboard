@@ -8,7 +8,7 @@
 // LIVE_RUN (a run with live video, still running):
 // 1. the page is focused: no app navigation, a top bar (back, name, verdict,
 //    share, close), the status banner, the screen, the right column (Results,
-//    Restart, the Processes / Browser data / Actions tabs) and the bottom strip
+//    Run again, the Processes / Browser data / Actions tabs) and the bottom strip
 //    (HTTP requests / Connections / DNS requests / Network threats);
 // 2. an HTTP row opens the Request details drawer with its Request and
 //    Response sections.
@@ -121,7 +121,7 @@ async function focusedLayout(label: string) {
     await tabOf(page, t).waitFor({ timeout: 15_000 })
   }
   await page.getByRole('link', { name: 'Results' }).first().waitFor()
-  await page.getByRole('button', { name: 'Restart' }).first().waitFor()
+  await page.getByRole('button', { name: 'Run again' }).first().waitFor()
   await page.screenshot({ path: shot(label), fullPage: false })
 }
 

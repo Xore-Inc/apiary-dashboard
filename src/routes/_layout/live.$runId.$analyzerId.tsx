@@ -3,7 +3,7 @@
 // full-height page: no app navigation and no page header, a slim top bar
 // (back, run name, verdict, share, close), the guest screen at about two
 // thirds of the width, a narrow right column (target, guest, times, findings,
-// tags and indicators, Results and Restart, session controls, CPU/RAM, the
+// tags and indicators, Results and Run again, session controls, CPU/RAM, the
 // Processes / Browser data / Actions tabs) and a collapsible bottom strip
 // (network, files, debug). Details open on top.
 //
@@ -23,6 +23,7 @@ import { Grid, GridSpan } from '@astryxdesign/core/Grid'
 import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { ActionLink } from '#/components/ActionLink'
+import { RunAgain } from '#/components/RunAgain'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary } from '#/components/workspace/WorkspaceHeader'
 import { behaviourTags } from '#/lib/behaviourTags'
@@ -56,7 +57,7 @@ import { useLiveFeed } from '#/components/workspace/useLiveFeed'
 import { reputationQuery, workbenchRunQuery } from '#/data/resources'
 import { useRecordedFeed, useWebPages } from '#/data/runArtifacts'
 import type { LiveViewGrant } from '#/data/types'
-import { startAnalysisRunWrite, startLiveViewWrite } from '#/data/writes'
+import { startLiveViewWrite } from '#/data/writes'
 import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
 import { connRows, httpRows, iocsOf, startOf } from '#/lib/liveWorkspace'
@@ -212,8 +213,6 @@ function LiveRunPage() {
         : undefined,
     ) ?? {}
 
-  const restart = useDataMutation(startAnalysisRunWrite())
-  const [restartError, setRestartError] = useState('')
   const [iocsOpen, setIocsOpen] = useState(false)
   const [request, setRequest] = useState<HttpRow | null>(null)
   const [stream, setStream] = useState<Conn | null>(null)
@@ -259,34 +258,6 @@ function LiveRunPage() {
     ? s.control.mode === 'analyst' && !s.control.stopping
     : grant?.mode === 'interact'
   const iocCount = iocsOf(s).length
-
-  const doRestart = () => {
-    if (!run || !child) return
-    setRestartError('')
-    const analyzer = child.analyzerId
-    restart
-      .mutateAsync([
-        {
-          hash: run.hash,
-          analyzers: [analyzer],
-          options: child.limits ? { [analyzer]: child.limits } : {},
-          ...(child.runOptions
-            ? { runOptions: { [analyzerId]: child.runOptions } }
-            : {}),
-          wireRoutes: { [analyzer]: analyzerId },
-          ...(run.target ? { target: run.target } : {}),
-        },
-      ])
-      .then(
-        (answer) =>
-          answer &&
-          void navigate({
-            to: '/live/$runId/$analyzerId',
-            params: { runId: answer.run.id, analyzerId },
-          }),
-        (failure: unknown) => setRestartError(describeError(failure)),
-      )
-  }
 
   const screen =
     recorded && rec ? (
@@ -376,15 +347,14 @@ function LiveRunPage() {
         >
           Results
         </ActionLink>
-        <Button
-          label="Restart"
-          tooltip="Run it again with the same options"
-          size="sm"
-          variant="secondary"
-          onClick={doRestart}
-          isDisabled={!run || !child}
-          isLoading={restart.isPending}
-        />
+        {run && isAdmin && (
+          <RunAgain
+            runId={runId}
+            analyzerId={analyzerId}
+            label="Run again"
+            blocked={finished ? '' : 'The run is still going.'}
+          />
+        )}
         <Button
           label={`IOCs ${formatNumber(iocCount)}`}
           size="sm"
@@ -392,13 +362,6 @@ function LiveRunPage() {
           onClick={() => setIocsOpen(true)}
         />
       </HStack>
-      {restartError && (
-        <Banner
-          status="error"
-          title="Not restarted"
-          description={restartError}
-        />
-      )}
       {!recorded && <SessionControls s={s} />}
       <ResourceBars s={s} />
       <SideTabs

@@ -12,7 +12,7 @@
 // answer.
 //
 // Run as the administrator (BETA_ADMIN_STORAGE_STATE). Nothing is written:
-// the Restart run button is never pressed, the menu is opened and closed.
+// the Run again button is never pressed, the menu is opened and closed.
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… BETA_ADMIN_STORAGE_STATE=… bun e2e/live/run-viewer.ts
 import {
@@ -79,7 +79,7 @@ for (const [label, target] of [
   )
   check(/Results/.test(text), `${label}: the Results action is shown`)
   check(/Download sample/.test(text), `${label}: Download sample is shown`)
-  check(/Restart run/.test(text), `${label}: Restart run is shown`)
+  check(/Run again/.test(text), `${label}: Run again is shown`)
   check(
     /Key findings/.test(text) && /Network threats/.test(text),
     `${label}: the Key findings are shown`,
