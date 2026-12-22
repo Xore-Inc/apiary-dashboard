@@ -125,6 +125,8 @@ interface State {
   analyzerOptions: Partial<Record<AnalyzerId, AnalyzerOptions>>
   privacy: RunPrivacy
   confirmPublish: boolean
+  /** The sample the public upload was confirmed for (#680). */
+  confirmedHash: string
   /** The analyzers come from the selected preset (Simple's "What to run" shows it). */
   usePreset: boolean
   /** The name typed for a new preset. */
@@ -156,6 +158,7 @@ const initialState = (init: RunDialogInit): State => ({
   analyzerOptions: {},
   privacy: DEFAULT_PRIVACY,
   confirmPublish: false,
+  confirmedHash: '',
   usePreset: false,
   presetName: '',
   edited: false,
@@ -700,6 +703,10 @@ export function useRunDialog(
     if (!state.url.trim()) blockers.push('Type the address to analyze.')
     else if (!validUrl(state.url))
       blockers.push('Enter an address that starts with http:// or https://.')
+    // The catalog and the request read the settled address: until it is the
+    // one in the box, nothing may be submitted (#679).
+    else if (urlText !== state.url.trim())
+      blockers.push('Checking the address.')
     else if (sample.isError) blockers.push(describeError(sample.error))
     else if (!catalog) blockers.push('Checking the address.')
   } else if (state.kind === 'file' && !state.file)
@@ -719,6 +726,7 @@ export function useRunDialog(
       rowOf(rows, 'browser')?.reason ||
         'The Browser-only check is not available on this host.',
     )
+  if (state.toolsBusy) blockers.push('Uploading the tools.')
   if (state.tools.length && routes.length === 0)
     blockers.push(
       'A tools collection needs the Windows or the Linux sandbox; remove the tools or pick one.',
@@ -754,7 +762,9 @@ export function useRunDialog(
         ? 'Auto found nothing to run for this sample.'
         : 'Pick at least one analyzer.',
     )
-  if (notice.publishes && !state.confirmPublish)
+  // A confirmation given for one sample never publishes another (#680).
+  const publishConfirmed = state.confirmPublish && state.confirmedHash === hash
+  if (notice.publishes && !publishConfirmed)
     blockers.push(
       'Confirm the public upload to GitHub, or untick GitHub analysis.',
     )
@@ -810,23 +820,27 @@ export function useRunDialog(
             ...(state.tools.length ? { tools: state.tools } : {}),
           },
         ])) ?? null
+    let githubError: string | undefined
     if (wb.github) {
       try {
         await queueAction.mutateAsync([hash, 'github'])
       } catch (e) {
-        throw new Error(
-          `${queued ? `The run was queued (${queued.run.id}), but the` : 'The'} GitHub analysis was not queued: ${describeError(e)}`,
-        )
+        const why = `GitHub analysis was not queued: ${describeError(e)}`
+        // Without a run nothing happened: the form stays for a retry. With
+        // one, its share codes are given only now, so it counts as queued
+        // and only GitHub is left to retry, from the payload's page (#681).
+        if (!queued) throw new Error(`The ${why}`)
+        githubError = `The run was queued (${queued.run.id}), but the ${why} Queue it again from the payload's page.`
       }
     }
     const shares = queued?.shares ?? []
     onQueued?.({
       run: queued?.run ?? null,
       reused: queued?.reused ?? false,
-      github: wb.github,
+      github: wb.github && !githubError,
       shares,
     })
-    return shares
+    return { shares, githubError }
   }
 
   return {
@@ -835,6 +849,8 @@ export function useRunDialog(
     mode: state.mode,
     // target
     search: setSearch,
+    /** The picker's rows do not yet answer the typed text (#685). */
+    searching: search !== text || listing.isPlaceholderData,
     listing,
     targets,
     hash,
@@ -891,6 +907,7 @@ export function useRunDialog(
     notice,
     fieldProblems,
     blockers,
+    publishConfirmed,
     queue,
     busy: startRun.isPending || queueAction.isPending,
     /** Changes the operator has made, so closing asks first. */

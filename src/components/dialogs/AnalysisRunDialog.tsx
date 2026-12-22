@@ -89,7 +89,8 @@ function OpenAnalysisRunDialog({
   const run = async () => {
     setFailure(undefined)
     try {
-      const made = await d.queue()
+      const { shares: made, githubError } = await d.queue()
+      if (githubError) void toast({ body: githubError, type: 'error' })
       if (made.length) setShares(made)
       else onOpenChange(false)
     } catch (e) {

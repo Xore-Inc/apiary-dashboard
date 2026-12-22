@@ -87,10 +87,10 @@ export function PublishNotice({ d }: { d: RunDialog }) {
       <CheckboxInput
         label="Publish this sample and its results to the public repository"
         description={n.conflict}
-        value={d.state.confirmPublish}
-        onChange={(v) => d.patch({ confirmPublish: v })}
+        value={d.publishConfirmed}
+        onChange={(v) => d.patch({ confirmPublish: v, confirmedHash: d.hash })}
         status={
-          d.state.confirmPublish
+          d.publishConfirmed
             ? undefined
             : {
                 type: 'warning',
