@@ -23,6 +23,8 @@
  * `http-honeypot` and `cisco-asa-honeypot` this is the document with
  * credential values replaced by `[redacted]` (`secrets_boundary::scrub_source`);
  * every other sensor's record is untouched. */
+import type { LineReading } from '../types'
+
 export interface EsRecord {
   /** The sensor's own object, as each sensor writes it. */
   honeypot?: Record<string, unknown>
@@ -75,6 +77,10 @@ export type EventKindWire =
 /** events.rs `EventRow`. `port` is a string even when the port is numeric
  * (`destination.port`, falling back to `honeypot.port` then
  * `honeypot.dst_port` for the sensors that write only those). */
+/** readings.rs `Reading`: the clauses of one line's reading, in the order
+ * of the line. The page type is the same shape. */
+export type LineReadingWire = LineReading
+
 export interface EventRow {
   /** The address the request itself claimed (X-Forwarded-For) when it
    * disagrees with the connection portbridge recorded; "" otherwise. It
@@ -108,6 +114,9 @@ export interface EventRow {
   /** The one-line headline for the page title (backend headline_of). */
   headline?: string
   detail: string
+  /** readings.rs: what the line means, from a fixed rule. Absent when no
+   * rule matched (docs/READINGS.md in Xore-Inc/APIARY). */
+  reading?: LineReadingWire
   session: string
   pivots: EventPivots
   record: EsRecord

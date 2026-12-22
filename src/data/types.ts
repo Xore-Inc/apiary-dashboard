@@ -61,6 +61,19 @@ export interface Sensor extends Record<string, unknown> {
   lastSeen: string
 }
 
+/** What a recorded line means: the backend's sentences, each with the rule
+ * that made it, the fields the rule read, and the part of the line it quotes
+ * (UTF-16 code units, end exclusive). */
+export interface LineReading {
+  clauses: Array<{
+    text: string
+    rule: string
+    fields: string[]
+    start?: number
+    end?: number
+  }>
+}
+
 export interface HoneypotEvent extends Record<string, unknown> {
   id: string
   timestamp: string
@@ -88,6 +101,9 @@ export interface HoneypotEvent extends Record<string, unknown> {
   password?: string
   command?: string
   summary?: string
+  /** What `summary` means, from a fixed rule in the backend; absent when no
+   * rule covers the line. Its spans are offsets into `summary`. */
+  reading?: LineReading
   /** The short one-line headline the page title uses (D3 #4035). */
   headline?: string
   /** The sensor's own event name: `cowrie.login.failed`, `handshake`, `NEW_CONNECTION`, … */

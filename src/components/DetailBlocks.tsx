@@ -12,6 +12,7 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 import { Panel } from './DashboardBlocks'
 import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
+import { ReadingLine, RecordedLine } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
@@ -54,10 +55,11 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
           ) : row.type === 'command.input' && row.summary ? (
             <CommandValue raw={row.summary} />
           ) : (
-            <Text type="code">{row.summary ?? '—'}</Text>
+            <RecordedLine text={row.summary ?? '—'} reading={row.reading} />
           )}
         </EntityLink>
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
+        <ReadingLine reading={row.reading} />
       </VStack>
     ),
   },
