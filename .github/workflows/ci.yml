@@ -127,7 +127,7 @@ jobs:
         run: scripts/server-checks.sh
 
   # APIARY#3750, #4691: the built server against a disposable Keycloak that
-  # imports the APIARY realm at a pinned commit, with synthetic accounts.
+  # imports the APIARY realm (contracts/realm/), with synthetic accounts.
   sign-in:
     name: Sign-in against Keycloak
     runs-on: ubuntu-latest

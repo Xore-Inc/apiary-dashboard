@@ -1,12 +1,12 @@
 // Sign-in against a real, disposable Keycloak (APIARY#3750, APIARY#4691): the
-// built dashboard, the APIARY realm at a pinned commit, and synthetic
+// built dashboard, a versioned copy of the APIARY realm, and synthetic
 // accounts in containers this run creates and removes. No production
 // identity, session or secret is involved, and only pass or fail is printed.
 //
 //   bun run build && bun e2e/keycloak/run.ts
 //
 // Needs docker and a Chrome (CHROME_PATH, else the system's). REALM_FILE uses
-// a local realm export instead of the pinned one.
+// another realm export than contracts/realm/.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHmac, randomBytes } from 'node:crypto'
 import {
@@ -23,11 +23,12 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import type { BrowserContext, Page } from 'playwright-core'
 
-/** The policy under test: move it on purpose, in review, with what the new
- * realm changes here. */
-const REALM_COMMIT = 'b6c2d218657adcdb917b1ec45b473c72dd75c3b6'
-const REALM_PATH =
-  'arcane/home/honeypot-keycloak/keycloak/realm/apiary-realm.json'
+/** The policy under test: a copy of the APIARY realm (SOURCE.json names the
+ * commit). Updating it is the reviewed step a policy change needs. */
+const REALM_FILE = join(
+  import.meta.dirname,
+  '../../contracts/realm/apiary-realm.json',
+)
 const KEYCLOAK_IMAGE =
   'quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b'
 const REDIS_IMAGE =
@@ -267,13 +268,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 })
 try {
-  const source = process.env.REALM_FILE
-    ? readFileSync(process.env.REALM_FILE, 'utf8')
-    : await (
-        await fetch(
-          `https://raw.githubusercontent.com/Xore-Inc/APIARY/${REALM_COMMIT}/${REALM_PATH}`,
-        )
-      ).text()
+  const source = readFileSync(process.env.REALM_FILE ?? REALM_FILE, 'utf8')
   // The image has no import directory: it is copied in whole.
   const importDir = join(work, 'import')
   mkdirSync(importDir, { mode: 0o755 })
