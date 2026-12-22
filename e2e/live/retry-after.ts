@@ -81,10 +81,7 @@ check(
 check(await held(), 'a second refusal starts a new wait')
 
 // The rest of the dashboard goes on meanwhile.
-await page
-  .getByRole('link', { name: /^Events/ })
-  .first()
-  .click()
+await page.getByRole('link', { name: 'Event explorer' }).first().click()
 await page.waitForURL(/\/events/, { timeout: 20_000 })
 check(true, 'another page opens while the read waits')
 await page.goBack()

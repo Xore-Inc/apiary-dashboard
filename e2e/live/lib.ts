@@ -212,10 +212,10 @@ export const ERROR_TITLES = [
   'The request was refused',
 ]
 
-/** Client-side navigation through the app's own router. */
-export const navigate = async (page: Page, href: string) => {
-  // Once the page is hydrated and its own load has settled: the router exists
-  // before that, and a navigation then is one no visitor can make (React #418).
+/** Waits until the page is hydrated and its own load has settled: before that
+ * a button is there but takes no click (dash#578), and the router exists but a
+ * navigation is one no visitor can make (React #418). */
+export const hydrated = async (page: Page) => {
   await page.waitForFunction(
     () => {
       const router = (
@@ -233,6 +233,11 @@ export const navigate = async (page: Page, href: string) => {
     undefined,
     { timeout: 60_000 },
   )
+}
+
+/** Client-side navigation through the app's own router. */
+export const navigate = async (page: Page, href: string) => {
+  await hydrated(page)
   await page.evaluate(
     (h) =>
       (

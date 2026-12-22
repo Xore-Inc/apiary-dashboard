@@ -3,7 +3,7 @@
 // (the last hour, whenever it is opened) or fixed (the same two instants), and
 // the list says which, because the two answer different questions tomorrow.
 import { useState } from 'react'
-import type { RefObject } from 'react'
+import type { RefCallback } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { Link } from '@astryxdesign/core/Link'
@@ -125,7 +125,7 @@ function SaveForm({
 }: {
   title: string
   setTitle: (title: string) => void
-  field: RefObject<HTMLInputElement | null>
+  field: RefCallback<HTMLInputElement>
   search: Record<string, unknown>
   range: RangeId
 }) {
