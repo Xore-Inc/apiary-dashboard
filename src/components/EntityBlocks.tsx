@@ -21,7 +21,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { Grid } from '@astryxdesign/core/Grid'
 import { getRouteApi } from '@tanstack/react-router'
 import { inRange } from '#/data/queries'
-import { identityIndicatorsQuery } from '#/data/resources'
+import { identityIndicatorsQuery, timelinePageQuery } from '#/data/resources'
 import type {
   CountRow,
   HoneypotEvent,
@@ -30,9 +30,13 @@ import type {
   SharedSignal,
   SourceGroup,
   SourceProfile,
+  TimelineEntity,
   TimelineItem,
   TimelineKind,
+  TimelineMove,
 } from '#/data/types'
+import { describeError } from '#/lib/actionError'
+import { orPending } from '#/lib/pending'
 import { keepWithin } from '#/lib/query'
 import { rangeLabel } from '#/lib/range'
 import {
@@ -45,6 +49,7 @@ import {
 import { isBackendGap } from '#/lib/backendGap'
 import type { BackendGap } from '#/lib/backendGap'
 import { useTypedText } from '#/lib/useTypedText'
+import { CursorPager } from './CursorPager'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
 import { EntityLink } from './EntityLink'
@@ -62,6 +67,149 @@ const KIND_LABEL: Record<TimelineKind, string> = {
   alert: 'Alert',
 }
 
+/** The entries under the hour they fall in, in the order they came. */
+function byHour(items: TimelineItem[]): Map<string, TimelineItem[]> {
+  const groups = new Map<string, TimelineItem[]>()
+  for (const item of items) {
+    const hour = `${formatDay(item.at)} ${formatClock(item.at).slice(0, 2)}:00`
+    if (!groups.has(hour)) groups.set(hour, [])
+    groups.get(hour)!.push(item)
+  }
+  return groups
+}
+
+function TimelineRows({
+  items,
+  showKinds,
+}: {
+  items: TimelineItem[]
+  showKinds: boolean
+}) {
+  return (
+    <List density="compact" hasDividers>
+      {items.map((item) => (
+        <ListItem
+          key={`${item.kind}-${item.id}`}
+          // Titles carry attacker strings (long paths without spaces): they break anywhere.
+          label={
+            <Text color="inherit" maxLines={2} wordBreak="break-all">
+              {item.href ? (
+                <Link href={item.href}>{item.title}</Link>
+              ) : (
+                item.title
+              )}
+            </Text>
+          }
+          description={item.detail}
+          startContent={<Text type="supporting">{formatClock(item.at)}</Text>}
+          endContent={
+            <HStack gap={1}>
+              {showKinds && <Token size="sm" label={KIND_LABEL[item.kind]} />}
+              {item.severity && <SeverityToken severity={item.severity} />}
+            </HStack>
+          }
+        />
+      ))}
+    </List>
+  )
+}
+
+function TimelineSkeleton() {
+  return (
+    <VStack gap={4} aria-busy>
+      {[0, 1, 2].map((hour) => (
+        <VStack key={hour} gap={2}>
+          <Skeleton width={140} height={14} />
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} width={`${80 - row * 12}%`} height={16} />
+          ))}
+        </VStack>
+      ))}
+    </VStack>
+  )
+}
+
+/** Where a timeline starts: what its route's loader reads. */
+export const TIMELINE_START: TimelineMove = { kind: 'all', page: 1 }
+
+/** An entity's timeline, newest first, 50 entries at a time (#450). The
+ * backend merges, counts, filters by kind and cuts the pages. */
+export function EntityTimeline(props: {
+  kind: TimelineEntity
+  id: string
+  range: string | undefined
+}) {
+  // Another entity or range starts at its first page.
+  return (
+    <TimelinePages
+      key={`${props.kind} ${props.id} ${props.range}`}
+      {...props}
+    />
+  )
+}
+
+function TimelinePages({
+  kind,
+  id,
+  range,
+}: {
+  kind: TimelineEntity
+  id: string
+  range: string | undefined
+}) {
+  const [move, setMove] = useState(TIMELINE_START)
+  // The page before stays on screen while the next one loads.
+  const read = useQuery(keepWithin(3, timelinePageQuery(kind, id, range, move)))
+  const page = orPending(read.data)
+  if (read.error) return <PanelBackendGap detail={describeError(read.error)} />
+  if (isBackendGap(page)) return <PanelBackendGap detail={page.gap} />
+  if (page === undefined) return <TimelineSkeleton />
+  if (!page || (page.items.length === 0 && move.kind === 'all'))
+    return <Text type="supporting">Nothing happened in this time range.</Text>
+  // "All" and one kind: nothing to choose between.
+  const showKinds = page.kinds.length > 2
+  return (
+    <VStack gap={4} aria-busy={read.isPlaceholderData || undefined}>
+      {showKinds && (
+        // Many kinds do not fit a phone: the control scrolls in its own row.
+        <StackItem isScrollable>
+          <SegmentedControl
+            label="Timeline kinds"
+            size="sm"
+            value={move.kind}
+            onChange={(value) => setMove({ kind: value, page: 1 })}
+          >
+            {page.kinds.map((k) => (
+              <SegmentedControlItem
+                key={k.value}
+                value={k.value}
+                label={k.label}
+              />
+            ))}
+          </SegmentedControl>
+        </StackItem>
+      )}
+      <Text type="supporting">
+        {page.note
+          ? `${page.paging.rangeText}. ${page.note}`
+          : page.paging.rangeText}
+      </Text>
+      {[...byHour(page.items)].map(([hour, list]) => (
+        <VStack key={hour} gap={1}>
+          <Text type="label" color="secondary">
+            {hour} UTC · {list.length} on this page
+          </Text>
+          <TimelineRows items={list} showKinds={showKinds} />
+        </VStack>
+      ))}
+      <CursorPager
+        paged={page.paging}
+        onMove={(to) => setMove({ kind: move.kind, ...to })}
+      />
+    </VStack>
+  )
+}
+
 /** Everything that happened, newest first, grouped by hour; filter by kind.
  * Each item links to its own page. */
 export function Timeline({
@@ -74,28 +222,11 @@ export function Timeline({
   const [kind, setKind] = useState<'all' | TimelineKind>('all')
   if (isBackendGap(loaded)) return <PanelBackendGap detail={loaded.gap} />
   // Still loading: a few hours of entries as skeletons.
-  if (!loaded)
-    return (
-      <VStack gap={4} aria-busy>
-        {[0, 1, 2].map((hour) => (
-          <VStack key={hour} gap={2}>
-            <Skeleton width={140} height={14} />
-            {[0, 1, 2].map((row) => (
-              <Skeleton key={row} width={`${80 - row * 12}%`} height={16} />
-            ))}
-          </VStack>
-        ))}
-      </VStack>
-    )
+  if (!loaded) return <TimelineSkeleton />
   const items = loaded
   const kinds = [...new Set(items.map((i) => i.kind))]
   const shown = kind === 'all' ? items : items.filter((i) => i.kind === kind)
-  const groups = new Map<string, TimelineItem[]>()
-  for (const item of shown.slice(0, 300)) {
-    const hour = `${formatDay(item.at)} ${formatClock(item.at).slice(0, 2)}:00`
-    if (!groups.has(hour)) groups.set(hour, [])
-    groups.get(hour)!.push(item)
-  }
+  const groups = byHour(shown.slice(0, 300))
 
   if (items.length === 0) return <Text type="supporting">{empty}</Text>
   return (
@@ -125,37 +256,7 @@ export function Timeline({
           <Text type="label" color="secondary">
             {hour} UTC · {list.length}
           </Text>
-          <List density="compact" hasDividers>
-            {list.map((item) => (
-              <ListItem
-                key={`${item.kind}-${item.id}`}
-                // Titles carry attacker strings (long paths without spaces): they break anywhere.
-                label={
-                  <Text color="inherit" maxLines={2} wordBreak="break-all">
-                    {item.href ? (
-                      <Link href={item.href}>{item.title}</Link>
-                    ) : (
-                      item.title
-                    )}
-                  </Text>
-                }
-                description={item.detail}
-                startContent={
-                  <Text type="supporting">{formatClock(item.at)}</Text>
-                }
-                endContent={
-                  <HStack gap={1}>
-                    {kinds.length > 1 && (
-                      <Token size="sm" label={KIND_LABEL[item.kind]} />
-                    )}
-                    {item.severity && (
-                      <SeverityToken severity={item.severity} />
-                    )}
-                  </HStack>
-                }
-              />
-            ))}
-          </List>
+          <TimelineRows items={list} showKinds={kinds.length > 1} />
         </VStack>
       ))}
       {shown.length > 300 && (

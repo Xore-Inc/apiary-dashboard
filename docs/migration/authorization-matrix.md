@@ -361,8 +361,8 @@ Every TanStack server function first passes the same-origin middleware in `src/s
 | `getSourceIdentity` | 401 | allow | allow |
 | `getSourceNetwork` | 401 | allow | allow |
 | `getSourceSessions` | 401 | allow | allow |
-| `getSourceTimeline` | 401 | allow | allow |
 | `getSourcesPage` | 401 | allow | allow |
+| `getTimelinePage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `getWorkbenchRecipes` | 401 | allow | allow |
 | `getWorkbenchRun` | 401 | allow | allow |

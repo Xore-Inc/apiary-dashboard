@@ -232,6 +232,11 @@ const getEntityTimelineFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEntityTimeline', data)) as Json)
 export const getEntityTimeline = announced('getEntityTimeline', getEntityTimelineFn) as Queries['getEntityTimeline']
 
+const getTimelinePageFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTimelinePage', data)) as Json)
+export const getTimelinePage = announced('getTimelinePage', getTimelinePageFn) as Queries['getTimelinePage']
+
 const getEventDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getEventDetail', data)) as Json)
@@ -666,11 +671,6 @@ const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceSessions', data)) as Json)
 export const getSourceSessions = announced('getSourceSessions', getSourceSessionsFn) as Queries['getSourceSessions']
-
-const getSourceTimelineFn = createServerFn({ method: 'GET' })
-  .validator((args: unknown[]) => args)
-  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceTimeline', data)) as Json)
-export const getSourceTimeline = announced('getSourceTimeline', getSourceTimelineFn) as Queries['getSourceTimeline']
 
 const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

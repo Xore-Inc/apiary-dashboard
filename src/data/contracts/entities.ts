@@ -161,6 +161,25 @@ export interface EntityTimelineWire {
   items: EntityTimelineItemWire[]
 }
 
+/** The page a list endpoint answers with (keyset_cursor.rs `paging`). */
+export interface PagingWire {
+  page: number
+  pages: number
+  size: number
+  total: number
+  next: string | null
+  prev: string | null
+  range_text: string
+}
+
+/** The same read asked for by `size` (#450): one page of the newest 500. */
+export interface EntityTimelinePageWire extends EntityTimelineWire {
+  paging: PagingWire
+  kinds: Array<{ value: string; label: string }>
+  kind: string
+  note: string | null
+}
+
 /** entity_details.rs `related_item`. */
 export interface RelatedItemWire {
   id: string

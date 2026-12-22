@@ -10,9 +10,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { DetectionRulesTable, DetectionsTable } from '#/components/Detections'
+import { CursorPager } from '#/components/CursorPager'
 import { PageFrame } from '#/components/PageFrame'
 import { searchTabs } from '#/components/ViewTabs'
 import type { DetectionFilter } from '#/data/types'
+import { pageParam } from '#/lib/paging'
 import { textParam } from '#/lib/searchParams'
 import { ensure, usePageQuery } from '#/lib/query'
 import { detectionsQuery, feedsQuery } from '#/data/resources'
@@ -26,6 +28,7 @@ type Search = {
   view?: 'hits'
   level?: (typeof LEVELS)[number]
   rule?: string
+  page?: number
 }
 
 /** The hits on their own tab (#450). One rule's page is its hits, so a link
@@ -55,7 +58,8 @@ const filterOf = (s: Search & { range?: string }): DetectionFilter => ({
   range: windowOf(s.range),
   level: s.level,
   ruleId: s.rule,
-  size: 200,
+  size: 50,
+  page: s.page,
 })
 
 export const Route = createFileRoute('/_layout/detections')({
@@ -69,7 +73,11 @@ export const Route = createFileRoute('/_layout/detections')({
       // Both tabs leave a single rule's page.
       return {
         ...model,
-        search: (id) => ({ ...model.search?.(id), rule: undefined }),
+        search: (id) => ({
+          ...model.search?.(id),
+          rule: undefined,
+          page: undefined,
+        }),
       }
     },
   },
@@ -77,6 +85,7 @@ export const Route = createFileRoute('/_layout/detections')({
     view: viewOf(search),
     level: LEVELS.find((l) => l === search.level),
     rule: textParam(search.rule),
+    page: pageParam(search.page),
   }),
   loaderDeps: ({ search }) => filterOf(search),
   loader: ({ deps, context }) => ensure(context, detectionsQuery(deps)),
@@ -119,6 +128,7 @@ function DetectionsPage() {
               void navigate({
                 search: {
                   ...search,
+                  page: undefined,
                   level:
                     value === 'all' ? undefined : (value as Search['level']),
                 },
@@ -182,12 +192,17 @@ function DetectionsPage() {
                 rows={data?.detections}
                 label="Sigma detections, newest first"
               />
-              {data && data.total > data.detections.length && (
-                <Text
-                  type="supporting"
-                  color="secondary"
-                >{`Showing the newest ${data.detections.length} of ${data.total}. Narrow by rule or level for the rest.`}</Text>
+              {data?.paging && (
+                <Text type="supporting">{data.paging.rangeText}</Text>
               )}
+              <CursorPager
+                paged={data?.paging ?? undefined}
+                onMove={({ page }) =>
+                  void navigate({
+                    search: { ...search, page: page > 1 ? page : undefined },
+                  })
+                }
+              />
             </VStack>
           </Panel>
         )}

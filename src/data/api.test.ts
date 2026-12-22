@@ -363,7 +363,7 @@ describe('which queries the real backend answers', () => {
         'getSourcesPage',
         'getSourceSessions',
         'getSessionSummary',
-        'getSourceTimeline',
+        'getTimelinePage',
         'getRunShareAccess',
         'openSharedRun',
         'resolveHash',

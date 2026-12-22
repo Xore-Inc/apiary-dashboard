@@ -1,12 +1,11 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { createFileRoute } from '@tanstack/react-router'
-import { Timeline } from '#/components/EntityBlocks'
+import { EntityTimeline, TIMELINE_START } from '#/components/EntityBlocks'
 import { startQuery } from '#/lib/query'
 import { mayReadIoc } from '#/lib/iocReads'
 import { isAdminOnlyIocKind } from '#/lib/entities'
 import { useIsAdmin } from '#/lib/session'
-import { entityTimelineQuery } from '#/data/resources'
-import { Deferred } from '#/components/Deferred'
+import { timelinePageQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/ioc/$kind/$value/timeline')({
   ssr: pageSsr,
@@ -17,10 +16,11 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/timeline')({
     if (await mayReadIoc(context, params.kind))
       startQuery(
         context,
-        entityTimelineQuery(
+        timelinePageQuery(
           'ioc',
           `${params.kind}:${params.value}`,
           deps.range,
+          TIMELINE_START,
         ),
       )
   },
@@ -34,9 +34,5 @@ function TabView() {
   // A viewer's credential or password indicator reads nothing (lib/iocReads.ts).
   const readable = useIsAdmin() || !isAdminOnlyIocKind(kind)
   if (!readable) return null
-  return (
-    <Deferred query={entityTimelineQuery('ioc', `${kind}:${value}`, range)}>
-      {(items) => <Timeline items={items} />}
-    </Deferred>
-  )
+  return <EntityTimeline kind="ioc" id={`${kind}:${value}`} range={range} />
 }

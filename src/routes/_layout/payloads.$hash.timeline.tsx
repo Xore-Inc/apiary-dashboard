@@ -1,9 +1,8 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { createFileRoute } from '@tanstack/react-router'
-import { Timeline } from '#/components/EntityBlocks'
+import { EntityTimeline, TIMELINE_START } from '#/components/EntityBlocks'
 import { startQuery } from '#/lib/query'
-import { entityTimelineQuery } from '#/data/resources'
-import { Deferred } from '#/components/Deferred'
+import { timelinePageQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/payloads/$hash/timeline')({
   ssr: pageSsr,
@@ -12,7 +11,7 @@ export const Route = createFileRoute('/_layout/payloads/$hash/timeline')({
   loader: ({ params, deps, context }) =>
     startQuery(
       context,
-      entityTimelineQuery('payload', params.hash, deps.range),
+      timelinePageQuery('payload', params.hash, deps.range, TIMELINE_START),
     ),
   component: TabView,
   pendingComponent: TabView,
@@ -20,14 +19,10 @@ export const Route = createFileRoute('/_layout/payloads/$hash/timeline')({
 
 function TabView() {
   return (
-    <Deferred
-      query={entityTimelineQuery(
-        'payload',
-        Route.useParams().hash,
-        Route.useLoaderDeps().range,
-      )}
-    >
-      {(items) => <Timeline items={items} />}
-    </Deferred>
+    <EntityTimeline
+      kind="payload"
+      id={Route.useParams().hash}
+      range={Route.useLoaderDeps().range}
+    />
   )
 }

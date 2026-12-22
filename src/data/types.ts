@@ -4087,6 +4087,34 @@ export interface TimelineItem extends Record<string, unknown> {
   href?: string
 }
 
+/** The page of a list the backend pages: `rangeText` is "51–100 of 420". */
+export interface Paging {
+  page: number
+  size: number
+  total: number
+  next: string | null
+  prev: string | null
+  rangeText: string
+}
+
+/** One page of an entity's timeline, as the backend cut and counted it. */
+export interface TimelinePage {
+  items: TimelineItem[]
+  paging: Paging
+  /** The kinds the timeline has, with their counts, "All" first. */
+  kinds: Array<{ value: string; label: string }>
+  kind: string
+  /** What the timeline leaves out of the time range. */
+  note: string | null
+}
+
+/** Which page of a timeline to read. */
+export interface TimelineMove {
+  kind: string
+  page: number
+  cursor?: string
+}
+
 export interface SessionSummary extends Record<string, unknown> {
   id: string
   srcIp: string
@@ -4402,6 +4430,7 @@ export interface Detections {
   levels: Array<{ key: string; count: number }>
   rules: DetectionRule[]
   detections: Detection[]
+  paging: Paging | null
 }
 
 export interface DetectionFilter {
@@ -4411,6 +4440,7 @@ export interface DetectionFilter {
   ruleId?: string
   level?: string
   size?: number
+  page?: number
 }
 
 /** A domain's registration facts from its registry's RDAP service (APIARY#4338 addendum 2, backend domain_intel.rs). */
