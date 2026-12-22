@@ -70,7 +70,7 @@ function DeadLettersPage() {
   const navigate = Route.useNavigate()
   const purge = useDataMutation(purgeDeadLettersWrite())
   const toast = useToast()
-  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
   const run = () => {
     const query = draft.trim() || undefined
     onSubmit(query)
@@ -108,6 +108,7 @@ function DeadLettersPage() {
           <HStack gap={2} vAlign="end">
             <StackItem size="fill">
               <TextInput
+                ref={field}
                 label="Query"
                 isLabelHidden
                 placeholder="Optional query, e.g. mapper_parsing_exception"

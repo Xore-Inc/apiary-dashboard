@@ -26,6 +26,7 @@ import type { RunDialogInit } from '#/components/dialogs/run/useRunDialog'
 import type { WorkbenchRun } from '#/data/types'
 import { formatBytes } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
+import { useTypedText } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/analysis/new')({
   ssr: pageSsr,
@@ -62,8 +63,8 @@ const isUrl = (value: string) => {
 function NewAnalysisPage() {
   const isAdmin = useIsAdmin()
   const [open, setOpen] = useState<RunDialogInit | null>(null)
-  const [url, setUrl] = useState('')
-  const [check, setCheck] = useState('')
+  const [url, setUrl, urlField] = useTypedText('address')
+  const [check, setCheck, checkField] = useTypedText('address to check')
   const [queued, setQueued] = useState<{
     run: WorkbenchRun
     reused: boolean
@@ -87,6 +88,7 @@ function NewAnalysisPage() {
     <VStack gap={3}>
       <Heading level={3}>Analyze a URL</Heading>
       <TextInput
+        ref={urlField}
         label="Address"
         value={url}
         onChange={setUrl}
@@ -191,6 +193,7 @@ function NewAnalysisPage() {
             <HStack gap={2} vAlign="end" wrap="wrap">
               <StackItem size="fill">
                 <TextInput
+                  ref={checkField}
                   label="Address to check"
                   value={check}
                   onChange={setCheck}

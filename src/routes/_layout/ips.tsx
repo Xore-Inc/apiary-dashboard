@@ -120,7 +120,7 @@ function SourcesPage() {
     request && sourcesPageQuery(pageArgs(request, deps)),
   )
   // The filter lives in the address; typing settles before the page asks again.
-  const [filter, setFilter, onSubmit] = useQueryDraft(deps.q)
+  const [filter, setFilter, onSubmit, field] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
   useEffect(() => {
     // A settled value that is no longer what the box shows is a pending edit
@@ -191,6 +191,7 @@ function SourcesPage() {
       }
       toolbar={
         <TextInput
+          ref={field}
           label="Filter sources"
           isLabelHidden
           size="sm"

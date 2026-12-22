@@ -40,6 +40,7 @@ const CHECKS = [
   'investigations',
   'retry-after',
   'profile-editor',
+  'typed-text',
   'records',
   'all-fields',
   'workbench',
