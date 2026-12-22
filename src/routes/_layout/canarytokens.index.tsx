@@ -17,6 +17,7 @@ import { EntityLink } from '#/components/EntityLink'
 import { ensure, usePageQuery } from '#/lib/query'
 import { canarytokensQuery } from '#/data/resources'
 import { useIsAdmin } from '#/lib/session'
+import { useHandedState } from '#/lib/useTypedText'
 
 type View = 'deployed' | 'fired'
 
@@ -107,7 +108,7 @@ function CanarytokensPage() {
   const data = usePageQuery(canarytokensQuery())
   const types = data?.types ?? []
   const { view = 'deployed' } = Route.useSearch()
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useHandedState('create open', false)
   const [minted, setMinted] = useState<CanaryToken | null>(null)
   const isAdmin = useIsAdmin()
   // Planting a token is a write: an admin's alone (APIARY#3857).

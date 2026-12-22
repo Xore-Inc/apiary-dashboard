@@ -9,19 +9,20 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute } from '@tanstack/react-router'
-import { FilterSelect } from '#/components/FilterSelect'
+import { FacetSelect } from '#/components/FacetSelect'
 import { listParam, toParam } from '#/lib/searchParams'
+import { Pending } from '#/components/Pending'
 import { RecordList } from '#/components/RecordList'
 import { deleteGeneratedReportWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { GeneratedReport } from '#/data/types'
-import { formatDateTime } from '#/lib/format'
+import type { ReportHistoryRow } from '#/data/types'
+import { formatDateTime, formatNumber } from '#/lib/format'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { reportTabs } from '#/lib/navFamilies'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
-import { reportsQuery } from '#/data/resources'
+import { reportHistoryQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/reports/history')({
   ssr: pageSsr,
@@ -36,38 +37,28 @@ export const Route = createFileRoute('/_layout/reports/history')({
     ),
     template: toParam(listParam(search.template)),
   }),
-  loader: ({ context }) => ensure(context, reportsQuery()),
+  loaderDeps: ({ search }) => ({
+    origin: search.origin,
+    template: search.template,
+  }),
+  loader: ({ context, deps }) => ensure(context, reportHistoryQuery(deps)),
   component: HistoryPage,
   pendingComponent: HistoryPage,
 })
 
 /** Every PDF generated, newest first; a row opens the report. */
 function HistoryPage() {
-  const data = usePageQuery(reportsQuery())
   const { origin, template } = Route.useSearch()
+  const data = usePageQuery(reportHistoryQuery({ origin, template }))
   const navigate = Route.useNavigate()
-  const origins = listParam(origin)
-  const templates = listParam(template)
   const setFilter = (patch: { origin?: string; template?: string }) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) })
   const deleteReport = useDataMutation(deleteGeneratedReportWrite())
-  const [confirm, setConfirm] = useState<GeneratedReport | null>(null)
+  const [confirm, setConfirm] = useState<ReportHistoryRow | null>(null)
   const [busy, setBusy] = useState(false)
   const { error, guard } = useGuardedAction()
-  const templateName = (id: string) =>
-    data?.templates.find((t) => t.id === id)?.name ?? id
-  const definitionName = (id: string) =>
-    data?.definitions.find((d) => d.id === id)?.name
-  const rows = data?.generated.filter(
-    (r) =>
-      (!origins.length || origins.includes(r.origin)) &&
-      (!templates.length || templates.includes(r.template)),
-  )
-  const count = (of: (r: GeneratedReport) => string, value: string) =>
-    data?.generated.filter((r) => of(r) === value).length
-
   const isAdmin = useIsAdmin()
-  const columns: TableColumn<GeneratedReport>[] = [
+  const columns: TableColumn<ReportHistoryRow>[] = [
     {
       key: 'createdAt',
       header: 'Generated',
@@ -86,18 +77,13 @@ function HistoryPage() {
       key: 'template',
       header: 'Template',
       width: pixel(168),
-      renderCell: (row) => templateName(row.template),
+      renderCell: (row) => row.templateName,
     },
     {
       key: 'definitionId',
       header: 'From',
       width: proportional(1),
-      renderCell: (row) => (
-        <Text type="supporting">
-          {definitionName(row.definitionId) ??
-            (row.definitionId ? 'deleted definition' : 'one-off')}
-        </Text>
-      ),
+      renderCell: (row) => <Text type="supporting">{row.source}</Text>,
     },
     {
       key: 'origin',
@@ -165,52 +151,54 @@ function HistoryPage() {
         }
         toolbar={
           <HStack gap={2} wrap="wrap">
-            <FilterSelect
+            <FacetSelect
               label="Origin"
-              isLabelHidden
-              size="sm"
               width={180}
               placeholder="Manual and scheduled"
-              options={[
-                {
-                  value: 'manual',
-                  label: 'Manual',
-                  count: count((r) => r.origin, 'manual'),
-                },
-                {
-                  value: 'schedule',
-                  label: 'Scheduled',
-                  count: count((r) => r.origin, 'schedule'),
-                },
-              ]}
-              value={origins}
+              options={data?.origins ?? []}
+              value={listParam(origin)}
               onChange={(values) => setFilter({ origin: toParam(values) })}
             />
-            <FilterSelect
+            <FacetSelect
               label="Template"
-              isLabelHidden
-              size="sm"
               width={200}
               placeholder="Any template"
-              options={(data?.templates ?? []).map((t) => ({
-                value: t.id,
-                label: t.name,
-                count: count((r) => r.template, t.id),
-              }))}
-              value={templates}
+              options={data?.templates ?? []}
+              value={listParam(template)}
               onChange={(values) => setFilter({ template: toParam(values) })}
             />
+            <Text type="supporting">
+              <Pending>
+                {data &&
+                  `${formatNumber(data.matched)} of ${formatNumber(data.total)} reports; the newest ${formatNumber(data.kept)} are kept`}
+              </Pending>
+            </Text>
           </HStack>
         }
-        rows={rows}
+        rows={data?.rows}
         columns={columns}
         getId={(row) => row.id}
         getHref={(row) => `/reports/generated/${row.id}`}
-        emptyState={{
-          title: 'No reports yet',
-          description:
-            'Generate one, or wait for a scheduled definition to run.',
-        }}
+        emptyState={
+          data?.total
+            ? {
+                title: 'No report matches these filters',
+                description: `${formatNumber(data.total)} reports are kept; none has this origin and template.`,
+                actions: (
+                  <Button
+                    label="Clear filters"
+                    onClick={() =>
+                      setFilter({ origin: undefined, template: undefined })
+                    }
+                  />
+                ),
+              }
+            : {
+                title: 'No reports yet',
+                description:
+                  'Generate one, or wait for a scheduled definition to run.',
+              }
+        }
       />
       <ConfirmDialog
         isOpen={confirm !== null}

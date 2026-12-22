@@ -3,6 +3,7 @@
 // (the last hour, whenever it is opened) or fixed (the same two instants), and
 // the list says which, because the two answer different questions tomorrow.
 import { useState } from 'react'
+import type { RefObject } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { Link } from '@astryxdesign/core/Link'
@@ -26,6 +27,7 @@ import {
 import type { Investigation } from '#/lib/investigations'
 import { customSpan, rangeLabel } from '#/lib/range'
 import type { RangeId } from '#/lib/range'
+import { useHandedState, useTypedText } from '#/lib/useTypedText'
 
 /** "sensor: cowrie · kind: login", or that nothing is filtered. */
 function scopeOf(filters: Record<string, unknown>): string {
@@ -54,7 +56,7 @@ export function InvestigationsDialog({
   search: Record<string, unknown>
   range: RangeId
 }) {
-  const [title, setTitle] = useState('')
+  const [title, setTitle, titleField] = useTypedText('investigation name')
   const [renaming, setRenaming] = useState<{ id: string; title: string }>()
   return (
     <AppDialog
@@ -78,6 +80,7 @@ export function InvestigationsDialog({
             <VStack gap={6}>
               <SaveForm
                 title={title}
+                field={titleField}
                 setTitle={setTitle}
                 search={search}
                 range={range}
@@ -116,17 +119,22 @@ export function InvestigationsDialog({
 function SaveForm({
   title,
   setTitle,
+  field,
   search,
   range,
 }: {
   title: string
   setTitle: (title: string) => void
+  field: RefObject<HTMLInputElement | null>
   search: Record<string, unknown>
   range: RangeId
 }) {
   const toast = useToast()
   const isSpan = customSpan(range) !== undefined
-  const [wanted, setWanted] = useState<'rolling' | 'fixed'>('rolling')
+  const [wanted, setWanted] = useHandedState<'rolling' | 'fixed'>(
+    'investigation window',
+    'rolling',
+  )
   // A span has no rolling form, and All time no fixed one.
   const hasFixed = range !== 'all'
   const mode = isSpan ? 'fixed' : hasFixed ? wanted : 'rolling'
@@ -148,6 +156,7 @@ function SaveForm({
   return (
     <VStack gap={3}>
       <TextInput
+        ref={field}
         label="Save this view as"
         description={`${scopeOf(search)}, ${rangeLabel(range).toLowerCase()}`}
         value={title}

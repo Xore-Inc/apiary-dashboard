@@ -457,6 +457,11 @@ const getReplayDetailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReplayDetail', data)) as Json)
 export const getReplayDetail = announced('getReplayDetail', getReplayDetailFn) as Queries['getReplayDetail']
 
+const getReportHistoryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReportHistory', data)) as Json)
+export const getReportHistory = announced('getReportHistory', getReportHistoryFn) as Queries['getReportHistory']
+
 const getReportsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReports', data)) as Json)

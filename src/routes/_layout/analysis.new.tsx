@@ -26,7 +26,7 @@ import type { RunDialogInit } from '#/components/dialogs/run/useRunDialog'
 import type { WorkbenchRun } from '#/data/types'
 import { formatBytes } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
-import { useTypedText } from '#/lib/useTypedText'
+import { useHandedState, useTypedText } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/analysis/new')({
   ssr: pageSsr,
@@ -62,7 +62,10 @@ const isUrl = (value: string) => {
  * with what was given already in it. */
 function NewAnalysisPage() {
   const isAdmin = useIsAdmin()
-  const [open, setOpen] = useState<RunDialogInit | null>(null)
+  const [open, setOpen] = useHandedState<RunDialogInit | null>(
+    'run dialog',
+    null,
+  )
   const [url, setUrl, urlField] = useTypedText('address')
   const [check, setCheck, checkField] = useTypedText('address to check')
   const [queued, setQueued] = useState<{
