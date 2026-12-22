@@ -120,7 +120,6 @@ import {
   shellConfig,
 } from './adapters/settings'
 import type { DashboardViews } from './adapters/monitor'
-import { readingOf } from '#/lib/sensorSpecs'
 import { authorize } from '#/server/authorize'
 import { envInt } from '#/server/admission'
 import { secretValue } from '#/server/secret'
@@ -335,6 +334,7 @@ import type {
   SharedSignal,
   SourceGroup,
   Sensor,
+  SensorReading,
   SensorFeed,
   SensorFields,
   SessionUser,
@@ -2314,6 +2314,9 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
     )) ?? { window: '', sensors: [] },
   )
 
+/** A sensor no add-on manifest describes. */
+const NO_READING: SensorReading = { what: '', columns: [], artefacts: [] }
+
 /** The shared page excludes the history loaded by the Events route. */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   const page = await get<{
@@ -2322,6 +2325,8 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
     exposure: TopologySensorWire | null
     feed: SensorFeed | null
     exposure_view: TopologySensor | null
+    about?: { kind: string; what: string }
+    reading?: SensorReading
     sensors: string[]
   }>(
     'getSensorDetail',
@@ -2341,7 +2346,9 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
         overview.last_seen,
         page.feed_state ?? undefined,
         page.exposure ?? undefined,
+        page.about,
       ),
+      page.reading ?? NO_READING,
     ),
     sensors: page.sensors,
     ...(page.feed ? { feed: page.feed } : {}),
@@ -2409,11 +2416,12 @@ const sensorOf = (
   lastSeen: string,
   state: string | undefined,
   exposure: TopologySensorWire | undefined,
+  about: { kind: string; what: string } = { kind: '', what: '' },
 ): Sensor => ({
   id,
   name: id,
-  kind: '',
-  what: '',
+  kind: about.kind,
+  what: about.what,
   protocols: [...new Set(exposure?.ports.map((p) => p.proto) ?? [])],
   ports: (exposure?.ports ?? []).map((p) => ({
     proto: p.proto === 'udp' ? 'udp' : 'tcp',
@@ -2845,7 +2853,7 @@ const getEventDetail: Backend['getEventDetail'] = async (id) => {
     .map((candidate) => candidate.pivots.tty_replay)
     .find(Boolean)
   return {
-    ...eventDetail(wire, row, readingOf(wire.sensor)),
+    ...eventDetail(wire, row, wire.reading ?? NO_READING),
     // `eventDetail` returns the caller's row through `toHoneypotEvent`,
     // which omits the seven gap fields; the page's own type needs them.
     event: pageEvent(row),

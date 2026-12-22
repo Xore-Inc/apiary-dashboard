@@ -144,7 +144,8 @@ function SensorEvents() {
         ) : detail && events ? (
           <>
             <Text type="supporting">
-              {detail.reading.what} Open an event for its full record.
+              {detail.reading.what && `${detail.reading.what}. `}Open an event
+              for its full record.
             </Text>
             {events.rows.length === 0 ? (
               <Text type="supporting">No events on this page.</Text>
