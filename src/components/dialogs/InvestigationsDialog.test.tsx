@@ -88,6 +88,8 @@ it('saves the view both ways, opens, renames and deletes it', async () => {
   await screen.findByRole('link', { name: 'Open Daily triage' })
   await user.click(screen.getByRole('button', { name: 'Delete Incident' }))
   await waitFor(() =>
-    expect(getInvestigations().map((it) => it.title)).toEqual(['Daily triage']),
+    expect(getInvestigations().map((entry) => entry.title)).toEqual([
+      'Daily triage',
+    ]),
   )
 })

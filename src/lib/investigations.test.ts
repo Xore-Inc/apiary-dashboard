@@ -35,22 +35,22 @@ describe('saved investigations', () => {
       { fingerprint: agent, port: 22, page: 4, settings: 'x', since: '1h' },
       'all',
     )
-    const [it] = store.getInvestigations()
-    expect(it.title).toBe('Scanner')
-    expect(it.filters).toEqual({ fingerprint: agent, port: 22 })
-    expect(store.savedAs([it], { fingerprint: agent, port: 22 }, 'all')).toBe(
-      it,
-    )
-    expect(store.savedAs([it], { port: 22 }, 'all')).toBeUndefined()
-    expect(store.savedAs([it], it.filters, '24h')).toBeUndefined()
+    const [entry] = store.getInvestigations()
+    expect(entry.title).toBe('Scanner')
+    expect(entry.filters).toEqual({ fingerprint: agent, port: 22 })
+    expect(
+      store.savedAs([entry], { fingerprint: agent, port: 22 }, 'all'),
+    ).toBe(entry)
+    expect(store.savedAs([entry], { port: 22 }, 'all')).toBeUndefined()
+    expect(store.savedAs([entry], entry.filters, '24h')).toBeUndefined()
   })
 
   it('names a saved filter the explorer no longer has', async () => {
     const store = await page()
     store.saveInvestigation('Old', { ip: '198.51.100.7' }, '24h')
-    const [it] = store.getInvestigations()
+    const [entry] = store.getInvestigations()
     expect(
-      store.opened({ ...it, filters: { ...it.filters, tenant: 'x' } }),
+      store.opened({ ...entry, filters: { ...entry.filters, tenant: 'x' } }),
     ).toEqual({ filters: { ip: '198.51.100.7' }, dropped: ['tenant'] })
   })
 
@@ -62,7 +62,7 @@ describe('saved investigations', () => {
     store.renameInvestigation(two.id, 'Second')
     store.deleteInvestigation(one.id)
     const after = (await page()).getInvestigations()
-    expect(after.map((it) => it.title)).toEqual(['Second'])
+    expect(after.map((entry) => entry.title)).toEqual(['Second'])
   })
 
   it('shows another account nothing', async () => {
