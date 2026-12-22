@@ -10,6 +10,7 @@ import type {
   AlertGroup,
   AlertRecord,
   SensorMeasure,
+  SensorReading,
   CountRow,
   DeadLetter,
   DeadLetterList,
@@ -262,6 +263,7 @@ export function windowLabel(window: string, hours: number): string {
 export function sensorOverview(
   wire: SensorOverviewWire,
   sensor: Sensor,
+  reading: SensorReading,
 ): SensorDetail {
   const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({
     time: new Date(
@@ -284,7 +286,7 @@ export function sensorOverview(
       rows: countRows(l.rows),
     })),
     byType: [],
-    reading: { what: '', columns: [], artefacts: [] },
+    reading,
   }
 }
 

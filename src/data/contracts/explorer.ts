@@ -13,6 +13,7 @@
 // ./sources for the same reason — session.rs and investigate.rs build both
 // from one `technique_row`, so one set of wire types serves both.
 
+import type { SensorReading } from '#/data/types'
 import type { EventRow, EventsPage } from './events'
 import type { KvWire, TechniqueWire } from './sources'
 
@@ -160,6 +161,9 @@ export interface EventPageWire {
   index: string
   time: string
   sensor: string
+  /** How to read the sensor's own fields, from its add-on manifest in
+   * Xore-Inc/APIARY. Absent from a backend older than that. */
+  reading?: SensorReading
   src_ip: string
   session: string
   community_id: string

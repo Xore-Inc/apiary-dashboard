@@ -106,6 +106,11 @@ const sessionWire: SessionDetailWire = {
   sequences: [],
   events: [row],
 }
+const reading = {
+  what: 'SSH and Telnet',
+  columns: [{ header: 'event', field: 'eventid' }],
+  artefacts: [{ label: 'Message', field: 'message' }],
+}
 const eventPageWire: EventPageWire = {
   id: 'ev_9f2c1a',
   index: 'honeypot-v2-2026.10.04',
@@ -720,6 +725,7 @@ describe('the responses it maps', () => {
     const calls = stub({
       '/api/v1/event/': {
         ...eventPageWire,
+        reading,
         session_events: { ...eventPageWire.session_events, events: [other] },
         flow_events: { key: '1:abc', total: 1, rows: [], events: [other] },
         source_events: { ...eventPageWire.source_events, events: [other] },
@@ -739,7 +745,7 @@ describe('the responses it maps', () => {
       dstPort: 22,
       summary: 'command.input: uname -a',
     })
-    expect(out.reading).toMatchObject({ what: expect.any(String) })
+    expect(out.reading).toEqual(reading)
     expect(
       [out.session, out.connection, out.source].map((rows) =>
         rows.map((e) => e.id),
@@ -3583,7 +3589,23 @@ describe('sensors', () => {
     await expect(live('getSensorEvents')('cowrie', 1)).rejects.toThrow(ApiError)
   })
 
-  it('leaves byType and reading empty: the overview carries neither', async () => {
+  it('takes what the sensor is and how to read it from the backend', async () => {
+    const path = '/api/v1/sensors/cowrie/page'
+    const base = operationsFixtures() as Record<string, any>
+    stub({
+      ...base,
+      [path]: {
+        ...base[path],
+        about: { kind: 'Cowrie', what: 'SSH' },
+        reading,
+      },
+    })
+    const { detail } = (await live('getSensorDetail')('cowrie'))!
+    expect(detail.sensor).toMatchObject({ kind: 'Cowrie', what: 'SSH' })
+    expect(detail.reading).toEqual(reading)
+  })
+
+  it('leaves byType and reading empty when the wire carries neither', async () => {
     // Gap #7. Returned empty, not faked: there is no endpoint that could
     // fill either, and a fabricated leaderboard would be a worse lie than a
     // blank panel.
