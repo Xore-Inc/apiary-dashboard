@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { useAnnounce } from '@astryxdesign/core/hooks'
 import { Icon } from '@astryxdesign/core/Icon'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -11,13 +13,25 @@ import {
   LockClosedIcon,
   SignalSlashIcon,
 } from '@heroicons/react/24/outline'
-import { useLocation, useNavigate, useRouter } from '@tanstack/react-router'
+import {
+  useLocation,
+  useMatch,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import type { ComponentType, SVGProps } from 'react'
 import { NOT_YET, asApiError } from '#/data/errors'
 import type { ApiErrorKind } from '#/data/errors'
 import { PageFrame } from './PageFrame'
+import {
+  formatAbsoluteDateTime,
+  formatClock,
+  formatDurationMs,
+  zoneLabel,
+} from '#/lib/format'
 import { pageFor } from '#/lib/nav'
+import { useWait } from '#/lib/retryAfter'
 
 type Reading = {
   icon: ComponentType<SVGProps<SVGSVGElement>>
@@ -83,15 +97,65 @@ const NOT_YET_READING: Reading = {
     'The backend has no route for this view yet, so retrying will not change it.',
 }
 
+/** A wait beyond this is said to be a long one: the page is not coming back
+ * while the operator watches it. */
+const LONG_WAIT_SECONDS = 600
+
+/** When asking again is welcome, in words (#655). */
+function waitText(seconds: number, until: number | undefined, over: boolean) {
+  if (over) return 'The wait it asked for is over.'
+  const length = formatDurationMs(seconds * 1000)
+  if (until === undefined) return `It asked to wait ${length}.`
+  const iso = new Date(until).toISOString()
+  return seconds > LONG_WAIT_SECONDS
+    ? `It asked for an unusually long wait (${length}), until ${formatAbsoluteDateTime(iso)}. The rest of the dashboard may still work.`
+    : `It asked to wait ${length}, until ${formatClock(iso)} ${zoneLabel()}.`
+}
+
+/** "Try again", held back until the wait the backend asked for is over, and
+ * one attempt at a time. Asks again for the view that failed only: the
+ * route, its filters and everything around it stay as they are. */
+function RetryButton({ isWaiting }: { isWaiting: boolean }) {
+  const router = useRouter()
+  const matchId = useMatch({ strict: false, select: (match) => match.id })
+  const [isRetrying, setRetrying] = useState(false)
+  const announce = useAnnounce()
+  // Said once, when the button comes free; the wait itself is never counted
+  // down aloud.
+  const [waited, setWaited] = useState(false)
+  if (isWaiting && !waited) setWaited(true)
+  const isFree = waited && !isWaiting
+  useEffect(() => {
+    if (isFree) announce('You can try again now.')
+  }, [isFree, announce])
+  const retry = () => {
+    if (isRetrying || isWaiting) return
+    setRetrying(true)
+    void router
+      .invalidate({
+        filter: (match) => match.id === matchId || match.status === 'error',
+      })
+      .finally(() => setRetrying(false))
+  }
+  return (
+    <Button
+      label="Try again"
+      isLoading={isRetrying}
+      isDisabled={isWaiting}
+      onClick={retry}
+    />
+  )
+}
+
 /** Route error boundary: says why the load failed (never that data is
  * absent) and offers the next step for that kind of failure. */
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
-  const router = useRouter()
   const navigate = useNavigate()
   const api = asApiError(error)
   const notYet =
     api?.kind === 'unavailable' && Boolean(api.detail?.startsWith(NOT_YET))
   const reading = notYet ? NOT_YET_READING : READING[api?.kind ?? 'unknown']
+  const { isWaiting, until } = useWait(api?.retryAfter, error)
   if (!api) console.error('Route error:', error)
   // Through sign-in and back to this page.
   const href = useLocation({ select: (l) => l.href })
@@ -107,17 +171,14 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
           title={reading.title}
           description={
             api?.retryAfter
-              ? `${reading.description} It asked to wait ${api.retryAfter} s before trying again.`
+              ? `${reading.description} ${waitText(api.retryAfter, until, !isWaiting)}`
               : reading.description
           }
           actions={
             api?.kind === 'expired' ? (
               <Button label="Sign in again" onClick={signIn} />
             ) : api?.kind === 'forbidden' || notYet ? undefined : (
-              <Button
-                label="Try again"
-                onClick={() => void router.invalidate()}
-              />
+              <RetryButton isWaiting={isWaiting} />
             )
           }
         />
