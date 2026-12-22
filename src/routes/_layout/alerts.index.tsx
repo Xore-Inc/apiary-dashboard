@@ -298,7 +298,7 @@ function AlertsPage() {
           setAcking(true)
           try {
             await guard(async () => {
-              const { acknowledged, skipped } =
+              const { acknowledged, remaining } =
                 await acknowledgeAll.mutateAsync([
                   confirming.window,
                   confirming.count.asOf,
@@ -306,8 +306,8 @@ function AlertsPage() {
               void toast({
                 body:
                   `${formatNumber(acknowledged)} alerts acknowledged` +
-                  (skipped
-                    ? `, ${formatNumber(skipped)} changed meanwhile and stay open`
+                  (remaining
+                    ? `, ${formatNumber(remaining)} still open: acknowledge all again to go on`
                     : ''),
               })
             })

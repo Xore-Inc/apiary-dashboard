@@ -265,7 +265,7 @@ export interface Queries {
   acknowledgeAllAlerts: (
     window: WindowParams,
     asOf: string,
-  ) => Promise<{ acknowledged: number; skipped: number }>
+  ) => Promise<{ acknowledged: number; remaining: number }>
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>

@@ -3083,7 +3083,7 @@ describe('alerts', () => {
           matching: 250,
           as_of: '2026-12-22T02:00:00Z',
           acknowledged: 248,
-          skipped: 2,
+          remaining: 2,
         },
       }),
     )
@@ -3097,7 +3097,7 @@ describe('alerts', () => {
     expect(sent()).toEqual([{ since: '7d' }])
     expect(
       await live('acknowledgeAllAlerts')({ since: '7d' }, count.asOf),
-    ).toMatchObject({ acknowledged: 248, skipped: 2 })
+    ).toMatchObject({ acknowledged: 248, remaining: 2 })
     expect(sent()[1]).toEqual({ since: '7d', as_of: '2026-12-22T02:00:00Z' })
     // Never one request per alert.
     expect(calls.filter((url) => /\/alerts\//.test(url))).toHaveLength(2)
