@@ -94,7 +94,7 @@
   "routes/_layout/agent-campaigns.index.tsx": 2,
   "routes/_layout/alerts.index.tsx": 9,
   "routes/_layout/analysis.web.$runId.$page.tsx": 12,
-  "routes/_layout/automation-profiles.tsx": 4,
+  "routes/_layout/automation-profiles.tsx": 2,
   "routes/_layout/events.$id.index.tsx": 1,
   "routes/_layout/events.$id.tsx": 1,
   "routes/_layout/events.index.tsx": 1,

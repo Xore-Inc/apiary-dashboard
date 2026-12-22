@@ -50,6 +50,13 @@ export function AppDialogHeader(
   )
 }
 
+/** The footer button that gives up on a dialog: it closes through the same
+ * guard as the close button, the scrim and Escape. */
+export function AppDialogCancel({ label = 'Cancel' }: { label?: string }) {
+  const requestClose = useContext(RequestClose)
+  return <Button label={label} variant="secondary" onClick={requestClose} />
+}
+
 export type DialogKind =
   | 'confirm'
   | 'form'
@@ -77,6 +84,9 @@ type AppDialogProps = {
   width?: number
   /** Unsaved input: closing asks "Discard changes?" first. */
   isDirty?: boolean
+  /** A navigation held back by unsaved input (useUnsavedGuard): the same one
+   * question answers it, so a close and a Back at once never ask twice. */
+  leaving?: { status: string; proceed?: () => void; reset?: () => void }
   children: ReactNode
 } & Pick<
   ComponentProps<typeof Dialog>,
@@ -89,6 +99,7 @@ export function AppDialog({
   kind = 'form',
   width,
   isDirty = false,
+  leaving,
   children,
   ...rest
 }: AppDialogProps) {
@@ -110,6 +121,7 @@ export function AppDialog({
       if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
     }
   }, [isOpen])
+  const isLeaving = leaving?.status === 'blocked'
   const requestClose = () => (isDirty ? setAsking(true) : onClose())
   // Nothing is rendered until the dialog first opens (#578): a closed Astryx
   // Dialog still renders its whole content into the closed <dialog>, so
@@ -142,8 +154,11 @@ export function AppDialog({
           never does, which is also what keeps this from nesting). */}
       {isDirty && (
         <ConfirmDialog
-          isOpen={isOpen && asking}
-          onOpenChange={setAsking}
+          isOpen={isOpen && (asking || isLeaving)}
+          onOpenChange={(open) => {
+            setAsking(open)
+            if (!open && isLeaving) leaving?.reset?.()
+          }}
           title="Discard changes?"
           description="What you entered in this dialog has not been saved."
           cancelLabel="Keep editing"
@@ -151,7 +166,8 @@ export function AppDialog({
           actionVariant="destructive"
           onAction={() => {
             setAsking(false)
-            onClose()
+            if (isLeaving) leaving?.proceed?.()
+            else onClose()
           }}
         />
       )}
