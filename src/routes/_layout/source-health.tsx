@@ -286,15 +286,12 @@ function SourceHealthPage() {
   const health = orPending(snapshot.data)
   const upstream = usePageQuery(feedsQuery())
   const queryClient = useQueryClient()
-  // Health moves in minutes: re-read it on the live interval.
-  const refresh = useCallback(
-    () =>
-      void queryClient.invalidateQueries(
-        { queryKey: sourceHealthQuery().queryKey },
-        { cancelRefetch: false },
-      ),
-    [queryClient],
-  )
+  // Health moves in minutes: re-read it on the live interval, the upstream
+  // feeds with it, or their panel ages while the rest stays fresh (#697).
+  const refresh = useCallback(() => {
+    for (const { queryKey } of [sourceHealthQuery(), feedsQuery()])
+      void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false })
+  }, [queryClient])
   useLiveInterval(refresh, (usePreferences()?.refreshSeconds ?? 30) * 1000)
   const { ingest, yara, runtime, pipeline } = health ?? {}
   const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length

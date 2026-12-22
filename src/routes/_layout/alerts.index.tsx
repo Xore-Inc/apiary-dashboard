@@ -145,6 +145,9 @@ function AlertsPage() {
   })
   const tail = olderPages.length ? olderPages[olderPages.length - 1] : undefined
   const next = tail ? (tail.data?.next ?? null) : (first?.next ?? null)
+  // The newest older page asked for that has not answered yet, or failed: it
+  // keeps its button, which retries it (#696).
+  const pendingTail = tail && !tail.data ? tail : undefined
   const loadingOlder = tail ? tail.isFetching : false
   const groups: AlertGroup[] | undefined = first
     ? [
@@ -153,6 +156,7 @@ function AlertsPage() {
       ]
     : undefined
   const loadOlder = () => {
+    if (pendingTail) return void pendingTail.refetch()
     if (!next) return
     setWalk({ window: windowKey, cursors: [...cursors, next] })
   }
@@ -218,10 +222,14 @@ function AlertsPage() {
                 Showing {formatNumber(groups?.length ?? 0)} of{' '}
                 {formatNumber(first.total)} alerts in the range, newest first
               </Text>
-              {next && (
+              {(next || pendingTail) && (
                 <Button
                   label={
-                    loadingOlder ? 'Loading older alerts' : 'Load older alerts'
+                    loadingOlder
+                      ? 'Loading older alerts'
+                      : pendingTail?.isError
+                        ? 'Retry older alerts'
+                        : 'Load older alerts'
                   }
                   variant="secondary"
                   size="sm"
@@ -237,15 +245,24 @@ function AlertsPage() {
         getId={(row) => row.id}
         getHref={(row) => `/alerts/${encodeURIComponent(alertKeyOf(row))}`}
         emptyState={
-          view === 'new'
+          next || pendingTail || needle
             ? {
-                title: 'No new alerts',
-                description: 'Everything open has been acknowledged.',
+                title: 'No matching alerts loaded',
+                description:
+                  next || pendingTail
+                    ? 'Older alerts in the range are not loaded yet.'
+                    : 'No alert in the range matches the filter.',
               }
-            : {
-                title: 'Nothing acknowledged yet',
-                description: 'Acknowledged alerts collect here until reopened.',
-              }
+            : view === 'new'
+              ? {
+                  title: 'No new alerts',
+                  description: 'Everything open has been acknowledged.',
+                }
+              : {
+                  title: 'Nothing acknowledged yet',
+                  description:
+                    'Acknowledged alerts collect here until reopened.',
+                }
         }
       />
       <ConfirmDialog
