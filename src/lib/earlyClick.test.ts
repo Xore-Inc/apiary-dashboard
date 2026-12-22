@@ -118,7 +118,7 @@ describe('the inline script', () => {
 })
 
 describe('a press the page is redrawn under', () => {
-  const press = (on: Element, type: string, x = 5) =>
+  const at = (on: Element, type: string, x = 5) =>
     on.dispatchEvent(
       new MouseEvent(type, { bubbles: true, clientX: x, clientY: 5 }),
     )
@@ -126,30 +126,38 @@ describe('a press the page is redrawn under', () => {
 
   beforeEach(() => new Function(EARLY_CLICK_SCRIPT)())
 
-  it('counts, though no click reaches any control', () => {
+  it('counts when the control was replaced and the click hit no control', () => {
     const control = button(html)
-    press(control, 'pointerdown')
+    at(control, 'pointerdown')
     document.body.replaceChildren()
     const copy = button(html)
     const pressed = vi.fn()
     copy.addEventListener('click', pressed)
-    press(copy, 'pointerup')
-    press(document.body, 'click')
+    at(document.body, 'click')
+    releaseEarlyClick()
+    expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts when the control was moved and the click hit its container', () => {
+    const control = button(html)
+    const pressed = vi.fn()
+    control.addEventListener('click', pressed)
+    at(control, 'pointerdown')
+    document.body.append(control.parentElement!)
+    at(document.body, 'click')
     releaseEarlyClick()
     expect(pressed).toHaveBeenCalledTimes(1)
   })
 
   it.each([
-    ['the control stayed', false, 5],
-    ['the pointer moved away', true, 80],
-  ])('does not count when %s', (_, redrawn, x) => {
+    ['the pointer moved away', () => document.body, 80],
+    ['the click was elsewhere', () => button('<button>Other</button>'), 5],
+  ])('does not count when %s', (_, target, x) => {
     const control = button(html)
-    press(control, 'pointerdown')
-    if (redrawn) document.body.replaceChildren()
-    const up = redrawn ? button(html) : control
     const pressed = vi.fn()
-    up.addEventListener('click', pressed)
-    press(up, 'pointerup', x)
+    control.addEventListener('click', pressed)
+    at(control, 'pointerdown')
+    at(target(), 'click', x)
     releaseEarlyClick()
     expect(pressed).not.toHaveBeenCalled()
   })
