@@ -26,7 +26,7 @@ import {
 } from './lib'
 import {
   analyzerStates,
-  dialogOf,
+  editorOf,
   openFromEntry,
   pickSample,
   toPro,
@@ -68,7 +68,7 @@ const route =
     : mode === 'windows'
       ? 'Windows sandbox'
       : 'Linux sandbox'
-let dialog = dialogOf(page)
+let dialog = editorOf(page)
 
 await step('open the dialog and pick the sample', async () => {
   dialog = await openFromEntry(page, base)

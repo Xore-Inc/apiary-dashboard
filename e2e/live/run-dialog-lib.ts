@@ -1,11 +1,16 @@
-// Helpers shared by the analysis-run dialog checks (APIARY #4102 addenda 3 to 6).
+// Helpers shared by the run editor checks (APIARY #4102 addenda 3 to 6).
 import type { Locator, Page } from 'playwright-core'
 
-/** The open run dialog. */
-export const dialogOf = (page: Page): Locator =>
-  page.locator('dialog[open]').first()
+/** The run editor, a page of the shell (#676). It is gone once the run is
+ * queued: the answer takes its place (`queuedOf`). */
+export const editorOf = (page: Page): Locator =>
+  page.getByRole('main').filter({ has: page.locator('#run-editor-panel') })
 
-/** Opens the dialog from the New analysis page, with nothing prefilled. */
+/** What the submitted run led to. */
+export const queuedOf = (page: Page): Locator =>
+  page.locator('[data-run-queued]')
+
+/** Opens the editor from the New analysis page, with nothing prefilled. */
 export async function openFromEntry(
   page: Page,
   base: string,
@@ -17,8 +22,8 @@ export async function openFromEntry(
   await page
     .waitForLoadState('networkidle', { timeout: 30_000 })
     .catch(() => undefined)
-  const dialog = dialogOf(page)
-  // A click before the page has hydrated does nothing: click again until the dialog opens.
+  const dialog = editorOf(page)
+  // A click before the page has hydrated does nothing: click again until the editor opens.
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await page
       .getByRole('button', { name: 'Choose a captured sample' })
@@ -60,7 +65,7 @@ export async function pickSample(
   await page.waitForFunction(
     () =>
       !/Reading the analyzers|Reading the sample/.test(
-        document.querySelector('dialog[open]')?.textContent ?? '',
+        document.querySelector('[role="main"]')?.textContent ?? '',
       ),
     null,
     { timeout: 45_000 },

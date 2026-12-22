@@ -1,14 +1,10 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { startQuery } from '#/lib/query'
 import { recentWorkbenchRunsQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { isBackendGap } from '#/lib/backendGap'
-import {
-  WorkbenchRuns,
-  queuedMessage,
-} from '#/components/analyzers/WorkbenchRuns'
+import { WorkbenchRuns } from '#/components/analyzers/WorkbenchRuns'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -20,16 +16,18 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { PageFrame } from '#/components/PageFrame'
-import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
-import { FILE_LIMIT_BYTES } from '#/components/dialogs/run/useRunDialog'
-import type { RunDialogInit } from '#/components/dialogs/run/useRunDialog'
-import type { WorkbenchRun } from '#/data/types'
+import { RunEditor } from '#/components/run-editor/RunEditor'
+import { FILE_LIMIT_BYTES } from '#/components/run-editor/useRunEditor'
+import type { RunEditorInit } from '#/components/run-editor/useRunEditor'
+import { validateNewRun } from '#/lib/newRun'
+import type { NewRunSearch } from '#/lib/newRun'
 import { formatBytes } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 import { useHandedState, useTypedText } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/analysis/new')({
   ssr: pageSsr,
+  validateSearch: validateNewRun,
   // The form needs no data; the recent runs load beside it under their own
   // skeleton (#579), from the operator's one run list.
   loader: ({ context }) => {
@@ -58,20 +56,16 @@ const isUrl = (value: string) => {
 }
 
 /** Where an analysis starts: the full behavioral analysis (a link, or a file or
- * email dropped in) and the browser-only check. Every entry opens the run dialog
- * with what was given already in it. */
+ * email dropped in) and the browser-only check. Every entry opens the run editor
+ * on this same page (`?edit=`, lib/newRun.ts) with what was given already in
+ * it: the address or the file is handed over here, never through the URL. */
 function NewAnalysisPage() {
   const isAdmin = useIsAdmin()
-  const [open, setOpen] = useHandedState<RunDialogInit | null>(
-    'run dialog',
-    null,
-  )
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  const [given, setGiven] = useHandedState<RunEditorInit>('run input', {})
   const [url, setUrl, urlField] = useTypedText('address')
   const [check, setCheck, checkField] = useTypedText('address to check')
-  const [queued, setQueued] = useState<{
-    run: WorkbenchRun
-    reused: boolean
-  } | null>(null)
   const wide = useMediaQuery('(min-width: 900px)')
   const description =
     'Run a sample through the analyzers of your choice, or check a link in a browser alone.'
@@ -84,6 +78,26 @@ function NewAnalysisPage() {
         />
       </PageFrame>
     )
+  }
+  if (search.edit) {
+    const init: RunEditorInit = {
+      sample: { hash: search.hash },
+      url: { url: given.url, kind: 'url' as const },
+      file: { file: given.file, kind: 'file' as const },
+      browser: { url: given.url, tab: 'browser' as const },
+    }[search.edit]
+    return (
+      <RunEditor
+        key={`${search.edit} ${search.hash ?? ''}`}
+        search={search}
+        init={init}
+        lost={search.edit !== 'sample' && !init.url && !init.file}
+      />
+    )
+  }
+  const open = (edit: NewRunSearch['edit'], input: RunEditorInit = {}) => {
+    setGiven(input)
+    void navigate({ to: '.', search: (prev) => ({ ...prev, edit }) })
   }
   const urlOk = url === '' || isUrl(url)
   const checkOk = check === '' || isUrl(check)
@@ -111,7 +125,7 @@ function NewAnalysisPage() {
         label="Analyze URL"
         variant="primary"
         isDisabled={!url || !urlOk}
-        onClick={() => setOpen({ url })}
+        onClick={() => open('url', { url })}
       />
     </VStack>
   )
@@ -122,7 +136,7 @@ function NewAnalysisPage() {
         label="File or email"
         isLabelHidden
         value={null}
-        onChange={(f) => f && setOpen({ file: f as File })}
+        onChange={(f) => f && open('file', { file: f as File })}
         mode="dropzone"
         maxSize={FILE_LIMIT_BYTES}
         placeholder="Drag and drop here, or choose a file"
@@ -133,14 +147,6 @@ function NewAnalysisPage() {
   return (
     <PageFrame title="New analysis" description={description}>
       <VStack gap={6} maxWidth={1040}>
-        {queued && (
-          <Banner
-            status={queued.reused ? 'info' : 'success'}
-            {...queuedMessage(queued)}
-            isDismissable
-            onDismiss={() => setQueued(null)}
-          />
-        )}
         <VStack gap={1}>
           <Heading level={2}>What do you want to analyze?</Heading>
           <Text type="supporting">
@@ -175,7 +181,7 @@ function NewAnalysisPage() {
                 label="Choose a captured sample"
                 variant="secondary"
                 size="sm"
-                onClick={() => setOpen({})}
+                onClick={() => open('sample')}
               />
             </HStack>
           </VStack>
@@ -217,7 +223,7 @@ function NewAnalysisPage() {
                 label="Check link"
                 variant="secondary"
                 isDisabled={!check || !checkOk}
-                onClick={() => setOpen({ url: check, tab: 'browser' })}
+                onClick={() => open('browser', { url: check })}
               />
             </HStack>
           </VStack>
@@ -239,15 +245,6 @@ function NewAnalysisPage() {
           </Deferred>
         </VStack>
       </VStack>
-      <AnalysisRunDialog
-        isOpen={open !== null}
-        onOpenChange={(o) => !o && setOpen(null)}
-        initialUrl={open?.url}
-        initialFile={open?.file}
-        initialHash={open?.hash}
-        initialTab={open?.tab}
-        onQueued={setQueued}
-      />
     </PageFrame>
   )
 }

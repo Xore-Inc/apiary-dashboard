@@ -29,7 +29,7 @@ import {
   pass,
   shot,
 } from './lib'
-import { analyzerStates, dialogOf, toPro } from './run-dialog-lib'
+import { analyzerStates, editorOf, toPro } from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 if (!adminStatePath) {
@@ -81,7 +81,7 @@ const settle = (dialog: Locator) =>
     .waitForFunction(
       () =>
         !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(
-          document.querySelector('dialog[open]')?.textContent ?? '',
+          document.querySelector('[role="main"]')?.textContent ?? '',
         ),
       null,
       { timeout: 60_000 },
@@ -100,7 +100,7 @@ async function entry(): Promise<void> {
 
 async function openUrl(url: string): Promise<Locator> {
   await entry()
-  const dialog = dialogOf(page)
+  const dialog = editorOf(page)
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await page.getByLabel('Address', { exact: true }).first().fill(url)
     await page.getByRole('button', { name: 'Analyze URL' }).click()
@@ -142,7 +142,7 @@ const close = async () => {
   if (await discard.isVisible().catch(() => false)) await discard.click()
 }
 
-let dialog: Locator = dialogOf(page)
+let dialog: Locator = editorOf(page)
 
 await step('a-url-run-offers-the-linux-desktop-and-its-browsers', async () => {
   dialog = await openUrl(URL_TARGET)
@@ -202,7 +202,7 @@ if (DOC) {
       docSha = createHash('sha256').update(bytes).digest('hex')
       await entry()
       await page.locator('input[type="file"]').first().setInputFiles(DOC)
-      dialog = await settle(dialogOf(page))
+      dialog = await settle(editorOf(page))
       const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
       if (await upload.isVisible().catch(() => false)) await upload.click()
       // A new file shows its SHA-256 after the upload; one that is already stored

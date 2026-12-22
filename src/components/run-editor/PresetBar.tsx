@@ -13,9 +13,9 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useState } from 'react'
-import type { RunDialog } from './useRunDialog'
+import type { RunEditorState } from './useRunEditor'
 
-export function PresetBar({ d }: { d: RunDialog }) {
+export function PresetBar({ d }: { d: RunEditorState }) {
   const [open, setOpen] = useState(false)
   const name = d.state.presetName
   const tooLong = name.length > 80

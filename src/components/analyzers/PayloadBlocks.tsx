@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
 import { ConfirmDialog } from '#/components/AppDialog'
@@ -17,9 +18,8 @@ import type { PayloadAction } from '#/data/queries'
 import { queuePayloadActionWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import type { Ioc } from '#/data/types'
-import { AnalysisRunDialog } from '../dialogs/AnalysisRunDialog'
-import { queuedMessage } from './WorkbenchRuns'
 import { EntityLink } from '../EntityLink'
+import { useNewRunHref } from '#/lib/newRun'
 import { useIsAdmin } from '#/lib/session'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
@@ -58,7 +58,8 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
   const isAdmin = useIsAdmin()
   const toast = useToast()
   const [confirmPublish, setConfirmPublish] = useState(false)
-  const [analyzing, setAnalyzing] = useState(false)
+  const navigate = useNavigate()
+  const newRunHref = useNewRunHref(hash)
   if (!isAdmin) return null
   const run = async (action: PayloadAction) => {
     try {
@@ -77,9 +78,9 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
     endContent?: ReactNode
   }> = [
     {
-      label: 'New analysis run…',
+      label: 'New analysis run',
       description: 'Pick analyzers or a recipe for this sample',
-      onClick: () => setAnalyzing(true),
+      onClick: () => void navigate({ href: newRunHref }),
     },
     // No backend endpoint generates a payload's PDF yet (api.ts queuePayloadAction): shown, not offered.
     {
@@ -139,12 +140,6 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
           ))}
         </DropdownMenu>
       </ContextMenu>
-      <AnalysisRunDialog
-        isOpen={analyzing}
-        onOpenChange={setAnalyzing}
-        initialHash={hash}
-        onQueued={(queued) => void toast({ body: queuedMessage(queued).title })}
-      />
       <ConfirmDialog
         isOpen={confirmPublish}
         onOpenChange={setConfirmPublish}

@@ -1,5 +1,5 @@
 /**
- * The two bodies of the run dialog over the one state: Simple's narrow three
+ * The two bodies of the run editor over the one state: Simple's narrow three
  * steps (target, guest, privacy, with a compact "what to run") and Pro's
  * two-column grid (addenda 4 and 5). The options shown follow the analyzers
  * chosen (addendum 6): sandbox options only with a sandbox analyzer, scoped to
@@ -13,7 +13,6 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
-import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { capability } from '#/lib/runOptions'
 import { TRACKING } from '#/lib/runPlan'
 import type { ReactNode } from 'react'
@@ -35,7 +34,7 @@ import {
 import { OsPicker } from './OsPicker'
 import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
-import type { RunDialog } from './useRunDialog'
+import type { RunEditorState } from './useRunEditor'
 
 function MissingFile() {
   return (
@@ -72,7 +71,7 @@ function Group({
  * chosen. It records the redirects with every hop's headers, the page
  * screenshots, the network, and keeps whatever the page downloads as
  * payloads (never run outside the guest). */
-export function BrowserOnlyBody({ d }: { d: RunDialog }) {
+export function BrowserOnlyBody({ d }: { d: RunEditorState }) {
   const s = scopeOf(d)
   const row = d.rows.find((r) => r.id === 'browser')
   return (
@@ -125,7 +124,7 @@ export function BrowserOnlyBody({ d }: { d: RunDialog }) {
   )
 }
 
-export function SimpleBody({ d }: { d: RunDialog }) {
+export function SimpleBody({ d }: { d: RunEditorState }) {
   // APIARY#4370: who drives and the automation profile, also in Simple.
   const simpleScope = scopeOf(d)
   return (
@@ -180,15 +179,19 @@ export function SimpleBody({ d }: { d: RunDialog }) {
   )
 }
 
-export function ProBody({ d }: { d: RunDialog }) {
+export function ProBody({ d }: { d: RunEditorState }) {
   const s = scopeOf(d)
   const routeKey = d.routes[0] ?? 'linux-sandbox'
   const shown = d.fieldProblems
   const unwired = d.picks.includes('windows') && d.routes.length === 0
-  // Two columns when the dialog is wide enough for both; one below that (a phone gets the single column).
-  const wide = useMediaQuery('(min-width: 900px)')
   return (
-    <Grid columns={wide ? 2 : 1} columnGap={8} rowGap={5} align="start">
+    // Two columns where the page has room for both, one where it has not.
+    <Grid
+      columns={{ minWidth: 420, max: 2 }}
+      columnGap={8}
+      rowGap={5}
+      align="start"
+    >
       <VStack gap={5}>
         <Group title="Target">
           <TargetBlock d={d} />

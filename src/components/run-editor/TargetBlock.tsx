@@ -21,17 +21,17 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { formatBytes } from '#/lib/format'
-import { FilterSelect } from '../../FilterSelect'
+import { FilterSelect } from '../FilterSelect'
 import { Button } from '@astryxdesign/core/Button'
 import { Selector } from '@astryxdesign/core/Selector'
-import { FILE_LIMIT_BYTES, validUrl } from './useRunDialog'
-import type { RunDialog, TargetKind, UrlMode } from './useRunDialog'
+import { FILE_LIMIT_BYTES, validUrl } from './useRunEditor'
+import type { RunEditorState, TargetKind, UrlMode } from './useRunEditor'
 
 export function TargetBlock({
   d,
   compact = false,
 }: {
-  d: RunDialog
+  d: RunEditorState
   compact?: boolean
 }) {
   const { state, patch } = d
@@ -193,7 +193,13 @@ export function TargetBlock({
   )
 }
 
-function SampleSummary({ d, compact }: { d: RunDialog; compact: boolean }) {
+function SampleSummary({
+  d,
+  compact,
+}: {
+  d: RunEditorState
+  compact: boolean
+}) {
   const p = d.payload
   if (!p) return null
   return (
@@ -223,7 +229,7 @@ function SampleSummary({ d, compact }: { d: RunDialog; compact: boolean }) {
 }
 
 /** What the upload became, and for an email which part to analyze. */
-function UploadSummary({ d }: { d: RunDialog }) {
+function UploadSummary({ d }: { d: RunEditorState }) {
   const u = d.state.upload
   if (!u) return null
   const parts = u.email

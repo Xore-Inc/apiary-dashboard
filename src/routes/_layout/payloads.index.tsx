@@ -1,7 +1,4 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { ActionLink } from '#/components/ActionLink'
-import { useState } from 'react'
-import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
@@ -10,10 +7,9 @@ import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FilterSelect } from '#/components/FilterSelect'
 import { listParam, toParam } from '#/lib/searchParams'
-import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import { RecordList } from '#/components/RecordList'
-import type { PageRequest, PayloadRow, WorkbenchRun } from '#/data/types'
-import { queuedMessage } from '#/components/analyzers/WorkbenchRuns'
+import type { PageRequest, PayloadRow } from '#/data/types'
+import { useNewRunHref } from '#/lib/newRun'
 import { eventWindow } from '#/lib/range'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
@@ -115,12 +111,7 @@ function PayloadsPage() {
   const data = usePageQuery(
     request && payloadsPageQuery(pageArgs(deps, request)),
   )
-  // undefined: closed; '' opens with no sample picked; a hash opens with it.
-  const [analyzing, setAnalyzing] = useState<string | undefined>(undefined)
-  const [queued, setQueued] = useState<{
-    run: WorkbenchRun
-    reused: boolean
-  } | null>(null)
+  const newRunHref = useNewRunHref()
   const navigate = useNavigate()
   // A pick changes the list, so it starts again at its first page.
   const pick = (key: 'kind' | 'platform' | 'source', values: string[]) =>
@@ -140,28 +131,11 @@ function PayloadsPage() {
         description="Every file attackers dropped or downloaded, with its verdict and where it was captured. Open one for its bytes and every analysis."
         actions={
           isAdmin ? (
-            <Button
-              label="New analysis run"
-              size="sm"
-              onClick={() => setAnalyzing('')}
-            />
+            <Button label="New analysis run" size="sm" href={newRunHref} />
           ) : undefined
         }
         summary={
           <VStack gap={3}>
-            {queued && (
-              <Banner
-                status={queued.reused ? 'info' : 'success'}
-                {...queuedMessage(queued)}
-                isDismissable
-                onDismiss={() => setQueued(null)}
-                endContent={
-                  <ActionLink href="/payload-workbench/results">
-                    Analysis results
-                  </ActionLink>
-                }
-              />
-            )}
             {data?.summary_text && (
               <Text type="supporting">{data.summary_text}</Text>
             )}
@@ -210,12 +184,6 @@ function PayloadsPage() {
           title: 'No payloads match',
           description: 'Widen the time range, or pick another source.',
         }}
-      />
-      <AnalysisRunDialog
-        isOpen={analyzing !== undefined}
-        onOpenChange={(open) => !open && setAnalyzing(undefined)}
-        initialHash={analyzing || undefined}
-        onQueued={setQueued}
       />
     </>
   )

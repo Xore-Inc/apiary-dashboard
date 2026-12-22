@@ -57,6 +57,7 @@ const CHECKS = [
   'ghidra-page',
   'payload-static',
   'revdeck-chat',
+  'run-editor',
   'run-dialog',
   'palette',
   'payload-filters',

@@ -67,7 +67,7 @@ const settingsOf = async (run: string) => {
     .first()
     .waitFor({ timeout: 60_000 })
     .catch(() => {})
-  const text = await page.locator('main').innerText()
+  const text = await page.getByRole('main').innerText()
   return [
     /Visible to\s*\n+(.*)/.exec(text)?.[1] ?? '',
     ...[...text.matchAll(/\d+ s run, .*? · \d+ s limit/g)].map((m) => m[0]),
