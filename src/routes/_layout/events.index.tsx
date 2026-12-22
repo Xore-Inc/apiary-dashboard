@@ -1,6 +1,6 @@
 import { facetHint } from '#/lib/facetHint'
 import { hashKey } from '@tanstack/react-query'
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useState, useSyncExternalStore } from 'react'
 import { useToast } from '@astryxdesign/core/Toast'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
@@ -10,7 +10,8 @@ import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
 import { useDeferredData } from '#/lib/pending'
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
-import { textParam } from '#/lib/searchParams'
+import { listParam, toNumericParam, toParam } from '#/lib/searchParams'
+import { FILTER_KEYS, eventFilters, filterChip } from '#/lib/eventFilters'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -18,23 +19,17 @@ import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
+import { ArrowDownTrayIcon, BookmarkIcon } from '@heroicons/react/24/outline'
 import { entityHref } from '#/lib/entities'
 import { createFileRoute } from '@tanstack/react-router'
 import { RecordList } from '#/components/RecordList'
 import { SeverityToken } from '#/components/SeverityToken'
 import { eventsQuery, facetsQuery, filterValuesQuery } from '#/data/resources'
 import { isBackendGap } from '#/lib/backendGap'
-import {
-  FilterSelect,
-  listParam,
-  toNumericParam,
-  toParam,
-} from '#/components/FilterSelect'
+import { FilterSelect } from '#/components/FilterSelect'
 import type { FilterOption } from '#/components/FilterSelect'
 import type {
   EventFilters,
-  EventKind,
   EventsPage,
   Facets,
   FilterValues,
@@ -51,49 +46,13 @@ import { OpenInMenu } from '#/components/OpenInMenu'
 import { useShellConfig } from '#/lib/session'
 import { eventToolLinks } from '#/lib/toolLinks'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
-
-const KINDS: EventKind[] = [
-  'connection',
-  'login',
-  'login-success',
-  'command',
-  'download',
-  'http',
-  'protocol',
-  'alert',
-]
-const FILTER_KEYS = [
-  'ip',
-  'sensor',
-  'persona',
-  'provider',
-  'country',
-  'proto',
-  'port',
-  'kind',
-  'site',
-  'asset',
-  'fingerprint',
-  'org',
-  'city',
-  'username',
-  'command',
-  'path',
-  'signature',
-] as const
-
-/** Chip labels for filters that arrive by link rather than a control. */
-const FILTER_LABEL: Partial<Record<(typeof FILTER_KEYS)[number], string>> = {
-  site: 'decoy site',
-  asset: 'decoy asset',
-  fingerprint: 'fingerprint',
-  org: 'network',
-  city: 'city',
-  username: 'account',
-  command: 'command',
-  path: 'HTTP path',
-  signature: 'signature',
-}
+import { InvestigationsDialog } from '#/components/dialogs/InvestigationsDialog'
+import {
+  getInvestigations,
+  getServerInvestigations,
+  savedAs,
+  subscribe,
+} from '#/lib/investigations'
 
 // Each value filter lists every value seen, with counts, under the field.
 const FILTERS: Array<{
@@ -142,36 +101,12 @@ export const Route = createFileRoute('/_layout/events/')({
   // /events?ip=…, ?kind=login, ?country=CN, ?since=24h.
   validateSearch: (
     search: Record<string, unknown>,
-  ): EventFilters & { page?: number } => {
-    // Comma lists, so ?sensor=a,b picks several and ?port=22 still works.
-    const list = (key: string) => toParam(listParam(search[key]))
-    return {
-      ip: list('ip'),
-      sensor: list('sensor'),
-      persona: list('persona'),
-      site: list('site'),
-      asset: list('asset'),
-      provider: list('provider'),
-      org: list('org'),
-      city: list('city'),
-      // Matched whole: a User-Agent fingerprint can itself contain commas.
-      fingerprint: textParam(search.fingerprint),
-      // Exact values, matched whole: a palette result names one account, command, path or signature (#palette).
-      username: textParam(search.username),
-      command: textParam(search.command),
-      path: textParam(search.path),
-      signature: textParam(search.signature),
-      country: list('country'),
-      proto: list('proto'),
-      port: toNumericParam(listParam(search.port)),
-      kind: toParam(
-        listParam(search.kind).filter((k) => KINDS.includes(k as EventKind)),
-      ),
-      // A deep link's window (?since=24h, ?since=all, a custom span); the app-wide range is the control.
-      since: isRange(search.since) ? search.since : undefined,
-      page: pageParam(search.page),
-    }
-  },
+  ): EventFilters & { page?: number } => ({
+    ...eventFilters(search),
+    // A deep link's window (?since=24h, ?since=all, a custom span); the app-wide range is the control.
+    since: isRange(search.since) ? search.since : undefined,
+    page: pageParam(search.page),
+  }),
   // Only what the read takes: the filters, the window and the page. An explicit
   // ?since= wins; otherwise the app-wide range applies, and the default is the
   // picker's own default. (Not the whole search: the settings modal would refetch the events.)
@@ -334,6 +269,7 @@ function EventsPage() {
                 `${formatNumber(data.total)} events${arrived ? ` · ${formatNumber(arrived)} arrived live` : ''}`}
             </Pending>
           </Text>
+          <InvestigationsButton />
           <Button
             label="CSV"
             size="sm"
@@ -379,6 +315,43 @@ function EventsPage() {
         description: 'Remove a filter or widen the time window.',
       }}
     />
+  )
+}
+
+/** The saved investigations, and which of them this view is. */
+function InvestigationsButton() {
+  const { page: _page, since, ...filters } = Route.useLoaderDeps()
+  const range = isRange(since) ? since : DEFAULT_RANGE
+  const list = useSyncExternalStore(
+    subscribe,
+    getInvestigations,
+    getServerInvestigations,
+  )
+  const [isOpen, setOpen] = useState(false)
+  const current = savedAs(list, filters, range)
+  return (
+    <>
+      <Button
+        label={current ? current.title : 'Investigations'}
+        aria-label={
+          current
+            ? `Saved investigations, this view is ${current.title}`
+            : undefined
+        }
+        size="sm"
+        variant="secondary"
+        icon={<Icon icon={BookmarkIcon} size="sm" />}
+        tooltip="Save this view, or open a saved one"
+        onClick={() => setOpen(true)}
+      />
+      <InvestigationsDialog
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+        list={list}
+        search={filters}
+        range={range}
+      />
+    </>
   )
 }
 
@@ -438,7 +411,7 @@ const EventFilterBar = memo(function EventFilterBar({
               key={key}
               size="sm"
               color="blue"
-              label={`${FILTER_LABEL[key] ?? key}: ${search[key]}`}
+              label={filterChip(key, search[key])}
               onRemove={() => setFilter({ [key]: undefined })}
             />
           ))}

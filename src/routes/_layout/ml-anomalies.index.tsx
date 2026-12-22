@@ -32,7 +32,9 @@ import type {
 import { formatClock, formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import { StatusToken, statusLabel } from '#/components/details/Anomaly'
-import { FilterSelect, listParam, toParam } from '#/components/FilterSelect'
+import { FacetSelect } from '#/components/FacetSelect'
+import { FilterSelect } from '#/components/FilterSelect'
+import { listParam, toParam } from '#/lib/searchParams'
 import type { FilterOption } from '#/components/FilterSelect'
 import { PageFrame } from '#/components/PageFrame'
 import { searchTabs } from '#/components/ViewTabs'
@@ -320,10 +322,8 @@ function MlAnomaliesPage() {
         }
         toolbar={
           <HStack gap={3} wrap="wrap">
-            <FilterSelect
+            <FacetSelect
               label="Severity"
-              isLabelHidden
-              size="sm"
               width={160}
               placeholder="All severities"
               options={counted(SEVERITIES, (r) => r.severity)}
@@ -340,10 +340,8 @@ function MlAnomaliesPage() {
               value={listParam(search.eventType)}
               onChange={(v) => setFilter({ eventType: toParam(v) })}
             />
-            <FilterSelect
+            <FacetSelect
               label="Status"
-              isLabelHidden
-              size="sm"
               width={180}
               placeholder="All statuses"
               options={counted(

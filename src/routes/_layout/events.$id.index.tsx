@@ -87,7 +87,7 @@ function EventOverview() {
               )}
             </MetadataListItem>
             {event.username && (
-              <MetadataListItem label="Username">
+              <MetadataListItem label={reading.nameLabel ?? 'Username'}>
                 <EntityLink kind="username" id={event.username} />
               </MetadataListItem>
             )}

@@ -17,6 +17,7 @@ import { mapTiles } from './mapTiles'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { backendFetchTls } from '../server/backendTls'
 import { ApiError, asApiError } from './errors'
+import { retryAfterSeconds } from '#/lib/retryAfter'
 import {
   ACTOR_ASSERTION_HEADER,
   actorOf as sessionIdentityOf,
@@ -904,12 +905,12 @@ async function request<T>(
   }
   if (response.status === 404 && opts.missing !== 'throw') return null
   if (!response.ok) {
-    const retryAfter = Number(response.headers.get('retry-after'))
+    const retryAfter = retryAfterSeconds(response.headers.get('retry-after'))
     throw new ApiError(
       response.status === 404 ? 'missing' : kindOf(response.status),
       endpoint,
       {
-        ...(Number.isFinite(retryAfter) ? { retryAfter } : {}),
+        ...(retryAfter ? { retryAfter } : {}),
         ...(await detailOf(response)),
       },
     )
