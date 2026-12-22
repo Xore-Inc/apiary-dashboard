@@ -44,8 +44,9 @@ const columns: TableColumn<AnalysisPathRow>[] = [
     width: pixel(112),
     renderCell: (row) =>
       row.result_href ? (
+        // The name has the visible text in it ("YARA result", WCAG 2.5.3).
         <ActionLink href={row.result_href} label={row.result_label ?? ''}>
-          Open result
+          Result
         </ActionLink>
       ) : null,
   },
