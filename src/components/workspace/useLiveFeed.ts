@@ -33,6 +33,7 @@ export function useLiveFeed(
     let retry: ReturnType<typeof setTimeout> | undefined
     let ended = false
     let closed = false
+    const asking = new AbortController()
     const url = `/api/live-feed/${encodeURIComponent(runId)}/${encodeURIComponent(analyzerId)}`
     const flush = setInterval(() => {
       if (!pending.current.length) return
@@ -73,23 +74,30 @@ export function useLiveFeed(
         if (source?.readyState === EventSource.CLOSED) {
           // The server refused (run over, no access, host busy): ask once why,
           // then try again later in case the run is just starting.
-          void fetch(url, { headers: { accept: 'text/event-stream' } }).then(
+          setHealth('retrying')
+          fetch(url, {
+            headers: { accept: 'text/event-stream' },
+            signal: asking.signal,
+          }).then(
             async (r) => {
               if (r.ok) {
                 void r.body?.cancel()
                 if (!closed) retry = setTimeout(open, RETRY_MS)
                 return
               }
-              setRefusal(
-                (await r.text().catch(() => '')).slice(0, 300) ||
-                  `the live feed answered ${r.status}`,
-              )
+              const why = (await r.text().catch(() => '')).slice(0, 300)
+              if (closed) return
+              setRefusal(why || `the live feed answered ${r.status}`)
               // A final answer is not retried: no access, no such run, or the
               // backend's 400 (the run is over, or has no live workspace;
               // dash#619), after which the page loads the recording instead.
               const final = FINAL.has(r.status)
               setHealth(final ? 'refused' : 'retrying')
-              if (!final && !closed) retry = setTimeout(open, RETRY_MS * 3)
+              if (!final) retry = setTimeout(open, RETRY_MS * 3)
+            },
+            // The question itself failed (offline, a deploy): try again.
+            () => {
+              if (!closed) retry = setTimeout(open, RETRY_MS * 3)
             },
           )
           return
@@ -100,6 +108,8 @@ export function useLiveFeed(
     open()
     return () => {
       closed = true
+      asking.abort()
+      pending.current = []
       clearInterval(flush)
       clearTimeout(retry)
       source?.close()

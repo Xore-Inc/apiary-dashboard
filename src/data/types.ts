@@ -38,6 +38,8 @@ export interface SessionUser {
   name: string
   email: string
   roles: string[]
+  /** Opaque and stable per account: scopes what the browser keeps. */
+  account?: string
 }
 
 export interface Sensor extends Record<string, unknown> {
@@ -2958,6 +2960,12 @@ export interface SearchGroup {
   /** Where the rest of this group's matches are listed, when there are
    * more than shown. */
   moreHref?: string
+}
+
+/** The newest rejected documents, and how many the query matches in all. */
+export interface DeadLetterList {
+  total: number
+  rows: DeadLetter[]
 }
 
 export interface DeadLetter extends Record<string, unknown> {

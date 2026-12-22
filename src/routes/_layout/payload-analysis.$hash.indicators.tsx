@@ -4,7 +4,7 @@ import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { CursorPager } from '#/components/CursorPager'
@@ -13,7 +13,7 @@ import { payloadAnalysisIndicatorsQuery } from '#/data/resources'
 import type { PayloadIndicatorRow } from '#/data/types'
 import { payloadAnalysisTabs } from '#/lib/navFamilies'
 import { orPending } from '#/lib/pending'
-import { startQuery } from '#/lib/query'
+import { keepWithin, startQuery } from '#/lib/query'
 import { validateQueue } from '#/lib/resultsSearch'
 
 const COLUMNS: TableColumn<PayloadIndicatorRow>[] = [
@@ -52,8 +52,7 @@ function IndicatorsPage() {
   const { cursor } = Route.useSearch()
   const navigate = useNavigate()
   const read = useQuery({
-    ...payloadAnalysisIndicatorsQuery(hash, { cursor }),
-    placeholderData: keepPreviousData,
+    ...keepWithin(1, payloadAnalysisIndicatorsQuery(hash, { cursor })),
   })
   const answer = orPending(read.data)
   return (

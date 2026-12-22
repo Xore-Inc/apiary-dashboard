@@ -1,6 +1,7 @@
 // Who is asking: the session behind the request's cookie, as the pages know
 // a user. With OIDC_DISABLED=1 (development only, see policy.ts) everyone is
 // the fixture admin, as in the canonical dev mode.
+import { createHash } from 'node:crypto'
 import type { SessionUser } from '#/data/types'
 import { rememberActor } from './actorAssertion'
 import { warnThrottled } from './faults'
@@ -18,7 +19,15 @@ export const FIXTURE_ADMIN: SessionUser = rememberActor(
  * username claim is the OIDC username, not the display name. */
 export const userOf = (session: Session): SessionUser =>
   rememberActor(
-    { name: session.displayName, email: session.email, roles: [session.role] },
+    {
+      name: session.displayName,
+      email: session.email,
+      roles: [session.role],
+      account: createHash('sha256')
+        .update(`browser-storage:${session.sub}`)
+        .digest('hex')
+        .slice(0, 16),
+    },
     { sub: session.sub, username: session.username },
   )
 

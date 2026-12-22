@@ -8,7 +8,7 @@
 // .../processes/{pid}). Its "More info" opens the process's full-screen
 // detail (steps 7 to 9, RunViewerProcessDetail.tsx; ?detail=).
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Pagination } from '@astryxdesign/core/Pagination'
@@ -34,6 +34,7 @@ import type {
   RunViewerProcesses,
 } from '#/data/types'
 import { describeError } from '#/lib/actionError'
+import { keepWithin } from '#/lib/query'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 
 /** Rows a page, as the backend pages them. */
@@ -71,8 +72,10 @@ export function ProcessTree({
   const [page, setPage] = useState(1)
   const q = useDebouncedValue(search.trim(), 300)
   const read = useQuery({
-    ...runViewerProcessesQuery(runId, analyzerId, q, important, page),
-    placeholderData: keepPreviousData,
+    ...keepWithin(
+      2,
+      runViewerProcessesQuery(runId, analyzerId, q, important, page),
+    ),
   })
   const data = read.data
   return (

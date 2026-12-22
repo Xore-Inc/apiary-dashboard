@@ -8,6 +8,7 @@ import {
   useMatches,
   useNavigate,
 } from '@tanstack/react-router'
+import { accountKey, bindAccount } from '#/lib/accountStorage'
 import { DEFAULT_RANGE, isRange } from '#/lib/range'
 import { usePreferences } from '#/lib/prefs'
 import type { RangeId } from '#/lib/range'
@@ -57,6 +58,12 @@ export const Route = createFileRoute('/_layout')({
       throw redirect({
         href: `/auth/login?return_to=${encodeURIComponent(location.href)}`,
       })
+    // Someone else signed in (in another tab): this page holds the earlier
+    // account's lists and answers, so it starts over (#706).
+    if (!bindAccount(user.account)) {
+      window.location.reload()
+      return new Promise<never>(() => {})
+    }
     // A fresh page load: every server render is one; in the browser only
     // the very first navigation (hydration of that same page) is.
     const fresh = typeof window === 'undefined' || firstClientLoad
@@ -125,7 +132,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const REMEMBER_KEY = (path: string) => `apiary.filters:${path}`
+const REMEMBER_KEY = (path: string) => accountKey(`apiary.filters:${path}`)
 
 function rememberedSearch(path: string): string | null {
   try {
@@ -137,6 +144,8 @@ function rememberedSearch(path: string): string | null {
 
 function LayoutComponent() {
   const { user, config, narrow } = Route.useLoaderData()
+  // A server-rendered page hydrates without running beforeLoad again.
+  bindAccount(user.account)
   const prefs = usePreferences()
   const location = useLocation({
     select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }),

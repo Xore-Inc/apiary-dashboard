@@ -33,6 +33,7 @@
 // the background and the read is one cheap call.
 import {
   QueryClient,
+  hashKey,
   queryOptions,
   skipToken,
   useQueries,
@@ -154,6 +155,26 @@ export function resource<TArgs extends unknown[], TData>(
   // invalidates (lib/mutation.ts).
   return Object.assign(options, { key: [name] as QueryKey })
 }
+
+/** A read that keeps the last answer on screen while another page or filter
+ * of the same thing loads. Its first `identity` arguments name that thing:
+ * when one of them changes nothing is kept, so one record's evidence never
+ * shows under another's title (#688). */
+export const keepWithin = <TData>(
+  identity: number,
+  options: ResourceOptions<TData>,
+) => ({
+  ...options,
+  placeholderData: (
+    previous: TData | undefined,
+    before: { queryKey: QueryKey } | undefined,
+  ) =>
+    before &&
+    hashKey(before.queryKey.slice(0, identity + 1)) ===
+      hashKey(options.queryKey.slice(0, identity + 1))
+      ? previous
+      : undefined,
+})
 
 /** A resource: its options for some arguments, and `key` for all of them. */
 export type Resource<TArgs extends unknown[], TData> = ((

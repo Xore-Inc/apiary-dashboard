@@ -8,11 +8,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
@@ -29,6 +25,7 @@ import { useIsAdmin } from '#/lib/session'
 import type { PayloadRunChild } from '#/data/types'
 import type { RunState } from '#/data/runState'
 import { orPending } from '#/lib/pending'
+import { keepWithin } from '#/lib/query'
 
 import { payloadRunsArgs, runParam } from './payloadRunsArgs'
 
@@ -86,8 +83,7 @@ export function usePayloadRunsPage(
   enabled = true,
 ) {
   const read = useQuery({
-    ...payloadRunsQuery(hash, payloadRunsArgs({ run }, kind)),
-    placeholderData: keepPreviousData,
+    ...keepWithin(1, payloadRunsQuery(hash, payloadRunsArgs({ run }, kind))),
     enabled,
   })
   return { read, page: orPending(read.data) }

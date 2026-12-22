@@ -2,6 +2,8 @@
 // through the same filtered, ordered rows and a way back to them. Kept in
 // sessionStorage so it survives reloads of the entity page in that tab.
 
+import { accountKey } from './accountStorage'
+
 export type ListContext = {
   /** Where the list lives, with its filters (pathname + search). */
   listHref: string
@@ -10,11 +12,11 @@ export type ListContext = {
   hrefs: string[]
 }
 
-const KEY = 'apiary.list-context'
+const KEY = () => accountKey('apiary.list-context')
 
 export function saveListContext(context: ListContext) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(context))
+    sessionStorage.setItem(KEY(), JSON.stringify(context))
   } catch {
     // Storage can be unavailable (private mode); prev/next simply won't show.
   }
@@ -22,7 +24,7 @@ export function saveListContext(context: ListContext) {
 
 export function readListContext(): ListContext | null {
   try {
-    const raw = sessionStorage.getItem(KEY)
+    const raw = sessionStorage.getItem(KEY())
     return raw ? (JSON.parse(raw) as ListContext) : null
   } catch {
     return null

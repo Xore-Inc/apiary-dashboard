@@ -529,7 +529,7 @@ describe('operations adapters', () => {
 
   describe('dead letters', () => {
     it('reads the passthrough row, trying both key spellings', () => {
-      const rows = deadLetters({
+      const { rows } = deadLetters({
         total: 2,
         rows: [
           {
@@ -568,7 +568,9 @@ describe('operations adapters', () => {
     })
 
     it('a row with none of the optional keys degrades rather than throwing', () => {
-      const [row] = deadLetters({
+      const {
+        rows: [row],
+      } = deadLetters({
         total: 1,
         rows: [{ _doc_id: 'dl-3', note: 'no canonical key' }],
       })
