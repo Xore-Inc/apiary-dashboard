@@ -66,10 +66,10 @@ describe('metrics', () => {
   it('writes structured events to stdout without a host log mount', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     try {
-      recordNamedEvent('auth_callback_completed', { reason: 'ok' })
+      recordNamedEvent('auth_callback_failed', { reason: 'ok' })
       await flushNamedEvents()
       expect(JSON.parse(log.mock.lastCall?.[0] as string)).toMatchObject({
-        'event.action': 'auth_callback_completed',
+        'event.action': 'auth_callback_failed',
         reason: 'ok',
       })
     } finally {

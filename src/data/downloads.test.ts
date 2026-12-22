@@ -17,6 +17,7 @@ import {
   rawReport,
   recordingFile,
   reportPdf,
+  runExportFile,
   runZipFile,
   serveDownload,
 } from './downloads'
@@ -507,6 +508,47 @@ describe('run artifacts are admin-only, and every download carries its user (das
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('a run export (dash#727)', () => {
+  const job = 'linux-20261213T000000Z-0123456789ab'
+  const viewer = {
+    name: 'Analyst',
+    email: 'a@example.test',
+    roles: ['viewer'],
+  }
+
+  it("hands any signed-in reader the backend's file unchanged", async () => {
+    const calls = stub({
+      '/api/v1/run-reports/sandbox/': () =>
+        new Response('{"Event":{}}', {
+          headers: {
+            'content-disposition': `attachment; filename="${job}-misp-event.json"`,
+          },
+        }),
+    })
+    const response = await asUser(
+      runExportFile('sandbox', job, 'misp-event.json'),
+      viewer,
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-disposition')).toContain(
+      'misp-event.json',
+    )
+    expect(await response.text()).toBe('{"Event":{}}')
+    expect(new URL(calls[0]).pathname).toBe(
+      `/api/v1/run-reports/sandbox/${job}/export/misp-event.json`,
+    )
+  })
+
+  it('refuses any other file name before a backend call', async () => {
+    const calls = stub({})
+    for (const name of ['run.json', '../zip', 'misp-event.json/..'])
+      expect(
+        (await asUser(runExportFile('sandbox', job, name), viewer)).status,
+      ).toBe(404)
+    expect(calls).toEqual([])
   })
 })
 

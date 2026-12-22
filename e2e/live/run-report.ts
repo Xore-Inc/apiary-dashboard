@@ -402,7 +402,7 @@ await step(
       .first()
       .click({ timeout: 10_000 })
     const file = await download
-    if (!file.suggestedFilename().endsWith('-stix.json'))
+    if (!file.suggestedFilename().endsWith('-stix-2.1.json'))
       throw new Error(`unexpected download ${file.suggestedFilename()}`)
     const path = await file.path()
     const { readFileSync } = await import('node:fs')

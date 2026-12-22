@@ -1,0 +1,531 @@
+// Sign-in against a real, disposable Keycloak (APIARY#3750, APIARY#4691): the
+// built dashboard, a versioned copy of the APIARY realm, and synthetic
+// accounts in containers this run creates and removes. No production
+// identity, session or secret is involved, and only pass or fail is printed.
+//
+//   bun run build && bun e2e/keycloak/run.ts
+//
+// Needs docker and a Chrome (CHROME_PATH, else the system's). REALM_FILE uses
+// another realm export than contracts/realm/.
+import { spawn, spawnSync } from 'node:child_process'
+import { createHmac, randomBytes } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
+
+/** The policy under test: a copy of the APIARY realm (SOURCE.json names the
+ * commit). Updating it is the reviewed step a policy change needs. */
+const REALM_FILE = join(
+  import.meta.dirname,
+  '../../contracts/realm/apiary-realm.json',
+)
+const KEYCLOAK_IMAGE =
+  'quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b'
+const REDIS_IMAGE =
+  'redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499'
+const CLIENT_ID = 'apiary-dashboard-rewrite'
+const SESSION_COOKIE = '__Host-apiary_bff'
+
+const run = `apiary-kc-${process.pid}`
+const kc = `${run}-keycloak`
+const store = `${run}-redis`
+const appPort = 3300 + (process.pid % 300)
+const kcPort = 8300 + (process.pid % 300)
+const app = `http://localhost:${appPort}`
+const idp = `http://127.0.0.1:${kcPort}`
+const password = () => `Aa1!${randomBytes(12).toString('hex')}`
+const bootstrap = password()
+const work = mkdtempSync(join(tmpdir(), `${run}-`))
+
+let failed = 0
+const check = (ok: boolean, what: string) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`)
+  if (!ok) failed++
+}
+const docker = (...args: string[]) => {
+  const result = spawnSync('docker', args, { encoding: 'utf8' })
+  if (result.status !== 0)
+    throw new Error(`docker ${args[0]} failed: ${result.stderr.slice(-400)}`)
+  return result.stdout.trim()
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+async function until(what: string, ready: () => Promise<boolean>) {
+  for (let i = 0; i < 240; i++) {
+    if (await ready().catch(() => false)) return
+    await sleep(1000)
+  }
+  throw new Error(`timed out waiting for ${what}`)
+}
+const up = (url: string) => async () => (await fetch(url)).ok
+
+// ---- the identity provider's admin API -----------------------------------
+
+async function admin(path: string, method = 'GET', body?: unknown) {
+  const token = (await (
+    await fetch(`${idp}/realms/master/protocol/openid-connect/token`, {
+      method: 'POST',
+      body: new URLSearchParams({
+        grant_type: 'password',
+        client_id: 'admin-cli',
+        username: 'test-admin',
+        password: bootstrap,
+      }),
+    })
+  ).json()) as { access_token: string }
+  const response = await fetch(`${idp}/admin/realms/apiary${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${token.access_token}`,
+      'content-type': 'application/json',
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok)
+    throw new Error(`admin ${method} ${path}: ${response.status}`)
+  const text = await response.text()
+  return { location: response.headers.get('location'), body: text }
+}
+
+type Account = {
+  username: string
+  password: string
+  id: string
+  secret?: string
+  lastStep?: number
+}
+
+async function account(
+  username: string,
+  roles: string[],
+  temporary = false,
+): Promise<Account> {
+  const given = password()
+  const created = await admin('/users', 'POST', {
+    username,
+    enabled: true,
+    emailVerified: true,
+    email: `${username}@example.test`,
+    firstName: 'Test',
+    lastName: 'Account',
+    credentials: [{ type: 'password', value: given, temporary }],
+  })
+  const id = created.location!.split('/').pop()!
+  await setRoles(id, 'POST', roles)
+  return { username, password: given, id }
+}
+
+async function setRoles(user: string, method: string, roles: string[]) {
+  const [client] = JSON.parse(
+    (await admin(`/clients?clientId=${CLIENT_ID}`)).body,
+  ) as { id: string }[]
+  const all = JSON.parse((await admin(`/clients/${client.id}/roles`)).body) as {
+    name: string
+  }[]
+  await admin(
+    `/users/${user}/role-mappings/clients/${client.id}`,
+    method,
+    all.filter((role) => roles.includes(role.name)),
+  )
+}
+
+// ---- TOTP, as the realm's policy sets it (HmacSHA256, 6 digits, 30 s) -----
+
+function base32(text: string): Buffer {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = ''
+  for (const char of text.replace(/[\s=]/g, '').toUpperCase())
+    bits += alphabet.indexOf(char).toString(2).padStart(5, '0')
+  return Buffer.from(
+    (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)),
+  )
+}
+
+/** A code that was not used before: the realm refuses a repeated one. */
+async function totp(of: Account): Promise<string> {
+  const stepNow = () => Math.floor(Date.now() / 30_000)
+  while (stepNow() === of.lastStep || Date.now() % 30_000 > 25_000)
+    await sleep(500)
+  of.lastStep = stepNow()
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(of.lastStep))
+  const mac = createHmac('sha256', base32(of.secret!)).update(counter).digest()
+  const offset = mac[mac.length - 1] & 0x0f
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(
+    6,
+    '0',
+  )
+}
+
+// ---- the browser ----------------------------------------------------------
+
+type SignIn = { steps: string[]; callback: string; authorize: URL }
+
+/** Walks whatever pages the realm puts in front of this account. */
+async function signIn(page: Page, who: Account): Promise<SignIn> {
+  const steps: string[] = []
+  let callback = ''
+  let authorize: URL | undefined
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.endsWith('/protocol/openid-connect/auth'))
+      authorize ??= url
+    if (url.origin === app && url.searchParams.has('code'))
+      callback = request.url()
+  })
+  await page.goto(`${app}/auth/login?return_to=%2Fevents`)
+  for (let i = 0; i < 8; i++) {
+    await page.waitForLoadState('load')
+    if (new URL(page.url()).origin === app) break
+    const visible = (selector: string) => page.locator(selector).isVisible()
+    const submit = () =>
+      Promise.all([
+        page.waitForNavigation(),
+        page.locator('input[type="submit"], button[type="submit"]').click(),
+      ])
+    if (await visible('#password-new')) {
+      steps.push('update-password')
+      who.password = password()
+      await page.fill('#password-new', who.password)
+      await page.fill('#password-confirm', who.password)
+    } else if (await visible('#mode-manual')) {
+      await Promise.all([page.waitForNavigation(), page.click('#mode-manual')])
+      continue
+    } else if (await visible('#totp')) {
+      steps.push('enrol-totp')
+      who.secret = await page.locator('#kc-totp-secret-key').innerText()
+      await page.fill('#totp', await totp(who))
+    } else if (await visible('#otp')) {
+      steps.push('otp')
+      await page.fill('#otp', await totp(who))
+    } else if (await visible('#password')) {
+      steps.push('password')
+      if (await visible('#username')) await page.fill('#username', who.username)
+      await page.fill('#password', who.password)
+    } else if (await visible('#username')) {
+      await page.fill('#username', who.username)
+    } else throw new Error(`unknown sign-in page after ${steps.join(', ')}`)
+    await submit()
+  }
+  return { steps, callback, authorize: authorize! }
+}
+
+const sessionId = async (context: BrowserContext) =>
+  (await context.cookies(app)).find((c) => c.name === SESSION_COOKIE)?.value
+const stored = (sid: string | undefined) => {
+  const raw = sid
+    ? docker('exec', store, 'redis-cli', 'get', `bff:session:${sid}`)
+    : ''
+  return raw ? (JSON.parse(raw) as { sub: string; role: string }) : null
+}
+const sessionCount = () =>
+  docker('exec', store, 'redis-cli', 'keys', 'bff:session:*')
+    .split('\n')
+    .filter(Boolean).length
+/** What a protected page answers a saved cookie, without following. */
+const protectedPage = async (sid: string) =>
+  (
+    await fetch(`${app}/events`, {
+      redirect: 'manual',
+      headers: { cookie: `${SESSION_COOKIE}=${sid}` },
+    })
+  ).status
+
+/** Served to a session: not a redirect to sign-in and not a refusal. With no
+ * backend behind it the page itself is an error state. */
+const opens = (status: number) =>
+  ![301, 302, 303, 307, 401, 403].includes(status)
+
+// ---- the run --------------------------------------------------------------
+
+let server: ReturnType<typeof spawn> | undefined
+const cleanup = () => {
+  server?.kill()
+  spawnSync('docker', ['rm', '-fv', kc, store])
+  rmSync(work, { recursive: true, force: true })
+}
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => {
+    cleanup()
+    process.exit(130)
+  })
+
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH ??
+    (existsSync('/usr/bin/google-chrome')
+      ? '/usr/bin/google-chrome'
+      : undefined),
+  args: ['--no-sandbox'],
+})
+try {
+  const source = readFileSync(process.env.REALM_FILE ?? REALM_FILE, 'utf8')
+  // The image has no import directory: it is copied in whole.
+  const importDir = join(work, 'import')
+  mkdirSync(importDir, { mode: 0o755 })
+  const realmFile = join(importDir, 'apiary-realm.json')
+  // Only the dashboard's own domain becomes this run's address.
+  writeFileSync(
+    realmFile,
+    source.replaceAll('https://honeypot.example.invalid', app),
+    { mode: 0o644 },
+  )
+  const envFile = join(work, 'keycloak.env')
+  writeFileSync(
+    envFile,
+    `KC_BOOTSTRAP_ADMIN_USERNAME=test-admin\nKC_BOOTSTRAP_ADMIN_PASSWORD=${bootstrap}\n`,
+    { mode: 0o600 },
+  )
+  docker('run', '-d', '--name', store, '-p', '127.0.0.1::6379', REDIS_IMAGE)
+  const redisPort = docker('port', store, '6379').split(':').pop()
+  docker(
+    'create',
+    '--name',
+    kc,
+    '-p',
+    `127.0.0.1:${kcPort}:8080`,
+    '--env-file',
+    envFile,
+    '-e',
+    `KC_HOSTNAME=${idp}`,
+    KEYCLOAK_IMAGE,
+    'start-dev',
+    '--import-realm',
+  )
+  docker('cp', importDir, `${kc}:/opt/keycloak/data/`)
+  docker('start', kc)
+  await until(
+    'Keycloak and the realm',
+    up(`${idp}/realms/apiary/.well-known/openid-configuration`),
+  )
+
+  const [client] = JSON.parse(
+    (await admin(`/clients?clientId=${CLIENT_ID}`)).body,
+  ) as { id: string }[]
+  const { value: clientSecret } = JSON.parse(
+    (await admin(`/clients/${client.id}/client-secret`)).body,
+  ) as { value: string }
+
+  const log = openSync(join(work, 'dashboard.log'), 'a')
+  server = spawn('bun', ['run', 'start'], {
+    stdio: ['ignore', log, log],
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      PORT: String(appPort),
+      EXTERNAL_URL: app,
+      BACKEND_URL: 'http://127.0.0.1:1',
+      BACKEND_TIMEOUT_MS: '500',
+      SERVICE_TOKEN: 'checks',
+      OIDC_ISSUER_URL: `${idp}/realms/apiary`,
+      OIDC_ALLOW_INSECURE: '1',
+      OIDC_CLIENT_ID: CLIENT_ID,
+      OIDC_CLIENT_SECRET: clientSecret,
+      OIDC_BINDING_SECRET: randomBytes(32).toString('hex'),
+      OIDC_SESSION_REDIS_URL: `redis://127.0.0.1:${redisPort}/0`,
+    },
+  })
+  await until('the dashboard', up(`${app}/healthz`))
+
+  const viewer = await account('viewer-test', ['access'])
+  const boss = await account('admin-test', ['access', 'admin'])
+  const fresh = await account('first-test', ['access'], true)
+  const open = async () => {
+    const context = await browser.newContext()
+    return { context, page: await context.newPage() }
+  }
+
+  // Sign-in, second factor and what the session holds.
+  const nobody = await account('nobody-test', [])
+  const one = await open()
+  const first = await signIn(one.page, viewer)
+  const asked = first.authorize.searchParams
+  check(
+    asked.get('client_id') === CLIENT_ID &&
+      asked.get('code_challenge_method') === 'S256' &&
+      !!asked.get('code_challenge') &&
+      !!asked.get('state') &&
+      !!asked.get('nonce'),
+    'the sign-in asks with PKCE S256, a state and a nonce',
+  )
+  check(
+    first.steps.includes('enrol-totp'),
+    'a new account has to enrol a second factor',
+  )
+  const sid = (await sessionId(one.context))!
+  console.log(new URL(one.page.url()).pathname, await protectedPage(sid))
+  check(
+    new URL(one.page.url()).pathname === '/events' &&
+      opens(await protectedPage(sid)),
+    'the session opens the page that asked for sign-in',
+  )
+  check(stored(sid)?.role === 'viewer', 'access alone is a viewer')
+  check(stored(sid)?.sub === viewer.id, 'the session is keyed by the subject')
+
+  const two = await open()
+  const second = await signIn(two.page, boss)
+  const adminSid = (await sessionId(two.context))!
+  check(
+    second.steps.length > 0 && stored(adminSid)?.role === 'admin',
+    'access and admin is an admin',
+  )
+
+  const three = await open()
+  const third = await signIn(three.page, fresh)
+  check(
+    third.steps.includes('update-password') &&
+      !!(await sessionId(three.context)),
+    'a temporary password has to be replaced before any access',
+  )
+
+  // The policy as it stands: the realm asks no role of the dashboard's
+  // client, and the dashboard reads "not admin" as viewer.
+  const outside = await open()
+  await signIn(outside.page, nobody)
+  check(
+    stored(await sessionId(outside.context))?.role === 'viewer',
+    'an account with no dashboard role is a viewer (policy as of today)',
+  )
+
+  // Refusals.
+  const before = sessionCount()
+  await one.page.goto(first.callback)
+  check(
+    one.page.url().includes('code=expired') && sessionCount() === before,
+    'a replayed code grants nothing',
+  )
+  const forged = await open()
+  await forged.page.goto(`${app}/auth/callback?code=x&state=forged`)
+  check(
+    forged.page.url().includes('code=expired') &&
+      !(await sessionId(forged.context)),
+    'a forged state grants nothing',
+  )
+  const cross = await fetch(`${app}/auth/logout`, {
+    redirect: 'manual',
+    headers: {
+      cookie: `${SESSION_COOKIE}=${sid}`,
+      origin: 'https://elsewhere.example.test',
+    },
+  })
+  check(
+    cross.status === 403 && !!stored(sid),
+    "another site's sign-out is refused and the session stays",
+  )
+  const half = await open()
+  await half.page.goto(`${app}/auth/login`)
+  await half.page.fill('#username', viewer.username)
+  await half.page.fill('#password', viewer.password)
+  await Promise.all([
+    half.page.waitForNavigation(),
+    half.page.locator('input[type="submit"], button[type="submit"]').click(),
+  ])
+  await half.page.goto(`${app}/events`)
+  check(
+    !(await sessionId(half.context)) &&
+      !!(await half.page.$('#otp, #username')),
+    'a password without the second factor signs nobody in',
+  )
+
+  // Changed membership and a disabled account reach a live session (#599).
+  await setRoles(boss.id, 'DELETE', ['admin'])
+  await admin(`/users/${viewer.id}`, 'PUT', { enabled: false })
+  await sleep(62_000)
+  await protectedPage(adminSid)
+  // The request that asks Keycloak, and any beside it, may still be served:
+  // the re-check is one per session. Within seconds the cookie is refused.
+  let next = await protectedPage(sid)
+  for (let i = 0; i < 10 && opens(next); i++) {
+    await sleep(1000)
+    next = await protectedPage(sid)
+  }
+  check(
+    stored(adminSid)?.role === 'viewer',
+    'a removed admin role reaches the session within a minute',
+  )
+  check(
+    !opens(next) && !stored(sid),
+    'a disabled account loses its session within a minute',
+  )
+  await admin(`/users/${viewer.id}`, 'PUT', { enabled: true })
+
+  // Sign-out.
+  const four = await open()
+  await signIn(four.page, viewer)
+  const leaving = (await sessionId(four.context))!
+  const ends: URL[] = []
+  four.page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.endsWith('/protocol/openid-connect/logout')) ends.push(url)
+  })
+  await four.page.goto(`${app}/events`)
+  await four.page.evaluate(() => location.assign('/auth/logout'))
+  // With Keycloak the signed-out address goes straight on to its form, which
+  // asks for the password again because its own session ended.
+  await four.page.waitForSelector('#username')
+  check(
+    !!ends[0]?.searchParams.get('id_token_hint'),
+    "sign-out ends Keycloak's session with an id_token_hint",
+  )
+  check(
+    !stored(leaving) && !opens(await protectedPage(leaving)),
+    'the cookie saved before sign-out no longer works',
+  )
+
+  // The identity provider goes away, then comes back.
+  const five = await open()
+  await signIn(five.page, fresh)
+  const lasting = (await sessionId(five.context))!
+  docker('stop', kc)
+  await sleep(62_000)
+  check(
+    opens(await protectedPage(lasting)) && !!stored(lasting),
+    'an established session survives a dark identity provider',
+  )
+  const dark = await fetch(`${app}/auth/login`, { redirect: 'manual' })
+  check(
+    dark.status === 303 &&
+      !(dark.headers.get('set-cookie') ?? '').includes(SESSION_COOKIE),
+    'a sign-in started while it is dark sets no session',
+  )
+  await fetch(`${app}/auth/logout`, {
+    redirect: 'manual',
+    headers: { cookie: `${SESSION_COOKIE}=${lasting}`, origin: app },
+  })
+  check(
+    !stored(lasting),
+    'sign-out while it is dark still ends the session here',
+  )
+  docker('start', kc)
+  await until(
+    'Keycloak again',
+    up(`${idp}/realms/apiary/.well-known/openid-configuration`),
+  )
+  const six = await open()
+  await signIn(six.page, boss)
+  check(
+    !!stored(await sessionId(six.context)),
+    'sign-in works again after the outage',
+  )
+} catch (error) {
+  check(
+    false,
+    `the run stopped: ${error instanceof Error ? error.message : error}`,
+  )
+} finally {
+  await browser.close()
+  if (failed)
+    console.log(readFileSync(join(work, 'dashboard.log'), 'utf8').slice(-4000))
+  cleanup()
+}
+console.log(failed ? `${failed} failed` : 'all passed')
+process.exit(failed ? 1 : 0)

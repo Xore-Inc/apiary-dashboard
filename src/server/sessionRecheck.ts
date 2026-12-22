@@ -12,6 +12,7 @@
 // refreshes, and re-reads the session under the lock first, so it never
 // spends a token another request already used. Server-only.
 import { randomBytes } from 'node:crypto'
+import { safeLogText } from '#/server/logText'
 import { warnThrottled } from './faults'
 import { sameValue } from './loginBinding'
 import type {
@@ -126,8 +127,9 @@ export class RecheckingSessionStore implements SessionStore {
     const result = await this.recheck(current)
     if (result.kind === 'revoked') {
       await this.inner.destroy(sid)
+      // No name: who it was is in the identity provider's own records.
       console.info(
-        `[session] ended for ${current.username}: Keycloak refused the refresh (${result.reason})`,
+        `[session] ended: Keycloak refused the refresh (${safeLogText(result.reason)})`,
       )
       return null
     }

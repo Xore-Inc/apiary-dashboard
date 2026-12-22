@@ -435,3 +435,33 @@ export const runZipFile =
     if (length) headers.set('content-length', length)
     return new Response(upstream.body, { headers })
   }
+
+// ---- Run report: one export (apiary-dashboard#727) -----------------------------
+
+const RUN_EXPORT = /^(stix-2\.1|misp-event)\.json$/
+
+/** GET /api/run-export/{kind}/{id}/{name}: a run's STIX bundle or MISP event
+ * as the backend builds it for the run's zip, streamed through unchanged, so
+ * both downloads carry the same detection flags and tags. */
+export const runExportFile =
+  (kind: string, id: string, name: string) =>
+  async (_search: URLSearchParams, reach: Reach) => {
+    if (!RUN_KIND.test(kind) || !RUN_KEY.test(id) || !RUN_EXPORT.test(name))
+      return text(404, 'no such export')
+    const upstream = await (
+      await seam()
+    ).getRunExport(kind, id, name, reach.user)
+    if (upstream.status === 404) return text(404, 'no such export')
+    if (!upstream.ok)
+      return text(upstream.status, (await upstream.text()).slice(0, 500))
+    return new Response(upstream.body, {
+      headers: {
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+        'content-disposition':
+          upstream.headers.get('content-disposition') ??
+          `attachment; filename="${kind}-${name}"`,
+      },
+    })
+  }

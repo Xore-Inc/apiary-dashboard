@@ -5,12 +5,9 @@ import { classify, capeIocs } from './runIocs'
 import {
   jsonSummary,
   layoutProcesses,
-  mispEvent,
   processSvg,
-  stixBundle,
   textReport,
 } from './runExports'
-import type { ExportContext } from './runExports'
 
 const SHA = 'a'.repeat(64)
 const raw = {
@@ -101,11 +98,6 @@ const raw = {
   },
 }
 const model = capeReportModel(raw, SHA)
-let counter = 0
-const ctx: ExportContext = {
-  uuid: () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
-  now: '2026-11-30T19:40:00Z',
-}
 
 describe('classify', () => {
   it('names the kind of each indicator from its shape', () => {
@@ -165,46 +157,6 @@ describe('exports', () => {
     })
   })
 
-  it('writes a STIX 2.1 bundle: an indicator per IOC, an attack-pattern per technique, and a report that refers to them', () => {
-    const bundle = JSON.parse(stixBundle(model, ctx))
-    expect(bundle.type).toBe('bundle')
-    const indicators = bundle.objects.filter(
-      (o: { type: string }) => o.type === 'indicator',
-    )
-    expect(
-      indicators.every(
-        (o: { spec_version: string; pattern_type: string }) =>
-          o.spec_version === '2.1' && o.pattern_type === 'stix',
-      ),
-    ).toBe(true)
-    expect(indicators.map((o: { pattern: string }) => o.pattern)).toContain(
-      "[domain-name:value = 'c2.example.test']",
-    )
-    expect(indicators.map((o: { pattern: string }) => o.pattern)).toContain(
-      `[file:hashes.'SHA-256' = '${SHA}']`,
-    )
-    const attacks = bundle.objects.filter(
-      (o: { type: string }) => o.type === 'attack-pattern',
-    )
-    expect(attacks[0].external_references[0]).toEqual({
-      source_name: 'mitre-attack',
-      external_id: 'T1055',
-    })
-    const report = bundle.objects.find(
-      (o: { type: string }) => o.type === 'report',
-    )
-    expect(report.object_refs).toHaveLength(indicators.length + attacks.length)
-  })
-
-  it('writes a MISP event with typed attributes and the threat level from the verdict', () => {
-    const misp = JSON.parse(mispEvent(model, ctx)).Event
-    expect(misp.threat_level_id).toBe('1')
-    expect(misp.Attribute.map((a: { type: string }) => a.type)).toEqual(
-      expect.arrayContaining(['domain', 'url', 'ip-dst', 'sha256']),
-    )
-    expect(misp.Tag).toEqual([{ name: 'mitre-attack-pattern:T1055' }])
-  })
-
   it('lays the process tree out with parents centred over their children, and writes an escaped SVG', () => {
     const laid = layoutProcesses(model.processes)
     const parent = laid.find((l) => l.process.pid === 10)!
@@ -216,51 +168,6 @@ describe('exports', () => {
     expect(svg).toContain('<rect')
     expect(svg).toContain('child.exe')
     expect(svg.match(/<rect /g)).toHaveLength(2)
-  })
-})
-
-describe('STIX string escaping', () => {
-  it('escapes the backslash before the quote so a value cannot end its own literal', () => {
-    const bundle = JSON.parse(
-      stixBundle(
-        {
-          ...model,
-          iocs: [
-            {
-              id: 'x',
-              kind: 'url',
-              value: "http://a.example/x'y\\z",
-              source: 's',
-            },
-          ],
-        },
-        ctx,
-      ),
-    )
-    const pattern = bundle.objects.find(
-      (o: { type: string }) => o.type === 'indicator',
-    ).pattern
-    expect(pattern).toBe("[url:value = 'http://a.example/x\\'y\\\\z']")
-  })
-})
-
-describe('STIX hash patterns', () => {
-  it('escapes a hash value taken from the report like any other literal', () => {
-    const bundle = JSON.parse(
-      stixBundle(
-        {
-          ...model,
-          iocs: [
-            { id: 'x', kind: 'md5', value: "abc'] OR [x:y = 'z", source: 's' },
-          ],
-        },
-        ctx,
-      ),
-    )
-    const pattern = bundle.objects.find(
-      (o: { type: string }) => o.type === 'indicator',
-    ).pattern
-    expect(pattern).toBe("[file:hashes.MD5 = 'abc\\'] OR [x:y = \\'z']")
   })
 })
 
@@ -306,7 +213,7 @@ describe("exports name the run's route, image and OS (dash#548)", () => {
     }),
   )
 
-  it('exports observed indicators without promoting an unscored run to a verdict', () => {
+  it('summarises an unscored run without promoting an unscored run to a verdict', () => {
     const report = sandboxReportModel(
       sandboxRun({
         sandbox: {
@@ -322,24 +229,10 @@ describe("exports name the run's route, image and OS (dash#548)", () => {
       score: 'no score',
     })
     expect(textReport(report)).toContain('Assessment unavailable')
-    const event = JSON.parse(mispEvent(report, ctx)).Event
-    expect(event.threat_level_id).toBe('4')
-    expect(event.Attribute).toContainEqual(
-      expect.objectContaining({ value: 'example.test', to_ids: false }),
-    )
-    const bundle = JSON.parse(stixBundle(report, ctx))
-    expect(bundle.objects).toContainEqual(
-      expect.objectContaining({ type: 'indicator', labels: ['unknown'] }),
-    )
   })
 
-  it('the text, JSON, STIX and MISP exports of a Windows run say Windows 10 and never Linux', () => {
-    const all = [
-      textReport(windows),
-      jsonSummary(windows),
-      stixBundle(windows, ctx),
-      mispEvent(windows, ctx),
-    ]
+  it('the text and JSON exports of a Windows run say Windows 10 and never Linux', () => {
+    const all = [textReport(windows), jsonSummary(windows)]
     for (const out of all) {
       expect(out).toContain('Windows sandbox run report (Windows 10)')
       expect(out).not.toContain('Linux')
@@ -353,12 +246,7 @@ describe("exports name the run's route, image and OS (dash#548)", () => {
   })
 
   it('the exports of a Linux run say Linux', () => {
-    for (const out of [
-      textReport(linux),
-      jsonSummary(linux),
-      stixBundle(linux, ctx),
-      mispEvent(linux, ctx),
-    ])
+    for (const out of [textReport(linux), jsonSummary(linux)])
       expect(out).toContain('Linux sandbox run report')
     expect(JSON.parse(jsonSummary(linux))).toMatchObject({
       kind: 'linux',
