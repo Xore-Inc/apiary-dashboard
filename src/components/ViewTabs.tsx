@@ -19,6 +19,9 @@ export type ViewTab = {
   count?: number
   /** Sub-sections: the tab becomes a menu in the top bar listing them. */
   sections?: ReadonlyArray<ViewTabSection>
+  /** The section an address without `?section=` means, when that is not the
+   * first one: links older than the sections keep opening what they showed. */
+  impliedSection?: (search: Record<string, unknown>) => string | undefined
   /** A tab that is another page: it links there instead of switching this
    * page's view (families of sibling pages share one tab set). */
   href?: string
@@ -147,12 +150,15 @@ export function entityTabs({
     const value =
       list.find((tab) => tab.id === (aliases[segment] ?? segment))?.id ??
       list[0].id
-    const sections = list.find((tab) => tab.id === value)?.sections
+    const tab = list.find((t) => t.id === value)
+    const sections = tab?.sections
     return {
       label,
       tabs: list,
       value,
-      section: sections ? sectionOf(sections, search.section) : undefined,
+      section: sections
+        ? sectionOf(sections, search.section ?? tab.impliedSection?.(search))
+        : undefined,
       href: (id, section) => {
         const own = list.find((tab) => tab.id === id)?.sections
         const target = id === list[0].id ? base : `${base}/${id}`
@@ -356,7 +362,14 @@ function TabStrip({
     href,
     description,
     icon: <Icon icon={icon} size="sm" />,
-    onClick: go(href),
+    onClick: (event?: MouseEvent) => {
+      go(href)(event)
+      // TopNavMenu stays open over the page after a choice, and the next
+      // click on its tab only closed it. Astryx follows the popover's own
+      // toggle event, so closing it there keeps its state right.
+      if (event?.defaultPrevented)
+        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+    },
   })
   const stripRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)

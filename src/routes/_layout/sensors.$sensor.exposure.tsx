@@ -29,7 +29,9 @@ function SensorExposure() {
     <VStack gap={4}>
       <Panel
         title="How it is reached"
-        action={<ActionLink href="/topology">Fleet topology</ActionLink>}
+        action={
+          <ActionLink href="/topology?view=exposure">Fleet topology</ActionLink>
+        }
       >
         <MetadataList label={{ position: 'start', width: 112 }}>
           <MetadataListItem label="Ingress">

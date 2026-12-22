@@ -124,7 +124,9 @@ export function analysisTabs(
 /** What the platform reports as wrong with itself: collection health, events
  * ingest could not store, and problems operators filed. */
 export const HEALTH_TABS: ViewTab[] = [
-  { id: 'sources', label: 'Sources & pipeline', href: '/source-health' },
+  { id: 'sources', label: 'Sources', href: '/source-health' },
+  { id: 'pipeline', label: 'Pipeline', href: '/source-health?view=pipeline' },
+  { id: 'feeds', label: 'Rule feeds', href: '/source-health?view=feeds' },
   { id: 'dead-letters', label: 'Dead letters', href: '/dead-letters' },
   { id: 'problem-reports', label: 'Problem reports', href: '/problem-reports' },
 ]

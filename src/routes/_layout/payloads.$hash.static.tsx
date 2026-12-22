@@ -1,5 +1,4 @@
 import { Banner } from '@astryxdesign/core/Banner'
-import { VStack } from '@astryxdesign/core/Stack'
 import { useQuery } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -7,7 +6,14 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { SkeletonPanels } from '#/components/EntityBlocks'
-import { DisplayRegionPanel } from '#/components/DisplayRegions'
+import { DisplayRegions } from '#/components/DisplayRegions'
+import {
+  STATIC_SECTIONS,
+  impliedStaticSection,
+  staticSectionOf,
+} from '#/components/analyzers/sections'
+import type { StaticSection } from '#/components/analyzers/sections'
+import { sectionOf } from '#/components/ViewTabs'
 import { payloadStaticQuery } from '#/data/resources'
 import type { PayloadStaticQuery } from '#/data/types'
 import { browserTimeZone } from '#/lib/browserZone'
@@ -17,11 +23,14 @@ import { keepWithin, startQuery } from '#/lib/query'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
-type StaticSearch = { strings_page?: number }
+type StaticSearch = { section?: StaticSection; strings_page?: number }
 
 function validateStaticSearch(search: Record<string, unknown>): StaticSearch {
   const page = Number(search.strings_page)
-  return { strings_page: Number.isInteger(page) && page > 1 ? page : undefined }
+  return {
+    section: STATIC_SECTIONS.find((s) => s.id === search.section)?.id,
+    strings_page: Number.isInteger(page) && page > 1 ? page : undefined,
+  }
 }
 
 /** What the tab asks the backend for: the strings page, and the browser's
@@ -51,7 +60,8 @@ export const Route = createFileRoute('/_layout/payloads/$hash/static')({
 
 /** The payload's whole static analysis, as the backend wrote it out: file
  * type and hashes, packing, rules, YARA, indicators, strings, FLOSS, capa,
- * structure, embedded artifacts, crypto constants, Ghidra and the AI triage.
+ * structure, embedded artifacts, crypto constants, Ghidra and the AI triage,
+ * in three sections the top bar lists under Static (#450).
  * The sample is never executed here. */
 function PayloadStatic() {
   const { hash } = parent.useParams()
@@ -61,11 +71,17 @@ function PayloadStatic() {
     ...keepWithin(1, payloadStaticQuery(hash, staticArgs(search))),
   })
   const page = orPending(read.data)
+  const section = sectionOf(
+    STATIC_SECTIONS,
+    search.section ?? impliedStaticSection(search),
+  )
   const onPage = (param: string, next: number) =>
     void navigate({
       to: '.',
       search: (prev: Record<string, unknown>) => ({
         ...prev,
+        // Page 1 leaves `strings_page` out, which alone would mean Findings.
+        section,
         [param]: next > 1 ? next : undefined,
       }),
       resetScroll: false,
@@ -86,15 +102,11 @@ function PayloadStatic() {
     return <SkeletonPanels count={6} lines={6} />
   }
   return (
-    <VStack gap={4}>
-      {page.regions.map((region) => (
-        <DisplayRegionPanel
-          key={region.id}
-          region={region}
-          onPage={onPage}
-          busy={read.isPlaceholderData && region.pager !== undefined}
-        />
-      ))}
-    </VStack>
+    <DisplayRegions
+      regions={page.regions}
+      shows={(region) => staticSectionOf(region.id) === section}
+      onPage={onPage}
+      busy={read.isPlaceholderData}
+    />
   )
 }

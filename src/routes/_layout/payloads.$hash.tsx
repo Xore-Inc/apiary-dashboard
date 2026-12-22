@@ -18,10 +18,24 @@ import { loadPayloadPage, usePayloadPage } from '#/data/pageData'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import {
   GHIDRA_SECTIONS,
+  REVDECK_SECTIONS,
   SANDBOX_SECTIONS,
+  STATIC_SECTIONS,
+  impliedStaticSection,
 } from '#/components/analyzers/sections'
 
 const LINUX_SANDBOX = SANDBOX_SECTIONS.filter((s) => s.id !== 'file')
+const STATIC_TAB: ViewTab = {
+  id: 'static',
+  label: 'Static',
+  sections: STATIC_SECTIONS,
+  impliedSection: impliedStaticSection,
+}
+const REVDECK_TAB: ViewTab = {
+  id: 'revdeck',
+  label: 'RevDeck',
+  sections: REVDECK_SECTIONS,
+}
 
 export const Route = createFileRoute('/_layout/payloads/$hash')({
   ssr: pageSsr,
@@ -149,13 +163,13 @@ function tabsFor(loaded: unknown): ViewTab[] {
   if (!loaded)
     return [
       { id: 'overview', label: 'Overview' },
-      { id: 'static', label: 'Static' },
+      STATIC_TAB,
       { id: 'runs', label: 'Analysis runs' },
       { id: 'indicators', label: 'Indicators' },
       { id: 'sandbox', label: 'Sandbox', sections: LINUX_SANDBOX },
       { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS },
       { id: 'cape', label: 'CAPE' },
-      { id: 'revdeck', label: 'RevDeck' },
+      REVDECK_TAB,
       { id: 'github', label: 'GitHub' },
       { id: 'delivered-by', label: 'Delivered by' },
       { id: 'sessions', label: 'Sessions' },
@@ -165,7 +179,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
   const { analysis: a, delivery } = data
   return [
     { id: 'overview', label: 'Overview' },
-    { id: 'static', label: 'Static' },
+    STATIC_TAB,
     { id: 'runs', label: 'Analysis runs' },
     {
       id: 'indicators',
@@ -180,7 +194,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
     },
     { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS },
     { id: 'cape', label: 'CAPE' },
-    { id: 'revdeck', label: 'RevDeck' },
+    REVDECK_TAB,
     { id: 'github', label: 'GitHub' },
     {
       id: 'delivered-by',

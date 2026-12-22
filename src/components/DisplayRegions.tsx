@@ -181,3 +181,51 @@ export function DisplayRegionPanel({
     </VStack>
   )
 }
+
+/** A page's regions: those with something to show as panels, and after them
+ * one line each for the others, with the backend's sentence that names what
+ * was looked for (#450). `shows` picks the regions of the open section. */
+export function DisplayRegions({
+  regions,
+  shows,
+  onPage,
+  busy,
+}: {
+  regions: DisplayRegion[]
+  shows: (region: DisplayRegion) => boolean
+  onPage?: (param: string, page: number) => void
+  /** Another page of a paged region is loading. */
+  busy?: boolean
+}) {
+  return (
+    <VStack gap={4}>
+      {regions.map((region) =>
+        shows(region) && !region.empty ? (
+          <DisplayRegionPanel
+            key={region.id}
+            region={region}
+            onPage={onPage}
+            busy={busy && region.pager !== undefined}
+          />
+        ) : null,
+      )}
+      {regions.some((region) => shows(region) && region.empty) && (
+        <Panel title="Nothing found">
+          <MetadataList label={{ position: 'start', width: 168 }}>
+            {regions.map((region) =>
+              shows(region) && region.empty ? (
+                <MetadataListItem key={region.id} label={region.title}>
+                  <Text type="supporting" data-region={region.id}>
+                    {region.description
+                      ? `${region.description} ${region.empty}`
+                      : region.empty}
+                  </Text>
+                </MetadataListItem>
+              ) : null,
+            )}
+          </MetadataList>
+        </Panel>
+      )}
+    </VStack>
+  )
+}
