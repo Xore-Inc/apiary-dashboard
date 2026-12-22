@@ -17,6 +17,7 @@ import { mapTiles } from './mapTiles'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { backendFetchTls } from '../server/backendTls'
 import { ApiError, asApiError } from './errors'
+import { retryAfterSeconds } from '#/lib/retryAfter'
 import {
   ACTOR_ASSERTION_HEADER,
   actorOf as sessionIdentityOf,
@@ -120,7 +121,6 @@ import {
   shellConfig,
 } from './adapters/settings'
 import type { DashboardViews } from './adapters/monitor'
-import { readingOf } from '#/lib/sensorSpecs'
 import { authorize } from '#/server/authorize'
 import { envInt } from '#/server/admission'
 import { secretValue } from '#/server/secret'
@@ -330,11 +330,13 @@ import type {
   TimelineEntity,
   MlAnomaly,
   Paged,
+  PageRequest,
   Preferences,
   SessionSummary,
   SharedSignal,
   SourceGroup,
   Sensor,
+  SensorReading,
   SensorFeed,
   SensorFields,
   SessionUser,
@@ -370,6 +372,7 @@ import type {
   KillChainData,
   Topology,
   TopologySensor,
+  ReportHistory,
   ReportsData,
 } from './types'
 
@@ -630,6 +633,9 @@ async function raw(
     user?: Caller
     search?: SearchParams
     timeoutMs?: number
+    /** Statuses handed back with their body instead of thrown: a refusal the
+     * backend words for the operator. */
+    passThrough?: number[]
   } = {},
   endpoint = 'getArtifactFile',
 ): Promise<Response> {
@@ -650,7 +656,11 @@ async function raw(
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
   }
-  if (!response.ok && response.status !== 404)
+  if (
+    !response.ok &&
+    response.status !== 404 &&
+    !opts.passThrough?.includes(response.status)
+  )
     throw new ApiError(
       kindOf(response.status),
       endpoint,
@@ -755,7 +765,14 @@ export async function getRunZip(
 ): Promise<Response> {
   return raw(
     `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/zip`,
-    { mounted: true, user, timeoutMs: RUN_ZIP_TIMEOUT_MS },
+    {
+      mounted: true,
+      user,
+      timeoutMs: RUN_ZIP_TIMEOUT_MS,
+      // Over the archive's size limit (413), or another archive is being
+      // built (503): the administrator reads the backend's own words (#647).
+      passThrough: [413, 503],
+    },
     'serveDownload',
   )
 }
@@ -889,12 +906,12 @@ async function request<T>(
   }
   if (response.status === 404 && opts.missing !== 'throw') return null
   if (!response.ok) {
-    const retryAfter = Number(response.headers.get('retry-after'))
+    const retryAfter = retryAfterSeconds(response.headers.get('retry-after'))
     throw new ApiError(
       response.status === 404 ? 'missing' : kindOf(response.status),
       endpoint,
       {
-        ...(Number.isFinite(retryAfter) ? { retryAfter } : {}),
+        ...(retryAfter ? { retryAfter } : {}),
         ...(await detailOf(response)),
       },
     )
@@ -1015,14 +1032,36 @@ async function detailOf(response: Response): Promise<{ detail?: string }> {
 /** The page's event list, off one wire page. */
 const paged = (wire: {
   total: number
+  pageable?: number
   offset: number
   rows: EventRow[]
 }): Paged<HoneypotEvent> => ({
   total: wire.total,
+  pageable: wire.pageable,
   // events.rs clamps the requested offset to 10_000 - size, so paging must
   // follow the offset the response reports rather than the one asked for.
   offset: wire.offset,
   rows: wire.rows.map(pageEvent),
+})
+
+/** One page of a store list: its query, and the answer as the page shows it. */
+const storeSlice = (page: PageRequest = {}) => ({
+  offset: page.offset ?? 0,
+  size: page.limit ?? 100,
+})
+const storePaged = <TRow, T>(
+  wire: {
+    total: number
+    pageable?: number
+    offset?: number
+    rows: TRow[]
+  } | null,
+  rows: T[],
+): Paged<T> => ({
+  total: wire?.total ?? 0,
+  pageable: wire?.pageable,
+  offset: wire?.offset ?? 0,
+  rows,
 })
 
 // ---- the page fields an event row does not carry -----------------------------
@@ -1638,13 +1677,26 @@ const getMail: Backend['getMail'] = async (sessionId) => {
  * passthrough, which is where the list comes from: the Rust tier serves only
  * the POST and the PATCH under `/api/v1/problem-reports`, exactly as
  * canonical's own page reads them. `size` is the handler's own cap. */
-const getProblemReports: Backend['getProblemReports'] = async () => {
+const getProblemReports: Backend['getProblemReports'] = async (page) => {
   const wire = await get<ProblemReportsPageWire>(
     'getProblemReports',
     '/api/v1/store/problem-reports',
-    { offset: 0, size: 100 },
+    { ...storeSlice(page), aggs: 'counts' },
   )
-  return problemReports(wire ?? { total: 0, rows: [] })
+  return {
+    ...storePaged(wire, wire ? problemReports(wire) : []),
+    counts: wire?.counts ?? [],
+  }
+}
+
+/** One report by its id, whichever page of the list it is on (#698). */
+const getProblemReport: Backend['getProblemReport'] = async (id) => {
+  const wire = await get<ProblemReportsPageWire>(
+    'getProblemReport',
+    '/api/v1/store/problem-reports',
+    { size: 1, q: `id:"${id.replace(/["\\]/g, '\\$&')}"` },
+  )
+  return (wire && problemReports(wire).find((r) => r.id === id)) ?? null
 }
 
 /** POST /api/v1/problem-reports. The server redacts and truncates
@@ -1847,15 +1899,15 @@ const getNetworkCampaigns: Backend['getNetworkCampaigns'] = async () => {
   }
 }
 
-/** GET /api/v1/clusters?offset&size — the attacker-cluster store. Same
- * 100-row cap as the other store pages above. */
-const getInfraClusters: Backend['getInfraClusters'] = async () =>
-  infraClusters(
-    (await get<ClusterPageWire>('getInfraClusters', '/api/v1/clusters', {
-      offset: 0,
-      size: 100,
-    })) ?? { total: 0, rows: [] },
+/** GET /api/v1/clusters?offset&size — one page of the attacker-cluster store. */
+const getInfraClusters: Backend['getInfraClusters'] = async (page) => {
+  const wire = await get<ClusterPageWire>(
+    'getInfraClusters',
+    '/api/v1/clusters',
+    storeSlice(page),
   )
+  return storePaged(wire, wire ? infraClusters(wire) : [])
+}
 
 /** GET /api/v1/exploits (APIARY#4076). */
 const getExploits: Backend['getExploits'] = async (range = '30d') => {
@@ -2300,6 +2352,9 @@ const getSensorCatalog: Backend['getSensorCatalog'] = async () =>
     )) ?? { window: '', sensors: [] },
   )
 
+/** A sensor no add-on manifest describes. */
+const NO_READING: SensorReading = { what: '', columns: [], artefacts: [] }
+
 /** The shared page excludes the history loaded by the Events route. */
 const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
   const page = await get<{
@@ -2308,6 +2363,8 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
     exposure: TopologySensorWire | null
     feed: SensorFeed | null
     exposure_view: TopologySensor | null
+    about?: { kind: string; what: string }
+    reading?: SensorReading
     sensors: string[]
   }>(
     'getSensorDetail',
@@ -2327,7 +2384,9 @@ const getSensorDetail: Backend['getSensorDetail'] = async (id) => {
         overview.last_seen,
         page.feed_state ?? undefined,
         page.exposure ?? undefined,
+        page.about,
       ),
+      page.reading ?? NO_READING,
     ),
     sensors: page.sensors,
     ...(page.feed ? { feed: page.feed } : {}),
@@ -2395,11 +2454,12 @@ const sensorOf = (
   lastSeen: string,
   state: string | undefined,
   exposure: TopologySensorWire | undefined,
+  about: { kind: string; what: string } = { kind: '', what: '' },
 ): Sensor => ({
   id,
   name: id,
-  kind: '',
-  what: '',
+  kind: about.kind,
+  what: about.what,
   protocols: [...new Set(exposure?.ports.map((p) => p.proto) ?? [])],
   ports: (exposure?.ports ?? []).map((p) => ({
     proto: p.proto === 'udp' ? 'udp' : 'tcp',
@@ -2476,19 +2536,31 @@ const setAlertsAcknowledged: Backend['setAlertsAcknowledged'] = async (
   return changed
 }
 
-/** "Acknowledge all": the alert page's loop, over every OPEN key, read from
- * the same page endpoint the board reads (stores.rs `alerts`, L376) — there
- * is no server-side scope=all to ask for. One POST per key, as above. */
-const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async () => {
+/** POST /api/v1/alerts/ack-all (stores.rs `acknowledge_all`), its two steps:
+ * without `as_of` it counts the window's open alerts, with it it
+ * acknowledges exactly those (#429). */
+const getOpenAlertCount: Backend['getOpenAlertCount'] = async (window) => {
+  const wire = await postValue<{ matching: number; as_of: string }>(
+    'getOpenAlertCount',
+    '/api/v1/alerts/ack-all',
+    window,
+    { user: callerOf() },
+  )
+  return { matching: wire.matching, asOf: wire.as_of }
+}
+const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async (
+  window,
+  asOf,
+) => {
   await guardReadOnly('acknowledgeAllAlerts')
-  const page = (await get<AlertPageWire>(
+  return postValue(
     'acknowledgeAllAlerts',
-    '/api/v1/alerts',
-    { offset: 0, size: 100 },
-  )) ?? { total: 0, rows: [] }
-  return setAlertsAcknowledged(
-    page.rows.filter((row) => !row.Acknowledged).map((row) => row.Key),
-    true,
+    '/api/v1/alerts/ack-all',
+    {
+      ...window,
+      as_of: asOf,
+    },
+    { user: callerOf() },
   )
 }
 
@@ -2640,6 +2712,22 @@ const getReports: Backend['getReports'] = async () =>
     definitions: [],
     generated: [],
   }
+
+/** GET /api/v1/reports/history (#700): the matching reports with their labels,
+ * the totals and each filter's counts, all worked out by the backend. */
+const getReportHistory: Backend['getReportHistory'] = async ({
+  origin,
+  template,
+}) => {
+  const wire = await get<ReportHistory>(
+    'getReportHistory',
+    '/api/v1/reports/history',
+    { origin, template },
+  )
+  // Never an empty history for a backend without the route.
+  if (!wire) throw new ApiError('unavailable', 'getReportHistory')
+  return wire
+}
 
 /** POST or PUT /api/v1/reports/definitions[/{id}].
  *
@@ -2831,7 +2919,7 @@ const getEventDetail: Backend['getEventDetail'] = async (id) => {
     .map((candidate) => candidate.pivots.tty_replay)
     .find(Boolean)
   return {
-    ...eventDetail(wire, row, readingOf(wire.sensor)),
+    ...eventDetail(wire, row, wire.reading ?? NO_READING),
     // `eventDetail` returns the caller's row through `toHoneypotEvent`,
     // which omits the seven gap fields; the page's own type needs them.
     event: pageEvent(row),
@@ -2898,16 +2986,13 @@ const getSessionDetail: Backend['getSessionDetail'] = async (id) => {
   return { ...detail, events: wire.events.map(pageEvent) }
 }
 
-const getRecordings: Backend['getRecordings'] = async (ip) => {
-  // The recordings page counts `rows.length`, not a total, so this asks for
-  // one full page — the handler's own cap is 100 — rather than pretending
-  // to page something the page does not page.
+const getRecordings: Backend['getRecordings'] = async (ip, page) => {
   const wire = await get<RecordingsPageWire>(
     'getRecordings',
     '/api/v1/recordings',
-    { offset: 0, size: 100, ip },
+    { ...storeSlice(page), ip },
   )
-  return recordingRows(wire ?? { total: 0, rows: [] })
+  return storePaged(wire, wire ? recordingRows(wire) : [])
 }
 
 const getReplayDetail: Backend['getReplayDetail'] = async (shasum) => {
@@ -4845,17 +4930,15 @@ const setAnomalyDisposition: Backend['setAnomalyDisposition'] = async (
     )
 }
 
-/** GET /api/v1/store/llm-analysis (stores.rs `generic` over the
- * `llm-analysis` allowlist key, L491) — the page's own list, unpaged. The handler clamps `size` to 100 (L128), so that is the page size
- * asked for rather than one this seam invents. */
-const getLlmAnalyses: Backend['getLlmAnalyses'] = async () =>
-  (
-    (await get<StorePage<LlmAnalysisRow>>(
-      'getLlmAnalyses',
-      '/api/v1/store/llm-analysis',
-      { offset: 0, size: 100 },
-    )) ?? { total: 0, rows: [] }
-  ).rows.map(toLlmAnalysis)
+/** GET /api/v1/store/llm-analysis — one page, newest first. */
+const getLlmAnalyses: Backend['getLlmAnalyses'] = async (page) => {
+  const wire = await get<StorePage<LlmAnalysisRow>>(
+    'getLlmAnalyses',
+    '/api/v1/store/llm-analysis',
+    storeSlice(page),
+  )
+  return storePaged(wire, wire?.rows.map(toLlmAnalysis) ?? [])
+}
 
 /** GET /api/v1/llm-search?q= (llm_search.rs `search`) — always HTTP 200, and
  * `available: false` is an ANSWER about the deployment (embeddings not
@@ -4874,17 +4957,22 @@ const semanticSearch: Backend['semanticSearch'] = async (query) => {
   )
 }
 
-/** GET /api/v1/store/agent-campaigns (stores.rs `generic` over the
- * `agent-campaigns` allowlist key, L500) — the page's list, unpaged and
- * clamped to the handler's own 100. */
-const getAgentCampaigns: Backend['getAgentCampaigns'] = async () =>
-  (
-    (await get<StorePage<AgentCampaignRow>>(
-      'getAgentCampaigns',
-      '/api/v1/store/agent-campaigns',
-      { offset: 0, size: 100 },
-    )) ?? { total: 0, rows: [] }
-  ).rows.map(toAgentCampaign)
+/** GET /api/v1/store/agent-campaigns — one page, newest first, of one
+ * category or all; `counts` holds every category's campaigns either way. */
+const getAgentCampaigns: Backend['getAgentCampaigns'] = async (
+  page,
+  category,
+) => {
+  const wire = await get<StorePage<AgentCampaignRow>>(
+    'getAgentCampaigns',
+    '/api/v1/store/agent-campaigns',
+    { ...storeSlice(page), aggs: 'counts', facet: category },
+  )
+  return {
+    ...storePaged(wire, wire?.rows.map(toAgentCampaign) ?? []),
+    counts: wire?.counts ?? [],
+  }
+}
 
 /** GET /api/v1/store/agent-campaigns/{id}. PR #3535 did not add the brief's
  * `/campaigns/{id}/events`; the nested evidence stays on `campaign.events`,
@@ -5399,6 +5487,7 @@ const LIVE: Backend = {
   runServiceAction,
   getMail,
   getProblemReports,
+  getProblemReport,
   submitProblemReport,
   setProblemStatus,
   getPayloads,
@@ -5478,6 +5567,7 @@ const LIVE: Backend = {
   getAlerts,
   getShellSummary,
   setAlertsAcknowledged,
+  getOpenAlertCount,
   acknowledgeAllAlerts,
   getAlertDetail,
   getSourceHealth,
@@ -5528,6 +5618,7 @@ const LIVE: Backend = {
   linkCredentialToken,
   // Reports (#79)
   getReports,
+  getReportHistory,
   saveReportDefinition,
   deleteReportDefinition,
   generateReport,

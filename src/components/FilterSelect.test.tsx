@@ -7,7 +7,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Theme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '#/themes/neutral/neutral-family'
-import { FilterSelect, listParam, toParam } from './FilterSelect'
+import { listParam, toParam } from '#/lib/searchParams'
+import { FilterSelect } from './FilterSelect'
 
 const OPTIONS = [
   { value: 'conpot-s7-1200', count: 299 },
@@ -53,6 +54,30 @@ afterEach(() => {
 })
 
 describe('FilterSelect', () => {
+  it('picks nothing on Enter while the rows do not answer the text (#685)', async () => {
+    const user = userEvent.setup()
+    const picked: string[][] = []
+    render(
+      <Theme theme={neutralTheme}>
+        <FilterSelect
+          label="Sensor"
+          mode="single"
+          options={[OPTIONS[0]]}
+          value={[]}
+          onSearch={() => {}}
+          isSearching
+          onChange={(next) => picked.push(next)}
+        />
+      </Theme>,
+    )
+    await user.click(screen.getByRole('button', { name: /Sensor/ }))
+    await user.type(
+      await screen.findByPlaceholderText('Search 1 values'),
+      'dio{Enter}',
+    )
+    expect(picked).toEqual([])
+  })
+
   it('selects every value and none with the bulk actions, and names a full selection (dash#525)', async () => {
     const user = userEvent.setup()
     render(<Harness hasSelectAll />)

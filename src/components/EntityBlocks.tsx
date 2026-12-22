@@ -3,7 +3,8 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { SkeletonTable } from './SkeletonTable'
 import { ActionLink } from '#/components/ActionLink'
 import { useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import type { RefCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Link } from '@astryxdesign/core/Link'
@@ -32,6 +33,7 @@ import type {
   TimelineItem,
   TimelineKind,
 } from '#/data/types'
+import { keepWithin } from '#/lib/query'
 import { rangeLabel } from '#/lib/range'
 import {
   formatClock,
@@ -42,6 +44,7 @@ import {
 } from '#/lib/format'
 import { isBackendGap } from '#/lib/backendGap'
 import type { BackendGap } from '#/lib/backendGap'
+import { useTypedText } from '#/lib/useTypedText'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
 import { EntityLink } from './EntityLink'
@@ -284,6 +287,7 @@ function ValuePanel({
   onPage,
   query,
   onQuery,
+  field,
   empty,
 }: {
   title: string
@@ -298,6 +302,7 @@ function ValuePanel({
   onPage: (page: number) => void
   query: string
   onQuery: (query: string) => void
+  field: RefCallback<HTMLInputElement>
   empty: string
 }) {
   const label = title.toLowerCase()
@@ -307,6 +312,7 @@ function ValuePanel({
     >
       <VStack gap={2}>
         <TextInput
+          ref={field}
           label={`Search ${label}`}
           isLabelHidden
           placeholder={`Search ${label}`}
@@ -363,7 +369,7 @@ export function ValueList({
   empty?: string
 }) {
   const [page, setPage] = useState(1)
-  const [query, setQuery] = useState('')
+  const [query, setQuery, field] = useTypedText(`search ${title}`)
   const matching = useMemo(() => {
     if (!values) return undefined
     const needle = query.trim().toLowerCase()
@@ -385,6 +391,7 @@ export function ValueList({
       page={current}
       onPage={setPage}
       query={query}
+      field={field}
       onQuery={(next) => {
         setQuery(next)
         setPage(1)
@@ -412,12 +419,14 @@ export function IndicatorList({
   empty?: string
 }) {
   const [page, setPage] = useState(1)
-  const [query, setQuery] = useState('')
+  const [query, setQuery, field] = useTypedText(`search ${title}`)
   const settled = useSettled(query.trim(), 250)
   const offset = (page - 1) * VALUE_PAGE
   const { data } = useQuery({
-    ...identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled),
-    placeholderData: keepPreviousData,
+    ...keepWithin(
+      2,
+      identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled),
+    ),
   })
   return (
     <ValuePanel
@@ -429,6 +438,7 @@ export function IndicatorList({
       page={page}
       onPage={setPage}
       query={query}
+      field={field}
       onQuery={(next) => {
         setQuery(next)
         setPage(1)

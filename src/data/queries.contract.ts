@@ -22,6 +22,7 @@ import type {
   ServiceLogs,
   CapeRun,
   GhidraAnalysis,
+  OpenAlertCount,
   PageRequest,
   Paged,
   GithubAnalysis,
@@ -29,7 +30,9 @@ import type {
   RevDeckRun,
   RevDeckAction,
   SandboxRun,
+  CountedPage,
   DeadLetter,
+  DeadLetterList,
   EventDetail,
   IpProfile,
   Preferences,
@@ -95,6 +98,8 @@ import type {
   ReportDefinition,
   Facets,
   ReportPreview,
+  ReportHistory,
+  ReportHistoryFilters,
   ReportsData,
   SourceHealth,
   Topology,
@@ -214,9 +219,12 @@ export interface Queries {
     status: Disposition | 'open',
     reason: string,
   ) => Promise<void>
-  getLlmAnalyses: () => Promise<LlmAnalysis[]>
+  getLlmAnalyses: (page?: PageRequest) => Promise<Paged<LlmAnalysis>>
   semanticSearch: (query: string) => Promise<SemanticSearchResult>
-  getAgentCampaigns: () => Promise<AgentCampaign[]>
+  getAgentCampaigns: (
+    page?: PageRequest,
+    category?: string,
+  ) => Promise<CountedPage<AgentCampaign>>
   getAuthEvents: () => Promise<AuthEventsData>
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
@@ -225,7 +233,7 @@ export interface Queries {
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
   }>
-  getInfraClusters: () => Promise<InfraCluster[]>
+  getInfraClusters: (page?: PageRequest) => Promise<Paged<InfraCluster>>
   getAttackersPage: (query: AttackersPageQuery) => Promise<AttackersPage>
   getPayloadsPage: (query: PayloadsPageQuery) => Promise<PayloadsListPage>
   /** The kill-chain analytics over a window (`since`: 1h, 6h, 24h, 7d, all; capped at seven days). Unset, the last 48 hours. */
@@ -240,7 +248,7 @@ export interface Queries {
     page: number,
   ) => Promise<{ rows: HoneypotEvent[]; total: number; pageable: number }>
   getSensorDetail: (id: string) => Promise<SensorPage | null>
-  getRecordings: (ip?: string) => Promise<Recording[]>
+  getRecordings: (ip?: string, page?: PageRequest) => Promise<Paged<Recording>>
   resolveHash: (value: string) => Promise<LookupTarget>
   /** One page of the alert list, newest first, in the window; `after` is the cursor of the next page (APIARY#426). */
   getAlerts: (page?: {
@@ -254,7 +262,12 @@ export interface Queries {
     keys: string[],
     acknowledged: boolean,
   ) => Promise<number>
-  acknowledgeAllAlerts: () => Promise<number>
+  /** Counts the window's open alerts; acknowledgeAllAlerts takes exactly these (#429). */
+  getOpenAlertCount: (window: WindowParams) => Promise<OpenAlertCount>
+  acknowledgeAllAlerts: (
+    window: WindowParams,
+    asOf: string,
+  ) => Promise<{ acknowledged: number; remaining: number }>
   getSourceHealth: () => Promise<SourceHealth>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
@@ -272,6 +285,7 @@ export interface Queries {
     page?: PageRequest,
   ) => Promise<Paged<HoneypotEvent>>
   getReports: () => Promise<ReportsData>
+  getReportHistory: (filters: ReportHistoryFilters) => Promise<ReportHistory>
   saveReportDefinition: (
     definition: ReportDefinition,
   ) => Promise<ReportDefinition>
@@ -462,10 +476,11 @@ export interface Queries {
   ) => Promise<void>
   getReplayDetail: (shasum: string) => Promise<ReplayDetail | null>
   searchAll: (query: string, limit?: number) => Promise<SearchGroup[]>
-  getDeadLetters: (query: string) => Promise<DeadLetter[]>
+  getDeadLetters: (query: string) => Promise<DeadLetterList>
   getDeadLetter: (id: string) => Promise<DeadLetter | null>
   purgeDeadLetters: (query: string) => Promise<number>
-  getProblemReports: () => Promise<ProblemReport[]>
+  getProblemReports: (page?: PageRequest) => Promise<CountedPage<ProblemReport>>
+  getProblemReport: (id: string) => Promise<ProblemReport | null>
   getMail: (sessionId: string) => Promise<CapturedMail | null>
   submitProblemReport: (input: ProblemReportInput) => Promise<{ id: string }>
   setProblemStatus: (id: string, status: ProblemStatus) => Promise<void>

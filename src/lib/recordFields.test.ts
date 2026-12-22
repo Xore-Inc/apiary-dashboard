@@ -148,6 +148,7 @@ describe('field guard: protocol fields keep their dedicated decoder', () => {
     ['zeek.ja4', /\/ssl$/],
     ['zeek.auth_success', /\/ssh$/],
     ['zeek.hassh', /\/ssh$/],
+    ['zeek.hasshServer', /\/ssh$/],
     ['zeek.share_type', /smb_mapping/],
     ['zeek.status_code', /\/sip$/],
     ['suricata.eve.alert.severity', /suricata-v2\/alert/],
@@ -338,6 +339,45 @@ describe('decoders', () => {
     expect(decode('zeek.version', 'TLSv12', { zeek_log: 'ssl' }).text).toBe(
       'TLS 1.2',
     )
+  })
+
+  // #571: the same digest means another machine on the other side.
+  it('tells a client HASSH from a server one', () => {
+    const digest = 'ec7378c1a92f5a8dde7e8b7a1ddf33d1'
+    const zeek = { hassh: digest, hasshServer: digest }
+    const rows = rowsOf({ zeek_log: 'ssh', zeek })
+    const row = (field: string) => rows.find((r) => r.field === field)!
+    const client = row('zeek.hassh')
+    expect(client.label).toBe('HASSH (client)')
+    expect(client.decoded.note).toMatch(/SSH client offered/)
+    expect(client.decoded.link).toEqual({ kind: 'fingerprint', id: digest })
+    const server = row('zeek.hasshServer')
+    expect(server.label).toBe('HASSH (server)')
+    expect(server.decoded.text).toBe(digest)
+    expect(server.decoded.note).toMatch(/not the visitor/)
+    expect(server.decoded.note).not.toMatch(/client/i)
+    // The lookup knows clients only.
+    expect(server.decoded.link).toBeUndefined()
+    expect(
+      decode('honeypot.hassh', digest, { event: { sensor: 'cowrie' } }).link,
+    ).toEqual({ kind: 'fingerprint', id: digest })
+  })
+
+  // #574: false, zero and an empty text are what the log says, not gaps.
+  it('labels the MQTT fields and keeps false, zero and empty values', () => {
+    const rows = rowsOf({
+      zeek_log: 'mqtt_publish',
+      zeek: { from_client: false, retain: false, payload_len: 0, topic: '' },
+    })
+    const said = Object.fromEntries(
+      rows.map((r) => [r.label, r.decoded.text] as const),
+    )
+    expect(said).toMatchObject({
+      'Sent by the client': 'No',
+      'Retain flag': 'No',
+      'Message size (bytes)': '0',
+      Topic: '(empty text)',
+    })
   })
 
   it('names Suricata, Cowrie, Conpot and reputation values', () => {

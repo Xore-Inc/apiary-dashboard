@@ -16,6 +16,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
+import { releaseEarlyClick } from '#/lib/earlyClick'
 import { saveListContext } from '#/lib/listContext'
 import { getPins } from '#/lib/watchlist'
 import { neutralTheme } from '#/themes/neutral/neutral-family'
@@ -96,6 +97,9 @@ function renderAt(path: string) {
 const tab = async (name: RegExp) => screen.findByRole('link', { name })
 const isSelected = (element: HTMLElement) =>
   element.getAttribute('aria-current') === 'page'
+
+// The pin is disabled until the page is ready (lib/earlyClick.ts).
+releaseEarlyClick()
 
 beforeEach(() => {
   sessionStorage.clear()

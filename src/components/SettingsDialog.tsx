@@ -39,6 +39,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { useToast } from '@astryxdesign/core/Toast'
 import { Token } from '@astryxdesign/core/Token'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -61,7 +62,7 @@ import {
   ThemeChoiceCards,
   useSettingsSearch,
 } from './settings/parts'
-import { isAdminPanel, panelOf } from './settings/registry'
+import { adminPaneOf, isAdminPanel, panelOf } from './settings/registry'
 import type { PaneId } from './settings/registry'
 import { getServiceLogs, validateConfig } from '#/data/queries'
 import {
@@ -100,6 +101,8 @@ import { settingsQuery } from '#/data/resources'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useDebouncedSave } from '#/lib/useDebouncedSave'
+import { useUnsavedGuard } from '#/lib/useUnsavedGuard'
 
 export type { PaneId } from './settings/registry'
 export { PANE_IDS } from './settings/registry'
@@ -1951,6 +1954,14 @@ export function AdminPanelView({
   // Administration changes save per panel (Save / Revert); nothing personal
   // is edited here.
   const noop = useCallback(() => {}, [])
+  // Another tab, Back, a link or a reload would drop unsaved edits: ask
+  // first (#694).
+  const [dirty, setDirtyState] = useState(false)
+  const setDirty = useCallback(
+    (_: PaneId, next: boolean) => setDirtyState(next),
+    [],
+  )
+  const blocker = useUnsavedGuard(dirty, adminPaneOf)
   return (
     <SettingsContext.Provider
       value={{
@@ -1959,10 +1970,20 @@ export function AdminPanelView({
         prefs: data.preferences,
         setPref: noop,
         locked: false,
-        setDirty: noop,
+        setDirty,
         openPage: (href) => void navigate({ href }),
       }}
     >
+      <ConfirmDialog
+        isOpen={blocker.status === 'blocked'}
+        onOpenChange={(open) => !open && blocker.reset?.()}
+        title="Discard changes?"
+        description={`Unsaved changes in ${panelOf(pane).label} are staged, not saved.`}
+        cancelLabel="Keep editing"
+        actionLabel="Discard changes"
+        actionVariant="destructive"
+        onAction={() => blocker.proceed?.()}
+      />
       {GRID_PANELS.has(pane) ? (
         <SettingsGrid>
           <PanelBody key={pane} panel={pane} />
@@ -2002,26 +2023,43 @@ export function SettingsDialog({
   const isNarrow = useMediaQuery(NARROW_VIEWPORT)
   const [data, setData] = useState<SettingsData | null>(null)
   const [prefs, setPrefs] = useState<Preferences | null>(null)
-  const [saveState, setSaveState] = useState<
-    'idle' | 'saving' | 'saved' | 'failed'
-  >('idle')
   const [dirtyPanels, setDirtyPanels] = useState<ReadonlySet<PaneId>>(new Set())
   // A navigation or close waiting on "discard unsaved changes?".
   const [pending, setPending] = useState<{
     run: () => void
     label: string
   } | null>(null)
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const toast = useToast()
+  // The whole app shows a change at once (an optimistic write to the cached
+  // preferences, rolled back if the save is refused), then the routes re-run
+  // with it (data/writes.ts).
+  const { state: saveState, push: savePreferences } = useDebouncedSave(
+    (next: Preferences) => savePrefs.mutateAsync(next),
+    () =>
+      void toast({
+        body: 'Your last settings change was not saved.',
+        type: 'error',
+      }),
+  )
+  // Two changes in one tick both build on the newest preferences.
+  const latest = useRef<Preferences>(undefined)
+  // The first read failed: say so instead of a skeleton for good (#695). A
+  // later failure keeps the settings already shown.
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const reload = useCallback(async () => {
-    const next = await queryClient.query(settingsQuery())
-    setData(next)
-    setPrefs((current) => current ?? next.preferences)
+    setLoadFailed(false)
+    try {
+      const next = await queryClient.query(settingsQuery())
+      setData(next)
+      setPrefs((current) => current ?? next.preferences)
+    } catch {
+      setLoadFailed(true)
+    }
   }, [queryClient])
   useEffect(() => {
     void reload()
   }, [reload])
-  useEffect(() => () => clearTimeout(saveTimer.current), [])
 
   const setDirty = useCallback((panel: PaneId, dirty: boolean) => {
     setDirtyPanels((prev) => {
@@ -2038,21 +2076,10 @@ export function SettingsDialog({
     // The controls are disabled for a viewer; this keeps a stray change from
     // reaching the backend, which refuses it (APIARY#3857).
     if (!isAdmin) return
-    setPrefs((current) => {
-      const next = { ...(current ?? data!.preferences), ...patch }
-      clearTimeout(saveTimer.current)
-      setSaveState('saving')
-      saveTimer.current = setTimeout(() => {
-        // The whole app shows them at once (an optimistic write to the
-        // cached preferences, rolled back if the save is refused), then the
-        // routes re-run with them (data/writes.ts).
-        savePrefs.mutateAsync(next).then(
-          () => setSaveState('saved'),
-          () => setSaveState('failed'),
-        )
-      }, 400)
-      return next
-    })
+    const next = { ...(latest.current ?? prefs ?? data!.preferences), ...patch }
+    latest.current = next
+    setPrefs(next)
+    savePreferences(next)
   }
 
   const guard = (run: () => void, label: string) => {
@@ -2102,6 +2129,17 @@ export function SettingsDialog({
         run()
       }}
     />
+  )
+  const placeholder = loadFailed ? (
+    <Banner
+      status="error"
+      title="Settings could not be read"
+      endContent={
+        <Button label="Retry" size="sm" onClick={() => void reload()} />
+      }
+    />
+  ) : (
+    <Skeleton height={320} />
   )
   const body = data && prefs && (
     <SettingsContext.Provider
@@ -2187,7 +2225,7 @@ export function SettingsDialog({
                   <Divider />
                   <StackItem size="fill">
                     <VStack padding={4} isScrollable height="100%">
-                      {body ?? <Skeleton height={320} />}
+                      {body || placeholder}
                     </VStack>
                   </StackItem>
                 </>
@@ -2206,7 +2244,7 @@ export function SettingsDialog({
               content={
                 <LayoutContent isScrollable padding={4}>
                   <PinnedClose onClose={requestClose} />
-                  {body ?? <Skeleton height={320} />}
+                  {body || placeholder}
                 </LayoutContent>
               }
             />

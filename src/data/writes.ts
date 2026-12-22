@@ -72,7 +72,9 @@ import {
   shellSummaryQuery,
   payloadAnalysisQuery,
   preferencesQuery,
+  problemReportQuery,
   problemReportsQuery,
+  reportHistoryQuery,
   reportsQuery,
   revDeckRunQuery,
   sandboxRunQuery,
@@ -118,10 +120,10 @@ const ALERT_READS = [
 /** A group with these member keys set to `acknowledged`. */
 const acknowledgeIn = (
   group: AlertGroup,
-  keys: string[] | 'all',
+  keys: string[],
   acknowledged: boolean,
 ): AlertGroup => {
-  const hit = (key: string) => keys === 'all' || keys.includes(key)
+  const hit = (key: string) => keys.includes(key)
   if (!group.members.some((m) => hit(m.key))) return group
   const members = group.members.map((m) =>
     hit(m.key) ? { ...m, acknowledged } : m,
@@ -137,7 +139,7 @@ const acknowledgeIn = (
  * backend's (the shell summary): acknowledging invalidates it. */
 const showAcknowledged = (
   queryClient: QueryClient,
-  keys: string[] | 'all',
+  keys: string[],
   acknowledged: boolean,
 ) => {
   // Every cached page of the list, whatever window it was read in (APIARY#426).
@@ -172,14 +174,10 @@ export const acknowledgeAlertsWrite = (): DataMutation<
     showAcknowledged(queryClient, keys, acknowledged),
 })
 
-export const acknowledgeAllAlertsWrite = (): DataMutation<
-  void,
-  Result<typeof acknowledgeAllAlerts>
-> => ({
-  write: () => acknowledgeAllAlerts(),
-  invalidates: ALERT_READS,
-  optimistic: (queryClient) => showAcknowledged(queryClient, 'all', true),
-})
+/** Not optimistic: which alerts of which window changed is the backend's
+ * answer (#429), and the lists are read again when it has it. */
+export const acknowledgeAllAlertsWrite = () =>
+  plain(acknowledgeAllAlerts, ALERT_READS)
 
 // ---- the rest: invalidated when the server confirms ---------------------------
 
@@ -204,7 +202,7 @@ export const purgeDeadLettersWrite = () =>
     sourceHealthQuery.key,
   ])
 
-const REPORT_READS = [reportsQuery.key]
+const REPORT_READS = [reportsQuery.key, reportHistoryQuery.key]
 export const deleteGeneratedReportWrite = () =>
   plain(deleteGeneratedReport, REPORT_READS)
 export const deleteReportDefinitionWrite = () =>
@@ -222,7 +220,7 @@ export const linkCredentialTokenWrite = () =>
   plain(linkCredentialToken, BAIT_READS)
 
 export const setProblemStatusWrite = () =>
-  plain(setProblemStatus, [problemReportsQuery.key])
+  plain(setProblemStatus, [problemReportsQuery.key, problemReportQuery.key])
 export const submitProblemReportWrite = () => ({
   ...plain(submitProblemReport, [problemReportsQuery.key]),
   reloadRoutes: false,

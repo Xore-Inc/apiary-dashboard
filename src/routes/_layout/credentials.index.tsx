@@ -1,6 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
-import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
@@ -14,6 +13,7 @@ import { formatDateTime } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
 import { credentialsQuery } from '#/data/resources'
+import { useHandedState } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/credentials/')({
   ssr: pageSsr,
@@ -27,7 +27,7 @@ function CredentialsPage() {
   const data = usePageQuery(credentialsQuery())
   const tokenLabel = (id?: string) =>
     data?.tokens.find((t) => t.id === id)?.memo
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useHandedState('create open', false)
 
   const columns: TableColumn<BaitCredential>[] = [
     {
@@ -84,6 +84,7 @@ function CredentialsPage() {
           </Text>
           {isAdmin && (
             <Button
+              data-replay
               label="Plant bait credential"
               size="sm"
               onClick={() => setCreating(true)}

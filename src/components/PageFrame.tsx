@@ -132,9 +132,9 @@ export function PageFrame({
                     {label}
                   </Text>
                 )}
-                {/* The page's h1 by its semantics, a level smaller in type. */}
+                {/* The page's h1, set in the h2 type size (styles.css). */}
                 {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
-                <Heading level={2} accessibilityLevel={1} maxLines={1}>
+                <Heading level={1} maxLines={1}>
                   {title}
                 </Heading>
                 {tokens}

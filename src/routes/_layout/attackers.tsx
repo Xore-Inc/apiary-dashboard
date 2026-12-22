@@ -122,7 +122,7 @@ function AttackersPage() {
         ) : undefined
       }
       rows={data?.rows}
-      paging={data && { total: data.pageable, offset: data.offset }}
+      paging={data}
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => entityHref('identity', row.id)!}

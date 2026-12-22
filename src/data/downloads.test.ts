@@ -455,6 +455,22 @@ describe('run artifacts are admin-only, and every download carries its user (das
     expect(headersOf()['x-actor-username']).toBeUndefined()
   })
 
+  it.each([
+    [413, "the run's data is over the limit of one archive"],
+    [503, 'another run archive is being built; retry shortly'],
+  ])(
+    'passes a backend %i on to the administrator (#647)',
+    async (code, why) => {
+      stub({
+        '/api/v1/run-reports/sandbox/': () =>
+          new Response(why, { status: code }),
+      })
+      const response = await asUser(runZipFile('sandbox', job), operator)
+      expect(response.status).toBe(code)
+      expect(await response.text()).toBe(why)
+    },
+  )
+
   it('refuses a viewer the run zip before any backend call (APIARY#4560)', async () => {
     const calls = stub({})
     const response = await asUser(runZipFile('sandbox', job), viewer)

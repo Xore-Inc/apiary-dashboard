@@ -8,7 +8,8 @@ import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { FilterSelect, listParam, toParam } from '#/components/FilterSelect'
+import { FilterSelect } from '#/components/FilterSelect'
+import { listParam, toParam } from '#/lib/searchParams'
 import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
 import { RecordList } from '#/components/RecordList'
 import type { PageRequest, PayloadRow, WorkbenchRun } from '#/data/types'
@@ -201,7 +202,7 @@ function PayloadsPage() {
           </HStack>
         }
         rows={data?.rows}
-        paging={data && { total: data.pageable, offset: data.offset }}
+        paging={data}
         columns={columns}
         getId={(row) => row.hash}
         getHref={(row) => row.href}

@@ -20,6 +20,7 @@ import { Link } from '@astryxdesign/core/Link'
 import { InboxIcon } from '@heroicons/react/24/outline'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { formatNumber } from '#/lib/format'
+import { accountKey } from '#/lib/accountStorage'
 import { saveListContext } from '#/lib/listContext'
 import { useRowActivation } from './useRowActivation'
 import { PageFrame } from './PageFrame'
@@ -78,12 +79,13 @@ type RecordListProps<T extends Record<string, unknown>> = {
   /** The column whose cell is the row's link (the first by default); false
    * where that cell already holds links of its own. */
   linkColumn?: string | false
-  emptyState: { title: string; description: string }
+  emptyState: { title: string; description: string; actions?: ReactNode }
   pageSize?: number
   /** Server-paged: `rows` is one page of `total` matches, starting at
    * `offset`. The page lives in `?page=`, so the loader fetches only it;
-   * without this, `rows` is the whole list and pages are cut here. */
-  paging?: { total: number; offset: number }
+   * without this, `rows` is the whole list and pages are cut here. Of a very
+   * long list only the first `pageable` can be reached by page. */
+  paging?: { total: number; pageable?: number; offset: number }
 }
 
 /** A store-backed record page: summary band, filter row, and a paged
@@ -118,10 +120,15 @@ export function RecordList<T extends Record<string, unknown>>({
   const listHref = location.href
   // The page number is remembered per list address, so Back from an entity
   // page lands on the same page of the same filtered list.
-  const pageKey = `apiary.page:${listHref}`
+  const pageKey = accountKey(`apiary.page:${listHref}`)
   const [page, setPageState] = useState(1)
   useEffect(() => {
-    const saved = Number(sessionStorage.getItem(pageKey))
+    let saved = 0
+    try {
+      saved = Number(sessionStorage.getItem(pageKey))
+    } catch {
+      // Denied storage: start at the first page (#702).
+    }
     setPageState(Number.isInteger(saved) && saved > 0 ? saved : 1)
   }, [pageKey])
   const setPage = (next: number) => {
@@ -134,7 +141,8 @@ export function RecordList<T extends Record<string, unknown>>({
   }
 
   const total = paging ? paging.total : (rows?.length ?? 0)
-  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const pageable = paging?.pageable ?? total
+  const pageCount = Math.max(1, Math.ceil(pageable / pageSize))
   // A page past the end (the filters now match fewer rows): go to the last.
   const pastTheEnd =
     rows !== undefined && paging !== undefined && rows.length === 0 && total > 0
@@ -158,11 +166,8 @@ export function RecordList<T extends Record<string, unknown>>({
       ? `${href}${href.includes('?') ? '&' : '?'}range=${encodeURIComponent(range)}`
       : href
   }
-  const openRow = (row: T, { newTab: modified }: { newTab: boolean }) => {
+  const openRow = (row: T, newTab: boolean) => {
     const href = getHref(row)
-    // With "open detail pages in a new tab", a plain click opens one and a
-    // modified click stays here: the modifier always means "the other way".
-    const newTab = prefs?.openDetailsInNewTab ? !modified : modified
     if (newTab) {
       openInNewTab(addressOf(row))
       return
@@ -175,13 +180,18 @@ export function RecordList<T extends Record<string, unknown>>({
     })
     void navigate({ href })
   }
+  // With "open detail pages in a new tab", a plain click opens one and a
+  // modified click stays here: the modifier always means "the other way". The
+  // menu's commands name their destination and are never inverted (#686).
+  const activate = (row: T, { newTab: modified }: { newTab: boolean }) =>
+    openRow(row, prefs?.openDetailsInNewTab ? !modified : modified)
   // Rows re-render only when their own data changes (#578): Astryx memoises
   // each row on its item, the columns and the plugins, so those two are kept
   // stable across renders and call the latest handler through a ref (a
   // refresh used to re-render all 50 rows of a page).
-  const latest = useRef(openRow)
+  const latest = useRef(activate)
   useLayoutEffect(() => {
-    latest.current = openRow
+    latest.current = activate
   })
   // The link cell is the row's real link: the keyboard, a screen reader,
   // middle-click and "copy link" all reach the entity through it. A plain
@@ -224,18 +234,18 @@ export function RecordList<T extends Record<string, unknown>>({
     [columns, linkKey, range],
   )
   const activation = useRowActivation<T>({
-    onActivate: openRow,
+    onActivate: activate,
     focusable: linkKey === undefined,
     menu: (row) => [
       {
         id: 'open',
         label: 'Open',
-        onSelect: () => openRow(row, { newTab: false }),
+        onSelect: () => openRow(row, false),
       },
       {
         id: 'open-new-tab',
         label: 'Open in new tab',
-        onSelect: () => openRow(row, { newTab: true }),
+        onSelect: () => openRow(row, true),
       },
       {
         id: 'copy-link',
@@ -315,6 +325,9 @@ export function RecordList<T extends Record<string, unknown>>({
               <Text type="supporting">
                 {formatNumber(total)} {total === 1 ? 'record' : 'records'}
                 {pageCount > 1 ? ` · page ${currentPage} of ${pageCount}` : ''}
+                {pageable < total
+                  ? ` · pages reach the first ${formatNumber(pageable)}; filter the list to see the others`
+                  : ''}
               </Text>
               <Table
                 data={visible}
@@ -330,7 +343,7 @@ export function RecordList<T extends Record<string, unknown>>({
                   <Pagination
                     page={currentPage}
                     onChange={goToPage}
-                    totalItems={total}
+                    totalItems={pageable}
                     pageSize={pageSize}
                     variant="count"
                   />

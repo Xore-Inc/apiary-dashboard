@@ -84,6 +84,7 @@
   },
   "settings.tsx": {
     "manageAccount": "accountLinks().manageAccount (lib/toolLinks), Settings \u2192 Account",
+    "security": "accountLinks().security (lib/toolLinks), Settings → Account",
     "behavior.refresh_interval_seconds_options": "DashboardConfig.behavior.refreshIntervalOptions, the choices Settings \u2192 Time offers",
     "users[].first_seen_at": "DashboardOperator.firstSeenAt",
     "users[].last_seen_at": "DashboardOperator.lastSeenAt",

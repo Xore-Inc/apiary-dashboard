@@ -1,8 +1,8 @@
+import { useReady } from '#/lib/earlyClick'
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
 import { textParam } from '#/lib/searchParams'
-import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
@@ -20,6 +20,7 @@ import type { HoneypotEvent } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/history')({
   ssr: pageSsr,
@@ -77,14 +78,18 @@ const columns: TableColumn<HoneypotEvent>[] = [
 ]
 
 function HistoryPage() {
+  const ready = useReady()
   const deps = Route.useLoaderDeps()
   const request = usePageRequest(deps.page)
   const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useState(q ?? '')
-  const run = (query: string) =>
-    void navigate({ search: { q: query.trim() || undefined } })
+  const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
+  const run = (text: string) => {
+    const query = text.trim() || undefined
+    onSubmit(query)
+    void navigate({ search: { q: query } })
+  }
 
   return (
     <RecordList
@@ -99,6 +104,7 @@ function HistoryPage() {
             </Pending>
           </Text>
           <Button
+            data-replay
             label="JSON"
             size="sm"
             variant="secondary"
@@ -112,6 +118,7 @@ function HistoryPage() {
           <HStack gap={2} vAlign="end">
             <StackItem size="fill">
               <TextInput
+                ref={field}
                 label="History search query"
                 isLabelHidden
                 placeholder="source.ip:203.0.113.7 AND honeypot.event:login.failed"
@@ -120,7 +127,11 @@ function HistoryPage() {
                 onEnter={() => run(draft)}
               />
             </StackItem>
-            <Button label="Search" onClick={() => run(draft)} />
+            <Button
+              label="Search"
+              isDisabled={!ready}
+              onClick={() => run(draft)}
+            />
           </HStack>
           <HStack gap={1.5} wrap="wrap" vAlign="center">
             <Text type="supporting">Examples:</Text>

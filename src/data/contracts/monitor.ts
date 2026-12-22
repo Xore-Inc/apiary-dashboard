@@ -24,6 +24,12 @@
  * a Lucene `query_string` with `default_operator: AND`. */
 export interface StorePage<TRow> {
   total: number
+  /** How many of `total` can be paged to (Elasticsearch's result window). */
+  pageable?: number
+  /** Where the page starts: the backend clamps an offset past its window. */
+  offset?: number
+  /** With aggs=counts: every value of the store's counted field. */
+  counts?: Array<{ key: string; count: number }>
   rows: Array<TRow & { _doc_id: string }>
 }
 

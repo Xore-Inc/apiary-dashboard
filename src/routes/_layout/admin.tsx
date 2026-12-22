@@ -7,14 +7,12 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PageFrame } from '#/components/PageFrame'
 import { AdminPanelView } from '#/components/SettingsDialog'
 import { SettingsPanelHeading } from '#/components/settings/parts'
-import { PANEL_GROUPS } from '#/components/settings/registry'
+import { ADMIN_PANES, adminPaneOf } from '#/components/settings/registry'
 import type { PaneId } from '#/components/settings/registry'
 import { searchTabs } from '#/components/ViewTabs'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { ensure, usePageQuery } from '#/lib/query'
 import { settingsQuery } from '#/data/resources'
-
-const ADMIN_PANES = PANEL_GROUPS[1].panels
 
 export const Route = createFileRoute('/_layout/admin')({
   ssr: pageSsr,
@@ -43,7 +41,7 @@ export const Route = createFileRoute('/_layout/admin')({
 })
 
 function AdminPage() {
-  const { pane = ADMIN_PANES[0].id } = Route.useSearch()
+  const pane = adminPaneOf(Route.useSearch())
   const data = usePageQuery(settingsQuery())
   return (
     <PageFrame

@@ -38,6 +38,8 @@ export interface SessionUser {
   name: string
   email: string
   roles: string[]
+  /** Opaque and stable per account: scopes what the browser keeps. */
+  account?: string
 }
 
 export interface Sensor extends Record<string, unknown> {
@@ -418,7 +420,22 @@ export interface EventFilters {
 export interface Paged<T> {
   rows: T[]
   total: number
+  /** How many of `total` a page can reach, where the backend says so. */
+  pageable?: number
   offset: number
+}
+
+/** A paged list, and how many of all its entries carry each value of the
+ * store's counted field (the backend counts them, whatever is chosen). */
+export interface CountedPage<T> extends Paged<T> {
+  counts: Array<{ key: string; count: number }>
+}
+
+/** The open alerts of a window as counted at `asOf`: what a confirmed
+ * "acknowledge all" takes, and nothing that arrived later. */
+export interface OpenAlertCount {
+  matching: number
+  asOf: string
 }
 
 /** Which page to fetch. Without a limit, every matching row (exports). */
@@ -834,6 +851,8 @@ export interface SensorMeasure {
  * and the artefact worth running the sensor for. */
 export interface SensorReading {
   what: string
+  /** What the event page calls the recorded name, where it is not a login's. */
+  nameLabel?: string
   columns: Array<{
     header: string
     field: string | string[]
@@ -1120,6 +1139,27 @@ export interface GeneratedReport extends Record<string, unknown> {
   createdAt: string
   sizeBytes: number
   definitionId: string
+}
+
+/** A row of the report history, with its labels in words. */
+export interface ReportHistoryRow extends GeneratedReport {
+  templateName: string
+  /** The definition it came from, "deleted definition" or "one-off". */
+  source: string
+}
+
+/** What the report history page asks for: comma lists, unset for any. */
+export type ReportHistoryFilters = { origin?: string; template?: string }
+
+/** The report history (GET /api/v1/reports/history): the whole of it, since
+ * the store keeps only the newest `kept` reports. */
+export interface ReportHistory {
+  rows: ReportHistoryRow[]
+  matched: number
+  total: number
+  kept: number
+  origins: FacetValue[]
+  templates: FacetValue[]
 }
 
 /** One value a filter can take, with how many events carry it. */
@@ -2958,6 +2998,12 @@ export interface SearchGroup {
   /** Where the rest of this group's matches are listed, when there are
    * more than shown. */
   moreHref?: string
+}
+
+/** The newest rejected documents, and how many the query matches in all. */
+export interface DeadLetterList {
+  total: number
+  rows: DeadLetter[]
 }
 
 export interface DeadLetter extends Record<string, unknown> {

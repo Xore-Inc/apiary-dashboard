@@ -10,8 +10,10 @@ import type {
   AlertGroup,
   AlertRecord,
   SensorMeasure,
+  SensorReading,
   CountRow,
   DeadLetter,
+  DeadLetterList,
   FeedState,
   HoneypotEvent,
   ProblemReport,
@@ -261,14 +263,19 @@ export function windowLabel(window: string, hours: number): string {
 export function sensorOverview(
   wire: SensorOverviewWire,
   sensor: Sensor,
+  reading: SensorReading,
 ): SensorDetail {
-  const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({
-    time: new Date(
-      Date.parse(wire.last_seen) - (wire.hourly.length - 1 - i) * 3600_000,
-    ).toISOString(),
-    total,
-    byProtocol: {},
-  }))
+  // A sensor quiet for the whole window has no last event to count back from.
+  const last = Date.parse(wire.last_seen)
+  const timeline: TimeBucket[] = Number.isNaN(last)
+    ? []
+    : wire.hourly.map((total, i) => ({
+        time: new Date(
+          last - (wire.hourly.length - 1 - i) * 3600_000,
+        ).toISOString(),
+        total,
+        byProtocol: {},
+      }))
   return {
     sensor,
     uniqueSources: wire.unique_sources,
@@ -283,7 +290,7 @@ export function sensorOverview(
       rows: countRows(l.rows),
     })),
     byType: [],
-    reading: { what: '', columns: [], artefacts: [] },
+    reading,
   }
 }
 
@@ -377,8 +384,8 @@ export const curatedSensors = (wire: CuratedSensorsWire) => ({
 export function deadLetters(wire: {
   total: number
   rows: DeadLetterWire[]
-}): DeadLetter[] {
-  return wire.rows.map(deadLetter)
+}): DeadLetterList {
+  return { total: wire.total, rows: wire.rows.map(deadLetter) }
 }
 
 /** One dead letter. `document` is the rejected event itself when `message`

@@ -66,9 +66,11 @@ export function TargetBlock({
               mode="single"
               options={d.targets?.options ?? []}
               value={state.hash ? [state.hash] : []}
-              onChange={([hash]) =>
-                hash && patch({ hash, confirmPublish: false })
+              // An empty choice is the Clear action.
+              onChange={(picked) =>
+                patch({ hash: picked.at(0) ?? '', confirmPublish: false })
               }
+              isSearching={d.searching}
               placeholder={
                 loading
                   ? 'Loading captured payloads…'
@@ -127,11 +129,17 @@ export function TargetBlock({
           <FileInput
             label="File or email"
             value={state.file}
+            // Everything read or uploaded for the file before goes with it,
+            // so the target is always the file shown (#678).
             onChange={(f) =>
               patch({
                 file: f as File | null,
                 fileHash: '',
                 fileState: f ? 'hashing' : 'idle',
+                upload: null,
+                uploadState: 'idle',
+                uploadError: '',
+                confirmPublish: false,
               })
             }
             mode="dropzone"

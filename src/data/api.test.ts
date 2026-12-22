@@ -106,6 +106,11 @@ const sessionWire: SessionDetailWire = {
   sequences: [],
   events: [row],
 }
+const reading = {
+  what: 'SSH and Telnet',
+  columns: [{ header: 'event', field: 'eventid' }],
+  artefacts: [{ label: 'Message', field: 'message' }],
+}
 const eventPageWire: EventPageWire = {
   id: 'ev_9f2c1a',
   index: 'honeypot-v2-2026.10.04',
@@ -252,6 +257,7 @@ describe('which queries the real backend answers', () => {
         // settings, preferences and shell (#81)
         'getMail',
         'getPreferences',
+        'getProblemReport',
         'getProblemReports',
         'getSettings',
         'getShellConfig',
@@ -365,6 +371,7 @@ describe('which queries the real backend answers', () => {
         'setIpBlocked',
         // operations (#77)
         'acknowledgeAllAlerts',
+        'getOpenAlertCount',
         'getAlertDetail',
         'getAlerts',
         'getDeadLetters',
@@ -395,6 +402,7 @@ describe('which queries the real backend answers', () => {
         'generatePayloadReport',
         'generateReport',
         'generateReportFrom',
+        'getReportHistory',
         'getReports',
         'previewReport',
         'saveReportDefinition',
@@ -717,6 +725,7 @@ describe('the responses it maps', () => {
     const calls = stub({
       '/api/v1/event/': {
         ...eventPageWire,
+        reading,
         session_events: { ...eventPageWire.session_events, events: [other] },
         flow_events: { key: '1:abc', total: 1, rows: [], events: [other] },
         source_events: { ...eventPageWire.source_events, events: [other] },
@@ -736,7 +745,7 @@ describe('the responses it maps', () => {
       dstPort: 22,
       summary: 'command.input: uname -a',
     })
-    expect(out.reading).toMatchObject({ what: expect.any(String) })
+    expect(out.reading).toEqual(reading)
     expect(
       [out.session, out.connection, out.source].map((rows) =>
         rows.map((e) => e.id),
@@ -860,7 +869,7 @@ describe('a degraded body degrades, and a failed call errors', () => {
     })
     expect((await live('getSessionDetail')('sess-77a1'))!.events).toEqual([])
     stub({ '/api/v1/recordings': { total: 0, rows: [] } })
-    expect(await live('getRecordings')()).toEqual([])
+    expect(await live('getRecordings')()).toMatchObject({ rows: [], total: 0 })
   })
 
   it('maps a 502 to the state the unavailable scenario already produces', async () => {
@@ -2614,8 +2623,9 @@ describe('services, mail and problem reports', () => {
     expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
       offset: '0',
       size: '100',
+      aggs: 'counts',
     })
-    expect(out[0]).toMatchObject({ id: 'pr-1', status: 'open' })
+    expect(out.rows[0]).toMatchObject({ id: 'pr-1', status: 'open' })
   })
 
   it('folds a status the store cannot hold into one it can', async () => {
@@ -3073,50 +3083,31 @@ describe('alerts', () => {
     ).toEqual({ ack: false })
   })
 
-  it('acknowledges N keys as N requests — there is no bulk endpoint', async () => {
-    // Gap #1. The loop is the contract, not a workaround: stores.rs exposes
-    // one POST per key and no scope=all to ask for.
+  it('counts the open alerts of the window, then acknowledges exactly those (#429)', async () => {
     const calls = stub(
       operationsFixtures({
-        '/api/v1/alerts/yara%3Aabc123/ack': {
-          ok: true,
-          key: 'yara:abc123',
-          ack: true,
-        },
-        '/api/v1/alerts/stale%3Acowrie/ack': {
-          ok: true,
-          key: 'stale:cowrie',
-          ack: true,
+        '/api/v1/alerts/ack-all': {
+          matching: 250,
+          as_of: '2026-12-22T02:00:00Z',
+          acknowledged: 248,
+          remaining: 2,
         },
       }),
     )
-    expect(await live('acknowledgeAllAlerts')()).toBe(2)
-    // One page read plus one POST per OPEN key: the already-acknowledged
-    // record is skipped, so the call count follows the open set. The
-    // read-only guard is spent once per WRITE CALL, not once per key.
-    expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/config',
-      '/api/v1/alerts',
-      '/api/v1/config',
-      '/api/v1/alerts/yara%3Aabc123/ack',
-      '/api/v1/alerts/stale%3Acowrie/ack',
-    ])
-  })
-
-  it('acknowledges nothing when every alert is already acknowledged', async () => {
-    const calls = stub(
-      operationsFixtures({
-        '/api/v1/alerts': { total: 1, rows: [alertDoc('yara:abc123', true)] },
-      }),
-    )
-    expect(await live('acknowledgeAllAlerts')()).toBe(0)
-    // The page read and the two read-only guards; with no open key left there
-    // is no POST to spend.
-    expect(calls.map((url) => new URL(url).pathname)).toEqual([
-      '/api/v1/config',
-      '/api/v1/alerts',
-      '/api/v1/config',
-    ])
+    const sent = () =>
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'POST')
+        .map(([, init]) => JSON.parse(String(init?.body)))
+    const count = await live('getOpenAlertCount')({ since: '7d' })
+    expect(count).toEqual({ matching: 250, asOf: '2026-12-22T02:00:00Z' })
+    expect(sent()).toEqual([{ since: '7d' }])
+    expect(
+      await live('acknowledgeAllAlerts')({ since: '7d' }, count.asOf),
+    ).toMatchObject({ acknowledged: 248, remaining: 2 })
+    expect(sent()[1]).toEqual({ since: '7d', as_of: '2026-12-22T02:00:00Z' })
+    // Never one request per alert.
+    expect(calls.filter((url) => /\/alerts\//.test(url))).toHaveLength(2)
   })
 
   it('finds a group page by key in the same store page the board reads', async () => {
@@ -3169,7 +3160,9 @@ describe('alerts', () => {
     await expect(
       live('setAlertsAcknowledged')(['yara:abc123'], true),
     ).rejects.toThrow(ApiError)
-    await expect(live('acknowledgeAllAlerts')()).rejects.toThrow(ApiError)
+    await expect(
+      live('acknowledgeAllAlerts')({ since: 'all' }, '2026-12-22T02:00:00Z'),
+    ).rejects.toThrow(ApiError)
   })
 })
 
@@ -3211,7 +3204,9 @@ describe('dead letters (APIARY#3846)', () => {
         },
       }),
     )
-    const [letter] = await live('getDeadLetters')('')
+    const {
+      rows: [letter],
+    } = await live('getDeadLetters')('')
     expect(letter).toMatchObject({
       id: 'qJJS',
       source: 'zeek',
@@ -3336,7 +3331,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
         },
       }),
     )
-    const rows = await live('getDeadLetters')('')
+    const { rows } = await live('getDeadLetters')('')
     expect(rows[0]).toMatchObject({
       id: 'dl-2',
       timestamp: '2026-10-04T19:00:00Z',
@@ -3362,7 +3357,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
         },
       }),
     )
-    expect((await live('getDeadLetters')(''))[0]).toMatchObject({
+    expect((await live('getDeadLetters')('')).rows[0]).toMatchObject({
       reason: 'boom',
       source: 'filebeat',
     })
@@ -3383,7 +3378,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
     // Gap #8. There is no `_index` on the row to read, so the page's column
     // is blank rather than guessed at from the store name.
     stub(operationsFixtures())
-    expect((await live('getDeadLetters')(''))[0].index).toBe('')
+    expect((await live('getDeadLetters')('')).rows[0].index).toBe('')
   })
 })
 
@@ -3594,7 +3589,23 @@ describe('sensors', () => {
     await expect(live('getSensorEvents')('cowrie', 1)).rejects.toThrow(ApiError)
   })
 
-  it('leaves byType and reading empty: the overview carries neither', async () => {
+  it('takes what the sensor is and how to read it from the backend', async () => {
+    const path = '/api/v1/sensors/cowrie/page'
+    const base = operationsFixtures() as Record<string, any>
+    stub({
+      ...base,
+      [path]: {
+        ...base[path],
+        about: { kind: 'Cowrie', what: 'SSH' },
+        reading,
+      },
+    })
+    const { detail } = (await live('getSensorDetail')('cowrie'))!
+    expect(detail.sensor).toMatchObject({ kind: 'Cowrie', what: 'SSH' })
+    expect(detail.reading).toEqual(reading)
+  })
+
+  it('leaves byType and reading empty when the wire carries neither', async () => {
     // Gap #7. Returned empty, not faked: there is no endpoint that could
     // fill either, and a fabricated leaderboard would be a worse lie than a
     // blank panel.
@@ -3751,11 +3762,14 @@ describe('the operations slice fails as an error, never as an empty panel', () =
       ],
       [
         'acknowledgeAllAlerts',
-        () => live('acknowledgeAllAlerts')(),
+        () =>
+          live('acknowledgeAllAlerts')(
+            { since: 'all' },
+            '2026-12-22T02:00:00Z',
+          ),
         {
           '/api/v1/config': configWire,
-          '/api/v1/alerts': { total: 1, rows: [alertDoc('k')] },
-          '/api/v1/alerts/k/ack': fail(502),
+          '/api/v1/alerts/ack-all': fail(502),
         },
       ],
     ]
@@ -4386,6 +4400,35 @@ describe('the reports studio reads its page', () => {
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/reports/page',
     ])
+  })
+
+  it('asks for the history with its filters, and passes it through (#700)', async () => {
+    const history = {
+      rows: [],
+      matched: 0,
+      total: 3,
+      kept: 100,
+      origins: [{ value: 'manual', label: 'Manual', count: 3 }],
+      templates: [],
+    }
+    const calls = stub({ '/api/v1/reports/history': history })
+    expect(
+      await live('getReportHistory')({
+        origin: 'schedule',
+        template: 'executive,payload',
+      }),
+    ).toEqual(history)
+    const asked = new URL(calls[0])
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(asked.searchParams)).toEqual({
+      origin: 'schedule',
+      template: 'executive,payload',
+    })
+  })
+
+  it('never shows an empty history for a missing route', async () => {
+    stub({ '/api/v1/reports/history': fail(404) })
+    await expect(live('getReportHistory')({})).rejects.toThrow(ApiError)
   })
 
   it('fails as an error, never as a studio with nothing in it', async () => {
@@ -5650,7 +5693,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     expect(calls[0]).toContain('/api/v1/store/llm-analysis?offset=0&size=100')
     // llm-worker `record_error` writes a fourth doc_type the page type does
     // not model; it reads as the page's catch-all analysis shape.
-    expect(out).toMatchObject([
+    expect(out.rows).toMatchObject([
       { id: 'an-88', docType: 'report', severity: 'high', confidence: 'high' },
     ])
   })
@@ -5705,7 +5748,9 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
 
   it('maps source_index onto each campaign event, empty for a document stored before it was written', async () => {
     const calls = stub(monitorFixtures())
-    const [campaign] = await live('getAgentCampaigns')()
+    const {
+      rows: [campaign],
+    } = await live('getAgentCampaigns')()
     expect(calls[0]).toContain(
       '/api/v1/store/agent-campaigns?offset=0&size=100',
     )
@@ -6272,7 +6317,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     })
 
     const clusterCalls = stub(sourcesFixtures())
-    expect(await live('getInfraClusters')()).toEqual([
+    expect((await live('getInfraClusters')()).rows).toEqual([
       {
         id: 'asn:AS15169 Google LLC',
         kind: 'asn',
@@ -6338,7 +6383,7 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
         },
       }),
     )
-    const out = await live('getInfraClusters')()
+    const { rows: out } = await live('getInfraClusters')()
     expect(out.map((cluster) => cluster.kind)).toEqual([
       'fingerprint',
       'fingerprint',
@@ -6347,6 +6392,55 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
     // `_doc_id` — which for an unknown kind is the raw string the backend
     // indexed, and carries the value too.
     expect(out[0].id).toBe('credential:AS15169 Google LLC')
+  })
+
+  it('pages the store lists to the last row, by the offset the backend reports (#698)', async () => {
+    const cluster = {
+      kind: 'asn',
+      value: 'AS64500',
+      sources: 2,
+      events: 3,
+      sensors: [],
+    }
+    const calls = stub({
+      '/api/v1/clusters': {
+        total: 251,
+        offset: 250,
+        rows: [{ ...cluster, _doc_id: 'x' }],
+      },
+      '/api/v1/recordings': {
+        total: 73_729,
+        pageable: 10_000,
+        offset: 9_975,
+        rows: [],
+      },
+      '/api/v1/store/agent-campaigns': {
+        total: 3,
+        offset: 0,
+        rows: [],
+        counts: [{ key: 'encoded_egress', count: 3 }],
+      },
+    })
+    const at = (offset: number) => ({ offset, limit: 25 })
+    expect(await live('getInfraClusters')(at(250))).toMatchObject({
+      total: 251,
+      offset: 250,
+      rows: [{ value: 'AS64500' }],
+    })
+    // Past the window the backend can serve: the page follows its answer.
+    expect(await live('getRecordings')('192.0.2.1', at(73_725))).toMatchObject({
+      total: 73_729,
+      pageable: 10_000,
+      offset: 9_975,
+    })
+    expect(
+      await live('getAgentCampaigns')(at(0), 'encoded_egress'),
+    ).toMatchObject({ total: 3, counts: [{ key: 'encoded_egress', count: 3 }] })
+    expect(calls.map((url) => new URL(url).search)).toEqual([
+      '?offset=250&size=25',
+      '?offset=73725&size=25&ip=192.0.2.1',
+      '?offset=0&size=25&aggs=counts&facet=encoded_egress',
+    ])
   })
 
   it('reads the kill-chain page in one request and passes it through', async () => {

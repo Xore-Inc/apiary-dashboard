@@ -39,8 +39,10 @@ export function RangePicker({
   const navigate = useNavigate()
   const raw = useSearch({
     strict: false,
-    select: (search: Record<string, unknown>) =>
-      typeof search.range === 'string' ? search.range : undefined,
+    // A link's own window (/events?since=1h) wins over the range, as it does
+    // for the page's reads, so the picker shows the window in effect (#703).
+    select: ({ since, range: chosen }: Record<string, unknown>) =>
+      [since, chosen].find((v): v is string => typeof v === 'string'),
   })
   // A preset-only page shows the window its backend reads: All time and a custom span read as 30 days.
   const range: RangeId =
@@ -67,6 +69,9 @@ export function RangePicker({
       to: '.',
       search: (prev: Record<string, unknown>) => ({
         ...prev,
+        // Another window: the link's gives way, and the list starts over.
+        since: undefined,
+        page: undefined,
         range: value === defaultRange ? undefined : value,
       }),
     })

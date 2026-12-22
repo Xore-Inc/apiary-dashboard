@@ -2,6 +2,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { HStack } from '@astryxdesign/core/Stack'
 import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
+import { useReady } from '#/lib/earlyClick'
 import { toggleLive, useLiveEvents, useLiveState } from '#/lib/live'
 import { usePreferences } from '#/lib/prefs'
 
@@ -14,6 +15,7 @@ export function LiveBadge({ compact = false }: { compact?: boolean }) {
   // every page, including one whose own load failed.
   useLiveEvents(ignore)
   const prefs = usePreferences()
+  const ready = useReady()
   const { paused, connectionHealthy } = useLiveState(prefs?.autoRefresh)
   const [variant, label, tooltip] = paused
     ? ([
@@ -38,6 +40,7 @@ export function LiveBadge({ compact = false }: { compact?: boolean }) {
       variant="ghost"
       size={compact ? 'md' : 'sm'}
       tooltip={tooltip}
+      isDisabled={!ready}
       onClick={toggleLive}
     >
       <HStack gap={1.5} vAlign="center">

@@ -143,6 +143,8 @@ const sensor: Sensor = {
   lastSeen: '2026-10-04T21:02:00Z',
 }
 
+const reading = { what: 'SSH', columns: [], artefacts: [] }
+
 describe('operations adapters', () => {
   describe('alerts', () => {
     it('maps a page to single-member groups keyed by the alert key', () => {
@@ -231,8 +233,9 @@ describe('operations adapters', () => {
           },
         ],
       }
-      const detail = sensorOverview(wire, sensor)
+      const detail = sensorOverview(wire, sensor, reading)
       expect(detail.sensor).toBe(sensor)
+      expect(detail.reading).toBe(reading)
       expect(detail.uniqueSources).toBe(318)
       expect(detail.timeline.map((b) => b.total)).toEqual([1, 2, 3])
       // No bucket timestamps come with the wire series; they are derived backwards from last_seen.
@@ -253,6 +256,28 @@ describe('operations adapters', () => {
       expect(detail.byType).toEqual([])
       // The wire's window is the span the count and the series cover (#286).
       expect(detail.window).toBe('7 d')
+    })
+
+    it('opens a sensor that has been quiet for the whole window', () => {
+      const detail = sensorOverview(
+        {
+          sensor: 'snare',
+          window: 'now-7d',
+          events: 0,
+          unique_sources: 0,
+          first_seen: '',
+          last_seen: '',
+          hourly: [0, 0],
+          top_sources: [],
+          top_countries: [],
+          top_lists: [],
+          measures: [],
+        },
+        sensor,
+        reading,
+      )
+      expect(detail.timeline).toEqual([])
+      expect(detail.uniqueSources).toBe(0)
     })
 
     it('reads a duration_ms measure in milliseconds and words both numbers as durations (#288)', () => {
@@ -278,7 +303,7 @@ describe('operations adapters', () => {
           { label: 'commands', total: 120, max: 9, unit: 'count' },
         ],
       } as SensorOverviewWire
-      expect(sensorOverview(wire, sensor).measures).toEqual([
+      expect(sensorOverview(wire, sensor, reading).measures).toEqual([
         {
           label: 'session time',
           value: 3_229_815_628,
@@ -529,7 +554,7 @@ describe('operations adapters', () => {
 
   describe('dead letters', () => {
     it('reads the passthrough row, trying both key spellings', () => {
-      const rows = deadLetters({
+      const { rows } = deadLetters({
         total: 2,
         rows: [
           {
@@ -568,7 +593,9 @@ describe('operations adapters', () => {
     })
 
     it('a row with none of the optional keys degrades rather than throwing', () => {
-      const [row] = deadLetters({
+      const {
+        rows: [row],
+      } = deadLetters({
         total: 1,
         rows: [{ _doc_id: 'dl-3', note: 'no canonical key' }],
       })

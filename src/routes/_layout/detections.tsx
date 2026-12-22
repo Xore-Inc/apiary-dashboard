@@ -116,7 +116,8 @@ function DetectionsPage() {
           />
           <StatTile
             label="Active rules"
-            value={sigma?.counts.active}
+            // Feeds answered without the set: not available, not loading (#704).
+            value={sigma ? sigma.counts.active : feeds && null}
             caption={
               sigma
                 ? `SigmaHQ ${sigma.upstreamRelease}, ${sigma.counts.quarantined ?? 0} quarantined`
@@ -128,7 +129,7 @@ function DetectionsPage() {
             label="Minutes since the last run"
             value={
               run?.ageHours === null || run?.ageHours === undefined
-                ? undefined
+                ? feeds && null
                 : Math.round(run.ageHours * 60)
             }
             caption={

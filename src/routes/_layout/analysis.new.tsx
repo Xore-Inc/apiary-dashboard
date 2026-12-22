@@ -26,6 +26,7 @@ import type { RunDialogInit } from '#/components/dialogs/run/useRunDialog'
 import type { WorkbenchRun } from '#/data/types'
 import { formatBytes } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
+import { useHandedState, useTypedText } from '#/lib/useTypedText'
 
 export const Route = createFileRoute('/_layout/analysis/new')({
   ssr: pageSsr,
@@ -61,9 +62,12 @@ const isUrl = (value: string) => {
  * with what was given already in it. */
 function NewAnalysisPage() {
   const isAdmin = useIsAdmin()
-  const [open, setOpen] = useState<RunDialogInit | null>(null)
-  const [url, setUrl] = useState('')
-  const [check, setCheck] = useState('')
+  const [open, setOpen] = useHandedState<RunDialogInit | null>(
+    'run dialog',
+    null,
+  )
+  const [url, setUrl, urlField] = useTypedText('address')
+  const [check, setCheck, checkField] = useTypedText('address to check')
   const [queued, setQueued] = useState<{
     run: WorkbenchRun
     reused: boolean
@@ -87,6 +91,7 @@ function NewAnalysisPage() {
     <VStack gap={3}>
       <Heading level={3}>Analyze a URL</Heading>
       <TextInput
+        ref={urlField}
         label="Address"
         value={url}
         onChange={setUrl}
@@ -166,6 +171,7 @@ function NewAnalysisPage() {
             <HStack gap={2} vAlign="center">
               <Text type="supporting">Already captured by the honeypots?</Text>
               <Button
+                data-replay
                 label="Choose a captured sample"
                 variant="secondary"
                 size="sm"
@@ -191,6 +197,7 @@ function NewAnalysisPage() {
             <HStack gap={2} vAlign="end" wrap="wrap">
               <StackItem size="fill">
                 <TextInput
+                  ref={checkField}
                   label="Address to check"
                   value={check}
                   onChange={setCheck}

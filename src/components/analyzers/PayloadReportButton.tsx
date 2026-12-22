@@ -6,6 +6,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { AppDialog, AppDialogHeader } from '../AppDialog'
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { VStack } from '@astryxdesign/core/Stack'
+import { useReady } from '#/lib/earlyClick'
 import { generatePayloadReport } from '#/data/queries'
 import type { GeneratedReport } from '#/data/types'
 import { reportPdfHref } from '#/lib/reportPdf'
@@ -13,6 +14,7 @@ import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
 
 export function PayloadReportButton({ hash }: { hash: string }) {
+  const ready = useReady()
   const isAdmin = useIsAdmin()
   const [report, setReport] = useState<GeneratedReport | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,6 +34,7 @@ export function PayloadReportButton({ hash }: { hash: string }) {
           size="sm"
           variant="secondary"
           isLoading={busy}
+          isDisabled={!ready}
           onClick={() => void generate()}
         />
       )}

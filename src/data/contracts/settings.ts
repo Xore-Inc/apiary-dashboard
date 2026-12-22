@@ -473,6 +473,10 @@ export interface ProblemReportRowWire extends Record<string, unknown> {
  * (stores.rs `store_search_body`), newest first by `submitted_at`. */
 export interface ProblemReportsPageWire {
   total: number
+  /** Where the page starts: the backend clamps an offset past its window. */
+  offset?: number
+  /** Reports per status, with aggs=counts. */
+  counts?: Array<{ key: string; count: number }>
   rows: ProblemReportRowWire[]
 }
 

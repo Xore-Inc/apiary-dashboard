@@ -23,6 +23,7 @@ import { formatClock } from '#/lib/format'
 import { fieldText, readField } from '#/lib/sensorFields'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { useSensorPage } from '#/data/pageData'
+import { useSessionUser } from '#/lib/session'
 
 const parent = getRouteApi('/_layout/sensors/$sensor')
 
@@ -121,7 +122,8 @@ function SensorEvents() {
   const detail = loaded?.detail
   const page = Route.useSearch().page ?? 1
   const navigate = Route.useNavigate()
-  const { user } = Route.useRouteContext()
+  // Not the route context: a server-rendered page hydrates without one.
+  const user = useSessionUser()
   const history = useQuery(sensorEventsQuery(id, page, user))
   const events = orPending(history.data)
   const failed = orPending(history.isError)
@@ -144,7 +146,8 @@ function SensorEvents() {
         ) : detail && events ? (
           <>
             <Text type="supporting">
-              {detail.reading.what} Open an event for its full record.
+              {detail.reading.what && `${detail.reading.what}. `}Open an event
+              for its full record.
             </Text>
             {events.rows.length === 0 ? (
               <Text type="supporting">No events on this page.</Text>

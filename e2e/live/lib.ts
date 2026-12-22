@@ -212,9 +212,33 @@ export const ERROR_TITLES = [
   'The request was refused',
 ]
 
+/** Waits until the page is hydrated and its own load has settled: before that
+ * a button is there but takes no click (dash#578), and the router exists but a
+ * navigation is one no visitor can make (React #418). */
+export const hydrated = async (page: Page) => {
+  await page.waitForFunction(
+    () => {
+      const router = (
+        window as unknown as {
+          __TSR_ROUTER__?: {
+            state: { status: string; resolvedLocation?: unknown }
+          }
+        }
+      ).__TSR_ROUTER__
+      return (
+        router?.state.status === 'idle' &&
+        router.state.resolvedLocation !== undefined
+      )
+    },
+    undefined,
+    { timeout: 60_000 },
+  )
+}
+
 /** Client-side navigation through the app's own router. */
-export const navigate = (page: Page, href: string) =>
-  page.evaluate(
+export const navigate = async (page: Page, href: string) => {
+  await hydrated(page)
+  await page.evaluate(
     (h) =>
       (
         window as unknown as {
@@ -223,6 +247,7 @@ export const navigate = (page: Page, href: string) =>
       ).__TSR_ROUTER__.navigate({ href: h }),
     href,
   )
+}
 
 export const settle = (page: Page, ms = 20_000) =>
   page.waitForLoadState('networkidle', { timeout: ms }).catch(() => {})

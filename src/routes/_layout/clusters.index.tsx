@@ -16,10 +16,16 @@ import { apiHref } from '#/lib/apiHref'
 import { formatNumber } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { infraClustersQuery } from '#/data/resources'
+import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 export const Route = createFileRoute('/_layout/clusters/')({
   ssr: pageSsr,
-  loader: ({ context }) => ensure(context, infraClustersQuery()),
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page: pageParam(search.page),
+  }),
+  loaderDeps: ({ search }) => ({ page: search.page }),
+  loader: async ({ deps, context }) =>
+    ensure(context, infraClustersQuery(await pageRequest(context, deps.page))),
   component: ClustersPage,
   pendingComponent: ClustersPage,
 })
@@ -61,7 +67,8 @@ const columns: TableColumn<InfraCluster>[] = [
 ]
 
 function ClustersPage() {
-  const clusters = usePageQuery(infraClustersQuery())
+  const request = usePageRequest(Route.useLoaderDeps().page)
+  const clusters = usePageQuery(request && infraClustersQuery(request))
   return (
     <RecordList
       title="Infrastructure clusters"
@@ -69,9 +76,12 @@ function ClustersPage() {
       actions={
         <>
           <Text type="supporting">
-            <Pending>{clusters && `${clusters.length} shared pivots`}</Pending>
+            <Pending>
+              {clusters && `${formatNumber(clusters.total)} shared pivots`}
+            </Pending>
           </Text>
           <Button
+            data-replay
             label="CSV"
             size="sm"
             variant="secondary"
@@ -80,7 +90,8 @@ function ClustersPage() {
           />
         </>
       }
-      rows={clusters}
+      rows={clusters?.rows}
+      paging={clusters}
       columns={columns}
       getHref={rowHref}
       getId={(row) => row.id}

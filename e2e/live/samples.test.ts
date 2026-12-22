@@ -1,6 +1,12 @@
 // The sample picks the live runner makes from the results page's run list.
 import { describe, expect, it } from 'vitest'
-import { hourAround, pickElf, pickInterceptionRuns, pickRuns } from './samples'
+import {
+  hourAround,
+  isRunnable,
+  pickElf,
+  pickInterceptionRuns,
+  pickRuns,
+} from './samples'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
@@ -68,16 +74,36 @@ describe('pickRuns', () => {
 })
 
 describe('pickElf', () => {
-  it('takes the first candidate the catalog does not call truncated', () => {
+  it('takes the first candidate that is not ruled out', () => {
     expect(pickElf([A, B, C], new Set())).toBe(A)
     expect(pickElf([A, B, C], new Set([A]))).toBe(B)
     expect(pickElf([A, B, C], new Set([A, B]))).toBe(C)
   })
 
-  it('takes nothing when every candidate is truncated or none is a hash', () => {
+  it('takes nothing when every candidate is ruled out or none is a hash', () => {
     expect(pickElf([A, B], new Set([A, B]))).toBeUndefined()
     expect(pickElf([undefined, 'nope'], new Set())).toBeUndefined()
     expect(pickElf([], new Set())).toBeUndefined()
+  })
+})
+
+describe('isRunnable', () => {
+  const linux = (applicable: boolean) => [
+    { wireId: 'deterministic', applicable: true },
+    { wireId: 'linux-sandbox', applicable },
+  ]
+  it('needs the Linux sandbox offered', () => {
+    expect(isRunnable({ analyzers: linux(true) })).toBe(true)
+    expect(isRunnable({ analyzers: linux(false) })).toBe(false)
+  })
+  it('refuses a truncated file, and one that is no longer stored', () => {
+    expect(
+      isRunnable({
+        classification: { truncated: true },
+        analyzers: linux(true),
+      }),
+    ).toBe(false)
+    expect(isRunnable(null)).toBe(false)
   })
 })
 

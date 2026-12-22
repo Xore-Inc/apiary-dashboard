@@ -362,6 +362,11 @@ const getNetworkCampaignsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getNetworkCampaigns', data)) as Json)
 export const getNetworkCampaigns = announced('getNetworkCampaigns', getNetworkCampaignsFn) as Queries['getNetworkCampaigns']
 
+const getOpenAlertCountFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOpenAlertCount', data)) as Json)
+export const getOpenAlertCount = announced('getOpenAlertCount', getOpenAlertCountFn) as Queries['getOpenAlertCount']
+
 const getOverviewPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getOverviewPage', data)) as Json)
@@ -422,6 +427,11 @@ const getPreferencesFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPreferences', data)) as Json)
 export const getPreferences = announced('getPreferences', getPreferencesFn) as Queries['getPreferences']
 
+const getProblemReportFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getProblemReport', data)) as Json)
+export const getProblemReport = announced('getProblemReport', getProblemReportFn) as Queries['getProblemReport']
+
 const getProblemReportsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getProblemReports', data)) as Json)
@@ -446,6 +456,11 @@ const getReplayDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReplayDetail', data)) as Json)
 export const getReplayDetail = announced('getReplayDetail', getReplayDetailFn) as Queries['getReplayDetail']
+
+const getReportHistoryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReportHistory', data)) as Json)
+export const getReportHistory = announced('getReportHistory', getReportHistoryFn) as Queries['getReportHistory']
 
 const getReportsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

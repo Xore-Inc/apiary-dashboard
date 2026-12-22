@@ -1,5 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -20,8 +20,10 @@ import { apiHref } from '#/lib/apiHref'
 import { ensure, usePageQuery } from '#/lib/query'
 import { sourcesPageQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { textParam } from '#/lib/searchParams'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 type SourcesSearch = { q?: string; page?: number }
 
@@ -37,10 +39,7 @@ const pageArgs = (request: Required<PageRequest>, search: SourcesSearch) => ({
 export const Route = createFileRoute('/_layout/ips')({
   ssr: pageSsr,
   validateSearch: (search: Record<string, unknown>): SourcesSearch => ({
-    q:
-      typeof search.q === 'string' && search.q.trim() !== ''
-        ? search.q
-        : undefined,
+    q: textParam(search.q),
     page: pageParam(search.page),
   }),
   loaderDeps: ({ search }) => ({ q: search.q, page: search.page }),
@@ -121,15 +120,18 @@ function SourcesPage() {
     request && sourcesPageQuery(pageArgs(request, deps)),
   )
   // The filter lives in the address; typing settles before the page asks again.
-  const [filter, setFilter] = useState(deps.q ?? '')
+  const [filter, setFilter, onSubmit, field] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
   useEffect(() => {
-    if (settled === (deps.q ?? '')) return
+    // A settled value that is no longer what the box shows is a pending edit
+    // that a navigation replaced: it must not undo the navigation (#687).
+    if (settled !== filter.trim() || settled === (deps.q ?? '')) return
+    onSubmit(settled)
     void navigate({
       search: (prev) => ({ ...prev, q: settled || undefined, page: undefined }),
       replace: true,
     })
-  }, [settled, deps.q, navigate])
+  }, [settled, filter, deps.q, navigate])
   const stats = data?.stats
 
   return (
@@ -138,6 +140,7 @@ function SourcesPage() {
       description="Every source address the sensors observed, with event volume, location, and activity window."
       actions={
         <Button
+          data-replay
           label="CSV"
           size="sm"
           variant="secondary"
@@ -189,6 +192,7 @@ function SourcesPage() {
       }
       toolbar={
         <TextInput
+          ref={field}
           label="Filter sources"
           isLabelHidden
           size="sm"

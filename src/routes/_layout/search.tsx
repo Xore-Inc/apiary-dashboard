@@ -1,7 +1,7 @@
+import { useReady } from '#/lib/earlyClick'
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
 import { textParam } from '#/lib/searchParams'
-import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -19,6 +19,7 @@ import { PageFrame } from '#/components/PageFrame'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { ensure, usePageQuery } from '#/lib/query'
 import { searchAllQuery } from '#/data/resources'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/search')({
   ssr: pageSsr,
@@ -32,11 +33,16 @@ export const Route = createFileRoute('/_layout/search')({
 })
 
 function SearchPage() {
+  const ready = useReady()
   const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useState(q ?? '')
-  const run = () => void navigate({ search: { q: draft.trim() || undefined } })
+  const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
+  const run = () => {
+    const query = draft.trim() || undefined
+    onSubmit(query)
+    void navigate({ search: { q: query } })
+  }
 
   return (
     <PageFrame
@@ -47,6 +53,7 @@ function SearchPage() {
         <HStack gap={2} vAlign="end">
           <StackItem size="fill">
             <TextInput
+              ref={field}
               label="Search"
               isLabelHidden
               placeholder="IP, session, hash, credential, command…"
@@ -55,7 +62,7 @@ function SearchPage() {
               onEnter={run}
             />
           </StackItem>
-          <Button label="Search" onClick={run} />
+          <Button label="Search" isDisabled={!ready} onClick={run} />
         </HStack>
         {!q ? (
           <EmptyState

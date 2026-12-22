@@ -7,6 +7,8 @@ import { StrictMode, startTransition } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { StartClient } from '@tanstack/react-start/client'
 import { loadTheme } from '#/themes/appTheme'
+// Listens from here on: before hydration takes the server's fields away.
+import '#/lib/leftField'
 
 function hydrate() {
   startTransition(() => {
