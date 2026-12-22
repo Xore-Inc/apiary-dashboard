@@ -670,7 +670,8 @@ async function raw(
  * loose record is the settings slice's params, which have no shared shape
  * worth a type. */
 type SearchParams =
-  EventsQueryWire | Record<string, string | number | undefined>
+  | EventsQueryWire
+  | Record<string, string | number | undefined>
 
 /** `request` builds its query this way; `raw` needs the same, and a dropped
  * param on an export is a download of the wrong rows. An empty value is
