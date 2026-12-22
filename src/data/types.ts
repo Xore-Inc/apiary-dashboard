@@ -3104,8 +3104,10 @@ export interface Preferences {
   defaultWindow: string
 }
 
-/** One of APIARY's nine palette themes, or one of Astryx's own themes. */
+/** One of APIARY's nine palette themes, one of Astryx's own themes, or the
+ * new look "Verbatim" while it is a preview (Xore-Inc/APIARY#5108). */
 export type Palette =
+  | 'verbatim'
   | 'claude'
   | 'slate'
   | 'sage'

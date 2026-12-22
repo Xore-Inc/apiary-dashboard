@@ -12,8 +12,12 @@
 @import './themes/astryx/matcha/matcha.css';
 @import './themes/astryx/stone/stone.css';
 @import './themes/astryx/y2k/y2k.css';
+@import './themes/apiary/verbatim/verbatim.css';
+@import './themes/apiary/verbatim-hc/verbatim-hc.css';
 /* Self-hosted fonts (Latin) for every theme Settings offers; a face downloads
    only when a theme on screen uses it. */
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 @import '@fontsource/figtree/latin-400.css';
 @import '@fontsource/figtree/latin-500.css';
 @import '@fontsource/figtree/latin-600.css';

@@ -25,7 +25,9 @@ const resolvePackage = (spec: string) => Bun.resolveSync(spec, root)
 
 // The stylesheets the app imports (src/styles.css), minus Tailwind, which the
 // specimens do not use.
-const imports = [...read('src/styles.css').matchAll(/@import "([^"]+)";/g)]
+const imports = [
+  ...read('src/styles.css').matchAll(/@import ['"]([^'"]+)['"];/g),
+]
   .map((m) => m[1])
   .filter((spec) => spec !== 'tailwindcss')
 const inlineFonts = (css: string, from: string) =>
@@ -51,6 +53,7 @@ await Promise.all(THEME_NAMES.map(loadTheme))
 const appTheme = (palette: Palette, highContrast: boolean) =>
   loadedTheme(themeName(palette, highContrast))!
 const palettes = [
+  'verbatim' as Palette,
   ...(Object.keys(APIARY_PALETTES) as Palette[]),
   ...(Object.keys(ASTRYX_THEMES) as Palette[]),
 ]

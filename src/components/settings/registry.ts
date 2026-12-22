@@ -309,7 +309,7 @@ export const SETTINGS: Setting[] = [
       'The whole colour theme (ground, surfaces, text and accent), shared with the rest of the platform.',
     icon: PaintBrushIcon,
     keywords:
-      'color colour accent theme claude slate sage lavender lime amber ocean rose neon',
+      'color colour accent theme claude slate sage lavender lime amber ocean rose neon verbatim preview new look',
   },
   {
     id: 'density',

@@ -1,0 +1,168 @@
+// The dashboard theme "Verbatim", made from the roles in roles.ts.
+// verbatim/verbatimTheme.ts and verbatim-hc/verbatimHcTheme.ts are the two
+// themes `bun run theme:build` compiles; both spread what is defined here.
+import { defineSyntaxTheme } from '@astryxdesign/core/theme'
+import type { TokenValue } from '@astryxdesign/core/theme'
+import { ROLES, ROLES_HC, TYPE } from './roles'
+import type { Pair } from './roles'
+
+type Roles = Record<keyof typeof ROLES, Pair>
+
+const pair = (value: Pair): TokenValue => [value[0], value[1]]
+const css = (value: Pair): string => `light-dark(${value[0]}, ${value[1]})`
+
+/** The Astryx colour tokens for a set of roles. */
+const tokensFor = (r: Roles): Record<string, TokenValue> => ({
+  '--color-background-body': pair(r.paper),
+  '--color-background-surface': pair(r.paper),
+  '--color-background-card': pair(r.paperRaised),
+  '--color-background-popover': pair(r.paperOver),
+  '--color-background-muted': pair(r.paperSunk),
+  '--color-background-inverted': pair(r.tape),
+  '--color-neutral': pair(r.paperSunk),
+  '--color-skeleton': pair(r.paperSunk),
+  '--color-text-primary': pair(r.ink),
+  '--color-text-secondary': pair(r.inkSoft),
+  '--color-text-disabled': pair(r.inkFaint),
+  '--color-icon-primary': pair(r.ink),
+  '--color-icon-secondary': pair(r.inkSoft),
+  '--color-icon-disabled': pair(r.inkFaint),
+  '--color-border': pair(r.rule),
+  '--color-border-emphasized': pair(r.ruleStrong),
+  // Actions are ink on paper: no brand hue competes with the marker.
+  '--color-accent': pair(r.ink),
+  '--color-on-accent': pair(r.paper),
+  '--color-text-accent': pair(r.ink),
+  '--color-icon-accent': pair(r.ink),
+  '--color-accent-muted': pair(r.markSoft),
+  '--color-error': pair(r.alarm),
+  '--color-on-error': pair(r.onAlarm),
+  '--color-error-muted': pair(r.alarmSoft),
+  '--color-warning': pair(r.caution),
+  '--color-on-warning': pair(r.onCaution),
+  '--color-warning-muted': pair(r.cautionSoft),
+  '--color-success': pair(r.fine),
+  '--color-on-success': pair(r.onFine),
+  '--color-success-muted': pair(r.fineSoft),
+  '--focus-outline-color': [r.ink[0], r.mark[1]],
+  // Tape is cut straight.
+  '--radius-none': '0px',
+  '--radius-inner': '0px',
+  '--radius-element': '0px',
+  '--radius-container': '0px',
+  '--radius-page': '0px',
+})
+
+/** The roles the theme's own parts read, by name. */
+const localFor = (r: Roles): Record<string, TokenValue> => ({
+  '--apiary-tape': pair(r.tape),
+  '--apiary-tape-raised': pair(r.tapeRaised),
+  '--apiary-tape-rule': pair(r.tapeRule),
+  '--apiary-tape-ink': pair(r.tapeInk),
+  '--apiary-tape-ink-soft': pair(r.tapeInkSoft),
+  '--apiary-mark': pair(r.mark),
+  '--apiary-on-mark': pair(r.onMark),
+})
+
+/** A status banner on our own grounds: the soft ground, ink text, and the
+ * status colour on the icon and the edge only. */
+const banner = (soft: Pair, strong: Pair, status: string) => ({
+  backgroundColor: css(soft),
+  borderInlineStart: `4px solid ${css(strong)}`,
+  '--color-text-primary': 'var(--color-text-primary)',
+  [status]: css(strong),
+})
+
+/** Component anatomy: where the two voices are told apart. */
+const componentsFor = (r: Roles) => ({
+  // Recorded bytes stand on the tape, in every place a code block is used.
+  'code-block': {
+    base: {
+      backgroundColor: css(r.tape),
+      color: css(r.tapeInk),
+      border: `1px solid ${css(r.tapeRule)}`,
+      '--color-text-primary': css(r.tapeInk),
+      '--color-text-secondary': css(r.tapeInkSoft),
+      '--color-icon-primary': css(r.tapeInk),
+      '--color-icon-secondary': css(r.tapeInkSoft),
+      '--color-border': css(r.tapeRule),
+      '--color-background-muted': css(r.tapeRaised),
+    },
+  },
+  'code-block-header': {
+    base: {
+      backgroundColor: css(r.tapeRaised),
+      color: css(r.tapeInkSoft),
+      borderBlockEnd: `1px solid ${css(r.tapeRule)}`,
+    },
+  },
+  banner: {
+    'status:info': banner(r.paperSunk, r.ink, '--color-accent'),
+    'status:error': banner(r.alarmSoft, r.alarm, '--color-error'),
+    'status:warning': banner(r.cautionSoft, r.caution, '--color-warning'),
+    'status:success': banner(r.fineSoft, r.fine, '--color-success'),
+  },
+  // Column heads are small capitals of our voice, ruled in ink.
+  'table-header-cell': {
+    base: {
+      borderBlockEnd: `1px solid ${css(r.ruleStrong)}`,
+      color: css(r.inkSoft),
+    },
+  },
+})
+
+const HC: Roles = { ...ROLES, ...ROLES_HC }
+
+/** Code on the tape. Their voice is not a rainbow: ink for the words, a soft
+ * ink for what frames them, and two pale tints for literals. The tape is dark
+ * in both modes, so both halves of a pair are light. */
+const syntaxFor = (name: string, r: Roles) =>
+  defineSyntaxTheme({
+    name,
+    tokens: {
+      keyword: pair(r.tapeInk),
+      function: pair(r.tapeInk),
+      type: pair(r.tapeInk),
+      variable: pair(r.tapeInk),
+      tag: pair(r.tapeInk),
+      attribute: pair(r.tapeInk),
+      property: pair(r.tapeInk),
+      string: ['#f0e2a6', '#f0e2a6'],
+      number: ['#c8d8f0', '#c8d8f0'],
+      constant: ['#c8d8f0', '#c8d8f0'],
+      comment: pair(r.tapeInkSoft),
+      operator: pair(r.tapeInkSoft),
+      punctuation: pair(r.tapeInkSoft),
+      background: pair(r.tape),
+    },
+  })
+
+export const syntax = syntaxFor('apiary-verbatim', ROLES)
+export const syntaxHc = syntaxFor('apiary-verbatim-hc', HC)
+
+export const typography = {
+  scale: { base: 14, ratio: 1.2 },
+  body: { family: TYPE.sans, fallbacks: 'system-ui, sans-serif' },
+  heading: {
+    family: TYPE.sans,
+    fallbacks: 'system-ui, sans-serif',
+    weight: 'bold',
+  },
+  code: { family: TYPE.mono, fallbacks: 'ui-monospace, monospace' },
+} as const
+
+export const radius = { base: 0, multiplier: 0 } as const
+export const motion = {
+  fast: 110,
+  medium: 220,
+  slow: 420,
+  ratio: 0.75,
+} as const
+
+export const tokens = tokensFor(ROLES)
+export const localTokens = localFor(ROLES)
+export const components = componentsFor(ROLES)
+
+export const tokensHc = tokensFor(HC)
+export const localTokensHc = localFor(HC)
+export const componentsHc = componentsFor(HC)

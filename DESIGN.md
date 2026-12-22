@@ -255,6 +255,35 @@ A record opened from a list to be read (a run's process, behaviour, threat, requ
 
 The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge with dividers, secondary-ink headers, hover tint; detail and captured values as code. Each row opens its entity; per-row tools are icon-only ghost buttons at the right edge.
 
+## The new look, "Verbatim" (preview)
+
+Xore-Inc/APIARY#5108 gives APIARY a new identity; the direction chosen is **Verbatim**. Until every page is done it is one more choice under Settings > Appearance > Palette, and today's themes are unchanged. When it is complete it becomes the only theme (light and dark, each with a high-contrast version) and this document is rewritten around it.
+
+**The idea.** What a visitor sent is shown word for word; what APIARY reads into it stands beside it. So there are two voices:
+
+- **Paper** is our voice: the page, its text and its rules, in a sans-serif (Schibsted Grotesk).
+- **Tape** is their voice: recorded bytes, in a monospace (Atkinson Hyperlegible Mono) on a dark ground. Every `CodeBlock` stands on the tape.
+- **The marker** (one yellow) ties a quoted part of the tape to the sentence about it. It is the only saturated colour that is not a status.
+
+**It changes the look, not the content.** Every field, column, count, link, filter and action a page shows today stays where it is. Readings are an addition beside the recorded data.
+
+**One source.** `src/themes/apiary/roles.ts` holds every colour and both typefaces by role. The Astryx themes (`verbatim`, `verbatim-hc`) are made from it in `verbatimShared.ts` and built with `bun run theme:build`. Nothing else may hold a colour value.
+
+**Measured, and kept true by `roles.test.ts`:**
+
+|                                             | Light    | Dark    |
+| ------------------------------------------- | -------- | ------- |
+| Tape against paper (areas), first prototype | 19.7 : 1 | 1.1 : 1 |
+| Tape against paper (areas), now             | 12.0 : 1 | 1.2 : 1 |
+| Edge of the tape against the tape           |          | 2.2 : 1 |
+| Edge of the tape against the paper          |          | 1.8 : 1 |
+| Text on paper, lowest                       | 6.1 : 1  | 6.6 : 1 |
+| Text on tape, lowest                        | 5.3 : 1  | 6.9 : 1 |
+
+The tape was softened on purpose: a long shift should not be spent between pure black and pure white. In dark mode both grounds are dark, so the tape is a well below the page, set off by its edge and by the typeface, not by brightness alone. Status is never colour alone: a shape and a word come with it. Shapes are cut straight (no rounding).
+
+**Typefaces** are self-hosted from `@fontsource-variable`; both are under the SIL Open Font License 1.1 (`src/themes/apiary/licenses/`).
+
 ## Do's and Don'ts
 
 ### Do:
