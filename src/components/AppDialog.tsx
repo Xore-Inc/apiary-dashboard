@@ -157,7 +157,7 @@ export function AppDialog({
           isOpen={isOpen && (asking || isLeaving)}
           onOpenChange={(open) => {
             setAsking(open)
-            if (!open && isLeaving) leaving?.reset?.()
+            if (!open && isLeaving) leaving.reset?.()
           }}
           title="Discard changes?"
           description="What you entered in this dialog has not been saved."
@@ -166,7 +166,7 @@ export function AppDialog({
           actionVariant="destructive"
           onAction={() => {
             setAsking(false)
-            if (isLeaving) leaving?.proceed?.()
+            if (isLeaving) leaving.proceed?.()
             else onClose()
           }}
         />
