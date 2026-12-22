@@ -24,6 +24,7 @@ import { ensure } from '#/lib/query'
 import { isNarrowViewport } from '#/lib/viewport'
 import { pageFor, sectionFor } from '#/lib/nav'
 import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
+import { useSessionOnReturn } from '#/lib/sessionReturn'
 
 export const Route = createFileRoute('/_layout')({
   // `?settings=<pane>` opens the settings modal over any page; `?range=` is
@@ -146,6 +147,8 @@ function LayoutComponent() {
   const { user, config, narrow } = Route.useLoaderData()
   // A server-rendered page hydrates without running beforeLoad again.
   bindAccount(user.account)
+  // A tab that comes back checks that it is still the same session (#720).
+  useSessionOnReturn(user)
   const prefs = usePreferences()
   const location = useLocation({
     select: (l) => ({ pathname: l.pathname, searchStr: l.searchStr }),
