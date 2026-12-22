@@ -265,13 +265,17 @@ export function sensorOverview(
   sensor: Sensor,
   reading: SensorReading,
 ): SensorDetail {
-  const timeline: TimeBucket[] = wire.hourly.map((total, i) => ({
-    time: new Date(
-      Date.parse(wire.last_seen) - (wire.hourly.length - 1 - i) * 3600_000,
-    ).toISOString(),
-    total,
-    byProtocol: {},
-  }))
+  // A sensor quiet for the whole window has no last event to count back from.
+  const last = Date.parse(wire.last_seen)
+  const timeline: TimeBucket[] = Number.isNaN(last)
+    ? []
+    : wire.hourly.map((total, i) => ({
+        time: new Date(
+          last - (wire.hourly.length - 1 - i) * 3600_000,
+        ).toISOString(),
+        total,
+        byProtocol: {},
+      }))
   return {
     sensor,
     uniqueSources: wire.unique_sources,
