@@ -49,7 +49,7 @@ async function eventWith(env: string, list: string, sign: RegExp) {
   const named = process.env[env]?.trim()
   const hrefs = named
     ? [`/events/${encodeURIComponent(named)}`]
-    : await discover(page, list, /^\/events\/[^/?]+$/, 15)
+    : await discover(page, list, /^\/events\/[^/?]+(\?|$)/, 15)
   for (const href of hrefs) {
     const text = await open(href)
     if (sign.test(text)) return { href, text }
