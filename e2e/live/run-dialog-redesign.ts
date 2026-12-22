@@ -201,15 +201,12 @@ await step(
       throw new Error(`the address field holds "${value}"`)
     // Live video follows the picked sandbox routes' capability (APIARY#4220), so a
     // URL target that picks the Windows sandbox may offer it: no expectation here.
-    // A URL cannot run yet: Run is off, and says why.
-    if (
-      !(await dialog.getByRole('button', { name: 'Run analysis' }).isDisabled())
-    )
-      throw new Error('Run is enabled for a URL')
-    await dialog
-      .getByText(/URL analysis arrives with URL mode/)
-      .first()
-      .waitFor({ timeout: 5000 })
+    // A URL can run (Auto picks the Windows sandbox). Run turns on once the
+    // catalog is read; it is never pressed here.
+    const run = dialog.getByRole('button', { name: 'Run analysis' })
+    for (let i = 0; i < 20 && (await run.isDisabled()); i++)
+      await page.waitForTimeout(500)
+    if (await run.isDisabled()) throw new Error('Run stays off for a URL')
     await dialog
       .getByRole('tab', { name: 'Browser-only check' })
       .waitFor({ timeout: 5000 })
@@ -332,22 +329,20 @@ await step(
     for (const reason of [
       /UAC is off in the CAPE golden image/,
       /always run elevated/,
-      /Browser runs for URLs arrive with URL mode/,
-      /#4224/,
     ]) {
       if (!reason.test(text))
         throw new Error(`the dialog does not show ${reason}`)
     }
+    // CAPE takes no extra files: the field is off and says so.
     await dialog.getByRole('tab', { name: 'Tools collection' }).click()
-    const tools = await dialog.innerText()
-    if (!/#4223/.test(tools))
-      throw new Error('the Tools collection tab names no issue')
     const upload = dialog.getByLabel('Upload files').first()
     if (
       !(await upload.isDisabled()) &&
       (await upload.getAttribute('aria-disabled')) !== 'true'
     )
-      throw new Error('Upload files is enabled')
+      throw new Error('Upload files is enabled for CAPE')
+    if (!/no way to place extra files/.test(await dialog.innerText()))
+      throw new Error('Upload files does not say why it is off')
   },
 )
 

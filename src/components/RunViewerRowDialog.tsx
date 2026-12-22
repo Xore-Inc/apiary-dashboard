@@ -7,7 +7,7 @@
 // only picks which of the backend's two renderings to show. A threat's
 // stream button opens its connection's stream in the same dialog.
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
@@ -31,6 +31,7 @@ import { DisplayFacts } from '#/components/DisplayRegions'
 import { runViewerRowQuery } from '#/data/resources'
 import type { RunViewerBytes, RunViewerRowDetail } from '#/data/types'
 import { describeError } from '#/lib/actionError'
+import { keepWithin } from '#/lib/query'
 
 export type RowDialogTab = 'connections' | 'http' | 'threats'
 
@@ -124,16 +125,18 @@ export function RowDialog({
   const [page, setPage] = useState(1)
   const [all, setAll] = useState(false)
   const read = useQuery({
-    ...runViewerRowQuery(
-      runId,
-      analyzerId,
-      target.tab,
-      target.row,
-      stream,
-      page,
-      all,
+    ...keepWithin(
+      5,
+      runViewerRowQuery(
+        runId,
+        analyzerId,
+        target.tab,
+        target.row,
+        stream,
+        page,
+        all,
+      ),
     ),
-    placeholderData: keepPreviousData,
   })
   const data = read.data
   return (

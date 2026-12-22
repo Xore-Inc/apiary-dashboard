@@ -35,7 +35,7 @@ function SearchPage() {
   const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
   const run = () => {
     const query = draft.trim() || undefined
     onSubmit(query)
@@ -51,6 +51,7 @@ function SearchPage() {
         <HStack gap={2} vAlign="end">
           <StackItem size="fill">
             <TextInput
+              ref={field}
               label="Search"
               isLabelHidden
               placeholder="IP, session, hash, credential, command…"

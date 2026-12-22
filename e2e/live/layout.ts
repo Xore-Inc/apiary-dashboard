@@ -26,7 +26,12 @@ import {
   signedIn,
 } from './lib'
 
-const EVENT = '48jDIqIBRoScrgju6Dyu'
+/** A stored event: found in the live data by run.ts (samples.ts). */
+const EVENT = process.env.RECENT_EVENT?.trim() ?? ''
+if (!EVENT) {
+  console.log('SKIP RECENT_EVENT is unset (bun e2e/live/samples.ts finds one)')
+  process.exit(2)
+}
 /** The overview's header at 1440 wide, from its top edge to its bottom edge,
  * measured after this change at 101 px (it was 137 px): the Layout's 24 px top
  * padding, the trail, one title line, the bottom padding. The 120 px budget

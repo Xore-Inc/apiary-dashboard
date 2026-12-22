@@ -1,15 +1,14 @@
 // "Recent investigations": the operator's last five targets, listed in the
-// sidebar. Same storage key and entry shape ({kind, value}) as the Go shell
-// and the canonical dashboard, so the list follows the operator across
-// tiers during the transition. Links are built from the kind at render
-// time and never stored, so a tampered entry cannot become a javascript:
-// or off-site link.
+// sidebar, kept per account (accountStorage.ts). Links are built from the
+// kind at render time and never stored, so a tampered entry cannot become a
+// javascript: or off-site link.
 import { useSyncExternalStore } from 'react'
+import { accountKey } from './accountStorage'
 
 export type RecentKind = 'ip' | 'session' | 'payload' | 'events-ip'
 export type RecentEntry = { kind: RecentKind; value: string }
 
-const KEY = 'hp-recent-investigations'
+const KEY = () => accountKey('hp-recent-investigations')
 const MAX = 5
 const listeners = new Set<() => void>()
 let cache: RecentEntry[] | null = null
@@ -51,7 +50,7 @@ function safeEntry(entry: unknown): entry is RecentEntry {
 function read(): RecentEntry[] {
   if (cache) return cache
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    const parsed: unknown = JSON.parse(localStorage.getItem(KEY()) ?? '[]')
     cache = Array.isArray(parsed) ? parsed.filter(safeEntry).slice(0, MAX) : []
   } catch {
     cache = []
@@ -64,7 +63,7 @@ function write(list: RecentEntry[]) {
     .slice(0, MAX)
     .map((entry) => ({ kind: entry.kind, value: entry.value }))
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache))
+    localStorage.setItem(KEY(), JSON.stringify(cache))
   } catch {
     /* storage unavailable: the in-memory list still renders */
   }

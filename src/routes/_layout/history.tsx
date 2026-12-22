@@ -82,7 +82,7 @@ function HistoryPage() {
   const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft, onSubmit] = useQueryDraft(q)
+  const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
   const run = (text: string) => {
     const query = text.trim() || undefined
     onSubmit(query)
@@ -115,6 +115,7 @@ function HistoryPage() {
           <HStack gap={2} vAlign="end">
             <StackItem size="fill">
               <TextInput
+                ref={field}
                 label="History search query"
                 isLabelHidden
                 placeholder="source.ip:203.0.113.7 AND honeypot.event:login.failed"

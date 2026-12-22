@@ -18,6 +18,7 @@ import {
   FRESHNESS,
   createQueryClient,
   ensure,
+  keepWithin,
   resource,
   startQuery,
   usePageQuery,
@@ -301,5 +302,25 @@ describe('navigation', () => {
     await act(() => router.navigate({ href: '/things/7' }))
     await screen.findByText('thing 7')
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('keepWithin (#688)', () => {
+  const event = resource(
+    'readEvent',
+    async (run: string, id: number, page: number) => `${run}/${id}/${page}`,
+    'normal',
+  )
+  const shown = (run: string, id: number, page: number) =>
+    keepWithin(2, event(run, id, page)).placeholderData('r/1/1', {
+      queryKey: event('r', 1, 1).queryKey,
+    })
+
+  it('keeps the answer for another page, never for another record', () => {
+    expect(shown('r', 1, 2)).toBe('r/1/1')
+    expect(shown('r', 2, 1)).toBeUndefined()
+    expect(shown('s', 1, 1)).toBeUndefined()
+    const first = keepWithin(2, event('r', 1, 1))
+    expect(first.placeholderData(undefined, undefined)).toBeUndefined()
   })
 })

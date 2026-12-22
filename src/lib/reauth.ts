@@ -20,6 +20,10 @@ export function beginReauth(here: Here = window.location): boolean {
   return true
 }
 
+/** Whether the session is over and the page is on its way to sign-in: the
+ * browser is not asked to keep unsaved input then (useUnsavedGuard). */
+export const isReauthing = () => reauthing
+
 /** For tests: forget a sign-in under way. */
 export const resetReauth = () => {
   reauthing = false

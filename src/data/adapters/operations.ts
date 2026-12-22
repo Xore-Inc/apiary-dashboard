@@ -13,6 +13,7 @@ import type {
   SensorReading,
   CountRow,
   DeadLetter,
+  DeadLetterList,
   FeedState,
   HoneypotEvent,
   ProblemReport,
@@ -379,8 +380,8 @@ export const curatedSensors = (wire: CuratedSensorsWire) => ({
 export function deadLetters(wire: {
   total: number
   rows: DeadLetterWire[]
-}): DeadLetter[] {
-  return wire.rows.map(deadLetter)
+}): DeadLetterList {
+  return { total: wire.total, rows: wire.rows.map(deadLetter) }
 }
 
 /** One dead letter. `document` is the rejected event itself when `message`

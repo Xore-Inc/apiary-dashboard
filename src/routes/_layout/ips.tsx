@@ -20,6 +20,7 @@ import { apiHref } from '#/lib/apiHref'
 import { ensure, usePageQuery } from '#/lib/query'
 import { sourcesPageQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { textParam } from '#/lib/searchParams'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { useQueryDraft } from '#/lib/useQueryDraft'
@@ -38,10 +39,7 @@ const pageArgs = (request: Required<PageRequest>, search: SourcesSearch) => ({
 export const Route = createFileRoute('/_layout/ips')({
   ssr: pageSsr,
   validateSearch: (search: Record<string, unknown>): SourcesSearch => ({
-    q:
-      typeof search.q === 'string' && search.q.trim() !== ''
-        ? search.q
-        : undefined,
+    q: textParam(search.q),
     page: pageParam(search.page),
   }),
   loaderDeps: ({ search }) => ({ q: search.q, page: search.page }),
@@ -122,7 +120,7 @@ function SourcesPage() {
     request && sourcesPageQuery(pageArgs(request, deps)),
   )
   // The filter lives in the address; typing settles before the page asks again.
-  const [filter, setFilter, onSubmit] = useQueryDraft(deps.q)
+  const [filter, setFilter, onSubmit, field] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
   useEffect(() => {
     // A settled value that is no longer what the box shows is a pending edit
@@ -193,6 +191,7 @@ function SourcesPage() {
       }
       toolbar={
         <TextInput
+          ref={field}
           label="Filter sources"
           isLabelHidden
           size="sm"

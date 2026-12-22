@@ -6,7 +6,7 @@
 // the backend, and for Network the run's capture files (PCAPs, TLS key log).
 // The Actions tab (.../behaviours, step 5) uses the same view.
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
@@ -23,6 +23,7 @@ import {
 import type { DisplayRegion, RunViewerNetwork } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
+import { keepWithin } from '#/lib/query'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { RowDialog } from '#/components/RunViewerRowDialog'
 
@@ -83,8 +84,7 @@ export function ViewerTable({
       ? view
       : null
   const read = useQuery({
-    ...tableQuery(runId, analyzerId, view, q, important, page),
-    placeholderData: keepPreviousData,
+    ...keepWithin(2, tableQuery(runId, analyzerId, view, q, important, page)),
   })
   const data = read.data as TableAnswer | undefined
   return (

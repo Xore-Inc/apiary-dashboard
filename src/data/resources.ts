@@ -70,6 +70,7 @@ import {
   getLlmAnalysis,
   getMail,
   getMlAnomalies,
+  getOpenAlertCount,
   getNetwork,
   getNetworkCampaigns,
   getShellSummary,
@@ -97,6 +98,7 @@ import {
   getPayloadDelivery,
   getPayloads,
   getPreferences,
+  getProblemReport,
   getProblemReports,
   getRecordings,
   getRelated,
@@ -186,6 +188,11 @@ export const filterValuesQuery = resource(
 // ---- live: asked again on every visit, and on focus/reconnect ----------
 
 export const alertsQuery = resource('getAlerts', getAlerts, 'live')
+export const openAlertCountQuery = resource(
+  'getOpenAlertCount',
+  getOpenAlertCount,
+  'live',
+)
 /** The event explorer and live feed: one entry per filter set and page. */
 // Refreshed every 3 s while live: unchanged rows stay the same objects, so
 // only the rows that arrived render (lib/rowIdentity.ts, #578).
@@ -309,6 +316,11 @@ export const deadLettersQuery = resource(
 export const problemReportsQuery = resource(
   'getProblemReports',
   getProblemReports,
+  'normal',
+)
+export const problemReportQuery = resource(
+  'getProblemReport',
+  getProblemReport,
   'normal',
 )
 export const mlAnomaliesQuery = resource(

@@ -7,7 +7,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Theme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '#/themes/neutral/neutral-family'
-import { FilterSelect, listParam, toParam } from './FilterSelect'
+import { listParam, toParam } from '#/lib/searchParams'
+import { FilterSelect } from './FilterSelect'
 
 const OPTIONS = [
   { value: 'conpot-s7-1200', count: 299 },

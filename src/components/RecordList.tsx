@@ -20,6 +20,7 @@ import { Link } from '@astryxdesign/core/Link'
 import { InboxIcon } from '@heroicons/react/24/outline'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { formatNumber } from '#/lib/format'
+import { accountKey } from '#/lib/accountStorage'
 import { saveListContext } from '#/lib/listContext'
 import { useRowActivation } from './useRowActivation'
 import { PageFrame } from './PageFrame'
@@ -118,7 +119,7 @@ export function RecordList<T extends Record<string, unknown>>({
   const listHref = location.href
   // The page number is remembered per list address, so Back from an entity
   // page lands on the same page of the same filtered list.
-  const pageKey = `apiary.page:${listHref}`
+  const pageKey = accountKey(`apiary.page:${listHref}`)
   const [page, setPageState] = useState(1)
   useEffect(() => {
     let saved = 0

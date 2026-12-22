@@ -1,9 +1,10 @@
 // The range control on the overview and the alert list, as a viewer (APIARY#426):
 // the overview's event count grows with the window (24 hours, 7 days, All time),
 // a custom span gives a count between them and is captioned with its span, and
-// the alert list pages through All time to the oldest alert.
+// the alert list pages to the oldest alert of a window of a few pages.
 //
-//   BETA_URL=… BETA_STORAGE_STATE=… SPAN=2026-11-01T00:00Z..2026-11-08T00:00Z bun e2e/live/ranges.ts
+//   BETA_URL=… BETA_STORAGE_STATE=… [SPAN=2026-11-01T00:00Z..2026-11-08T00:00Z] bun e2e/live/ranges.ts
+//     SPAN defaults to the day ending an hour ago, so it always has events
 import {
   base,
   check,
@@ -16,7 +17,13 @@ import {
   signedIn,
 } from './lib'
 
-const span = process.env.SPAN?.trim() || '2026-11-01T00:00Z..2026-11-08T00:00Z'
+/** The `hours` up to an hour ago, as the range control writes a custom span. */
+const spanOf = (hours: number) => {
+  const minute = (at: number) => `${new Date(at).toISOString().slice(0, 16)}Z`
+  const end = Date.now() - 3_600_000
+  return `${minute(end - hours * 3_600_000)}..${minute(end)}`
+}
+const span = process.env.SPAN?.trim() || spanOf(24)
 
 // "29.1M", "40.4K", "3,321": the tile's compact figure as a number.
 const parseCompact = (value: string): number => {
@@ -102,8 +109,8 @@ if (custom && week && everything) {
 }
 await page.screenshot({ path: shot('overview-custom-span'), fullPage: false })
 
-// 3. The alert list, All time: paged to the end, the oldest alert reached.
-let text = await open('/alerts?range=all')
+// 3. The alert list. All time says how many there are; paging to the oldest is
+// proved on a window of a few pages (All time had about 92,000 in December).
 const shownOf = (value: string) => {
   const match = value.match(/Showing ([\d,]+) of ([\d,]+) alerts/)
   return match
@@ -113,10 +120,22 @@ const shownOf = (value: string) => {
       }
     : undefined
 }
-const first = shownOf(text)
+const allTime = shownOf(await open('/alerts?range=all'))
 check(
-  first !== undefined,
+  allTime !== undefined,
   'the alert list shows its count (All time)',
+  allTime ? `${allTime.shown} of ${allTime.total}` : 'no count line',
+)
+let first: ReturnType<typeof shownOf>
+for (const hours of [1, 3, 6, 12, 24, 72, 168]) {
+  first = shownOf(
+    await open(`/alerts?range=${encodeURIComponent(spanOf(hours))}`),
+  )
+  if (first && first.total > first.shown) break
+}
+check(
+  first !== undefined && first.total > first.shown,
+  'a window has more alerts than one page',
   first ? `first page ${first.shown} of ${first.total}` : 'no count line',
 )
 const countNow = () =>
@@ -150,16 +169,15 @@ for (; clicks < 400; clicks++) {
     { timeout: 120_000 },
   )
 }
-text = await page.evaluate(() => document.body.innerText)
-const end = shownOf(text)
+const end = shownOf(await page.evaluate(() => document.body.innerText))
 check(
   end !== undefined &&
     end.shown === end.total &&
     first !== undefined &&
     end.total === first.total,
-  'paging reaches the oldest alert: every alert in All time is listed',
+  'paging reaches the oldest alert: every alert of the window is listed',
   `shown ${end?.shown} of ${end?.total} after ${clicks} pages`,
 )
-await page.screenshot({ path: shot('alerts-all-time-oldest'), fullPage: false })
+await page.screenshot({ path: shot('alerts-window-oldest'), fullPage: false })
 
 await done(browser)

@@ -38,6 +38,8 @@ export interface SessionUser {
   name: string
   email: string
   roles: string[]
+  /** Opaque and stable per account: scopes what the browser keeps. */
+  account?: string
 }
 
 export interface Sensor extends Record<string, unknown> {
@@ -419,6 +421,19 @@ export interface Paged<T> {
   rows: T[]
   total: number
   offset: number
+}
+
+/** A paged list, and how many of all its entries carry each value of the
+ * store's counted field (the backend counts them, whatever is chosen). */
+export interface CountedPage<T> extends Paged<T> {
+  counts: Array<{ key: string; count: number }>
+}
+
+/** The open alerts of a window as counted at `asOf`: what a confirmed
+ * "acknowledge all" takes, and nothing that arrived later. */
+export interface OpenAlertCount {
+  matching: number
+  asOf: string
 }
 
 /** Which page to fetch. Without a limit, every matching row (exports). */
@@ -834,6 +849,8 @@ export interface SensorMeasure {
  * and the artefact worth running the sensor for. */
 export interface SensorReading {
   what: string
+  /** What the event page calls the recorded name, where it is not a login's. */
+  nameLabel?: string
   columns: Array<{
     header: string
     field: string | string[]
@@ -2958,6 +2975,12 @@ export interface SearchGroup {
   /** Where the rest of this group's matches are listed, when there are
    * more than shown. */
   moreHref?: string
+}
+
+/** The newest rejected documents, and how many the query matches in all. */
+export interface DeadLetterList {
+  total: number
+  rows: DeadLetter[]
 }
 
 export interface DeadLetter extends Record<string, unknown> {

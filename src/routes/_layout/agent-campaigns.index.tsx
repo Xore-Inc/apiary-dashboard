@@ -17,16 +17,28 @@ import { categoryLabel } from '#/components/details/AgentCampaign'
 import { entityHref } from '#/lib/entities'
 import { ensure, usePageQuery } from '#/lib/query'
 import { agentCampaignsQuery } from '#/data/resources'
+import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 export const Route = createFileRoute('/_layout/agent-campaigns/')({
   ssr: pageSsr,
-  validateSearch: (search: Record<string, unknown>): { category?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { category?: string; page?: number } => ({
     category:
       typeof search.category === 'string' && search.category
         ? search.category
         : undefined,
+    page: pageParam(search.page),
   }),
-  loader: ({ context }) => ensure(context, agentCampaignsQuery()),
+  loaderDeps: ({ search }) => ({
+    category: search.category,
+    page: search.page,
+  }),
+  loader: async ({ deps, context }) =>
+    ensure(
+      context,
+      agentCampaignsQuery(await pageRequest(context, deps.page), deps.category),
+    ),
   component: AgentCampaignsPage,
   pendingComponent: AgentCampaignsPage,
 })
@@ -79,20 +91,11 @@ const columns: TableColumn<AgentCampaign>[] = [
 ]
 
 function AgentCampaignsPage() {
-  const campaigns = usePageQuery(agentCampaignsQuery())
-  const { category } = Route.useSearch()
-
-  const counts = new Map<string, number>()
-  for (const campaign of campaigns ?? []) {
-    for (const cat of campaign.categories)
-      counts.set(cat, (counts.get(cat) ?? 0) + 1)
-  }
-  const tiles = [...counts].sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  const { category, page } = Route.useLoaderDeps()
+  const request = usePageRequest(page)
+  const campaigns = usePageQuery(
+    request && agentCampaignsQuery(request, category),
   )
-  const rows = category
-    ? campaigns?.filter((campaign) => campaign.categories.includes(category))
-    : campaigns
 
   return (
     <RecordList
@@ -102,9 +105,7 @@ function AgentCampaignsPage() {
         <>
           <Text type="supporting">
             <Pending>
-              {campaigns &&
-                rows &&
-                `${category ? `${rows.length} of ${campaigns.length}` : campaigns.length} campaigns`}
+              {campaigns && `${formatNumber(campaigns.total)} campaigns`}
             </Pending>
           </Text>
           {category && (
@@ -127,7 +128,7 @@ function AgentCampaignsPage() {
           />
           <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={4}>
             {!campaigns && <SkeletonTiles count={4} />}
-            {tiles.map(([cat, count]) => (
+            {campaigns?.counts.map(({ key: cat, count }) => (
               <StatTile
                 key={cat}
                 label={categoryLabel(cat)}
@@ -139,7 +140,8 @@ function AgentCampaignsPage() {
           </Grid>
         </VStack>
       }
-      rows={rows}
+      rows={campaigns?.rows}
+      paging={campaigns}
       columns={columns}
       getId={(row) => row.id}
       getHref={(row) => entityHref('agent-campaign', row.id)!}
