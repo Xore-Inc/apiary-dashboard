@@ -368,7 +368,7 @@ export async function resolveSamples(
         hash,
         await read<Catalog>('getAnalyzerCatalog', hash).catch(() => null),
       )
-    return catalogs.get(hash)!
+    return catalogs.get(hash) ?? null
   }
   // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.
   // Nor does a truncated ELF, which the dialog offers no Linux sandbox for (#540): the analysed sample first,
@@ -398,7 +398,7 @@ export async function resolveSamples(
   )[0]?.hash
   // A truncated ELF: the catalog's classification says so (the dialog's Auto picks static only for one).
   for (const elf of elfs) {
-    if ((await catalogOf(elf.hash)).classification?.truncated === true) {
+    if ((await catalogOf(elf.hash))?.classification?.truncated === true) {
       out.SAMPLE_TRUNCATED = elf.hash
       break
     }
