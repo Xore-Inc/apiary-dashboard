@@ -30,6 +30,7 @@ import type {
   RevDeckAction,
   SandboxRun,
   DeadLetter,
+  DeadLetterList,
   EventDetail,
   IpProfile,
   Preferences,
@@ -462,7 +463,7 @@ export interface Queries {
   ) => Promise<void>
   getReplayDetail: (shasum: string) => Promise<ReplayDetail | null>
   searchAll: (query: string, limit?: number) => Promise<SearchGroup[]>
-  getDeadLetters: (query: string) => Promise<DeadLetter[]>
+  getDeadLetters: (query: string) => Promise<DeadLetterList>
   getDeadLetter: (id: string) => Promise<DeadLetter | null>
   purgeDeadLetters: (query: string) => Promise<number>
   getProblemReports: () => Promise<ProblemReport[]>

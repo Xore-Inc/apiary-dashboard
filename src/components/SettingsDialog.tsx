@@ -39,6 +39,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { useToast } from '@astryxdesign/core/Toast'
 import { Token } from '@astryxdesign/core/Token'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -100,6 +101,7 @@ import { settingsQuery } from '#/data/resources'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useDebouncedSave } from '#/lib/useDebouncedSave'
 import { useUnsavedGuard } from '#/lib/useUnsavedGuard'
 
 export type { PaneId } from './settings/registry'
@@ -2021,16 +2023,26 @@ export function SettingsDialog({
   const isNarrow = useMediaQuery(NARROW_VIEWPORT)
   const [data, setData] = useState<SettingsData | null>(null)
   const [prefs, setPrefs] = useState<Preferences | null>(null)
-  const [saveState, setSaveState] = useState<
-    'idle' | 'saving' | 'saved' | 'failed'
-  >('idle')
   const [dirtyPanels, setDirtyPanels] = useState<ReadonlySet<PaneId>>(new Set())
   // A navigation or close waiting on "discard unsaved changes?".
   const [pending, setPending] = useState<{
     run: () => void
     label: string
   } | null>(null)
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const toast = useToast()
+  // The whole app shows a change at once (an optimistic write to the cached
+  // preferences, rolled back if the save is refused), then the routes re-run
+  // with it (data/writes.ts).
+  const { state: saveState, push: savePreferences } = useDebouncedSave(
+    (next: Preferences) => savePrefs.mutateAsync(next),
+    () =>
+      void toast({
+        body: 'Your last settings change was not saved.',
+        type: 'error',
+      }),
+  )
+  // Two changes in one tick both build on the newest preferences.
+  const latest = useRef<Preferences>(undefined)
   // The first read failed: say so instead of a skeleton for good (#695). A
   // later failure keeps the settings already shown.
   const [loadFailed, setLoadFailed] = useState(false)
@@ -2048,7 +2060,6 @@ export function SettingsDialog({
   useEffect(() => {
     void reload()
   }, [reload])
-  useEffect(() => () => clearTimeout(saveTimer.current), [])
 
   const setDirty = useCallback((panel: PaneId, dirty: boolean) => {
     setDirtyPanels((prev) => {
@@ -2065,21 +2076,10 @@ export function SettingsDialog({
     // The controls are disabled for a viewer; this keeps a stray change from
     // reaching the backend, which refuses it (APIARY#3857).
     if (!isAdmin) return
-    setPrefs((current) => {
-      const next = { ...(current ?? data!.preferences), ...patch }
-      clearTimeout(saveTimer.current)
-      setSaveState('saving')
-      saveTimer.current = setTimeout(() => {
-        // The whole app shows them at once (an optimistic write to the
-        // cached preferences, rolled back if the save is refused), then the
-        // routes re-run with them (data/writes.ts).
-        savePrefs.mutateAsync(next).then(
-          () => setSaveState('saved'),
-          () => setSaveState('failed'),
-        )
-      }, 400)
-      return next
-    })
+    const next = { ...(latest.current ?? prefs ?? data!.preferences), ...patch }
+    latest.current = next
+    setPrefs(next)
+    savePreferences(next)
   }
 
   const guard = (run: () => void, label: string) => {

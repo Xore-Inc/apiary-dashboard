@@ -3211,7 +3211,9 @@ describe('dead letters (APIARY#3846)', () => {
         },
       }),
     )
-    const [letter] = await live('getDeadLetters')('')
+    const {
+      rows: [letter],
+    } = await live('getDeadLetters')('')
     expect(letter).toMatchObject({
       id: 'qJJS',
       source: 'zeek',
@@ -3336,7 +3338,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
         },
       }),
     )
-    const rows = await live('getDeadLetters')('')
+    const { rows } = await live('getDeadLetters')('')
     expect(rows[0]).toMatchObject({
       id: 'dl-2',
       timestamp: '2026-10-04T19:00:00Z',
@@ -3362,7 +3364,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
         },
       }),
     )
-    expect((await live('getDeadLetters')(''))[0]).toMatchObject({
+    expect((await live('getDeadLetters')('')).rows[0]).toMatchObject({
       reason: 'boom',
       source: 'filebeat',
     })
@@ -3383,7 +3385,7 @@ describe('the dead-letter purge, an admin-only destructive write', () => {
     // Gap #8. There is no `_index` on the row to read, so the page's column
     // is blank rather than guessed at from the store name.
     stub(operationsFixtures())
-    expect((await live('getDeadLetters')(''))[0].index).toBe('')
+    expect((await live('getDeadLetters')('')).rows[0].index).toBe('')
   })
 })
 

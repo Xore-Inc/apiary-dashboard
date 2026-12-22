@@ -2960,6 +2960,12 @@ export interface SearchGroup {
   moreHref?: string
 }
 
+/** The newest rejected documents, and how many the query matches in all. */
+export interface DeadLetterList {
+  total: number
+  rows: DeadLetter[]
+}
+
 export interface DeadLetter extends Record<string, unknown> {
   id: string
   timestamp: string
