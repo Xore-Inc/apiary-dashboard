@@ -21,11 +21,11 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { formatBytes } from '#/lib/format'
-import { FilterSelect } from '../FilterSelect'
+import { FilterSelect } from '../../FilterSelect'
 import { Button } from '@astryxdesign/core/Button'
 import { Selector } from '@astryxdesign/core/Selector'
-import { FILE_LIMIT_BYTES, validUrl } from './useRunEditor'
-import type { RunEditorState, TargetKind, UrlMode } from './useRunEditor'
+import { FILE_LIMIT_BYTES, validUrl } from './useRunDialog'
+import type { RunEditorState, TargetKind, UrlMode } from './useRunDialog'
 
 export function TargetBlock({
   d,

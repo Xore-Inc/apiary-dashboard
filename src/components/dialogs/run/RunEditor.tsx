@@ -29,8 +29,8 @@ import { BrowserOnlyBody, ProBody, SimpleBody } from './Bodies'
 import { PresetBar } from './PresetBar'
 import { SharesMade } from './SharesMade'
 import { EditorActions, EditorTabs, RUN_PANEL_ID } from './TopBar'
-import { useRunEditor } from './useRunEditor'
-import type { QueuedRun, RunEditorInit, RunEditorState } from './useRunEditor'
+import { useRunEditor } from './useRunDialog'
+import type { QueuedRun, RunEditorInit, RunEditorState } from './useRunDialog'
 
 /** What the address names: another one is another editor. */
 const editorOf = (search: NewRunSearch) =>
