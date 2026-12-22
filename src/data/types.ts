@@ -836,6 +836,8 @@ export interface SensorMeasure {
  * and the artefact worth running the sensor for. */
 export interface SensorReading {
   what: string
+  /** What the event page calls the recorded name, where it is not a login's. */
+  nameLabel?: string
   columns: Array<{
     header: string
     field: string | string[]

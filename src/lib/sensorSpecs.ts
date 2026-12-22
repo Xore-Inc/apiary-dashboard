@@ -20,6 +20,8 @@ export type SensorCatalogEntry = {
   kind: string
   /** One phrase: what this sensor is and what it captures. */
   what: string
+  /** What the event page calls the recorded name, where it is not a login's. */
+  nameLabel?: string
   protocols: string[]
   ports: Array<{ proto: 'tcp' | 'udp'; port: number }>
   ingress: Array<'portbridge' | 'traefik' | 'direct'>
@@ -378,24 +380,30 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
   {
     id: 'rdp-honeypot',
     kind: 'RDP honeypot',
-    what: 'RDP: the credentials offered and the security protocols requested',
+    // The sensor reads the first X.224 request and closes: a cookie is a
+    // claim made before authentication, never a login (#573).
+    what: 'RDP: the first connection request, with the name the client claimed in its mstshash cookie (if any) and the security protocols it asked for; the sensor closes before any authentication',
+    nameLabel: 'Claimed name',
     protocols: ['rdp'],
     ports: [{ proto: 'tcp', port: 3389 }],
     ingress: ['portbridge'],
     columns: [
       { header: 'event', field: 'event', mono: true },
-      { header: 'username', field: ['canonical_user', 'username'], mono: true },
-      { header: 'password', field: 'canonical_pass', mono: true },
+      {
+        header: 'claimed name (mstshash cookie)',
+        field: ['canonical_user', 'username'],
+        mono: true,
+      },
       { header: 'requested protocols', field: 'requested_protocols' },
     ],
     artefacts: [{ label: 'Captured exchange', field: 'data' }],
     tops: [
-      { label: 'cookie usernames', field: 'username' },
+      { label: 'names claimed in the cookie', field: 'username' },
       { label: 'requested protocols', field: 'requested_protocols' },
     ],
     measures: [
       { label: 'RDP connections', match: eq('event', 'connect') },
-      { label: 'usernames offered', match: has('username') },
+      { label: 'cookies with a name', match: has('username') },
     ],
   },
   {
@@ -702,6 +710,11 @@ export const specOf = (sensor: string): SensorCatalogEntry | undefined =>
 export function readingOf(sensor: string): SensorReading {
   const spec = specOf(sensor)
   return spec
-    ? { what: spec.what, columns: spec.columns, artefacts: spec.artefacts }
+    ? {
+        what: spec.what,
+        nameLabel: spec.nameLabel,
+        columns: spec.columns,
+        artefacts: spec.artefacts,
+      }
     : { what: '', columns: [], artefacts: [] }
 }

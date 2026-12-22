@@ -23,6 +23,28 @@ function usable(base: string | undefined): base is string {
 
 const trim = (base: string) => base.replace(/\/+$/, '')
 
+/** Five minutes on either side of what was observed. */
+const MARGIN_MS = 5 * 60_000
+
+/** The time around an observation, or nothing when its time cannot be read.
+ * A Community ID repeats when a client reuses a source port on another day,
+ * so a pivot on one is only precise inside such a window. */
+function windowAround(first: string, last = first) {
+  const from = Date.parse(first)
+  const to = Date.parse(last || first)
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return undefined
+  return {
+    from: new Date(from - MARGIN_MS),
+    to: new Date(Math.max(from, to) + MARGIN_MS),
+  }
+}
+
+/** Arkime's own window: whole seconds, or `date=-1` for all it still has. */
+const arkimeWindow = (window: ReturnType<typeof windowAround>) =>
+  window
+    ? `startTime=${Math.floor(window.from.getTime() / 1000)}&stopTime=${Math.ceil(window.to.getTime() / 1000)}`
+    : 'date=-1'
+
 /** EveBox, Kibana and Arkime for one event, in that order. */
 export function eventToolLinks(
   event: Pick<HoneypotEvent, 'srcIp' | 'timestamp' | 'communityId'>,
@@ -30,6 +52,9 @@ export function eventToolLinks(
 ): ToolLink[] {
   const flow = event.communityId
   const ip = event.srcIp
+  // An event with neither names nothing to look for.
+  if (!flow && !ip) return []
+  const window = windowAround(event.timestamp)
   const out: ToolLink[] = []
   // A Community ID is base64 ('+', '/', '='): unencoded, a '+' reads as a
   // space and the search quietly matches nothing.
@@ -41,12 +66,12 @@ export function eventToolLinks(
       purpose: flow ? 'IDS alerts on this flow' : 'IDS alerts from this source',
     })
   }
-  if (usable(links.kibana)) {
-    const at = Date.parse(event.timestamp)
-    const from = new Date(at - 5 * 60_000).toISOString()
-    const to = new Date(at + 5 * 60_000).toISOString()
+  // Without a time there is no moment to look around.
+  if (usable(links.kibana) && window) {
     const query = flow ? `network.community_id:"${flow}"` : ip
-    const g = encodeURIComponent(`(time:(from:'${from}',to:'${to}'))`)
+    const g = encodeURIComponent(
+      `(time:(from:'${window.from.toISOString()}',to:'${window.to.toISOString()}'))`,
+    )
     const a = encodeURIComponent(`(query:(language:kuery,query:'${query}'))`)
     out.push({
       tool: 'Kibana',
@@ -55,13 +80,16 @@ export function eventToolLinks(
     })
   }
   if (usable(links.arkime)) {
+    // The source search is wide on purpose; the flow search only for want of a time (#572).
     const expression = flow ? `communityId == "${flow}"` : `ip == ${ip}`
     out.push({
       tool: 'Arkime',
-      href: `${trim(links.arkime)}/sessions?date=-1&expression=${encodeURIComponent(expression)}`,
-      purpose: flow
-        ? 'The packets of this flow'
-        : 'Every session of this source',
+      href: `${trim(links.arkime)}/sessions?${arkimeWindow(flow ? window : undefined)}&expression=${encodeURIComponent(expression)}`,
+      purpose: !flow
+        ? 'Every session of this source, on all days kept'
+        : window
+          ? 'The packets of this flow'
+          : 'Every flow with this id, on all days kept (the event has no time)',
     })
   }
   return out
@@ -70,31 +98,29 @@ export function eventToolLinks(
 /** APIARY#4075: one network flow of a session (its Community ID and the
  * span the session's records cover) in the tools that hold its packets and
  * alerts. Arkime's time window is the flow's own span with five minutes on
- * either side, because a Community ID repeats when a client reuses a source
- * port on another day; the PCAP link downloads exactly those packets. */
+ * either side; the PCAP link downloads exactly those packets. */
 export function flowToolLinks(
   flow: { communityId: string; first: string; last: string },
   links: DeploymentLinks,
 ): ToolLink[] {
   const out: ToolLink[] = []
-  const expression = `communityId == "${flow.communityId}"`
-  const from = Math.floor(Date.parse(flow.first) / 1000) - 300
-  const to = Math.ceil(Date.parse(flow.last || flow.first) / 1000) + 300
-  const window =
-    Number.isFinite(from) && Number.isFinite(to)
-      ? `startTime=${from}&stopTime=${to}`
-      : 'date=-1'
+  const expression = encodeURIComponent(`communityId == "${flow.communityId}"`)
+  const window = windowAround(flow.first, flow.last)
   if (usable(links.arkime)) {
     out.push({
       tool: 'Arkime',
-      href: `${trim(links.arkime)}/sessions?${window}&expression=${encodeURIComponent(expression)}`,
-      purpose: 'The packets of this flow',
+      href: `${trim(links.arkime)}/sessions?${arkimeWindow(window)}&expression=${expression}`,
+      purpose: window
+        ? 'The packets of this flow'
+        : 'Every flow with this id, on all days kept',
     })
-    out.push({
-      tool: 'PCAP',
-      href: `${trim(links.arkime)}/api/sessions/pcap/flow.pcap?${window}&expression=${encodeURIComponent(expression)}`,
-      purpose: 'Download this flow as PCAP',
-    })
+    // A download names one flow: without its time it could hold others.
+    if (window)
+      out.push({
+        tool: 'PCAP',
+        href: `${trim(links.arkime)}/api/sessions/pcap/flow.pcap?${arkimeWindow(window)}&expression=${expression}`,
+        purpose: 'Download this flow as PCAP',
+      })
   }
   if (usable(links.evebox)) {
     out.push({
