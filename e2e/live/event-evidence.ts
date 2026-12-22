@@ -81,7 +81,7 @@ if (client) {
 
 const server = await eventWith(
   'EVENT_SERVER_HASSH',
-  '/events?sensor=zeek&proto=ssh&range=7d',
+  '/events?sensor=zeek-proxy,zeek&proto=ssh&range=7d',
   /SSH server offered/,
 )
 if (server) {
