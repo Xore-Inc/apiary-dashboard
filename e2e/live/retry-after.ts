@@ -28,7 +28,7 @@ await settle(page)
 await installServerFns(page)
 const id = await page.evaluate(() => {
   const ids = (window as unknown as { __ids: Record<string, string> }).__ids
-  return Object.keys(ids).find((key) => ids[key] === 'getReports') ?? ''
+  return Object.keys(ids).find((key) => ids[key] === 'getReportHistory') ?? ''
 })
 if (!id) {
   fail('the reports read is in the loaded chunks')
@@ -42,7 +42,7 @@ await page.route(`**/_serverFn/${id}*`, async (route) => {
   if (refusals <= 0) return route.continue()
   refusals -= 1
   const error = new Error(
-    `getReports: 503 overloaded retry-after=${WAIT_SECONDS}`,
+    `getReportHistory: 503 overloaded retry-after=${WAIT_SECONDS}`,
   )
   return route.fulfill({
     status: 503,

@@ -402,6 +402,7 @@ describe('which queries the real backend answers', () => {
         'generatePayloadReport',
         'generateReport',
         'generateReportFrom',
+        'getReportHistory',
         'getReports',
         'previewReport',
         'saveReportDefinition',
@@ -4399,6 +4400,35 @@ describe('the reports studio reads its page', () => {
     expect(calls.map((url) => new URL(url).pathname)).toEqual([
       '/api/v1/reports/page',
     ])
+  })
+
+  it('asks for the history with its filters, and passes it through (#700)', async () => {
+    const history = {
+      rows: [],
+      matched: 0,
+      total: 3,
+      kept: 100,
+      origins: [{ value: 'manual', label: 'Manual', count: 3 }],
+      templates: [],
+    }
+    const calls = stub({ '/api/v1/reports/history': history })
+    expect(
+      await live('getReportHistory')({
+        origin: 'schedule',
+        template: 'executive,payload',
+      }),
+    ).toEqual(history)
+    const asked = new URL(calls[0])
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(asked.searchParams)).toEqual({
+      origin: 'schedule',
+      template: 'executive,payload',
+    })
+  })
+
+  it('never shows an empty history for a missing route', async () => {
+    stub({ '/api/v1/reports/history': fail(404) })
+    await expect(live('getReportHistory')({})).rejects.toThrow(ApiError)
   })
 
   it('fails as an error, never as a studio with nothing in it', async () => {

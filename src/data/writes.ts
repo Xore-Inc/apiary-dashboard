@@ -74,6 +74,7 @@ import {
   preferencesQuery,
   problemReportQuery,
   problemReportsQuery,
+  reportHistoryQuery,
   reportsQuery,
   revDeckRunQuery,
   sandboxRunQuery,
@@ -201,7 +202,7 @@ export const purgeDeadLettersWrite = () =>
     sourceHealthQuery.key,
   ])
 
-const REPORT_READS = [reportsQuery.key]
+const REPORT_READS = [reportsQuery.key, reportHistoryQuery.key]
 export const deleteGeneratedReportWrite = () =>
   plain(deleteGeneratedReport, REPORT_READS)
 export const deleteReportDefinitionWrite = () =>

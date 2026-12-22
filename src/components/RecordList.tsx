@@ -79,7 +79,7 @@ type RecordListProps<T extends Record<string, unknown>> = {
   /** The column whose cell is the row's link (the first by default); false
    * where that cell already holds links of its own. */
   linkColumn?: string | false
-  emptyState: { title: string; description: string }
+  emptyState: { title: string; description: string; actions?: ReactNode }
   pageSize?: number
   /** Server-paged: `rows` is one page of `total` matches, starting at
    * `offset`. The page lives in `?page=`, so the loader fetches only it;
