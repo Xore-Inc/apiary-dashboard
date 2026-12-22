@@ -117,6 +117,44 @@ describe('the inline script', () => {
   })
 })
 
+describe('a press the page is redrawn under', () => {
+  const press = (on: Element, type: string, x = 5) =>
+    on.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, clientX: x, clientY: 5 }),
+    )
+  const html = '<button data-replay>Investigations</button>'
+
+  beforeEach(() => new Function(EARLY_CLICK_SCRIPT)())
+
+  it('counts, though no click reaches any control', () => {
+    const control = button(html)
+    press(control, 'pointerdown')
+    document.body.replaceChildren()
+    const copy = button(html)
+    const pressed = vi.fn()
+    copy.addEventListener('click', pressed)
+    press(copy, 'pointerup')
+    press(document.body, 'click')
+    releaseEarlyClick()
+    expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['the control stayed', false, 5],
+    ['the pointer moved away', true, 80],
+  ])('does not count when %s', (_, redrawn, x) => {
+    const control = button(html)
+    press(control, 'pointerdown')
+    if (redrawn) document.body.replaceChildren()
+    const up = redrawn ? button(html) : control
+    const pressed = vi.fn()
+    up.addEventListener('click', pressed)
+    press(up, 'pointerup', x)
+    releaseEarlyClick()
+    expect(pressed).not.toHaveBeenCalled()
+  })
+})
+
 describe('releaseWhenReady', () => {
   it('waits for the route to load', () => {
     vi.useFakeTimers()

@@ -381,7 +381,7 @@ await step('a Linux process opens from the process tree', async () => {
 })
 
 await step(
-  'the Results menu downloads the STIX bundle and the zip stays disabled',
+  'the Results menu downloads the STIX bundle and no zip for a viewer',
   async () => {
     await page.goto(`${base}/reports/cape/${CAPE_SHA}`, {
       waitUntil: 'domcontentloaded',
@@ -394,8 +394,9 @@ await step(
       .getByRole('button', { name: 'Results' })
       .first()
       .click({ timeout: 15_000 })
-    const zip = page.getByText('Download all data (zip)').first()
-    await zip.waitFor({ timeout: 10_000 })
+    // The zip is for administrators; this run signs in as a viewer.
+    if (await page.getByText('Download all data (zip)').count())
+      throw new Error('the zip is offered to a viewer')
     const download = page.waitForEvent('download', { timeout: 20_000 })
     await page
       .getByText('STIX 2.1', { exact: true })
