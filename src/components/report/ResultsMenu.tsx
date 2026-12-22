@@ -1,8 +1,9 @@
-// The Results menu of a run report (APIARY #4102, phase 2, slice 4): the exports
-// the page can make itself, the local-LLM summary and Sigma rules (APIARY#4146,
-// their own pages of the report), and the zip of the run's data. Downloads the
-// page makes are built in the browser from the same model the page shows; the
-// zip is built by the backend (APIARY#4560) and only offered to administrators.
+// The Results menu of a run report (APIARY #4102, phase 2, slice 4): the
+// exports, the local-LLM summary and Sigma rules (APIARY#4146, their own pages
+// of the report), and the zip of the run's data. STIX and MISP are built by the
+// backend, the same files the zip carries (dash#727); the text report, JSON
+// summary, IOC list and graph are built from the model the page shows. The zip
+// (APIARY#4560) is only offered to administrators.
 import {
   DropdownMenu,
   DropdownMenuDivider,
@@ -12,14 +13,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
 import { Icon } from '@astryxdesign/core/Icon'
 import type { RunReportModel } from '#/lib/runReportModel'
 import { IOC_LABEL } from '#/lib/runIocs'
-import {
-  jsonSummary,
-  mispEvent,
-  processSvg,
-  stixBundle,
-  textReport,
-} from '#/lib/runExports'
-import type { ExportContext } from '#/lib/runExports'
+import { jsonSummary, processSvg, textReport } from '#/lib/runExports'
 import { useIsAdmin } from '#/lib/session'
 
 /** Makes a file in the browser and starts its download. The object URL is released after the click. */
@@ -34,12 +28,15 @@ export function saveFile(name: string, content: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const context = (): ExportContext => ({
-  uuid: () => crypto.randomUUID(),
-  now: new Date().toISOString(),
-})
 const stem = (model: RunReportModel) =>
   `${model.kind}-${model.sha.slice(0, 12)}`
+
+/** One export of the run, built by the backend as the zip carries it (dash#727). */
+export const runExportHref = (
+  model: RunReportModel,
+  name: 'stix-2.1.json' | 'misp-event.json',
+) =>
+  `/api/run-export/${encodeURIComponent(model.reportKind)}/${encodeURIComponent(model.reportId)}/${name}`
 
 /** The zip of the run's whole data, built by the backend (APIARY#4560). Administrators. */
 export const runZipHref = (model: RunReportModel) =>
@@ -123,24 +120,12 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
         <DropdownMenuItem
           label="STIX 2.1"
           description="Indicators, ATT&CK patterns and a report"
-          onClick={() =>
-            saveFile(
-              `${stem(model)}-stix.json`,
-              stixBundle(model, context()),
-              'application/json',
-            )
-          }
+          href={runExportHref(model, 'stix-2.1.json')}
         />
         <DropdownMenuItem
           label="MISP JSON"
           description="An event with typed attributes"
-          onClick={() =>
-            saveFile(
-              `${stem(model)}-misp.json`,
-              mispEvent(model, context()),
-              'application/json',
-            )
-          }
+          href={runExportHref(model, 'misp-event.json')}
         />
         <DropdownMenuItem
           label="Process graph, SVG"

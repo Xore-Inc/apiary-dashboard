@@ -1,15 +1,12 @@
-// The run report's exports (APIARY #4102, phase 2, slice 4): the text report,
-// the JSON summary, STIX 2.1, MISP JSON, and the process graph as SVG. Pure:
-// every function takes the run's model, and the ids and time come in as
-// parameters so the output is deterministic under test.
+// The run report's exports the page makes (APIARY #4102, phase 2, slice 4):
+// the text report, the JSON summary and the process graph as SVG. Pure: every
+// function takes the run's model. STIX 2.1 and MISP come from the backend
+// (dash#727).
 
 import type { RunReportModel } from '#/lib/runReportModel'
 import type { ReportProcess } from '#/lib/runReport'
 import { flattenProcesses } from '#/lib/runReport'
 import { IOC_LABEL } from '#/lib/runIocs'
-import type { IocKind } from '#/lib/runIocs'
-
-export type ExportContext = { uuid: () => string; now: string }
 
 const SUMMARY_SCHEMA = 'apiary-run-report-summary/1'
 
@@ -101,103 +98,6 @@ export function jsonSummary(model: RunReportModel): string {
     not_recorded: model.notes,
   }
   return `${JSON.stringify(summary, null, 2)}\n`
-}
-
-/** A value inside a STIX string literal: the backslash first, then the quote. */
-const stixString = (v: string) => v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
-
-const STIX_PATTERN: Record<IocKind, (value: string) => string> = {
-  ip: (v) => `[ipv4-addr:value = '${stixString(v)}']`,
-  domain: (v) => `[domain-name:value = '${stixString(v)}']`,
-  url: (v) => `[url:value = '${stixString(v)}']`,
-  // Hashes come from the report too (CAPE's target.file): escaped like the rest.
-  sha256: (v) => `[file:hashes.'SHA-256' = '${stixString(v)}']`,
-  md5: (v) => `[file:hashes.MD5 = '${stixString(v)}']`,
-  sha1: (v) => `[file:hashes.'SHA-1' = '${stixString(v)}']`,
-}
-
-/** A STIX 2.1 bundle: an indicator per IOC, an attack-pattern per technique, and a report that refers to them all. */
-export function stixBundle(model: RunReportModel, ctx: ExportContext): string {
-  const common = { spec_version: '2.1', created: ctx.now, modified: ctx.now }
-  const indicators = model.iocs.map((i) => ({
-    type: 'indicator',
-    ...common,
-    id: `indicator--${ctx.uuid()}`,
-    name: `${IOC_LABEL[i.kind]} ${i.value}`,
-    description: `Seen in ${i.source} of ${model.title}.`,
-    pattern: STIX_PATTERN[i.kind](i.value),
-    pattern_type: 'stix',
-    valid_from: ctx.now,
-    labels: [
-      model.verdict === 'malicious'
-        ? 'malicious-activity'
-        : model.verdict === 'unknown'
-          ? 'unknown'
-          : 'suspicious-activity',
-    ],
-  }))
-  const attacks = model.techniques.map((t) => ({
-    type: 'attack-pattern',
-    ...common,
-    id: `attack-pattern--${ctx.uuid()}`,
-    name: t.name || t.id,
-    external_references: [{ source_name: 'mitre-attack', external_id: t.id }],
-  }))
-  const refs = [...indicators, ...attacks].map((o) => o.id)
-  const report = {
-    type: 'report',
-    ...common,
-    id: `report--${ctx.uuid()}`,
-    name: model.title,
-    published: ctx.now,
-    report_types: ['malware'],
-    object_refs: refs.length ? refs : [`note--${ctx.uuid()}`],
-  }
-  const objects = refs.length ? [...indicators, ...attacks, report] : [report]
-  return `${JSON.stringify({ type: 'bundle', id: `bundle--${ctx.uuid()}`, objects }, null, 2)}\n`
-}
-
-const MISP_TYPE: Record<IocKind, { type: string; category: string }> = {
-  ip: { type: 'ip-dst', category: 'Network activity' },
-  domain: { type: 'domain', category: 'Network activity' },
-  url: { type: 'url', category: 'Network activity' },
-  sha256: { type: 'sha256', category: 'Payload delivery' },
-  md5: { type: 'md5', category: 'Payload delivery' },
-  sha1: { type: 'sha1', category: 'Payload delivery' },
-}
-
-/** A MISP event: one attribute per indicator, the techniques as tags, and the sample's verdict as the threat level. */
-export function mispEvent(model: RunReportModel, ctx: ExportContext): string {
-  const threat =
-    model.verdict === 'malicious'
-      ? '1'
-      : model.verdict === 'suspicious'
-        ? '2'
-        : model.verdict === 'unknown'
-          ? '4'
-          : '3'
-  const event = {
-    Event: {
-      uuid: ctx.uuid(),
-      info: model.title,
-      date: ctx.now.slice(0, 10),
-      threat_level_id: threat,
-      analysis: '2',
-      distribution: '0',
-      published: false,
-      Attribute: model.iocs.map((i) => ({
-        type: MISP_TYPE[i.kind].type,
-        category: MISP_TYPE[i.kind].category,
-        value: i.value,
-        to_ids: model.verdict !== 'unknown',
-        comment: `Seen in ${i.source}`,
-      })),
-      Tag: model.techniques.map((t) => ({
-        name: `mitre-attack-pattern:${t.id}`,
-      })),
-    },
-  }
-  return `${JSON.stringify(event, null, 2)}\n`
 }
 
 /** One process in a tree layout: depth down, leaves spread across. Deterministic. */

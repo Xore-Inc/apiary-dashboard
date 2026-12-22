@@ -220,6 +220,7 @@ import { Route as LayoutIocKindValueSourcesRouteImport } from './routes/_layout/
 import { Route as LayoutIocKindValueTimelineRouteImport } from './routes/_layout/ioc.$kind.$value.timeline'
 import { Route as ApiArtifactKindKeyFilenameRouteImport } from './routes/api.artifact.$kind.$key.$filename'
 import { Route as ApiRunArtifactRunIdAnalyzerIdKindRouteImport } from './routes/api.run-artifact.$runId.$analyzerId.$kind'
+import { Route as ApiRunExportKindIdNameRouteImport } from './routes/api.run-export.$kind.$id.$name'
 import { Route as LayoutReportsCapeShaAreaAreaRouteImport } from './routes/_layout/reports.cape.$sha_.area.$area'
 import { Route as LayoutReportsCapeShaProcessPidRouteImport } from './routes/_layout/reports.cape.$sha_.process.$pid'
 import { Route as LayoutReportsSandboxJobAreaAreaRouteImport } from './routes/_layout/reports.sandbox.$job_.area.$area'
@@ -1367,6 +1368,11 @@ const ApiRunArtifactRunIdAnalyzerIdKindRoute =
     path: '/api/run-artifact/$runId/$analyzerId/$kind',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiRunExportKindIdNameRoute = ApiRunExportKindIdNameRouteImport.update({
+  id: '/api/run-export/$kind/$id/$name',
+  path: '/api/run-export/$kind/$id/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutReportsCapeShaAreaAreaRoute =
   LayoutReportsCapeShaAreaAreaRouteImport.update({
     id: '/reports/cape/$sha_/area/$area',
@@ -1601,6 +1607,7 @@ export interface FileRoutesByFullPath {
   '/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
+  '/api/run-export/$kind/$id/$name': typeof ApiRunExportKindIdNameRoute
   '/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
   '/reports/cape/$sha/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
@@ -1801,6 +1808,7 @@ export interface FileRoutesByTo {
   '/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
+  '/api/run-export/$kind/$id/$name': typeof ApiRunExportKindIdNameRoute
   '/clusters/$kind/$value': typeof LayoutClustersKindValueIndexRoute
   '/ioc/$kind/$value': typeof LayoutIocKindValueIndexRoute
   '/reports/cape/$sha/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
@@ -2019,6 +2027,7 @@ export interface FileRoutesById {
   '/_layout/ioc/$kind/$value/timeline': typeof LayoutIocKindValueTimelineRoute
   '/api/artifact/$kind/$key/$filename': typeof ApiArtifactKindKeyFilenameRoute
   '/api/run-artifact/$runId/$analyzerId/$kind': typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
+  '/api/run-export/$kind/$id/$name': typeof ApiRunExportKindIdNameRoute
   '/_layout/clusters/$kind/$value/': typeof LayoutClustersKindValueIndexRoute
   '/_layout/ioc/$kind/$value/': typeof LayoutIocKindValueIndexRoute
   '/_layout/reports/cape/$sha_/area/$area': typeof LayoutReportsCapeShaAreaAreaRoute
@@ -2237,6 +2246,7 @@ export interface FileRouteTypes {
     | '/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
     | '/api/run-artifact/$runId/$analyzerId/$kind'
+    | '/api/run-export/$kind/$id/$name'
     | '/clusters/$kind/$value/'
     | '/ioc/$kind/$value/'
     | '/reports/cape/$sha/area/$area'
@@ -2437,6 +2447,7 @@ export interface FileRouteTypes {
     | '/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
     | '/api/run-artifact/$runId/$analyzerId/$kind'
+    | '/api/run-export/$kind/$id/$name'
     | '/clusters/$kind/$value'
     | '/ioc/$kind/$value'
     | '/reports/cape/$sha/area/$area'
@@ -2654,6 +2665,7 @@ export interface FileRouteTypes {
     | '/_layout/ioc/$kind/$value/timeline'
     | '/api/artifact/$kind/$key/$filename'
     | '/api/run-artifact/$runId/$analyzerId/$kind'
+    | '/api/run-export/$kind/$id/$name'
     | '/_layout/clusters/$kind/$value/'
     | '/_layout/ioc/$kind/$value/'
     | '/_layout/reports/cape/$sha_/area/$area'
@@ -2688,6 +2700,7 @@ export interface RootRouteChildren {
   ApiRunZipKindIdRoute: typeof ApiRunZipKindIdRoute
   ApiArtifactKindKeyFilenameRoute: typeof ApiArtifactKindKeyFilenameRoute
   ApiRunArtifactRunIdAnalyzerIdKindRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRoute
+  ApiRunExportKindIdNameRoute: typeof ApiRunExportKindIdNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4169,6 +4182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunArtifactRunIdAnalyzerIdKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/run-export/$kind/$id/$name': {
+      id: '/api/run-export/$kind/$id/$name'
+      path: '/api/run-export/$kind/$id/$name'
+      fullPath: '/api/run-export/$kind/$id/$name'
+      preLoaderRoute: typeof ApiRunExportKindIdNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_layout/reports/cape/$sha_/area/$area': {
       id: '/_layout/reports/cape/$sha_/area/$area'
       path: '/reports/cape/$sha/area/$area'
@@ -4779,17 +4799,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiArtifactKindKeyFilenameRoute: ApiArtifactKindKeyFilenameRoute,
   ApiRunArtifactRunIdAnalyzerIdKindRoute:
     ApiRunArtifactRunIdAnalyzerIdKindRoute,
+  ApiRunExportKindIdNameRoute: ApiRunExportKindIdNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

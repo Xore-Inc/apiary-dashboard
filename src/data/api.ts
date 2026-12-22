@@ -777,6 +777,23 @@ export async function getRunZip(
   )
 }
 
+/** apiary-dashboard#727: one export of a run, built by the backend
+ * (`GET /api/v1/run-reports/{kind}/{id}/export/{name}`), the same bytes the
+ * run's zip carries. Any signed-in reader; the backend keeps another
+ * owner's run unreadable. */
+export async function getRunExport(
+  kind: string,
+  id: string,
+  name: string,
+  user: Caller,
+): Promise<Response> {
+  return raw(
+    `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/export/${encodeURIComponent(name)}`,
+    { mounted: true, user },
+    'serveDownload',
+  )
+}
+
 /** The per-user signal the Rust tier trusts (canonical L107-112: the
  * wire-level `owner` field alone was not enough). Built from the SESSION
  * user `liveQuery` already receives — never from client input. Omitted

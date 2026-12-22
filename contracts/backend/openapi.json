@@ -5028,7 +5028,7 @@
                 "schema": {}
               }
             },
-            "description": "Success."
+            "description": "The event: {id, index, time, sensor, reading: {what, nameLabel?, columns: [{header, field, mono?, badge?}], artefacts: [{label, field}]} from the sensor's add-on manifest (empty when none describes it), src_ip, session, community_id, hashes, record, row, session_events, flow_events, source_events, flow_link}."
           },
           "400": {
             "content": {
@@ -13588,6 +13588,100 @@
         ]
       }
     },
+    "/api/v1/run-reports/{kind}/{id}/export/{name}": {
+      "get": {
+        "operationId": "get_api_v1_run_reports__kind___id__export__name_",
+        "parameters": [
+          {
+            "description": "sandbox (a sandbox job id) or cape (a CAPE SHA-256).",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The run's key.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "report.txt, summary.json, iocs.json, iocs.csv, stix-2.1.json or misp-event.json.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "items": {
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The export."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such run or export."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed a read."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One export of a run, the same bytes the run archive carries under report/ (apiary-dashboard#727). Any signed-in reader who may read the run.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/run-reports/{kind}/{id}/llm": {
       "get": {
         "operationId": "get_api_v1_run_reports__kind___id__llm",
@@ -14261,7 +14355,7 @@
                 "schema": {}
               }
             },
-            "description": "Success."
+            "description": "{window, sensors: [{sensor, events, last_seen, kind, what, protocols, ports: [{proto, port}], ingress}]}: every sensor with events in the window, busiest first, described by its add-on manifest (empty values when no manifest describes it)."
           },
           "401": {
             "content": {
@@ -14498,7 +14592,7 @@
                 "schema": {}
               }
             },
-            "description": "{overview: GET /api/v1/sensors/{sensor}/overview, events: GET /api/v1/sensors/{sensor}/events?limit=200, feed_state: this sensor's state in GET /api/v1/source-health (null when it has none), exposure: this sensor's row in GET /api/v1/topology (null when it has none), feed: that source-health row as the page shows it ({sensor, state: fresh|delayed|stale|silent, documents, lastSeen, modbusPdus?}, null when none), exposure_view: this sensor's row of the topology page's `view` (null when none), sensors: every sensor name of GET /api/v1/sensors/catalog, busiest first}."
+            "description": "{overview: GET /api/v1/sensors/{sensor}/overview, events: GET /api/v1/sensors/{sensor}/events?limit=200, feed_state: this sensor's state in GET /api/v1/source-health (null when it has none), exposure: this sensor's row in GET /api/v1/topology (null when it has none), feed: that source-health row as the page shows it ({sensor, state: fresh|delayed|stale|silent, documents, lastSeen, modbusPdus?}, null when none), exposure_view: this sensor's row of the topology page's `view` (null when none), about: {kind, what, protocols, ports, ingress} and reading: {what, nameLabel?, columns: [{header, field, mono?, badge?}], artefacts: [{label, field}]} from the sensor's add-on manifest, sensors: every sensor name of GET /api/v1/sensors/catalog, busiest first}."
           },
           "400": {
             "content": {
