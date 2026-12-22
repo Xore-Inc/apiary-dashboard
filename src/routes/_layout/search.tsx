@@ -1,3 +1,4 @@
+import { useReady } from '#/lib/earlyClick'
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
 import { textParam } from '#/lib/searchParams'
@@ -32,6 +33,7 @@ export const Route = createFileRoute('/_layout/search')({
 })
 
 function SearchPage() {
+  const ready = useReady()
   const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -60,7 +62,7 @@ function SearchPage() {
               onEnter={run}
             />
           </StackItem>
-          <Button label="Search" onClick={run} />
+          <Button label="Search" isDisabled={!ready} onClick={run} />
         </HStack>
         {!q ? (
           <EmptyState

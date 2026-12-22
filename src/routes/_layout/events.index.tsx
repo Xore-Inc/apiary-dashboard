@@ -272,6 +272,7 @@ function EventsPage() {
           </Text>
           <InvestigationsButton />
           <Button
+            data-replay
             label="CSV"
             size="sm"
             variant="secondary"
@@ -293,6 +294,7 @@ function EventsPage() {
             }}
           />
           <Button
+            data-replay
             label="JSON"
             size="sm"
             variant="secondary"
@@ -333,6 +335,7 @@ function InvestigationsButton() {
   return (
     <>
       <Button
+        data-replay
         label={current ? current.title : 'Investigations'}
         aria-label={
           current

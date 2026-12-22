@@ -109,6 +109,7 @@ export function ShellTopNav({
           </span>
           {isMobile ? (
             <Button
+              data-replay
               label="Search"
               variant="secondary"
               size="md"
@@ -120,6 +121,7 @@ export function ShellTopNav({
           ) : (
             <HStack gap={1.5} vAlign="center">
               <Button
+                data-replay
                 label="Search"
                 variant="secondary"
                 size="sm"
