@@ -7,8 +7,8 @@
 // functions, read with the administrator's session when there is one):
 //
 //   SAMPLE_ELF             a Linux ELF executable in the payload inventory that the
-//                          catalog does not classify as truncated (the run dialog offers
-//                          no Linux sandbox for one); the one with a completed Linux
+//                          catalog offers the Linux sandbox for (not for a truncated one,
+//                          nor for one whose file left the store); the one with a completed Linux
 //                          sandbox run and a completed Ghidra run when there is one
 //                          (ANALYSIS_LINUX_SHA256)
 //   SAMPLE_PE              a Windows PE in the inventory; the one with completed Ghidra
@@ -28,6 +28,7 @@
 //   REPORT_MITM_LINUX_JOB  the job of a completed Linux sandbox run made with TLS interception
 //   PACKET_EVENT           a recent Suricata event whose stored record carries the captured
 //                          packet (suricata.eve.packet), for records.ts
+//   RECENT_EVENT           a recent event with a source address, for layout.ts
 //
 //   BETA_URL=… BETA_STORAGE_STATE=… [BETA_ADMIN_STORAGE_STATE=…] bun e2e/live/samples.ts
 //     prints what it resolves, one NAME=value per line
@@ -49,6 +50,7 @@ export const SAMPLE_NAMES = [
   'REPORT_MITM_CAPE_SHA',
   'REPORT_MITM_LINUX_JOB',
   'PACKET_EVENT',
+  'RECENT_EVENT',
 ] as const
 export type SampleName = (typeof SAMPLE_NAMES)[number]
 
@@ -157,16 +159,31 @@ export function pickRuns(
   return out
 }
 
-/** The first runnable candidate: the catalog classifies a truncated ELF as not
- * runnable on the Linux sandbox, so it never serves as SAMPLE_ELF (#540). */
+/** The first runnable candidate: the catalog offers the Linux sandbox neither
+ * for a truncated ELF (#540) nor for one whose file left the store (#786). */
 export function pickElf(
   candidates: Array<string | undefined>,
-  truncated: ReadonlySet<string>,
+  unusable: ReadonlySet<string>,
 ): string | undefined {
   return candidates.find(
-    (hash): hash is string => !!hash && HASH.test(hash) && !truncated.has(hash),
+    (hash): hash is string => !!hash && HASH.test(hash) && !unusable.has(hash),
   )
 }
+
+/** What the analyzer catalog says of a payload, as far as the picks need it. */
+export type Catalog = {
+  classification?: { truncated?: boolean }
+  analyzers?: Array<{ wireId?: string; applicable: boolean }>
+} | null
+
+/** Whether the run dialog offers the Linux sandbox for the payload. There is no
+ * catalog (null) for one whose file is gone. */
+export const isRunnable = (catalog: Catalog) =>
+  !!catalog &&
+  catalog.classification?.truncated !== true &&
+  (catalog.analyzers ?? []).some(
+    (a) => a.wireId === 'linux-sandbox' && a.applicable,
+  )
 
 /** Runs made with TLS interception (guarded mode, Decrypt HTTPS), for the run
  * report's interception steps: a CAPE run's payload, and a Linux sandbox run's
@@ -343,16 +360,15 @@ export async function resolveSamples(
         (p) => p.hash,
       ),
     ).has(hash)
-  // The catalog's classification of an ELF, read once per hash.
-  const truncatedBy = new Map<string, boolean>()
-  const isTruncated = async (hash: string) => {
-    if (!truncatedBy.has(hash)) {
-      const catalog = await read<{
-        classification?: { truncated?: boolean }
-      } | null>('getAnalyzerCatalog', hash).catch(() => null)
-      truncatedBy.set(hash, catalog?.classification?.truncated === true)
-    }
-    return truncatedBy.get(hash)!
+  // The catalog's answer for a payload, read once per hash.
+  const catalogs = new Map<string, Catalog>()
+  const catalogOf = async (hash: string) => {
+    if (!catalogs.has(hash))
+      catalogs.set(
+        hash,
+        await read<Catalog>('getAnalyzerCatalog', hash).catch(() => null),
+      )
+    return catalogs.get(hash)!
   }
   // The run dialog and the redesign need the file itself: an analysed sample whose file left the store does not do.
   // Nor does a truncated ELF, which the dialog offers no Linux sandbox for (#540): the analysed sample first,
@@ -364,15 +380,15 @@ export async function resolveSamples(
       : []),
     ...elfs.map((p) => p.hash),
   ]
-  const truncated = new Set<string>()
+  const unusable = new Set<string>()
   for (const hash of elfCandidates) {
-    if (!(await isTruncated(hash))) break
-    truncated.add(hash)
+    if (isRunnable(await catalogOf(hash))) break
+    unusable.add(hash)
     log(
-      `skipping ${hash} as SAMPLE_ELF: the catalog classifies it as truncated`,
+      `skipping ${hash} as SAMPLE_ELF: the catalog does not offer the Linux sandbox for it`,
     )
   }
-  out.SAMPLE_ELF = pickElf(elfCandidates, truncated)
+  out.SAMPLE_ELF = pickElf(elfCandidates, unusable)
   out.SAMPLE_PE = (await inInventory(out.ANALYSIS_DLL_SHA256))
     ? out.ANALYSIS_DLL_SHA256
     : pes[0]?.hash
@@ -382,25 +398,37 @@ export async function resolveSamples(
   )[0]?.hash
   // A truncated ELF: the catalog's classification says so (the dialog's Auto picks static only for one).
   for (const elf of elfs) {
-    if (await isTruncated(elf.hash)) {
+    if ((await catalogOf(elf.hash)).classification?.truncated === true) {
       out.SAMPLE_TRUNCATED = elf.hash
       break
     }
   }
 
-  // A Suricata event with its captured packet in the stored record: the newest ones first.
-  const suricata = await read<{ rows: Array<{ id: string }> }>('getEvents', {
-    sensor: 'suricata',
-  }).catch(() => ({ rows: [] }))
-  for (const row of suricata.rows.slice(0, 50)) {
-    const detail = await read<unknown>('getEventDetail', row.id).catch(
-      () => null,
-    )
-    if (detail && JSON.stringify(detail).includes('"packet":"')) {
-      out.PACKET_EVENT = row.id
-      break
+  // A Suricata event with its captured packet in the stored record: only its
+  // alerts carry one, and their row says so. Whole pages of flows and anomalies
+  // can be newer, so up to five pages of 100 are read.
+  type Events = {
+    rows: Array<{ id: string; srcIp?: string; summary?: string }>
+  }
+  const eventsOf = (filters: Record<string, string | number>) =>
+    read<Events>('getEvents', filters).catch((): Events => ({ rows: [] }))
+  for (let offset = 0; offset < 500 && !out.PACKET_EVENT; offset += 100) {
+    const { rows } = await eventsOf({ sensor: 'suricata', limit: 100, offset })
+    const withPacket = rows.filter((r) => r.summary?.includes('packet capture'))
+    for (const row of withPacket.slice(0, 5)) {
+      const detail = await read<unknown>('getEventDetail', row.id).catch(
+        () => null,
+      )
+      if (detail && JSON.stringify(detail).includes('"packet":"')) {
+        out.PACKET_EVENT = row.id
+        break
+      }
     }
   }
+
+  out.RECENT_EVENT = (await eventsOf({ sensor: 'cowrie' })).rows.find(
+    (row) => row.srcIp,
+  )?.id
 
   // The oldest payload: the last row of the inventory, newest first, page by page.
   let page_ = first
