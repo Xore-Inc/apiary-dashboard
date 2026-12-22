@@ -42,11 +42,28 @@ const DETAIL_SECTIONS = [
   'debug',
 ] as const
 
+/** A whole number from `min` up, or nothing. */
+const count = (value: unknown, min: number): number | undefined =>
+  (typeof value === 'number' || typeof value === 'string') &&
+  value !== '' &&
+  Number.isSafeInteger(Number(value)) &&
+  Number(value) >= min
+    ? Number(value)
+    : undefined
+
+/** What was typed in a table's search. */
+const typed = (value: unknown): string | undefined =>
+  (typeof value === 'string' || typeof value === 'number') && value !== ''
+    ? String(value).slice(0, 200)
+    : undefined
+
 /** The run viewer's place in the URL (apiary-dashboard#612): the analyzer
  * (`?analyzer=`), the tab (`?tab=`), the bottom panel's view (`?view=`) and
  * the "only important" switch (`?important=1`), the picked process
- * (`?pid=`), its full-screen detail's section (`?detail=`) and the behaviour
- * and event its dialog shows (`?behaviour=&event=`). Unknown values are
+ * (`?pid=`), its detail's section (`?detail=`) and the behaviour and event
+ * shown there (`?behaviour=&event=`); the tab's and the panel's search and
+ * page (`?tq=&tp=`, `?vq=&vp=`); the panel's open row, its stream and the
+ * threat it was opened from (`?row=&stream=&via=`). Unknown values are
  * dropped. */
 export const viewerSearch = (
   search: Record<string, unknown>,
@@ -59,6 +76,13 @@ export const viewerSearch = (
   detail?: (typeof DETAIL_SECTIONS)[number]
   behaviour?: string
   event?: number
+  tq?: string
+  tp?: number
+  vq?: string
+  vp?: number
+  row?: number
+  stream?: number
+  via?: number
 } => ({
   analyzer:
     typeof search.analyzer === 'string' &&
@@ -73,17 +97,19 @@ export const viewerSearch = (
     search.important === '1'
       ? true
       : undefined,
-  pid: Number.isSafeInteger(Number(search.pid))
-    ? Number(search.pid)
-    : undefined,
+  pid: count(search.pid, 0),
   detail: DETAIL_SECTIONS.find((section) => section === search.detail),
   behaviour:
     typeof search.behaviour === 'string' &&
     /^[a-z0-9][a-z0-9-]{0,63}$/.test(search.behaviour)
       ? search.behaviour
       : undefined,
-  event:
-    Number.isSafeInteger(Number(search.event)) && Number(search.event) >= 1
-      ? Number(search.event)
-      : undefined,
+  event: count(search.event, 1),
+  tq: typed(search.tq),
+  tp: count(search.tp, 1),
+  vq: typed(search.vq),
+  vp: count(search.vp, 1),
+  row: count(search.row, 0),
+  stream: count(search.stream, 1),
+  via: count(search.via, 0),
 })

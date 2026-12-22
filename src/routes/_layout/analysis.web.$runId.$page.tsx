@@ -7,7 +7,7 @@
 // requests / Indicators. Everything comes from what the run captured
 // (sandbox/windows/orchestrate/webpage.py); nothing here fetches the page.
 import { useMemo, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -44,6 +44,11 @@ import {
 } from '@heroicons/react/24/outline'
 import { ActionLink } from '#/components/ActionLink'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
+import {
+  DetailRegion,
+  SplitDetail,
+  useReturnFocus,
+} from '#/components/DetailRegion'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { SkeletonLines } from '#/components/EntityBlocks'
 import { PageFrame } from '#/components/PageFrame'
@@ -66,12 +71,20 @@ import { usePageQuery } from '#/lib/query'
 import { VERDICT_PILL, ageColor, ageText, certCurrent } from '#/lib/webPages'
 import type { Detection, WebPage, WebPages, WebRequest } from '#/lib/webPages'
 
-type Search = { analyzer?: string }
+const TAB_IDS = ['url', 'dom', 'http', 'indicators'] as const
+type TabId = (typeof TAB_IDS)[number]
+type Search = { analyzer?: string; tab?: TabId; request?: number }
 
 export const Route = createFileRoute('/_layout/analysis/web/$runId/$page')({
   ssr: pageSsr,
   validateSearch: (search: Record<string, unknown>): Search => ({
     analyzer: search.analyzer === 'linux-sandbox' ? 'linux-sandbox' : undefined,
+    tab: TAB_IDS.find((tab) => tab === search.tab),
+    // The opened request, by its gateway flow (#689).
+    request:
+      typeof search.request === 'number' && Number.isSafeInteger(search.request)
+        ? search.request
+        : undefined,
   }),
   component: WebPageAnalysis,
   pendingComponent: WebPageAnalysis,
@@ -84,8 +97,6 @@ const SEVERITY_COLOR: Record<string, 'red' | 'orange' | 'blue'> = {
   medium: 'orange',
   low: 'blue',
 }
-
-type TabId = 'url' | 'dom' | 'http' | 'indicators'
 
 function WebPageAnalysis() {
   const { runId, page: pageId } = Route.useParams()
@@ -147,7 +158,9 @@ function Analysis({
   runId: string
   analyzer: string
 }) {
-  const [tab, setTab] = useState<TabId>('url')
+  const { request, tab = request === undefined ? 'url' : 'http' } =
+    Route.useSearch()
+  const navigate = Route.useNavigate()
   const [summary, setSummary] = useState(true)
   const [copied, setCopied] = useState('')
   const intel = usePageQuery(
@@ -282,7 +295,17 @@ function Analysis({
         {data.notes.map((n) => (
           <Banner key={n} status="info" title="Not captured" description={n} />
         ))}
-        <TabList value={tab} onChange={(v) => setTab(v as TabId)} size="sm">
+        <TabList
+          value={tab}
+          onChange={(v) =>
+            void navigate({
+              search: ({ analyzer: of }) => ({ analyzer: of, tab: v as TabId }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
+          size="sm"
+        >
           <Tab value="url" label="URL details" />
           <Tab
             value="dom"
@@ -889,14 +912,27 @@ function Requests({
   analyzer: string
   hasBodies: boolean
 }) {
-  const [picked, setPicked] = useState<WebRequest | null>(null)
+  const { request } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const router = useRouter()
+  const picked = rows.find((r) => r.i === request)
   const [showSystem, setShowSystem] = useState(false)
+  const show = (next: number | undefined) =>
+    void navigate({
+      search: (prev) => ({ ...prev, tab: 'http', request: next }),
+      // Opening one is a step Back undoes; another one takes its place.
+      state: (prev) =>
+        request === undefined ? { ...prev, viewerStep: true } : prev,
+      replace: request !== undefined,
+      resetScroll: false,
+    })
   const activation = useRowActivation<WebRequest & { id: string }>({
-    onActivate: (r) => setPicked(r),
+    onActivate: (r) => show(r.i),
   })
+  useReturnFocus(request, (closed) => `tr:has([data-web-request="${closed}"])`)
   const shown = rows.filter((r) => showSystem || !r.system)
   const t0 = rows[0]?.t ?? 0
-  return (
+  const list = (
     <VStack gap={2}>
       <Switch
         label="Include the browser's own background requests"
@@ -926,7 +962,9 @@ function Requests({
               header: '',
               width: pixel(40),
               renderCell: (r) => (
-                <Text type="code">{protoLabel(r.httpVersion)}</Text>
+                <Text type="code" data-web-request={r.i}>
+                  {protoLabel(r.httpVersion)}
+                </Text>
               ),
             },
             {
@@ -991,16 +1029,45 @@ function Requests({
       ) : (
         <Text type="supporting">No requests attributed to this page.</Text>
       )}
-      {picked && (
-        <WebRequestDetails
-          row={picked}
-          runId={runId}
-          analyzer={analyzer}
-          hasBodies={hasBodies}
-          onClose={() => setPicked(null)}
-        />
-      )}
     </VStack>
+  )
+  return (
+    <SplitDetail
+      wideAt={1200}
+      list={list}
+      detail={
+        request !== undefined && (
+          <DetailRegion
+            title="Request details"
+            subtitle={
+              picked &&
+              `${picked.method} ${picked.host || picked.url.slice(0, 80)}`
+            }
+            back="Back to requests"
+            onBack={() =>
+              'viewerStep' in router.state.location.state
+                ? router.history.back()
+                : show(undefined)
+            }
+          >
+            {picked ? (
+              <WebRequestDetails
+                key={picked.i}
+                row={picked}
+                runId={runId}
+                analyzer={analyzer}
+                hasBodies={hasBodies}
+              />
+            ) : (
+              <EmptyState
+                title="No such request"
+                description="This page's analysis has no request with this number."
+              />
+            )}
+          </DetailRegion>
+        )
+      }
+    />
   )
 }
 
@@ -1034,13 +1101,11 @@ function WebRequestDetails({
   runId,
   analyzer,
   hasBodies,
-  onClose,
 }: {
   row: WebRequest
   runId: string
   analyzer: string
   hasBodies: boolean
-  onClose: () => void
 }) {
   const req = useBody(runId, analyzer, hasBodies ? row.requestBody : null)
   const resp = useBody(runId, analyzer, hasBodies ? row.responseBody : null)
@@ -1049,121 +1114,102 @@ function WebRequestDetails({
     .map(([, v]) => v)
     .join('; ')
   return (
-    <AppDialog isOpen onClose={onClose} kind="drawer">
-      <Layout
-        header={
-          <AppDialogHeader
-            title="Request details"
-            subtitle={`${row.method} ${row.host || row.url.slice(0, 80)}`}
-            hasDivider={false}
+    <VStack gap={3}>
+      {row.error && (
+        <Banner
+          status="warning"
+          title="The exchange failed"
+          description={row.error}
+        />
+      )}
+      <Collapsible
+        trigger={<Text weight="semibold">Request</Text>}
+        defaultIsOpen
+      >
+        <VStack gap={3}>
+          <MetadataList orientation="vertical">
+            <MetadataListItem label="URL">
+              <Text type="code">{row.url}</Text>
+            </MetadataListItem>
+            <MetadataListItem label="Protocol">{`${protoLabel(row.httpVersion)} (${row.httpVersion})${row.tlsVersion ? ` over ${row.tlsVersion}` : ''}${row.alpn ? `, ALPN ${row.alpn}` : ''}`}</MetadataListItem>
+            <MetadataListItem label="Method">{row.method}</MetadataListItem>
+            <MetadataListItem label="Stream id">{`gateway flow ${row.i}`}</MetadataListItem>
+            <MetadataListItem label="Server">{`${row.serverIp}:${row.serverPort}${row.country ? ` ${flagOf(row.country)} ${row.country}` : ''}${row.sni ? ` (${row.sni})` : ''}`}</MetadataListItem>
+          </MetadataList>
+          {row.pseudoHeaders.length > 0 && (
+            <>
+              <Text weight="semibold">Pseudo-headers</Text>
+              <PairTable rows={row.pseudoHeaders} />
+            </>
+          )}
+          <Text weight="semibold">{`Headers (${row.requestHeaders.length})`}</Text>
+          <PairTable rows={row.requestHeaders} />
+          {cookie && (
+            <>
+              <Text weight="semibold">Cookie</Text>
+              <PairTable
+                rows={cookie
+                  .split(/;\s*/)
+                  .filter(Boolean)
+                  .map(
+                    (c) =>
+                      [
+                        c.split('=')[0] ?? c,
+                        c.includes('=') ? c.slice(c.indexOf('=') + 1) : '',
+                      ] as [string, string],
+                  )}
+              />
+            </>
+          )}
+          <Text weight="semibold">Body</Text>
+          <Bytes
+            bytes={req.data ?? new Uint8Array()}
+            label="Request body"
+            loading={req.isLoading}
           />
-        }
-        content={
-          <LayoutContent>
-            <VStack gap={3}>
-              {row.error && (
-                <Banner
-                  status="warning"
-                  title="The exchange failed"
-                  description={row.error}
-                />
-              )}
-              <Collapsible
-                trigger={<Text weight="semibold">Request</Text>}
-                defaultIsOpen
-              >
-                <VStack gap={3}>
-                  <MetadataList orientation="vertical">
-                    <MetadataListItem label="URL">
-                      <Text type="code">{row.url}</Text>
-                    </MetadataListItem>
-                    <MetadataListItem label="Protocol">{`${protoLabel(row.httpVersion)} (${row.httpVersion})${row.tlsVersion ? ` over ${row.tlsVersion}` : ''}${row.alpn ? `, ALPN ${row.alpn}` : ''}`}</MetadataListItem>
-                    <MetadataListItem label="Method">
-                      {row.method}
-                    </MetadataListItem>
-                    <MetadataListItem label="Stream id">{`gateway flow ${row.i}`}</MetadataListItem>
-                    <MetadataListItem label="Server">{`${row.serverIp}:${row.serverPort}${row.country ? ` ${flagOf(row.country)} ${row.country}` : ''}${row.sni ? ` (${row.sni})` : ''}`}</MetadataListItem>
-                  </MetadataList>
-                  {row.pseudoHeaders.length > 0 && (
-                    <>
-                      <Text weight="semibold">Pseudo-headers</Text>
-                      <PairTable rows={row.pseudoHeaders} />
-                    </>
-                  )}
-                  <Text weight="semibold">{`Headers (${row.requestHeaders.length})`}</Text>
-                  <PairTable rows={row.requestHeaders} />
-                  {cookie && (
-                    <>
-                      <Text weight="semibold">Cookie</Text>
-                      <PairTable
-                        rows={cookie
-                          .split(/;\s*/)
-                          .filter(Boolean)
-                          .map(
-                            (c) =>
-                              [
-                                c.split('=')[0] ?? c,
-                                c.includes('=')
-                                  ? c.slice(c.indexOf('=') + 1)
-                                  : '',
-                              ] as [string, string],
-                          )}
-                      />
-                    </>
-                  )}
-                  <Text weight="semibold">Body</Text>
-                  <Bytes
-                    bytes={req.data ?? new Uint8Array()}
-                    label="Request body"
-                    loading={req.isLoading}
-                  />
-                </VStack>
-              </Collapsible>
-              <Collapsible
-                trigger={<Text weight="semibold">Response</Text>}
-                defaultIsOpen
-              >
-                <VStack gap={3}>
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <Token
-                      size="sm"
-                      color={statusColor(row.status)}
-                      label={
-                        row.status
-                          ? `${row.status} ${row.reason}`.trim()
-                          : 'No response'
-                      }
-                    />
-                    {row.contentType && (
-                      <Token
-                        size="sm"
-                        color={CONTENT_COLOR[contentKind(row.contentType)]}
-                        label={row.contentType}
-                      />
-                    )}
-                    <Text type="supporting">{`${formatBytes(row.responseBody.size)} decoded, ${formatBytes(row.responseRawSize)} transferred`}</Text>
-                  </HStack>
-                  <Text weight="semibold">{`Headers (${row.responseHeaders.length})`}</Text>
-                  <PairTable rows={row.responseHeaders} />
-                  <Text weight="semibold">Body</Text>
-                  <Bytes
-                    bytes={resp.data ?? new Uint8Array()}
-                    label="Response body"
-                    loading={resp.isLoading}
-                  />
-                  {row.responseBody.truncated && (
-                    <Text type="supporting">
-                      Over 4 MiB: the first 4 MiB are kept; the PCAP with the
-                      TLS keys has all of it.
-                    </Text>
-                  )}
-                </VStack>
-              </Collapsible>
-            </VStack>
-          </LayoutContent>
-        }
-      />
-    </AppDialog>
+        </VStack>
+      </Collapsible>
+      <Collapsible
+        trigger={<Text weight="semibold">Response</Text>}
+        defaultIsOpen
+      >
+        <VStack gap={3}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Token
+              size="sm"
+              color={statusColor(row.status)}
+              label={
+                row.status
+                  ? `${row.status} ${row.reason}`.trim()
+                  : 'No response'
+              }
+            />
+            {row.contentType && (
+              <Token
+                size="sm"
+                color={CONTENT_COLOR[contentKind(row.contentType)]}
+                label={row.contentType}
+              />
+            )}
+            <Text type="supporting">{`${formatBytes(row.responseBody.size)} decoded, ${formatBytes(row.responseRawSize)} transferred`}</Text>
+          </HStack>
+          <Text weight="semibold">{`Headers (${row.responseHeaders.length})`}</Text>
+          <PairTable rows={row.responseHeaders} />
+          <Text weight="semibold">Body</Text>
+          <Bytes
+            bytes={resp.data ?? new Uint8Array()}
+            label="Response body"
+            loading={resp.isLoading}
+          />
+          {row.responseBody.truncated && (
+            <Text type="supporting">
+              Over 4 MiB: the first 4 MiB are kept; the PCAP with the TLS keys
+              has all of it.
+            </Text>
+          )}
+        </VStack>
+      </Collapsible>
+    </VStack>
   )
 }
 

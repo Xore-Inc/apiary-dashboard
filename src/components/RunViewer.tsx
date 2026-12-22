@@ -9,7 +9,7 @@
 // view and "only important" are in the URL (?analyzer=&view=&important=1).
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import {
@@ -33,6 +33,9 @@ import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
+import { useReturnFocus } from '#/components/DetailRegion'
+import { ProcessDetail } from '#/components/RunViewerProcessDetail'
+import { viewerSearch } from '#/components/payloadRunsArgs'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { BrowserPages } from '#/components/RunViewerPages'
 import { RunAgain } from '#/components/RunAgain'
@@ -45,26 +48,14 @@ import type {
   RunViewer as Viewer,
   RunViewerCount,
   RunViewerFilter,
-  RunViewerDetailSection,
   RunViewerView,
 } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { browserTimeZone } from '#/lib/browserZone'
+import { nextPlace } from '#/lib/runViewerPlace'
+import type { ViewerPlace, ViewerStep } from '#/lib/runViewerPlace'
 import { useIsAdmin } from '#/lib/session'
-
-type ViewerSearch = {
-  analyzer?: string
-  tab?: RunViewerView
-  view?: RunViewerView
-  important?: boolean
-  pid?: number
-  detail?: RunViewerDetailSection
-  behaviour?: string
-  event?: number
-}
-
-const TABS: ReadonlyArray<RunViewerView> = ['processes', 'browser', 'actions']
 
 const TAG_COLOR: Record<string, 'blue' | 'purple' | 'gray'> = {
   type: 'gray',
@@ -87,61 +78,45 @@ const DOT: Record<
 
 /** The viewer's place in the URL, and the way to move it. A viewer reads it
  * only when the URL names its analyzer, or names none and it is the first
- * sandbox analyzer of the run. A filter names a tab (processes, browser,
- * actions) or a bottom panel view, and the "only important" switch. */
+ * sandbox analyzer of the run. Opening a record is a step in the browser's
+ * history (`open`), so Back leads to the list as it was; `back` takes that
+ * step back, or closes the record of a link opened directly. */
 function useViewerPlace(analyzerId: string, first: boolean) {
-  const search: ViewerSearch = useSearch({ strict: false })
+  const { analyzer, ...search }: ReturnType<typeof viewerSearch> = useSearch({
+    strict: false,
+    select: viewerSearch,
+  })
   const navigate = useNavigate()
-  const mine = search.analyzer ? search.analyzer === analyzerId : first
-  const current = {
-    tab: mine ? search.tab : undefined,
-    view: mine ? search.view : undefined,
-    important: mine ? (search.important ?? false) : false,
-    pid: mine ? search.pid : undefined,
-    detail: mine ? search.detail : undefined,
-    behaviour: mine ? search.behaviour : undefined,
-    event: mine ? search.event : undefined,
-  }
-  const go = (next: {
-    view?: RunViewerView
-    important?: boolean
-    pid?: number | null
-    detail?: RunViewerDetailSection | null
-    behaviour?: string | null
-    event?: number | null
-  }) => {
-    const target = { ...current }
-    if (next.view && TABS.includes(next.view)) target.tab = next.view
-    else if (next.view) target.view = next.view
-    if (next.important !== undefined) target.important = next.important
-    if (next.pid !== undefined) target.pid = next.pid ?? undefined
-    // Closing the process closes its detail; closing the detail, its dialog.
-    if (next.pid === null) next = { ...next, detail: null }
-    if (next.detail !== undefined) target.detail = next.detail ?? undefined
-    if (next.detail === null) next = { ...next, behaviour: null }
-    if (next.behaviour !== undefined) {
-      target.behaviour = next.behaviour ?? undefined
-      target.event = next.behaviour ? (next.event ?? 1) : undefined
-    } else if (next.event !== undefined) target.event = next.event ?? undefined
+  const router = useRouter()
+  const mine = analyzer ? analyzer === analyzerId : first
+  const current: ViewerPlace = mine ? search : {}
+  const move = (step: ViewerStep, push: boolean) =>
     void navigate({
       to: '.',
       search: (prev: Record<string, unknown>) => ({
         ...prev,
+        ...viewerSearch({}),
+        ...nextPlace(current, step),
         analyzer: analyzerId,
-        tab: target.tab,
-        view: target.view,
-        important: target.important || undefined,
-        pid: target.pid,
-        detail: target.detail,
-        behaviour: target.behaviour,
-        event: target.event && target.event > 1 ? target.event : undefined,
       }),
-      replace: true,
+      state: push
+        ? (prev: object) => ({ ...prev, viewerStep: true })
+        : (prev: object) => prev,
+      replace: !push,
       resetScroll: false,
     } as never)
+  return {
+    ...current,
+    go: (step: ViewerStep) => move(step, false),
+    open: (step: ViewerStep) => move(step, true),
+    back: (closed: ViewerStep) =>
+      'viewerStep' in router.state.location.state
+        ? router.history.back()
+        : move(closed, false),
   }
-  return { ...current, go }
 }
+
+export type Place = ReturnType<typeof useViewerPlace>
 
 /** An administrator's read, like the run's records: for a viewer nothing is
  * fetched or shown. */
@@ -173,6 +148,11 @@ function ViewerRegions({
     runViewerQuery(runId, analyzerId, browserTimeZone()),
   )
   const place = useViewerPlace(analyzerId, first)
+  const detail =
+    place.pid !== undefined && place.detail
+      ? { pid: place.pid, section: place.detail }
+      : undefined
+  useReturnFocus(detail?.pid, () => '[data-viewer-more-info]')
   if (error)
     return (
       <Banner
@@ -193,25 +173,25 @@ function ViewerRegions({
     <VStack gap={4} data-run-viewer={analyzerId} aria-busy={!data || undefined}>
       {data?.notice && <Banner status="info" title={data.notice} />}
       {data ? <ViewerHeader data={data} /> : <HeaderSkeleton />}
-      {data ? (
-        <KeyFindings data={data} onFilter={(filter) => place.go(filter)} />
+      {data?.job && detail ? (
+        <ProcessDetail
+          runId={runId}
+          analyzerId={analyzerId}
+          pid={detail.pid}
+          section={detail.section}
+          place={place}
+        />
+      ) : data ? (
+        <>
+          <KeyFindings data={data} onFilter={place.go} />
+          <ViewerTabs data={data} place={place} />
+          <BottomPanel data={data} place={place} />
+          {data.timeline && <Timeline timeline={data.timeline} />}
+        </>
       ) : (
-        <Skeleton height={160} />
-      )}
-      {data ? (
-        <ViewerTabs data={data} place={place} />
-      ) : (
-        <Skeleton height={56} />
-      )}
-      {data ? (
-        <BottomPanel data={data} place={place} />
-      ) : (
-        <Skeleton height={96} />
-      )}
-      {data ? (
-        data.timeline && <Timeline timeline={data.timeline} />
-      ) : (
-        <Skeleton height={120} />
+        [160, 56, 96, 120].map((height) => (
+          <Skeleton key={height} height={height} />
+        ))
       )}
       {data ? <StatusLine data={data} /> : <Skeleton height={20} width={420} />}
     </VStack>
@@ -424,8 +404,6 @@ function KeyFindings({
   )
 }
 
-type Place = ReturnType<typeof useViewerPlace>
-
 /** What a tab or panel view holds, until its rows land (dash#612 steps 4–5):
  * the backend's count and its note, or the "No data" state. */
 function ViewNote({ count }: { count: RunViewerCount }) {
@@ -456,21 +434,14 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
         <ProcessTree
           runId={data.run_id}
           analyzerId={data.analyzer_id}
-          important={place.important}
-          onImportant={(important) => place.go({ important })}
-          pid={place.pid}
-          onPid={(pid) => place.go({ pid })}
-          detail={place.detail}
-          behaviour={place.behaviour}
-          event={place.event}
-          onDetail={(next) => place.go(next)}
+          place={place}
         />
       ) : selected.id === 'browser' && data.job && selected.count > 0 ? (
         <BrowserPages
           key="browser"
           runId={data.run_id}
           analyzerId={data.analyzer_id}
-          important={place.important}
+          important={place.important ?? false}
         />
       ) : selected.id === 'actions' && data.job ? (
         <ViewerTable
@@ -478,7 +449,9 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           runId={data.run_id}
           analyzerId={data.analyzer_id}
           view="behaviours"
-          important={place.important}
+          important={place.important ?? false}
+          filter={{ q: place.tq, page: place.tp }}
+          onFilter={({ q, page }) => place.go({ tq: q, tp: page })}
         />
       ) : (
         <ViewNote count={selected} />
@@ -511,7 +484,7 @@ function BottomPanel({ data, place }: { data: Viewer; place: Place }) {
           </SegmentedControl>
           <Switch
             label="Only important"
-            value={place.important}
+            value={place.important ?? false}
             onChange={(important) => place.go({ important })}
           />
         </HStack>
@@ -531,7 +504,10 @@ function BottomPanel({ data, place }: { data: Viewer; place: Place }) {
             runId={data.run_id}
             analyzerId={data.analyzer_id}
             view={current.id as ViewerTableView}
-            important={place.important}
+            important={place.important ?? false}
+            filter={{ q: place.vq, page: place.vp }}
+            onFilter={({ q, page }) => place.go({ vq: q, vp: page })}
+            place={place}
           />
         ) : (
           <ViewNote count={current} />

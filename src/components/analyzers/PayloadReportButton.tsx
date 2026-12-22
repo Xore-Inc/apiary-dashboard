@@ -1,95 +1,59 @@
-// "Payload report": generates the sample's PDF report and shows it in the
-// browser's own PDF viewer, with a way out to a tab of its own.
+// "Payload report": generates the sample's PDF report and opens it on its own
+// page (#689). Back leads here again, and the report is not made a second
+// time to look at it.
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
-import { AppDialog, AppDialogHeader } from '../AppDialog'
-import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { VStack } from '@astryxdesign/core/Stack'
 import { useReady } from '#/lib/earlyClick'
-import { generatePayloadReport } from '#/data/queries'
-import type { GeneratedReport } from '#/data/types'
-import { reportPdfHref } from '#/lib/reportPdf'
+import { reportsQuery } from '#/data/resources'
+import { generatePayloadReportWrite } from '#/data/writes'
+import { useDataMutation } from '#/lib/mutation'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useIsAdmin } from '#/lib/session'
 
 export function PayloadReportButton({ hash }: { hash: string }) {
   const ready = useReady()
   const isAdmin = useIsAdmin()
-  const [report, setReport] = useState<GeneratedReport | null>(null)
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  const queryClient = useQueryClient()
+  const make = useDataMutation(generatePayloadReportWrite())
   const { error, guard, clearError } = useGuardedAction()
   const generate = async () => {
     setBusy(true)
-    const made = await guard(() => generatePayloadReport(hash))
+    const made = await guard(async () => {
+      const report = await make.mutateAsync([hash])
+      // The report's page looks it up in the list, which has to know it.
+      await queryClient.query(reportsQuery())
+      return report
+    })
+    if (made)
+      await navigate({ to: '/reports/generated/$id', params: { id: made.id } })
     setBusy(false)
-    if (made) setReport(made)
   }
-  const pdf = report ? reportPdfHref(report) : undefined
+  if (!isAdmin) return null
   return (
-    <>
-      {isAdmin && (
-        <Button
-          label="Payload report"
-          size="sm"
-          variant="secondary"
-          isLoading={busy}
-          isDisabled={!ready}
-          onClick={() => void generate()}
+    <VStack gap={2}>
+      <Button
+        label="Payload report"
+        size="sm"
+        variant="secondary"
+        isLoading={busy}
+        isDisabled={!ready}
+        onClick={() => void generate()}
+      />
+      {error && (
+        <Banner
+          status="error"
+          title="The report was not generated"
+          description={error}
+          isDismissable
+          onDismiss={clearError}
         />
       )}
-      <AppDialog
-        isOpen={report !== null || error !== undefined}
-        onClose={() => (setReport(null), clearError())}
-        kind="large"
-      >
-        <Layout
-          padding={4}
-          header={
-            <AppDialogHeader
-              title={report?.title ?? 'Payload report'}
-              endContent={
-                pdf && (
-                  <Button
-                    label="Open in new tab"
-                    size="sm"
-                    variant="secondary"
-                    href={pdf}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                )
-              }
-            />
-          }
-          content={
-            <LayoutContent>
-              <VStack gap={3}>
-                {error && (
-                  <Banner
-                    status="error"
-                    title="The report was not generated"
-                    description={error}
-                  />
-                )}
-                {pdf && (
-                  <iframe
-                    title={`${report?.title ?? 'Payload report'} (PDF)`}
-                    src={pdf}
-                    style={{
-                      width: '100%',
-                      height: 'calc(64dvh / var(--ui-zoom, 1))',
-                      border: 0,
-                      borderRadius: 8,
-                      display: 'block',
-                    }}
-                  />
-                )}
-              </VStack>
-            </LayoutContent>
-          }
-        />
-      </AppDialog>
-    </>
+    </VStack>
   )
 }

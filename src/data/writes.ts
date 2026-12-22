@@ -15,6 +15,7 @@ import {
   createCanarytoken,
   deleteGeneratedReport,
   deleteReportDefinition,
+  generatePayloadReport,
   generateReport,
   generateReportFrom,
   linkCredentialToken,
@@ -209,6 +210,8 @@ export const deleteGeneratedReportWrite = () =>
 export const deleteReportDefinitionWrite = () =>
   plain(deleteReportDefinition, REPORT_READS)
 export const generateReportWrite = () => plain(generateReport, REPORT_READS)
+export const generatePayloadReportWrite = () =>
+  plain(generatePayloadReport, REPORT_READS)
 export const generateReportFromWrite = () =>
   plain(generateReportFrom, REPORT_READS)
 

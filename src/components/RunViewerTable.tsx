@@ -4,8 +4,8 @@
 // Files section (.../files) or the Debug section (.../debug), as the backend
 // wrote it: the table, filtered by text and "only important" and paged by
 // the backend, and for Network the run's capture files (PCAPs, TLS key log).
-// The Actions tab (.../behaviours, step 5) uses the same view.
-import { useState } from 'react'
+// The Actions tab (.../behaviours, step 5) uses the same view. A row's detail
+// opens beside the table, or in its place where there is no room for both.
 import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -13,7 +13,9 @@ import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { SplitDetail, useReturnFocus } from '#/components/DetailRegion'
 import { DisplayRegionPanel } from '#/components/DisplayRegions'
+import type { Place } from '#/components/RunViewer'
 import {
   runViewerBehavioursQuery,
   runViewerDebugQuery,
@@ -24,8 +26,8 @@ import type { DisplayRegion, RunViewerNetwork } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 import { keepWithin } from '#/lib/query'
-import { useDebouncedValue } from '#/lib/useDebouncedValue'
-import { RowDialog } from '#/components/RunViewerRowDialog'
+import { useTableSearch } from '#/lib/useTableSearch'
+import { RowDetail } from '#/components/RunViewerRowDetail'
 
 export type ViewerTableView =
   | RunViewerNetwork['tab']
@@ -64,40 +66,47 @@ const tableQuery = (
     queryFn: () => Promise<TableAnswer>
   }
 
+const DETAIL_VIEWS = ['http', 'connections', 'threats'] as const
+
 export function ViewerTable({
   runId,
   analyzerId,
   view,
   important,
+  filter,
+  onFilter,
+  place,
 }: {
   runId: string
   analyzerId: string
   view: ViewerTableView
   important: boolean
+  /** The table's search and page, kept in the URL. */
+  filter: { q?: string; page?: number }
+  onFilter: (next: { q?: string; page?: number }) => void
+  /** The bottom panel's tables open a row's detail (?row=). */
+  place?: Place
 }) {
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [open, setOpen] = useState<number | null>(null)
-  const q = useDebouncedValue(search.trim(), 300)
-  const dialogTab =
-    view === 'http' || view === 'connections' || view === 'threats'
-      ? view
-      : null
+  const [search, setSearch] = useTableSearch(filter.q, (q) => onFilter({ q }))
+  const tab = place && DETAIL_VIEWS.find((t) => t === view)
+  const row = tab ? place.row : undefined
+  useReturnFocus(row, (closed) => `[data-viewer-row-open="${closed}"]`)
   const read = useQuery({
-    ...keepWithin(2, tableQuery(runId, analyzerId, view, q, important, page)),
+    ...keepWithin(
+      2,
+      tableQuery(
+        runId,
+        analyzerId,
+        view,
+        filter.q ?? '',
+        important,
+        filter.page ?? 1,
+      ),
+    ),
   })
   const data = read.data as TableAnswer | undefined
-  return (
+  const list = (
     <VStack gap={3} data-viewer-table={view}>
-      {dialogTab && open !== null && (
-        <RowDialog
-          runId={runId}
-          analyzerId={analyzerId}
-          tab={dialogTab}
-          row={open}
-          onClose={() => setOpen(null)}
-        />
-      )}
       <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
         <TextInput
           label="Search this table"
@@ -107,10 +116,7 @@ export function ViewerTable({
           width={360}
           hasClear
           value={search}
-          onChange={(next) => {
-            setSearch(next)
-            setPage(1)
-          }}
+          onChange={setSearch}
         />
         {data?.captures && <Captures captures={data.captures} />}
       </HStack>
@@ -132,10 +138,16 @@ export function ViewerTable({
         <DisplayRegionPanel
           region={data.region}
           busy={read.isPlaceholderData}
-          onPage={(_, next) => setPage(next)}
+          onPage={(_, page) => onFilter({ page })}
           onOpen={
-            dialogTab ? (row) => setOpen(Number(row.cells.detail)) : undefined
+            tab
+              ? ({ cells }) =>
+                  place[row === undefined ? 'open' : 'go']({
+                    row: Number(cells.detail),
+                  })
+              : undefined
           }
+          openRow={row === undefined ? undefined : String(row)}
         />
       ) : (
         <VStack gap={1.5} aria-busy>
@@ -145,6 +157,26 @@ export function ViewerTable({
         </VStack>
       )}
     </VStack>
+  )
+  return tab ? (
+    <SplitDetail
+      wideAt={1200}
+      list={list}
+      detail={
+        row !== undefined && (
+          <RowDetail
+            key={tab}
+            runId={runId}
+            analyzerId={analyzerId}
+            tab={tab}
+            row={row}
+            place={place}
+          />
+        )
+      }
+    />
+  ) : (
+    list
   )
 }
 
