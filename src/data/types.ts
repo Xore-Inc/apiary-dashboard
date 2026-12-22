@@ -423,6 +423,19 @@ export interface Paged<T> {
   offset: number
 }
 
+/** A paged list, and how many of all its entries carry each value of the
+ * store's counted field (the backend counts them, whatever is chosen). */
+export interface CountedPage<T> extends Paged<T> {
+  counts: Array<{ key: string; count: number }>
+}
+
+/** The open alerts of a window as counted at `asOf`: what a confirmed
+ * "acknowledge all" takes, and nothing that arrived later. */
+export interface OpenAlertCount {
+  matching: number
+  asOf: string
+}
+
 /** Which page to fetch. Without a limit, every matching row (exports). */
 export interface PageRequest {
   offset?: number

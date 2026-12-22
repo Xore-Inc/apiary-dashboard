@@ -124,6 +124,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getRunViewerPages: () => [NONE, 'linux-sandbox', '', false, 1],
   getRunViewerBehaviours: () => [NONE, 'linux-sandbox', '', false, 1],
   getProblemReports: () => [],
+  getProblemReport: () => [NONE],
+  getOpenAlertCount: () => [{ since: 'all' }],
   getDeadLetters: () => [''],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.
@@ -133,7 +135,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
  * inert call above was refused, with arguments as harmless as each allows. */
 export const MATERIAL: Record<string, () => unknown[]> = {
   acknowledgeAllAnomalies: () => [],
-  acknowledgeAllAlerts: () => [],
+  // Counted before any alert existed: it can match none.
+  acknowledgeAllAlerts: () => [{ since: 'all' }, '2000-01-01T00:00:00Z'],
   saveReportDefinition: () => [PROBE_REPORT],
   generateReportFrom: () => [PROBE_REPORT, false],
   createCanarytoken: () => [

@@ -337,6 +337,8 @@ export interface RecordingWire {
  * query string. */
 export interface RecordingsPageWire {
   total: number
+  /** Where the page starts: the backend clamps an offset past its window. */
+  offset?: number
   rows: RecordingWire[]
 }
 

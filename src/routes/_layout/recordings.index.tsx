@@ -12,14 +12,22 @@ import { formatClock, formatNumber } from '#/lib/format'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { ensure, usePageQuery } from '#/lib/query'
 import { recordingsQuery } from '#/data/resources'
+import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 
 export const Route = createFileRoute('/_layout/recordings/')({
   ssr: pageSsr,
-  validateSearch: (search: Record<string, unknown>): { ip?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { ip?: string; page?: number } => ({
     ip: typeof search.ip === 'string' && search.ip ? search.ip : undefined,
+    page: pageParam(search.page),
   }),
-  loaderDeps: ({ search }) => ({ ip: search.ip }),
-  loader: ({ deps, context }) => ensure(context, recordingsQuery(deps.ip)),
+  loaderDeps: ({ search }) => ({ ip: search.ip, page: search.page }),
+  loader: async ({ deps, context }) =>
+    ensure(
+      context,
+      recordingsQuery(deps.ip, await pageRequest(context, deps.page)),
+    ),
   component: RecordingsPage,
   pendingComponent: RecordingsPage,
 })
@@ -66,8 +74,9 @@ const columns: TableColumn<Recording>[] = [
 ]
 
 function RecordingsPage() {
-  const recordings = usePageQuery(recordingsQuery(Route.useLoaderDeps().ip))
-  const { ip } = Route.useSearch()
+  const { ip, page } = Route.useLoaderDeps()
+  const request = usePageRequest(page)
+  const recordings = usePageQuery(request && recordingsQuery(ip, request))
   return (
     <RecordList
       title="Session recordings"
@@ -76,7 +85,7 @@ function RecordingsPage() {
         <>
           <Text type="supporting">
             <Pending>
-              {recordings && `${formatNumber(recordings.length)} recordings`}
+              {recordings && `${formatNumber(recordings.total)} recordings`}
             </Pending>
           </Text>
           {ip && (
@@ -90,7 +99,8 @@ function RecordingsPage() {
           )}
         </>
       }
-      rows={recordings}
+      rows={recordings?.rows}
+      paging={recordings}
       columns={columns}
       getHref={(row) => entityHref('recording', row.shasum)!}
       getId={(row) => row.id}
