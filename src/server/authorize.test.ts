@@ -83,6 +83,7 @@ describe('authorization matrix', () => {
       'generateReport',
       'deleteGeneratedReport',
       'startAnalysisRun',
+      'runAgain',
       'abortGpuJob',
       'queuePayloadAction',
       'generatePayloadReport',

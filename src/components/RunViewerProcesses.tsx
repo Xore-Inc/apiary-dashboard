@@ -4,10 +4,10 @@
 // important flag and why), filters by PID, full image path or command line and by
 // importance, and pages (GET /api/v1/workbench/runs/{id}/viewer/
 // {analyzer_id}/processes). This file renders one page of the tree, and the
-// details drawer (step 2a) of the process picked in it (?pid=, read from
-// .../processes/{pid}). Its "More info" opens the process's full-screen
-// detail (steps 7 to 9, RunViewerProcessDetail.tsx; ?detail=).
-import { useState } from 'react'
+// summary (step 2a) of the process picked in it (?pid=, read from
+// .../processes/{pid}). Its "More info" opens the process's detail in the
+// viewer's place (steps 7 to 9, RunViewerProcessDetail.tsx; ?detail=). The
+// search and the page are in the URL (?tq=&tp=), so Back finds them again.
 import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -22,61 +22,57 @@ import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
-import { ProcessDetail } from '#/components/RunViewerProcessDetail'
+import { SplitDetail } from '#/components/DetailRegion'
+import type { Place } from '#/components/RunViewer'
 import {
   runViewerProcessQuery,
   runViewerProcessesQuery,
 } from '#/data/resources'
 import type {
-  RunViewerDetailSection,
   RunViewerProcess,
   RunViewerProcessDetail,
   RunViewerProcesses,
 } from '#/data/types'
 import { describeError } from '#/lib/actionError'
 import { keepWithin } from '#/lib/query'
-import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { useTableSearch } from '#/lib/useTableSearch'
 
 /** Rows a page, as the backend pages them. */
 const PAGE_SIZE = 100
 
+/** The tree as it is filtered: the tab, and the index beside an opened
+ * process, read the same page of it. */
+export function useProcessTree(
+  runId: string,
+  analyzerId: string,
+  place: Pick<Place, 'tq' | 'tp' | 'important'>,
+) {
+  return useQuery({
+    ...keepWithin(
+      2,
+      runViewerProcessesQuery(
+        runId,
+        analyzerId,
+        place.tq ?? '',
+        place.important ?? false,
+        place.tp ?? 1,
+      ),
+    ),
+  })
+}
+
 export function ProcessTree({
   runId,
   analyzerId,
-  important,
-  onImportant,
-  pid,
-  onPid,
-  detail,
-  behaviour,
-  event,
-  onDetail,
+  place,
 }: {
   runId: string
   analyzerId: string
-  important: boolean
-  onImportant: (next: boolean) => void
-  pid: number | undefined
-  onPid: (next: number | null) => void
-  detail: RunViewerDetailSection | undefined
-  behaviour: string | undefined
-  event: number | undefined
-  onDetail: (next: {
-    pid?: number
-    detail?: RunViewerDetailSection | null
-    behaviour?: string | null
-    event?: number
-  }) => void
+  place: Place
 }) {
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const q = useDebouncedValue(search.trim(), 300)
-  const read = useQuery({
-    ...keepWithin(
-      2,
-      runViewerProcessesQuery(runId, analyzerId, q, important, page),
-    ),
-  })
+  const { pid } = place
+  const [search, setSearch] = useTableSearch(place.tq, (tq) => place.go({ tq }))
+  const read = useProcessTree(runId, analyzerId, place)
   const data = read.data
   return (
     <VStack gap={3} data-viewer-processes={analyzerId}>
@@ -89,18 +85,12 @@ export function ProcessTree({
           width={360}
           hasClear
           value={search}
-          onChange={(next) => {
-            setSearch(next)
-            setPage(1)
-          }}
+          onChange={setSearch}
         />
         <Switch
           label="Only important"
-          value={important}
-          onChange={(next) => {
-            setPage(1)
-            onImportant(next)
-          }}
+          value={place.important ?? false}
+          onChange={(important) => place.go({ important })}
         />
         {data && <Text type="supporting">{data.shown_text}</Text>}
       </HStack>
@@ -118,50 +108,49 @@ export function ProcessTree({
             />
           }
         />
-      ) : data ? (
-        <TreeBody
-          data={data}
-          busy={read.isPlaceholderData}
-          picked={pid}
-          onPick={onPid}
-        />
       ) : (
-        <VStack gap={1.5} aria-busy>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} width={`${70 - i * 8}%`} height={16} />
-          ))}
-        </VStack>
-      )}
-      {pid !== undefined && (
-        <ProcessDrawer
-          runId={runId}
-          analyzerId={analyzerId}
-          pid={pid}
-          onClose={() => onPid(null)}
-          onMore={() => onDetail({ detail: 'main' })}
-        />
-      )}
-      {pid !== undefined && detail && (
-        <ProcessDetail
-          runId={runId}
-          analyzerId={analyzerId}
-          pid={pid}
-          section={detail}
-          behaviour={behaviour}
-          event={event}
-          onSection={(next) => onDetail({ detail: next })}
-          onPid={(next) => onDetail({ pid: next, detail: 'main' })}
-          onBehaviour={(next, at) => onDetail({ behaviour: next, event: at })}
-          onClose={() => onDetail({ detail: null })}
-        />
-      )}
-      {data && data.pages > 1 && (
-        <Pagination
-          page={data.page}
-          onChange={setPage}
-          totalItems={data.total}
-          pageSize={PAGE_SIZE}
-          variant="count"
+        <SplitDetail
+          wideAt={960}
+          record={pid}
+          isLoaded={data !== undefined}
+          list={
+            data ? (
+              <VStack gap={3}>
+                <TreeBody
+                  data={data}
+                  busy={read.isPlaceholderData}
+                  picked={pid}
+                  onPick={(next) => place.go({ pid: next })}
+                />
+                {data.pages > 1 && (
+                  <Pagination
+                    page={data.page}
+                    onChange={(tp) => place.go({ tp })}
+                    totalItems={data.total}
+                    pageSize={PAGE_SIZE}
+                    variant="count"
+                  />
+                )}
+              </VStack>
+            ) : (
+              <VStack gap={1.5} aria-busy>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} width={`${70 - i * 8}%`} height={16} />
+                ))}
+              </VStack>
+            )
+          }
+          detail={
+            pid !== undefined && (
+              <ProcessSummary
+                runId={runId}
+                analyzerId={analyzerId}
+                pid={pid}
+                onClose={() => place.go({ pid: null })}
+                onMore={() => place.open({ detail: 'main' })}
+              />
+            )
+          }
         />
       )}
     </VStack>
@@ -228,9 +217,9 @@ const SCORE_COLOR: Record<
   'gray' | 'blue' | 'orange' | 'red'
 > = { neutral: 'gray', info: 'blue', warning: 'orange', danger: 'red' }
 
-/** The details drawer under the tree (step 2a): the picked process as the
+/** The summary beside the tree, or in its place where it is narrow (step 2a): the picked process as the
  * backend wrote it, with its own skeleton. */
-function ProcessDrawer({
+function ProcessSummary({
   runId,
   analyzerId,
   pid,

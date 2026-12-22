@@ -1,10 +1,9 @@
-// The run viewer's "Advanced details of process" (apiary-dashboard#612,
-// steps 7 to 9): a full-screen view of one process of the payload's tree.
-// The left side holds the navigation (Main information, Code signing,
-// Process dump and the events tables, each with the backend's count or
-// state) and the run's process tree to switch to another process. The right
-// side shows the picked section. Clicking a behaviour opens the Behavior
-// activities dialog (Details and AI Sigma rule, "N of M").
+// The run viewer's process detail (apiary-dashboard#612, steps 7 to 9; #675):
+// one process of the payload's tree, in the viewer's place inside the shell.
+// Beside it, where there is room, the navigation (Main information, Code
+// signing, Process dump and the events tables, each with the backend's count
+// or state) and the process index it was opened from. A behaviour opens its
+// activities in the same place (Details and AI Sigma rule, "N of M").
 //
 // The backend computes and words everything: the score and its label, the
 // facts, the lifetime bar's positions, the behaviours and their grouping,
@@ -18,13 +17,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
-import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { Link } from '@astryxdesign/core/Link'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl'
+import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Slider } from '@astryxdesign/core/Slider'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
@@ -35,14 +34,15 @@ import { Token } from '@astryxdesign/core/Token'
 import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { ActionLink } from '#/components/ActionLink'
-import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { Panel } from '#/components/DashboardBlocks'
+import { DetailRegion, useReturnFocus } from '#/components/DetailRegion'
 import { DisplayFacts, DisplayRegionPanel } from '#/components/DisplayRegions'
+import type { Place } from '#/components/RunViewer'
+import { useProcessTree } from '#/components/RunViewerProcesses'
 import {
   runViewerBehaviourQuery,
   runViewerProcessDetailQuery,
   runViewerProcessEventsQuery,
-  runViewerProcessesQuery,
 } from '#/data/resources'
 import type {
   RunViewerBehaviourItem,
@@ -54,6 +54,7 @@ import type {
 import { describeError } from '#/lib/actionError'
 import { keepWithin } from '#/lib/query'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
+import { useWide } from '#/lib/useWide'
 
 const TONE: Record<
   RunViewerProcessFull['score']['tone'],
@@ -100,108 +101,103 @@ function Failed({
   )
 }
 
+/** One process in the viewer's place: its sections and the process index
+ * beside it where there is room, one pane with a way back where there is
+ * not. */
 export function ProcessDetail({
   runId,
   analyzerId,
   pid,
   section,
-  behaviour,
-  event,
-  onSection,
-  onPid,
-  onBehaviour,
-  onClose,
+  place,
 }: {
   runId: string
   analyzerId: string
   pid: number
   section: RunViewerDetailSection
-  behaviour: string | undefined
-  event: number | undefined
-  onSection: (next: RunViewerDetailSection) => void
-  onPid: (next: number) => void
-  onBehaviour: (next: string | null, event?: number) => void
-  onClose: () => void
+  place: Place
 }) {
   const read = useQuery(runViewerProcessDetailQuery(runId, analyzerId, pid))
   const data = read.data
+  const { behaviour } = place
+  const [region, wide] = useWide(960)
+  useReturnFocus(behaviour, (closed) => `[data-viewer-behaviour="${closed}"]`)
+  const onSection = (next: RunViewerDetailSection) => place.go({ detail: next })
   return (
-    <AppDialog
-      isOpen
-      onClose={onClose}
-      kind="fullscreen"
-      aria-label={data?.title ?? `Process ${pid}`}
+    <DetailRegion
+      record={pid}
+      title={data ? data.title : `[${pid}]`}
+      subtitle={data ? <Text type="code">{data.path}</Text> : 'Process details'}
+      back="Back to processes"
+      onBack={() => place.back({ detail: null })}
     >
-      <Layout
-        padding={4}
-        header={
-          <AppDialogHeader
-            title={data ? data.title : `[${pid}]`}
-            subtitle={
-              data ? <Text type="code">{data.path}</Text> : 'Advanced details'
-            }
-          />
-        }
-        content={
-          <LayoutContent>
-            <div data-viewer-detail={pid}>
-              <HStack gap={4} vAlign="start">
-                <VStack gap={4} width={300}>
-                  <Navigation
-                    data={data}
-                    section={section}
-                    onSection={onSection}
-                  />
-                  <DetailTree
-                    runId={runId}
-                    analyzerId={analyzerId}
-                    pid={pid}
-                    onPid={onPid}
-                  />
-                </VStack>
-                <StackItem size="fill">
-                  {read.error ? (
-                    <Failed
-                      title={`Process ${pid} did not load`}
-                      error={read.error}
-                      retry={() => void read.refetch()}
-                    />
-                  ) : section === 'main' ? (
-                    <MainInformation
-                      data={data}
-                      onBehaviour={(id) => onBehaviour(id, 1)}
-                    />
-                  ) : section === 'signing' ? (
-                    <Signing data={data} />
-                  ) : section === 'dump' ? (
-                    <Dumps data={data} />
-                  ) : (
-                    <EventsTable
-                      key={`${pid}-${section}`}
-                      runId={runId}
-                      analyzerId={analyzerId}
-                      pid={pid}
-                      kind={section}
-                    />
-                  )}
-                </StackItem>
-              </HStack>
-            </div>
-          </LayoutContent>
-        }
-      />
-      {behaviour && (
-        <BehaviourDialog
-          runId={runId}
-          analyzerId={analyzerId}
-          pid={pid}
-          behaviour={behaviour}
-          event={event ?? 1}
-          onEvent={(next) => onBehaviour(behaviour, next)}
-          onClose={() => onBehaviour(null)}
-        />
-      )}
-    </AppDialog>
+      <HStack gap={4} vAlign="start" ref={region} data-viewer-detail={pid}>
+        {wide && (
+          <VStack gap={4} width={300}>
+            <Navigation data={data} section={section} onSection={onSection} />
+            <ProcessIndex
+              runId={runId}
+              analyzerId={analyzerId}
+              pid={pid}
+              place={place}
+            />
+          </VStack>
+        )}
+        <StackItem size="fill">
+          {behaviour ? (
+            <BehaviourDetail
+              runId={runId}
+              analyzerId={analyzerId}
+              pid={pid}
+              behaviour={behaviour}
+              event={place.event ?? 1}
+              onEvent={(event) => place.go({ event })}
+              onBack={() => place.back({ behaviour: null })}
+            />
+          ) : (
+            <VStack gap={4}>
+              {!wide && data && (
+                <Selector
+                  label="Section"
+                  value={section}
+                  onChange={(next) => onSection(next as RunViewerDetailSection)}
+                  options={data.sections.map((item) => ({
+                    value: item.id,
+                    label: item.count_text
+                      ? `${item.label} (${item.count_text})`
+                      : item.label,
+                  }))}
+                />
+              )}
+              {read.error ? (
+                <Failed
+                  title={`Process ${pid} did not load`}
+                  error={read.error}
+                  retry={() => void read.refetch()}
+                />
+              ) : section === 'main' ? (
+                <MainInformation
+                  data={data}
+                  onBehaviour={(id) => place.open({ behaviour: id })}
+                />
+              ) : section === 'signing' ? (
+                <Signing data={data} />
+              ) : section === 'dump' ? (
+                <Dumps data={data} />
+              ) : (
+                <EventsTable
+                  key={`${pid}-${section}`}
+                  runId={runId}
+                  analyzerId={analyzerId}
+                  pid={pid}
+                  kind={section}
+                />
+              )}
+            </VStack>
+          )}
+        </StackItem>
+      </HStack>
+    </DetailRegion>
   )
 }
 
@@ -254,29 +250,27 @@ function Navigation({
   )
 }
 
-/** The run's process tree under the navigation, to switch process; the
- * shown process is selected. */
-function DetailTree({
+/** The process list the detail was opened from, filtered as it was, to switch
+ * process; the shown one is selected. */
+function ProcessIndex({
   runId,
   analyzerId,
   pid,
-  onPid,
+  place,
 }: {
   runId: string
   analyzerId: string
   pid: number
-  onPid: (next: number) => void
+  place: Place
 }) {
-  const read = useQuery(
-    runViewerProcessesQuery(runId, analyzerId, '', false, 1),
-  )
+  const read = useProcessTree(runId, analyzerId, place)
   const item = (node: RunViewerProcess): TreeListItemData => ({
     id: node.key,
     label: node.name || node.path || 'unnamed',
     startContent: <Text type="code">{String(node.pid)}</Text>,
     isSelected: node.pid === pid,
     isExpanded: true,
-    onClick: () => onPid(node.pid),
+    onClick: () => place.go({ pid: node.pid, detail: 'main' }),
     children: node.children.length ? node.children.map(item) : undefined,
   })
   return (
@@ -664,17 +658,17 @@ function EventsTable({
   )
 }
 
-/** The Behavior activities dialog: Details (one evidence event, "N of M",
+/** A behaviour's activities: Details (one evidence event, "N of M",
  * previous and next) and AI Sigma rule (the run's rules for the
  * behaviour's technique with their gate result). */
-function BehaviourDialog({
+function BehaviourDetail({
   runId,
   analyzerId,
   pid,
   behaviour,
   event,
   onEvent,
-  onClose,
+  onBack,
 }: {
   runId: string
   analyzerId: string
@@ -682,7 +676,7 @@ function BehaviourDialog({
   behaviour: string
   event: number
   onEvent: (next: number) => void
-  onClose: () => void
+  onBack: () => void
 }) {
   const [tab, setTab] = useState<'details' | 'sigma'>('details')
   const read = useQuery({
@@ -697,136 +691,112 @@ function BehaviourDialog({
     if (to !== null && !read.isPlaceholderData) onEvent(to)
   }
   return (
-    <AppDialog isOpen onClose={onClose} kind="large">
-      <Layout
-        padding={4}
-        header={
-          <AppDialogHeader
-            title="Behavior activities"
-            subtitle={data ? data.process : `Process ${pid}`}
+    <DetailRegion
+      record={behaviour}
+      title="Behavior activities"
+      subtitle={data ? data.process : `Process ${pid}`}
+      back="Back to the process"
+      onBack={onBack}
+    >
+      <VStack gap={3} data-viewer-behaviour-detail={behaviour}>
+        <TabList
+          value={tab}
+          onChange={(next) => setTab(next as 'details' | 'sigma')}
+          role="tablist"
+          hasDivider
+        >
+          <Tab
+            value="details"
+            label="Details"
+            panelId="viewer-behaviour-panel"
           />
-        }
-        content={
-          <LayoutContent>
-            <VStack gap={3} data-viewer-behaviour-dialog={behaviour}>
-              <TabList
-                value={tab}
-                onChange={(next) => setTab(next as 'details' | 'sigma')}
-                role="tablist"
-                hasDivider
-              >
-                <Tab
-                  value="details"
-                  label="Details"
-                  panelId="viewer-behaviour-panel"
+          <Tab
+            value="sigma"
+            label="AI Sigma rule"
+            panelId="viewer-behaviour-panel"
+          />
+        </TabList>
+        <div id="viewer-behaviour-panel" role="tabpanel">
+          {read.error ? (
+            <Failed
+              title="The behaviour did not load"
+              error={read.error}
+              retry={() => void read.refetch()}
+            />
+          ) : !data ? (
+            <Lines count={6} />
+          ) : tab === 'details' ? (
+            <VStack gap={3} aria-busy={read.isPlaceholderData || undefined}>
+              <Text type="supporting">{data.category}</Text>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text weight="semibold">{data.title}</Text>
+                <Token
+                  size="sm"
+                  color={data.tone === 'warning' ? 'orange' : 'gray'}
+                  label={data.severity_label}
                 />
-                <Tab
-                  value="sigma"
-                  label="AI Sigma rule"
-                  panelId="viewer-behaviour-panel"
+                {data.technique && (
+                  <Link href={data.technique.href} isExternalLink>
+                    {`${data.technique.id} ${data.technique.name}`}
+                  </Link>
+                )}
+              </HStack>
+              <HStack gap={2} vAlign="center">
+                <Button
+                  label="Previous"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={data.prev === null}
+                  onClick={() => step(data.prev)}
                 />
-              </TabList>
-              <div id="viewer-behaviour-panel" role="tabpanel">
-                {read.error ? (
-                  <Failed
-                    title="The behaviour did not load"
-                    error={read.error}
-                    retry={() => void read.refetch()}
-                  />
-                ) : !data ? (
-                  <Lines count={6} />
-                ) : tab === 'details' ? (
-                  <VStack
-                    gap={3}
-                    aria-busy={read.isPlaceholderData || undefined}
-                  >
-                    <Text type="supporting">{data.category}</Text>
+                {read.isPlaceholderData ? (
+                  <Skeleton width={72} height={16} />
+                ) : (
+                  <Text data-viewer-position>{data.position_text}</Text>
+                )}
+                <Button
+                  label="Next"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={data.next === null}
+                  onClick={() => step(data.next)}
+                />
+              </HStack>
+              {/* Another event: its own evidence or none (#688). */}
+              {read.isPlaceholderData ? (
+                <Lines count={6} />
+              ) : (
+                <>
+                  <DisplayFacts facts={data.event.facts} />
+                  <CodeBlock code={data.event.raw} isWrapped hasCopyButton />
+                </>
+              )}
+            </VStack>
+          ) : (
+            <VStack gap={3}>
+              <Text type="supporting">{data.sigma.text}</Text>
+              {data.sigma.rules.map((rule) => (
+                <Panel key={rule.title} title={rule.title}>
+                  <VStack gap={2}>
                     <HStack gap={2} vAlign="center" wrap="wrap">
-                      <Text weight="semibold">{data.title}</Text>
+                      {rule.level && (
+                        <Token size="sm" color="gray" label={rule.level} />
+                      )}
                       <Token
                         size="sm"
-                        color={data.tone === 'warning' ? 'orange' : 'gray'}
-                        label={data.severity_label}
-                      />
-                      {data.technique && (
-                        <Link href={data.technique.href} isExternalLink>
-                          {`${data.technique.id} ${data.technique.name}`}
-                        </Link>
-                      )}
-                    </HStack>
-                    <HStack gap={2} vAlign="center">
-                      <Button
-                        label="Previous"
-                        size="sm"
-                        variant="secondary"
-                        isDisabled={data.prev === null}
-                        onClick={() => step(data.prev)}
-                      />
-                      {read.isPlaceholderData ? (
-                        <Skeleton width={72} height={16} />
-                      ) : (
-                        <Text data-viewer-position>{data.position_text}</Text>
-                      )}
-                      <Button
-                        label="Next"
-                        size="sm"
-                        variant="secondary"
-                        isDisabled={data.next === null}
-                        onClick={() => step(data.next)}
+                        color={rule.gate_passed ? 'green' : 'gray'}
+                        label={rule.gate_passed ? 'Gate passed' : 'Not gated'}
                       />
                     </HStack>
-                    {/* Another event: its own evidence or none (#688). */}
-                    {read.isPlaceholderData ? (
-                      <Lines count={6} />
-                    ) : (
-                      <>
-                        <DisplayFacts facts={data.event.facts} />
-                        <CodeBlock
-                          code={data.event.raw}
-                          isWrapped
-                          hasCopyButton
-                        />
-                      </>
-                    )}
+                    <Text type="supporting">{rule.gate_text}</Text>
+                    <CodeBlock code={rule.rule} language="yaml" hasCopyButton />
                   </VStack>
-                ) : (
-                  <VStack gap={3}>
-                    <Text type="supporting">{data.sigma.text}</Text>
-                    {data.sigma.rules.map((rule) => (
-                      <Panel key={rule.title} title={rule.title}>
-                        <VStack gap={2}>
-                          <HStack gap={2} vAlign="center" wrap="wrap">
-                            {rule.level && (
-                              <Token
-                                size="sm"
-                                color="gray"
-                                label={rule.level}
-                              />
-                            )}
-                            <Token
-                              size="sm"
-                              color={rule.gate_passed ? 'green' : 'gray'}
-                              label={
-                                rule.gate_passed ? 'Gate passed' : 'Not gated'
-                              }
-                            />
-                          </HStack>
-                          <Text type="supporting">{rule.gate_text}</Text>
-                          <CodeBlock
-                            code={rule.rule}
-                            language="yaml"
-                            hasCopyButton
-                          />
-                        </VStack>
-                      </Panel>
-                    ))}
-                  </VStack>
-                )}
-              </div>
+                </Panel>
+              ))}
             </VStack>
-          </LayoutContent>
-        }
-      />
-    </AppDialog>
+          )}
+        </div>
+      </VStack>
+    </DetailRegion>
   )
 }

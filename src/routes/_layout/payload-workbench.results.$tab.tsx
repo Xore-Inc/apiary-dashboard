@@ -60,7 +60,7 @@ function AnalyzerRunsPage() {
     <PageFrame
       title="Analysis results"
       description={meta.description}
-      actions={<NewRunAction onQueued={() => undefined} />}
+      actions={<NewRunAction />}
     >
       <RunsList
         read={read}

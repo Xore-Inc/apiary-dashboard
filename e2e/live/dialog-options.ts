@@ -27,7 +27,13 @@ import {
   shot,
   shots,
 } from './lib'
-import { analyzerStates, dialogOf, pickSample, toPro } from './run-dialog-lib'
+import {
+  analyzerStates,
+  editorOf,
+  pickSample,
+  queuedOf,
+  toPro,
+} from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 if (!adminStatePath) {
@@ -73,7 +79,7 @@ const settleDialog = (dialog: Locator) =>
     .waitForFunction(
       () =>
         !/Checking the address|Reading the analyzers|Reading the sample|Uploading the file/.test(
-          document.querySelector('dialog[open]')?.textContent ?? '',
+          document.querySelector('[role="main"]')?.textContent ?? '',
         ),
       null,
       { timeout: 60_000 },
@@ -92,7 +98,7 @@ async function entry(): Promise<void> {
 
 async function openUrl(url: string, browserOnly = false): Promise<Locator> {
   await entry()
-  const dialog = dialogOf(page)
+  const dialog = editorOf(page)
   for (let attempt = 0; attempt < 4; attempt += 1) {
     if (browserOnly) {
       await page.getByLabel('Address to check').fill(url)
@@ -150,7 +156,7 @@ await step('url-run-offers-the-images-browsers', async () => {
 })
 
 await step('image-inventory-tabs-list-the-golden-image', async () => {
-  const dialog = dialogOf(page)
+  const dialog = editorOf(page)
   const apps = dialog.getByRole('tab', { name: /^Applications \((\d+)\)/ })
   const label = (await apps.textContent()) ?? ''
   const count = Number(/\((\d+)\)/.exec(label)?.[1] ?? '0')
@@ -193,7 +199,7 @@ await step(
   'statictools-is-selectable-alone-and-auto-delete-covers-every-analyzer',
   async () => {
     await entry()
-    const dialog = dialogOf(page)
+    const dialog = editorOf(page)
     await page
       .getByRole('button', { name: 'Choose a captured sample' })
       .click({ timeout: 30_000 })
@@ -256,7 +262,7 @@ if (UPLOAD) {
   await step('an-unknown-file-is-uploaded-under-its-sha256', async () => {
     await entry()
     await page.locator('input[type="file"]').first().setInputFiles(sampleFile)
-    const dialog = await settleDialog(dialogOf(page))
+    const dialog = await settleDialog(editorOf(page))
     await dialog
       .getByText('Not among the captured samples', { exact: true })
       .waitFor({ timeout: 30_000 })
@@ -269,7 +275,7 @@ if (UPLOAD) {
   await step('an-email-gives-its-attachment-and-link', async () => {
     await entry()
     await page.locator('input[type="file"]').first().setInputFiles(eml)
-    const dialog = await settleDialog(dialogOf(page))
+    const dialog = await settleDialog(editorOf(page))
     await dialog.getByRole('button', { name: 'Upload and analyze' }).click()
     await dialog
       .getByText(/EML · .*1 attachment\(s\), 1 link\(s\)/)
@@ -321,7 +327,7 @@ if (UPLOAD) {
 if (PROOF_LINK) {
   await step('a-link-run-shows-its-share-link-and-code-once', async () => {
     await entry()
-    const dialog = dialogOf(page)
+    const dialog = editorOf(page)
     await page
       .getByRole('button', { name: 'Choose a captured sample' })
       .click({ timeout: 30_000 })
@@ -345,14 +351,22 @@ if (PROOF_LINK) {
       .fill('dialog-options live check')
     await runButton(dialog).click()
     // The heading, not the Link option's "share links made now" (getByText is case-insensitive).
-    await dialog
+    const queued = queuedOf(page)
+    await queued
       .getByRole('heading', { name: 'Share links made', exact: true })
       .waitFor({ timeout: 60_000 })
-    const code = await dialog.locator('code, [class*="code"]').allTextContents()
+    const code = await queued.locator('code, [class*="code"]').allTextContents()
     if (!code.some((c) => /\/shared\//.test(c)))
       throw new Error('no share link shown')
     // No screenshot here: the page shows the link's access code.
-    await dialog.getByRole('button', { name: 'Done' }).click()
+    await queued.getByRole('link', { name: 'Analysis results' }).click()
+    await page.getByText('Leave without the codes?').waitFor({ timeout: 5000 })
+    await page.getByRole('button', { name: 'Stay' }).click()
+    await queued
+      .getByRole('button', { name: 'I have copied the codes' })
+      .click()
+    await queued.getByRole('link', { name: 'Analysis results' }).click()
+    await queued.waitFor({ state: 'detached', timeout: 15_000 })
   })
 }
 

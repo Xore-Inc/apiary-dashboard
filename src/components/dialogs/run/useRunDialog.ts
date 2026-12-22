@@ -1,5 +1,6 @@
 /**
- * The state behind the analysis-run dialog (APIARY #4102, addenda 3 to 6).
+ * The state behind the run editor on /analysis/new (APIARY #4102, addenda 3 to
+ * 6; apiary-dashboard#676).
  *
  * Simple and Pro are two layouts over this one state, so switching between
  * them keeps the target, the analyzers, every option and the privacy choice.
@@ -23,6 +24,7 @@ import {
   startAnalysisRunWrite,
 } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
+import { useHandedState } from '#/lib/useTypedText'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { describeError } from '#/lib/actionError'
 import { formatNumber } from '#/lib/format'
@@ -100,12 +102,24 @@ export const DEFAULT_PRIVACY: RunPrivacy = {
   autoDeleteDays: 0,
 }
 
-export interface RunDialogInit {
+export interface RunEditorInit {
   hash?: string
   url?: string
   file?: File
   tab?: RunTab
   mode?: UiMode
+  /** What the target is when none is given yet. */
+  kind?: TargetKind
+}
+
+/** What a submit led to. A GitHub-only choice queues no workbench run. */
+export interface QueuedRun {
+  run: WorkbenchRun | null
+  reused: boolean
+  github: boolean
+  shares: QueuedShare[]
+  /** The run was queued, the GitHub analysis asked for with it was not. */
+  githubError?: string
 }
 
 export interface FailedTool {
@@ -150,10 +164,10 @@ interface State {
   toolsFailed: FailedTool[]
 }
 
-const initialState = (init: RunDialogInit): State => ({
+const initialState = (init: RunEditorInit): State => ({
   tab: init.tab ?? 'deep',
   mode: init.mode ?? 'simple',
-  kind: init.url ? 'url' : init.file ? 'file' : 'sample',
+  kind: init.kind ?? (init.url ? 'url' : init.file ? 'file' : 'sample'),
   hash: init.hash ?? '',
   url: init.url ?? '',
   urlMode: 'browser',
@@ -228,17 +242,14 @@ const analyzerIdOf = (id: PickerId): AnalyzerId | undefined =>
                 ? 'statictools'
                 : undefined
 
-export function useRunDialog(
-  init: RunDialogInit,
-  enabled: boolean,
-  onQueued?: (queued: {
-    run: WorkbenchRun | null
-    reused: boolean
-    github: boolean
-    shares: QueuedShare[]
-  }) => void,
+export function useRunEditor(
+  init: RunEditorInit,
+  /** Names this editor, so its copy after the page's first load takes over
+   * what was entered in the copy before (useTypedText.ts). */
+  editor = 'run editor',
 ) {
-  const [state, setState] = useState<State>(() => initialState(init))
+  const [first] = useState(() => initialState(init))
+  const [state, setState] = useHandedState<State>(editor, first)
   const patch = (next: Partial<State>) =>
     setState((cur) => ({ ...cur, ...next }))
   const startRun = useDataMutation(startAnalysisRunWrite())
@@ -257,7 +268,6 @@ export function useRunDialog(
       q: text || undefined,
       selected: state.kind === 'sample' && state.hash ? state.hash : undefined,
     }),
-    enabled,
     placeholderData: keepPreviousData,
   })
   const targets = listing.data
@@ -276,10 +286,7 @@ export function useRunDialog(
   // only its label.
   const resolved = useQuery({
     ...payloadAnalysisQuery(hash),
-    enabled:
-      enabled &&
-      Boolean(hash) &&
-      (state.kind === 'file' ? !state.upload : true),
+    enabled: Boolean(hash) && (state.kind === 'file' ? !state.upload : true),
   })
   const payload: CapturedPayload | undefined = resolved.data?.payload
   const fileUnknown =
@@ -313,7 +320,7 @@ export function useRunDialog(
   // ---- Analyzers -----------------------------------------------------------
   const sample = useQuery({
     ...analyzerCatalogQuery(hash, url || undefined),
-    enabled: enabled && Boolean(hash || url),
+    enabled: Boolean(hash || url),
   })
   const catalog = hash || url ? (sample.data ?? null) : null
   /** The backend answered, and has no file for this sample: its bytes left the sensor hosts (#4141). */
@@ -348,14 +355,22 @@ export function useRunDialog(
   const scoped = scopedSpec(specs, routes)
   const dynamic = hasDynamic(picks)
   const recipes: WorkbenchRecipe[] =
-    useQuery({ ...workbenchRecipesQuery(), enabled }).data ?? []
+    useQuery(workbenchRecipesQuery()).data ?? []
 
   /** The options one route runs with: what the operator set, else Auto's, else the route's defaults. */
   const valueOf = (route: RunOptionRoute): SandboxRunOptions => {
     const set = state.runOptions[route]
-    if (set) return set
+    // A URL run names a browser, a file run none: "default" is the guest image's first one (the backend resolves it from the inventory).
+    if (set)
+      return {
+        ...set,
+        browser: !url
+          ? 'none'
+          : set.browser === 'none'
+            ? 'default'
+            : set.browser,
+      }
     const spec = specs[route] ?? emptyRunSpec(route)
-    // A URL run names a browser: "default" is the guest image's first one (the backend resolves it from the inventory).
     // The Browser-only check runs in the guarded network by default, as the backend does, when the host offers it.
     const guarded =
       route === 'browser-check' &&
@@ -376,11 +391,7 @@ export function useRunDialog(
     if (!cur.auto) return cur
     const runOptions = { ...cur.runOptions }
     for (const route of RUN_OPTION_ROUTES)
-      if (!runOptions[route] && specs[route])
-        runOptions[route] = {
-          ...defaultRunOptions(specs[route]),
-          ...plan.options[route],
-        }
+      if (specs[route]) runOptions[route] ??= valueOf(route)
     return { ...cur, auto: false, picks: plan.picks, runOptions }
   }
   const change = (fn: (cur: State) => State) =>
@@ -623,7 +634,7 @@ export function useRunDialog(
     rowOf(rows, id)?.info
 
   // ---- Presets -------------------------------------------------------------
-  const presetsListing = useQuery({ ...runPresetsQuery(), enabled })
+  const presetsListing = useQuery(runPresetsQuery())
   const presets: RunPreset[] = presetsListing.data?.presets ?? []
   const prefs = presetsListing.data?.prefs ?? {
     autosave: false,
@@ -675,7 +686,7 @@ export function useRunDialog(
   // Autosave writes the selected preset after the operator edits, never on opening.
   const signature = JSON.stringify([picks, state.runOptions, state.privacy])
   useEffect(() => {
-    if (!enabled || !state.edited || !prefs.autosave || !selectedPreset) return
+    if (!state.edited || !prefs.autosave || !selectedPreset) return
     const handle = window.setTimeout(() => {
       savePreset
         .mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)])
@@ -805,7 +816,7 @@ export function useRunDialog(
         : `${problemCount} options need fixing.`,
     )
 
-  const queue = async () => {
+  const queue = async (): Promise<QueuedRun> => {
     const wb = toWorkbench(picks)
     const options: Partial<Record<AnalyzerId, AnalyzerOptions>> = {}
     for (const id of picks) {
@@ -862,14 +873,13 @@ export function useRunDialog(
         githubError = `The run was queued (${queued.run.id}), but the ${why} Queue it again from the payload's page.`
       }
     }
-    const shares = queued?.shares ?? []
-    onQueued?.({
+    return {
       run: queued?.run ?? null,
       reused: queued?.reused ?? false,
       github: wb.github && !githubError,
-      shares,
-    })
-    return { shares, githubError }
+      shares: queued?.shares ?? [],
+      githubError,
+    }
   }
 
   return {
@@ -941,13 +951,13 @@ export function useRunDialog(
     publishConfirmed,
     queue,
     busy: startRun.isPending || queueAction.isPending,
-    /** Changes the operator has made, so closing asks first. */
+    /** Changes the operator has made, so leaving asks first. */
     dirty:
       state.edited ||
-      Boolean(state.url) ||
-      Boolean(state.file) ||
+      state.url !== (init.url ?? '') ||
+      state.file !== (init.file ?? null) ||
       (state.kind === 'sample' && state.hash !== (init.hash ?? '')),
   }
 }
 
-export type RunDialog = ReturnType<typeof useRunDialog>
+export type RunEditorState = ReturnType<typeof useRunEditor>

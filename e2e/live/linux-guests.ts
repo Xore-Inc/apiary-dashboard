@@ -25,7 +25,7 @@ import {
   pass,
   shot,
 } from './lib'
-import { analyzerStates, dialogOf, toPro } from './run-dialog-lib'
+import { analyzerStates, editorOf, toPro } from './run-dialog-lib'
 import type { Locator, Page } from 'playwright-core'
 
 if (!adminStatePath) {
@@ -75,7 +75,7 @@ async function step(
   }
 }
 
-let dialog: Locator = dialogOf(page)
+let dialog: Locator = editorOf(page)
 let runId = process.env.RUN_ID?.trim() ?? ''
 
 if (!runId) {
@@ -90,7 +90,7 @@ if (!runId) {
         .waitForLoadState('networkidle', { timeout: 30_000 })
         .catch(() => undefined)
       await page.locator('input[type="file"]').first().setInputFiles(FILE)
-      dialog = dialogOf(page)
+      dialog = editorOf(page)
       await dialog.waitFor({ timeout: 30_000 })
       const upload = dialog.getByRole('button', { name: 'Upload and analyze' })
       // A new file offers the upload; a stored one shows its classification straight away.
@@ -109,7 +109,7 @@ if (!runId) {
       await page.waitForFunction(
         () =>
           !/Reading the analyzers|Reading the sample|Uploading the file/.test(
-            document.querySelector('dialog[open]')?.textContent ?? '',
+            document.querySelector('[role="main"]')?.textContent ?? '',
           ),
         null,
         { timeout: 90_000 },

@@ -1,8 +1,14 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { PagePending } from './PagePending'
-import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import {
+  Outlet,
+  useLocation,
+  useMatches,
+  useNavigate,
+} from '@tanstack/react-router'
 import { AppShell } from '@astryxdesign/core/AppShell'
 import { CommandPalette } from '@astryxdesign/core/CommandPalette'
+import { StackItem, VStack } from '@astryxdesign/core/Stack'
 import { ToastViewport } from '@astryxdesign/core/Toast'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import type { SessionUser, ShellConfig } from '#/data/types'
@@ -134,9 +140,16 @@ export function ShellAppShell({
   const prefs = usePreferences()
   // Toasts only ever show in the browser, so the width is known by then.
   const phone = useMediaQuery('(max-width: 639px)')
-  const timeKey = prefs
+  // Times are formatted from module state, so a change to how they read mounts
+  // the page again; not a page that holds a session, until it is left.
+  const holdsSession = useMatches({
+    select: (matches) => matches.some((m) => m.staticData.holdsSession),
+  })
+  const timeFormat = prefs
     ? `${prefs.timezone}|${prefs.clock}|${prefs.timestamps}`
     : undefined
+  const [timeKey, setTimeKey] = useState(timeFormat)
+  if (!holdsSession && timeKey !== timeFormat) setTimeKey(timeFormat)
 
   return (
     // Toasts top right, under the top bar (and a phone's views row): the
@@ -175,26 +188,18 @@ export function ShellAppShell({
           />
         }
       >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-            minHeight: 0,
-          }}
-        >
+        <VStack height="100%">
           <PhoneViewBar />
           <ShellBanners config={config} />
-          {/* Times are formatted from module state, so a change to how they
-              read remounts the page; dialogs in the shell stay open. */}
-          <div key={timeKey} style={{ flex: 1, minHeight: 0 }}>
+          {/* Dialogs in the shell stay open when the page mounts again. */}
+          <StackItem key={timeKey} size="fill">
             {/* A page whose code is still arriving suspends here, inside the
                 shell, rather than hiding the shell behind the root fallback. */}
             <Suspense fallback={<PagePending />}>
               <Outlet />
             </Suspense>
-          </div>
-        </div>
+          </StackItem>
+        </VStack>
       </AppShell>
       <CommandPalette
         isOpen={isPaletteOpen}

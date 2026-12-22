@@ -1,5 +1,4 @@
 import { pageSsr } from '#/lib/pageSsr'
-import { useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -7,11 +6,8 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { PageFrame } from '#/components/PageFrame'
 import { Deferred } from '#/components/Deferred'
-import type { RunListView, WorkbenchRun } from '#/data/types'
-import {
-  WorkbenchRuns,
-  queuedMessage,
-} from '#/components/analyzers/WorkbenchRuns'
+import type { RunListView } from '#/data/types'
+import { WorkbenchRuns } from '#/components/analyzers/WorkbenchRuns'
 import {
   NewRunAction,
   RESULTS_DESCRIPTIONS,
@@ -115,10 +111,6 @@ function RunQuotaLine({ quota }: { quota: { active: number; max: number } }) {
 }
 
 function MyRunsPage() {
-  const [queued, setQueued] = useState<{
-    run: WorkbenchRun
-    reused: boolean
-  } | null>(null)
   const { range, view: listView } = Route.useLoaderDeps()
   const search = Route.useSearch()
   const navigate = useNavigate()
@@ -135,17 +127,9 @@ function MyRunsPage() {
     <PageFrame
       title="Analysis results"
       description={RESULTS_DESCRIPTIONS.workbench.description}
-      actions={<NewRunAction onQueued={setQueued} />}
+      actions={<NewRunAction />}
     >
       <VStack gap={4}>
-        {queued && (
-          <Banner
-            status={queued.reused ? 'info' : 'success'}
-            {...queuedMessage(queued)}
-            isDismissable
-            onDismiss={() => setQueued(null)}
-          />
-        )}
         <Heading level={2}>
           {search.mine ? 'My runs' : 'My recent runs'}
         </Heading>

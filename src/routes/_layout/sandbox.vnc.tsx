@@ -19,6 +19,7 @@ import { analysisTabs } from '#/lib/navFamilies'
 import { useIsAdmin } from '#/lib/session'
 import { useEffect, useState } from 'react'
 import { VncViewer } from '#/components/VncViewer'
+import type { VncView } from '#/components/VncViewer'
 import { ensure, usePageQuery } from '#/lib/query'
 import { sandboxLiveStatusQuery, sessionUserQuery } from '#/data/resources'
 
@@ -58,6 +59,7 @@ function useVncBridge(running: boolean) {
 
 function SandboxLivePage() {
   const isAdmin = useIsAdmin()
+  const [view, setView] = useState<VncView>('fit')
   // A viewer's page asks for no status (see the loader): the admin-only state.
   const status = usePageQuery(isAdmin ? sandboxLiveStatusQuery() : undefined)
   const { bridge } = useVncBridge(!!status?.running)
@@ -99,6 +101,8 @@ function SandboxLivePage() {
                 </Text>
               ) : bridge ? (
                 <VncViewer
+                  view={view}
+                  onView={setView}
                   bridge={bridge.bridge}
                   label={`Screen of the sandbox guest detonating ${bridge.job}, view only`}
                 />

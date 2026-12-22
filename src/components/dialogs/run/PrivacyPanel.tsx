@@ -1,6 +1,6 @@
 /**
  * Privacy and retention (addenda 4 to 6). Privacy follows the analyzers: when
- * the GitHub analysis is picked, the dialog says plainly that the sample goes
+ * the GitHub analysis is picked, the editor says plainly that the sample goes
  * to a public repository, shows what becomes public, and asks for an explicit
  * yes, because every visibility offered here is narrower than that.
  */
@@ -14,7 +14,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { MAX_QUEUE_LINKS } from './useRunDialog'
-import type { RunDialog } from './useRunDialog'
+import type { RunEditorState } from './useRunDialog'
 
 type Choice = 'only_me' | 'team' | 'link' | 'public'
 
@@ -22,7 +22,7 @@ export function PrivacyRadio({
   d,
   orientation,
 }: {
-  d: RunDialog
+  d: RunEditorState
   orientation: 'horizontal' | 'vertical'
 }) {
   const privacy = d.state.privacy
@@ -74,7 +74,7 @@ export function PrivacyRadio({
 }
 
 /** The warning and the explicit yes for an analyzer that publishes. */
-export function PublishNotice({ d }: { d: RunDialog }) {
+export function PublishNotice({ d }: { d: RunEditorState }) {
   const n = d.notice
   if (!n.publishes) return null
   return (
@@ -104,7 +104,7 @@ export function PublishNotice({ d }: { d: RunDialog }) {
 
 /** The share links a "Link" run is queued with (APIARY#4228): a label and an
  * expiry each; the codes come back once the run is queued. */
-export function ShareLinksEditor({ d }: { d: RunDialog }) {
+export function ShareLinksEditor({ d }: { d: RunEditorState }) {
   const links = d.state.privacy.shareLinks ?? []
   if (d.state.privacy.visibility !== 'link') return null
   const set = (next: typeof links) => d.setPrivacy({ shareLinks: next })
@@ -170,7 +170,7 @@ export function PrivacyPanel({
   d,
   shown,
 }: {
-  d: RunDialog
+  d: RunEditorState
   shown: Record<string, string>
 }) {
   const problem = shown.autoDelete || d.fieldProblems.autoDelete

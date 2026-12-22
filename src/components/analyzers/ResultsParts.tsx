@@ -2,7 +2,7 @@
 // the tabs' descriptions, the new-run action, the GPU queue and the merged
 // runs list. Each sub-page reads one backend list; nothing here reads
 // another page's data.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Selector } from '@astryxdesign/core/Selector'
@@ -12,8 +12,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { AnalysisRunDialog } from '#/components/dialogs/AnalysisRunDialog'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ActionLink } from '#/components/ActionLink'
 import { CursorPager } from '#/components/CursorPager'
 import type { PageMove } from '#/components/CursorPager'
@@ -29,12 +28,12 @@ import type {
   GpuQueuePage,
   GpuQueuePageQuery,
   GpuQueueRow,
-  WorkbenchRun,
 } from '#/data/types'
 import type { RunState } from '#/data/runState'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDataMutation } from '#/lib/mutation'
 import { useDeferredData } from '#/lib/pending'
+import { useNewRunHref, useNewRunSearch } from '#/lib/newRun'
 import { word } from '#/lib/resultsSearch'
 import type {
   QueueSearch,
@@ -99,42 +98,23 @@ export const RESULTS_DESCRIPTIONS: Record<
   },
 }
 
-/** "New analysis run": a link that opens the dialog through the URL
- * (`?new=true`), so the first click opens it whenever it lands. */
-export function NewRunAction({
-  onQueued,
-}: {
-  onQueued: (run: { run: WorkbenchRun; reused: boolean }) => void
-}) {
+/** "New analysis run": a link to the run editor and back to this list. An old
+ * link that opened the run dialog here (`?new=true`) goes on to the editor. */
+export function NewRunAction() {
   const isAdmin = useIsAdmin()
-  const router = useRouter()
-  const navigate = useNavigate()
+  const href = useNewRunHref()
+  const editor = useNewRunSearch()
   const search: { new?: true } = useSearch({ strict: false })
-  if (!isAdmin) return null
-  const href = router.buildLocation({
-    to: '.',
-    search: (prev: Record<string, unknown>) => ({ ...prev, new: true }),
-  } as never).href
-  return (
-    <>
-      <Button label="New analysis run" size="sm" href={href} />
-      <AnalysisRunDialog
-        isOpen={search.new === true}
-        onOpenChange={(open) => {
-          if (!open)
-            void navigate({
-              to: '.',
-              search: (prev: Record<string, unknown>) => ({
-                ...prev,
-                new: undefined,
-              }),
-              replace: true,
-            } as never)
-        }}
-        onQueued={onQueued}
-      />
-    </>
-  )
+  const navigate = useNavigate()
+  const old = isAdmin && search.new === true
+  // Once per link: <Navigate> goes again on every render while the page loads.
+  useEffect(() => {
+    if (old)
+      void navigate({ to: '/analysis/new', search: editor, replace: true })
+  }, [old])
+  return isAdmin ? (
+    <Button label="New analysis run" size="sm" href={href} />
+  ) : null
 }
 
 /** What the GPU queue asks the backend for: its status filter and page. */

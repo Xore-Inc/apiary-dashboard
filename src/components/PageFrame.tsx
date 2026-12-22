@@ -1,7 +1,12 @@
 import { createContext } from 'react'
 import type { ReactNode } from 'react'
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs'
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
+import {
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  LayoutHeader,
+} from '@astryxdesign/core/Layout'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -29,6 +34,9 @@ type PageFrameProps = {
   /** Caps the work's width (a single-column form); the header and its left
    * edge stay where every other page has them. */
   contentWidth?: number
+  /** Pinned under the work: the submit area of a form longer than the
+   * screen. */
+  footer?: ReactNode
   children: ReactNode
 }
 
@@ -107,6 +115,7 @@ export function PageFrame({
   toolbar,
   trail,
   contentWidth,
+  footer,
   children,
 }: PageFrameProps) {
   return (
@@ -178,6 +187,7 @@ export function PageFrame({
           </VStack>
         </LayoutContent>
       }
+      footer={footer ? <LayoutFooter>{footer}</LayoutFooter> : undefined}
     />
   )
 }

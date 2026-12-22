@@ -15,6 +15,7 @@ import {
   createCanarytoken,
   deleteGeneratedReport,
   deleteReportDefinition,
+  generatePayloadReport,
   generateReport,
   generateReportFrom,
   linkCredentialToken,
@@ -43,6 +44,7 @@ import {
   saveRunPreset,
   setRunPresetPrefs,
   startAnalysisRun,
+  runAgain,
   submitProblemReport,
 } from './queries'
 import {
@@ -208,6 +210,8 @@ export const deleteGeneratedReportWrite = () =>
 export const deleteReportDefinitionWrite = () =>
   plain(deleteReportDefinition, REPORT_READS)
 export const generateReportWrite = () => plain(generateReport, REPORT_READS)
+export const generatePayloadReportWrite = () =>
+  plain(generatePayloadReport, REPORT_READS)
 export const generateReportFromWrite = () =>
   plain(generateReportFrom, REPORT_READS)
 
@@ -260,6 +264,9 @@ export const revDeckActionWrite = () =>
   ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
+/** apiary-dashboard#683: the new run joins the lists and its payload's runs. */
+export const runAgainWrite = () =>
+  plain(runAgain, [...RUN_LISTS, payloadRunsQuery.key])
 export const abortGpuJobWrite = () => plain(abortGpuJob, RUN_LISTS)
 /** APIARY#4146: a queued summary or Sigma job shows on the report and in the GPU queue. */
 export const requestRunReportLlmWrite = () => ({
