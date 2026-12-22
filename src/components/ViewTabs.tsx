@@ -368,7 +368,7 @@ function TabStrip({
       // click on its tab only closed it. Astryx follows the popover's own
       // toggle event, so closing it there keeps its state right.
       if (event?.defaultPrevented)
-        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover?.()
+        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
     },
   })
   const stripRef = useRef<HTMLDivElement>(null)
