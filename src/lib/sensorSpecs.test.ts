@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { EventType } from '#/data/types'
 import { readingOf, specOf } from './sensorSpecs'
 
 // #573: the RDP sensor reads one X.224 request and closes. What it records is
