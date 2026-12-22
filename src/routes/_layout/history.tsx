@@ -2,7 +2,6 @@ import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
 import { textParam } from '#/lib/searchParams'
-import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
@@ -20,6 +19,7 @@ import type { HoneypotEvent } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/history')({
   ssr: pageSsr,
@@ -82,7 +82,7 @@ function HistoryPage() {
   const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useState(q ?? '')
+  const [draft, setDraft] = useQueryDraft(q)
   const run = (query: string) =>
     void navigate({ search: { q: query.trim() || undefined } })
 

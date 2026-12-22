@@ -359,7 +359,9 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     kind: 'Endlessh',
     what: 'SSH tarpit: how long a client was held on a banner that never ends',
     protocols: ['ssh'],
-    ports: [{ proto: 'tcp', port: 2222 }],
+    // Public 2022 (portbridge -> the container's 2222, which is also the VPS's
+    // own sshd port and never exposed there; #774).
+    ports: [{ proto: 'tcp', port: 2022 }],
     ingress: ['portbridge'],
     columns: [
       { header: 'event', field: 'event', mono: true },
@@ -510,10 +512,7 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     kind: 'DNS honeypot',
     what: 'DNS: the names queried and the record types asked for',
     protocols: ['dns'],
-    ports: [
-      { proto: 'udp', port: 53 },
-      { proto: 'tcp', port: 53 },
-    ],
+    ports: [{ proto: 'udp', port: 53 }],
     ingress: ['portbridge'],
     columns: [
       { header: 'query', field: 'query', mono: true },
@@ -561,7 +560,7 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     ingress: ['portbridge'],
     columns: [
       { header: 'event', field: 'event', mono: true },
-      { header: 'AUTH login', field: 'auth_user', mono: true },
+      { header: 'AUTH login', field: 'username', mono: true },
       {
         header: 'command or message',
         field: ['command', 'body_preview'],
@@ -573,7 +572,7 @@ export const SENSOR_SPECS: SensorCatalogEntry[] = [
     tops: [
       { label: 'senders', field: 'mail_from' },
       { label: 'recipients', field: 'rcpt_to' },
-      { label: 'AUTH logins', field: 'auth_user' },
+      { label: 'AUTH logins', field: 'username' },
     ],
     measures: [
       { label: 'envelopes', match: eq('event', 'envelope') },

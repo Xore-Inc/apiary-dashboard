@@ -121,7 +121,12 @@ export function RecordList<T extends Record<string, unknown>>({
   const pageKey = `apiary.page:${listHref}`
   const [page, setPageState] = useState(1)
   useEffect(() => {
-    const saved = Number(sessionStorage.getItem(pageKey))
+    let saved = 0
+    try {
+      saved = Number(sessionStorage.getItem(pageKey))
+    } catch {
+      // Denied storage: start at the first page (#702).
+    }
     setPageState(Number.isInteger(saved) && saved > 0 ? saved : 1)
   }, [pageKey])
   const setPage = (next: number) => {
@@ -158,11 +163,8 @@ export function RecordList<T extends Record<string, unknown>>({
       ? `${href}${href.includes('?') ? '&' : '?'}range=${encodeURIComponent(range)}`
       : href
   }
-  const openRow = (row: T, { newTab: modified }: { newTab: boolean }) => {
+  const openRow = (row: T, newTab: boolean) => {
     const href = getHref(row)
-    // With "open detail pages in a new tab", a plain click opens one and a
-    // modified click stays here: the modifier always means "the other way".
-    const newTab = prefs?.openDetailsInNewTab ? !modified : modified
     if (newTab) {
       openInNewTab(addressOf(row))
       return
@@ -175,13 +177,18 @@ export function RecordList<T extends Record<string, unknown>>({
     })
     void navigate({ href })
   }
+  // With "open detail pages in a new tab", a plain click opens one and a
+  // modified click stays here: the modifier always means "the other way". The
+  // menu's commands name their destination and are never inverted (#686).
+  const activate = (row: T, { newTab: modified }: { newTab: boolean }) =>
+    openRow(row, prefs?.openDetailsInNewTab ? !modified : modified)
   // Rows re-render only when their own data changes (#578): Astryx memoises
   // each row on its item, the columns and the plugins, so those two are kept
   // stable across renders and call the latest handler through a ref (a
   // refresh used to re-render all 50 rows of a page).
-  const latest = useRef(openRow)
+  const latest = useRef(activate)
   useLayoutEffect(() => {
-    latest.current = openRow
+    latest.current = activate
   })
   // The link cell is the row's real link: the keyboard, a screen reader,
   // middle-click and "copy link" all reach the entity through it. A plain
@@ -224,18 +231,18 @@ export function RecordList<T extends Record<string, unknown>>({
     [columns, linkKey, range],
   )
   const activation = useRowActivation<T>({
-    onActivate: openRow,
+    onActivate: activate,
     focusable: linkKey === undefined,
     menu: (row) => [
       {
         id: 'open',
         label: 'Open',
-        onSelect: () => openRow(row, { newTab: false }),
+        onSelect: () => openRow(row, false),
       },
       {
         id: 'open-new-tab',
         label: 'Open in new tab',
-        onSelect: () => openRow(row, { newTab: true }),
+        onSelect: () => openRow(row, true),
       },
       {
         id: 'copy-link',

@@ -1,7 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { ActionLink } from '#/components/ActionLink'
 import { textParam } from '#/lib/searchParams'
-import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -19,6 +18,7 @@ import { PageFrame } from '#/components/PageFrame'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { ensure, usePageQuery } from '#/lib/query'
 import { searchAllQuery } from '#/data/resources'
+import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/search')({
   ssr: pageSsr,
@@ -35,7 +35,7 @@ function SearchPage() {
   const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const [draft, setDraft] = useState(q ?? '')
+  const [draft, setDraft] = useQueryDraft(q)
   const run = () => void navigate({ search: { q: draft.trim() || undefined } })
 
   return (

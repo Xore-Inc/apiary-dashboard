@@ -421,6 +421,8 @@ export const runZipFile =
       return text(404, 'no such run')
     const upstream = await (await seam()).getRunZip(kind, id, reach.user)
     if (upstream.status === 404) return text(404, 'no such run')
+    if (!upstream.ok)
+      return text(upstream.status, (await upstream.text()).slice(0, 500))
     const headers = new Headers({
       'content-type': 'application/zip',
       'x-content-type-options': 'nosniff',
