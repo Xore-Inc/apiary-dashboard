@@ -8,6 +8,7 @@
 // when the server functions call the real backend (#6).
 import { appendFile, rename, stat, unlink } from 'node:fs/promises'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
+import { safeLogText } from '#/server/logText'
 
 const MAX_SINK_BYTES = 25 * 1024 * 1024
 
@@ -53,6 +54,51 @@ export function recordShed(
   inc(`bff_sheds_total{reason="${reason}"}`)
 }
 
+// The fields each event class may carry (dash#722). A field that is not
+// listed here is not written, so a new call site cannot widen what the log
+// holds without this list changing; text is scrubbed and capped on the way.
+const IDENTITY = [
+  'reason',
+  'kid',
+  'credential',
+  'mode',
+  'http.request.method',
+  'url.path',
+]
+export const EVENT_FIELDS: Record<string, readonly string[] | undefined> = {
+  identity_headers_stripped: [
+    'http.request.headers',
+    'http.request.headers_count',
+    'url.path',
+  ],
+  auth_callback_completed: [],
+  auth_callback_failed: ['reason'],
+  auth_login_refused: ['reason'],
+  export_identity_ok: IDENTITY,
+  export_identity_would_refuse: IDENTITY,
+  export_identity_refused: IDENTITY,
+  export_identity_config_invalid: ['variable', 'problem'],
+}
+
+/** A field's value as it is written: numbers and booleans as they are, lists
+ * item by item, anything else as scrubbed text. */
+const approvedValue = (value: unknown): unknown =>
+  typeof value === 'number' || typeof value === 'boolean'
+    ? value
+    : Array.isArray(value)
+      ? value.map(approvedValue)
+      : safeLogText(value, 256)
+
+function approvedFields(
+  name: string,
+  fields: Record<string, unknown>,
+): Record<string, unknown> {
+  const approved: Record<string, unknown> = {}
+  for (const key of EVENT_FIELDS[name] ?? [])
+    if (key in fields) approved[key] = approvedValue(fields[key])
+  return approved
+}
+
 export function recordNamedEvent(
   name: string,
   fields: Record<string, unknown> = {},
@@ -61,7 +107,8 @@ export function recordNamedEvent(
   inc(`bff_named_events_total{name="${safe}"}`)
   // One write at a time: two events crossing the cap together would
   // otherwise both rotate, and the second would delete the first's `.1`.
-  sinkTail = sinkTail.then(() => writeLine(safe, fields))
+  const written = approvedFields(safe, fields)
+  sinkTail = sinkTail.then(() => writeLine(safe, written))
 }
 
 let sinkTail: Promise<void> = Promise.resolve()
