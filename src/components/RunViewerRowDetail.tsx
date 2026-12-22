@@ -144,6 +144,7 @@ export function RowDetail({
   if (read.data && !read.isPlaceholderData) shown.current = of
   return (
     <DetailRegion
+      record={of}
       title={TITLE[tab]}
       subtitle={
         data?.kind === 'threat'

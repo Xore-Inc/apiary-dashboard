@@ -1033,11 +1033,13 @@ function Requests({
   )
   return (
     <SplitDetail
-      wideAt={1200}
+      wideAt={1400}
+      record={request}
       list={list}
       detail={
         request !== undefined && (
           <DetailRegion
+            record={request}
             title="Request details"
             subtitle={
               picked &&

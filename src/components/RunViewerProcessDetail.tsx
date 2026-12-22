@@ -125,6 +125,7 @@ export function ProcessDetail({
   const onSection = (next: RunViewerDetailSection) => place.go({ detail: next })
   return (
     <DetailRegion
+      record={pid}
       title={data ? data.title : `[${pid}]`}
       subtitle={data ? <Text type="code">{data.path}</Text> : 'Process details'}
       back="Back to processes"
@@ -691,6 +692,7 @@ function BehaviourDetail({
   }
   return (
     <DetailRegion
+      record={behaviour}
       title="Behavior activities"
       subtitle={data ? data.process : `Process ${pid}`}
       back="Back to the process"

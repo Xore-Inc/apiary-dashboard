@@ -4,7 +4,7 @@
 // important flag and why), filters by PID, full image path or command line and by
 // importance, and pages (GET /api/v1/workbench/runs/{id}/viewer/
 // {analyzer_id}/processes). This file renders one page of the tree, and the
-// details drawer (step 2a) of the process picked in it (?pid=, read from
+// summary (step 2a) of the process picked in it (?pid=, read from
 // .../processes/{pid}). Its "More info" opens the process's detail in the
 // viewer's place (steps 7 to 9, RunViewerProcessDetail.tsx; ?detail=). The
 // search and the page are in the URL (?tq=&tp=), so Back finds them again.
@@ -22,6 +22,7 @@ import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { SplitDetail } from '#/components/DetailRegion'
 import type { Place } from '#/components/RunViewer'
 import {
   runViewerProcessQuery,
@@ -107,36 +108,49 @@ export function ProcessTree({
             />
           }
         />
-      ) : data ? (
-        <TreeBody
-          data={data}
-          busy={read.isPlaceholderData}
-          picked={pid}
-          onPick={(next) => place.go({ pid: next })}
-        />
       ) : (
-        <VStack gap={1.5} aria-busy>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} width={`${70 - i * 8}%`} height={16} />
-          ))}
-        </VStack>
-      )}
-      {pid !== undefined && (
-        <ProcessDrawer
-          runId={runId}
-          analyzerId={analyzerId}
-          pid={pid}
-          onClose={() => place.go({ pid: null })}
-          onMore={() => place.open({ detail: 'main' })}
-        />
-      )}
-      {data && data.pages > 1 && (
-        <Pagination
-          page={data.page}
-          onChange={(tp) => place.go({ tp })}
-          totalItems={data.total}
-          pageSize={PAGE_SIZE}
-          variant="count"
+        <SplitDetail
+          wideAt={960}
+          record={pid}
+          isLoaded={data !== undefined}
+          list={
+            data ? (
+              <VStack gap={3}>
+                <TreeBody
+                  data={data}
+                  busy={read.isPlaceholderData}
+                  picked={pid}
+                  onPick={(next) => place.go({ pid: next })}
+                />
+                {data.pages > 1 && (
+                  <Pagination
+                    page={data.page}
+                    onChange={(tp) => place.go({ tp })}
+                    totalItems={data.total}
+                    pageSize={PAGE_SIZE}
+                    variant="count"
+                  />
+                )}
+              </VStack>
+            ) : (
+              <VStack gap={1.5} aria-busy>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} width={`${70 - i * 8}%`} height={16} />
+                ))}
+              </VStack>
+            )
+          }
+          detail={
+            pid !== undefined && (
+              <ProcessSummary
+                runId={runId}
+                analyzerId={analyzerId}
+                pid={pid}
+                onClose={() => place.go({ pid: null })}
+                onMore={() => place.open({ detail: 'main' })}
+              />
+            )
+          }
         />
       )}
     </VStack>
@@ -203,9 +217,9 @@ const SCORE_COLOR: Record<
   'gray' | 'blue' | 'orange' | 'red'
 > = { neutral: 'gray', info: 'blue', warning: 'orange', danger: 'red' }
 
-/** The details drawer under the tree (step 2a): the picked process as the
+/** The summary beside the tree, or in its place where it is narrow (step 2a): the picked process as the
  * backend wrote it, with its own skeleton. */
-function ProcessDrawer({
+function ProcessSummary({
   runId,
   analyzerId,
   pid,

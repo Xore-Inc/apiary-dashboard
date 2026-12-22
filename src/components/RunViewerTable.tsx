@@ -160,7 +160,9 @@ export function ViewerTable({
   )
   return tab ? (
     <SplitDetail
-      wideAt={1200}
+      wideAt={1400}
+      record={row}
+      isLoaded={data !== undefined}
       list={list}
       detail={
         row !== undefined && (

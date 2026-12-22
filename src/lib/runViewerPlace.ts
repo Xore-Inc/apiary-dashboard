@@ -37,13 +37,11 @@ export function nextPlace(current: ViewerPlace, step: ViewerStep): ViewerPlace {
   if (changes('detail')) drop('behaviour', 'event')
   if (changes('behaviour')) drop('event')
   if (changes('row')) drop('stream', 'via')
-  return Object.fromEntries(
-    Object.entries({ ...next, ...rest })
-      // The defaults stay out of the address.
-      .filter(
-        ([key, value]) =>
-          (typeof value === 'number' || Boolean(value)) &&
-          !(value === 1 && ['tp', 'vp', 'event', 'stream'].includes(key)),
-      ),
-  )
+  Object.assign(next, rest)
+  // What is closed, off or on its first page stays out of the address.
+  for (const key of ['tp', 'vp', 'event', 'stream'] as const)
+    if (next[key] === 1) delete next[key]
+  for (const key of Object.keys(next) as Array<keyof ViewerPlace>)
+    if (!next[key] && next[key] !== 0) delete next[key]
+  return next
 }
