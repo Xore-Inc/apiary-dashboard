@@ -43,7 +43,7 @@ export type Series = { key: string; label: string; color: string }
 export const OTHER: Series = {
   key: 'other',
   label: 'Other',
-  color: TOKENS.textSecondary,
+  color: TOKENS.other,
 }
 
 export const SERIES: Series[] = [

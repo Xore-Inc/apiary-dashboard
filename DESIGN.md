@@ -284,6 +284,10 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **Readings.** Beside a recorded line stands what it means, in a plain sentence: `LineReading.tsx`. The sentences, the rule that made each one and the offsets of the quoted parts come from the backend (Xore-Inc/APIARY `docs/READINGS.md`); the dashboard only sets them. The recorded line stays complete and comes first; the marker (`bg-mark`) lies under the quoted parts and changes no character. A line no rule covers has no reading, and the event's page says so. Recorded text is always set as text, never as markup or a link.
 
+**Flat, ruled.** An area is set off by a rule, never by a shadow; only what floats over the page (a menu, a dialog) keeps a soft shadow under its rule. A first-rank action is filled with ink; a second-rank one is ruled like a field. Headings are set tight (-0.02em), running text a hair tighter than the face's own spacing, recorded text never.
+
+**Charts.** Series colours are `SERIES` in `roles.ts`, in the fixed order the charts assign them (blue, orange, teal, purple, pink), with separate steps for light and dark. Both sets pass the palette validator on paper and raised paper (lightness band, chroma, separation under colour-blindness, contrast). What falls outside the named series is a middle grey (`--color-data-other`), at 3.3:1 on light and 3.1:1 on dark.
+
 **Typefaces** are self-hosted from `@fontsource-variable`; both are under the SIL Open Font License 1.1 (`src/themes/apiary/licenses/`).
 
 ## Do's and Don'ts

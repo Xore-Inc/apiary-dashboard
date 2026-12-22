@@ -3,7 +3,7 @@
 // themes `bun run theme:build` compiles; both spread what is defined here.
 import { defineSyntaxTheme } from '@astryxdesign/core/theme'
 import type { TokenValue } from '@astryxdesign/core/theme'
-import { ROLES, ROLES_HC, TYPE } from './roles'
+import { ROLES, ROLES_HC, SERIES, TYPE } from './roles'
 import type { Pair } from './roles'
 
 type Roles = Record<keyof typeof ROLES, Pair>
@@ -45,6 +45,21 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-on-success': pair(r.onFine),
   '--color-success-muted': pair(r.fineSoft),
   '--focus-outline-color': [r.ink[0], r.mark[1]],
+  // Chart series, in the charts' fixed order.
+  '--color-data-categorical-blue': pair(SERIES.blue),
+  '--color-data-categorical-orange': pair(SERIES.orange),
+  '--color-data-categorical-teal': pair(SERIES.teal),
+  '--color-data-categorical-purple': pair(SERIES.purple),
+  '--color-data-categorical-pink': pair(SERIES.pink),
+  // What falls outside the named series ("Other") is a middle grey, lighter
+  // than text, so the named series stay the figure and it stays the ground.
+  '--color-data-other': pair(r.inkFaint),
+  // Flat, like print: an area is set off by a rule, not by a shadow. Only
+  // what floats over the page (a menu, a dialog) keeps a soft one under its
+  // rule, so it reads as lying on top.
+  '--shadow-low': '0 0 0 0 transparent',
+  '--shadow-med': `0 0 0 1px ${css(r.ruleStrong)}, 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))`,
+  '--shadow-high': `0 0 0 1px ${css(r.ruleStrong)}, 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))`,
   // Tape is cut straight.
   '--radius-none': '0px',
   '--radius-inner': '0px',
@@ -101,6 +116,22 @@ const componentsFor = (r: Roles) => ({
     'status:error': banner(r.alarmSoft, r.alarm, '--color-error'),
     'status:warning': banner(r.cautionSoft, r.caution, '--color-warning'),
     'status:success': banner(r.fineSoft, r.fine, '--color-success'),
+  },
+  // Headings are set tight, as a bold grotesque wants; running text a hair
+  // tighter than the face's own spacing, which is drawn for reading sizes
+  // above ours. Recorded text keeps its own spacing: every character counts.
+  heading: { base: { letterSpacing: '-0.02em' } },
+  text: {
+    base: { letterSpacing: '-0.008em' },
+    'type:code': { letterSpacing: '0' },
+  },
+  // A second-rank action is ruled, like a field: paper inside, a rule
+  // around. Only the first-rank action is filled with ink.
+  button: {
+    'variant:secondary': {
+      backgroundColor: 'transparent',
+      boxShadow: `inset 0 0 0 1px ${css(r.inkFaint)}`,
+    },
   },
   // Column heads are small capitals of our voice, ruled in ink.
   'table-header-cell': {

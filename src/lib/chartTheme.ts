@@ -25,6 +25,9 @@ export const TOKENS = {
   card: 'var(--color-background-card)',
   muted: 'var(--color-background-muted)',
   ink: DATA_INK,
+  /** What falls outside the named series. A theme may give it its own grey;
+   * the others keep the secondary text colour, as before. */
+  other: 'var(--color-data-other, var(--color-text-secondary))',
 } as const
 
 /** A shade of the data ink over the card: `pct` percent ink. */

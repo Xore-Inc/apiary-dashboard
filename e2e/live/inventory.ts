@@ -15,8 +15,12 @@
 //       the same records again, in the palette named. It is set for the visit
 //       only; nothing is saved.
 //   bun e2e/live/inventory.ts compare
-//       every item of the first list that the second does not show, per page
-//       and width. Exit 1 when one is missing.
+//       two comparisons, per page and width. The strict one: each visit of
+//       the second run collected the page in the account's own palette and
+//       then in the new one, with the same data on screen; every item of the
+//       first must be in the second. And the first list against the second
+//       run, with values reduced to their shape, since live data has moved
+//       on in between. Exit 1 when an item is missing.
 //
 // The lists are inventory-before.json and inventory-after.json in SHOTS_DIR,
 // with one screenshot per view beside them.
@@ -48,6 +52,10 @@ type Inventory = {
   pages: Record<string, string>
   /** `${page} @ ${width}` -> kind -> items */
   seen: Record<string, Items>
+  /** The second list only: the same visit in the account's own palette,
+   * collected just before the palette under test was set. The data on the
+   * page is the same, so the two must match item for item. */
+  own?: Record<string, Items>
 }
 
 const WIDTHS = [1440, 390]
@@ -72,24 +80,47 @@ const collect = (): Record<string, string[]> => {
     if (Number(style.opacity) === 0) return false
     return !el.closest('[aria-hidden="true"], [hidden], [inert]')
   }
+  // Live data moves between two looks at it: a count grows, "11 h ago"
+  // becomes "12 h ago", a map cluster holds other countries. What must stay
+  // is that the thing is there, so values are reduced to their shape.
   const text = (el: Element) =>
     (el.getAttribute('aria-label') ?? el.textContent)
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 160)
+      .replace(
+        /\b(?:[A-Z]{2}, )*[A-Z]{2}(?: and \d+ more)?(?=:)/g,
+        ':countries',
+      )
+      .replace(/\d[\d.,:]*/g, '#')
+      .replace(/# ?(?:s|sec|min|h|d|w|mo|y)\w* ago|just now/g, ':ago')
   const all = (selector: string) =>
     [...document.querySelectorAll(selector)].filter(visible)
   // A value changes from one look at live data to the next; what must stay
   // is that the thing is there. So addresses, hashes, ids and numbers in a
   // link are reduced to their shape.
-  const shape = (href: string) =>
-    href
-      .replace(/^https?:\/\/[^/]+/, '')
-      .replace(/[0-9a-f]{16,}/gi, ':hash')
-      .replace(/\b\d{1,3}(\.\d{1,3}){3}(\/\d+)?\b/g, ':ip')
-      .replace(/%[0-9A-F]{2}/gi, '~')
-      .replace(/=[^&]*/g, '=…')
-      .replace(/\/[^/?#]*\d[^/?#]*/g, '/:id')
+  // A link is kept as its route: the first segment and every plain word
+  // after it stay, a segment that is a value (an address, a hash, an id)
+  // becomes :id, and a query keeps its keys.
+  const shape = (href: string) => {
+    const bare = href.replace(/^https?:\/\/[^/]+/, '')
+    const at = bare.indexOf('?')
+    const route = (at < 0 ? bare : bare.slice(0, at))
+      .split('/')
+      .map((segment, index) =>
+        index < 2 || /^[a-z-]{1,24}$/.test(segment) ? segment : ':id',
+      )
+      .join('/')
+    const keys =
+      at < 0
+        ? ''
+        : bare
+            .slice(at + 1)
+            .split('&')
+            .map((pair) => pair.split('=')[0])
+            .join('&')
+    return keys ? `${route}?${keys}` : route
+  }
   const list = (values: string[]) => [...new Set(values.filter(Boolean))].sort()
   return {
     headings: list(all('h1, h2, h3, h4, h5, h6, [role="heading"]').map(text)),
@@ -256,19 +287,29 @@ async function record(out: ListName) {
       )
       .catch(() => {})
   }
+  const own: Inventory['seen'] = {}
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: width > 600 ? 900 : 844 })
+      const height = width > 600 ? 900 : 844
+      await page.setViewportSize({ width, height })
       await visit(page, path)
-      await withPalette()
+      if (palette) {
+        own[`${name} @ ${width}`] = await page.evaluate(collect)
+        await withPalette()
+      }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
-      await page.screenshot({
-        path: shot(`${out}-${name}-${width}`),
-        fullPage: true,
-      })
+      // The shell scrolls inside itself, so a tall window is what shows the
+      // whole page in one picture.
+      await page.setViewportSize({ width, height: 3200 })
+      await page.screenshot({ path: shot(`${out}-${name}-${width}`) })
     }
   }
-  const inventory: Inventory = { palette: palette || 'own', pages, seen }
+  const inventory: Inventory = {
+    palette: palette || 'own',
+    pages,
+    seen,
+    ...(palette ? { own } : {}),
+  }
   const text = JSON.stringify(inventory, null, 2)
   if (out === 'before') writeFileSync(LISTS.before, text)
   else writeFileSync(LISTS.after, text)
@@ -285,19 +326,18 @@ async function record(out: ListName) {
   await done(browser)
 }
 
-function compare() {
-  if (!existsSync(LISTS.before) || !existsSync(LISTS.after)) {
-    console.log('SKIP record both lists first (record before, record after)')
-    process.exit(2)
-  }
-  const before = JSON.parse(readFileSync(LISTS.before, 'utf8')) as Inventory
-  const after = JSON.parse(readFileSync(LISTS.after, 'utf8')) as Inventory
+/** Every item of `before` that `after` does not show, per view. */
+function missing(
+  title: string,
+  before: Inventory['seen'],
+  after: Inventory['seen'],
+): number {
   let items = 0
-  let missing = 0
-  for (const [view, kinds] of Object.entries(before.seen)) {
-    const now = Object.hasOwn(after.seen, view) ? after.seen[view] : {}
+  let gone = 0
+  for (const [view, kinds] of Object.entries(before)) {
+    const now = Object.hasOwn(after, view) ? after[view] : {}
     const listOf = (kind: string) => (Object.hasOwn(now, kind) ? now[kind] : [])
-    const gone: string[] = []
+    const lost: string[] = []
     for (const [kind, list] of Object.entries(kinds)) {
       if (kind === 'counts') {
         for (const entry of list) {
@@ -307,22 +347,58 @@ function compare() {
             ?.split('=')[1]
           items++
           if (Number(current ?? 0) < Number(value))
-            gone.push(`${key}: ${value} before, ${current ?? 0} now`)
+            lost.push(`${key}: ${value} before, ${current ?? 0} now`)
         }
         continue
       }
       for (const item of list) {
         items++
-        if (!listOf(kind).includes(item)) gone.push(`${kind}: ${item}`)
+        if (!listOf(kind).includes(item)) lost.push(`${kind}: ${item}`)
       }
     }
-    missing += gone.length
-    check(gone.length === 0, view, gone.slice(0, 12).join(' | '))
+    gone += lost.length
+    check(lost.length === 0, `${title}: ${view}`, lost.slice(0, 12).join(' | '))
   }
   info(
-    `${items} items in ${Object.keys(before.seen).length} views; ${missing} missing`,
+    `${title}: ${items} items in ${Object.keys(before).length} views; ${gone} missing`,
   )
-  process.exit(missing === 0 ? 0 : 1)
+  return gone
+}
+
+function compare() {
+  if (!existsSync(LISTS.before) || !existsSync(LISTS.after)) {
+    console.log('SKIP record both lists first (record before, record after)')
+    process.exit(2)
+  }
+  const before = JSON.parse(readFileSync(LISTS.before, 'utf8')) as Inventory
+  const after = JSON.parse(readFileSync(LISTS.after, 'utf8')) as Inventory
+  // The strict one: the same visit, the same data, only the palette changed.
+  const sameVisit = after.own
+    ? missing(
+        'same visit, own palette against the new one',
+        after.own,
+        after.seen,
+      )
+    : 0
+  // The earlier list against the new look. The records are the same; lists of
+  // newest events have moved on, so the row and cell counts are left out here.
+  const earlier = Object.fromEntries(
+    Object.entries(before.seen).map(([view, kinds]) => [
+      view,
+      Object.fromEntries(
+        Object.entries(kinds).map(([kind, list]) => [
+          kind,
+          kind === 'counts' ? [] : list,
+        ]),
+      ),
+    ]),
+  )
+  const sinceBefore = missing(
+    'earlier list against the new look',
+    earlier,
+    after.seen,
+  )
+  process.exit(sameVisit + sinceBefore === 0 ? 0 : 1)
 }
 
 const [mode, which] = process.argv.slice(2)
