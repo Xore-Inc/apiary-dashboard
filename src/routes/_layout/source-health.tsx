@@ -18,6 +18,7 @@ import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import type {
+  FeedFreshness,
   FeedSource,
   PayloadCapture,
   SandboxBridgeIsolation,
@@ -36,6 +37,14 @@ import { feedsQuery, sourceHealthQuery } from '#/data/resources'
 export const Route = createFileRoute('/_layout/source-health')({
   ssr: pageSsr,
   staticData: { viewTabs: healthTabs },
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { view?: 'pipeline' | 'feeds' } => ({
+    view:
+      search.view === 'pipeline' || search.view === 'feeds'
+        ? search.view
+        : undefined,
+  }),
   loader: ({ context }) =>
     Promise.all([
       ensure(context, sourceHealthQuery()),
@@ -282,6 +291,7 @@ const feedColumns: TableColumn<SensorFeed>[] = [
 ]
 
 function SourceHealthPage() {
+  const { view } = Route.useSearch()
   const snapshot = useQuery(sourceHealthQuery())
   const health = orPending(snapshot.data)
   const upstream = usePageQuery(feedsQuery())
@@ -293,8 +303,6 @@ function SourceHealthPage() {
       void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false })
   }, [queryClient])
   useLiveInterval(refresh, (usePreferences()?.refreshSeconds ?? 30) * 1000)
-  const { ingest, yara, runtime, pipeline } = health ?? {}
-  const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length
 
   return (
     <PageFrame
@@ -302,94 +310,7 @@ function SourceHealthPage() {
       description="Is every sensor still feeding the pipeline? Freshness per source, ordered by most recent event."
     >
       <VStack gap={6}>
-        <Grid columns={{ minWidth: 200, repeat: 'fit' }} gap={4}>
-          <StatTile
-            label="Configured feeds"
-            value={health?.feeds.length}
-            caption={
-              unhealthy === undefined
-                ? ''
-                : unhealthy
-                  ? `${unhealthy} not fresh`
-                  : 'all fresh'
-            }
-          />
-          <StatTile
-            label="Indexed documents"
-            value={health?.indexedDocuments}
-            caption={
-              health && health.modbusPdus > 0
-                ? `plus ${formatNumber(health.modbusPdus)} Modbus detail records`
-                : ''
-            }
-            href="/history"
-          />
-          <Panel title="Filebeat">
-            <HStack gap={2} vAlign="center">
-              <Pending>
-                {pipeline && (
-                  <>
-                    <StatusDot
-                      variant={PIPELINE[pipeline.state]}
-                      label={pipeline.state}
-                    />
-                    <Text weight="semibold">{pipeline.state}</Text>
-                  </>
-                )}
-              </Pending>
-            </HStack>
-          </Panel>
-          <StatTile
-            label="Dead letters, 24h"
-            value={health?.deadLetters}
-            href="/dead-letters"
-          />
-        </Grid>
-        {/* Only when there is a discrepancy to explain. */}
-        {health && health.unattributed24h > 0 && (
-          <Banner
-            status="info"
-            title={`${formatNumber(health.unattributed24h)} ${health.unattributed24h === 1 ? 'event' : 'events'} in the last 24 hours with no source address`}
-            description="They came through the WireGuard tunnel and no client address could be recovered from portbridge's log, so they count in every total above but belong to no source IP. The per-sensor counts below will not add up to the totals. UDP sessions that were already open before portbridge began logging refreshes (2026-11-30), and requests routed through Traefik, have no way back to the real address."
-          />
-        )}
-
-        {/* #3573: the fleet's own traffic, kept out of the unattributed count above. */}
-        {health && health.fleetInternal24h > 0 && (
-          <Banner
-            status="info"
-            title={`${formatNumber(health.fleetInternal24h)} ${health.fleetInternal24h === 1 ? 'event' : 'events'} in the last 24 hours are the fleet's own traffic`}
-            description="DNS, NTP, ICMP, health checks and operator UIs between our VPS, the homeserver and the tunnel. They carry no source address by design and are not attacker traffic, so they are counted apart from the unattributed events above and still count in every total."
-          />
-        )}
-
-        {/* #3908: the per-PDU Modbus log is counted apart from every figure above. */}
-        {health && health.modbusPdus > 0 && (
-          <Banner
-            status="info"
-            title={`${formatNumber(health.modbusPdus)} Modbus detail records are counted separately`}
-            description={`Zeek's per-PDU Modbus log (modbus_detailed) is searchable and shown on the Zeek and ICS views, but left out of these totals and the fleet-wide counts, where it was most of all events. Until the 2026-11-21 sensor fix, the Zeek Modbus package logged every pending request again on each connection close, and nearly all of the 154 million records were repeated copies of a few hundred requests. On 2026-11-30 those copies were removed: one record remains per request. ${health.feeds
-              .filter((feed) => feed.modbusPdus)
-              .map(
-                (feed) =>
-                  `${feed.sensor}: ${formatNumber(feed.modbusPdus ?? 0)}`,
-              )
-              .join(', ')}.`}
-          />
-        )}
-
-        {/* #4126: a sensor reported downloads in the last day that never became payloads (failed URLs are never fetched). */}
-        {health?.payloadCapture
-          .filter((row) => row.state === 'gap')
-          .map((row) => (
-            <Banner
-              key={`payload-gap-${row.sensor}`}
-              status="warning"
-              title={`${row.sensor}: ${formatNumber(row.seenNotCaptured)} download${row.seenNotCaptured === 1 ? '' : 's'} seen but not captured in 24 hours`}
-              description="The sensor reported downloads whose payloads are not in the inventory: failed URLs (recorded, never fetched) or missing hashes."
-            />
-          ))}
-
+        {/* What needs attention shows on every tab. */}
         {health && (
           <WorkbenchNotice
             scan={health.workbench}
@@ -431,222 +352,343 @@ function SourceHealthPage() {
             <Banner
               status="warning"
               title="Sandbox isolation report is stale"
-              description={`The host readiness probe last reported at ${formatDateTime(health.sandboxIsolation.probedAt)}; the isolation shown below may no longer hold, and no analyzer counts as ready until it reports again.`}
+              description={`The host readiness probe last reported at ${formatDateTime(health.sandboxIsolation.probedAt)}; the isolation shown on the Pipeline tab may no longer hold, and no analyzer counts as ready until it reports again.`}
             />
           )}
 
-        <VStack gap={3}>
-          <Heading level={2}>Payload capture, last 24 hours</Heading>
-          {health ? (
-            <Table
-              data={health.payloadCapture}
-              columns={payloadColumns}
-              idKey="sensor"
-              density="compact"
-            />
-          ) : (
-            <SkeletonTable
-              columns={payloadColumns}
-              rows={3}
-              density="compact"
-            />
-          )}
-          <Text type="supporting">
-            Seen is what each sensor reported; captured is what the inventory
-            holds from it, by file time; seen, not captured counts failed
-            download URLs and missing hashes.
-          </Text>
-        </VStack>
-
-        <VStack gap={3}>
-          <Heading level={2}>Ingestion pipeline</Heading>
-          <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-            <Panel title="Ingestion freshness">
-              <MetadataList label={{ position: 'start', width: 152 }}>
-                <MetadataListItem label="State">
-                  <Pending>
-                    {ingest && <FeedStateLabel state={ingest.state} />}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Latest indexed event">
-                  <Pending>
-                    {ingest && formatDateTime(ingest.lastIngest)}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Ingestion age">
-                  <Pending>
-                    {ingest && formatDuration(ingest.ageSeconds)}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Dead letters, 24h">
-                  <Pending>
-                    {ingest && (
-                      <Link href="/dead-letters">
-                        {formatNumber(ingest.recentDeadLetters)}
-                      </Link>
-                    )}
-                  </Pending>
-                </MetadataListItem>
-              </MetadataList>
-              <Text type="supporting">
-                Delayed means the newest event is over two minutes old; stale
-                means over fifteen.
-              </Text>
-            </Panel>
-            <Panel title="Pipeline status">
-              <MetadataList label={{ position: 'start', width: 152 }}>
-                <MetadataListItem label="Filebeat">
-                  <Pending>{pipeline?.state}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Acknowledged">
-                  <Pending>{pipeline && formatNumber(pipeline.acked)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Failed / dropped / active">
-                  <Pending>
-                    {pipeline &&
-                      `${formatNumber(pipeline.failed)} / ${formatNumber(pipeline.dropped)} / ${formatNumber(pipeline.active)}`}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Decode failures">
-                  <Pending>
-                    {pipeline && formatNumber(pipeline.decodeFailures)}
-                  </Pending>
-                </MetadataListItem>
-              </MetadataList>
-            </Panel>
-          </Grid>
-        </VStack>
-
-        <VStack gap={3}>
-          <Heading level={2}>Platform services</Heading>
-          <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
-            <Panel title="YARA scanner">
-              <MetadataList label={{ position: 'start', width: 136 }}>
-                <MetadataListItem label="Enabled">
-                  <Pending>{yara && (yara.enabled ? 'yes' : 'no')}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Last scan">
-                  <Pending>{yara && formatDateTime(yara.lastScan)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Rules SHA-256">
-                  <Pending>
-                    {yara && (
-                      <Text type="code">{`${yara.rulesSha256.slice(0, 16)}…`}</Text>
-                    )}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Samples scanned">
-                  <Pending>{yara && formatNumber(yara.samples)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Samples matched">
-                  <Pending>{yara && formatNumber(yara.matched)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Errors">
-                  <Pending>{yara && formatNumber(yara.errors)}</Pending>
-                </MetadataListItem>
-              </MetadataList>
-            </Panel>
-            <Panel title="Sandbox isolation">
-              <MetadataList label={{ position: 'start', width: 136 }}>
-                {health && !health.sandboxIsolation.checked && (
-                  <MetadataListItem label="Probe">
-                    not reported
-                  </MetadataListItem>
-                )}
-                {health?.sandboxIsolation.bridges.map((bridge) => {
-                  const state = bridgeState(bridge)
-                  return (
-                    <MetadataListItem
-                      key={bridge.bridge}
-                      label={sandboxName(bridge.route)}
-                    >
-                      <HStack gap={1.5} vAlign="center">
-                        <StatusDot variant={state.variant} label={state.text} />
-                        <Text>{`${state.text} (${bridge.bridge})`}</Text>
-                      </HStack>
-                    </MetadataListItem>
-                  )
-                })}
-                {!health && (
-                  <MetadataListItem label="Bridges">
-                    <Pending>{null}</Pending>
-                  </MetadataListItem>
-                )}
-              </MetadataList>
-            </Panel>
-            <Panel title="Backend runtime">
-              <MetadataList label={{ position: 'start', width: 136 }}>
-                <MetadataListItem label="Uptime">
-                  <Pending>
-                    {runtime && formatDuration(runtime.uptimeSeconds)}
-                  </Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Resident memory">
-                  <Pending>{runtime && formatBytes(runtime.rssBytes)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Virtual memory">
-                  <Pending>{runtime && formatBytes(runtime.vmBytes)}</Pending>
-                </MetadataListItem>
-                <MetadataListItem label="Elasticsearch">
-                  <Pending>
-                    {health && (
-                      <HStack gap={1.5} vAlign="center">
-                        <StatusDot
-                          variant={CLUSTER[health.clusterStatus]}
-                          label={health.clusterStatus}
-                        />
-                        <Text>{health.clusterStatus}</Text>
-                      </HStack>
-                    )}
-                  </Pending>
-                </MetadataListItem>
-              </MetadataList>
-            </Panel>
-          </Grid>
-        </VStack>
-
-        <Panel
-          title={
-            upstream?.stale.length
-              ? `Upstream rule and knowledge feeds (${upstream.stale.length} stale)`
-              : 'Upstream rule and knowledge feeds'
-          }
-        >
-          {upstream ? (
-            upstream.available ? (
-              <Table
-                data={upstream.sources}
-                columns={upstreamColumns}
-                idKey="source"
-                density="compact"
-              />
-            ) : (
-              <Text type="supporting">
-                The feed freshness index could not be read.
-              </Text>
-            )
-          ) : (
-            <SkeletonTable
-              columns={upstreamColumns}
-              rows={10}
-              density="compact"
-            />
-          )}
-        </Panel>
-
-        <Panel title="Per-sensor feeds">
-          {health ? (
-            <Table
-              data={health.feeds}
-              columns={feedColumns}
-              idKey="sensor"
-              density="compact"
-            />
-          ) : (
-            <SkeletonTable columns={feedColumns} rows={12} density="compact" />
-          )}
-        </Panel>
+        {view === undefined && <Sources health={health} />}
+        {view === 'pipeline' && <Pipeline health={health} />}
+        {view === 'feeds' && <RuleFeeds upstream={upstream} />}
       </VStack>
     </PageFrame>
+  )
+}
+
+type Health = SourceHealth | undefined
+
+/** Every sensor's freshness, and what the sensors handed over. The notes
+ * open on request. */
+function Sources({ health }: { health: Health }) {
+  const pipeline = health?.pipeline
+  const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length
+  return (
+    <>
+      <Grid columns={{ minWidth: 200, repeat: 'fit' }} gap={4}>
+        <StatTile
+          label="Configured feeds"
+          value={health?.feeds.length}
+          caption={
+            unhealthy === undefined
+              ? ''
+              : unhealthy
+                ? `${unhealthy} not fresh`
+                : 'all fresh'
+          }
+        />
+        <StatTile
+          label="Indexed documents"
+          value={health?.indexedDocuments}
+          caption={
+            health && health.modbusPdus > 0
+              ? `plus ${formatNumber(health.modbusPdus)} Modbus detail records`
+              : ''
+          }
+          href="/history"
+        />
+        <Panel title="Filebeat">
+          <HStack gap={2} vAlign="center">
+            <Pending>
+              {pipeline && (
+                <>
+                  <StatusDot
+                    variant={PIPELINE[pipeline.state]}
+                    label={pipeline.state}
+                  />
+                  <Text weight="semibold">{pipeline.state}</Text>
+                </>
+              )}
+            </Pending>
+          </HStack>
+        </Panel>
+        <StatTile
+          label="Dead letters, 24h"
+          value={health?.deadLetters}
+          href="/dead-letters"
+        />
+      </Grid>
+      {/* Only when there is a discrepancy to explain. */}
+      {health && health.unattributed24h > 0 && (
+        <Banner
+          status="info"
+          title={`${formatNumber(health.unattributed24h)} ${health.unattributed24h === 1 ? 'event' : 'events'} in the last 24 hours with no source address`}
+        >
+          <Text type="supporting">
+            They came through the WireGuard tunnel and no client address could
+            be recovered from portbridge's log, so they count in every total
+            above but belong to no source IP. The per-sensor counts below will
+            not add up to the totals. UDP sessions that were already open before
+            portbridge began logging refreshes (2026-11-30), and requests routed
+            through Traefik, have no way back to the real address.
+          </Text>
+        </Banner>
+      )}
+
+      {/* #3573: the fleet's own traffic, kept out of the unattributed count above. */}
+      {health && health.fleetInternal24h > 0 && (
+        <Banner
+          status="info"
+          title={`${formatNumber(health.fleetInternal24h)} ${health.fleetInternal24h === 1 ? 'event' : 'events'} in the last 24 hours are the fleet's own traffic`}
+        >
+          <Text type="supporting">
+            DNS, NTP, ICMP, health checks and operator UIs between our VPS, the
+            homeserver and the tunnel. They carry no source address by design
+            and are not attacker traffic, so they are counted apart from the
+            unattributed events above and still count in every total.
+          </Text>
+        </Banner>
+      )}
+
+      {/* #3908: the per-PDU Modbus log is counted apart from every figure above. */}
+      {health && health.modbusPdus > 0 && (
+        <Banner
+          status="info"
+          title={`${formatNumber(health.modbusPdus)} Modbus detail records are counted separately`}
+        >
+          <Text type="supporting">{`Zeek's per-PDU Modbus log (modbus_detailed) is searchable and shown on the Zeek and ICS views, but left out of these totals and the fleet-wide counts, where it was most of all events. Until the 2026-11-21 sensor fix, the Zeek Modbus package logged every pending request again on each connection close, and nearly all of the 154 million records were repeated copies of a few hundred requests. On 2026-11-30 those copies were removed: one record remains per request. ${health.feeds
+            .filter((feed) => feed.modbusPdus)
+            .map(
+              (feed) => `${feed.sensor}: ${formatNumber(feed.modbusPdus ?? 0)}`,
+            )
+            .join(', ')}.`}</Text>
+        </Banner>
+      )}
+
+      {/* #4126: a sensor reported downloads in the last day that never became payloads (failed URLs are never fetched). */}
+      {health?.payloadCapture
+        .filter((row) => row.state === 'gap')
+        .map((row) => (
+          <Banner
+            key={`payload-gap-${row.sensor}`}
+            status="warning"
+            title={`${row.sensor}: ${formatNumber(row.seenNotCaptured)} download${row.seenNotCaptured === 1 ? '' : 's'} seen but not captured in 24 hours`}
+          >
+            <Text type="supporting">
+              The sensor reported downloads whose payloads are not in the
+              inventory: failed URLs (recorded, never fetched) or missing
+              hashes.
+            </Text>
+          </Banner>
+        ))}
+
+      <Panel title="Per-sensor feeds">
+        {health ? (
+          <Table
+            data={health.feeds}
+            columns={feedColumns}
+            idKey="sensor"
+            density="compact"
+          />
+        ) : (
+          <SkeletonTable columns={feedColumns} rows={12} density="compact" />
+        )}
+      </Panel>
+      <VStack gap={3}>
+        <Heading level={2}>Payload capture, last 24 hours</Heading>
+        {health ? (
+          <Table
+            data={health.payloadCapture}
+            columns={payloadColumns}
+            idKey="sensor"
+            density="compact"
+          />
+        ) : (
+          <SkeletonTable columns={payloadColumns} rows={3} density="compact" />
+        )}
+        <Text type="supporting">
+          Seen is what each sensor reported; captured is what the inventory
+          holds from it, by file time; seen, not captured counts failed download
+          URLs and missing hashes.
+        </Text>
+      </VStack>
+    </>
+  )
+}
+
+/** How events travel from the sensors to the index, and the services beside. */
+function Pipeline({ health }: { health: Health }) {
+  const { ingest, yara, runtime, pipeline } = health ?? {}
+  return (
+    <>
+      <VStack gap={3}>
+        <Heading level={2}>Ingestion pipeline</Heading>
+        <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
+          <Panel title="Ingestion freshness">
+            <MetadataList label={{ position: 'start', width: 152 }}>
+              <MetadataListItem label="State">
+                <Pending>
+                  {ingest && <FeedStateLabel state={ingest.state} />}
+                </Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Latest indexed event">
+                <Pending>{ingest && formatDateTime(ingest.lastIngest)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Ingestion age">
+                <Pending>{ingest && formatDuration(ingest.ageSeconds)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Dead letters, 24h">
+                <Pending>
+                  {ingest && (
+                    <Link href="/dead-letters">
+                      {formatNumber(ingest.recentDeadLetters)}
+                    </Link>
+                  )}
+                </Pending>
+              </MetadataListItem>
+            </MetadataList>
+            <Text type="supporting">
+              Delayed means the newest event is over two minutes old; stale
+              means over fifteen.
+            </Text>
+          </Panel>
+          <Panel title="Pipeline status">
+            <MetadataList label={{ position: 'start', width: 152 }}>
+              <MetadataListItem label="Filebeat">
+                <Pending>{pipeline?.state}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Acknowledged">
+                <Pending>{pipeline && formatNumber(pipeline.acked)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Failed / dropped / active">
+                <Pending>
+                  {pipeline &&
+                    `${formatNumber(pipeline.failed)} / ${formatNumber(pipeline.dropped)} / ${formatNumber(pipeline.active)}`}
+                </Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Decode failures">
+                <Pending>
+                  {pipeline && formatNumber(pipeline.decodeFailures)}
+                </Pending>
+              </MetadataListItem>
+            </MetadataList>
+          </Panel>
+        </Grid>
+      </VStack>
+
+      <VStack gap={3}>
+        <Heading level={2}>Platform services</Heading>
+        <Grid columns={{ minWidth: 300, repeat: 'fit' }} gap={4}>
+          <Panel title="YARA scanner">
+            <MetadataList label={{ position: 'start', width: 136 }}>
+              <MetadataListItem label="Enabled">
+                <Pending>{yara && (yara.enabled ? 'yes' : 'no')}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Last scan">
+                <Pending>{yara && formatDateTime(yara.lastScan)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Rules SHA-256">
+                <Pending>
+                  {yara && (
+                    <Text type="code">{`${yara.rulesSha256.slice(0, 16)}…`}</Text>
+                  )}
+                </Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Samples scanned">
+                <Pending>{yara && formatNumber(yara.samples)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Samples matched">
+                <Pending>{yara && formatNumber(yara.matched)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Errors">
+                <Pending>{yara && formatNumber(yara.errors)}</Pending>
+              </MetadataListItem>
+            </MetadataList>
+          </Panel>
+          <Panel title="Sandbox isolation">
+            <MetadataList label={{ position: 'start', width: 136 }}>
+              {health && !health.sandboxIsolation.checked && (
+                <MetadataListItem label="Probe">not reported</MetadataListItem>
+              )}
+              {health?.sandboxIsolation.bridges.map((bridge) => {
+                const state = bridgeState(bridge)
+                return (
+                  <MetadataListItem
+                    key={bridge.bridge}
+                    label={sandboxName(bridge.route)}
+                  >
+                    <HStack gap={1.5} vAlign="center">
+                      <StatusDot variant={state.variant} label={state.text} />
+                      <Text>{`${state.text} (${bridge.bridge})`}</Text>
+                    </HStack>
+                  </MetadataListItem>
+                )
+              })}
+              {!health && (
+                <MetadataListItem label="Bridges">
+                  <Pending>{null}</Pending>
+                </MetadataListItem>
+              )}
+            </MetadataList>
+          </Panel>
+          <Panel title="Backend runtime">
+            <MetadataList label={{ position: 'start', width: 136 }}>
+              <MetadataListItem label="Uptime">
+                <Pending>
+                  {runtime && formatDuration(runtime.uptimeSeconds)}
+                </Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Resident memory">
+                <Pending>{runtime && formatBytes(runtime.rssBytes)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Virtual memory">
+                <Pending>{runtime && formatBytes(runtime.vmBytes)}</Pending>
+              </MetadataListItem>
+              <MetadataListItem label="Elasticsearch">
+                <Pending>
+                  {health && (
+                    <HStack gap={1.5} vAlign="center">
+                      <StatusDot
+                        variant={CLUSTER[health.clusterStatus]}
+                        label={health.clusterStatus}
+                      />
+                      <Text>{health.clusterStatus}</Text>
+                    </HStack>
+                  )}
+                </Pending>
+              </MetadataListItem>
+            </MetadataList>
+          </Panel>
+        </Grid>
+      </VStack>
+    </>
+  )
+}
+
+/** The upstream rule and knowledge feeds (APIARY#4339). */
+function RuleFeeds({ upstream }: { upstream: FeedFreshness | undefined }) {
+  return (
+    <Panel
+      title={
+        upstream?.stale.length
+          ? `Upstream rule and knowledge feeds (${upstream.stale.length} stale)`
+          : 'Upstream rule and knowledge feeds'
+      }
+    >
+      {upstream ? (
+        upstream.available ? (
+          <Table
+            data={upstream.sources}
+            columns={upstreamColumns}
+            idKey="source"
+            density="compact"
+          />
+        ) : (
+          <Text type="supporting">
+            The feed freshness index could not be read.
+          </Text>
+        )
+      ) : (
+        <SkeletonTable columns={upstreamColumns} rows={10} density="compact" />
+      )}
+    </Panel>
   )
 }

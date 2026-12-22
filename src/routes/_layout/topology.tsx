@@ -12,14 +12,36 @@ import { ContainerStateLabel, FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { SkeletonBlock, SkeletonPanels } from '#/components/EntityBlocks'
 import { SkeletonTable } from '#/components/SkeletonTable'
+import { searchTabs } from '#/components/ViewTabs'
 import { Pending } from '#/components/Pending'
 import type { TopologySensor } from '#/data/types'
 import { EntityLink } from '#/components/EntityLink'
 import { ensure, usePageQuery } from '#/lib/query'
 import { topologyQuery } from '#/data/resources'
 
+const VIEWS = [
+  { id: 'flow', label: 'Flow' },
+  { id: 'exposure', label: 'Exposure' },
+  { id: 'containers', label: 'Containers' },
+] as const
+
 export const Route = createFileRoute('/_layout/topology')({
   ssr: pageSsr,
+  staticData: {
+    viewTabs: searchTabs({
+      label: 'Fleet topology views',
+      param: 'view',
+      tabs: () => [...VIEWS],
+    }),
+  },
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { view?: 'exposure' | 'containers' } => ({
+    view:
+      search.view === 'exposure' || search.view === 'containers'
+        ? search.view
+        : undefined,
+  }),
   loader: ({ context }) => ensure(context, topologyQuery()),
   component: TopologyPage,
   pendingComponent: TopologyPage,
@@ -100,6 +122,7 @@ const exposureColumns: TableColumn<TopologySensor>[] = [
 ]
 
 function TopologyPage() {
+  const { view } = Route.useSearch()
   const topology = usePageQuery(topologyQuery())
   const containers = topology?.stacks.reduce(
     (sum, s) => sum + s.containers.length,
@@ -124,7 +147,7 @@ function TopologyPage() {
         </HStack>
       }
     >
-      <VStack gap={6}>
+      {view === undefined && (
         <Panel title="How a byte flows">
           <Text color="secondary">
             Ingress path → sensor → Filebeat → raw index → worker → derived
@@ -141,7 +164,8 @@ function TopologyPage() {
             logs keep indexing from disk.
           </Text>
         </Panel>
-
+      )}
+      {view === 'exposure' && (
         <Panel title="Exposure">
           <Text color="secondary">
             Per sensor: the ports an attacker can reach, the path they arrive
@@ -166,7 +190,8 @@ function TopologyPage() {
             sees the real client address.
           </Text>
         </Panel>
-
+      )}
+      {view === 'containers' && (
         <VStack gap={3}>
           <Heading level={2}>Runtime containers</Heading>
           {!topology && <SkeletonPanels count={4} lines={4} />}
@@ -187,7 +212,7 @@ function TopologyPage() {
             ))}
           </Grid>
         </VStack>
-      </VStack>
+      )}
     </PageFrame>
   )
 }

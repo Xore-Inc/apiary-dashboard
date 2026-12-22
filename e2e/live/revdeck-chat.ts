@@ -67,7 +67,15 @@ for (const { role, context } of roles) {
   })
   await settle(page, 30_000)
   await requireSession(page, browser)
-  const text = await page.evaluate(() => document.body.innerText)
+  let text = await page.evaluate(() => document.body.innerText)
+  const section = async (sample: string, name: string) => {
+    await page.goto(`${base}/payloads/${sample}/revdeck?section=${name}`, {
+      waitUntil: 'load',
+      timeout: 90_000,
+    })
+    await settle(page, 30_000)
+    return page.evaluate(() => document.body.innerText)
+  }
   const error = ERROR_TITLES.find((title) => text.includes(title))
   check(
     !error && !text.includes('RevDeck has not analyzed this sample'),
@@ -94,6 +102,12 @@ for (const { role, context } of roles) {
     JSON.stringify(verdict),
   )
 
+  check(
+    text.includes('Consolidated after'),
+    `${role}: the verdict says it was consolidated from the follow-ups`,
+  )
+
+  text = await section(WITH_FOLLOWUPS, 'steps')
   check(text.includes('Next steps'), `${role}: the follow-up summary is shown`)
   const ran = (text.match(/\bRan\b/g) ?? []).length
   check(
@@ -105,12 +119,9 @@ for (const { role, context } of roles) {
     /Turns\s*\n?\s*\d+ of \d+/.test(text) && /Estimated tokens/.test(text),
     `${role}: the budget used is shown`,
   )
-  check(
-    text.includes('Consolidated after'),
-    `${role}: the verdict says it was consolidated from the follow-ups`,
-  )
 
   // The conversation: request, follow-up dividers, tool calls, the verdict turn.
+  text = await section(WITH_FOLLOWUPS, 'conversation')
   check(
     text.includes('Conversation') && /Automatic follow-up 1 · /.test(text),
     `${role}: the transcript shows follow-up turn 1`,
@@ -239,7 +250,7 @@ for (const { role, context } of roles) {
     embeddedError ?? '',
   )
   check(/Profile: /.test(embedded), `${role}: the analysis profile is shown`)
-  const steer = embedded.includes('Steer this run')
+  const steer = (await section(EMBEDDED, 'steps')).includes('Steer this run')
   check(
     role === 'admin' ? steer : !steer,
     `${role}: ${role === 'admin' ? 'gets' : 'does not get'} the steering panel`,

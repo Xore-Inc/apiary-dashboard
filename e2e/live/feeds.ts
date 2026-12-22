@@ -103,7 +103,7 @@ page.on('pageerror', (error) => {
 })
 
 // ---- Source & pipeline health: upstream feeds ---------------------------------
-await open(page, '/source-health')
+await open(page, '/source-health?view=feeds')
 await requireSession(page, browser)
 await page.screenshot({ path: shot('feeds-source-health'), fullPage: true })
 const feeds = (await queryData(page, 'getFeeds')) as Feeds | null
@@ -328,6 +328,8 @@ if (data) {
     'every rule with hits is a row',
     `${ruleRows} rows, ${data.rules.length} rules`,
   )
+  await open(page, '/detections?range=7d&view=hits')
+  await page.screenshot({ path: shot('feeds-detection-hits'), fullPage: true })
   const hitRows = await rowCount(page, 'Sigma detections, newest first')
   check(
     hitRows === data.detections.length,

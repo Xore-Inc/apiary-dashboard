@@ -11,13 +11,32 @@ import { ActionLink } from '#/components/ActionLink'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { DetectionRulesTable, DetectionsTable } from '#/components/Detections'
 import { PageFrame } from '#/components/PageFrame'
+import { searchTabs } from '#/components/ViewTabs'
 import type { DetectionFilter } from '#/data/types'
 import { textParam } from '#/lib/searchParams'
 import { ensure, usePageQuery } from '#/lib/query'
 import { detectionsQuery, feedsQuery } from '#/data/resources'
 
 const LEVELS = ['critical', 'high', 'medium', 'low', 'informational'] as const
-type Search = { level?: (typeof LEVELS)[number]; rule?: string }
+const VIEWS = [
+  { id: 'rules', label: 'Rules' },
+  { id: 'hits', label: 'Hits' },
+] as const
+type Search = {
+  view?: 'hits'
+  level?: (typeof LEVELS)[number]
+  rule?: string
+}
+
+/** The hits on their own tab (#450). One rule's page is its hits, so a link
+ * that names a rule opens them whether or not it names the tab. */
+const viewOf = (search: Record<string, unknown>) =>
+  search.view === 'hits' || textParam(search.rule) ? 'hits' : undefined
+const viewTabs = searchTabs({
+  label: 'Sigma detection views',
+  param: 'view',
+  tabs: () => [...VIEWS],
+})
 
 /** The app-wide range as the detections read takes it: the day for the
  * shorter presets, 90 days (the retention) for All time. */
@@ -41,7 +60,21 @@ const filterOf = (s: Search & { range?: string }): DetectionFilter => ({
 
 export const Route = createFileRoute('/_layout/detections')({
   ssr: pageSsr,
+  staticData: {
+    viewTabs: (input) => {
+      const model = viewTabs({
+        ...input,
+        search: { ...input.search, view: viewOf(input.search) },
+      })
+      // Both tabs leave a single rule's page.
+      return {
+        ...model,
+        search: (id) => ({ ...model.search?.(id), rule: undefined }),
+      }
+    },
+  },
   validateSearch: (search: Record<string, unknown>): Search => ({
+    view: viewOf(search),
     level: LEVELS.find((l) => l === search.level),
     rule: textParam(search.rule),
   }),
@@ -123,7 +156,7 @@ function DetectionsPage() {
                 ? `SigmaHQ ${sigma.upstreamRelease}, ${sigma.counts.quarantined ?? 0} quarantined`
                 : 'no active Sigma set yet'
             }
-            href="/source-health"
+            href="/source-health?view=feeds"
           />
           <StatTile
             label="Minutes since the last run"
@@ -135,28 +168,29 @@ function DetectionsPage() {
             caption={
               run ? `run ${run.state}, every 15 min` : 'no run recorded yet'
             }
-            href="/source-health"
+            href="/source-health?view=feeds"
           />
         </Grid>
-        {!rule && (
+        {search.view !== 'hits' ? (
           <Panel title="Rules with hits">
             <DetectionRulesTable rows={data?.rules} />
           </Panel>
+        ) : (
+          <Panel title={rule ? 'Hits of this rule' : 'Newest detections'}>
+            <VStack gap={2}>
+              <DetectionsTable
+                rows={data?.detections}
+                label="Sigma detections, newest first"
+              />
+              {data && data.total > data.detections.length && (
+                <Text
+                  type="supporting"
+                  color="secondary"
+                >{`Showing the newest ${data.detections.length} of ${data.total}. Narrow by rule or level for the rest.`}</Text>
+              )}
+            </VStack>
+          </Panel>
         )}
-        <Panel title={rule ? 'Hits of this rule' : 'Newest detections'}>
-          <VStack gap={2}>
-            <DetectionsTable
-              rows={data?.detections}
-              label="Sigma detections, newest first"
-            />
-            {data && data.total > data.detections.length && (
-              <Text
-                type="supporting"
-                color="secondary"
-              >{`Showing the newest ${data.detections.length} of ${data.total}. Narrow by rule or level for the rest.`}</Text>
-            )}
-          </VStack>
-        </Panel>
       </VStack>
     </PageFrame>
   )

@@ -80,28 +80,40 @@ for (const { role, context } of roles) {
   }
   const regionText = (id: string) =>
     page
-      .locator(`section[data-region="${id}"]`)
+      .locator(`[data-region="${id}"]`)
       .innerText({ timeout: 30_000 })
       .catch(() => '')
 
   // The reported sample's Static tab.
-  let text = await open(`/payloads/${REPORTED}/static`)
+  let text = await open(`/payloads/${REPORTED}/static?section=bytes`)
   const bad = ERROR_TITLES.find((title) => text.includes(title))
   check(!bad, `${role}: the reported payload's Static tab renders`, bad ?? '')
-  for (const id of REGIONS)
-    check(
-      (await page.locator(`section[data-region="${id}"]`).count()) === 1,
-      `${role}: Static tab has the ${id} region`,
-    )
-  check(
-    !OLD_PANELS.some((panel) => text.includes(panel)),
-    `${role}: no legacy empty panels`,
-  )
   const file = await regionText('file')
   check(
     /SHA-1/.test(file) && /MD5/.test(file) && file.includes(REPORTED),
     `${role}: file region carries SHA-256, SHA-1 and MD5`,
   )
+  // Every region is in exactly one of the tab's sections (#450); an empty one
+  // is a line that names what was looked for.
+  const seen: string[] = []
+  for (const section of ['', '?section=bytes', '?section=strings']) {
+    text += await open(`/payloads/${REPORTED}/static${section}`)
+    seen.push(
+      ...(await page
+        .locator('[data-region]')
+        .evaluateAll((all) => all.map((el) => el.dataset.region ?? ''))),
+    )
+  }
+  check(
+    [...seen].sort().join() === [...REGIONS].sort().join(),
+    `${role}: Static shows every region once`,
+    seen.join(' '),
+  )
+  check(
+    !OLD_PANELS.some((panel) => text.includes(panel)),
+    `${role}: no legacy empty panels`,
+  )
+  await open(`/payloads/${REPORTED}/static`)
   check(
     (await regionText('risk')).includes('ELF_Packed_UPX'),
     `${role}: packing names the UPX signature`,
@@ -110,6 +122,7 @@ for (const { role, context } of roles) {
     (await regionText('yara')).includes('ELF_Packed_UPX'),
     `${role}: YARA lists the matched rule`,
   )
+  await open(`/payloads/${REPORTED}/static?section=strings`)
   const strings = await regionText('strings')
   check(
     /1–100 of [\d,]+ strings/.test(strings),
