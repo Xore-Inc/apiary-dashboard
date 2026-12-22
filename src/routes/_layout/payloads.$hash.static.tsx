@@ -1,6 +1,6 @@
 import { Banner } from '@astryxdesign/core/Banner'
 import { VStack } from '@astryxdesign/core/Stack'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   createFileRoute,
   getRouteApi,
@@ -13,7 +13,7 @@ import type { PayloadStaticQuery } from '#/data/types'
 import { browserTimeZone } from '#/lib/browserZone'
 import { pageSsr } from '#/lib/pageSsr'
 import { orPending } from '#/lib/pending'
-import { startQuery } from '#/lib/query'
+import { keepWithin, startQuery } from '#/lib/query'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -58,8 +58,7 @@ function PayloadStatic() {
   const search = Route.useSearch()
   const navigate = useNavigate()
   const read = useQuery({
-    ...payloadStaticQuery(hash, staticArgs(search)),
-    placeholderData: keepPreviousData,
+    ...keepWithin(1, payloadStaticQuery(hash, staticArgs(search))),
   })
   const page = orPending(read.data)
   const onPage = (param: string, next: number) =>

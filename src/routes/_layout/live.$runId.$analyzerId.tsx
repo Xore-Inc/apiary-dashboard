@@ -76,6 +76,9 @@ import { isTerminalRunState } from '#/data/runState'
 export const Route = createFileRoute('/_layout/live/$runId/$analyzerId')({
   ssr: pageSsr,
   staticData: { focused: true },
+  // Another run or analyzer is another workspace: the feed, the timers, the
+  // replay position and the opened evidence all start over (#684).
+  remountDeps: ({ params }) => params,
   component: LiveRunPage,
   pendingComponent: LiveRunPage,
 })

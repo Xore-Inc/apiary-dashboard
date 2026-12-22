@@ -262,6 +262,8 @@ describe('the identity behind a session user', () => {
       name: 'Bob Builder',
       email: 'b@example.test',
       roles: ['viewer'],
+      // Opaque: scopes what the browser keeps (#706).
+      account: expect.stringMatching(/^[0-9a-f]{16}$/),
     })
     expect(JSON.stringify(user)).not.toContain('sub-bob')
     expect(actorOf(user)).toEqual({ sub: 'sub-bob', username: 'bob' })

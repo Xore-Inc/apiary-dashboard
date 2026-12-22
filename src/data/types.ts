@@ -38,6 +38,8 @@ export interface SessionUser {
   name: string
   email: string
   roles: string[]
+  /** Opaque and stable per account: scopes what the browser keeps. */
+  account?: string
 }
 
 export interface Sensor extends Record<string, unknown> {

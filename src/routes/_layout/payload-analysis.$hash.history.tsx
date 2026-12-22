@@ -5,7 +5,7 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { CursorPager } from '#/components/CursorPager'
@@ -17,7 +17,7 @@ import type { RunState } from '#/data/runState'
 import { browserTimeZone } from '#/lib/browserZone'
 import { payloadAnalysisTabs } from '#/lib/navFamilies'
 import { orPending } from '#/lib/pending'
-import { startQuery } from '#/lib/query'
+import { keepWithin, startQuery } from '#/lib/query'
 import { validateQueue } from '#/lib/resultsSearch'
 
 const COLUMNS: TableColumn<PayloadAnalysisRunRow>[] = [
@@ -71,8 +71,10 @@ function HistoryPage() {
   const { cursor } = Route.useSearch()
   const navigate = useNavigate()
   const read = useQuery({
-    ...payloadAnalysisHistoryQuery(hash, { cursor, tz: browserTimeZone() }),
-    placeholderData: keepPreviousData,
+    ...keepWithin(
+      1,
+      payloadAnalysisHistoryQuery(hash, { cursor, tz: browserTimeZone() }),
+    ),
   })
   const answer = orPending(read.data)
   return (

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const KEY = 'hp-recent-investigations'
+const KEY = 'hp-recent-investigations@'
 // The module caches what it read, so each test starts from a fresh copy.
 const load = () => import('./recent')
 

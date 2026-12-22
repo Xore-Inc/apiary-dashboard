@@ -3,7 +3,7 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { SkeletonTable } from './SkeletonTable'
 import { ActionLink } from '#/components/ActionLink'
 import { useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Link } from '@astryxdesign/core/Link'
@@ -32,6 +32,7 @@ import type {
   TimelineItem,
   TimelineKind,
 } from '#/data/types'
+import { keepWithin } from '#/lib/query'
 import { rangeLabel } from '#/lib/range'
 import {
   formatClock,
@@ -416,8 +417,10 @@ export function IndicatorList({
   const settled = useSettled(query.trim(), 250)
   const offset = (page - 1) * VALUE_PAGE
   const { data } = useQuery({
-    ...identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled),
-    placeholderData: keepPreviousData,
+    ...keepWithin(
+      2,
+      identityIndicatorsQuery(identity, kind, offset, VALUE_PAGE, settled),
+    ),
   })
   return (
     <ValuePanel

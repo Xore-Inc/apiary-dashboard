@@ -14,7 +14,7 @@
 // its own skeleton. The section, the behaviour and its event are in the URL
 // (?detail=&behaviour=&event=).
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
@@ -52,6 +52,7 @@ import type {
   RunViewerProcessFull,
 } from '#/data/types'
 import { describeError } from '#/lib/actionError'
+import { keepWithin } from '#/lib/query'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 
 const TONE: Record<
@@ -560,18 +561,20 @@ function EventsTable({
   const [page, setPage] = useState(1)
   const q = useDebouncedValue(search.trim(), 300)
   const read = useQuery({
-    ...runViewerProcessEventsQuery(
-      runId,
-      analyzerId,
-      pid,
-      kind,
-      segment ? segment[0] : null,
-      segment ? segment[1] : null,
-      q,
-      view,
-      page,
+    ...keepWithin(
+      4,
+      runViewerProcessEventsQuery(
+        runId,
+        analyzerId,
+        pid,
+        kind,
+        segment ? segment[0] : null,
+        segment ? segment[1] : null,
+        q,
+        view,
+        page,
+      ),
     ),
-    placeholderData: keepPreviousData,
   })
   const data = read.data
   const seg = data?.segment
@@ -683,10 +686,16 @@ function BehaviourDialog({
 }) {
   const [tab, setTab] = useState<'details' | 'sigma'>('details')
   const read = useQuery({
-    ...runViewerBehaviourQuery(runId, analyzerId, pid, behaviour, event),
-    placeholderData: keepPreviousData,
+    ...keepWithin(
+      4,
+      runViewerBehaviourQuery(runId, analyzerId, pid, behaviour, event),
+    ),
   })
   const data = read.data
+  // The neighbours belong to the event on screen: not while another loads.
+  const step = (to: number | null) => {
+    if (to !== null && !read.isPlaceholderData) onEvent(to)
+  }
   return (
     <AppDialog isOpen onClose={onClose} kind="large">
       <Layout
@@ -751,19 +760,34 @@ function BehaviourDialog({
                         size="sm"
                         variant="secondary"
                         isDisabled={data.prev === null}
-                        onClick={() => data.prev !== null && onEvent(data.prev)}
+                        onClick={() => step(data.prev)}
                       />
-                      <Text data-viewer-position>{data.position_text}</Text>
+                      {read.isPlaceholderData ? (
+                        <Skeleton width={72} height={16} />
+                      ) : (
+                        <Text data-viewer-position>{data.position_text}</Text>
+                      )}
                       <Button
                         label="Next"
                         size="sm"
                         variant="secondary"
                         isDisabled={data.next === null}
-                        onClick={() => data.next !== null && onEvent(data.next)}
+                        onClick={() => step(data.next)}
                       />
                     </HStack>
-                    <DisplayFacts facts={data.event.facts} />
-                    <CodeBlock code={data.event.raw} isWrapped hasCopyButton />
+                    {/* Another event: its own evidence or none (#688). */}
+                    {read.isPlaceholderData ? (
+                      <Lines count={6} />
+                    ) : (
+                      <>
+                        <DisplayFacts facts={data.event.facts} />
+                        <CodeBlock
+                          code={data.event.raw}
+                          isWrapped
+                          hasCopyButton
+                        />
+                      </>
+                    )}
                   </VStack>
                 ) : (
                   <VStack gap={3}>
