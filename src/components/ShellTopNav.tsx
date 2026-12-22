@@ -33,13 +33,20 @@ const MARK = {
   dark: '/brand/apiary-compact-mark-for-dark.svg',
 }
 
+/** The mark of the new look (Xore-Inc/APIARY#5108): the A, marked. One
+ * artwork for light and dark, since the marker is the same in both. Shown
+ * with the Verbatim palette until that look is the only one. */
+const VERBATIM_MARK = '/brand/verbatim/apiary-mark.svg'
+
 /** The name of an application nobody has named yet (the settings preview's
  * default): the top bar's link still has a name for assistive technology. */
 const DEFAULT_APP_NAME = 'APIARY'
 
 function BrandMark() {
-  const theme = usePreferences()?.theme
+  const prefs = usePreferences()
+  const theme = prefs?.theme
   const mark = (src: string) => <img src={src} alt="" width={32} height={32} />
+  if (prefs?.palette === 'verbatim') return mark(VERBATIM_MARK)
   if (theme === 'light' || theme === 'dark') return mark(MARK[theme])
   return (
     <picture>
