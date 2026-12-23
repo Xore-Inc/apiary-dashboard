@@ -35,6 +35,22 @@ function Tie({ n }: { n: number }) {
   return <mark className="bg-mark px-1 font-bold text-on-mark">{n}</mark>
 }
 
+/** The same number inside a recorded line. It is ours, and the line is
+ * theirs: selecting the line and copying it gives the record without the
+ * number, and a screen reader reads the record without it (the sentence
+ * under the line says what it is about in its own words). It keeps its
+ * distance by a margin, not by a space that would be copied. */
+function TieInLine({ n }: { n: number }) {
+  return (
+    <mark
+      aria-hidden="true"
+      className="ml-1 inline-block bg-mark px-1 font-bold whitespace-nowrap text-on-mark select-none"
+    >
+      {n}
+    </mark>
+  )
+}
+
 /** The clauses of a reading with their numbers: a clause that quotes a part
  * of the line gets the next number from `first` on; one that quotes nothing
  * has none. */
@@ -110,12 +126,7 @@ export function RecordedLine({
       ),
     )
     if (tie !== undefined)
-      parts.push(
-        <Fragment key={`n${index}`}>
-          {' '}
-          <Tie n={number} />
-        </Fragment>,
-      )
+      parts.push(<TieInLine key={`n${index}`} n={number} />)
     at = end
   }
   if (at < text.length)

@@ -292,7 +292,7 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **The marker is for the decisive part.** The backend's rule quotes the part of a line its sentence turns on: the address a file is fetched from, the file that is started, the word that is decoded. Only that part is marked. A sentence about a command as a whole (`uname -a`, a console word) marks nothing; when every command is marked from end to end, the marker says nothing.
 
-**The tie.** Where several lines or sentences stand together (a timeline, an event's own page), a number on the marker stands after the quoted part and before the sentence about it. A command that is quoted as a whole gets only its number. A sentence that quotes no part of the line has no number. Timelines count through the lines under one hour.
+**The tie.** Where several lines or sentences stand together (a timeline, an event's own page), a number on the marker stands after the quoted part and before the sentence about it. A command that is quoted as a whole gets only its number. A sentence that quotes no part of the line has no number. Timelines count through the lines under one hour. A number inside a line is ours and the line is theirs: selecting the line and copying it gives the record without the numbers, and a screen reader reads the record without them.
 
 **A link on tape.** An underline through their words reads as underscores between them, so tape is never underlined. A piece of tape that leads somewhere has a rule under it instead (`TAPE_LINK`).
 

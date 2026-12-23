@@ -190,9 +190,16 @@ it('numbers a command that is quoted as a whole, and marks nothing in it', () =>
   expect(
     [...numbered.container.querySelectorAll('mark')].map((m) => m.textContent),
   ).toEqual(['3', './x', '4'])
-  expect(numbered.container.querySelector('code')?.textContent).toBe(
-    'cmd: uname -a 3; ./x 4',
-  )
+  // No character of ours stands between theirs: the numbers are elements
+  // that are neither selected (so not copied) nor read out, and no space is
+  // added for them.
+  const ties = [
+    ...numbered.container.querySelectorAll('code mark[aria-hidden="true"]'),
+  ]
+  expect(ties.map((t) => t.textContent)).toEqual(['3', '4'])
+  expect(ties.every((t) => t.className.includes('select-none'))).toBe(true)
+  for (const t of ties) t.remove()
+  expect(numbered.container.querySelector('code')?.textContent).toBe(text)
   cleanup()
   // Where no numbers are shown (a row of a list), the whole command is
   // simply their words.
