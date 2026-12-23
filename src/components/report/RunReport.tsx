@@ -357,8 +357,8 @@ function toTreeItem(
     id: process.key,
     label: (
       <HStack gap={2} wrap="wrap" vAlign="center">
-        <Text weight="semibold">{process.name || 'unnamed'}</Text>
-        <Text type="code">{`pid ${process.pid}`}</Text>
+        <Text weight="semibold">{process.name || 'unnamed'}</Text>{' '}
+        <Text type="code">{`pid ${process.pid}`}</Text>{' '}
         {process.important && (
           <Token size="sm" color="orange" label="important" />
         )}

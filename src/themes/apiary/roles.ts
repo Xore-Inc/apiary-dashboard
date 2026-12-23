@@ -39,7 +39,9 @@ export const ROLES = {
   // The marker.
   mark: ['#ffe600', '#ffe600'],
   onMark: ['#17171a', '#17171a'],
-  markSoft: ['#fff3a0', '#4a4400'],
+  // Soft ink is read on it too (the second line of a selected row): the
+  // dark one is as light as that allows.
+  markSoft: ['#fff3a0', '#423c00'],
   // Status. Always shown with a shape and a word as well.
   alarm: ['#b3211b', '#ff8a7d'],
   onAlarm: ['#ffffff', '#17171a'],

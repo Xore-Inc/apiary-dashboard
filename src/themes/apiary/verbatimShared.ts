@@ -290,6 +290,9 @@ const componentsFor = (r: Roles) => ({
       boxShadow: `inset 0 0 0 1px ${css(r.fieldRule)}`,
     },
   },
+  // A step that is not reached yet is named in soft ink, not in the ink of
+  // a switched-off control: its name is read (3.1:1 was too faint for it).
+  step: { base: { '--color-text-disabled': css(r.inkSoft) } },
   // Column heads are ruled in ink. They are semibold, and this face's
   // semibold runs wider than the one it replaces: a touch tighter than the
   // text, a head takes no more room than today ("Commands" in an 88 px

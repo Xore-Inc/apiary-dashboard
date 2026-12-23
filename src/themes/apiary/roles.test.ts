@@ -28,7 +28,7 @@ export const contrast = (a: string, b: string) => {
 /** Text role, then every ground it is set on. */
 const TEXT_ON: Array<[Role, Role[]]> = [
   ['ink', ['paper', 'paperRaised', 'paperOver', 'paperSunk', 'markSoft']],
-  ['inkSoft', ['paper', 'paperRaised', 'paperOver', 'paperSunk']],
+  ['inkSoft', ['paper', 'paperRaised', 'paperOver', 'paperSunk', 'markSoft']],
   ['tapeInk', ['tape', 'tapeRaised']],
   ['tapeInkSoft', ['tape', 'tapeRaised']],
   ['onMark', ['mark']],

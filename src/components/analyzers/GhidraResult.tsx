@@ -101,11 +101,13 @@ function Overview({ g }: { g: GhidraAnalysis }) {
             <MetadataListItem label="Sections">
               {String(lief.sectionCount)}
             </MetadataListItem>
-            {lief.compileTimestamp && (
+            {/* A file without a compile time carries 0 here: no row, and
+                no bare "0" in the list either. */}
+            {lief.compileTimestamp ? (
               <MetadataListItem label="Compiled">
                 {formatDateTime(lief.compileTimestamp)}
               </MetadataListItem>
-            )}
+            ) : null}
             {lief.libraries.length > 0 && (
               <MetadataListItem label="Libraries">
                 {lief.libraries.join(', ')}

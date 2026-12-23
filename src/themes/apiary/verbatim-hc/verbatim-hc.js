@@ -106,7 +106,7 @@ export const verbatimHcTheme = {
     "--color-background-popover": "light-dark(#ffffff, #313137)",
     "--color-background-muted": "light-dark(#eceae4, #1c1c1f)",
     "--color-accent": "light-dark(#000000, #ffffff)",
-    "--color-accent-muted": "light-dark(#fff3a0, #4a4400)",
+    "--color-accent-muted": "light-dark(#fff3a0, #423c00)",
     "--color-neutral": "light-dark(#eceae4, #1c1c1f)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
     "--color-overlay-hover": "light-dark(#0000000D, #ffffff0D)",
@@ -679,6 +679,11 @@ export const verbatimHcTheme = {
         "textDecorationLine": "underline",
         "textDecorationThickness": "1px",
         "textUnderlineOffset": "0.2em"
+      }
+    },
+    "step": {
+      "base": {
+        "--color-text-disabled": "light-dark(#2c2c30, #dcdcd7)"
       }
     },
     "table-header-cell": {
