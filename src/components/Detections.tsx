@@ -218,6 +218,7 @@ const ruleColumns: RoomyColumn<DetectionRule>[] = [
     key: 'sources',
     header: 'Sources',
     width: pixel(76),
+    deskWidth: 88,
     align: 'end',
     renderCell: (row) => formatNumber(row.sources),
   },

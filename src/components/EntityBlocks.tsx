@@ -180,7 +180,15 @@ export function Timeline({
                     </Text>
                   )
                 }
-                description={item.detail}
+                // As a node, so that it may take a second line where one
+                // does not hold it (a phone): a plain string is cut to one.
+                description={
+                  item.detail && (
+                    <Text type="supporting" maxLines={2}>
+                      {item.detail}
+                    </Text>
+                  )
+                }
                 startContent={
                   <Text type="supporting">{formatClock(item.at)}</Text>
                 }
@@ -235,7 +243,8 @@ const sessionColumns: TableColumn<SessionSummary>[] = [
   {
     key: 'commands',
     header: 'Commands',
-    width: pixel(88),
+    // The head needs 96: at 88 it read "Comman…".
+    width: pixel(96),
     align: 'end',
     renderCell: (row) =>
       row.commands === undefined ? '—' : formatNumber(row.commands),

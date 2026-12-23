@@ -2,7 +2,7 @@ import { pageSsr } from '#/lib/pageSsr'
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
-import { HStack } from '@astryxdesign/core/Stack'
+import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
@@ -86,13 +86,23 @@ const columns: RoomyColumn<AlertGroup>[] = [
   {
     key: 'message',
     header: 'Message',
-    width: proportional(4),
+    // The message is the alert: it is never cut. It wraps, and on a phone
+    // the column ends with the screen, so the whole message is read without
+    // moving the table; one line of it showed 11 of 78 characters.
+    width: proportional(4, { minWidth: 176 }),
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      <HStack gap={1.5} vAlign="start">
         {row.members.length > 1 && (
           <Token label={`×${row.members.length}`} size="sm" />
         )}
-        <Text maxLines={1}>{row.message}</Text>
+        {/* Fills the cell, and breaks a hash that has no space in it. Text
+            applies its word break only together with a line limit, so the
+            limit is one that no alert reaches. */}
+        <StackItem size="fill">
+          <Text textWrap="wrap" wordBreak="break-word" maxLines={40}>
+            {row.message}
+          </Text>
+        </StackItem>
       </HStack>
     ),
   },

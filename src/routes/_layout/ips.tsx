@@ -68,7 +68,14 @@ const columns: RoomyColumn<SourceRow>[] = [
     width: pixel(88),
     renderCell: (row) => <Token size="sm" color="blue" label={row.country} />,
   },
-  { key: 'org', header: 'Provider', width: proportional(2) },
+  {
+    key: 'org',
+    header: 'Provider',
+    width: proportional(2),
+    // The address and the dates beside it are whole at a desk, so this
+    // column is the one that gives way: a long name takes a second line.
+    renderCell: (row) => <Text maxLines={2}>{row.org}</Text>,
+  },
   {
     key: 'events',
     header: 'Events',
