@@ -220,6 +220,16 @@ const componentsFor = (r: Roles) => ({
   // Recorded text keeps its own spacing: every character counts.
   heading: { base: { letterSpacing: '-0.02em' } },
   'app-shell': { base: { letterSpacing: TRACKING } },
+  // A link is ink, like the words around it, so its colour says nothing:
+  // every link is underlined, thinly and clear of the letters. (A link on
+  // tape has a rule under the tape instead: LineReading's TAPE_LINK.)
+  link: {
+    base: {
+      textDecorationLine: 'underline',
+      textDecorationThickness: '1px',
+      textUnderlineOffset: '0.2em',
+    },
+  },
   text: {
     base: { letterSpacing: TRACKING },
     'type:code': { letterSpacing: '0' },

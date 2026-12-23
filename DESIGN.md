@@ -294,6 +294,8 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **The tie.** Where several lines or sentences stand together (a timeline, an event's own page), a number on the marker stands after the quoted part and before the sentence about it. A command that is quoted as a whole gets only its number. A sentence that quotes no part of the line has no number. Timelines count through the lines under one hour. A number inside a line is ours and the line is theirs: selecting the line and copying it gives the record without the numbers, and a screen reader reads the record without them.
 
+**A link is underlined.** The accent of this look is ink, so a link's colour says nothing about it: every link carries a thin underline, clear of the letters (the theme's `link`), not only the values that always had one.
+
 **A link on tape.** An underline through their words reads as underscores between them, so tape is never underlined. A piece of tape that leads somewhere has a rule under it instead (`TAPE_LINK`).
 
 **Ruled sections, not boxes.** A block of a page is a section under an ink rule: no ground of its own, nothing at the sides. Figures stand under a rule the same way. Only quiet and tinted cards keep a ground.

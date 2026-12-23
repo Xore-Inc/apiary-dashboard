@@ -593,6 +593,13 @@ export const verbatimTheme = {
         "letterSpacing": "-0.02em"
       }
     },
+    "link": {
+      "base": {
+        "textDecorationLine": "underline",
+        "textDecorationThickness": "1px",
+        "textUnderlineOffset": "0.2em"
+      }
+    },
     "table-header-cell": {
       "base": {
         "borderBlockEnd": "1px solid light-dark(#17171a, #ecebe6)",

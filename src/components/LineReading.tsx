@@ -27,7 +27,7 @@ export const useReadings = (): boolean =>
  * link is as wide as its tape and stays within the place it stands in, so
  * the line wraps instead of being cut. */
 export const TAPE_LINK =
-  'inline-block w-fit max-w-full border-b border-accent pb-0.5'
+  'inline-block w-fit max-w-full border-b border-accent pb-0.5 no-underline'
 
 /** The number that ties a part of a recorded line to the sentence about it,
  * where several lines or sentences stand together. */
