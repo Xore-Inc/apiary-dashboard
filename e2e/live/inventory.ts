@@ -25,6 +25,9 @@
 // The lists are inventory-before.json and inventory-after.json in SHOTS_DIR,
 // with one screenshot per view beside them.
 //
+// Another set of pages: PAGES_FILE names a file {"pages": {name: path}} for
+// `record before`; the second run opens what the first list holds.
+//
 // The record pages (one event per sensor family, one session, one sandbox
 // run) are found in the live data and written into the list, so a later run
 // can open the same records. Their values are in the list: SHOTS_DIR is
@@ -130,6 +133,9 @@ const collect = (): Record<string, string[]> => {
         index < 2 || /^[a-z-]{1,24}$/.test(segment) ? segment : ':id',
       )
       .join('/')
+      // Under /ioc/<kind>/ and /clusters/<kind>/ the next part is always a
+      // value, also one that reads like a word (a user name, a command).
+      .replace(/^(\/(?:ioc|clusters)\/[a-z-]+\/)[^/]+/, '$1:id')
     const keys =
       at < 0
         ? ''
@@ -194,20 +200,42 @@ const collectCut = (): Cut[] => {
     scrollY: boolean
     inline: boolean
     rect: DOMRect
+    /** Where the last character can end when the box cuts one line with an
+     * ellipsis: its content edge less the ellipsis. Undefined when it does
+     * not. The characters behind an ellipsis keep their places in the
+     * layout, inside the box when it has padding, so their rectangles alone
+     * do not say that they are not shown. */
+    lastShown?: number
   }
+  const pen = document.createElement('canvas').getContext('2d')
   const boxes = new Map<Element, Box>()
   const boxOf = (el: Element): Box => {
     const known = boxes.get(el)
     if (known) return known
     const style = getComputedStyle(el)
-    const box = {
+    const rect = el.getBoundingClientRect()
+    const box: Box = {
       hideX: hides(style.overflowX),
       hideY: hides(style.overflowY),
       scrollX: scrolls(style.overflowX),
       scrollY: scrolls(style.overflowY),
       inline:
         style.display.startsWith('inline') || style.display === 'contents',
-      rect: el.getBoundingClientRect(),
+      rect,
+    }
+    if (
+      box.hideX &&
+      style.textOverflow === 'ellipsis' &&
+      style.whiteSpace === 'nowrap' &&
+      el.scrollWidth > el.clientWidth &&
+      pen
+    ) {
+      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      box.lastShown =
+        rect.right -
+        parseFloat(style.borderRightWidth) -
+        parseFloat(style.paddingRight) -
+        pen.measureText('\u2026').width
     }
     boxes.set(el, box)
     return box
@@ -254,7 +282,7 @@ const collectCut = (): Cut[] => {
       const hideY = openY && box.hideY
       if (hideX) {
         left = Math.max(left, box.rect.left)
-        right = Math.min(right, box.rect.right)
+        right = Math.min(right, box.lastShown ?? box.rect.right)
       }
       if (hideY) {
         top = Math.max(top, box.rect.top)
@@ -456,7 +484,15 @@ async function record(out: ListName) {
   const browser = await launch()
   const context = await adminSignedIn(browser)
   const page = await context.newPage()
-  const pages = earlier?.pages ?? (await findPages(page))
+  // Another set of pages than the main flow: a file that names them
+  // ({"pages": {name: path}}), kept outside the repository like the lists.
+  const given = process.env.PAGES_FILE?.trim()
+  const pages =
+    earlier?.pages ??
+    (given
+      ? (JSON.parse(readFileSync(given, 'utf8')) as Pick<Inventory, 'pages'>)
+          .pages
+      : await findPages(page))
   const seen: Inventory['seen'] = {}
   // The look under test is set in the page's own query cache, for this visit
   // only: the root reads the palette from the preferences there. Nothing is
@@ -535,8 +571,10 @@ async function record(out: ListName) {
     0,
   )
   check(
-    Object.keys(pages).length >= 10,
-    'the pages of the main flow were found',
+    Object.keys(pages).length >= (given || earlier ? 1 : 10),
+    given || earlier
+      ? 'the pages named were listed'
+      : 'the pages of the main flow were found',
     `${Object.keys(pages).length} pages, ${Object.keys(seen).length} views, ${items} items`,
   )
   check(
@@ -554,6 +592,13 @@ async function record(out: ListName) {
 }
 
 /** Every item of `before` that `after` does not show, per view. */
+/** A link to an indicator or a cluster whose value reads like a word (a user
+ * name "admin", a command "enable") was kept as written by earlier lists. It
+ * names a record, and the busiest records change between two visits: it is
+ * compared by its shape. */
+const linkShape = (item: string) =>
+  item.replace(/^(\/(?:ioc|clusters)\/[a-z-]+\/)[^/?]+/, '$1:id')
+
 function missing(
   title: string,
   before: Inventory['seen'],
@@ -582,14 +627,16 @@ function missing(
         }
         continue
       }
-      for (const item of list) {
+      const same = (other: string[]) =>
+        kind === 'links' ? other.map(linkShape) : other
+      for (const item of same(list)) {
         items++
-        if (listOf(kind).includes(item)) continue
+        if (same(listOf(kind)).includes(item)) continue
         const there =
           control === undefined ||
           (Object.hasOwn(control, view) &&
             Object.hasOwn(control[view], kind) &&
-            control[view][kind].includes(item))
+            same(control[view][kind]).includes(item))
         lost.push(
           there
             ? `${kind}: ${item}`
