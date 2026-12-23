@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LegendRow, columnsThatFit } from './LegendRow'
 
 afterEach(() => {
@@ -16,7 +16,15 @@ const row = (legend?: string) =>
   render(
     <LegendRow
       first={<p>line and fields</p>}
-      legend={legend ? <p>{legend}</p> : undefined}
+      legend={
+        legend
+          ? {
+              title: 'The line, part by part',
+              count: 10,
+              body: <p>{legend}</p>,
+            }
+          : undefined
+      }
       rest={[<p key="a">decoy</p>, <p key="b">origin</p>]}
     />,
   )
@@ -56,20 +64,42 @@ describe('LegendRow', () => {
     const legend = screen.getByText('part by part')
     const decoy = screen.getByText('decoy')
     const line = screen.getByText('line and fields')
-    const cell = legend.parentElement?.parentElement
-    expect(cell?.contains(decoy)).toBe(true)
+    // Open, under a heading of its own; no button to open it.
+    expect(
+      screen.getByRole('heading', { name: 'The line, part by part' }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    let cell: Element | null = legend
+    while (cell && !cell.contains(decoy)) cell = cell.parentElement
+    expect(cell).not.toBeNull()
     expect(cell?.contains(line)).toBe(false)
   })
 
-  it('sets the legend after all three cards in one column, so no recorded field stands lower for it', () => {
+  it('is one closed row after the first card in one column, which says what it holds and opens on a tap', async () => {
     at(342)
     row('part by part')
-    expect(order()).toEqual([
-      'line and fields',
-      'decoy',
-      'origin',
-      'part by part',
-    ])
+    // Closed (the page hides the part it controls; the live check looks at
+    // that in a browser): the cards stand as they always have.
+    const trigger = screen.getByRole('button', {
+      name: 'The line, part by part · 10',
+    })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    // It stands between the first card and the next.
+    const line = screen.getByText('line and fields')
+    const decoy = screen.getByText('decoy')
+    expect(
+      line.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      trigger.compareDocumentPosition(decoy) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    // The opened part is the one the button says it controls.
+    const controlled = document.getElementById(
+      trigger.getAttribute('aria-controls') ?? '',
+    )
+    expect(controlled?.contains(screen.getByText('part by part'))).toBe(true)
   })
 
   it('waits with the legend until the row has been measured', () => {
