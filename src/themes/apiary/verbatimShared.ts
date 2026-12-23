@@ -125,6 +125,18 @@ const componentsFor = (r: Roles) => ({
     base: { letterSpacing: '-0.008em' },
     'type:code': { letterSpacing: '0' },
   },
+  // A count or a state on a filled ground: the status colour as the ground
+  // and its own text colour on it, from the roles (the base theme's fixed
+  // yellow under white text measured 1.5:1).
+  badge: {
+    'variant:info': { backgroundColor: css(r.ink), color: css(r.paper) },
+    'variant:success': { backgroundColor: css(r.fine), color: css(r.onFine) },
+    'variant:warning': {
+      backgroundColor: css(r.caution),
+      color: css(r.onCaution),
+    },
+    'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
+  },
   // A second-rank action is ruled, like a field: paper inside, a rule
   // around. Only the first-rank action is filled with ink.
   button: {

@@ -356,24 +356,24 @@ export const verbatimHcTheme = {
     },
     "badge": {
       "variant:info": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-accent)",
-        "color": "var(--color-on-accent)"
+        "backgroundColor": "light-dark(#000000, #ffffff)",
+        "color": "light-dark(#ffffff, #151517)"
       },
       "variant:neutral": {
         "backgroundColor": "var(--color-background-gray)",
         "color": "var(--color-text-gray)"
       },
       "variant:success": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-success)",
-        "color": "var(--color-on-success)"
+        "backgroundColor": "light-dark(#11522f, #9ddcb2)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:warning": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-warning)",
-        "color": "var(--color-on-warning)"
+        "backgroundColor": "light-dark(#5c4300, #f2d46a)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:error": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)",
-        "color": "var(--color-on-error)"
+        "backgroundColor": "light-dark(#8f120d, #ffa69c)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:red": {
         "backgroundColor": "var(--color-background-red)",

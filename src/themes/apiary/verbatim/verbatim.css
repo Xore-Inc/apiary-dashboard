@@ -477,8 +477,8 @@
   }
 
   .astryx-badge[data-variant="info"] {
-    background-color: var(--astryx-theme-neutral-color-status-fill-accent);
-    color: var(--color-on-accent);
+    background-color: light-dark(#17171a, #ecebe6);
+    color: light-dark(#f6f5f1, #232327);
   }
 
   .astryx-badge[data-variant="neutral"] {
@@ -487,18 +487,18 @@
   }
 
   .astryx-badge[data-variant="success"] {
-    background-color: var(--astryx-theme-neutral-color-status-fill-success);
-    color: var(--color-on-success);
+    background-color: light-dark(#1d6a40, #82cf9c);
+    color: light-dark(#ffffff, #17171a);
   }
 
   .astryx-badge[data-variant="warning"] {
-    background-color: var(--astryx-theme-neutral-color-status-fill-warning);
-    color: var(--color-on-warning);
+    background-color: light-dark(#7a5a00, #e8c552);
+    color: light-dark(#ffffff, #17171a);
   }
 
   .astryx-badge[data-variant="error"] {
-    background-color: var(--astryx-theme-neutral-color-status-fill-error);
-    color: var(--color-on-error);
+    background-color: light-dark(#b3211b, #ff8a7d);
+    color: light-dark(#ffffff, #17171a);
   }
 
   .astryx-badge[data-variant="red"] {
