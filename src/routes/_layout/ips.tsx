@@ -73,9 +73,10 @@ const columns: RoomyColumn<SourceRow>[] = [
     header: 'Provider',
     width: proportional(2),
     // The address and the dates beside it are whole at a desk, so this
-    // column is the one that gives way: a long name takes a second line.
+    // column is the one that gives way: a long name takes up to three lines
+    // (the longest seen, 65 characters, needs them).
     renderCell: (row) => (
-      <Text maxLines={2} textWrap="wrap">
+      <Text maxLines={3} textWrap="wrap">
         {row.org}
       </Text>
     ),
