@@ -270,7 +270,7 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
     header: 'Detail',
     width: proportional(3),
     renderCell: (row) => (
-      <EntityLink kind="event" id={row.id}>
+      <EntityLink kind="event" id={row.id} recorded>
         <RecordedLine text={row.summary_display} reading={undefined} />
       </EntityLink>
     ),

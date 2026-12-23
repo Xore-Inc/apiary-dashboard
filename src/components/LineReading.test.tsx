@@ -162,6 +162,47 @@ it('gives a sentence no number when it quotes no part of the line', () => {
   expect(container.querySelectorAll('mark')).toHaveLength(0)
 })
 
+it('numbers a command that is quoted as a whole, and marks nothing in it', () => {
+  // The first sentence is about `uname -a` as a whole; the second turns on
+  // the file that is started.
+  const text = 'cmd: uname -a; ./x'
+  const chain: LineReading = {
+    clauses: [
+      {
+        text: 'Asks for the system name and kernel version.',
+        rule: 'shell.system-info',
+        fields: ['honeypot.input'],
+        start: 5,
+        end: 13,
+        whole_command: true,
+      },
+      {
+        text: 'Starts ./x.',
+        rule: 'shell.run',
+        fields: ['honeypot.input'],
+        start: 15,
+        end: 18,
+      },
+    ],
+  }
+  const numbered = render(<RecordedLine text={text} reading={chain} tie={3} />)
+  // The marker is on the decisive part only; both commands have a number.
+  expect(
+    [...numbered.container.querySelectorAll('mark')].map((m) => m.textContent),
+  ).toEqual(['3', './x', '4'])
+  expect(numbered.container.querySelector('code')?.textContent).toBe(
+    'cmd: uname -a 3; ./x 4',
+  )
+  cleanup()
+  // Where no numbers are shown (a row of a list), the whole command is
+  // simply their words.
+  const plain = render(<RecordedLine text={text} reading={chain} />)
+  expect(
+    [...plain.container.querySelectorAll('mark')].map((m) => m.textContent),
+  ).toEqual(['./x'])
+  expect(plain.container.querySelector('code')?.textContent).toBe(text)
+})
+
 it('keeps a placeholder dash off the tape: it is ours, not a recorded line', () => {
   const { container } = render(<RecordedLine text="—" reading={undefined} />)
   expect(container.querySelector('code')).toBeNull()

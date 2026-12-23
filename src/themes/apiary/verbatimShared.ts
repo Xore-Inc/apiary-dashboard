@@ -135,6 +135,9 @@ const banner = (soft: Pair, strong: Pair, status: string) => ({
   [status]: css(strong),
 })
 
+/** The spacing of our words (see `text` below). */
+const TRACKING = '-0.02em'
+
 /** Component anatomy: where the two voices are told apart. */
 const componentsFor = (r: Roles) => ({
   // Recorded bytes stand on the tape, in every place a code block is used.
@@ -143,6 +146,7 @@ const componentsFor = (r: Roles) => ({
       backgroundColor: css(r.tape),
       color: css(r.tapeInk),
       border: `1px solid ${css(r.tapeRule)}`,
+      letterSpacing: '0',
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
       '--color-icon-primary': css(r.tapeInk),
@@ -170,6 +174,7 @@ const componentsFor = (r: Roles) => ({
       // it, not at its spaces: fewer rows, and no guess at "words".
       overflowWrap: 'anywhere',
       wordBreak: 'break-all',
+      letterSpacing: '0',
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
     },
@@ -201,12 +206,18 @@ const componentsFor = (r: Roles) => ({
     'status:warning': banner(r.cautionSoft, r.caution, '--color-warning'),
     'status:success': banner(r.fineSoft, r.fine, '--color-success'),
   },
-  // Headings are set tight, as a bold grotesque wants; running text a hair
+  // Headings are set tight, as a bold grotesque wants. Our words everywhere
+  // (the shell hands it down to labels, cells, menus and fields) a little
   // tighter than the face's own spacing, which is drawn for reading sizes
-  // above ours. Recorded text keeps its own spacing: every character counts.
+  // above ours: measured on the pages' own strings, a line then takes no
+  // more room than in the face it replaces (regular 1.5 % and medium 0.7 %
+  // less, semibold within 0.2 %), so nothing that is cut today is cut
+  // earlier.
+  // Recorded text keeps its own spacing: every character counts.
   heading: { base: { letterSpacing: '-0.02em' } },
+  'app-shell': { base: { letterSpacing: TRACKING } },
   text: {
-    base: { letterSpacing: '-0.008em' },
+    base: { letterSpacing: TRACKING },
     'type:code': { letterSpacing: '0' },
   },
   // A count or a state on a filled ground: the status colour as the ground

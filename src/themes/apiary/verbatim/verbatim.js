@@ -339,7 +339,7 @@ export const verbatimTheme = {
         "lineHeight": "var(--text-display-3-leading)"
       },
       "base": {
-        "letterSpacing": "-0.008em"
+        "letterSpacing": "-0.02em"
       }
     },
     "button": {
@@ -553,6 +553,7 @@ export const verbatimTheme = {
         "backgroundColor": "light-dark(#303036, #111113)",
         "color": "light-dark(#ecebe6, #e4e3de)",
         "border": "1px solid light-dark(#4b4b53, #4a4a52)",
+        "letterSpacing": "0",
         "--color-text-primary": "light-dark(#ecebe6, #e4e3de)",
         "--color-text-secondary": "light-dark(#b4b4ae, #a3a39d)",
         "--color-icon-primary": "light-dark(#ecebe6, #e4e3de)",
@@ -574,6 +575,7 @@ export const verbatimTheme = {
         "whiteSpace": "pre-wrap",
         "overflowWrap": "anywhere",
         "wordBreak": "break-all",
+        "letterSpacing": "0",
         "--color-text-primary": "light-dark(#ecebe6, #e4e3de)",
         "--color-text-secondary": "light-dark(#b4b4ae, #a3a39d)"
       }
@@ -583,6 +585,11 @@ export const verbatimTheme = {
         "backgroundColor": "light-dark(#3b3b42, #1a1a1d)",
         "color": "light-dark(#b4b4ae, #a3a39d)",
         "borderBlockEnd": "1px solid light-dark(#4b4b53, #4a4a52)"
+      }
+    },
+    "app-shell": {
+      "base": {
+        "letterSpacing": "-0.02em"
       }
     },
     "table-header-cell": {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { Code } from '@astryxdesign/core/Code'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
@@ -59,21 +59,27 @@ function SegmentLine({
 }
 
 function Lines({ text, maxLines }: { text: string; maxLines: number }) {
+  const onTape = useReadings()
   const lines = text.split('\n')
   const shown = lines.slice(0, SHOWN_LINES)
   return (
     <VStack gap={0}>
-      {shown.map((line, index) => (
-        <Text
-          key={index}
-          type="code"
-          color="inherit"
-          maxLines={maxLines}
-          wordBreak="break-all"
-        >
-          {line === '' ? ' ' : line}
-        </Text>
-      ))}
+      {onTape ? (
+        // Their bytes: on tape and whole, the line ends kept.
+        <Code>{shown.join('\n')}</Code>
+      ) : (
+        shown.map((line, index) => (
+          <Text
+            key={index}
+            type="code"
+            color="inherit"
+            maxLines={maxLines}
+            wordBreak="break-all"
+          >
+            {line === '' ? ' ' : line}
+          </Text>
+        ))
+      )}
       {lines.length > SHOWN_LINES && (
         <Text type="supporting">{`... ${lines.length - SHOWN_LINES} more lines`}</Text>
       )}
@@ -120,11 +126,40 @@ export function CommandValue({
       {decoding.decoded !== null && (
         <VStack gap={1}>
           <Text type="supporting">{decodedLabel(decoding)}</Text>
-          {linesOf(decoding.segments)
-            .slice(0, SHOWN_LINES)
-            .map((line, index) => (
-              <SegmentLine key={index} segments={line} maxLines={maxLines} />
-            ))}
+          {onTape ? (
+            // What they sent, decoded: their words too, so on tape and
+            // whole, the decoded runs in bold as everywhere.
+            <Code>
+              {linesOf(decoding.segments)
+                .slice(0, SHOWN_LINES)
+                .map((line, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && '\n'}
+                    {line.map((segment, at) =>
+                      segment.decoded ? (
+                        <Text
+                          key={at}
+                          as="span"
+                          type="code"
+                          color="inherit"
+                          weight="bold"
+                        >
+                          {segment.text}
+                        </Text>
+                      ) : (
+                        <Fragment key={at}>{segment.text}</Fragment>
+                      ),
+                    )}
+                  </Fragment>
+                ))}
+            </Code>
+          ) : (
+            linesOf(decoding.segments)
+              .slice(0, SHOWN_LINES)
+              .map((line, index) => (
+                <SegmentLine key={index} segments={line} maxLines={maxLines} />
+              ))
+          )}
           {linesOf(decoding.segments).length > SHOWN_LINES && (
             <Text type="supporting">{`... ${linesOf(decoding.segments).length - SHOWN_LINES} more lines`}</Text>
           )}

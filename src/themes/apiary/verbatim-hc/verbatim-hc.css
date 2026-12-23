@@ -461,7 +461,7 @@
   }
 
   .astryx-text {
-    letter-spacing: -0.008em;
+    letter-spacing: -0.02em;
   }
 
   .astryx-button[data-variant="destructive"] {
@@ -697,6 +697,7 @@
     background-color: light-dark(#1c1c20, #000000);
     color: light-dark(#ffffff, #ffffff);
     border: 1px solid light-dark(#6c6c72, #8f8f96);
+    letter-spacing: 0;
     --color-text-primary: light-dark(#ffffff, #ffffff);
     --color-text-secondary: light-dark(#d6d6d0, #d0d0ca);
     --color-icon-primary: light-dark(#ffffff, #ffffff);
@@ -717,6 +718,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-all;
+    letter-spacing: 0;
     --color-text-primary: light-dark(#ffffff, #ffffff);
     --color-text-secondary: light-dark(#d6d6d0, #d0d0ca);
   }
@@ -725,6 +727,10 @@
     background-color: light-dark(#3b3b42, #1a1a1d);
     color: light-dark(#d6d6d0, #d0d0ca);
     border-block-end: 1px solid light-dark(#6c6c72, #8f8f96);
+  }
+
+  .astryx-app-shell {
+    letter-spacing: -0.02em;
   }
 
   .astryx-table-header-cell {

@@ -21,8 +21,15 @@ import { usePreferences } from '#/lib/prefs'
 export const useReadings = (): boolean =>
   usePreferences()?.palette === 'verbatim'
 
-/** The number that ties a marked part of a recorded line to the sentence
- * about it, where several lines or sentences stand together. */
+/** A link around a piece of tape. The link's underline would run through
+ * their words, where it reads as underscores between them; so the tape itself
+ * is never underlined, and a linked piece has a rule under it instead. The
+ * link stays within the place it stands in, so the line wraps instead of
+ * being cut. */
+export const TAPE_LINK = 'inline-block max-w-full border-b border-accent pb-0.5'
+
+/** The number that ties a part of a recorded line to the sentence about it,
+ * where several lines or sentences stand together. */
 function Tie({ n }: { n: number }) {
   return <mark className="bg-mark px-1 font-bold text-on-mark">{n}</mark>
 }
@@ -53,8 +60,13 @@ export function tiesOf(reading: LineReading | undefined): number {
  * exclusive), in order; one that does not fit the text is left unmarked. The
  * text is set as text, never as markup.
  *
+ * The marker is for the decisive part of a line (the file that is fetched or
+ * started, the word that is decoded). A sentence about a command as a whole
+ * marks nothing: a mark on everything says nothing. Its command gets only
+ * its number.
+ *
  * In the new look the line stands on a piece of tape and is whole: it wraps
- * instead of being cut. `tie` numbers the marked parts from that number on,
+ * instead of being cut. `tie` numbers the quoted parts from that number on,
  * for the sentences that carry the same numbers (`ReadingDetail`,
  * `ReadingLine`). For other readers it is the code text it has always been. */
 export function RecordedLine({
@@ -78,16 +90,23 @@ export function RecordedLine({
   // Numbers count the clauses that quote a part of the line, as
   // `ReadingLine` and `ReadingDetail` count them.
   let n = tie ?? 1
-  for (const [index, { start, end }] of (reading?.clauses ?? []).entries()) {
+  for (const [index, clause] of (reading?.clauses ?? []).entries()) {
+    const { start, end } = clause
     if (start === undefined || end === undefined) continue
     const number = n++
     if (start < at || end <= start || end > text.length) continue
+    // Nothing to show for a whole command where no numbers are shown.
+    if (clause.whole_command && tie === undefined) continue
     if (start > at)
       parts.push(<Fragment key={`t${index}`}>{text.slice(at, start)}</Fragment>)
     parts.push(
-      <mark key={`m${index}`} className="bg-mark text-on-mark">
-        {text.slice(start, end)}
-      </mark>,
+      clause.whole_command ? (
+        <Fragment key={`m${index}`}>{text.slice(start, end)}</Fragment>
+      ) : (
+        <mark key={`m${index}`} className="bg-mark text-on-mark">
+          {text.slice(start, end)}
+        </mark>
+      ),
     )
     if (tie !== undefined)
       parts.push(
@@ -100,10 +119,8 @@ export function RecordedLine({
   }
   if (at < text.length)
     parts.push(<Fragment key="rest">{text.slice(at)}</Fragment>)
-  // A line that leads somewhere is a link around the tape, kept within the
-  // place it stands in so that the line wraps instead of being cut.
   return href ? (
-    <Link href={href} className="inline-block max-w-full">
+    <Link href={href} className={TAPE_LINK}>
       <Code>{parts}</Code>
     </Link>
   ) : (

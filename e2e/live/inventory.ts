@@ -158,95 +158,174 @@ const collect = (): Record<string, string[]> => {
 }
 
 /** Every text the page cuts, with the number of its characters that can be
- * read. Runs in the page. A text counts as cut when part of it lies outside a
- * box that hides what overflows it; a box that scrolls hides nothing, and
- * ends the search upwards on its axis. White space is not counted. */
+ * read. Runs in the page.
+ *
+ * A character counts as cut when it lies outside a box that hides what
+ * overflows it (an ellipsis, a line clamp, a cell). A box that scrolls hides
+ * nothing, and ends the search upwards on its axis. White space is not
+ * counted.
+ *
+ * A text is what a reader takes as one piece: the words that stand together
+ * in one line box or one clamp. So the characters are counted per text node,
+ * each against the boxes above it, and gathered under the nearest ancestor
+ * that is not inline, or under the hiding box when that comes first (a
+ * clamped line with a marked word in it is one text). A wrapper around a
+ * whole page is therefore never a text: only the words that stand directly
+ * in it would be. */
 const collectCut = (): Cut[] => {
-  const inline = new Set(['MARK', 'A', 'B', 'STRONG', 'EM', 'I', 'SMALL'])
-  const units = new Set<Element>()
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if ((node.nodeValue ?? '').trim() === '') continue
-    let el = node.parentElement
-    while (el && inline.has(el.tagName)) el = el.parentElement
-    if (el) units.add(el)
-  }
   const hides = (value: string) => value === 'hidden' || value === 'clip'
   const scrolls = (value: string) => value === 'auto' || value === 'scroll'
-  const out: Cut[] = []
+  type Box = {
+    hideX: boolean
+    hideY: boolean
+    scrollX: boolean
+    scrollY: boolean
+    inline: boolean
+    rect: DOMRect
+  }
+  const boxes = new Map<Element, Box>()
+  const boxOf = (el: Element): Box => {
+    const known = boxes.get(el)
+    if (known) return known
+    const style = getComputedStyle(el)
+    const box = {
+      hideX: hides(style.overflowX),
+      hideY: hides(style.overflowY),
+      scrollX: scrolls(style.overflowX),
+      scrollY: scrolls(style.overflowY),
+      inline:
+        style.display.startsWith('inline') || style.display === 'contents',
+      rect: el.getBoundingClientRect(),
+    }
+    boxes.set(el, box)
+    return box
+  }
+  const units = new Map<
+    Element,
+    { words: string[]; full: number; visible: number }
+  >()
   const range = document.createRange()
-  for (const el of units) {
-    const box = el.getBoundingClientRect()
-    // Nothing to read (a label for screen readers only, a collapsed part).
-    if (box.width <= 1 || box.height <= 1) continue
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.nodeValue ?? ''
+    const parent = node.parentElement
+    if (value.trim() === '' || !parent) continue
+    // Not shown at all (a closed tooltip, a part that is not displayed):
+    // there is nothing to cut.
+    const own = boxOf(parent).rect
+    if (own.width === 0 && own.height === 0) continue
     let left = -Infinity
     let right = Infinity
     let top = -Infinity
     let bottom = Infinity
     let openX = true
     let openY = true
+    let hiding: Element | undefined
     for (
-      let p: Element | null = el;
+      let p: Element | null = parent;
       p && (openX || openY);
       p = p.parentElement
     ) {
-      const style = getComputedStyle(p)
-      const r = p.getBoundingClientRect()
-      if (openX && hides(style.overflowX)) {
-        left = Math.max(left, r.left)
-        right = Math.min(right, r.right)
+      const box = boxOf(p)
+      const hideX = openX && box.hideX
+      const hideY = openY && box.hideY
+      if (hideX) {
+        left = Math.max(left, box.rect.left)
+        right = Math.min(right, box.rect.right)
       }
-      if (openY && hides(style.overflowY)) {
-        top = Math.max(top, r.top)
-        bottom = Math.min(bottom, r.bottom)
+      if (hideY) {
+        top = Math.max(top, box.rect.top)
+        bottom = Math.min(bottom, box.rect.bottom)
       }
-      if (scrolls(style.overflowX)) openX = false
-      if (scrolls(style.overflowY)) openY = false
+      if (hideX || hideY) hiding ??= p
+      if (box.scrollX) openX = false
+      if (box.scrollY) openY = false
     }
-    if (right === Infinity && bottom === Infinity) continue
-    const inside = (r: DOMRect) =>
-      r.left >= left - 1 &&
-      r.right <= right + 1 &&
-      r.top >= top - 1 &&
-      r.bottom <= bottom + 1
-    range.selectNodeContents(el)
-    if (inside(range.getBoundingClientRect())) continue
-    let full = 0
-    let visible = 0
-    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-    for (let t = texts.nextNode(); t; t = texts.nextNode()) {
-      const value = t.nodeValue ?? ''
-      for (let i = 0; i < value.length; i++) {
-        if (value[i].trim() === '') continue
-        full++
-        range.setStart(t, i)
-        range.setEnd(t, i + 1)
-        const r = range.getBoundingClientRect()
-        if ((r.width > 0 || r.height > 0) && inside(r)) visible++
-      }
+    // No box above it hides anything: it cannot be cut.
+    if (!hiding) continue
+    // Nothing to read (a label for screen readers only, a collapsed part).
+    const hidingRect = boxOf(hiding).rect
+    if (hidingRect.width <= 1 || hidingRect.height <= 1) continue
+    let unit = parent
+    while (unit !== hiding && boxOf(unit).inline && unit.parentElement)
+      unit = unit.parentElement
+    const entry = units.get(unit) ?? { words: [], full: 0, visible: 0 }
+    units.set(unit, entry)
+    entry.words.push(value)
+    for (let i = 0; i < value.length; i++) {
+      if (value[i].trim() === '') continue
+      entry.full++
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const r = range.getBoundingClientRect()
+      if (
+        (r.width > 0 || r.height > 0) &&
+        r.left >= left - 1 &&
+        r.right <= right + 1 &&
+        r.top >= top - 1 &&
+        r.bottom <= bottom + 1
+      )
+        entry.visible++
     }
+  }
+  const out: Cut[] = []
+  for (const { words, full, visible } of units.values())
     if (visible < full)
       out.push({
-        text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 160),
+        text: words.join(' ').trim().replace(/\s+/g, ' ').slice(0, 160),
         full,
         visible,
       })
-  }
   return out
 }
 
-const visit = async (page: Page, path: string) => {
-  await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' })
-  await settle(page)
-  // Regions arrive one by one; wait until no skeleton is left.
-  await page
-    .waitForFunction(
-      () =>
-        !document.querySelector('[class*="skeleton" i], [aria-busy="true"]'),
-      undefined,
-      { timeout: 30_000 },
+/** A list mounts its rows a screenful at a time, in idle time (RecordList,
+ * #578): the skeleton is gone when the first fifteen stand there. Wait until
+ * the number of rows has stopped growing, so that the list is counted whole. */
+const rowsSettled = async (page: Page) => {
+  let last = -1
+  let same = 0
+  for (let tries = 0; tries < 50 && same < 4; tries++) {
+    const now = await page.evaluate(
+      () => document.querySelectorAll('tbody tr, [role="row"]').length,
     )
-    .catch(() => {})
+    same = now === last ? same + 1 : 0
+    last = now
+    await page.waitForTimeout(400)
+  }
+}
+
+/** Opens a page and waits until every region has arrived. Says whether it
+ * did: a list taken from a page that still shows skeletons says nothing, so
+ * the run fails on it instead of comparing it. One reload is tried first. */
+const visit = async (page: Page, path: string): Promise<boolean> => {
+  for (const attempt of [1, 2]) {
+    await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' })
+    await settle(page)
+    // Regions arrive one by one; wait until no skeleton is left that a
+    // reader sees (one in a part that is not shown has no box).
+    const arrived = await page
+      .waitForFunction(
+        () =>
+          ![
+            ...document.querySelectorAll(
+              '[class*="skeleton" i], [aria-busy="true"]',
+            ),
+          ].some((el) => {
+            const box = el.getBoundingClientRect()
+            return box.width > 0 && box.height > 0
+          }),
+        undefined,
+        { timeout: attempt === 1 ? 30_000 : 60_000 },
+      )
+      .then(() => true)
+      .catch(() => false)
+    if (arrived) {
+      await rowsSettled(page)
+      return true
+    }
+  }
+  return false
 }
 
 /** The first link in the page's main region that matches, as a path. */
@@ -376,15 +455,17 @@ async function record(out: ListName) {
   const own: Inventory['seen'] = {}
   const cut: Record<string, Cut[]> = {}
   const ownCut: Record<string, Cut[]> = {}
+  const unloaded: string[] = []
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
       const height = width > 600 ? 900 : 844
       await page.setViewportSize({ width, height })
-      await visit(page, path)
+      if (!(await visit(page, path))) unloaded.push(`${name} @ ${width}`)
       if (palette) {
         own[`${name} @ ${width}`] = await page.evaluate(collect)
         ownCut[`${name} @ ${width}`] = await page.evaluate(collectCut)
         await withPalette()
+        await rowsSettled(page)
       }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
       cut[`${name} @ ${width}`] = await page.evaluate(collectCut)
@@ -413,6 +494,11 @@ async function record(out: ListName) {
     Object.keys(pages).length >= 10,
     'the pages of the main flow were found',
     `${Object.keys(pages).length} pages, ${Object.keys(seen).length} views, ${items} items`,
+  )
+  check(
+    unloaded.length === 0,
+    'every view finished loading before it was listed',
+    unloaded.join(' | '),
   )
   await done(browser)
 }

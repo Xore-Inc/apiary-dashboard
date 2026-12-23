@@ -120,7 +120,10 @@ export function PageFrame({
   footer,
   children,
 }: PageFrameProps) {
-  const titleLines = useReadings() ? 2 : 1
+  // In the new look a long title (a captured value) wraps over up to four
+  // lines: a title of today's length is whole there, also on a phone, where
+  // one line of the wider, bolder face showed less than today.
+  const titleLines = useReadings() ? 4 : 1
   return (
     <Layout
       height="fill"
@@ -146,8 +149,6 @@ export function PageFrame({
                 )}
                 {/* The page's h1, set in the h2 type size (styles.css). */}
                 {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
-                {/* In the new look two lines: its wider, bolder face would
-                    otherwise show less of a long title than today. */}
                 <Heading level={1} maxLines={titleLines}>
                   {title}
                 </Heading>

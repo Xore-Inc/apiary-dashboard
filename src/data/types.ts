@@ -63,7 +63,9 @@ export interface Sensor extends Record<string, unknown> {
 
 /** What a recorded line means: the backend's sentences, each with the rule
  * that made it, the fields the rule read, and the part of the line it quotes
- * (UTF-16 code units, end exclusive). */
+ * (UTF-16 code units, end exclusive). The quoted part is the decisive part of
+ * a command, unless `whole_command` says that the sentence is about the
+ * command as a whole: the offsets then only say which command. */
 export interface LineReading {
   clauses: Array<{
     text: string
@@ -71,6 +73,7 @@ export interface LineReading {
     fields: string[]
     start?: number
     end?: number
+    whole_command?: boolean
   }>
 }
 
