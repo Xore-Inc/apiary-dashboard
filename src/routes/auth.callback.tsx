@@ -1,14 +1,15 @@
 // /auth/callback: where the identity provider sends the browser back. A
 // completed sign-in goes on to where the operator was; a failed one renders
-// what went wrong, in the three ways production tells apart:
+// what went wrong, in the ways production tells apart:
 // - the provider refused the attempt (`?error=`, 400),
 // - the attempt expired or was already used (400),
-// - the token exchange failed (502).
+// - the token exchange failed (502),
+// - the account holds no dashboard role (no session is made).
 // The server handler completes the flow with Keycloak and sends a failure
-// here as `?code=expired|failed`. Answers 200: the router renders only 200,
+// here as `?code=expired|failed|mismatch|no-access`. Answers 200: the router renders only 200,
 // 404 and 500.
 import { createFileRoute } from '@tanstack/react-router'
-import { AuthProblem } from '#/components/auth/AuthFrame'
+import { AuthProblem, NoAccess } from '#/components/auth/AuthFrame'
 
 type CallbackSearch = {
   code?: string
@@ -55,7 +56,7 @@ export const Route = createFileRoute('/auth/callback')({
         if (!params.has('state')) return next()
         const [
           { completeLogin },
-          { sessionCookie },
+          { sessionCookie, clearSessionCookie },
           { clearBindingCookie },
           { returnAfterSignIn: serverReturnAfterSignIn },
         ] = await Promise.all([
@@ -85,6 +86,15 @@ export const Route = createFileRoute('/auth/callback')({
             })
             return respond('/auth/callback?code=mismatch')
           }
+          if (outcome.kind === 'no-access') {
+            recordNamedEvent('auth_callback_failed', {
+              reason: 'no_dashboard_role',
+            })
+            // A session this browser held before goes with it.
+            return respond('/auth/callback?code=no-access', [
+              clearSessionCookie(),
+            ])
+          }
           recordNamedEvent('auth_callback_completed', {})
           return respond(serverReturnAfterSignIn(outcome.returnTo), [
             sessionCookie(outcome.sid),
@@ -113,6 +123,9 @@ function Callback() {
         retryHref="/auth/login"
       />
     )
+  }
+  if (code === 'no-access') {
+    return <NoAccess />
   }
   if (code === 'mismatch') {
     return (

@@ -387,13 +387,32 @@ try {
     'a temporary password has to be replaced before any access',
   )
 
-  // The policy as it stands: the realm asks no role of the dashboard's
-  // client, and the dashboard reads "not admin" as viewer.
+  // A dashboard role is required: without one there is no session, the
+  // sign-on session at Keycloak ends, and a page says so.
   const outside = await open()
+  const sessionsBefore = sessionCount()
   await signIn(outside.page, nobody)
   check(
-    stored(await sessionId(outside.context))?.role === 'viewer',
-    'an account with no dashboard role is a viewer (policy as of today)',
+    new URL(outside.page.url()).searchParams.get('code') === 'no-access' &&
+      (await outside.page.getByText('No access to the dashboard').count()) > 0,
+    'an account with no dashboard role lands on the "no access" page',
+  )
+  check(
+    !(await sessionId(outside.context)) && sessionCount() === sessionsBefore,
+    'an account with no dashboard role gets no session',
+  )
+  const nobodySessions = JSON.parse(
+    (await admin(`/users/${nobody.id}/sessions`)).body,
+  ) as unknown[]
+  check(
+    nobodySessions.length === 0,
+    "Keycloak's sign-on session of a refused account is ended",
+  )
+  await outside.page.getByText('Sign out', { exact: true }).click()
+  await outside.page.waitForSelector('#username')
+  check(
+    new URL(outside.page.url()).origin === idp,
+    'signing out from that page ends at the sign-in form, to use another account',
   )
 
   // Refusals.
@@ -437,9 +456,16 @@ try {
   )
 
   // Changed membership and a disabled account reach a live session (#599).
+  const leaver = await account('leaver-test', ['access'])
+  const gone = await open()
+  await signIn(gone.page, leaver)
+  const leaverSid = (await sessionId(gone.context))!
+  check(stored(leaverSid)?.role === 'viewer', 'a second viewer signs in')
   await setRoles(boss.id, 'DELETE', ['admin'])
+  await setRoles(leaver.id, 'DELETE', ['access'])
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: false })
   await sleep(62_000)
+  await protectedPage(leaverSid)
   await protectedPage(adminSid)
   // The request that asks Keycloak, and any beside it, may still be served:
   // the re-check is one per session. Within seconds the cookie is refused.
@@ -455,6 +481,15 @@ try {
   check(
     !opens(next) && !stored(sid),
     'a disabled account loses its session within a minute',
+  )
+  let leaverNext = await protectedPage(leaverSid)
+  for (let i = 0; i < 10 && opens(leaverNext); i++) {
+    await sleep(1000)
+    leaverNext = await protectedPage(leaverSid)
+  }
+  check(
+    !opens(leaverNext) && !stored(leaverSid),
+    'taking the last dashboard role away ends the session within a minute',
   )
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: true })
 
