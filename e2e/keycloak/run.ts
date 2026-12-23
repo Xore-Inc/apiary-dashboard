@@ -15,7 +15,6 @@ import {
   mkdtempSync,
   openSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -247,20 +246,6 @@ const protectedPage = async (sid: string) =>
 const opens = (status: number) =>
   ![301, 302, 303, 307, 401, 403].includes(status)
 
-/** Where the built client calls one server function. */
-function serverFnUrl(name: string): string {
-  const assets = join(import.meta.dirname, '../../dist/client/assets')
-  const call = new RegExp(
-    `\\(\`${name}\`,[^)]*\\)(?:\\.middleware\\([^)]*\\))?\\.handler\\([\\w$]+\\(\`([0-9a-f]{16,})\`\\)\\)`,
-  )
-  for (const file of readdirSync(assets)) {
-    if (!file.endsWith('.js')) continue
-    const id = call.exec(readFileSync(join(assets, file), 'utf8'))?.[1]
-    if (id) return `/_serverFn/${id}`
-  }
-  throw new Error(`the build names no server function ${name}`)
-}
-
 // ---- the run --------------------------------------------------------------
 
 let server: ReturnType<typeof spawn> | undefined
@@ -391,24 +376,39 @@ try {
   // signed-in browser's call is answered, the same call without its session
   // is not.
   // `?payload=` is the call's arguments as the client serializes them: none.
+  // The call's address is read from the scripts the page loaded, and both
+  // calls are made from that page: with its cookie, then without.
   const noArgs = JSON.stringify(await toJSONAsync({ data: [] }))
-  const whoAmI = `${serverFnUrl('getSessionUser')}?${new URLSearchParams({ payload: noArgs })}`
-  const headers = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1' }
-  const mine = await one.page.evaluate(
-    async ([url, sent]) => {
-      const answer = await fetch(url, { headers: sent })
-      return { status: answer.status, body: await answer.text() }
-    },
-    [whoAmI, headers] as const,
-  )
+  const calls = await one.page.evaluate(async (payload) => {
+    const named =
+      /\(`getSessionUser`,[^)]*\)(?:\.middleware\([^)]*\))?\.handler\([\w$]+\(`([0-9a-f]{16,})`\)\)/
+    let id = ''
+    for (const { name } of performance.getEntriesByType('resource')) {
+      if (!name.endsWith('.js')) continue
+      id = named.exec(await (await fetch(name)).text())?.[1] ?? ''
+      if (id) break
+    }
+    const url = `/_serverFn/${id}?${new URLSearchParams({ payload })}`
+    const headers = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1' }
+    const answer = async (credentials: RequestCredentials) => {
+      const response = await fetch(url, { headers, credentials })
+      return { status: response.status, body: await response.text() }
+    }
+    return {
+      found: !!id,
+      mine: await answer('same-origin'),
+      stranger: await answer('omit'),
+    }
+  }, noArgs)
   check(
-    mine.status === 200 && mine.body.includes('viewer'),
+    calls.found &&
+      calls.mine.status === 200 &&
+      calls.mine.body.includes('viewer'),
     "a signed-in browser's server function call passes the gate",
   )
-  const stranger = await fetch(`${app}${whoAmI}`, { headers })
   check(
-    stranger.status === 401 &&
-      (await stranger.text()) === 'request: 401 expired',
+    calls.stranger.status === 401 &&
+      calls.stranger.body === 'request: 401 expired',
     'the same call without the session gets the short 401',
   )
 
