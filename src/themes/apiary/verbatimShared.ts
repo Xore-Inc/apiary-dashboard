@@ -28,7 +28,10 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-icon-secondary': pair(r.inkSoft),
   '--color-icon-disabled': pair(r.inkFaint),
   '--color-border': pair(r.rule),
-  '--color-border-emphasized': pair(r.ruleStrong),
+  // The edge of a field. A middle grey that still meets 3:1 on paper, so
+  // that the focus ring (2 px of ink) is a clear change and not only a
+  // thicker line of the same colour. High contrast draws it in ink.
+  '--color-border-emphasized': pair(r.fieldRule),
   // Actions are ink on paper: no brand hue competes with the marker.
   '--color-accent': pair(r.ink),
   '--color-on-accent': pair(r.paper),
@@ -142,7 +145,7 @@ const componentsFor = (r: Roles) => ({
   button: {
     'variant:secondary': {
       backgroundColor: 'transparent',
-      boxShadow: `inset 0 0 0 1px ${css(r.inkFaint)}`,
+      boxShadow: `inset 0 0 0 1px ${css(r.fieldRule)}`,
     },
   },
   // Column heads are small capitals of our voice, ruled in ink.

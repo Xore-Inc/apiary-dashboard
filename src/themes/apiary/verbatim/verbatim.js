@@ -132,7 +132,7 @@ export const verbatimTheme = {
     "--color-error-muted": "light-dark(#f6dcd6, #45201c)",
     "--color-warning-muted": "light-dark(#f3e6bd, #3d3312)",
     "--color-border": "light-dark(#d5d3cb, #3b3b42)",
-    "--color-border-emphasized": "light-dark(#17171a, #ecebe6)",
+    "--color-border-emphasized": "light-dark(#8b8b90, #74747a)",
     "--color-skeleton": "light-dark(#eceae4, #1c1c1f)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
     "--color-tint-hover": "light-dark(black, white)",
