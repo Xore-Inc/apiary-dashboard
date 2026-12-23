@@ -10,7 +10,7 @@ import { Timeline } from './EntityBlocks'
 
 const chosen = vi.hoisted(() => ({ palette: 'verbatim' }))
 vi.mock('#/lib/prefs', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#/lib/prefs')>()),
+  ...(await importOriginal<object>()),
   usePreferences: () => chosen,
 }))
 
@@ -92,7 +92,7 @@ it('sets recorded titles on tape, linked, with their readings numbered through t
   expect(container.textContent).toContain('Asks which system this is.')
   // The alert's title is ours: a link in the page's face, not on tape.
   expect(container.textContent).toContain('ET SCAN Example signature')
-  expect(tapes.some((t) => t.textContent?.includes('ET SCAN'))).toBe(false)
+  expect(tapes.some((t) => t.textContent.includes('ET SCAN'))).toBe(false)
 })
 
 it('changes nothing for a reader who has not chosen the new look', () => {

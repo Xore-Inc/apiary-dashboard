@@ -7,7 +7,7 @@ import { EntityLink } from './EntityLink'
 
 // The reader's preferences come from the app's cache; here: none chosen yet.
 vi.mock('#/lib/prefs', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#/lib/prefs')>()),
+  ...(await importOriginal<object>()),
   usePreferences: () => undefined,
 }))
 
