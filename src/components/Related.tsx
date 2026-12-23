@@ -61,7 +61,10 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
                       </Text>
                     </Code>
                   ) : (
-                    <Text maxLines={2} wordBreak="break-all">
+                    // A name (an alert's signature, a campaign): three lines
+                    // as well. Two cut a long signature short of its end
+                    // ("… Command Injection Attempt (" without the CVE).
+                    <Text maxLines={3} wordBreak="break-all">
                       {item.label ?? item.id}
                     </Text>
                   )}
