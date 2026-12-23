@@ -69,11 +69,13 @@ function EventOverview() {
     <VStack gap={4}>
       <LegendRow
         legend={
-          legend && (
-            <Panel title="The line, part by part">
-              <ReadingDetail reading={event.reading} />
-            </Panel>
-          )
+          legend
+            ? {
+                title: 'The line, part by part',
+                count: event.reading?.clauses.length ?? 0,
+                body: <ReadingDetail reading={event.reading} />,
+              }
+            : undefined
         }
         first={
           <Panel title="What the sensor captured">
