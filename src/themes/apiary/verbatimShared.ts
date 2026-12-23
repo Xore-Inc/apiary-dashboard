@@ -147,6 +147,10 @@ const componentsFor = (r: Roles) => ({
       color: css(r.tapeInk),
       border: `1px solid ${css(r.tapeRule)}`,
       letterSpacing: '0',
+      // The focus ring of a control on the tape (the copy button) is the
+      // marker: the page's ring is ink in light mode, which is the tape's
+      // own darkness (measured 1.6:1).
+      '--focus-outline-color': css(r.mark),
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
       '--color-icon-primary': css(r.tapeInk),

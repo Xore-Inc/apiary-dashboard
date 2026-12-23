@@ -698,6 +698,7 @@
     color: light-dark(#ecebe6, #e4e3de);
     border: 1px solid light-dark(#4b4b53, #4a4a52);
     letter-spacing: 0;
+    --focus-outline-color: light-dark(#ffe600, #ffe600);
     --color-text-primary: light-dark(#ecebe6, #e4e3de);
     --color-text-secondary: light-dark(#b4b4ae, #a3a39d);
     --color-icon-primary: light-dark(#ecebe6, #e4e3de);
