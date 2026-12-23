@@ -15,12 +15,14 @@ import {
   mkdtempSync,
   openSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { toJSONAsync } from 'seroval'
 import type { BrowserContext, Page } from 'playwright-core'
 
 /** The policy under test: a copy of the APIARY realm (SOURCE.json names the
@@ -245,6 +247,20 @@ const protectedPage = async (sid: string) =>
 const opens = (status: number) =>
   ![301, 302, 303, 307, 401, 403].includes(status)
 
+/** Where the built client calls one server function. */
+function serverFnUrl(name: string): string {
+  const assets = join(import.meta.dirname, '../../dist/client/assets')
+  const call = new RegExp(
+    `\\(\`${name}\`,[^)]*\\)(?:\\.middleware\\([^)]*\\))?\\.handler\\([\\w$]+\\(\`([0-9a-f]{16,})\`\\)\\)`,
+  )
+  for (const file of readdirSync(assets)) {
+    if (!file.endsWith('.js')) continue
+    const id = call.exec(readFileSync(join(assets, file), 'utf8'))?.[1]
+    if (id) return `/_serverFn/${id}`
+  }
+  throw new Error(`the build names no server function ${name}`)
+}
+
 // ---- the run --------------------------------------------------------------
 
 let server: ReturnType<typeof spawn> | undefined
@@ -370,6 +386,31 @@ try {
   )
   check(stored(sid)?.role === 'viewer', 'access alone is a viewer')
   check(stored(sid)?.sub === viewer.id, 'the session is keyed by the subject')
+
+  // The gate in front of the server functions (server/serverFnGate.ts): the
+  // signed-in browser's call is answered, the same call without its session
+  // is not.
+  // `?payload=` is the call's arguments as the client serializes them: none.
+  const noArgs = JSON.stringify(await toJSONAsync({ data: [] }))
+  const whoAmI = `${serverFnUrl('getSessionUser')}?${new URLSearchParams({ payload: noArgs })}`
+  const headers = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1' }
+  const mine = await one.page.evaluate(
+    async ([url, sent]) => {
+      const answer = await fetch(url, { headers: sent })
+      return { status: answer.status, body: await answer.text() }
+    },
+    [whoAmI, headers] as const,
+  )
+  check(
+    mine.status === 200 && mine.body.includes('viewer'),
+    "a signed-in browser's server function call passes the gate",
+  )
+  const stranger = await fetch(`${app}${whoAmI}`, { headers })
+  check(
+    stranger.status === 401 &&
+      (await stranger.text()) === 'request: 401 expired',
+    'the same call without the session gets the short 401',
+  )
 
   const two = await open()
   const second = await signIn(two.page, boss)

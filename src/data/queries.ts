@@ -861,3 +861,9 @@ const validateConfigFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('validateConfig', data)) as Json)
 export const validateConfig = announced('validateConfig', validateConfigFn) as Queries['validateConfig']
+
+/** Where the public queries are served (server/serverFnGate.ts): the only
+ * server functions reachable without a session. */
+export const PUBLIC_SERVER_FN_URLS: readonly string[] = [
+  openSharedRunFn.url,
+]
