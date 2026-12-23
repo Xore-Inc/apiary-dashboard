@@ -3,6 +3,7 @@
 // captured value with a NUL byte (the edge proxy answers 400 to %00).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
+import { CommandValue } from './CommandValue'
 import { EntityLink } from './EntityLink'
 
 // The reader's preferences come from the app's cache; here: none chosen yet,
@@ -46,6 +47,26 @@ describe('EntityLink', () => {
     // under it instead.
     const link = container.querySelector('a')
     expect(link?.className).toContain('border-b')
+  })
+
+  it('keeps a command to three rows of tape where the same line stands whole on the page already', () => {
+    chosen.palette = 'verbatim'
+    const raw = "echo -e '\\x54\\x45\\x53\\x54'"
+    const { container } = render(
+      <EntityLink kind="command" id={raw}>
+        <CommandValue raw={raw} tapeLines={3} />
+      </EntityLink>,
+    )
+    const tapes = [...container.querySelectorAll('code')]
+    // Still their words, all of them in the page (the rest is a hover away).
+    expect(tapes.map((code) => code.textContent)).toEqual([
+      raw,
+      "echo -e 'TEST'",
+    ])
+    for (const tape of tapes)
+      expect(
+        tape.querySelector<HTMLElement>('[style]')?.style.webkitLineClamp,
+      ).toBe('3')
   })
 
   it('shows a value with a NUL byte without a link', () => {

@@ -1,4 +1,5 @@
 import { Fragment, useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { Code } from '@astryxdesign/core/Code'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
@@ -87,6 +88,18 @@ function Lines({ text, maxLines }: { text: string; maxLines: number }) {
   )
 }
 
+/** The words on a piece of tape: whole, or kept to a number of rows with the
+ * rest a hover away. */
+function Clamp({ lines, children }: { lines?: number; children: ReactNode }) {
+  return lines === undefined ? (
+    children
+  ) : (
+    <Text type="code" color="inherit" maxLines={lines} wordBreak="break-all">
+      {children}
+    </Text>
+  )
+}
+
 /** A captured command, payload or indicator value: the raw value exactly as
  * captured, and beside it, when one exists, the decoded value labeled with its
  * encodings, the decoded runs set in bold (#382). Every command and IOC value
@@ -95,10 +108,15 @@ export function CommandValue({
   raw,
   maxLines = 2,
   body = false,
+  tapeLines,
 }: {
   raw: string
   maxLines?: number
   body?: boolean
+  /** In the new look the value stands on tape and whole. Where the same line
+   * already stands whole on the page (an event's own card), this many rows of
+   * tape are enough, the rest a hover away. */
+  tapeLines?: number
 }) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
   const onTape = useReadings()
@@ -111,7 +129,9 @@ export function CommandValue({
       {/* What they typed: in the new look on tape and whole, else the code
           text it has always been. */}
       {onTape ? (
-        <Code>{raw}</Code>
+        <Code>
+          <Clamp lines={tapeLines}>{raw}</Clamp>
+        </Code>
       ) : (
         <Text
           type="code"
@@ -130,28 +150,30 @@ export function CommandValue({
             // What they sent, decoded: their words too, so on tape and
             // whole, the decoded runs in bold as everywhere.
             <Code>
-              {linesOf(decoding.segments)
-                .slice(0, SHOWN_LINES)
-                .map((line, index) => (
-                  <Fragment key={index}>
-                    {index > 0 && '\n'}
-                    {line.map((segment, at) =>
-                      segment.decoded ? (
-                        <Text
-                          key={at}
-                          as="span"
-                          type="code"
-                          color="inherit"
-                          weight="bold"
-                        >
-                          {segment.text}
-                        </Text>
-                      ) : (
-                        <Fragment key={at}>{segment.text}</Fragment>
-                      ),
-                    )}
-                  </Fragment>
-                ))}
+              <Clamp lines={tapeLines}>
+                {linesOf(decoding.segments)
+                  .slice(0, SHOWN_LINES)
+                  .map((line, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && '\n'}
+                      {line.map((segment, at) =>
+                        segment.decoded ? (
+                          <Text
+                            key={at}
+                            as="span"
+                            type="code"
+                            color="inherit"
+                            weight="bold"
+                          >
+                            {segment.text}
+                          </Text>
+                        ) : (
+                          <Fragment key={at}>{segment.text}</Fragment>
+                        ),
+                      )}
+                    </Fragment>
+                  ))}
+              </Clamp>
             </Code>
           ) : (
             linesOf(decoding.segments)
