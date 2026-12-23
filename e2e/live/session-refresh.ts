@@ -5,7 +5,9 @@
 //
 //   BASE_URL=<the dashboard> bun e2e/live/session-refresh.ts [--force]
 //
-// Accounts: files of `username=` / `password=` lines, mode 0600. Nothing secret
+// Accounts: files of `username=` / `password=` lines, mode 0600, and an
+// `otp_secret=` line once the account has a one-time code (otp-enrol.ts); the
+// code is entered only when the identity provider asks for it. Nothing secret
 // is read from argv or printed: the log carries one line per account, success
 // or failure and the session's end. A failure exits 1 and leaves the old state
 // in place (the new one is written beside it and renamed over it).
@@ -22,19 +24,21 @@
 // (dashboard down, unexpected answer) keeps the cookie's verdict and says so.
 //
 //   BASE_URL                  required: the dashboard's address
-//   STATE_DIR                 default ~/.config/apiary
-//   VIEWER_ACCOUNT_FILE       default $STATE_DIR/uitest-account
+//   STATE_DIR                 default ~/.config/apiary; holds the two account files
+//                             (accounts.ts), and other relative paths start there
 //   VIEWER_STATE_OUT          default $STATE_DIR/prod-storage-state.json
-//   ADMIN_ACCOUNT_FILE        default $STATE_DIR/uitest-admin-account
 //   ADMIN_STATE_OUT           default $STATE_DIR/prod-admin-storage-state.json
 //   REFRESH_BELOW_MIN         refresh a state that ends within this many minutes (default 360)
 //   CHROME_PATH               default /usr/bin/google-chrome
-import { chmodSync, existsSync, renameSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { chmodSync, existsSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import type { Label } from './accounts.ts'
+import { enterStateDir, readAccount } from './accounts.ts'
 import { isoSeconds, sessionExpiry, stateCookies } from './session-expiry.ts'
 import { probeSession } from './session-probe.ts'
+import type { Account } from './sign-in.ts'
+import { secretsOf, signIn } from './sign-in.ts'
 
 const env = (name: string, fallback = ''): string =>
   process.env[name]?.trim() || fallback
@@ -43,77 +47,32 @@ if (!base) {
   console.log('BASE_URL is required')
   process.exit(2)
 }
-const dir = env('STATE_DIR', join(homedir(), '.config', 'apiary'))
+const dir = enterStateDir()
 const force = process.argv.includes('--force')
 const refreshBelow = Number(env('REFRESH_BELOW_MIN', '360')) * 60
-const targets = [
+const targets: { label: Label; out: string }[] = [
   {
     label: 'viewer',
-    account: env('VIEWER_ACCOUNT_FILE', join(dir, 'uitest-account')),
     out: env('VIEWER_STATE_OUT', join(dir, 'prod-storage-state.json')),
   },
   {
     label: 'admin',
-    account: env('ADMIN_ACCOUNT_FILE', join(dir, 'uitest-admin-account')),
     out: env('ADMIN_STATE_OUT', join(dir, 'prod-admin-storage-state.json')),
   },
 ]
-
-async function readAccount(
-  path: string,
-): Promise<{ username: string; password: string }> {
-  if (!existsSync(path)) throw new Error('account file missing')
-  if (statSync(path).mode & 0o077)
-    throw new Error('account file is readable by others (needs mode 0600)')
-  const fields = Object.fromEntries(
-    (await Bun.file(path).text())
-      .split('\n')
-      .filter((line) => line.includes('='))
-      .map((line) => [
-        line.slice(0, line.indexOf('=')).trim(),
-        line.slice(line.indexOf('=') + 1).trim(),
-      ]),
-  )
-  if (!fields.username || !fields.password)
-    throw new Error('account file needs username= and password= lines')
-  return { username: fields.username, password: fields.password }
-}
 
 /** One account's sign-in. Returns the session's end (epoch seconds). */
 async function refresh(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
   target: (typeof targets)[number],
-  account: { username: string; password: string },
+  account: Account,
 ): Promise<number> {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   })
   try {
     const page = await context.newPage()
-    await page.goto(`${base}/auth/login`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30_000,
-    })
-    await page
-      .locator('input[name="username"]')
-      .fill(account.username, { timeout: 20_000 })
-    // The realm's browser flow may be username-first (the password field stays
-    // hidden until the username is submitted); handle both forms.
-    if (!(await page.locator('input[name="password"]').isVisible())) {
-      await page.locator('#kc-login').click()
-      await page
-        .locator('input[name="password"]')
-        .waitFor({ state: 'visible', timeout: 15_000 })
-    }
-    await page.locator('input[name="password"]').fill(account.password)
-    await Promise.all([
-      page.waitForURL((url) => url.origin === new URL(base).origin, {
-        timeout: 30_000,
-      }),
-      page.locator('input[name="password"]').press('Enter'),
-    ])
-    if (new URL(page.url()).pathname.startsWith('/auth'))
-      throw new Error('sign-in did not complete')
+    await signIn(page, base, account)
     const tmp = `${target.out}.tmp-${process.pid}`
     await Bun.write(tmp, JSON.stringify(await context.storageState()), {
       mode: 0o600,
@@ -162,10 +121,10 @@ if (due.length) {
     })
     .catch(() => null)
   for (const target of due) {
-    let account: { username: string; password: string } | undefined
+    let account: Account | undefined
     try {
       if (!browser) throw new Error('browser did not start')
-      account = await readAccount(target.account)
+      account = await readAccount(target.label)
       console.log(
         `${target.label}: refreshed, session ends ${isoSeconds(await refresh(browser, target, account))}`,
       )
@@ -175,8 +134,8 @@ if (due.length) {
       let reason = (error instanceof Error ? error.message : String(error))
         .split('\n')[0]
         .slice(0, 160)
-      for (const secret of [account?.username, account?.password])
-        if (secret) reason = reason.split(secret).join('***')
+      for (const secret of secretsOf(account))
+        reason = reason.split(secret).join('***')
       console.log(`${target.label}: FAILED, ${reason}`)
     }
   }

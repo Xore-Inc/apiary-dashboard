@@ -557,6 +557,69 @@ try {
     'the cookie saved before sign-out no longer works',
   )
 
+  // The live checks' own sign-in (e2e/live/): two accounts an operator
+  // excused from a second factor, before and after they get their one-time code.
+  for (const [file, name, roles] of [
+    ['uitest-account', 'uitest-test', ['access']],
+    ['uitest-admin-account', 'uitest-admin-test', ['admin']],
+  ] as const) {
+    const uitest = await account(name, [...roles])
+    await admin(`/users/${uitest.id}`, 'PUT', { requiredActions: [] })
+    writeFileSync(
+      join(work, file),
+      `username=${uitest.username}\npassword=${uitest.password}\n`,
+      { mode: 0o600 },
+    )
+  }
+  const live = (script: string, ...args: string[]) => {
+    const done = spawnSync('bun', [`e2e/live/${script}`, ...args], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        BASE_URL: app,
+        STATE_DIR: work,
+        CHROME_PATH:
+          process.env.CHROME_PATH ??
+          (existsSync('/usr/bin/google-chrome')
+            ? '/usr/bin/google-chrome'
+            : chromium.executablePath()),
+      },
+    })
+    console.log(done.stdout.trim().replace(/^/gm, '      | '))
+    return { ok: done.status === 0, said: done.stdout }
+  }
+  // A realm that asks everybody for a code sends these accounts to set one up.
+  const everybody = JSON.parse(source).authenticationFlows.some(
+    (flow: {
+      alias: string
+      authenticationExecutions: { flowAlias?: string; requirement: string }[]
+    }) =>
+      flow.alias === 'forms' &&
+      flow.authenticationExecutions.some(
+        (step) =>
+          step.flowAlias === 'Browser - Conditional 2FA' &&
+          step.requirement === 'REQUIRED',
+      ),
+  )
+  const plain = live('session-refresh.ts', '--force')
+  check(
+    everybody
+      ? !plain.ok && plain.said.includes('set up a one-time code first')
+      : plain.ok,
+    everybody
+      ? 'the live sign-in without a code says that one has to be set up'
+      : 'the live sign-in works without a code',
+  )
+  check(
+    live('otp-enrol.ts', 'viewer').ok && live('otp-enrol.ts', 'admin').ok,
+    'each test account gets its code and signs in with it',
+  )
+  check(
+    live('session-refresh.ts', '--force').ok,
+    'the live sign-in works with a code',
+  )
+
   // The identity provider goes away, then comes back.
   const five = await open()
   await signIn(five.page, fresh)
