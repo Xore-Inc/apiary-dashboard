@@ -43,7 +43,13 @@ function TemplatesPage() {
       key: 'description',
       header: 'For',
       width: proportional(2),
-      renderCell: (row) => <Text type="supporting">{row.description}</Text>,
+      // Wraps like the sections beside it: one line showed 40 of about
+      // 100 characters.
+      renderCell: (row) => (
+        <Text type="supporting" maxLines={4} textWrap="wrap">
+          {row.description}
+        </Text>
+      ),
     },
     {
       key: 'elements',
