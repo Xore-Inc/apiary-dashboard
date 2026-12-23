@@ -250,7 +250,9 @@ function AlertsPage() {
         }
         summary={
           first ? (
-            <HStack gap={2} vAlign="center">
+            // Wraps: on a phone the sentence took the row and the button
+            // beside it was left with "Load older …".
+            <HStack gap={2} vAlign="center" wrap="wrap">
               <Text type="supporting">
                 Showing {formatNumber(groups?.length ?? 0)} of{' '}
                 {formatNumber(first.total)} alerts in the range, newest first
