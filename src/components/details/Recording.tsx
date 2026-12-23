@@ -167,9 +167,12 @@ export function Player({ replay }: { replay: Replay }) {
     <VStack gap={3}>
       <Card variant="muted" padding={2}>
         <div ref={hostRef} style={{ height: TERMINAL_HEIGHT }}>
+          {/* A named group, not an image: the terminal inside takes focus
+              (its scrollback is read with the keyboard), and an image may
+              not hold anything that does. */}
           <div
             ref={boxRef}
-            role="img"
+            role="group"
             aria-label={`Terminal playback of recording ${replay.shasum.slice(0, 12)}`}
             style={{ height: '100%' }}
           />
