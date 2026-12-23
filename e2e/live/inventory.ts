@@ -227,15 +227,25 @@ const collectCut = (): Cut[] => {
       box.hideX &&
       style.textOverflow === 'ellipsis' &&
       style.whiteSpace === 'nowrap' &&
-      el.scrollWidth > el.clientWidth &&
       pen
     ) {
-      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-      box.lastShown =
+      const edge =
         rect.right -
         parseFloat(style.borderRightWidth) -
-        parseFloat(style.paddingRight) -
-        pen.measureText('\u2026').width
+        parseFloat(style.paddingRight)
+      // `scrollWidth` and `clientWidth` are whole pixels: a text wider than
+      // its box by less than one (56.6 in 56.2) looked as if it fitted,
+      // while the page drew "Sourc\u2026". So the content is measured in
+      // fractions too. The layout works in 1/64 px; 0.01 is below that.
+      const content = document.createRange()
+      content.selectNodeContents(el)
+      if (
+        el.scrollWidth > el.clientWidth ||
+        content.getBoundingClientRect().right > edge + 0.01
+      ) {
+        pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+        box.lastShown = edge - pen.measureText('\u2026').width
+      }
     }
     boxes.set(el, box)
     return box
