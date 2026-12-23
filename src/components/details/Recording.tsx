@@ -5,6 +5,7 @@
 // render as the attacker's terminal showed them. The terminal never takes
 // input. The whole transcript stays one disclosure away, as text.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { FitAddon } from '@xterm/addon-fit'
 import type { Terminal } from '@xterm/xterm'
 import { Button } from '@astryxdesign/core/Button'
@@ -94,6 +95,11 @@ export function Player({ replay }: { replay: Replay }) {
       fit = new FitAddon()
       term.loadAddon(fit)
       term.open(box)
+      // The terminal only plays back. xterm keeps the Tab key and its own
+      // unseen input field as the stop, which held the keyboard here: Tab
+      // moves on as everywhere on the page, and the box below is the stop.
+      term.attachCustomKeyEventHandler((event) => event.key !== 'Tab')
+      if (term.textarea) term.textarea.tabIndex = -1
       fit.fit()
       termRef.current = term
       observer = new ResizeObserver(() => fit?.fit())
@@ -113,6 +119,24 @@ export function Player({ replay }: { replay: Replay }) {
       termRef.current = null
     }
   }, [frames])
+
+  /** The keys that read the scrollback while the terminal has the focus. */
+  const scrollWithKeys = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    const term = termRef.current
+    if (!term || event.target !== event.currentTarget) return
+    const moves: Record<string, (() => void) | undefined> = {
+      ArrowUp: () => term.scrollLines(-1),
+      ArrowDown: () => term.scrollLines(1),
+      PageUp: () => term.scrollPages(-1),
+      PageDown: () => term.scrollPages(1),
+      Home: () => term.scrollToTop(),
+      End: () => term.scrollToBottom(),
+    }
+    const move = moves[event.key]
+    if (!move) return
+    event.preventDefault()
+    move()
+  }, [])
 
   /** Redraws the terminal as it stood after `target` frames. */
   const seek = useCallback(
@@ -167,11 +191,12 @@ export function Player({ replay }: { replay: Replay }) {
     <VStack gap={3}>
       <Card variant="muted" padding={2}>
         <div ref={hostRef} style={{ height: TERMINAL_HEIGHT }}>
-          {/* A named group, not an image: the terminal inside takes focus
-              (its scrollback is read with the keyboard), and an image may
-              not hold anything that does. */}
+          {/* A named group, not an image: it takes focus, and its
+              scrollback is read with the keyboard. */}
           <div
             ref={boxRef}
+            tabIndex={0}
+            onKeyDown={scrollWithKeys}
             role="group"
             aria-label={`Terminal playback of recording ${replay.shasum.slice(0, 12)}`}
             style={{ height: '100%' }}
