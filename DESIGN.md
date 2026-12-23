@@ -306,7 +306,7 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **Tints.** The base theme's pastel tints are replaced by the theme's own grounds: what is critical is filled with the alarm colour, what is high is tinted with it, what is fine is tinted green, and every other label (a severity below high, a technique, a kind) is ink on sunk paper. The word says what it is; hue is not the carrier. The count on the bell is ink.
 
-**Titles.** A page title may take up to four lines in this look (one today, with the rest on hover): a title of the usual length is whole, also on a phone.
+**Titles.** A page title is never cut in this look: it wraps over as many lines as it needs, also inside a long word, at every width. A title is often a captured value, and a title cut after some lines keeps its rest in a tooltip that a phone cannot open. (Today's one line is not cut either: it runs out of the page, which then pans sideways.)
 
 **Tracking.** Our words are set at -0.02em. Measured on the pages' own strings, a line then takes no more room than in the face the look replaces, so nothing that is cut today is cut earlier. Recorded text keeps the spacing of its face.
 
