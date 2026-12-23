@@ -5,60 +5,187 @@
 //
 // Readings belong to the new look, so they show only where the Verbatim
 // palette is chosen (Settings > Appearance) until that look is the only one.
-import { Fragment } from 'react'
+import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { VStack } from '@astryxdesign/core/Stack'
+import { proportional } from '@astryxdesign/core/Table'
+import type { TableColumn } from '@astryxdesign/core/Table'
+import { Code } from '@astryxdesign/core/Code'
+import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
 import type { LineReading } from '#/data/types'
 import { usePreferences } from '#/lib/prefs'
 
-/** Whether this reader sees readings. */
+/** Whether this reader sees the new look: recorded lines on tape, and
+ * readings. */
 export const useReadings = (): boolean =>
   usePreferences()?.palette === 'verbatim'
+
+/** A link around a piece of tape. The link's underline would run through
+ * their words, where it reads as underscores between them; so the tape itself
+ * is never underlined, and a linked piece has a rule under it instead. The
+ * link is as wide as its tape and stays within the place it stands in, so
+ * the line wraps instead of being cut. */
+export const TAPE_LINK =
+  'inline-block w-fit max-w-full border-b border-accent pb-0.5'
+
+/** The number that ties a part of a recorded line to the sentence about it,
+ * where several lines or sentences stand together. */
+function Tie({ n }: { n: number }) {
+  return <mark className="bg-mark px-1 font-bold text-on-mark">{n}</mark>
+}
+
+/** The clauses of a reading with their numbers: a clause that quotes a part
+ * of the line gets the next number from `first` on; one that quotes nothing
+ * has none. */
+function numbered(reading: LineReading, first: number) {
+  let n = first
+  return reading.clauses.map((clause) => ({
+    clause,
+    number:
+      clause.start !== undefined && clause.end !== undefined ? n++ : undefined,
+  }))
+}
+
+/** How many numbers a reading takes: its clauses that quote a part of the
+ * line. For a list that counts through several lines. */
+export function tiesOf(reading: LineReading | undefined): number {
+  let count = 0
+  for (const clause of reading?.clauses ?? [])
+    if (clause.start !== undefined && clause.end !== undefined) count++
+  return count
+}
 
 /** The recorded line, word for word, with the parts a reading quotes marked.
  * The spans are the backend's offsets into this text (UTF-16 code units, end
  * exclusive), in order; one that does not fit the text is left unmarked. The
- * text is set as text, never as markup. */
+ * text is set as text, never as markup.
+ *
+ * The marker is for the decisive part of a line (the file that is fetched or
+ * started, the word that is decoded). A sentence about a command as a whole
+ * marks nothing: a mark on everything says nothing. Its command gets only
+ * its number.
+ *
+ * In the new look the line stands on a piece of tape and is whole: it wraps
+ * instead of being cut. `tie` numbers the quoted parts from that number on,
+ * for the sentences that carry the same numbers (`ReadingDetail`,
+ * `ReadingLine`). For other readers it is the code text it has always been. */
 export function RecordedLine({
   text,
   reading,
+  tie,
+  href,
 }: {
   text: string
   reading: LineReading | undefined
+  tie?: number
+  /** Where the line leads, when it is a link (new look only: other readers
+   * get the plain code text, and the caller's own link around it). */
+  href?: string
 }) {
-  const shown = useReadings() ? reading : undefined
-  if (!shown) return <Text type="code">{text}</Text>
+  // A lone dash is our placeholder for "no line", not their words: no tape.
+  if (!useReadings() || text === '—' || text === '–')
+    return <Text type="code">{text}</Text>
   const parts: ReactNode[] = []
   let at = 0
-  for (const [index, { start, end }] of shown.clauses.entries()) {
+  // Numbers count the clauses that quote a part of the line, as
+  // `ReadingLine` and `ReadingDetail` count them.
+  let n = tie ?? 1
+  for (const [index, clause] of (reading?.clauses ?? []).entries()) {
+    const { start, end } = clause
     if (start === undefined || end === undefined) continue
+    const number = n++
     if (start < at || end <= start || end > text.length) continue
+    // Nothing to show for a whole command where no numbers are shown.
+    if (clause.whole_command && tie === undefined) continue
     if (start > at)
       parts.push(<Fragment key={`t${index}`}>{text.slice(at, start)}</Fragment>)
     parts.push(
-      <mark key={`m${index}`} className="bg-mark text-on-mark">
-        {text.slice(start, end)}
-      </mark>,
+      clause.whole_command ? (
+        <Fragment key={`m${index}`}>{text.slice(start, end)}</Fragment>
+      ) : (
+        <mark key={`m${index}`} className="bg-mark text-on-mark">
+          {text.slice(start, end)}
+        </mark>
+      ),
     )
+    if (tie !== undefined)
+      parts.push(
+        <Fragment key={`n${index}`}>
+          {' '}
+          <Tie n={number} />
+        </Fragment>,
+      )
     at = end
   }
   if (at < text.length)
     parts.push(<Fragment key="rest">{text.slice(at)}</Fragment>)
-  return <Text type="code">{parts}</Text>
+  return href ? (
+    <Link href={href} className={TAPE_LINK}>
+      <Code>{parts}</Code>
+    </Link>
+  ) : (
+    <Code>{parts}</Code>
+  )
+}
+
+/** A table whose `key` column holds recorded lines. In the new look a line
+ * wraps instead of being cut, so that column keeps room for it: at the
+ * table's smallest column width (a phone) a line would become a tower. For
+ * other readers the columns are the ones given. */
+export function useTapeColumns<T extends Record<string, unknown>>(
+  columns: TableColumn<T>[],
+  key: string,
+): TableColumn<T>[] {
+  const onTape = useReadings()
+  return useMemo(
+    () =>
+      onTape
+        ? columns.map((column) =>
+            column.key === key
+              ? { ...column, width: proportional(3, { minWidth: 320 }) }
+              : column,
+          )
+        : columns,
+    [columns, key, onTape],
+  )
+}
+
+/** One recorded value in a table (a user name, a password, a path): on tape
+ * and whole in the new look, else one line of code text as it has always
+ * been. */
+export function RecordedValue({ children }: { children: string }) {
+  return useReadings() ? (
+    <Code>{children}</Code>
+  ) : (
+    <Text type="code" maxLines={1}>
+      {children}
+    </Text>
+  )
 }
 
 /** The reading under the recorded line, for a table row: quiet, and whole.
  * Nothing when the line has no reading. */
-export function ReadingLine({ reading }: { reading: LineReading | undefined }) {
+export function ReadingLine({
+  reading,
+  tie,
+}: {
+  reading: LineReading | undefined
+  tie?: number
+}) {
   if (!useReadings() || !reading) return null
   // A sentence cut in half says less than none, so it wraps even where the
   // table keeps long recorded values on one line.
   return (
     <Text type="supporting" textWrap="wrap">
-      {reading.clauses.map((clause, index) => (
+      {numbered(reading, tie ?? 1).map(({ clause, number }, index) => (
         <Fragment key={index}>
           {index > 0 && ' '}
+          {tie !== undefined && number !== undefined && (
+            <>
+              <Tie n={number} />{' '}
+            </>
+          )}
           {clause.text}
         </Fragment>
       ))}
@@ -83,9 +210,16 @@ export function ReadingDetail({
     )
   return (
     <VStack gap={2}>
-      {reading.clauses.map((clause, index) => (
+      {numbered(reading, 1).map(({ clause, number }, index) => (
         <VStack key={index} gap={0.5}>
-          <Text>{clause.text}</Text>
+          <Text>
+            {number !== undefined && (
+              <>
+                <Tie n={number} />{' '}
+              </>
+            )}
+            {clause.text}
+          </Text>
           <Text type="supporting">
             Rule <Text type="code">{clause.rule}</Text>, read from{' '}
             {clause.fields.map((field, at) => (

@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { ReadingDetail, ReadingLine, RecordedLine } from './LineReading'
+import {
+  ReadingDetail,
+  ReadingLine,
+  RecordedLine,
+  RecordedValue,
+} from './LineReading'
 import type { LineReading } from '#/data/types'
 
 const chosen = vi.hoisted(() => ({ palette: 'verbatim' }))
@@ -108,4 +113,118 @@ it('changes nothing for a reader who has not chosen the new look', () => {
   expect(
     render(<ReadingDetail reading={undefined} />).container.textContent,
   ).toBe('')
+})
+
+it('sets the recorded line on tape in the new look, and leaves it as code text for everybody else', () => {
+  const tape = render(<RecordedLine text={line} reading={undefined} />)
+  // Astryx Code is the piece of tape; the theme paints it.
+  expect(tape.container.querySelector('code')?.textContent).toBe(line)
+  cleanup()
+  chosen.palette = 'cloud'
+  const plain = render(<RecordedLine text={line} reading={reading} />)
+  expect(plain.container.querySelector('code')).toBeNull()
+  expect(plain.container.textContent).toBe(line)
+})
+
+it('numbers the marked parts and the sentences alike, from the number it is given', () => {
+  const { container } = render(
+    <>
+      <RecordedLine text={line} reading={reading} tie={4} />
+      <ReadingLine reading={reading} tie={4} />
+    </>,
+  )
+  const marks = [...container.querySelectorAll('mark')].map(
+    (m) => m.textContent,
+  )
+  // In the line: quoted part, its number, quoted part, its number.
+  expect(marks.slice(0, 4)).toEqual([
+    line.slice(9, 32),
+    '4',
+    line.slice(34, 44),
+    '5',
+  ])
+  // Under it: the same numbers before the sentences.
+  expect(marks.slice(4)).toEqual(['4', '5'])
+})
+
+it('gives a sentence no number when it quotes no part of the line', () => {
+  const whole: LineReading = {
+    clauses: [
+      { text: 'Opened a connection.', rule: 'net.connect', fields: [] },
+    ],
+  }
+  const { container } = render(
+    <>
+      <RecordedLine text="connect" reading={whole} tie={1} />
+      <ReadingDetail reading={whole} />
+    </>,
+  )
+  expect(container.querySelectorAll('mark')).toHaveLength(0)
+})
+
+it('numbers a command that is quoted as a whole, and marks nothing in it', () => {
+  // The first sentence is about `uname -a` as a whole; the second turns on
+  // the file that is started.
+  const text = 'cmd: uname -a; ./x'
+  const chain: LineReading = {
+    clauses: [
+      {
+        text: 'Asks for the system name and kernel version.',
+        rule: 'shell.system-info',
+        fields: ['honeypot.input'],
+        start: 5,
+        end: 13,
+        whole_command: true,
+      },
+      {
+        text: 'Starts ./x.',
+        rule: 'shell.run',
+        fields: ['honeypot.input'],
+        start: 15,
+        end: 18,
+      },
+    ],
+  }
+  const numbered = render(<RecordedLine text={text} reading={chain} tie={3} />)
+  // The marker is on the decisive part only; both commands have a number.
+  expect(
+    [...numbered.container.querySelectorAll('mark')].map((m) => m.textContent),
+  ).toEqual(['3', './x', '4'])
+  expect(numbered.container.querySelector('code')?.textContent).toBe(
+    'cmd: uname -a 3; ./x 4',
+  )
+  cleanup()
+  // Where no numbers are shown (a row of a list), the whole command is
+  // simply their words.
+  const plain = render(<RecordedLine text={text} reading={chain} />)
+  expect(
+    [...plain.container.querySelectorAll('mark')].map((m) => m.textContent),
+  ).toEqual(['./x'])
+  expect(plain.container.querySelector('code')?.textContent).toBe(text)
+})
+
+it('keeps a placeholder dash off the tape: it is ours, not a recorded line', () => {
+  const { container } = render(<RecordedLine text="—" reading={undefined} />)
+  expect(container.querySelector('code')).toBeNull()
+  expect(container.textContent).toBe('—')
+})
+
+it('links the line on the tape when it leads somewhere', () => {
+  const { container } = render(
+    <RecordedLine text={line} reading={reading} href="/events/abc" />,
+  )
+  // The link stands around the tape, so the tape keeps its own face and ink.
+  const link = container.querySelector('a')
+  expect(link?.getAttribute('href')).toBe('/events/abc')
+  expect(link?.querySelector('code')?.textContent).toBe(line)
+})
+
+it('shows one recorded value whole on tape, or as one line of code text', () => {
+  const tape = render(<RecordedValue>{'admin'}</RecordedValue>)
+  expect(tape.container.querySelector('code')?.textContent).toBe('admin')
+  cleanup()
+  chosen.palette = 'cloud'
+  const plain = render(<RecordedValue>{'admin'}</RecordedValue>)
+  expect(plain.container.querySelector('code')).toBeNull()
+  expect(plain.container.textContent).toBe('admin')
 })

@@ -47,11 +47,19 @@ import {
 } from './lib'
 
 type Items = Record<string, string[]>
+/** A text the page cuts (an ellipsis, a line clamp, a cell that hides what
+ * does not fit): how many of its characters can be read. The inventory of
+ * items cannot see this, because the cut text is whole in the document. */
+type Cut = { text: string; full: number; visible: number }
 type Inventory = {
   palette: string
   pages: Record<string, string>
   /** `${page} @ ${width}` -> kind -> items */
   seen: Record<string, Items>
+  /** `${page} @ ${width}` -> the texts that are cut there. */
+  cut?: Record<string, Cut[]>
+  /** The same, in the account's own palette, in the same visit. */
+  ownCut?: Record<string, Cut[]>
   /** The second list only: the same visit in the account's own palette,
    * collected just before the palette under test was set. The data on the
    * page is the same, so the two must match item for item. */
@@ -149,18 +157,175 @@ const collect = (): Record<string, string[]> => {
   }
 }
 
-const visit = async (page: Page, path: string) => {
-  await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' })
-  await settle(page)
-  // Regions arrive one by one; wait until no skeleton is left.
-  await page
-    .waitForFunction(
-      () =>
-        !document.querySelector('[class*="skeleton" i], [aria-busy="true"]'),
-      undefined,
-      { timeout: 30_000 },
+/** Every text the page cuts, with the number of its characters that can be
+ * read. Runs in the page.
+ *
+ * A character counts as cut when it lies outside a box that hides what
+ * overflows it (an ellipsis, a line clamp, a cell). A box that scrolls hides
+ * nothing, and ends the search upwards on its axis. White space is not
+ * counted.
+ *
+ * A text is what a reader takes as one piece: the words that stand together
+ * in one line box or one clamp. So the characters are counted per text node,
+ * each against the boxes above it, and gathered under the nearest ancestor
+ * that is not inline, or under the hiding box when that comes first (a
+ * clamped line with a marked word in it is one text). A wrapper around a
+ * whole page is therefore never a text: only the words that stand directly
+ * in it would be. */
+const collectCut = (): Cut[] => {
+  const hides = (value: string) => value === 'hidden' || value === 'clip'
+  const scrolls = (value: string) => value === 'auto' || value === 'scroll'
+  type Box = {
+    hideX: boolean
+    hideY: boolean
+    scrollX: boolean
+    scrollY: boolean
+    inline: boolean
+    rect: DOMRect
+  }
+  const boxes = new Map<Element, Box>()
+  const boxOf = (el: Element): Box => {
+    const known = boxes.get(el)
+    if (known) return known
+    const style = getComputedStyle(el)
+    const box = {
+      hideX: hides(style.overflowX),
+      hideY: hides(style.overflowY),
+      scrollX: scrolls(style.overflowX),
+      scrollY: scrolls(style.overflowY),
+      inline:
+        style.display.startsWith('inline') || style.display === 'contents',
+      rect: el.getBoundingClientRect(),
+    }
+    boxes.set(el, box)
+    return box
+  }
+  const units = new Map<
+    Element,
+    { words: string[]; full: number; visible: number }
+  >()
+  const range = document.createRange()
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.nodeValue ?? ''
+    const parent = node.parentElement
+    if (value.trim() === '' || !parent) continue
+    // Not shown at all (a closed tooltip, a part that is not displayed):
+    // there is nothing to cut.
+    const own = boxOf(parent).rect
+    if (own.width === 0 && own.height === 0) continue
+    let left = -Infinity
+    let right = Infinity
+    let top = -Infinity
+    let bottom = Infinity
+    let openX = true
+    let openY = true
+    let hiding: Element | undefined
+    for (
+      let p: Element | null = parent;
+      p && (openX || openY);
+      p = p.parentElement
+    ) {
+      const box = boxOf(p)
+      const hideX = openX && box.hideX
+      const hideY = openY && box.hideY
+      if (hideX) {
+        left = Math.max(left, box.rect.left)
+        right = Math.min(right, box.rect.right)
+      }
+      if (hideY) {
+        top = Math.max(top, box.rect.top)
+        bottom = Math.min(bottom, box.rect.bottom)
+      }
+      if (hideX || hideY) hiding ??= p
+      if (box.scrollX) openX = false
+      if (box.scrollY) openY = false
+    }
+    // No box above it hides anything: it cannot be cut.
+    if (!hiding) continue
+    // Nothing to read (a label for screen readers only, a collapsed part).
+    const hidingRect = boxOf(hiding).rect
+    if (hidingRect.width <= 1 || hidingRect.height <= 1) continue
+    let unit = parent
+    while (unit !== hiding && boxOf(unit).inline && unit.parentElement)
+      unit = unit.parentElement
+    const entry = units.get(unit) ?? { words: [], full: 0, visible: 0 }
+    units.set(unit, entry)
+    entry.words.push(value)
+    for (let i = 0; i < value.length; i++) {
+      if (value[i].trim() === '') continue
+      entry.full++
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const r = range.getBoundingClientRect()
+      if (
+        (r.width > 0 || r.height > 0) &&
+        r.left >= left - 1 &&
+        r.right <= right + 1 &&
+        r.top >= top - 1 &&
+        r.bottom <= bottom + 1
+      )
+        entry.visible++
+    }
+  }
+  const out: Cut[] = []
+  for (const { words, full, visible } of units.values())
+    if (visible < full)
+      out.push({
+        text: words.join(' ').trim().replace(/\s+/g, ' ').slice(0, 160),
+        full,
+        visible,
+      })
+  return out
+}
+
+/** A list mounts its rows a screenful at a time, in idle time (RecordList,
+ * #578): the skeleton is gone when the first fifteen stand there. Wait until
+ * the number of rows has stopped growing, so that the list is counted whole. */
+const rowsSettled = async (page: Page) => {
+  let last = -1
+  let same = 0
+  for (let tries = 0; tries < 50 && same < 4; tries++) {
+    const now = await page.evaluate(
+      () => document.querySelectorAll('tbody tr, [role="row"]').length,
     )
-    .catch(() => {})
+    same = now === last ? same + 1 : 0
+    last = now
+    await page.waitForTimeout(400)
+  }
+}
+
+/** Opens a page and waits until every region has arrived. Says whether it
+ * did: a list taken from a page that still shows skeletons says nothing, so
+ * the run fails on it instead of comparing it. One reload is tried first. */
+const visit = async (page: Page, path: string): Promise<boolean> => {
+  for (const attempt of [1, 2]) {
+    await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' })
+    await settle(page)
+    // Regions arrive one by one; wait until no skeleton is left that a
+    // reader sees (one in a part that is not shown has no box).
+    const arrived = await page
+      .waitForFunction(
+        () =>
+          ![
+            ...document.querySelectorAll(
+              '[class*="skeleton" i], [aria-busy="true"]',
+            ),
+          ].some((el) => {
+            const box = el.getBoundingClientRect()
+            return box.width > 0 && box.height > 0
+          }),
+        undefined,
+        { timeout: attempt === 1 ? 30_000 : 60_000 },
+      )
+      .then(() => true)
+      .catch(() => false)
+    if (arrived) {
+      await rowsSettled(page)
+      return true
+    }
+  }
+  return false
 }
 
 /** The first link in the page's main region that matches, as a path. */
@@ -288,16 +453,22 @@ async function record(out: ListName) {
       .catch(() => {})
   }
   const own: Inventory['seen'] = {}
+  const cut: Record<string, Cut[]> = {}
+  const ownCut: Record<string, Cut[]> = {}
+  const unloaded: string[] = []
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
       const height = width > 600 ? 900 : 844
       await page.setViewportSize({ width, height })
-      await visit(page, path)
+      if (!(await visit(page, path))) unloaded.push(`${name} @ ${width}`)
       if (palette) {
         own[`${name} @ ${width}`] = await page.evaluate(collect)
+        ownCut[`${name} @ ${width}`] = await page.evaluate(collectCut)
         await withPalette()
+        await rowsSettled(page)
       }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
+      cut[`${name} @ ${width}`] = await page.evaluate(collectCut)
       // The shell scrolls inside itself, so a tall window is what shows the
       // whole page in one picture.
       await page.setViewportSize({ width, height: 3200 })
@@ -308,7 +479,8 @@ async function record(out: ListName) {
     palette: palette || 'own',
     pages,
     seen,
-    ...(palette ? { own } : {}),
+    cut,
+    ...(palette ? { own, ownCut } : {}),
   }
   const text = JSON.stringify(inventory, null, 2)
   if (out === 'before') writeFileSync(LISTS.before, text)
@@ -322,6 +494,11 @@ async function record(out: ListName) {
     Object.keys(pages).length >= 10,
     'the pages of the main flow were found',
     `${Object.keys(pages).length} pages, ${Object.keys(seen).length} views, ${items} items`,
+  )
+  check(
+    unloaded.length === 0,
+    'every view finished loading before it was listed',
+    unloaded.join(' | '),
   )
   await done(browser)
 }
@@ -365,6 +542,46 @@ function missing(
   return gone
 }
 
+/** Every text that shows fewer of its characters now than it did, per view:
+ * one that was cut and is cut earlier, or one that was whole and is cut. */
+function cutEarlier(
+  title: string,
+  was: Record<string, Cut[]>,
+  now: Record<string, Cut[]>,
+): number {
+  let compared = 0
+  let whole = 0
+  let worse = 0
+  for (const [view, list] of Object.entries(was)) {
+    const pool = [...(Object.hasOwn(now, view) ? now[view] : [])]
+    const lost: string[] = []
+    for (const before of list) {
+      const at = pool.findIndex((entry) => entry.text === before.text)
+      // Not cut any more (or its words changed): nothing was taken away.
+      if (at < 0) {
+        whole++
+        continue
+      }
+      const [after] = pool.splice(at, 1)
+      compared++
+      if (after.visible < before.visible)
+        lost.push(
+          `"${before.text.slice(0, 48)}": ${before.visible} of ${before.full} characters before, ${after.visible} now`,
+        )
+    }
+    for (const after of pool)
+      lost.push(
+        `cut only now: "${after.text.slice(0, 48)}" shows ${after.visible} of ${after.full} characters`,
+      )
+    worse += lost.length
+    check(lost.length === 0, `${title}: ${view}`, lost.slice(0, 8).join(' | '))
+  }
+  info(
+    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less`,
+  )
+  return worse
+}
+
 function compare() {
   if (!existsSync(LISTS.before) || !existsSync(LISTS.after)) {
     console.log('SKIP record both lists first (record before, record after)')
@@ -398,7 +615,16 @@ function compare() {
     earlier,
     after.seen,
   )
-  process.exit(sameVisit + sinceBefore === 0 ? 0 : 1)
+  // What the items cannot show: a text that is in the page but cut earlier.
+  const cutMore =
+    after.ownCut && after.cut
+      ? cutEarlier(
+          'same visit, cut texts in the own palette against the new one',
+          after.ownCut,
+          after.cut,
+        )
+      : 0
+  process.exit(sameVisit + sinceBefore + cutMore === 0 ? 0 : 1)
 }
 
 const [mode, which] = process.argv.slice(2)

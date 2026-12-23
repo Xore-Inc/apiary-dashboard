@@ -40,7 +40,11 @@ import { downloadEvents, downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
-import { ReadingLine, RecordedLine } from '#/components/LineReading'
+import {
+  ReadingLine,
+  RecordedLine,
+  useTapeColumns,
+} from '#/components/LineReading'
 import { useLiveRefresh } from '#/lib/live'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { OpenInMenu } from '#/components/OpenInMenu'
@@ -249,6 +253,7 @@ function EventsPage() {
   // Keep the table visible during live refreshes, but discard deferred
   // rows as soon as the filter scope or page changes.
   const scope = hashKey([...counts.queryKey, page])
+  const tapeColumns = useTapeColumns(columns, 'summary')
   const current = useMemo(() => ({ scope, rows }), [scope, rows])
   const deferred = useDeferredData(current)
   const events = deferred?.scope === scope ? deferred.rows : undefined
@@ -312,7 +317,7 @@ function EventsPage() {
       toolbar={<EventFilterBar facets={facets} vocabulary={vocabulary} />}
       rows={data?.rows}
       paging={data}
-      columns={columns}
+      columns={tapeColumns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
       emptyState={{

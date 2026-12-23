@@ -19,6 +19,46 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-background-popover': pair(r.paperOver),
   '--color-background-muted': pair(r.paperSunk),
   '--color-background-inverted': pair(r.tape),
+  // The named tints of tokens and tinted cards. The base theme's pastels are
+  // nobody's palette; here they are the theme's own grounds. Only what is
+  // critical is filled, what is high is tinted with the alarm colour, and
+  // every other label is ink on sunk paper: the word says what it is.
+  '--color-background-red': pair(r.alarm),
+  '--color-text-red': pair(r.onAlarm),
+  '--color-icon-red': pair(r.onAlarm),
+  '--color-border-red': pair(r.alarm),
+  '--color-background-orange': pair(r.alarmSoft),
+  '--color-text-orange': pair(r.alarm),
+  '--color-icon-orange': pair(r.alarm),
+  '--color-border-orange': pair(r.alarm),
+  '--color-background-green': pair(r.fineSoft),
+  '--color-text-green': pair(r.fine),
+  '--color-icon-green': pair(r.fine),
+  '--color-border-green': pair(r.fine),
+  '--color-background-yellow': pair(r.paperSunk),
+  '--color-text-yellow': pair(r.ink),
+  '--color-icon-yellow': pair(r.ink),
+  '--color-border-yellow': pair(r.inkFaint),
+  '--color-background-blue': pair(r.paperSunk),
+  '--color-text-blue': pair(r.inkSoft),
+  '--color-icon-blue': pair(r.inkSoft),
+  '--color-border-blue': pair(r.rule),
+  '--color-background-teal': pair(r.paperSunk),
+  '--color-text-teal': pair(r.inkSoft),
+  '--color-icon-teal': pair(r.inkSoft),
+  '--color-border-teal': pair(r.rule),
+  '--color-background-cyan': pair(r.paperSunk),
+  '--color-text-cyan': pair(r.inkSoft),
+  '--color-icon-cyan': pair(r.inkSoft),
+  '--color-border-cyan': pair(r.rule),
+  '--color-background-purple': pair(r.paperSunk),
+  '--color-text-purple': pair(r.inkSoft),
+  '--color-icon-purple': pair(r.inkSoft),
+  '--color-border-purple': pair(r.rule),
+  '--color-background-pink': pair(r.paperSunk),
+  '--color-text-pink': pair(r.inkSoft),
+  '--color-icon-pink': pair(r.inkSoft),
+  '--color-border-pink': pair(r.rule),
   '--color-neutral': pair(r.paperSunk),
   '--color-skeleton': pair(r.paperSunk),
   '--color-text-primary': pair(r.ink),
@@ -60,6 +100,10 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   // Flat, like print: an area is set off by a rule, not by a shadow. Only
   // what floats over the page (a menu, a dialog) keeps a soft one under its
   // rule, so it reads as lying on top.
+  // Their voice is set one pixel smaller than ours. The face is wide (0.63 em
+  // a character, for legibility); at the body size it showed fewer
+  // characters of a line than the system monospace does today.
+  '--text-code-size': '13px',
   '--shadow-low': '0 0 0 0 transparent',
   '--shadow-med': `0 0 0 1px ${css(r.ruleStrong)}, 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))`,
   '--shadow-high': `0 0 0 1px ${css(r.ruleStrong)}, 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))`,
@@ -91,6 +135,9 @@ const banner = (soft: Pair, strong: Pair, status: string) => ({
   [status]: css(strong),
 })
 
+/** The spacing of our words (see `text` below). */
+const TRACKING = '-0.02em'
+
 /** Component anatomy: where the two voices are told apart. */
 const componentsFor = (r: Roles) => ({
   // Recorded bytes stand on the tape, in every place a code block is used.
@@ -99,12 +146,51 @@ const componentsFor = (r: Roles) => ({
       backgroundColor: css(r.tape),
       color: css(r.tapeInk),
       border: `1px solid ${css(r.tapeRule)}`,
+      letterSpacing: '0',
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
       '--color-icon-primary': css(r.tapeInk),
       '--color-icon-secondary': css(r.tapeInkSoft),
       '--color-border': css(r.tapeRule),
       '--color-background-muted': css(r.tapeRaised),
+    },
+  },
+  // A recorded line outside a block is a piece of that tape: as wide as its
+  // text, and whole. It wraps where a table would cut a value, because a
+  // recorded line that ends in "…" is no longer the record; its spaces and
+  // line ends are kept as they were sent.
+  code: {
+    base: {
+      display: 'inline-block',
+      maxWidth: '100%',
+      verticalAlign: 'top',
+      backgroundColor: css(r.tape),
+      color: css(r.tapeInk),
+      paddingInline: '0.55em',
+      paddingBlock: '0.2em',
+      width: 'fit-content',
+      whiteSpace: 'pre-wrap',
+      // A line that does not fit breaks at the edge, as a terminal breaks
+      // it, not at its spaces: fewer rows, and no guess at "words".
+      overflowWrap: 'anywhere',
+      wordBreak: 'break-all',
+      letterSpacing: '0',
+      '--color-text-primary': css(r.tapeInk),
+      '--color-text-secondary': css(r.tapeInkSoft),
+    },
+  },
+  // A block of a page is a ruled section, not a box: an ink rule over its
+  // heading, the page's paper underneath, nothing at the sides. (The quiet
+  // and tinted cards keep their grounds; the transparent one stays bare.)
+  card: {
+    'variant:default': {
+      backgroundColor: 'transparent',
+      borderInlineWidth: '0',
+      borderBlockEndWidth: '0',
+      borderBlockStart: `2px solid ${css(r.ruleStrong)}`,
+      boxShadow: 'none',
+      '--astryx-card-padding-inline': '0px',
+      '--astryx-card-padding-block-end': '0px',
     },
   },
   'code-block-header': {
@@ -120,12 +206,18 @@ const componentsFor = (r: Roles) => ({
     'status:warning': banner(r.cautionSoft, r.caution, '--color-warning'),
     'status:success': banner(r.fineSoft, r.fine, '--color-success'),
   },
-  // Headings are set tight, as a bold grotesque wants; running text a hair
+  // Headings are set tight, as a bold grotesque wants. Our words everywhere
+  // (the shell hands it down to labels, cells, menus and fields) a little
   // tighter than the face's own spacing, which is drawn for reading sizes
-  // above ours. Recorded text keeps its own spacing: every character counts.
+  // above ours: measured on the pages' own strings, a line then takes no
+  // more room than in the face it replaces (regular 1.5 % and medium 0.7 %
+  // less, semibold within 0.2 %), so nothing that is cut today is cut
+  // earlier.
+  // Recorded text keeps its own spacing: every character counts.
   heading: { base: { letterSpacing: '-0.02em' } },
+  'app-shell': { base: { letterSpacing: TRACKING } },
   text: {
-    base: { letterSpacing: '-0.008em' },
+    base: { letterSpacing: TRACKING },
     'type:code': { letterSpacing: '0' },
   },
   // A count or a state on a filled ground: the status colour as the ground
@@ -134,10 +226,9 @@ const componentsFor = (r: Roles) => ({
   badge: {
     'variant:info': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:success': { backgroundColor: css(r.fine), color: css(r.onFine) },
-    'variant:warning': {
-      backgroundColor: css(r.caution),
-      color: css(r.onCaution),
-    },
+    // A count of open warnings is a count: ink, like any other. (Filled
+    // with the caution colour it was a brown the palette does not have.)
+    'variant:warning': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
   },
   // A second-rank action is ruled, like a field: paper inside, a rule

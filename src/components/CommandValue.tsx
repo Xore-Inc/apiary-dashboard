@@ -1,10 +1,12 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
+import { Code } from '@astryxdesign/core/Code'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
 import { decodeCommand, decodedLabel } from '#/lib/commandDecode'
 import type { DecodedSegment } from '#/lib/commandDecode'
 import { formatBody } from '#/lib/bodyFormat'
 import { BodyView } from '#/components/BodyView'
+import { useReadings } from '#/components/LineReading'
 
 /** Lines shown for a decoded value or hex dump. Longer output is counted,
  * not dropped silently: the full value is one click away on the event page. */
@@ -57,21 +59,27 @@ function SegmentLine({
 }
 
 function Lines({ text, maxLines }: { text: string; maxLines: number }) {
+  const onTape = useReadings()
   const lines = text.split('\n')
   const shown = lines.slice(0, SHOWN_LINES)
   return (
     <VStack gap={0}>
-      {shown.map((line, index) => (
-        <Text
-          key={index}
-          type="code"
-          color="inherit"
-          maxLines={maxLines}
-          wordBreak="break-all"
-        >
-          {line === '' ? ' ' : line}
-        </Text>
-      ))}
+      {onTape ? (
+        // Their bytes: on tape and whole, the line ends kept.
+        <Code>{shown.join('\n')}</Code>
+      ) : (
+        shown.map((line, index) => (
+          <Text
+            key={index}
+            type="code"
+            color="inherit"
+            maxLines={maxLines}
+            wordBreak="break-all"
+          >
+            {line === '' ? ' ' : line}
+          </Text>
+        ))
+      )}
       {lines.length > SHOWN_LINES && (
         <Text type="supporting">{`... ${lines.length - SHOWN_LINES} more lines`}</Text>
       )}
@@ -93,29 +101,65 @@ export function CommandValue({
   body?: boolean
 }) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
+  const onTape = useReadings()
   // A structured body (XML, JSON, a form) also gets the formatted view, with
   // the raw one a toggle away; the decoded view takes its place when there is one.
   const structured =
     body && decoding.decoded === null && formatBody(raw).changed
   return (
     <VStack gap={1}>
-      <Text
-        type="code"
-        color="inherit"
-        maxLines={maxLines}
-        wordBreak="break-all"
-      >
-        {raw}
-      </Text>
+      {/* What they typed: in the new look on tape and whole, else the code
+          text it has always been. */}
+      {onTape ? (
+        <Code>{raw}</Code>
+      ) : (
+        <Text
+          type="code"
+          color="inherit"
+          maxLines={maxLines}
+          wordBreak="break-all"
+        >
+          {raw}
+        </Text>
+      )}
       {structured && <BodyView raw={raw} maxHeight={320} />}
       {decoding.decoded !== null && (
         <VStack gap={1}>
           <Text type="supporting">{decodedLabel(decoding)}</Text>
-          {linesOf(decoding.segments)
-            .slice(0, SHOWN_LINES)
-            .map((line, index) => (
-              <SegmentLine key={index} segments={line} maxLines={maxLines} />
-            ))}
+          {onTape ? (
+            // What they sent, decoded: their words too, so on tape and
+            // whole, the decoded runs in bold as everywhere.
+            <Code>
+              {linesOf(decoding.segments)
+                .slice(0, SHOWN_LINES)
+                .map((line, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && '\n'}
+                    {line.map((segment, at) =>
+                      segment.decoded ? (
+                        <Text
+                          key={at}
+                          as="span"
+                          type="code"
+                          color="inherit"
+                          weight="bold"
+                        >
+                          {segment.text}
+                        </Text>
+                      ) : (
+                        <Fragment key={at}>{segment.text}</Fragment>
+                      ),
+                    )}
+                  </Fragment>
+                ))}
+            </Code>
+          ) : (
+            linesOf(decoding.segments)
+              .slice(0, SHOWN_LINES)
+              .map((line, index) => (
+                <SegmentLine key={index} segments={line} maxLines={maxLines} />
+              ))
+          )}
           {linesOf(decoding.segments).length > SHOWN_LINES && (
             <Text type="supporting">{`... ${linesOf(decoding.segments).length - SHOWN_LINES} more lines`}</Text>
           )}
