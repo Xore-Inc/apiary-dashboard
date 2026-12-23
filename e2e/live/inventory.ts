@@ -50,7 +50,16 @@ type Items = Record<string, string[]>
 /** A text the page cuts (an ellipsis, a line clamp, a cell that hides what
  * does not fit): how many of its characters can be read. The inventory of
  * items cannot see this, because the cut text is whole in the document. */
-type Cut = { text: string; full: number; visible: number }
+type Cut = {
+  text: string
+  full: number
+  visible: number
+  /** The record a text belongs to, when it stands in a row of a list: the
+   * target of the row's first link. A list of newest events moves on between
+   * the two readings of a view, and only a record that stood there both times
+   * can be compared with itself. */
+  row?: string
+}
 type Inventory = {
   palette: string
   pages: Record<string, string>
@@ -58,7 +67,9 @@ type Inventory = {
   seen: Record<string, Items>
   /** `${page} @ ${width}` -> the texts that are cut there. */
   cut?: Record<string, Cut[]>
-  /** The same, in the account's own palette, in the same visit. */
+  /** The same visit in the account's own palette: every text that a box
+   * could cut, the whole ones too, so that "was whole, is cut now" and "was
+   * not on the page yet" can be told apart. */
   ownCut?: Record<string, Cut[]>
   /** The second list only: the same visit in the account's own palette,
    * collected just before the palette under test was set. The data on the
@@ -157,8 +168,9 @@ const collect = (): Record<string, string[]> => {
   }
 }
 
-/** Every text the page cuts, with the number of its characters that can be
- * read. Runs in the page.
+/** Every text that stands in a box that could cut it, with the number of its
+ * characters that can be read (all of them when it is whole). Runs in the
+ * page.
  *
  * A character counts as cut when it lies outside a box that hides what
  * overflows it (an ellipsis, a line clamp, a cell). A box that scrolls hides
@@ -202,8 +214,19 @@ const collectCut = (): Cut[] => {
   }
   const units = new Map<
     Element,
-    { words: string[]; full: number; visible: number }
+    { words: string[]; full: number; visible: number; row?: string }
   >()
+  const rows = new Map<Element, string | undefined>()
+  const rowOf = (el: Element): string | undefined => {
+    const row = el.closest('tr, [role="row"]')
+    if (!row) return undefined
+    if (!rows.has(row))
+      rows.set(
+        row,
+        row.querySelector('a[href]')?.getAttribute('href') ?? undefined,
+      )
+    return rows.get(row)
+  }
   const range = document.createRange()
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -249,7 +272,12 @@ const collectCut = (): Cut[] => {
     let unit = parent
     while (unit !== hiding && boxOf(unit).inline && unit.parentElement)
       unit = unit.parentElement
-    const entry = units.get(unit) ?? { words: [], full: 0, visible: 0 }
+    const entry = units.get(unit) ?? {
+      words: [],
+      full: 0,
+      visible: 0,
+      row: rowOf(unit),
+    }
     units.set(unit, entry)
     entry.words.push(value)
     for (let i = 0; i < value.length; i++) {
@@ -269,13 +297,13 @@ const collectCut = (): Cut[] => {
     }
   }
   const out: Cut[] = []
-  for (const { words, full, visible } of units.values())
-    if (visible < full)
-      out.push({
-        text: words.join(' ').trim().replace(/\s+/g, ' ').slice(0, 160),
-        full,
-        visible,
-      })
+  for (const { words, full, visible, row } of units.values())
+    out.push({
+      text: words.join(' ').trim().replace(/\s+/g, ' ').slice(0, 160),
+      full,
+      visible,
+      ...(row ? { row } : {}),
+    })
   return out
 }
 
@@ -400,6 +428,20 @@ async function findPages(page: Page): Promise<Record<string, string>> {
   return pages
 }
 
+/** Whether the page wears the palette under test: every element that names a
+ * theme names this one. The document and the app's own root each carry the
+ * name, and only the second one changes what a reader sees. Runs in the
+ * page. */
+const inPalette = (name: string): boolean => {
+  const themed = [...document.querySelectorAll('[data-astryx-theme]')]
+  return (
+    themed.length > 0 &&
+    themed.every((el) =>
+      (el.getAttribute('data-astryx-theme') ?? '').startsWith(name),
+    )
+  )
+}
+
 async function record(out: ListName) {
   if (!adminStatePath) {
     console.log('SKIP BETA_ADMIN_STORAGE_STATE is unset')
@@ -444,18 +486,14 @@ async function record(out: ListName) {
       )
     }, palette)
     await page
-      .waitForFunction(
-        (name) =>
-          document.querySelector(`[data-astryx-theme^="${name}"]`) !== null,
-        palette,
-        { timeout: 15_000 },
-      )
+      .waitForFunction(inPalette, palette, { timeout: 15_000 })
       .catch(() => {})
   }
   const own: Inventory['seen'] = {}
   const cut: Record<string, Cut[]> = {}
   const ownCut: Record<string, Cut[]> = {}
   const unloaded: string[] = []
+  const elsewhere: string[] = []
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
       const height = width > 600 ? 900 : 844
@@ -468,7 +506,13 @@ async function record(out: ListName) {
         await rowsSettled(page)
       }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
-      cut[`${name} @ ${width}`] = await page.evaluate(collectCut)
+      // A view that lost the palette (or never took it) would be compared
+      // with itself and pass: it has to be said, not assumed.
+      if (palette && !(await page.evaluate(inPalette, palette)))
+        elsewhere.push(`${name} @ ${width}`)
+      cut[`${name} @ ${width}`] = (await page.evaluate(collectCut)).filter(
+        (entry) => entry.visible < entry.full,
+      )
       // The shell scrolls inside itself, so a tall window is what shows the
       // whole page in one picture.
       await page.setViewportSize({ width, height: 3200 })
@@ -500,6 +544,12 @@ async function record(out: ListName) {
     'every view finished loading before it was listed',
     unloaded.join(' | '),
   )
+  if (palette)
+    check(
+      elsewhere.length === 0,
+      `every view wore the ${palette} palette when it was listed`,
+      elsewhere.join(' | '),
+    )
   await done(browser)
 }
 
@@ -508,6 +558,10 @@ function missing(
   title: string,
   before: Inventory['seen'],
   after: Inventory['seen'],
+  /** The same visit in the account's own palette, when there is one: an item
+   * that is missing there as well was not taken away by the look. It still
+   * fails (the page shows less than at the earlier visit), but says so. */
+  control?: Inventory['seen'],
 ): number {
   let items = 0
   let gone = 0
@@ -530,7 +584,17 @@ function missing(
       }
       for (const item of list) {
         items++
-        if (!listOf(kind).includes(item)) lost.push(`${kind}: ${item}`)
+        if (listOf(kind).includes(item)) continue
+        const there =
+          control === undefined ||
+          (Object.hasOwn(control, view) &&
+            Object.hasOwn(control[view], kind) &&
+            control[view][kind].includes(item))
+        lost.push(
+          there
+            ? `${kind}: ${item}`
+            : `${kind}: ${item} (not in the own palette of this visit either)`,
+        )
       }
     }
     gone += lost.length
@@ -543,7 +607,14 @@ function missing(
 }
 
 /** Every text that shows fewer of its characters now than it did, per view:
- * one that was cut and is cut earlier, or one that was whole and is cut. */
+ * one that was cut and is cut earlier, or one that was whole and is cut.
+ *
+ * `was` holds every text of the own palette that a box could cut, the whole
+ * ones too; `now` the texts the new look cuts. A text in a row of a list is
+ * compared with the same text of the same record. A record that was not on
+ * the page when the own palette was read (a list of newest events moves on)
+ * has nothing to be compared with: it is counted and named, never passed as
+ * equal. */
 function cutEarlier(
   title: string,
   was: Record<string, Cut[]>,
@@ -552,11 +623,15 @@ function cutEarlier(
   let compared = 0
   let whole = 0
   let worse = 0
+  let arrived = 0
+  const same = (a: Cut, b: Cut) => a.text === b.text && a.row === b.row
   for (const [view, list] of Object.entries(was)) {
     const pool = [...(Object.hasOwn(now, view) ? now[view] : [])]
+    const records = new Set(list.map((entry) => entry.row))
     const lost: string[] = []
     for (const before of list) {
-      const at = pool.findIndex((entry) => entry.text === before.text)
+      if (before.visible === before.full) continue
+      const at = pool.findIndex((entry) => same(entry, before))
       // Not cut any more (or its words changed): nothing was taken away.
       if (at < 0) {
         whole++
@@ -569,15 +644,23 @@ function cutEarlier(
           `"${before.text.slice(0, 48)}": ${before.visible} of ${before.full} characters before, ${after.visible} now`,
         )
     }
-    for (const after of pool)
+    for (const after of pool) {
+      if (after.row !== undefined && !records.has(after.row)) {
+        arrived++
+        continue
+      }
+      const kind = list.some((entry) => same(entry, after))
+        ? 'whole before, cut now'
+        : 'cut only now'
       lost.push(
-        `cut only now: "${after.text.slice(0, 48)}" shows ${after.visible} of ${after.full} characters`,
+        `${kind}: "${after.text.slice(0, 48)}" shows ${after.visible} of ${after.full} characters`,
       )
+    }
     worse += lost.length
     check(lost.length === 0, `${title}: ${view}`, lost.slice(0, 8).join(' | '))
   }
   info(
-    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less`,
+    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less; ${arrived} cut texts stand in records that arrived after the own palette was read and were not compared`,
   )
   return worse
 }
@@ -614,6 +697,7 @@ function compare() {
     'earlier list against the new look',
     earlier,
     after.seen,
+    after.own,
   )
   // What the items cannot show: a text that is in the page but cut earlier.
   const cutMore =
