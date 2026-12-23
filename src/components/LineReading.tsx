@@ -7,6 +7,7 @@
 // palette is chosen (Settings > Appearance) until that look is the only one.
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
+import { Grid } from '@astryxdesign/core/Grid'
 import { VStack } from '@astryxdesign/core/Stack'
 import { proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
@@ -219,8 +220,10 @@ export function ReadingDetail({
         No reading: no rule covers this line. The record below is complete.
       </Text>
     )
+  // As many columns of sentences as the place has room for: a legend beside
+  // the line is wide and would otherwise be a long, narrow list.
   return (
-    <VStack gap={2}>
+    <Grid columns={{ minWidth: 280, repeat: 'fit' }} rowGap={2} columnGap={4}>
       {numbered(reading, 1).map(({ clause, number }, index) => (
         <VStack key={index} gap={0.5}>
           <Text>
@@ -242,6 +245,6 @@ export function ReadingDetail({
           </Text>
         </VStack>
       ))}
-    </VStack>
+    </Grid>
   )
 }

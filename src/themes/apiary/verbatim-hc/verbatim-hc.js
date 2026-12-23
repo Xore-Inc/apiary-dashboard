@@ -548,6 +548,83 @@ export const verbatimHcTheme = {
         "padding": "var(--spacing-3)"
       }
     },
+    "selector": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "multi-selector": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "text-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "number-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "text-area-control": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "date-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "time-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "date-time-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "date-range-input": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "typeahead": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
+    "tokenizer": {
+      "base": {
+        ":focus-within": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
     "code-block": {
       "base": {
         "backgroundColor": "light-dark(#1c1c20, #000000)",
@@ -555,6 +632,10 @@ export const verbatimHcTheme = {
         "border": "1px solid light-dark(#6c6c72, #8f8f96)",
         "letterSpacing": "0",
         "--focus-outline-color": "light-dark(#ffe600, #ffe600)",
+        ":has([role=\"group\"]:focus-visible)": {
+          "outline": "2px solid light-dark(#ffe600, #ffe600)",
+          "outlineOffset": "-3px"
+        },
         "--color-text-primary": "light-dark(#ffffff, #ffffff)",
         "--color-text-secondary": "light-dark(#d6d6d0, #d0d0ca)",
         "--color-icon-primary": "light-dark(#ffffff, #ffffff)",

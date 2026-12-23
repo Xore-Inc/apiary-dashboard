@@ -693,6 +693,50 @@
     --astryx-section-padding: var(--spacing-3);
   }
 
+  .astryx-selector:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-multi-selector:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-text-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-number-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-text-area-control:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-date-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-time-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-date-time-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-date-range-input:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-typeahead:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
+  .astryx-tokenizer:focus-within {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
   .astryx-code-block {
     background-color: light-dark(#1c1c20, #000000);
     color: light-dark(#ffffff, #ffffff);
@@ -705,6 +749,11 @@
     --color-icon-secondary: light-dark(#d6d6d0, #d0d0ca);
     --color-border: light-dark(#6c6c72, #8f8f96);
     --color-background-muted: light-dark(#3b3b42, #1a1a1d);
+  }
+
+  .astryx-code-block:has([role="group"]:focus-visible) {
+    outline: 2px solid light-dark(#ffe600, #ffe600);
+    outline-offset: -3px;
   }
 
   .astryx-code {
