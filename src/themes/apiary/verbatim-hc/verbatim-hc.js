@@ -554,6 +554,7 @@ export const verbatimHcTheme = {
         "color": "light-dark(#ffffff, #ffffff)",
         "border": "1px solid light-dark(#6c6c72, #8f8f96)",
         "letterSpacing": "0",
+        "--focus-outline-color": "light-dark(#ffe600, #ffe600)",
         "--color-text-primary": "light-dark(#ffffff, #ffffff)",
         "--color-text-secondary": "light-dark(#d6d6d0, #d0d0ca)",
         "--color-icon-primary": "light-dark(#ffffff, #ffffff)",
@@ -590,6 +591,13 @@ export const verbatimHcTheme = {
     "app-shell": {
       "base": {
         "letterSpacing": "-0.02em"
+      }
+    },
+    "link": {
+      "base": {
+        "textDecorationLine": "underline",
+        "textDecorationThickness": "1px",
+        "textUnderlineOffset": "0.2em"
       }
     },
     "table-header-cell": {

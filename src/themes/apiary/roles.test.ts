@@ -83,6 +83,15 @@ describe('Verbatim roles', () => {
     )
   })
 
+  it('rings a focused control on the tape with the marker, clearly visible', () => {
+    for (const roles of Object.values(SETS))
+      for (const index of [0, 1])
+        for (const ground of ['tape', 'tapeRaised'] as const)
+          expect(
+            contrast(roles.mark[index], roles[ground][index]),
+          ).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('softens the tape against the paper in light mode', () => {
     // Pure black on pure white is 21:1. The tape stays clearly the darker
     // voice, well below that glare.

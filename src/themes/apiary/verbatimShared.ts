@@ -147,6 +147,10 @@ const componentsFor = (r: Roles) => ({
       color: css(r.tapeInk),
       border: `1px solid ${css(r.tapeRule)}`,
       letterSpacing: '0',
+      // The focus ring of a control on the tape (the copy button) is the
+      // marker: the page's ring is ink in light mode, which is the tape's
+      // own darkness (measured 1.6:1).
+      '--focus-outline-color': css(r.mark),
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
       '--color-icon-primary': css(r.tapeInk),
@@ -216,6 +220,16 @@ const componentsFor = (r: Roles) => ({
   // Recorded text keeps its own spacing: every character counts.
   heading: { base: { letterSpacing: '-0.02em' } },
   'app-shell': { base: { letterSpacing: TRACKING } },
+  // A link is ink, like the words around it, so its colour says nothing:
+  // every link is underlined, thinly and clear of the letters. (A link on
+  // tape has a rule under the tape instead: LineReading's TAPE_LINK.)
+  link: {
+    base: {
+      textDecorationLine: 'underline',
+      textDecorationThickness: '1px',
+      textUnderlineOffset: '0.2em',
+    },
+  },
   text: {
     base: { letterSpacing: TRACKING },
     'type:code': { letterSpacing: '0' },
