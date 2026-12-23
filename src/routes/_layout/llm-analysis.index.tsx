@@ -55,6 +55,8 @@ const columns: RoomyColumn<LlmAnalysis>[] = [
     key: 'docType',
     header: 'Type',
     width: pixel(168),
+    // Both labels whole: "AI-generated" says where the row comes from.
+    deskWidth: 216,
     renderCell: (row) => (
       <HStack gap={1} vAlign="center">
         <Token label={row.docType} size="sm" color="blue" />
@@ -73,8 +75,16 @@ const columns: RoomyColumn<LlmAnalysis>[] = [
     key: 'summary',
     header: 'Summary',
     width: proportional(3),
+    // Two lines: the columns beside it are as wide as their values at a
+    // desk, and one line of the summary showed less for it.
     renderCell: (row) =>
-      row.summary ? row.summary : <Text type="supporting">(no summary)</Text>,
+      row.summary ? (
+        <Text maxLines={2} textWrap="wrap">
+          {row.summary}
+        </Text>
+      ) : (
+        <Text type="supporting">(no summary)</Text>
+      ),
   },
   {
     key: 'sessionId',

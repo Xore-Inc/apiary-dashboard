@@ -74,7 +74,11 @@ const columns: RoomyColumn<SourceRow>[] = [
     width: proportional(2),
     // The address and the dates beside it are whole at a desk, so this
     // column is the one that gives way: a long name takes a second line.
-    renderCell: (row) => <Text maxLines={2}>{row.org}</Text>,
+    renderCell: (row) => (
+      <Text maxLines={2} textWrap="wrap">
+        {row.org}
+      </Text>
+    ),
   },
   {
     key: 'events',
@@ -88,6 +92,7 @@ const columns: RoomyColumn<SourceRow>[] = [
     key: 'logins',
     header: 'Logins',
     width: pixel(72),
+    deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.logins_display,
   },
@@ -95,6 +100,7 @@ const columns: RoomyColumn<SourceRow>[] = [
     key: 'sessions',
     header: 'Sessions',
     width: pixel(88),
+    deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.sessions_display,
   },

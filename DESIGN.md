@@ -320,6 +320,8 @@ A record opened from a list to be read (a run's process, behaviour, threat, requ
 
 The core of the product: Astryx `Table` (via `RecordList`), rows edge-to-edge with dividers, soft-ink heads; recorded values on tape, whole. Each row opens its entity; per-row tools are icon-only ghost buttons at the right edge.
 
+**Column widths.** A table's columns are fixed, so a value is cut wherever its column is narrower than it. At a desk, a column of dates, times, counts, addresses or short names gets the width of its longest value and of its head (`deskWidth`, applied by `useDeskWidths` in `src/lib/columns.ts`), and the free-text column gives way; on a phone the columns keep their narrow widths and the table moves sideways. A text that is the record itself (an alert's message, a provider's name, a timeline entry's detail line) is not cut to one line: it wraps.
+
 **The map's attribution.** Leaflet's attribution box is white with blue links in both modes. It takes the card's ground and ink, and its links are underlined like every link; on white the dark mode's focus ring had 1.16:1.
 
 ## Readings

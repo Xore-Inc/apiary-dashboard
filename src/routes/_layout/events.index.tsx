@@ -201,7 +201,9 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
     width: pixel(152),
     deskWidth: 216,
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      // Wraps, so that an address of full length (IPv6) does not push the
+      // country out of the cell: it goes under the address.
+      <HStack gap={1.5} vAlign="center" wrap="wrap">
         <EntityLink kind="source" id={row.srcIp} />
         <Text type="supporting">{row.country ?? '—'}</Text>
         {row.srcIpClaimed && <ClaimedSource claimed={row.srcIpClaimed} />}
