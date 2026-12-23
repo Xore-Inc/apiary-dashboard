@@ -3,7 +3,6 @@ import { Pending } from '#/components/Pending'
 import { Grid } from '@astryxdesign/core/Grid'
 import { VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute } from '@tanstack/react-router'
@@ -19,6 +18,7 @@ import { formatTime } from '#/lib/format'
 import { SourceIp } from '#/components/details/AuthFailure'
 import { ensure, usePageQuery } from '#/lib/query'
 import { authEventsQuery } from '#/data/resources'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/auth-events/')({
   ssr: pageSsr,
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/_layout/auth-events/')({
   pendingComponent: AuthEventsPage,
 })
 
-const columns: TableColumn<AuthFailure>[] = [
+const columns: RoomyColumn<AuthFailure>[] = [
   {
     key: 'timestamp',
     header: 'Time',
@@ -60,7 +60,7 @@ const columns: TableColumn<AuthFailure>[] = [
     width: pixel(136),
     renderCell: (row) => row.username ?? '—',
   },
-  { key: 'clientId', header: 'Client', width: pixel(152) },
+  { key: 'clientId', header: 'Client', width: pixel(152), deskWidth: 200 },
 ]
 
 function AuthEventsPage() {

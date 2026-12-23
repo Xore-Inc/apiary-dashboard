@@ -15,8 +15,10 @@ import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
 import { ReadingLine, RecordedLine, useTapeColumns } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
+import { useDeskWidths } from '#/lib/columns'
+import type { RoomyColumn } from '#/lib/columns'
 
-const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
+const eventColumns = (showSource: boolean): RoomyColumn<HoneypotEvent>[] => [
   {
     key: 'timestamp',
     header: 'Time',
@@ -31,7 +33,7 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
     width: pixel(96),
     renderCell: (row) => <SeverityToken severity={row.severity} />,
   },
-  { key: 'sensor', header: 'Sensor', width: pixel(144) },
+  { key: 'sensor', header: 'Sensor', width: pixel(144), deskWidth: 160 },
   ...(showSource
     ? [
         {
@@ -85,7 +87,7 @@ export function EventsPanel({
 }) {
   const prefs = usePreferences()
   const columns = useTapeColumns(
-    useMemo(() => eventColumns(showSource), [showSource]),
+    useDeskWidths(useMemo(() => eventColumns(showSource), [showSource])),
     'summary',
   )
   return (

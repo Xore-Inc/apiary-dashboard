@@ -40,7 +40,10 @@ export function Panel({
   const inRecord = useContext(DetailContext)
   const body = (
     <VStack gap={4}>
-      <HStack hAlign="between" vAlign="center">
+      {/* The head wraps: on a phone a long title, a filter and a link do not
+          fit one line, and what does not fit goes under the title whole
+          instead of being pressed against it or cut by the page. */}
+      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
         <Heading level={3} accessibilityLevel={2}>
           {title}
         </Heading>

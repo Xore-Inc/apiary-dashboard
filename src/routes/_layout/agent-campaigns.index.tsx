@@ -4,7 +4,6 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Grid } from '@astryxdesign/core/Grid'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute } from '@tanstack/react-router'
@@ -18,6 +17,7 @@ import { entityHref } from '#/lib/entities'
 import { ensure, usePageQuery } from '#/lib/query'
 import { agentCampaignsQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/agent-campaigns/')({
   ssr: pageSsr,
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/_layout/agent-campaigns/')({
   pendingComponent: AgentCampaignsPage,
 })
 
-const columns: TableColumn<AgentCampaign>[] = [
+const columns: RoomyColumn<AgentCampaign>[] = [
   {
     key: 'timestamp',
     header: 'Detected',
@@ -62,6 +62,7 @@ const columns: TableColumn<AgentCampaign>[] = [
     key: 'id',
     header: 'Campaign',
     width: pixel(136),
+    deskWidth: 160,
     renderCell: (row) => <Text type="code">{row.id}</Text>,
   },
   {

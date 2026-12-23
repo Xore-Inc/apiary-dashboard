@@ -463,7 +463,7 @@ function ActivityPanel() {
     <Panel
       title="Activity, last 24h"
       action={
-        <HStack gap={2} vAlign="center">
+        <HStack gap={2} vAlign="center" wrap="wrap">
           {offered.length > 0 && (
             <SensorPicker
               label="Sensors"
@@ -594,7 +594,7 @@ function FeedsPanel({ rows }: { rows: Unavailable<SensorFeed[]> }) {
     <Panel
       title="Sensor feeds"
       action={
-        <HStack gap={2} vAlign="center">
+        <HStack gap={2} vAlign="center" wrap="wrap">
           {offered.length > 0 && (
             <SensorPicker
               label="Sensors"

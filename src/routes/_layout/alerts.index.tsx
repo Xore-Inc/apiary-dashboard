@@ -2,9 +2,8 @@ import { pageSsr } from '#/lib/pageSsr'
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
-import { HStack } from '@astryxdesign/core/Stack'
+import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
@@ -28,6 +27,7 @@ import { alertsQuery, openAlertCountQuery } from '#/data/resources'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { eventWindow, isRange } from '#/lib/range'
 import type { RangeId, WindowParams } from '#/lib/range'
+import type { RoomyColumn } from '#/lib/columns'
 
 type View = 'new' | 'acknowledged'
 
@@ -69,7 +69,7 @@ export const Route = createFileRoute('/_layout/alerts/')({
   pendingComponent: AlertsPage,
 })
 
-const columns: TableColumn<AlertGroup>[] = [
+const columns: RoomyColumn<AlertGroup>[] = [
   {
     key: 'severity',
     header: 'Severity',
@@ -80,18 +80,29 @@ const columns: TableColumn<AlertGroup>[] = [
     key: 'kind',
     header: 'Kind',
     width: pixel(104),
+    deskWidth: 128,
     renderCell: (row) => <Token label={row.kind} size="sm" />,
   },
   {
     key: 'message',
     header: 'Message',
-    width: proportional(4),
+    // The message is the alert: it is never cut. It wraps, and on a phone
+    // the column ends with the screen, so the whole message is read without
+    // moving the table; one line of it showed 11 of 78 characters.
+    width: proportional(4, { minWidth: 176 }),
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      <HStack gap={1.5} vAlign="start">
         {row.members.length > 1 && (
           <Token label={`×${row.members.length}`} size="sm" />
         )}
-        <Text maxLines={1}>{row.message}</Text>
+        {/* Fills the cell, and breaks a hash that has no space in it. Text
+            applies its word break only together with a line limit, so the
+            limit is one that no alert reaches. */}
+        <StackItem size="fill">
+          <Text textWrap="wrap" wordBreak="break-word" maxLines={40}>
+            {row.message}
+          </Text>
+        </StackItem>
       </HStack>
     ),
   },
@@ -239,7 +250,9 @@ function AlertsPage() {
         }
         summary={
           first ? (
-            <HStack gap={2} vAlign="center">
+            // Wraps: on a phone the sentence took the row and the button
+            // beside it was left with "Load older …".
+            <HStack gap={2} vAlign="center" wrap="wrap">
               <Text type="supporting">
                 Showing {formatNumber(groups?.length ?? 0)} of{' '}
                 {formatNumber(first.total)} alerts in the range, newest first
