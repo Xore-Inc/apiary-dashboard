@@ -83,8 +83,8 @@ export const verbatimTheme = {
     "--duration-slow-min": "315ms",
     "--duration-slow": "420ms",
     "--duration-slow-max": "560ms",
-    "--font-family-body": "\"Schibsted Grotesk Variable\", system-ui, sans-serif",
-    "--font-family-heading": "\"Schibsted Grotesk Variable\", system-ui, sans-serif",
+    "--font-family-body": "\"Verbatim Ellipsis\", \"Schibsted Grotesk Variable\", system-ui, sans-serif",
+    "--font-family-heading": "\"Verbatim Ellipsis\", \"Schibsted Grotesk Variable\", system-ui, sans-serif",
     "--font-family-code": "\"Atkinson Hyperlegible Mono Variable\", ui-monospace, monospace",
     "--color-syntax-keyword": "light-dark(#ecebe6, #e4e3de)",
     "--color-syntax-string": "light-dark(#f0e2a6, #f0e2a6)",
@@ -339,7 +339,7 @@ export const verbatimTheme = {
         "lineHeight": "var(--text-display-3-leading)"
       },
       "base": {
-        "letterSpacing": "-0.02em"
+        "letterSpacing": "-0.03em"
       }
     },
     "button": {
@@ -671,7 +671,7 @@ export const verbatimTheme = {
     },
     "app-shell": {
       "base": {
-        "letterSpacing": "-0.02em"
+        "letterSpacing": "-0.42px"
       }
     },
     "link": {
@@ -721,12 +721,12 @@ export const verbatimTheme = {
         "ratio": 1.2
       },
       "body": {
-        "family": "Schibsted Grotesk Variable",
-        "fallbacks": "system-ui, sans-serif"
+        "family": "Verbatim Ellipsis",
+        "fallbacks": "\"Schibsted Grotesk Variable\", system-ui, sans-serif"
       },
       "heading": {
-        "family": "Schibsted Grotesk Variable",
-        "fallbacks": "system-ui, sans-serif",
+        "family": "Verbatim Ellipsis",
+        "fallbacks": "\"Schibsted Grotesk Variable\", system-ui, sans-serif",
         "weight": "bold"
       },
       "code": {

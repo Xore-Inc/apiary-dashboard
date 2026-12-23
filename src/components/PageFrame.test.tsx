@@ -23,8 +23,20 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
 }))
 
+// A phone: every (max-width) query matches.
+const onAPhone = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }))
+
 afterEach(() => {
   chosen.palette = undefined
+  vi.unstubAllGlobals()
   cleanup()
 })
 
@@ -59,5 +71,28 @@ describe('PageFrame title', () => {
     expect(title.textContent).toBe(long)
     expect(title.classList.contains('wrap-anywhere')).toBe(true)
     expect(classes(title)).toEqual(free)
+  })
+
+  it('sets a long title one step smaller on a phone and keeps it the first heading', () => {
+    onAPhone()
+    chosen.palette = 'verbatim'
+    render(<PageFrame title={<b>{long}</b>}>body</PageFrame>)
+    const title = screen.getByRole('heading', { level: 1 })
+    expect(title.tagName).toBe('H2')
+    expect(title.textContent).toBe(long)
+    expect(title.classList.contains('wrap-anywhere')).toBe(true)
+  })
+
+  it('keeps a short title at its size on a phone', () => {
+    onAPhone()
+    chosen.palette = 'verbatim'
+    render(<PageFrame title="0d76e885b9f6">body</PageFrame>)
+    expect(screen.getByRole('heading', { level: 1 }).tagName).toBe('H1')
+  })
+
+  it('leaves a long title as it is on a phone in the palettes of today', () => {
+    onAPhone()
+    render(<PageFrame title={long}>body</PageFrame>)
+    expect(screen.getByRole('heading', { level: 1 }).tagName).toBe('H1')
   })
 })

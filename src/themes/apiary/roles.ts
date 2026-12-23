@@ -87,6 +87,9 @@ export const SERIES = {
 export const TYPE = {
   /** Our voice. Schibsted Grotesk, SIL OFL 1.1. */
   sans: 'Schibsted Grotesk Variable',
+  /** One character, the ellipsis, taken from the mono face (styles.css): it
+   * stands before `sans` in the stack of our voice. */
+  ellipsis: 'Verbatim Ellipsis',
   /** Their voice. Atkinson Hyperlegible Mono, SIL OFL 1.1: 0 and O, 1 and l
    * are told apart at a glance, which is what hashes and addresses need. */
   mono: 'Atkinson Hyperlegible Mono Variable',

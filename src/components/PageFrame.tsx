@@ -1,4 +1,4 @@
-import { createContext } from 'react'
+import { createContext, isValidElement } from 'react'
 import type { ReactNode } from 'react'
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs'
 import {
@@ -10,6 +10,7 @@ import {
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Section } from '@astryxdesign/core/Section'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { useLocation } from '@tanstack/react-router'
 import { navItemFor, pageFor, sectionFor } from '#/lib/nav'
@@ -103,6 +104,24 @@ export function PageTrail({
   )
 }
 
+/** A title of more characters than this takes over two lines of the page's
+ * heading size on a phone. */
+const LONG_TITLE = 40
+
+/** How many characters a title has, whatever it is wrapped in. */
+function lengthOf(node: ReactNode): number {
+  if (typeof node === 'string' || typeof node === 'number')
+    return String(node).length
+  if (Array.isArray(node)) {
+    let total = 0
+    for (const child of node) total += lengthOf(child as ReactNode)
+    return total
+  }
+  if (isValidElement<{ children?: ReactNode }>(node))
+    return lengthOf(node.props.children)
+  return 0
+}
+
 /** The one page frame: trail, title row, description, key facts and
  * filters pinned at the top; the work scrolls under them, full width
  * unless a form caps it. Every page renders through it, so the title, the
@@ -125,6 +144,11 @@ export function PageFrame({
   // bolder face showed less than today, and a title cut after some lines
   // keeps its rest in a tooltip a phone cannot open.
   const whole = useReadings()
+  // On a phone a long title is set one step of the heading scale smaller, so
+  // that it takes fewer lines and pushes the page down less. It stays the
+  // page's first heading for a screen reader.
+  const phone = useMediaQuery('(max-width: 639px)')
+  const smaller = whole && phone && lengthOf(title) > LONG_TITLE
   return (
     <Layout
       height="fill"
@@ -151,7 +175,8 @@ export function PageFrame({
                 {/* The page's h1, set in the h2 type size (styles.css). */}
                 {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
                 <Heading
-                  level={1}
+                  level={smaller ? 2 : 1}
+                  accessibilityLevel={1}
                   maxLines={whole ? 0 : 1}
                   className={whole ? 'wrap-anywhere' : undefined}
                 >

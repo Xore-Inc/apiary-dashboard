@@ -60,6 +60,21 @@
 @import '@fontsource/crimson-text/latin-600.css';
 @import '@fontsource/crimson-text/latin-700.css';
 
+/* The ellipsis of the Verbatim look is the one of its mono face: one cell
+   wide, no wider than the ellipsis of the faces it replaces. The grotesk's
+   own is 1.5 px wider at the text size, and a cut text then showed a
+   character less than today. Named first in the look's font stack; it
+   holds this one character only. */
+@font-face {
+  font-family: 'Verbatim Ellipsis';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+2026;
+}
+
 /* The marker of the Verbatim look as utilities (bg-mark, text-on-mark), the
    way Astryx's tailwind-theme.css maps its own tokens. The values are the
    theme's local tokens (src/themes/apiary/roles.ts). */
