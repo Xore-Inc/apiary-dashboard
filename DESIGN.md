@@ -314,6 +314,12 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **The map's attribution.** Leaflet's attribution box is white with blue links in both modes. In this look it takes the card's ground and ink, and its links are underlined like every link; on white the dark mode's focus ring had 1.16:1.
 
+**Column heads.** A column head is semibold, and this face's semibold runs wider than the one it replaces. Heads are set a touch tighter than the text (-0.5 px), so a head takes no more room than today: "Commands" in an 88 px column was cut to "Comman…".
+
+**Two values in one narrow cell.** Where a cell holds a token and a name side by side (a technique's id and its name), the name moves under the token when both do not fit, as on a phone. The id was cut to one character there; a row that grows is the smaller loss.
+
+**Pages without a frame.** The run reports and the payload analysis draw their own head and are not inside the page frame (dashboard #836), so their text runs to the window's edge, today as in this look. They get no inset of their own here: measured, an inset of 24 px shows 24 to 48 px less of their widest tables (the HTTP table is 1,156 px wide and just fits a 1,440 px window today). The frame and tables that fit are #836.
+
 **Charts.** Series colours are `SERIES` in `roles.ts`, in the fixed order the charts assign them (blue, orange, teal, purple, pink), with separate steps for light and dark. Both sets pass the palette validator on paper and raised paper (lightness band, chroma, separation under colour-blindness, contrast). What falls outside the named series is a middle grey (`--color-data-other`), at 3.3:1 on light and 3.1:1 on dark.
 
 **Typefaces** are self-hosted from `@fontsource-variable`; both are under the SIL Open Font License 1.1 (`src/themes/apiary/licenses/`).

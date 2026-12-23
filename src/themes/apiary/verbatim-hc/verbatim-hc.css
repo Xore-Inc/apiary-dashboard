@@ -792,6 +792,7 @@
   .astryx-table-header-cell {
     border-block-end: 1px solid light-dark(#17171a, #ecebe6);
     color: light-dark(#2c2c30, #dcdcd7);
+    letter-spacing: -0.5px;
   }
 
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }

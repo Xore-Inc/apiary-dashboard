@@ -290,11 +290,15 @@ const componentsFor = (r: Roles) => ({
       boxShadow: `inset 0 0 0 1px ${css(r.fieldRule)}`,
     },
   },
-  // Column heads are small capitals of our voice, ruled in ink.
+  // Column heads are ruled in ink. They are semibold, and this face's
+  // semibold runs wider than the one it replaces: a touch tighter than the
+  // text, a head takes no more room than today ("Commands" in an 88 px
+  // column was cut to "Comman…").
   'table-header-cell': {
     base: {
       borderBlockEnd: `1px solid ${css(r.ruleStrong)}`,
       color: css(r.inkSoft),
+      letterSpacing: '-0.5px',
     },
   },
 })

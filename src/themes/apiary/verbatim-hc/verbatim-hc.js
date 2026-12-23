@@ -684,7 +684,8 @@ export const verbatimHcTheme = {
     "table-header-cell": {
       "base": {
         "borderBlockEnd": "1px solid light-dark(#17171a, #ecebe6)",
-        "color": "light-dark(#2c2c30, #dcdcd7)"
+        "color": "light-dark(#2c2c30, #dcdcd7)",
+        "letterSpacing": "-0.5px"
       }
     }
   },
