@@ -69,7 +69,11 @@ export function TokenInspector({
 export function TriggerInspector({ trigger }: { trigger: CanaryTrigger }) {
   return (
     <VStack gap={4}>
-      <Token size="sm" color="red" label={trigger.type} />
+      {/* In a row of its own, as the button below: a token straight in
+          the column stretched into a bar across the page. */}
+      <HStack>
+        <Token size="sm" color="red" label={trigger.type} />
+      </HStack>
       <Text>{trigger.memo}</Text>
       <MetadataList label={{ position: 'start', width: 96 }}>
         <MetadataListItem label="Fired">
