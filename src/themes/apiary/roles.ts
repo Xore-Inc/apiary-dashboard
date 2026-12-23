@@ -28,6 +28,8 @@ export const ROLES = {
   inkFaint: ['#8b8b90', '#74747a'],
   rule: ['#d5d3cb', '#3b3b42'],
   ruleStrong: ['#17171a', '#ecebe6'],
+  /** The edge of a field or a second-rank button: 3:1 or more on paper. */
+  fieldRule: ['#8b8b90', '#74747a'],
   // Tape: their voice. Dark in both modes, never pure black.
   tape: ['#303036', '#111113'],
   tapeRaised: ['#3b3b42', '#1a1a1d'],
@@ -52,6 +54,7 @@ export const ROLES = {
 
 /** What the high-contrast version replaces: stronger text, rules and status. */
 export const ROLES_HC = {
+  fieldRule: ['#000000', '#ffffff'],
   paper: ['#ffffff', '#151517'],
   ink: ['#000000', '#ffffff'],
   inkSoft: ['#2c2c30', '#dcdcd7'],

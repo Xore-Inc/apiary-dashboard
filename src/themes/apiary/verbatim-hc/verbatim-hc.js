@@ -132,7 +132,7 @@ export const verbatimHcTheme = {
     "--color-error-muted": "light-dark(#f6dcd6, #45201c)",
     "--color-warning-muted": "light-dark(#f3e6bd, #3d3312)",
     "--color-border": "light-dark(#6c6c72, #8f8f96)",
-    "--color-border-emphasized": "light-dark(#17171a, #ecebe6)",
+    "--color-border-emphasized": "light-dark(#000000, #ffffff)",
     "--color-skeleton": "light-dark(#eceae4, #1c1c1f)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
     "--color-tint-hover": "light-dark(black, white)",
@@ -351,7 +351,7 @@ export const verbatimHcTheme = {
       },
       "variant:secondary": {
         "backgroundColor": "transparent",
-        "boxShadow": "inset 0 0 0 1px light-dark(#55555b, #a8a8a2)"
+        "boxShadow": "inset 0 0 0 1px light-dark(#000000, #ffffff)"
       }
     },
     "badge": {

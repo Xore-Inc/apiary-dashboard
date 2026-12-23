@@ -65,6 +65,24 @@ describe('Verbatim roles', () => {
     }
   }
 
+  it('draws the edge of a field at 3:1 or more, and the focus ring clearly stronger', () => {
+    for (const roles of Object.values(SETS)) {
+      for (const index of [0, 1]) {
+        for (const ground of ['paper', 'paperRaised'] as const)
+          expect(
+            contrast(roles.fieldRule[index], roles[ground][index]),
+          ).toBeGreaterThanOrEqual(3)
+      }
+    }
+    // Standard: the ring is ink (light) or the marker (dark), the edge a grey.
+    expect(contrast(ROLES.ink[0], ROLES.paper[0])).toBeGreaterThan(
+      3 * contrast(ROLES.fieldRule[0], ROLES.paper[0]),
+    )
+    expect(contrast(ROLES.mark[1], ROLES.paper[1])).toBeGreaterThan(
+      3 * contrast(ROLES.fieldRule[1], ROLES.paper[1]),
+    )
+  })
+
   it('softens the tape against the paper in light mode', () => {
     // Pure black on pure white is 21:1. The tape stays clearly the darker
     // voice, well below that glare.
