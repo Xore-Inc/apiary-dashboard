@@ -177,7 +177,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sources/$ip/payloads` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/api/canarytoken/$id/download` | 401 | allow | allow | route handler session check |
+| `/api/canarytoken/$id/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/live-feed/$runId/$analyzerId` | 401 | allow | allow | route handler session check |
 | `/api/payload/$hash/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |

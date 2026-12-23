@@ -100,6 +100,7 @@ On the server:
 
 - every server function call is **gated before its body is decoded** (`src/server/serverFnGate.ts`): the **same-origin check** first (a cross-site state-changing call gets 403, and a state-changing one must carry the `x-csrf-token` header the dashboard's own fetch adds), then the session. Without one, only the public query (opening a share link) is reachable; every other call gets the same short 401, and a failed public call answers with its status alone, the detail in the server log;
 - every query is **authorized for the caller**: no session → 401; a viewer calling any write → 403 (viewers are read-only, APIARY#3857); the canonical permissions are in `src/server/authorize.ts`;
+- canarytokens: the list of deployed tokens and their artifact downloads are administrators'; a viewer sees what has fired, without the token's id (the backend leaves it out), and a note where the list would be;
 - direct handlers (`/api/*`) check the session themselves; `/healthz` is deliberately public; `/readyz` answers everyone yes or no and adds the listeners and reasons for the service token in `x-service-token`; `/metrics` needs that token;
 - the firewall blocklist export (`/export/portbridge-manual-blackhole.txt`) takes the VPS pull's own signed service identity (`X-Export-Assertion`, APIARY#4432) or a signed-in session the query policy allows; the retired unsigned `X-Export-Token` only until `EXPORT_IDENTITY_MODE=enforce` (see below);
 - `/auth/logout` needs a same-origin Origin or Referer, then destroys the session.

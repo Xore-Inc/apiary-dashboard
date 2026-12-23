@@ -56,6 +56,8 @@ export function routePolicy(
   if (route === '/admin') return 'admin-page'
   if (route === '/shared/$token') return 'share-code'
   if (route === '/api/payload/$hash/download') return 'admin-handler'
+  // A canarytoken's artifact is bait: admin only.
+  if (route === '/api/canarytoken/$id/download') return 'admin-handler'
   // APIARY#4222/#4223: operator uploads are admin only (GET answers 401/403/405).
   if (route === '/api/upload/$kind') return 'admin-handler'
   // APIARY#4220: recordings are admin only. The live view's session check is

@@ -385,6 +385,10 @@ export const artifactFile =
 
 export const canarytokenFile =
   (id: string) => async (_search: URLSearchParams, reach: Reach) => {
+    // A token's artifact is bait: administrators only, like the list of
+    // tokens. Refused here first, and the backend refuses a viewer too.
+    const refused = adminOnly(reach)
+    if (refused) return refused
     // canarytokens.rs::download fetches the artifact from the platform itself
     // and serves it with the type that platform mints for the token type
     // (canarytokens.rs:391); a `web_image` has none and is a 400 there
