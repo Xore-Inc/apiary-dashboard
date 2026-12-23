@@ -1,6 +1,7 @@
 // Settings, preferences and shell adapters: one realistic wire fixture per
 // endpoint, mapped to the page types the settings page already renders.
 import { describe, expect, it } from 'vitest'
+import { themeName } from '#/themes/appTheme'
 import type {
   ConfigWire,
   MailWire,
@@ -125,7 +126,6 @@ describe('preferences adapters', () => {
     const prefs = preferencesDocument({ preferences: doc, revision: 3 })
     expect(prefs).toEqual({
       theme: 'dark',
-      palette: 'sage',
       density: 'compact',
       motion: 'off',
       highContrast: true,
@@ -154,13 +154,63 @@ describe('preferences adapters', () => {
     })
   })
 
-  it('drops the wire-only preserve_filters and keeps an unknown palette', () => {
-    // `palette` is shape-checked by the backend, not list-checked, so a new
-    // theme name has to survive the round trip; `preserve_filters` is stored
-    // and never rendered, so it must not reach the page.
-    const prefs = preferences({ ...doc, palette: 'nightwatch' })
-    expect(prefs.palette).toBe('nightwatch')
-    expect(prefs).not.toHaveProperty('preserve_filters')
+  it('drops the wire-only preserve_filters', () => {
+    // Stored and never rendered, so it must not reach the page.
+    expect(preferences(doc)).not.toHaveProperty('preserve_filters')
+  })
+
+  it('reads the same preferences whatever theme was once chosen', () => {
+    // There is one look. A stored choice of any earlier theme (APIARY's nine
+    // palettes, Astryx's own themes, the old dashboard's 'default', a name no
+    // build offered) picks nothing: mode and contrast are the reader's own
+    // and stay, and nothing sends the old name back to the store.
+    const now = preferences({ ...doc, palette: 'verbatim' })
+    for (const stored of [
+      'claude',
+      'slate',
+      'sage',
+      'lavender',
+      'lime',
+      'amber',
+      'ocean',
+      'rose',
+      'neon',
+      'neutral',
+      'butter',
+      'chocolate',
+      'gothic',
+      'matcha',
+      'stone',
+      'y2k',
+      'default',
+      'nightwatch',
+    ]) {
+      const prefs = preferences({ ...doc, palette: stored })
+      expect(prefs, stored).toEqual(now)
+      expect(prefs, stored).not.toHaveProperty('palette')
+      expect([prefs.theme, prefs.highContrast], stored).toEqual([
+        doc.theme,
+        doc.high_contrast,
+      ])
+      expect(preferencesPatch(prefs), stored).not.toHaveProperty('palette')
+      // Whatever mode and contrast the reader had with that theme stay theirs.
+      for (const theme of ['light', 'dark', 'system'] as const)
+        for (const high_contrast of [false, true]) {
+          const own = preferences({
+            ...doc,
+            palette: stored,
+            theme,
+            high_contrast,
+          })
+          expect([own.theme, own.highContrast], stored).toEqual([
+            theme,
+            high_contrast,
+          ])
+          expect(themeName(own.highContrast), stored).toBe(
+            high_contrast ? 'verbatim-hc' : 'verbatim',
+          )
+        }
+    }
   })
 
   it('falls back when a document predates an enum the page now offers', () => {

@@ -15,7 +15,6 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { useLocation } from '@tanstack/react-router'
 import { navItemFor, pageFor, sectionFor } from '#/lib/nav'
 import { Pending } from './Pending'
-import { useReadings } from './LineReading'
 
 type PageFrameProps = {
   title: ReactNode
@@ -139,16 +138,11 @@ export function PageFrame({
   footer,
   children,
 }: PageFrameProps) {
-  // In the new look a title (often a captured value) is never cut: it wraps
-  // over as many lines as it needs, also on a phone. One line of the wider,
-  // bolder face showed less than today, and a title cut after some lines
-  // keeps its rest in a tooltip a phone cannot open.
-  const whole = useReadings()
   // On a phone a long title is set one step of the heading scale smaller, so
   // that it takes fewer lines and pushes the page down less. It stays the
   // page's first heading for a screen reader.
   const phone = useMediaQuery('(max-width: 639px)')
-  const smaller = whole && phone && lengthOf(title) > LONG_TITLE
+  const smaller = phone && lengthOf(title) > LONG_TITLE
   return (
     <Layout
       height="fill"
@@ -173,12 +167,15 @@ export function PageFrame({
                   </Text>
                 )}
                 {/* The page's h1, set in the h2 type size (styles.css). */}
-                {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
+                {/* A title (often a captured value) is never cut: it wraps
+                    over as many lines as it needs, also on a phone. A title
+                    cut after some lines keeps its rest in a tooltip a phone
+                    cannot open. */}
                 <Heading
                   level={smaller ? 2 : 1}
                   accessibilityLevel={1}
-                  maxLines={whole ? 0 : 1}
-                  className={whole ? 'wrap-anywhere' : undefined}
+                  maxLines={0}
+                  className="wrap-anywhere"
                 >
                   {title}
                 </Heading>

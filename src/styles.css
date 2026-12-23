@@ -5,60 +5,11 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/core/tailwind-theme.css';
-@import './themes/neutral/neutral-family.css';
-@import './themes/astryx/butter/butter.css';
-@import './themes/astryx/chocolate/chocolate.css';
-@import './themes/astryx/gothic/gothic.css';
-@import './themes/astryx/matcha/matcha.css';
-@import './themes/astryx/stone/stone.css';
-@import './themes/astryx/y2k/y2k.css';
 @import './themes/apiary/verbatim/verbatim.css';
 @import './themes/apiary/verbatim-hc/verbatim-hc.css';
-/* Self-hosted fonts (Latin) for every theme Settings offers; a face downloads
-   only when a theme on screen uses it. */
+/* The theme's two faces, self-hosted (licences: src/themes/apiary/licenses). */
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
-@import '@fontsource/figtree/latin-400.css';
-@import '@fontsource/figtree/latin-500.css';
-@import '@fontsource/figtree/latin-600.css';
-@import '@fontsource/figtree/latin-700.css';
-@import '@fontsource/jetbrains-mono/latin-400.css';
-@import '@fontsource/jetbrains-mono/latin-500.css';
-@import '@fontsource/jetbrains-mono/latin-600.css';
-@import '@fontsource/jetbrains-mono/latin-700.css';
-@import '@fontsource/outfit/latin-400.css';
-@import '@fontsource/outfit/latin-500.css';
-@import '@fontsource/outfit/latin-600.css';
-@import '@fontsource/outfit/latin-700.css';
-@import '@fontsource/sarina/latin-400.css';
-@import '@fontsource/albert-sans/latin-400.css';
-@import '@fontsource/albert-sans/latin-500.css';
-@import '@fontsource/albert-sans/latin-600.css';
-@import '@fontsource/albert-sans/latin-700.css';
-@import '@fontsource/fraunces/latin-400.css';
-@import '@fontsource/fraunces/latin-500.css';
-@import '@fontsource/fraunces/latin-600.css';
-@import '@fontsource/fraunces/latin-700.css';
-@import '@fontsource/fustat/latin-400.css';
-@import '@fontsource/fustat/latin-500.css';
-@import '@fontsource/fustat/latin-600.css';
-@import '@fontsource/fustat/latin-700.css';
-@import '@fontsource/dm-sans/latin-400.css';
-@import '@fontsource/dm-sans/latin-500.css';
-@import '@fontsource/dm-sans/latin-600.css';
-@import '@fontsource/dm-sans/latin-700.css';
-@import '@fontsource/playwrite-us-trad/latin-400.css';
-@import '@fontsource/montserrat/latin-400.css';
-@import '@fontsource/montserrat/latin-500.css';
-@import '@fontsource/montserrat/latin-600.css';
-@import '@fontsource/montserrat/latin-700.css';
-@import '@fontsource/poppins/latin-400.css';
-@import '@fontsource/poppins/latin-500.css';
-@import '@fontsource/poppins/latin-600.css';
-@import '@fontsource/poppins/latin-700.css';
-@import '@fontsource/crimson-text/latin-400.css';
-@import '@fontsource/crimson-text/latin-600.css';
-@import '@fontsource/crimson-text/latin-700.css';
 
 /* The ellipsis of the Verbatim look is the one of its mono face: one cell
    wide, no wider than the ellipsis of the faces it replaces. The grotesk's

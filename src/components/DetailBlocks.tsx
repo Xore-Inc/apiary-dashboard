@@ -13,12 +13,7 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 import { Panel } from './DashboardBlocks'
 import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
-import {
-  ReadingLine,
-  RecordedLine,
-  useReadings,
-  useTapeColumns,
-} from './LineReading'
+import { ReadingLine, RecordedLine, useTapeColumns } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
@@ -120,12 +115,11 @@ export const attckUrl = (id: string) =>
   `https://attack.mitre.org/techniques/${id.replaceAll('.', '/')}/`
 
 /** A technique: its id and its name. In a narrow column (a phone) the two
- * share about a hundred pixels, and the id was cut to one character. In the
- * new look the name moves under the id there, so both are whole. */
+ * share about a hundred pixels, and the id was cut to one character: the
+ * name moves under the id there, so both are whole. */
 function TechniqueCell({ row }: { row: Technique }) {
-  const onTape = useReadings()
   return (
-    <HStack gap={2} vAlign="center" wrap={onTape ? 'wrap' : undefined}>
+    <HStack gap={2} vAlign="center" wrap="wrap">
       <Token size="sm" color="blue" label={row.id} href={attckUrl(row.id)} />
       <Text>{row.name}</Text>
     </HStack>

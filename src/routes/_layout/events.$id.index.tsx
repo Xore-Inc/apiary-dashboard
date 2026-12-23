@@ -11,11 +11,7 @@ import { RelatedPanel } from '#/components/Related'
 import { Panel } from '#/components/DashboardBlocks'
 import { EventsPanel, attckUrl } from '#/components/DetailBlocks'
 import { EntityLink } from '#/components/EntityLink'
-import {
-  ReadingDetail,
-  RecordedLine,
-  useReadings,
-} from '#/components/LineReading'
+import { ReadingDetail, RecordedLine } from '#/components/LineReading'
 import { LegendRow } from '#/components/LegendRow'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
@@ -39,7 +35,6 @@ export const Route = createFileRoute('/_layout/events/$id/')({
 })
 
 function EventOverview() {
-  const onTape = useReadings()
   const loaded = usePageQuery(eventDetailQuery(parent.useParams().id))
   const related = relatedQuery('event', Route.useParams().id)
   // Its panels as skeletons until the event is here.
@@ -50,7 +45,7 @@ function EventOverview() {
   // A reading never pushes a recorded field down. One sentence stands under
   // its line; a line read in several numbered parts gets them as a legend
   // beside it (LegendRow).
-  const legend = onTape && (event.reading?.clauses.length ?? 0) > 1
+  const legend = (event.reading?.clauses.length ?? 0) > 1
   // The artefacts this sensor exists to capture, each once, in its own terms.
   // The sensor's own Content-Type, when the captured headers carry one (noted, not trusted).
   const headers = readField(event.fields, 'headers')

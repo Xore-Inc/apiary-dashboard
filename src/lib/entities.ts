@@ -48,7 +48,7 @@ type EntityDef = {
   /** Values rendered in monospace (hashes, commands, credentials…). */
   isCode?: boolean
   /** The value is the visitor's own words (what was typed or sent), not
-   * something we derived: the new look sets it on tape, whole. */
+   * something we derived: it is set on tape, whole. */
   isRecorded?: boolean
 }
 

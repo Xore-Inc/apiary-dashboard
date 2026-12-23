@@ -47,7 +47,7 @@ import type { BackendGap } from '#/lib/backendGap'
 import { useTypedText } from '#/lib/useTypedText'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
-import { ReadingLine, RecordedLine, tiesOf, useReadings } from './LineReading'
+import { ReadingLine, RecordedLine, tiesOf } from './LineReading'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
 import { SeverityToken } from './SeverityToken'
@@ -73,7 +73,6 @@ export function Timeline({
   empty?: string
 }) {
   const [kind, setKind] = useState<'all' | TimelineKind>('all')
-  const onTape = useReadings()
   if (isBackendGap(loaded)) return <PanelBackendGap detail={loaded.gap} />
   // Still loading: a few hours of entries as skeletons.
   if (!loaded)
@@ -146,7 +145,7 @@ export function Timeline({
                 key={`${item.kind}-${item.id}`}
                 // Titles carry attacker strings (long paths without spaces): they break anywhere.
                 label={
-                  onTape && item.recorded ? (
+                  item.recorded ? (
                     // Their words: on tape and whole, the reading under them.
                     <VStack gap={0.5}>
                       <RecordedLine

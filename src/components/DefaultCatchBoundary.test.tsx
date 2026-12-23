@@ -13,7 +13,7 @@ import {
 } from '@tanstack/react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '#/data/errors'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { DefaultCatchBoundary } from './DefaultCatchBoundary'
 
 const answers: Array<ApiError | string> = []
@@ -45,7 +45,7 @@ async function open(...queue: Array<ApiError | string>) {
     loader: layoutRead,
     staleTime: Infinity,
     component: () => (
-      <Theme theme={neutralTheme}>
+      <Theme theme={verbatimTheme}>
         <Outlet />
       </Theme>
     ),

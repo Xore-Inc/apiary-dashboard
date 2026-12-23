@@ -1,2 +1,2 @@
-// The high-contrast version uses the same icons.
-export { neutralIconRegistry as verbatimHcIconRegistry } from '../../neutral/icons'
+// The dashboard's icon set, shared by both versions of the theme.
+export { apiaryIconRegistry as verbatimHcIconRegistry } from '../icons'

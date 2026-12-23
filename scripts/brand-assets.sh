@@ -1,74 +1,49 @@
 #!/usr/bin/env bash
-# Rebuilds the APIARY brand rasters from the hand-authored marks in
-# public/brand/*.svg. Needs rsvg-convert (librsvg) and python3; nothing else.
+# Rebuilds the favicon set and the install icons from the mark
+# (public/brand/verbatim/apiary-mark.svg): the A in ink on the marker.
+# Needs rsvg-convert (librsvg) and python3; nothing else.
 #
 #   scripts/brand-assets.sh
 #
-# Two marks, one honeycomb cell with a honeycomb inside it:
-#   seven cells  public/brand/apiary-compact-mark-for-{light,dark}.svg
-#                one centre cell and six around it. The master: the top bar,
-#                the compact PNGs, favicon 48, the touch and install icons.
-#   three cells  public/brand/apiary-mark-small.svg
-#                three cells in a triangle, larger and with wider gaps, so the
-#                structure survives at favicon size. Used at 16 and 32 px only
-#                (favicon-16x16.png, favicon-32x32.png and their favicon.ico
-#                entries).
-# Pixel sizes and their variant:
-#   16, 32 px    three cells      favicon-16x16.png, favicon-32x32.png, favicon.ico 16 and 32
-#   48 px        seven cells      favicon.ico 48
-#   64 px        seven cells      apiary-compact-mark-for-{light,dark}.png
-#   180, 192, 512 px and maskable seven cells on ivory (apple-touch, icon-192, icon-512, icon-maskable-512)
+# One artwork for every size and for light and dark: the marker is the same
+# in both.
+#   16, 32 px   favicon-16x16.png, favicon-32x32.png, favicon.ico 16 and 32
+#   48 px       favicon.ico 48
+#   180 px      apple-touch-icon.png
+#   192, 512 px icon-192.png, icon-512.png
+#   512 px      icon-maskable-512.png: the marker to the edge, the A inside
+#               the 80 % safe circle a platform's mask keeps.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 command -v rsvg-convert >/dev/null || { echo "brand-assets: needs rsvg-convert (librsvg)" >&2; exit 2; }
 command -v python3 >/dev/null || { echo "brand-assets: needs python3" >&2; exit 2; }
 
-BRAND=public/brand
-IVORY='#f7f6f2'
-COPPER='#af593f'
-path_of() { sed -n 's/.*d="\([^"]*\)".*/\1/p' "$1"; }
-FULL_D=$(path_of "$BRAND/apiary-compact-mark-for-light.svg")
-SMALL_D=$(path_of "$BRAND/apiary-mark-small.svg")
+MARK=public/brand/verbatim/apiary-mark.svg
+# The marker and the ink, and the A's outline, read from the mark itself.
+MARKER=$(sed -n 's/.*<rect[^>]*fill="\([^"]*\)".*/\1/p' "$MARK")
+INK=$(sed -n 's/.*<path[^>]*fill="\([^"]*\)".*/\1/p' "$MARK")
+A=$(sed -n 's/.*<path d="\([^"]*\)".*/\1/p' "$MARK")
+[ -n "$MARKER" ] && [ -n "$INK" ] && [ -n "$A" ] || { echo "brand-assets: cannot read $MARK" >&2; exit 2; }
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-
-# The mark (path data $1) as a square SVG: scale $2 about the centre, on
-# background $3 (empty: transparent), in fill $4.
-icon_svg() {
-  local d=$1 scale=$2 background=$3 fill=$4 rect=""
-  [ -n "$background" ] && rect="<rect width=\"16\" height=\"16\" fill=\"$background\"/>"
-  printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">%s<path fill="%s" fill-rule="evenodd" transform="translate(8 8) scale(%s) translate(-8 -8)" d="%s"/></svg>\n' \
-    "$rect" "$fill" "$scale" "$d"
-}
 
 render() { # svg-file size out
   rsvg-convert -w "$2" -h "$2" "$1" -o "$3"
 }
 
-# Compact marks for the top bar: vector, plus a 64 px raster for other uses.
-for variant in light dark; do
-  render "$BRAND/apiary-compact-mark-for-$variant.svg" 64 "$BRAND/apiary-compact-mark-for-$variant.png"
-done
+render "$MARK" 16 public/favicon-16x16.png
+render "$MARK" 32 public/favicon-32x32.png
+render "$MARK" 48 "$TMP/favicon-48.png"
+render "$MARK" 180 public/apple-touch-icon.png
+render "$MARK" 192 public/icon-192.png
+render "$MARK" 512 public/icon-512.png
 
-# Favicons: the bare mark, transparent. 16 and 32 px use the three-cell variant.
-icon_svg "$SMALL_D" 1 "" "$COPPER" > "$TMP/favicon-small.svg"
-icon_svg "$FULL_D" 1 "" "$COPPER" > "$TMP/favicon-full.svg"
-render "$TMP/favicon-small.svg" 16 public/favicon-16x16.png
-render "$TMP/favicon-small.svg" 32 public/favicon-32x32.png
-render "$TMP/favicon-full.svg" 48 "$TMP/favicon-48.png"
-
-# Touch and install icons: the seven-cell mark on ivory, a margin for the
-# rounded masks some platforms apply; the maskable one keeps the mark inside
-# the 80 % safe circle.
-icon_svg "$FULL_D" 0.72 "$IVORY" "$COPPER" > "$TMP/app.svg"
-icon_svg "$FULL_D" 0.6 "$IVORY" "$COPPER" > "$TMP/maskable.svg"
-render "$TMP/app.svg" 180 public/apple-touch-icon.png
-render "$TMP/app.svg" 192 public/icon-192.png
-render "$TMP/app.svg" 512 public/icon-512.png
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="%s"/><path fill="%s" transform="translate(12 12) scale(0.66) translate(-12 -12)" d="%s"/></svg>\n' \
+  "$MARKER" "$INK" "$A" > "$TMP/maskable.svg"
 render "$TMP/maskable.svg" 512 public/icon-maskable-512.png
 
-# favicon.ico: 16 and 32 px from the three-cell favicons, 48 px from the seven-cell one.
+# favicon.ico: 16, 32 and 48 px.
 python3 - "$TMP" <<'PY'
 import struct, sys
 tmp = sys.argv[1]
@@ -83,4 +58,4 @@ for size, data in images:
     offset += len(data)
 open('public/favicon.ico', 'wb').write(header + entries + blobs)
 PY
-echo "brand-assets: rebuilt $(ls "$BRAND" | wc -l) brand files and the favicon set"
+echo "brand-assets: rebuilt the favicon set and the install icons from $MARK"

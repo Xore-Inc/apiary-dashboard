@@ -7,7 +7,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { WizardDialog, statusOf } from './WizardDialog'
 
 let finished: string[] = []
@@ -15,7 +15,7 @@ function Harness() {
   const [open, setOpen] = useState(true)
   const [name, setName] = useState('')
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <p>{open ? 'open' : 'closed'}</p>
       <WizardDialog
         title="Make a thing"

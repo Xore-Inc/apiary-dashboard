@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import {
   ReadingDetail,
   ReadingLine,
@@ -9,12 +9,6 @@ import {
 } from './LineReading'
 import type { LineReading } from '#/data/types'
 
-const chosen = vi.hoisted(() => ({ palette: 'verbatim' }))
-vi.mock('#/lib/prefs', () => ({ usePreferences: () => chosen }))
-
-beforeEach(() => {
-  chosen.palette = 'verbatim'
-})
 afterEach(cleanup)
 
 // Documentation addresses and an invented command: no captured data.
@@ -99,31 +93,10 @@ it('has no reading where no rule matched, and says so on the event page', () => 
   ).toContain('no rule covers this line')
 })
 
-it('changes nothing for a reader who has not chosen the new look', () => {
-  chosen.palette = 'claude'
-  const recorded = render(<RecordedLine text={line} reading={reading} />)
-  expect(recorded.container.textContent).toBe(line)
-  expect(recorded.container.querySelector('mark')).toBeNull()
-  expect(render(<ReadingLine reading={reading} />).container.textContent).toBe(
-    '',
-  )
-  expect(
-    render(<ReadingDetail reading={reading} />).container.textContent,
-  ).toBe('')
-  expect(
-    render(<ReadingDetail reading={undefined} />).container.textContent,
-  ).toBe('')
-})
-
-it('sets the recorded line on tape in the new look, and leaves it as code text for everybody else', () => {
+it('sets the recorded line on tape', () => {
   const tape = render(<RecordedLine text={line} reading={undefined} />)
   // Astryx Code is the piece of tape; the theme paints it.
   expect(tape.container.querySelector('code')?.textContent).toBe(line)
-  cleanup()
-  chosen.palette = 'cloud'
-  const plain = render(<RecordedLine text={line} reading={reading} />)
-  expect(plain.container.querySelector('code')).toBeNull()
-  expect(plain.container.textContent).toBe(line)
 })
 
 it('numbers the marked parts and the sentences alike, from the number it is given', () => {
@@ -226,12 +199,7 @@ it('links the line on the tape when it leads somewhere', () => {
   expect(link?.querySelector('code')?.textContent).toBe(line)
 })
 
-it('shows one recorded value whole on tape, or as one line of code text', () => {
+it('shows one recorded value whole on tape', () => {
   const tape = render(<RecordedValue>{'admin'}</RecordedValue>)
   expect(tape.container.querySelector('code')?.textContent).toBe('admin')
-  cleanup()
-  chosen.palette = 'cloud'
-  const plain = render(<RecordedValue>{'admin'}</RecordedValue>)
-  expect(plain.container.querySelector('code')).toBeNull()
-  expect(plain.container.textContent).toBe('admin')
 })

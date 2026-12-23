@@ -2,6 +2,8 @@
 // on (WCAG 2.2 AA, 4.5:1), in both modes and in high contrast; and the tape
 // is softened against the paper, so that a long shift is not spent between
 // pure black and pure white.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ROLES, ROLES_HC } from './roles'
 import type { Pair } from './roles'
@@ -106,5 +108,35 @@ describe('Verbatim roles', () => {
     expect(contrast(ROLES.paper[1], ROLES.tape[1])).toBeGreaterThan(1.2)
     expect(contrast(ROLES.tapeRule[1], ROLES.tape[1])).toBeGreaterThan(2)
     expect(contrast(ROLES.tapeRule[1], ROLES.paper[1])).toBeGreaterThan(1.6)
+  })
+  it("gives the browser's own chrome and the install icon the paper", () => {
+    // The tab strip and a phone's address bar (theme-color in the root
+    // route), the installed app's frame (the manifest), the marker and the
+    // ink of the mark the icons are made from.
+    const root = readFileSync(
+      join(import.meta.dirname, '../../routes/__root.tsx'),
+      'utf8',
+    )
+    const colors = [...root.matchAll(/content: '(#[0-9a-f]{6})'/g)].map(
+      (m) => m[1],
+    )
+    expect(colors).toEqual([ROLES.paper[0], ROLES.paper[1]])
+    const manifest = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../public/site.webmanifest'),
+        'utf8',
+      ),
+    ) as { theme_color: string; background_color: string }
+    expect(manifest.theme_color).toBe(ROLES.paper[1])
+    expect(manifest.background_color).toBe(ROLES.paper[1])
+    const mark = readFileSync(
+      join(
+        import.meta.dirname,
+        '../../../public/brand/verbatim/apiary-mark.svg',
+      ),
+      'utf8',
+    )
+    expect(mark).toContain(`fill="${ROLES.mark[0]}"`)
+    expect(mark).toContain(`fill="${ROLES.ink[0]}"`)
   })
 })

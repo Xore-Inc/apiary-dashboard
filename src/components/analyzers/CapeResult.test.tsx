@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import type { CapeRun } from '#/data/types'
 import { CapeResult } from './CapeResult'
 
@@ -31,7 +31,7 @@ const base: CapeRun = {
 }
 
 const wrap = (node: React.ReactNode) => (
-  <Theme theme={neutralTheme}>{node}</Theme>
+  <Theme theme={verbatimTheme}>{node}</Theme>
 )
 
 afterEach(cleanup)

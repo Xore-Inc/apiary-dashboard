@@ -58,18 +58,15 @@ const text = (value: string | undefined): string => value ?? ''
  * should be unreachable; `system`/`comfortable`/`osm` are the fallbacks for
  * a document written by an older backend, not a silent repair.
  *
- * `palette` is the one field deliberately NOT in a list: the backend checks
- * its shape only, so a new theme name is preserved rather than dropped
- * (preferences.rs `theme_name`). It is cast rather than narrowed.
- *
  * Two wire fields have no page field and are dropped: `preserve_filters`
- * (kept in the store, never rendered) and `notify_canary` — which does not
- * exist on the wire at all, so the page's `notifyCanary` always reads
- * false. */
+ * (kept in the store, never rendered) and `palette`. The dashboard has one
+ * look, so what a reader once chose as a palette picks nothing; the backend
+ * moves every stored choice to `verbatim` (preferences.rs `move_to_look`).
+ * `notify_canary` does not exist on the wire at all, so the page's
+ * `notifyCanary` always reads false. */
 export function preferences(wire: PreferencesDocWire): Preferences {
   return {
     theme: asOneOf(wire.theme, ['system', 'dark', 'light'], 'system'),
-    palette: wire.palette as Preferences['palette'],
     density: asOneOf(wire.density, ['comfortable', 'compact'], 'comfortable'),
     motion: asOneOf(wire.reduced_motion, ['system', 'on', 'off'], 'system'),
     highContrast: wire.high_contrast,
@@ -162,7 +159,6 @@ export function preferencesPatch(
     if (value !== undefined) patch[key] = value
   }
   set('theme', changed.theme)
-  set('palette', changed.palette)
   set('density', changed.density)
   set('reduced_motion', changed.motion)
   set('collapsed_sidebar', changed.collapsedSidebar)
@@ -221,7 +217,7 @@ export const preferencesResetBody = (
  * adapter's own test is what catches it. */
 export const DEFAULT_PREFERENCES_WIRE: PreferencesDocWire = {
   theme: 'system',
-  palette: 'claude',
+  palette: 'verbatim',
   density: 'comfortable',
   reduced_motion: 'system',
   collapsed_sidebar: false,

@@ -64,8 +64,7 @@ const FIXED: Array<[string, number | number[]]> = [
   ['/favicon.ico', 200],
   ['/favicon-32x32.png', 200],
   ['/site.webmanifest', 200],
-  ['/brand/apiary-compact-mark-for-light.png', 200],
-  ['/brand/apiary-compact-mark-for-dark.png', 200],
+  ['/brand/verbatim/apiary-mark.svg', 200],
   ['/no-such-page', 404],
   ['/sources/10.0.0.1', 404],
   // An admin-only page is the same page to a viewer whatever the id (its query

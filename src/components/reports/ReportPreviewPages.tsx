@@ -11,7 +11,6 @@
 import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
-import { Theme } from '@astryxdesign/core/theme'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { useRef } from 'react'
@@ -21,7 +20,7 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import type { ReportDefinition, ReportPreview, ReportsData } from '#/data/types'
 import { formatDateTime } from '#/lib/format'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { InMode } from '#/components/InMode'
 
 const PAGE_WIDTH = 300
 const PAGE_GAP = 12
@@ -240,7 +239,7 @@ function DocumentPages({
   return (
     // Zero intrinsic width: the strip scrolls inside the column instead of widening it.
     <VStack gap={2} style={{ width: 0, minWidth: '100%' }}>
-      <Theme theme={neutralTheme} mode={draft.theme}>
+      <InMode mode={draft.theme}>
         <div
           ref={strip}
           // A scroll region a keyboard can reach and scroll.
@@ -424,7 +423,7 @@ function DocumentPages({
             </Page>
           ))}
         </div>
-      </Theme>
+      </InMode>
       <HStack gap={1} vAlign="center">
         <StackItem size="fill">
           <Text type="supporting" color="secondary">

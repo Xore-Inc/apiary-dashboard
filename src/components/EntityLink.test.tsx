@@ -6,20 +6,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { CommandValue } from './CommandValue'
 import { EntityLink } from './EntityLink'
 
-// The reader's preferences come from the app's cache; here: none chosen yet,
-// unless a test chooses the new look.
-const chosen = vi.hoisted(() => ({ palette: undefined as string | undefined }))
-vi.mock('#/lib/prefs', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  usePreferences: () => (chosen.palette ? chosen : undefined),
-}))
-
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => () => {} }))
 
-afterEach(() => {
-  chosen.palette = undefined
-  cleanup()
-})
+afterEach(cleanup)
 
 describe('EntityLink', () => {
   it('links a command to its indicator page', () => {
@@ -33,8 +22,7 @@ describe('EntityLink', () => {
     ).toBe(true)
   })
 
-  it('sets a command and its decoded form on tape, whole, in the new look', () => {
-    chosen.palette = 'verbatim'
+  it('sets a command and its decoded form on tape, whole', () => {
     // An invented command: the hex spells "TEST".
     const raw = "echo -e '\\x54\\x45\\x53\\x54'"
     const { container } = render(<EntityLink kind="command" id={raw} />)
@@ -50,7 +38,6 @@ describe('EntityLink', () => {
   })
 
   it('keeps a command to three rows of tape where the same line stands whole on the page already', () => {
-    chosen.palette = 'verbatim'
     const raw = "echo -e '\\x54\\x45\\x53\\x54'"
     const { container } = render(
       <EntityLink kind="command" id={raw}>
