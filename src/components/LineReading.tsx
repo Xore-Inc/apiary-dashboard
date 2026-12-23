@@ -24,9 +24,10 @@ export const useReadings = (): boolean =>
 /** A link around a piece of tape. The link's underline would run through
  * their words, where it reads as underscores between them; so the tape itself
  * is never underlined, and a linked piece has a rule under it instead. The
- * link stays within the place it stands in, so the line wraps instead of
- * being cut. */
-export const TAPE_LINK = 'inline-block max-w-full border-b border-accent pb-0.5'
+ * link is as wide as its tape and stays within the place it stands in, so
+ * the line wraps instead of being cut. */
+export const TAPE_LINK =
+  'inline-block w-fit max-w-full border-b border-accent pb-0.5'
 
 /** The number that ties a part of a recorded line to the sentence about it,
  * where several lines or sentences stand together. */
