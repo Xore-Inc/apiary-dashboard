@@ -47,11 +47,19 @@ import {
 } from './lib'
 
 type Items = Record<string, string[]>
+/** A text the page cuts (an ellipsis, a line clamp, a cell that hides what
+ * does not fit): how many of its characters can be read. The inventory of
+ * items cannot see this, because the cut text is whole in the document. */
+type Cut = { text: string; full: number; visible: number }
 type Inventory = {
   palette: string
   pages: Record<string, string>
   /** `${page} @ ${width}` -> kind -> items */
   seen: Record<string, Items>
+  /** `${page} @ ${width}` -> the texts that are cut there. */
+  cut?: Record<string, Cut[]>
+  /** The same, in the account's own palette, in the same visit. */
+  ownCut?: Record<string, Cut[]>
   /** The second list only: the same visit in the account's own palette,
    * collected just before the palette under test was set. The data on the
    * page is the same, so the two must match item for item. */
@@ -147,6 +155,84 @@ const collect = (): Record<string, string[]> => {
       `code=${all('code, pre').length}`,
     ],
   }
+}
+
+/** Every text the page cuts, with the number of its characters that can be
+ * read. Runs in the page. A text counts as cut when part of it lies outside a
+ * box that hides what overflows it; a box that scrolls hides nothing, and
+ * ends the search upwards on its axis. White space is not counted. */
+const collectCut = (): Cut[] => {
+  const inline = new Set(['MARK', 'A', 'B', 'STRONG', 'EM', 'I', 'SMALL'])
+  const units = new Set<Element>()
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if ((node.nodeValue ?? '').trim() === '') continue
+    let el = node.parentElement
+    while (el && inline.has(el.tagName)) el = el.parentElement
+    if (el) units.add(el)
+  }
+  const hides = (value: string) => value === 'hidden' || value === 'clip'
+  const scrolls = (value: string) => value === 'auto' || value === 'scroll'
+  const out: Cut[] = []
+  const range = document.createRange()
+  for (const el of units) {
+    const box = el.getBoundingClientRect()
+    // Nothing to read (a label for screen readers only, a collapsed part).
+    if (box.width <= 1 || box.height <= 1) continue
+    let left = -Infinity
+    let right = Infinity
+    let top = -Infinity
+    let bottom = Infinity
+    let openX = true
+    let openY = true
+    for (
+      let p: Element | null = el;
+      p && (openX || openY);
+      p = p.parentElement
+    ) {
+      const style = getComputedStyle(p)
+      const r = p.getBoundingClientRect()
+      if (openX && hides(style.overflowX)) {
+        left = Math.max(left, r.left)
+        right = Math.min(right, r.right)
+      }
+      if (openY && hides(style.overflowY)) {
+        top = Math.max(top, r.top)
+        bottom = Math.min(bottom, r.bottom)
+      }
+      if (scrolls(style.overflowX)) openX = false
+      if (scrolls(style.overflowY)) openY = false
+    }
+    if (right === Infinity && bottom === Infinity) continue
+    const inside = (r: DOMRect) =>
+      r.left >= left - 1 &&
+      r.right <= right + 1 &&
+      r.top >= top - 1 &&
+      r.bottom <= bottom + 1
+    range.selectNodeContents(el)
+    if (inside(range.getBoundingClientRect())) continue
+    let full = 0
+    let visible = 0
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let t = texts.nextNode(); t; t = texts.nextNode()) {
+      const value = t.nodeValue ?? ''
+      for (let i = 0; i < value.length; i++) {
+        if (value[i].trim() === '') continue
+        full++
+        range.setStart(t, i)
+        range.setEnd(t, i + 1)
+        const r = range.getBoundingClientRect()
+        if ((r.width > 0 || r.height > 0) && inside(r)) visible++
+      }
+    }
+    if (visible < full)
+      out.push({
+        text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 160),
+        full,
+        visible,
+      })
+  }
+  return out
 }
 
 const visit = async (page: Page, path: string) => {
@@ -288,6 +374,8 @@ async function record(out: ListName) {
       .catch(() => {})
   }
   const own: Inventory['seen'] = {}
+  const cut: Record<string, Cut[]> = {}
+  const ownCut: Record<string, Cut[]> = {}
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
       const height = width > 600 ? 900 : 844
@@ -295,9 +383,11 @@ async function record(out: ListName) {
       await visit(page, path)
       if (palette) {
         own[`${name} @ ${width}`] = await page.evaluate(collect)
+        ownCut[`${name} @ ${width}`] = await page.evaluate(collectCut)
         await withPalette()
       }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
+      cut[`${name} @ ${width}`] = await page.evaluate(collectCut)
       // The shell scrolls inside itself, so a tall window is what shows the
       // whole page in one picture.
       await page.setViewportSize({ width, height: 3200 })
@@ -308,7 +398,8 @@ async function record(out: ListName) {
     palette: palette || 'own',
     pages,
     seen,
-    ...(palette ? { own } : {}),
+    cut,
+    ...(palette ? { own, ownCut } : {}),
   }
   const text = JSON.stringify(inventory, null, 2)
   if (out === 'before') writeFileSync(LISTS.before, text)
@@ -365,6 +456,46 @@ function missing(
   return gone
 }
 
+/** Every text that shows fewer of its characters now than it did, per view:
+ * one that was cut and is cut earlier, or one that was whole and is cut. */
+function cutEarlier(
+  title: string,
+  was: Record<string, Cut[]>,
+  now: Record<string, Cut[]>,
+): number {
+  let compared = 0
+  let whole = 0
+  let worse = 0
+  for (const [view, list] of Object.entries(was)) {
+    const pool = [...(Object.hasOwn(now, view) ? now[view] : [])]
+    const lost: string[] = []
+    for (const before of list) {
+      const at = pool.findIndex((entry) => entry.text === before.text)
+      // Not cut any more (or its words changed): nothing was taken away.
+      if (at < 0) {
+        whole++
+        continue
+      }
+      const [after] = pool.splice(at, 1)
+      compared++
+      if (after.visible < before.visible)
+        lost.push(
+          `"${before.text.slice(0, 48)}": ${before.visible} of ${before.full} characters before, ${after.visible} now`,
+        )
+    }
+    for (const after of pool)
+      lost.push(
+        `cut only now: "${after.text.slice(0, 48)}" shows ${after.visible} of ${after.full} characters`,
+      )
+    worse += lost.length
+    check(lost.length === 0, `${title}: ${view}`, lost.slice(0, 8).join(' | '))
+  }
+  info(
+    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less`,
+  )
+  return worse
+}
+
 function compare() {
   if (!existsSync(LISTS.before) || !existsSync(LISTS.after)) {
     console.log('SKIP record both lists first (record before, record after)')
@@ -398,7 +529,16 @@ function compare() {
     earlier,
     after.seen,
   )
-  process.exit(sameVisit + sinceBefore === 0 ? 0 : 1)
+  // What the items cannot show: a text that is in the page but cut earlier.
+  const cutMore =
+    after.ownCut && after.cut
+      ? cutEarlier(
+          'same visit, cut texts in the own palette against the new one',
+          after.ownCut,
+          after.cut,
+        )
+      : 0
+  process.exit(sameVisit + sinceBefore + cutMore === 0 ? 0 : 1)
 }
 
 const [mode, which] = process.argv.slice(2)

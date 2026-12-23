@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { CommandValue } from '#/components/CommandValue'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
@@ -12,7 +13,7 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 import { Panel } from './DashboardBlocks'
 import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
-import { ReadingLine, RecordedLine } from './LineReading'
+import { ReadingLine, RecordedLine, useTapeColumns } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 
 const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
@@ -83,18 +84,22 @@ export function EventsPanel({
   rows?: number
 }) {
   const prefs = usePreferences()
+  const columns = useTapeColumns(
+    useMemo(() => eventColumns(showSource), [showSource]),
+    'summary',
+  )
   return (
     <Panel title={title} action={action}>
       {!events ? (
         <SkeletonTable
-          columns={eventColumns(showSource)}
+          columns={columns}
           rows={rows}
           density={tableDensity(prefs)}
         />
       ) : events.length ? (
         <Table
           data={events}
-          columns={eventColumns(showSource)}
+          columns={columns}
           idKey="id"
           density={tableDensity(prefs)}
           textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}

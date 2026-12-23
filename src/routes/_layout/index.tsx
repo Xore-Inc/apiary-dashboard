@@ -69,7 +69,11 @@ import type {
 } from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
-import { RecordedLine, RecordedValue } from '#/components/LineReading'
+import {
+  RecordedLine,
+  RecordedValue,
+  useTapeColumns,
+} from '#/components/LineReading'
 import {
   SensorChips,
   SensorPicker,
@@ -285,7 +289,10 @@ function RecentEvents({
   rows: OverviewEventRow[]
   zone: string
 }) {
-  const columns = useMemo(() => eventColumns(zone), [zone])
+  const columns = useTapeColumns(
+    useMemo(() => eventColumns(zone), [zone]),
+    'summary_display',
+  )
   return (
     <Table
       data={rows}

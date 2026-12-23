@@ -5,9 +5,11 @@
 //
 // Readings belong to the new look, so they show only where the Verbatim
 // palette is chosen (Settings > Appearance) until that look is the only one.
-import { Fragment } from 'react'
+import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { VStack } from '@astryxdesign/core/Stack'
+import { proportional } from '@astryxdesign/core/Table'
+import type { TableColumn } from '@astryxdesign/core/Table'
 import { Code } from '@astryxdesign/core/Code'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
@@ -23,6 +25,27 @@ export const useReadings = (): boolean =>
  * about it, where several lines or sentences stand together. */
 function Tie({ n }: { n: number }) {
   return <mark className="bg-mark px-1 font-bold text-on-mark">{n}</mark>
+}
+
+/** The clauses of a reading with their numbers: a clause that quotes a part
+ * of the line gets the next number from `first` on; one that quotes nothing
+ * has none. */
+function numbered(reading: LineReading, first: number) {
+  let n = first
+  return reading.clauses.map((clause) => ({
+    clause,
+    number:
+      clause.start !== undefined && clause.end !== undefined ? n++ : undefined,
+  }))
+}
+
+/** How many numbers a reading takes: its clauses that quote a part of the
+ * line. For a list that counts through several lines. */
+export function tiesOf(reading: LineReading | undefined): number {
+  let count = 0
+  for (const clause of reading?.clauses ?? [])
+    if (clause.start !== undefined && clause.end !== undefined) count++
+  return count
 }
 
 /** The recorded line, word for word, with the parts a reading quotes marked.
@@ -52,8 +75,12 @@ export function RecordedLine({
     return <Text type="code">{text}</Text>
   const parts: ReactNode[] = []
   let at = 0
+  // Numbers count the clauses that quote a part of the line, as
+  // `ReadingLine` and `ReadingDetail` count them.
+  let n = tie ?? 1
   for (const [index, { start, end }] of (reading?.clauses ?? []).entries()) {
     if (start === undefined || end === undefined) continue
+    const number = n++
     if (start < at || end <= start || end > text.length) continue
     if (start > at)
       parts.push(<Fragment key={`t${index}`}>{text.slice(at, start)}</Fragment>)
@@ -66,14 +93,44 @@ export function RecordedLine({
       parts.push(
         <Fragment key={`n${index}`}>
           {' '}
-          <Tie n={tie + index} />
+          <Tie n={number} />
         </Fragment>,
       )
     at = end
   }
   if (at < text.length)
     parts.push(<Fragment key="rest">{text.slice(at)}</Fragment>)
-  return <Code>{href ? <Link href={href}>{parts}</Link> : parts}</Code>
+  // A line that leads somewhere is a link around the tape, kept within the
+  // place it stands in so that the line wraps instead of being cut.
+  return href ? (
+    <Link href={href} className="inline-block max-w-full">
+      <Code>{parts}</Code>
+    </Link>
+  ) : (
+    <Code>{parts}</Code>
+  )
+}
+
+/** A table whose `key` column holds recorded lines. In the new look a line
+ * wraps instead of being cut, so that column keeps room for it: at the
+ * table's smallest column width (a phone) a line would become a tower. For
+ * other readers the columns are the ones given. */
+export function useTapeColumns<T extends Record<string, unknown>>(
+  columns: TableColumn<T>[],
+  key: string,
+): TableColumn<T>[] {
+  const onTape = useReadings()
+  return useMemo(
+    () =>
+      onTape
+        ? columns.map((column) =>
+            column.key === key
+              ? { ...column, width: proportional(3, { minWidth: 320 }) }
+              : column,
+          )
+        : columns,
+    [columns, key, onTape],
+  )
 }
 
 /** One recorded value in a table (a user name, a password, a path): on tape
@@ -103,12 +160,12 @@ export function ReadingLine({
   // table keeps long recorded values on one line.
   return (
     <Text type="supporting" textWrap="wrap">
-      {reading.clauses.map((clause, index) => (
+      {numbered(reading, tie ?? 1).map(({ clause, number }, index) => (
         <Fragment key={index}>
           {index > 0 && ' '}
-          {tie !== undefined && clause.start !== undefined && (
+          {tie !== undefined && number !== undefined && (
             <>
-              <Tie n={tie + index} />{' '}
+              <Tie n={number} />{' '}
             </>
           )}
           {clause.text}
@@ -135,12 +192,12 @@ export function ReadingDetail({
     )
   return (
     <VStack gap={2}>
-      {reading.clauses.map((clause, index) => (
+      {numbered(reading, 1).map(({ clause, number }, index) => (
         <VStack key={index} gap={0.5}>
           <Text>
-            {clause.start !== undefined && (
+            {number !== undefined && (
               <>
-                <Tie n={index + 1} />{' '}
+                <Tie n={number} />{' '}
               </>
             )}
             {clause.text}

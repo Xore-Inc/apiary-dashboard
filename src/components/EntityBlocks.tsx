@@ -47,7 +47,7 @@ import type { BackendGap } from '#/lib/backendGap'
 import { useTypedText } from '#/lib/useTypedText'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
-import { ReadingLine, RecordedLine, useReadings } from './LineReading'
+import { ReadingLine, RecordedLine, tiesOf, useReadings } from './LineReading'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
 import { SeverityToken } from './SeverityToken'
@@ -105,9 +105,10 @@ export function Timeline({
   for (const list of groups.values()) {
     let next = 1
     for (const item of list) {
-      if (!item.reading) continue
+      const count = tiesOf(item.reading)
+      if (count === 0) continue
       ties.set(item, next)
-      next += item.reading.clauses.length
+      next += count
     }
   }
 

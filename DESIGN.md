@@ -288,6 +288,16 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **Flat, ruled.** An area is set off by a rule, never by a shadow; only what floats over the page (a menu, a dialog) keeps a soft shadow under its rule. A first-rank action is filled with ink; a second-rank one is ruled like a field. Headings are set tight (-0.02em), running text a hair tighter than the face's own spacing, recorded text never.
 
+**Tape.** Recorded words stand on tape wherever they appear, not only in a code block. A single line or value (the Detail of an event, a command, a credential, a URL, a user agent, a process's command line, a recorded title in a timeline) is an Astryx `Code`, which the theme paints as a piece of tape: as wide as its text and **whole**. It wraps at the edge, as a terminal does, instead of ending in an ellipsis, and keeps the spaces and line ends that were sent; a recorded line that is cut is no longer the record. `RecordedLine` and `RecordedValue` (`LineReading.tsx`) and `EntityLink` (for the kinds marked `isRecorded` in `lib/entities.ts`) decide this in one place each; for readers of another palette they render the code text they always have. A lone dash is our placeholder and never stands on tape. A table column that holds recorded lines keeps room for them in this look (`useTapeColumns`), so a phone does not turn a line into a tower. Their voice is set at 13 px: the face is wider than the system monospace, and at the body size it showed fewer characters of a line than today.
+
+**The tie.** Where several lines or sentences stand together (a timeline, an event's own page), a number on the marker stands after the quoted part and before the sentence about it. A sentence that quotes no part of the line has no number. Timelines count through the lines under one hour.
+
+**Ruled sections, not boxes.** A block of a page is a section under an ink rule: no ground of its own, nothing at the sides. Figures stand under a rule the same way. Only quiet and tinted cards keep a ground.
+
+**Tints.** The base theme's pastel tints are replaced by the theme's own grounds: what is critical is filled with the alarm colour, what is high is tinted with it, what is fine is tinted green, and every other label (a severity below high, a technique, a kind) is ink on sunk paper. The word says what it is; hue is not the carrier. The count on the bell is ink.
+
+**Titles.** A page title may take two lines in this look, so that a long one (a captured value) shows more than its single line does today.
+
 **Charts.** Series colours are `SERIES` in `roles.ts`, in the fixed order the charts assign them (blue, orange, teal, purple, pink), with separate steps for light and dark. Both sets pass the palette validator on paper and raised paper (lightness band, chroma, separation under colour-blindness, contrast). What falls outside the named series is a middle grey (`--color-data-other`), at 3.3:1 on light and 3.1:1 on dark.
 
 **Typefaces** are self-hosted from `@fontsource-variable`; both are under the SIL Open Font License 1.1 (`src/themes/apiary/licenses/`).

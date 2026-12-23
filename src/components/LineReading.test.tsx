@@ -172,9 +172,10 @@ it('links the line on the tape when it leads somewhere', () => {
   const { container } = render(
     <RecordedLine text={line} reading={reading} href="/events/abc" />,
   )
-  const link = container.querySelector('code a')
+  // The link stands around the tape, so the tape keeps its own face and ink.
+  const link = container.querySelector('a')
   expect(link?.getAttribute('href')).toBe('/events/abc')
-  expect(link?.textContent).toBe(line)
+  expect(link?.querySelector('code')?.textContent).toBe(line)
 })
 
 it('shows one recorded value whole on tape, or as one line of code text', () => {

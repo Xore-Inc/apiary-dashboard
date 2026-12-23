@@ -81,7 +81,7 @@ const show = () =>
 it('sets recorded titles on tape, linked, with their readings numbered through the hour', () => {
   const { container } = show()
   const tapes = [...container.querySelectorAll('code')]
-  expect(tapes.map((t) => t.querySelector('a')?.getAttribute('href'))).toEqual([
+  expect(tapes.map((t) => t.closest('a')?.getAttribute('href'))).toEqual([
     '/events/a',
     '/events/b',
   ])

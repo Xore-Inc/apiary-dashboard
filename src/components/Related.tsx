@@ -47,8 +47,21 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
               {isKind(group.kind) ? (
                 <EntityLink kind={group.kind} id={item.id}>
                   {onTape && ENTITIES[group.kind].isRecorded ? (
-                    // Their words: on tape and whole.
-                    <Code>{item.label ?? item.id}</Code>
+                    // Their words, on tape. This list points to the value's
+                    // own page, where it is whole: here it keeps to three
+                    // lines (more characters than today's two lines of the
+                    // page face show), whole on hover as today, so that one long
+                    // command does not push the other groups down the page.
+                    <Code>
+                      <Text
+                        type="code"
+                        color="inherit"
+                        maxLines={3}
+                        wordBreak="break-all"
+                      >
+                        {item.label ?? item.id}
+                      </Text>
+                    </Code>
                   ) : (
                     <Text maxLines={2} wordBreak="break-all">
                       {item.label ?? item.id}

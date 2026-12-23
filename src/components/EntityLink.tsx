@@ -96,7 +96,13 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
       label={`${def.noun} ${id}`}
     >
       {target ? (
-        <Link href={target} hasUnderline>
+        // On tape the value is whole and wraps: the link may not grow wider
+        // than the place it stands in, or the cell would cut the line.
+        <Link
+          href={target}
+          hasUnderline
+          className={onTape ? 'inline-block max-w-full' : undefined}
+        >
           {label}
         </Link>
       ) : (
