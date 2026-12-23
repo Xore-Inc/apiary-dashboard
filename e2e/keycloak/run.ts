@@ -21,6 +21,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { toJSONAsync } from 'seroval'
 import type { BrowserContext, Page } from 'playwright-core'
 
 /** The policy under test: a copy of the APIARY realm (SOURCE.json names the
@@ -370,6 +371,46 @@ try {
   )
   check(stored(sid)?.role === 'viewer', 'access alone is a viewer')
   check(stored(sid)?.sub === viewer.id, 'the session is keyed by the subject')
+
+  // The gate in front of the server functions (server/serverFnGate.ts): the
+  // signed-in browser's call is answered, the same call without its session
+  // is not.
+  // `?payload=` is the call's arguments as the client serializes them: none.
+  // The call's address is read from the scripts the page loaded, and both
+  // calls are made from that page: with its cookie, then without.
+  const noArgs = JSON.stringify(await toJSONAsync({ data: [] }))
+  const calls = await one.page.evaluate(async (payload) => {
+    const named =
+      /\(`getSessionUser`,[^)]*\)(?:\.middleware\([^)]*\))?\.handler\([\w$]+\(`([0-9a-f]{16,})`\)\)/
+    let id = ''
+    for (const { name } of performance.getEntriesByType('resource')) {
+      if (!name.endsWith('.js')) continue
+      id = named.exec(await (await fetch(name)).text())?.[1] ?? ''
+      if (id) break
+    }
+    const url = `/_serverFn/${id}?${new URLSearchParams({ payload })}`
+    const headers = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1' }
+    const answer = async (credentials: RequestCredentials) => {
+      const response = await fetch(url, { headers, credentials })
+      return { status: response.status, body: await response.text() }
+    }
+    return {
+      found: !!id,
+      mine: await answer('same-origin'),
+      stranger: await answer('omit'),
+    }
+  }, noArgs)
+  check(
+    calls.found &&
+      calls.mine.status === 200 &&
+      calls.mine.body.includes('viewer'),
+    "a signed-in browser's server function call passes the gate",
+  )
+  check(
+    calls.stranger.status === 401 &&
+      calls.stranger.body === 'request: 401 expired',
+    'the same call without the session gets the short 401',
+  )
 
   const two = await open()
   const second = await signIn(two.page, boss)

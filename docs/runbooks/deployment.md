@@ -48,7 +48,7 @@ A dashboard on a host other than the backend's (APIARY#3577) runs the same `comp
 4. On the backend host, add this host to the TLS peer list (APIARY `docs/BACKEND-TLS.md`). On the Keycloak client, register `EXTERNAL_URL/auth/callback` and the post-logout URL, or use a separate client. Export the client before and after the change.
 5. Run `docker compose pull` and `docker compose up -d`. Then check, from that host:
    - `/healthz` answers 200;
-   - `/readyz` answers 200 with both listeners `ok`, which proves the TLS path and the client certificate;
+   - `/readyz` answers 200, which proves the TLS path and the client certificate (with the service token in `x-service-token` it lists both listeners `ok`);
    - `/` answers 307;
    - `/metrics` answers 401 without the service token.
      Then run the live checks (`e2e/live/run.ts`) with `BETA_URL` set to this deploy.

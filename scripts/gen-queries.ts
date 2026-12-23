@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { queryNames } from '../src/data/backend'
 import { isRead } from '../src/data/readOnly'
+import { PUBLIC_QUERIES } from '../src/server/authorize'
 
 const root = join(import.meta.dirname, '..')
 const contractSource = readFileSync(
@@ -48,6 +49,15 @@ export function renderQueries(): string {
       '',
     )
   }
+  const open = names.filter((name) => PUBLIC_QUERIES.has(name))
+  lines.push(
+    '/** Where the public queries are served (server/serverFnGate.ts): the only',
+    ' * server functions reachable without a session. */',
+    'export const PUBLIC_SERVER_FN_URLS: readonly string[] = [',
+    ...open.map((name) => `  ${name}Fn.url,`),
+    ']',
+    '',
+  )
   return lines.join('\n')
 }
 

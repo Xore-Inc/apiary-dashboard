@@ -31,6 +31,13 @@ describe('buildCsp (#326)', () => {
     expect(csp.get('connect-src')).toEqual(["'self'"])
   })
 
+  it('takes no <base> element and posts no form elsewhere', () => {
+    const csp = directives({})
+    expect(csp.get('base-uri')).toEqual(["'none'"])
+    expect(csp.get('object-src')).toEqual(["'none'"])
+    expect(csp.get('form-action')).toEqual(["'self'"])
+  })
+
   it('allows the configured tile hosts and the extra connect origins', () => {
     const csp = directives({
       MAP_TILE_URL: 'https://{s}.tile.example.test/{z}/{x}/{y}.png',
