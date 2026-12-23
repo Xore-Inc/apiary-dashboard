@@ -182,9 +182,9 @@ export const verbatimHcTheme = {
     "--radius-container": "0px",
     "--radius-page": "0px",
     "--radius-full": "9999px",
-    "--shadow-low": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%))",
-    "--shadow-med": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 35%)), 0 4px 12px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 12%))",
-    "--shadow-high": "0 4px 6px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), 0 12px 24px light-dark(oklch(0 0 0 / 15%), oklch(0 0 0 / 70%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 15%))",
+    "--shadow-low": "0 0 0 0 transparent",
+    "--shadow-med": "0 0 0 1px light-dark(#17171a, #ecebe6), 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))",
+    "--shadow-high": "0 0 0 1px light-dark(#17171a, #ecebe6), 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))",
     "--shadow-inset-hover": "inset 0px 0px 0px 2px #0074e24D",
     "--shadow-inset-selected": "inset 0px 0px 0px 2px #0074e280",
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
@@ -192,7 +192,13 @@ export const verbatimHcTheme = {
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
     "--radius-chat": "0px",
     "--color-background-inverted": "light-dark(#1c1c20, #000000)",
-    "--focus-outline-color": "light-dark(#000000, #ffe600)"
+    "--focus-outline-color": "light-dark(#000000, #ffe600)",
+    "--color-data-categorical-blue": "light-dark(#1f5fbf, #4f8ff0)",
+    "--color-data-categorical-orange": "light-dark(#d4551f, #e8783a)",
+    "--color-data-categorical-teal": "light-dark(#008f86, #25a89e)",
+    "--color-data-categorical-purple": "light-dark(#7a3fb0, #9a6ee0)",
+    "--color-data-categorical-pink": "light-dark(#c2407f, #e0609c)",
+    "--color-data-other": "light-dark(#55555b, #a8a8a2)"
   },
   localTokens: {
     "--astryx-theme-neutral-color-status-fill-accent": "light-dark(#0074e2, #6d9cfe)",
@@ -285,6 +291,9 @@ export const verbatimHcTheme = {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-3-size)",
         "lineHeight": "var(--text-display-3-leading)"
+      },
+      "base": {
+        "letterSpacing": "-0.02em"
       }
     },
     "text": {
@@ -306,7 +315,8 @@ export const verbatimHcTheme = {
       "type:code": {
         "fontFamily": "var(--font-family-code)",
         "fontSize": "var(--text-code-size)",
-        "lineHeight": "var(--text-code-leading)"
+        "lineHeight": "var(--text-code-leading)",
+        "letterSpacing": "0"
       },
       "type:supporting": {
         "fontFamily": "var(--font-family-body)",
@@ -327,6 +337,9 @@ export const verbatimHcTheme = {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-3-size)",
         "lineHeight": "var(--text-display-3-leading)"
+      },
+      "base": {
+        "letterSpacing": "-0.008em"
       }
     },
     "button": {
@@ -335,28 +348,32 @@ export const verbatimHcTheme = {
         "color": "var(--color-error)",
         "--color-overlay-hover": "var(--astryx-theme-neutral-color-destructive-overlay-hover)",
         "--color-overlay-pressed": "var(--astryx-theme-neutral-color-destructive-overlay-pressed)"
+      },
+      "variant:secondary": {
+        "backgroundColor": "transparent",
+        "boxShadow": "inset 0 0 0 1px light-dark(#55555b, #a8a8a2)"
       }
     },
     "badge": {
       "variant:info": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-accent)",
-        "color": "var(--color-on-accent)"
+        "backgroundColor": "light-dark(#000000, #ffffff)",
+        "color": "light-dark(#ffffff, #151517)"
       },
       "variant:neutral": {
         "backgroundColor": "var(--color-background-gray)",
         "color": "var(--color-text-gray)"
       },
       "variant:success": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-success)",
-        "color": "var(--color-on-success)"
+        "backgroundColor": "light-dark(#11522f, #9ddcb2)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:warning": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-warning)",
-        "color": "var(--color-on-warning)"
+        "backgroundColor": "light-dark(#5c4300, #f2d46a)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:error": {
-        "backgroundColor": "var(--astryx-theme-neutral-color-status-fill-error)",
-        "color": "var(--color-on-error)"
+        "backgroundColor": "light-dark(#8f120d, #ffa69c)",
+        "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:red": {
         "backgroundColor": "var(--color-background-red)",

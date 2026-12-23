@@ -66,6 +66,21 @@ export const ROLES_HC = {
   fine: ['#11522f', '#9ddcb2'],
 } as const satisfies Partial<Record<keyof typeof ROLES, Pair>>
 
+/** Series colours for charts, in the fixed order the charts assign them
+ * (blue, orange, teal, purple, pink): colour follows the protocol, never its
+ * rank. Deeper than a screen default, closer to print. Each mode has its own
+ * steps, checked on its own ground for lightness, chroma, separation under
+ * colour-blindness and contrast (the dataviz palette validator: all pass on
+ * paper and raised paper, light and dark). A chart of one series draws in
+ * the first. */
+export const SERIES = {
+  blue: ['#1f5fbf', '#4f8ff0'],
+  orange: ['#d4551f', '#e8783a'],
+  teal: ['#008f86', '#25a89e'],
+  purple: ['#7a3fb0', '#9a6ee0'],
+  pink: ['#c2407f', '#e0609c'],
+} as const satisfies Record<string, Pair>
+
 export const TYPE = {
   /** Our voice. Schibsted Grotesk, SIL OFL 1.1. */
   sans: 'Schibsted Grotesk Variable',

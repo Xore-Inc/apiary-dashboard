@@ -48,12 +48,14 @@ export function RecordedLine({
   return <Text type="code">{parts}</Text>
 }
 
-/** The reading as one quiet line under the recorded one, for a table row.
+/** The reading under the recorded line, for a table row: quiet, and whole.
  * Nothing when the line has no reading. */
 export function ReadingLine({ reading }: { reading: LineReading | undefined }) {
   if (!useReadings() || !reading) return null
+  // A sentence cut in half says less than none, so it wraps even where the
+  // table keeps long recorded values on one line.
   return (
-    <Text type="supporting">
+    <Text type="supporting" textWrap="wrap">
       {reading.clauses.map((clause, index) => (
         <Fragment key={index}>
           {index > 0 && ' '}
