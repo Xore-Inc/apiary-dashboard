@@ -14,7 +14,12 @@ class ResponseBodyError extends Error {
 vi.mock('openid-client', () => ({
   ResponseBodyError,
   refreshTokenGrant: (...args: unknown[]) => refresh(...args),
-  discovery: vi.fn(async () => ({ issuer: 'kc' })),
+  discovery: vi.fn(async () => ({
+    issuer: 'kc',
+    serverMetadata: () => ({
+      end_session_endpoint: 'https://kc.example.test/end-session',
+    }),
+  })),
   allowInsecureRequests: vi.fn(),
   randomPKCECodeVerifier: () => 'verifier',
   calculatePKCECodeChallenge: async (v: string) => `challenge-of-${v}`,
@@ -206,18 +211,82 @@ describe('Keycloak sign-in', () => {
     expect(grant).not.toHaveBeenCalled()
   })
 
-  it('makes anyone without the client admin role a viewer', async () => {
+  const client = (...roles: string[]) => ({
+    resource_access: { 'apiary-dashboard-rewrite': { roles } },
+  })
+
+  it.each([
+    [['access'], 'viewer'],
+    [['admin'], 'admin'],
+    [['access', 'admin'], 'admin'],
+  ])('signs a holder of %j in as %s', async (roles, role) => {
     const { redis, state, cookie } = await begin('/')
-    grant.mockResolvedValue({
-      claims: () =>
-        claims({ resource_access: { other: { roles: ['admin'] } } }),
-    })
+    grant.mockResolvedValue({ claims: () => claims(client(...roles)) })
     const done = await completeLogin(callbackWith(state, cookie), redis)
     expect(
       done.kind === 'signed-in'
         ? (await store.current!.get(done.sid))?.role
         : undefined,
-    ).toBe('viewer')
+    ).toBe(role)
+  })
+
+  it.each([
+    ['no role claim', {}],
+    ['no roles for this client', { resource_access: {} }],
+    ['an empty list', client()],
+    ['another role only', client('other')],
+    [
+      "another client's roles only",
+      { resource_access: { other: { roles: ['admin', 'access'] } } },
+    ],
+    ['a realm role only', { realm_access: { roles: ['admin', 'access'] } }],
+  ])(
+    'makes no session for %s, and ends the provider session',
+    async (_, extra) => {
+      const { redis, state, cookie } = await begin('/')
+      grant.mockResolvedValue({
+        refresh_token: 'rt-none',
+        claims: () => claims(extra),
+      })
+      const create = vi.spyOn(store.current!, 'create')
+      const provider = vi.fn(async () => new Response(null, { status: 204 }))
+      vi.stubGlobal('fetch', provider)
+      expect(await completeLogin(callbackWith(state, cookie), redis)).toEqual({
+        kind: 'no-access',
+      })
+      expect(create).not.toHaveBeenCalled()
+      expect(provider).toHaveBeenCalledTimes(1)
+      const [url, init] = provider.mock.calls[0] as unknown as [
+        string,
+        { method: string; body: URLSearchParams },
+      ]
+      expect(url).toBe('https://kc.example.test/end-session')
+      expect(init.method).toBe('POST')
+      expect(init.body.get('refresh_token')).toBe('rt-none')
+      expect(init.body.get('client_id')).toBe('apiary-dashboard-rewrite')
+      create.mockRestore()
+      vi.unstubAllGlobals()
+    },
+  )
+
+  it('still refuses when the provider session cannot be ended', async () => {
+    const { redis, state, cookie } = await begin('/')
+    grant.mockResolvedValue({
+      refresh_token: 'rt-none',
+      claims: () => claims({}),
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed')
+      }),
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await completeLogin(callbackWith(state, cookie), redis)).toEqual({
+      kind: 'no-access',
+    })
+    warn.mockRestore()
+    vi.unstubAllGlobals()
   })
 
   it('refuses an unknown state without calling Keycloak, and surfaces a refused code', async () => {
@@ -414,7 +483,7 @@ describe('Keycloak sign-in', () => {
       refresh.mockResolvedValue({
         id_token: 'idt-2',
         refresh_token: 'rt-2',
-        claims: () => claims({ resource_access: {} }),
+        claims: () => claims(client('access')),
       })
       expect(await recheckSession(session)).toEqual({
         kind: 'ok',
@@ -427,7 +496,10 @@ describe('Keycloak sign-in', () => {
           refreshToken: 'rt-2',
         },
       })
-      expect(refresh).toHaveBeenCalledWith({ issuer: 'kc' }, 'rt-1')
+      expect(refresh).toHaveBeenCalledWith(
+        expect.objectContaining({ issuer: 'kc' }),
+        'rt-1',
+      )
     })
 
     it('revokes on an OAuth error answer: disabled user, ended SSO session, expired token', async () => {
@@ -443,6 +515,16 @@ describe('Keycloak sign-in', () => {
       expect(await recheckSession(session)).toMatchObject({ kind: 'revoked' })
       refresh.mockResolvedValue({ claims: () => undefined })
       expect(await recheckSession(session)).toMatchObject({ kind: 'revoked' })
+    })
+
+    it('revokes when the last dashboard role was taken away', async () => {
+      refresh.mockResolvedValue({
+        claims: () => claims({ resource_access: {} }),
+      })
+      expect(await recheckSession(session)).toEqual({
+        kind: 'revoked',
+        reason: 'no dashboard role',
+      })
     })
 
     it('decides nothing when Keycloak does not answer', async () => {

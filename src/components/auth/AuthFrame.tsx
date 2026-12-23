@@ -67,3 +67,20 @@ export function AuthProblem({
     </AuthFrame>
   )
 }
+
+/** A sign-in by an account that holds no dashboard role: no session was made.
+ * Signing out ends what is left at the identity provider, so another account
+ * can sign in. */
+export function NoAccess() {
+  return (
+    <AuthFrame title="No access to the dashboard">
+      <Text>
+        This account has no access to the dashboard. Ask an administrator for
+        access, or sign out and use another account.
+      </Text>
+      <HStack>
+        <Button label="Sign out" variant="primary" href="/auth/logout" />
+      </HStack>
+    </AuthFrame>
+  )
+}
