@@ -24,7 +24,6 @@ import {
 import { usePreferences } from '#/lib/prefs'
 import { useShellConfig } from '#/lib/session'
 import { DATA_INK } from '#/lib/chartTheme'
-import { useReadings } from './LineReading'
 
 const HEIGHT = 420
 const CARD = 'var(--color-background-card)'
@@ -35,7 +34,6 @@ const CARD = 'var(--color-background-card)'
  * Markers are links a keyboard reaches. The busiest pulse, unless the
  * operator turned map animation off or asked for reduced motion. */
 export function WorldMap({ points }: { points: MapPoint[] }) {
-  const onTape = useReadings()
   const navigate = useNavigate()
   const prefs = usePreferences()
   const tiles = useShellConfig().map ?? DEFAULT_MAP_TILES
@@ -135,17 +133,17 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
     const pane = map.map.getPane('tilePane')
     if (pane) pane.style.filter = provider.filter ?? ''
     // The attribution is Leaflet's own box, white with blue links in both
-    // modes. In the new look it takes the look's ground and ink, its links
+    // modes. It takes the look's ground and ink, its links
     // underlined like every link: on white the dark mode's focus ring had
     // 1.16:1. Set on Leaflet's elements, like the filter above; the links
     // are written anew with each layer, so they are dressed here.
     const credit = map.map.attributionControl.getContainer()
     if (credit) {
-      credit.style.background = onTape ? 'var(--color-background-card)' : ''
-      credit.style.color = onTape ? 'var(--color-text-primary)' : ''
+      credit.style.background = 'var(--color-background-card)'
+      credit.style.color = 'var(--color-text-primary)'
       for (const link of credit.querySelectorAll('a')) {
-        link.style.color = onTape ? 'inherit' : ''
-        link.style.textDecoration = onTape ? 'underline' : ''
+        link.style.color = 'inherit'
+        link.style.textDecoration = 'underline'
       }
     }
     return () => {
@@ -158,7 +156,6 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
     provider.subdomains,
     provider.apiKey,
     provider.filter,
-    onTape,
   ])
 
   // The markers: redrawn for new data, the clustering preference, and each

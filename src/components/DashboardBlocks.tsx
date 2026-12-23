@@ -10,7 +10,6 @@ import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { CommandValue } from '#/components/CommandValue'
-import { useReadings } from '#/components/LineReading'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -274,7 +273,7 @@ export function CountTable({
   rows: CountRow[] | null | undefined
   countHeader?: string
   isCode?: boolean
-  /** The values are the visitor's own words: on tape in the new look. */
+  /** The values are the visitor's own words: on tape. */
   recorded?: boolean
   /** Makes each value a link, e.g. to its own detail page. */
   linkTo?: (label: string) => string
@@ -285,7 +284,6 @@ export function CountTable({
   decode?: boolean
 }) {
   const prefs = usePreferences()
-  const onTape = useReadings()
   const columns: TableColumn<CountRow>[] = [
     {
       key: 'label',
@@ -294,7 +292,7 @@ export function CountTable({
       renderCell: (row) => {
         const text = decode ? (
           <CommandValue raw={row.label} />
-        ) : onTape && (recorded || (entity && ENTITIES[entity].isRecorded)) ? (
+        ) : recorded || (entity && ENTITIES[entity].isRecorded) ? (
           // Their words: on tape and whole.
           <Code>{row.label}</Code>
         ) : isCode || (entity && ENTITIES[entity].isCode) ? (

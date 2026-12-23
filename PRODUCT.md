@@ -34,7 +34,7 @@ The dashboard reads one deployment's own captured attack traffic: real sessions,
 ## Capabilities and Constraints
 
 - Clean-room rewrite of the running APIARY dashboard on TanStack Start, Bun and Astryx; the running implementation is the behavioral reference, not a component source.
-- Built on Astryx, Meta's design system: its guidelines are binding (the Astryx block in `AGENTS.md`, `bunx astryx docs <topic>`). Components for everything they cover, semantic tokens for every value, color only in the theme.
+- Built on Astryx, Meta's design system: its guidelines are binding (the Astryx block in `AGENTS.md`, `bunx astryx docs <topic>`). Components for everything they cover, semantic tokens for every value, colour only in the theme.
 - Current stage: every page reads the APIARY backend through the real server-function, session and security layer; there is no mock backend (dash#324), and pages are tested against production with the live checks (`e2e/live/`).
 - Roles: Operator (admin) and Analyst (viewer); the server enforces every permission, the UI only hides what a role cannot do.
 - Reads go through Elasticsearch, never straight from sensor logs (canonical rule).
@@ -44,14 +44,16 @@ The dashboard reads one deployment's own captured attack traffic: real sessions,
 
 ## Brand Commitments
 
-- Name APIARY and the tagline exactly: "Automated Payload Intelligence & Attacker Response".
-- The canonical visual system lives in the APIARY repository's `branding/` folder (bee-and-honeycomb mark, copper accent on charcoal and ivory) and `Xore/theme`; the dashboard's palettes are imported from that theme.
-- Logo rules from `branding/README.md`: horizontal lockup primary, emblem below 420 px, never recolored or stretched.
+- Name APIARY and the tagline exactly: "Automated Payload Intelligence & Attacker Response". The question the product answers: "How far did they get?".
+- The identity is "Verbatim" (Xore-Inc/APIARY#5108): what a visitor sent is shown word for word, on tape; what APIARY reads into it stands beside it, on paper; one yellow marker ties the two. `DESIGN.md` describes it, `src/themes/apiary/roles.ts` is its one source of colour and type, and `public/brand/verbatim/tokens.{css,json}` hands the same values to the front page, the docs and the PDF reports.
+- One look: light and dark, each with a high-contrast version. No palettes, no second theme.
+- The logo is the word APIARY in ink on the marker (`public/brand/verbatim/`); the A on the marker alone for small places. Never recoloured, stretched, or set on a photograph or a status colour.
+- A change of look never hides evidence: everything a page shows stays visible and at least as easy to reach, also on a phone.
 
 ## Evidence on Hand
 
-- Logo, favicon and social assets: APIARY repository, `branding/assets/`.
-- Brand guide PDF: APIARY repository, `branding/pdf/APIARY-brand-guide.pdf`.
+- Logo and mark: `public/brand/verbatim/`; the favicon and install icons are made from the mark (`scripts/brand-assets.sh`).
+- The earlier identity (bee-and-honeycomb mark, copper on ivory and charcoal) and its brand guide are in the APIARY repository's `branding/` folder until the brand guide is rewritten for this one.
 - Route, function and field inventories of the running dashboard: `docs/migration/`.
 - No customer list, testimonials or public metrics exist; do not invent them.
 
@@ -65,4 +67,4 @@ The dashboard reads one deployment's own captured attack traffic: real sessions,
 
 ## Accessibility & Inclusion
 
-WCAG 2.1 A/AA, enforced by the axe check of the live checks (`e2e/live/a11y.ts`, `docs/baselines/accessibility.json`) on every palette's default theme; high-contrast variants of every palette are offered in Settings.
+WCAG 2.1 A/AA, enforced by the axe check of the live checks (`e2e/live/a11y.ts`, `docs/baselines/accessibility.json`) in light and dark; a high-contrast version of each is offered in Settings.

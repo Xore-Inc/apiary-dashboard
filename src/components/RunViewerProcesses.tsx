@@ -22,7 +22,6 @@ import { Token } from '@astryxdesign/core/Token'
 import { TreeList } from '@astryxdesign/core/TreeList'
 import type { TreeListItemData } from '@astryxdesign/core/TreeList'
 import { Panel } from '#/components/DashboardBlocks'
-import { useReadings } from '#/components/LineReading'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { SplitDetail } from '#/components/DetailRegion'
 import type { Place } from '#/components/RunViewer'
@@ -170,7 +169,7 @@ function TreeBody({
   picked: number | undefined
   onPick: (pid: number) => void
 }) {
-  const items = data.nodes.map(toItem(picked, onPick, useReadings()))
+  const items = data.nodes.map(toItem(picked, onPick))
   return (
     <VStack gap={2} aria-busy={busy || undefined}>
       {data.note && <Text type="supporting">{data.note}</Text>}
@@ -188,32 +187,18 @@ function TreeBody({
 
 /** One node as a tree row: PID first, the name, then the badges; the
  * command line below it. */
-function toItem(
-  picked: number | undefined,
-  onPick: (pid: number) => void,
-  onTape: boolean,
-) {
+function toItem(picked: number | undefined, onPick: (pid: number) => void) {
   const item = (node: RunViewerProcess): TreeListItemData => ({
     id: node.key,
-    // In the new look the command line is recorded text: on tape and whole,
-    // under the name. Else the row's description, as it has always been.
-    ...(onTape
-      ? {
-          label: (
-            <VStack gap={0.5}>
-              <Text weight="semibold">
-                {node.name || node.path || 'unnamed'}
-              </Text>
-              {(node.command_line || node.path) && (
-                <Code>{node.command_line || node.path}</Code>
-              )}
-            </VStack>
-          ),
-        }
-      : {
-          label: node.name || node.path || 'unnamed',
-          description: node.command_line || node.path,
-        }),
+    // The command line is recorded text: on tape and whole, under the name.
+    label: (
+      <VStack gap={0.5}>
+        <Text weight="semibold">{node.name || node.path || 'unnamed'}</Text>
+        {(node.command_line || node.path) && (
+          <Code>{node.command_line || node.path}</Code>
+        )}
+      </VStack>
+    ),
     startContent: <Text type="code">{String(node.pid)}</Text>,
     endContent: (
       <HStack gap={1} vAlign="center">

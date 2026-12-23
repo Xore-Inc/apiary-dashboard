@@ -1,19 +1,11 @@
 // @vitest-environment jsdom
-// A page's title is often a captured value. In the new look it is never cut:
+// A page's title is often a captured value. It is never cut:
 // a title cut after some lines keeps its rest in a tooltip, which a phone
 // cannot open.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Heading } from '@astryxdesign/core/Text'
 import { PageFrame } from './PageFrame'
-
-// The reader's preferences come from the app's cache; here: none chosen yet,
-// unless a test chooses the new look.
-const chosen = vi.hoisted(() => ({ palette: undefined as string | undefined }))
-vi.mock('#/lib/prefs', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  usePreferences: () => (chosen.palette ? chosen : undefined),
-}))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: (options?: { select?: (at: { pathname: string }) => unknown }) =>
@@ -35,7 +27,6 @@ const onAPhone = () =>
   }))
 
 afterEach(() => {
-  chosen.palette = undefined
   vi.unstubAllGlobals()
   cleanup()
 })
@@ -54,18 +45,8 @@ const unlimited = () => {
 }
 
 describe('PageFrame title', () => {
-  it('stays on one line in the palettes of today', () => {
+  it('is whole: no line limit, and it wraps also inside a word', () => {
     const free = unlimited()
-    render(<PageFrame title={long}>body</PageFrame>)
-    const title = screen.getByRole('heading', { level: 1 })
-    expect(title.textContent).toBe(long)
-    expect(title.classList.contains('wrap-anywhere')).toBe(false)
-    expect(classes(title)).not.toEqual(free)
-  })
-
-  it('is whole in the new look: no line limit, and it wraps also inside a word', () => {
-    const free = unlimited()
-    chosen.palette = 'verbatim'
     render(<PageFrame title={long}>body</PageFrame>)
     const title = screen.getByRole('heading', { level: 1 })
     expect(title.textContent).toBe(long)
@@ -75,7 +56,6 @@ describe('PageFrame title', () => {
 
   it('sets a long title one step smaller on a phone and keeps it the first heading', () => {
     onAPhone()
-    chosen.palette = 'verbatim'
     render(<PageFrame title={<b>{long}</b>}>body</PageFrame>)
     const title = screen.getByRole('heading', { level: 1 })
     expect(title.tagName).toBe('H2')
@@ -85,14 +65,7 @@ describe('PageFrame title', () => {
 
   it('keeps a short title at its size on a phone', () => {
     onAPhone()
-    chosen.palette = 'verbatim'
     render(<PageFrame title="0d76e885b9f6">body</PageFrame>)
-    expect(screen.getByRole('heading', { level: 1 }).tagName).toBe('H1')
-  })
-
-  it('leaves a long title as it is on a phone in the palettes of today', () => {
-    onAPhone()
-    render(<PageFrame title={long}>body</PageFrame>)
     expect(screen.getByRole('heading', { level: 1 }).tagName).toBe('H1')
   })
 })

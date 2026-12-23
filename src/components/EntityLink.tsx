@@ -9,7 +9,7 @@ import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline'
 import { useNavigate } from '@tanstack/react-router'
 import { ENTITIES, isEntityValue, isRedactedSecret } from '#/lib/entities'
 import { CommandValue } from '#/components/CommandValue'
-import { TAPE_LINK, useReadings } from '#/components/LineReading'
+import { TAPE_LINK } from '#/components/LineReading'
 import type { EntityKind } from '#/lib/entities'
 
 type EntityLinkProps = {
@@ -17,7 +17,7 @@ type EntityLinkProps = {
   id: string
   /** Visible text; defaults to the id. */
   children?: ReactNode
-  /** The children are a recorded line (on tape in the new look), although
+  /** The children are a recorded line (on tape), although
    * the kind is not one of recorded words: an event shown by its line. */
   recorded?: boolean
 }
@@ -32,7 +32,6 @@ export function EntityLink({
   recorded = false,
 }: EntityLinkProps) {
   const navigate = useNavigate()
-  const onTape = useReadings()
   // No value, no link: a dash that says "not recorded" instead of an empty
   // anchor to a page that does not exist.
   if (!isEntityValue(id))
@@ -48,8 +47,8 @@ export function EntityLink({
   const href = addressable ? def.href?.(id) : undefined
   const events = addressable ? def.events?.(id) : undefined
   const target = href ?? events
-  // Their words, on tape in the new look.
-  const taped = onTape && (recorded || def.isRecorded === true)
+  // Their words, on tape.
+  const taped = recorded || def.isRecorded === true
   // A hash or fingerprint breaks anywhere instead of pushing the page wider
   // (a phone has no room for 64 hex digits); past three lines it truncates,
   // whole on hover, and the menu copies it.
@@ -58,7 +57,7 @@ export function EntityLink({
     children ??
     (kind === 'command' ? (
       <CommandValue raw={id} />
-    ) : onTape && def.isRecorded ? (
+    ) : def.isRecorded ? (
       <Code>{id}</Code>
     ) : def.isCode ? (
       <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">

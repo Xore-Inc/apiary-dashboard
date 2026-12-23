@@ -123,7 +123,7 @@ export function EChart({
     // The first paint is the effect below, which runs right after this one.
     const resize = new ResizeObserver(() => chart?.resize())
     if (boxRef.current) resize.observe(boxRef.current)
-    // A theme, mode or palette change re-resolves the colours; the system
+    // A theme or mode change re-resolves the colours; the system
     // colour scheme matters when the mode follows it. Only the attributes
     // that carry them: <html>'s style changes whenever a drawer opens.
     let frame = 0

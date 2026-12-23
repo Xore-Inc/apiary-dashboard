@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Theme } from '@astryxdesign/core/theme'
 import { useState } from 'react'
 import { afterEach, expect, it } from 'vitest'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { FacetSelect } from './FacetSelect'
 
 afterEach(cleanup)
@@ -19,7 +19,7 @@ let last: string[] = []
 function Harness({ start = [] as string[] }) {
   const [value, setValue] = useState(start)
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <FacetSelect
         label="Severity"
         placeholder="All severities"

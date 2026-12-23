@@ -1,11 +1,14 @@
 /**
  * @file icons.tsx
  * @input Uses lucide-react icon components, IconRegistry type
- * @output Exports butterIconRegistry for the butter theme
- * @position Icon configuration for the butter theme; consumed by index.ts
+ * @output Exports apiaryIconRegistry, the dashboard's icon set
+ * @position Icon configuration of the theme; both versions of it (verbatim, verbatim-hc) use it
  *
  * Maps semantic icon names to Lucide icon components.
  * These icons are bundled with the theme, not with @astryxdesign/core.
+ *
+ * The theme build loads this file through a transpiler that defaults
+ * to the classic JSX runtime; the pragma keeps it on the automatic one.
  * @jsxRuntime automatic
  */
 
@@ -47,7 +50,7 @@ const iconProps = {
   'aria-hidden': true as const,
 }
 
-export const butterIconRegistry: IconRegistry = {
+export const apiaryIconRegistry: IconRegistry = {
   close: <X {...iconProps} />,
   chevronDown: <ChevronDown {...iconProps} />,
   chevronLeft: <ChevronLeft {...iconProps} />,

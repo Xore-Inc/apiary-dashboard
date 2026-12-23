@@ -2,9 +2,6 @@
 // rule in the backend (Xore-Inc/APIARY docs/READINGS.md). It stands beside the
 // recorded line and never replaces it. A line no rule covers has no reading:
 // nothing is guessed.
-//
-// Readings belong to the new look, so they show only where the Verbatim
-// palette is chosen (Settings > Appearance) until that look is the only one.
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -15,12 +12,6 @@ import { Code } from '@astryxdesign/core/Code'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
 import type { LineReading } from '#/data/types'
-import { usePreferences } from '#/lib/prefs'
-
-/** Whether this reader sees the new look: recorded lines on tape, and
- * readings. */
-export const useReadings = (): boolean =>
-  usePreferences()?.palette === 'verbatim'
 
 /** A link around a piece of tape. The link's underline would run through
  * their words, where it reads as underscores between them; so the tape itself
@@ -83,10 +74,9 @@ export function tiesOf(reading: LineReading | undefined): number {
  * marks nothing: a mark on everything says nothing. Its command gets only
  * its number.
  *
- * In the new look the line stands on a piece of tape and is whole: it wraps
- * instead of being cut. `tie` numbers the quoted parts from that number on,
- * for the sentences that carry the same numbers (`ReadingDetail`,
- * `ReadingLine`). For other readers it is the code text it has always been. */
+ * The line stands on a piece of tape and is whole: it wraps instead of being
+ * cut. `tie` numbers the quoted parts from that number on, for the sentences
+ * that carry the same numbers (`ReadingDetail`, `ReadingLine`). */
 export function RecordedLine({
   text,
   reading,
@@ -96,13 +86,11 @@ export function RecordedLine({
   text: string
   reading: LineReading | undefined
   tie?: number
-  /** Where the line leads, when it is a link (new look only: other readers
-   * get the plain code text, and the caller's own link around it). */
+  /** Where the line leads, when it is a link. */
   href?: string
 }) {
   // A lone dash is our placeholder for "no line", not their words: no tape.
-  if (!useReadings() || text === '—' || text === '–')
-    return <Text type="code">{text}</Text>
+  if (text === '—' || text === '–') return <Text type="code">{text}</Text>
   const parts: ReactNode[] = []
   let at = 0
   // Numbers count the clauses that quote a part of the line, as
@@ -141,39 +129,28 @@ export function RecordedLine({
   )
 }
 
-/** A table whose `key` column holds recorded lines. In the new look a line
- * wraps instead of being cut, so that column keeps room for it: at the
- * table's smallest column width (a phone) a line would become a tower. For
- * other readers the columns are the ones given. */
+/** A table whose `key` column holds recorded lines. A line wraps instead of
+ * being cut, so that column keeps room for it: at the table's smallest
+ * column width (a phone) a line would become a tower. */
 export function useTapeColumns<T extends Record<string, unknown>>(
   columns: TableColumn<T>[],
   key: string,
 ): TableColumn<T>[] {
-  const onTape = useReadings()
   return useMemo(
     () =>
-      onTape
-        ? columns.map((column) =>
-            column.key === key
-              ? { ...column, width: proportional(3, { minWidth: 320 }) }
-              : column,
-          )
-        : columns,
-    [columns, key, onTape],
+      columns.map((column) =>
+        column.key === key
+          ? { ...column, width: proportional(3, { minWidth: 320 }) }
+          : column,
+      ),
+    [columns, key],
   )
 }
 
 /** One recorded value in a table (a user name, a password, a path): on tape
- * and whole in the new look, else one line of code text as it has always
- * been. */
+ * and whole. */
 export function RecordedValue({ children }: { children: string }) {
-  return useReadings() ? (
-    <Code>{children}</Code>
-  ) : (
-    <Text type="code" maxLines={1}>
-      {children}
-    </Text>
-  )
+  return <Code>{children}</Code>
 }
 
 /** The reading under the recorded line, for a table row: quiet, and whole.
@@ -185,7 +162,7 @@ export function ReadingLine({
   reading: LineReading | undefined
   tie?: number
 }) {
-  if (!useReadings() || !reading) return null
+  if (!reading) return null
   // A sentence cut in half says less than none, so it wraps even where the
   // table keeps long recorded values on one line.
   return (
@@ -213,7 +190,6 @@ export function ReadingDetail({
 }: {
   reading: LineReading | undefined
 }) {
-  if (!useReadings()) return null
   if (!reading)
     return (
       <Text type="supporting">

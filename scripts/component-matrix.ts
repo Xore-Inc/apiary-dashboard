@@ -38,7 +38,7 @@ export const COMPONENT_ROWS: ComponentRow[] = [
   },
   {
     source: 'components/CardIcons.tsx',
-    destination: ['src/themes/neutral/icons.tsx'],
+    destination: ['src/themes/apiary/icons.tsx'],
     status: 'replaced',
     note: 'Theme icon mapping replaces page-owned icon cards.',
   },

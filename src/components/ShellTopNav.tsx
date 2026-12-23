@@ -18,42 +18,21 @@ import { useLocation } from '@tanstack/react-router'
 import { RangePicker } from './RangePicker'
 import { defaultRangeOf, timeScopeOf } from '#/lib/range'
 import type { ShellConfig } from '#/data/types'
-import { usePreferences } from '#/lib/prefs'
 
 // Phones get a second row for the page's views and the time range. Which
 // row shows them is decided in CSS (styles.css, 640 px), so the server's
 // render is already right before any script runs.
 
-/** The APIARY emblem, from the brand's own assets (APIARY branding/assets/
- * logo): the compact mark, as the brand asks below 64 px, in its light or
- * dark artwork. A chosen theme picks it on the server; the system theme lets
- * the browser pick before it paints. The heading beside it names the link. */
-const MARK = {
-  light: '/brand/apiary-compact-mark-for-light.svg',
-  dark: '/brand/apiary-compact-mark-for-dark.svg',
-}
-
-/** The mark of the new look (Xore-Inc/APIARY#5108): the A, marked. One
- * artwork for light and dark, since the marker is the same in both. Shown
- * with the Verbatim palette until that look is the only one. */
-const VERBATIM_MARK = '/brand/verbatim/apiary-mark.svg'
+/** The mark (Xore-Inc/APIARY#5108): the A, marked. One artwork for light
+ * and dark, since the marker is the same in both. */
+const MARK = '/brand/verbatim/apiary-mark.svg'
 
 /** The name of an application nobody has named yet (the settings preview's
  * default): the top bar's link still has a name for assistive technology. */
 const DEFAULT_APP_NAME = 'APIARY'
 
 function BrandMark() {
-  const prefs = usePreferences()
-  const theme = prefs?.theme
-  const mark = (src: string) => <img src={src} alt="" width={32} height={32} />
-  if (prefs?.palette === 'verbatim') return mark(VERBATIM_MARK)
-  if (theme === 'light' || theme === 'dark') return mark(MARK[theme])
-  return (
-    <picture>
-      <source srcSet={MARK.dark} media="(prefers-color-scheme: dark)" />
-      {mark(MARK.light)}
-    </picture>
-  )
+  return <img src={MARK} alt="" width={32} height={32} />
 }
 
 export function ShellTopNav({

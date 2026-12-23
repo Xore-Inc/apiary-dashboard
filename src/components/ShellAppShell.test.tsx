@@ -15,7 +15,7 @@ import {
   useLocation,
 } from '@tanstack/react-router'
 import { NAV_SECTIONS } from '#/lib/nav'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { RouterLink } from './RouterLink'
 import { ShellAppShell } from './ShellAppShell'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -109,7 +109,7 @@ function renderShell(
     })
   render(
     <QueryClientProvider client={client}>
-      <Theme theme={neutralTheme}>
+      <Theme theme={verbatimTheme}>
         <LinkProvider component={RouterLink}>
           <RouterProvider router={router} />
         </LinkProvider>

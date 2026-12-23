@@ -14,7 +14,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { RecordList } from './RecordList'
 import { RouterLink } from './RouterLink'
 
@@ -68,7 +68,7 @@ function renderList(
     defaultPreloadStaleTime: 0,
   })
   render(
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <LinkProvider component={RouterLink}>
         <RouterProvider router={router} />
       </LinkProvider>

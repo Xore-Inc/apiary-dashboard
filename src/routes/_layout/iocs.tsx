@@ -80,7 +80,7 @@ const columns: TableColumn<IocRow>[] = [
     width: proportional(4),
     renderCell: (row) =>
       row.kind === 'command' ? (
-        <CommandValue raw={row.value} maxLines={1} />
+        <CommandValue raw={row.value} />
       ) : (
         <Text type="code" maxLines={1}>
           {row.value}

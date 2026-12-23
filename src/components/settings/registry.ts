@@ -96,7 +96,7 @@ export const PANEL_GROUPS: Array<{
       {
         id: 'appearance',
         label: 'Appearance',
-        description: 'Theme, palette, density, motion and readability.',
+        description: 'Theme, density, motion and readability.',
         icon: PaintBrushIcon,
       },
       {
@@ -299,17 +299,7 @@ export const SETTINGS: Setting[] = [
     title: 'Theme',
     description: 'System follows your operating system.',
     icon: SwatchIcon,
-    keywords: 'dark light mode color',
-  },
-  {
-    id: 'palette',
-    panel: 'appearance',
-    title: 'Palette',
-    description:
-      'The whole colour theme (ground, surfaces, text and accent), shared with the rest of the platform.',
-    icon: PaintBrushIcon,
-    keywords:
-      'color colour accent theme claude slate sage lavender lime amber ocean rose neon verbatim preview new look',
+    keywords: 'dark light mode color colour palette look',
   },
   {
     id: 'density',

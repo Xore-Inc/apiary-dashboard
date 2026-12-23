@@ -3088,8 +3088,6 @@ export interface MailAddress {
 /** Per-operator preferences, as the preference store keeps them. */
 export interface Preferences {
   theme: 'system' | 'dark' | 'light'
-  /** Accent palette from the shared theme. */
-  palette: Palette
   density: 'comfortable' | 'compact'
   motion: 'system' | 'on' | 'off'
   highContrast: boolean
@@ -3122,31 +3120,6 @@ export interface Preferences {
   notifyCanary: boolean
   defaultWindow: string
 }
-
-/** One of APIARY's nine palette themes, one of Astryx's own themes, or the
- * new look "Verbatim" while it is a preview (Xore-Inc/APIARY#5108). */
-export type Palette =
-  | 'verbatim'
-  | 'claude'
-  | 'slate'
-  | 'sage'
-  | 'lavender'
-  | 'lime'
-  | 'amber'
-  | 'ocean'
-  | 'rose'
-  | 'neon'
-  | AstryxTheme
-
-/** The themes Astryx ships (`astryx theme list`), whole designs of their own. */
-export type AstryxTheme =
-  | 'neutral'
-  | 'butter'
-  | 'chocolate'
-  | 'gothic'
-  | 'matcha'
-  | 'stone'
-  | 'y2k'
 
 /** Dashboard configuration, by section, as the config store keeps it.
  * Every write is validated first and recorded as a revision. */

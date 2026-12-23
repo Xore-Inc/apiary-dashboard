@@ -1,22 +1,13 @@
 // @vitest-environment jsdom
-// The timeline in the new look: an event whose title is its recorded line
+// The timeline: an event whose title is its recorded line
 // stands on tape with its reading under it; a title in our own words does not.
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import type { TimelineItem } from '#/data/types'
 import { Timeline } from './EntityBlocks'
 
-const chosen = vi.hoisted(() => ({ palette: 'verbatim' }))
-vi.mock('#/lib/prefs', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  usePreferences: () => chosen,
-}))
-
-beforeEach(() => {
-  chosen.palette = 'verbatim'
-})
 afterEach(cleanup)
 
 // Invented lines and a documentation address: no captured data.
@@ -73,7 +64,7 @@ const items: TimelineItem[] = [
 
 const show = () =>
   render(
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <Timeline items={items} />
     </Theme>,
   )
@@ -93,13 +84,4 @@ it('sets recorded titles on tape, linked, with their readings numbered through t
   // The alert's title is ours: a link in the page's face, not on tape.
   expect(container.textContent).toContain('ET SCAN Example signature')
   expect(tapes.some((t) => t.textContent.includes('ET SCAN'))).toBe(false)
-})
-
-it('changes nothing for a reader who has not chosen the new look', () => {
-  chosen.palette = 'cloud'
-  const { container } = show()
-  expect(container.querySelector('code')).toBeNull()
-  expect(container.querySelector('mark')).toBeNull()
-  expect(container.textContent).toContain('login.failed: root / example')
-  expect(container.textContent).not.toContain('Asks which system this is.')
 })

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { listParam, toParam } from '#/lib/searchParams'
 import { FilterSelect } from './FilterSelect'
 
@@ -28,7 +28,7 @@ function Harness({
 }) {
   const [value, setValue] = useState<string[]>([])
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <FilterSelect
         label="Sensor"
         options={OPTIONS}
@@ -58,7 +58,7 @@ describe('FilterSelect', () => {
     const user = userEvent.setup()
     const picked: string[][] = []
     render(
-      <Theme theme={neutralTheme}>
+      <Theme theme={verbatimTheme}>
         <FilterSelect
           label="Sensor"
           mode="single"

@@ -23,7 +23,6 @@ import {
 } from '#/lib/graphModels'
 import { Panel } from './DashboardBlocks'
 import { EntityLink } from './EntityLink'
-import { useReadings } from './LineReading'
 import { PanelBackendGap } from './PanelBackendGap'
 import { CytoscapeGraph } from './CytoscapeGraph'
 
@@ -34,7 +33,6 @@ const isKind = (kind: string): kind is EntityKind => kind in ENTITIES
  * under it, wrapping at the column's width: side by side in one row, a note
  * was squeezed into a sliver and ran over the next column. */
 function RelatedList({ groups }: { groups: RelatedGroup[] }) {
-  const onTape = useReadings()
   return (
     <Grid columns={{ minWidth: 240, repeat: 'fit' }} gap={5} align="start">
       {groups.map((group) => (
@@ -46,7 +44,7 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
             <VStack key={item.id} gap={0.5}>
               {isKind(group.kind) ? (
                 <EntityLink kind={group.kind} id={item.id}>
-                  {onTape && ENTITIES[group.kind].isRecorded ? (
+                  {ENTITIES[group.kind].isRecorded ? (
                     // Their words, on tape. This list points to the value's
                     // own page, where it is whole: here it keeps to three
                     // lines (more characters than today's two lines of the
