@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 // A panel whose read the backend does not serve yet (#221) says so, and
 // does not render an empty list that reads as "nothing happened".
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Theme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '#/themes/neutral/neutral-family'
 import { Timeline } from './EntityBlocks'
 import { RelatedPanel } from './Related'
+
+// The reader's preferences come from the app's cache; here: none chosen yet.
+vi.mock('#/lib/prefs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/lib/prefs')>()),
+  usePreferences: () => undefined,
+}))
 
 const detail = 'not available from the backend yet (Xore/APIARY#3554)'
 

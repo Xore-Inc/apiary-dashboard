@@ -69,6 +69,7 @@ import type {
 } from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
+import { RecordedLine, RecordedValue } from '#/components/LineReading'
 import {
   SensorChips,
   SensorPicker,
@@ -266,7 +267,7 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
     width: proportional(3),
     renderCell: (row) => (
       <EntityLink kind="event" id={row.id}>
-        <Text type="code">{row.summary_display}</Text>
+        <RecordedLine text={row.summary_display} reading={undefined} />
       </EntityLink>
     ),
   },
@@ -798,21 +799,13 @@ function CredentialPairsPanel() {
       key: 'username',
       header: 'Username',
       width: proportional(1),
-      renderCell: (row) => (
-        <Text type="code" maxLines={1}>
-          {row.username}
-        </Text>
-      ),
+      renderCell: (row) => <RecordedValue>{row.username}</RecordedValue>,
     },
     {
       key: 'password',
       header: 'Password',
       width: proportional(1),
-      renderCell: (row) => (
-        <Text type="code" maxLines={1}>
-          {row.password}
-        </Text>
-      ),
+      renderCell: (row) => <RecordedValue>{row.password}</RecordedValue>,
     },
     {
       key: 'count',
@@ -865,6 +858,7 @@ function BehaviorView({
             header="Account"
             rows={views.credentials}
             isCode
+            recorded
           />
           {isAdmin && <CredentialPairsPanel />}
           <MiniTable
@@ -878,12 +872,14 @@ function BehaviorView({
             header="Path"
             rows={views.paths}
             isCode
+            recorded
           />
           <MiniTable
             title="SSH/telnet clients"
             header="Banner"
             rows={views.clients}
             isCode
+            recorded
           />
         </Grid>
       )}

@@ -4103,6 +4103,10 @@ export interface TimelineItem extends Record<string, unknown> {
   detail?: string
   severity?: Severity
   href?: string
+  /** The title is the recorded line itself, not our words about it. */
+  recorded?: boolean
+  /** What that line means (readings); only on a recorded title. */
+  reading?: LineReading
 }
 
 export interface SessionSummary extends Record<string, unknown> {

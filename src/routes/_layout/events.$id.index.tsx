@@ -60,7 +60,11 @@ function EventOverview() {
     <VStack gap={4}>
       <Grid columns={{ minWidth: 340, repeat: 'fit' }} gap={4}>
         <Panel title="What the sensor captured">
-          <RecordedLine text={event.summary ?? '—'} reading={event.reading} />
+          <RecordedLine
+            text={event.summary ?? '—'}
+            reading={event.reading}
+            tie={1}
+          />
           <ReadingDetail reading={event.reading} />
           {reading.what && (
             <Text type="supporting">{`${event.sensor}: ${reading.what}.`}</Text>

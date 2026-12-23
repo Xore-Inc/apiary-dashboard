@@ -3,12 +3,14 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { Card } from '@astryxdesign/core/Card'
+import { Code } from '@astryxdesign/core/Code'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { CommandValue } from '#/components/CommandValue'
+import { useReadings } from '#/components/LineReading'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -259,6 +261,7 @@ export function CountTable({
   rows,
   countHeader = 'Count',
   isCode = false,
+  recorded = false,
   decode = false,
   linkTo,
   entity,
@@ -271,6 +274,8 @@ export function CountTable({
   rows: CountRow[] | null | undefined
   countHeader?: string
   isCode?: boolean
+  /** The values are the visitor's own words: on tape in the new look. */
+  recorded?: boolean
   /** Makes each value a link, e.g. to its own detail page. */
   linkTo?: (label: string) => string
   /** Renders each value as an EntityLink of this kind (page + value menu). */
@@ -280,6 +285,7 @@ export function CountTable({
   decode?: boolean
 }) {
   const prefs = usePreferences()
+  const onTape = useReadings()
   const columns: TableColumn<CountRow>[] = [
     {
       key: 'label',
@@ -288,6 +294,9 @@ export function CountTable({
       renderCell: (row) => {
         const text = decode ? (
           <CommandValue raw={row.label} />
+        ) : onTape && (recorded || (entity && ENTITIES[entity].isRecorded)) ? (
+          // Their words: on tape and whole.
+          <Code>{row.label}</Code>
         ) : isCode || (entity && ENTITIES[entity].isCode) ? (
           <Text type="code" color="inherit" maxLines={1}>
             {row.label}
@@ -343,6 +352,7 @@ export function MiniTable({
   countHeader,
   rows,
   isCode,
+  recorded,
   decode,
   linkTo,
   entity,
@@ -353,6 +363,7 @@ export function MiniTable({
   entity?: EntityKind
   rows: CountRow[] | null | undefined
   isCode?: boolean
+  recorded?: boolean
   decode?: boolean
   linkTo?: (label: string) => string
 }) {
@@ -365,6 +376,7 @@ export function MiniTable({
           countHeader={countHeader}
           rows={rows}
           isCode={isCode}
+          recorded={recorded}
           decode={decode}
           linkTo={linkTo}
           entity={entity}

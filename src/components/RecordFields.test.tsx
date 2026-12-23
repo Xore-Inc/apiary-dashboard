@@ -8,6 +8,12 @@ import { cleanup, render } from '@testing-library/react'
 import { RecordFieldsPanel } from './RecordFields'
 import { flatten } from '#/lib/recordFields'
 
+// The reader's preferences come from the app's cache; here: none chosen yet.
+vi.mock('#/lib/prefs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/lib/prefs')>()),
+  usePreferences: () => undefined,
+}))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useNavigate: () => () => {},

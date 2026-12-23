@@ -14,6 +14,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { useLocation } from '@tanstack/react-router'
 import { navItemFor, pageFor, sectionFor } from '#/lib/nav'
 import { Pending } from './Pending'
+import { useReadings } from './LineReading'
 
 type PageFrameProps = {
   title: ReactNode
@@ -119,6 +120,7 @@ export function PageFrame({
   footer,
   children,
 }: PageFrameProps) {
+  const titleLines = useReadings() ? 2 : 1
   return (
     <Layout
       height="fill"
@@ -144,7 +146,9 @@ export function PageFrame({
                 )}
                 {/* The page's h1, set in the h2 type size (styles.css). */}
                 {/* One line: a long title (a captured value) is cut with an ellipsis, and its full text is in the tooltip (D3 #4035). */}
-                <Heading level={1} maxLines={1}>
+                {/* In the new look two lines: its wider, bolder face would
+                    otherwise show less of a long title than today. */}
+                <Heading level={1} maxLines={titleLines}>
                   {title}
                 </Heading>
                 {tokens}

@@ -47,6 +47,7 @@ import type { BackendGap } from '#/lib/backendGap'
 import { useTypedText } from '#/lib/useTypedText'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
+import { ReadingLine, RecordedLine, useReadings } from './LineReading'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
 import { SeverityToken } from './SeverityToken'
@@ -72,6 +73,7 @@ export function Timeline({
   empty?: string
 }) {
   const [kind, setKind] = useState<'all' | TimelineKind>('all')
+  const onTape = useReadings()
   if (isBackendGap(loaded)) return <PanelBackendGap detail={loaded.gap} />
   // Still loading: a few hours of entries as skeletons.
   if (!loaded)
@@ -95,6 +97,18 @@ export function Timeline({
     const hour = `${formatDay(item.at)} ${formatClock(item.at).slice(0, 2)}:00`
     if (!groups.has(hour)) groups.set(hour, [])
     groups.get(hour)!.push(item)
+  }
+
+  // The number that ties a line's marked parts to its sentences: counted
+  // through the lines that stand together under one hour.
+  const ties = new Map<TimelineItem, number>()
+  for (const list of groups.values()) {
+    let next = 1
+    for (const item of list) {
+      if (!item.reading) continue
+      ties.set(item, next)
+      next += item.reading.clauses.length
+    }
   }
 
   if (items.length === 0) return <Text type="supporting">{empty}</Text>
@@ -131,13 +145,29 @@ export function Timeline({
                 key={`${item.kind}-${item.id}`}
                 // Titles carry attacker strings (long paths without spaces): they break anywhere.
                 label={
-                  <Text color="inherit" maxLines={2} wordBreak="break-all">
-                    {item.href ? (
-                      <Link href={item.href}>{item.title}</Link>
-                    ) : (
-                      item.title
-                    )}
-                  </Text>
+                  onTape && item.recorded ? (
+                    // Their words: on tape and whole, the reading under them.
+                    <VStack gap={0.5}>
+                      <RecordedLine
+                        text={item.title}
+                        reading={item.reading}
+                        tie={ties.get(item)}
+                        href={item.href}
+                      />
+                      <ReadingLine
+                        reading={item.reading}
+                        tie={ties.get(item)}
+                      />
+                    </VStack>
+                  ) : (
+                    <Text color="inherit" maxLines={2} wordBreak="break-all">
+                      {item.href ? (
+                        <Link href={item.href}>{item.title}</Link>
+                      ) : (
+                        item.title
+                      )}
+                    </Text>
+                  )
                 }
                 description={item.detail}
                 startContent={

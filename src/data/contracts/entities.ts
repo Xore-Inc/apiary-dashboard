@@ -1,4 +1,5 @@
 import type { Facets } from '../types'
+import type { LineReadingWire } from './events'
 // Wire shapes of the IOC and entity endpoints (APIARY#3572, entity_details.rs)
 // and the facets and report-preview endpoints (APIARY#3569, facets.rs and
 // reports_data.rs). Snake_case as on the wire.
@@ -149,6 +150,10 @@ export interface EntityTimelineItemWire {
   detail: string
   severity: 'critical' | 'high' | 'medium' | 'low' | 'info' | null
   href: string
+  /** Only on an event whose title is its recorded line (#5133). */
+  recorded?: boolean
+  /** That line's reading; its offsets count into `title`. */
+  reading?: LineReadingWire
 }
 
 /** GET /api/v1/entities/{id}/timeline — newest first; `total` counts the

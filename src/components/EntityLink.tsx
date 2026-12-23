@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { openInNewTab } from '#/lib/newTab'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
+import { Code } from '@astryxdesign/core/Code'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -8,6 +9,7 @@ import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline'
 import { useNavigate } from '@tanstack/react-router'
 import { ENTITIES, isEntityValue, isRedactedSecret } from '#/lib/entities'
 import { CommandValue } from '#/components/CommandValue'
+import { useReadings } from '#/components/LineReading'
 import type { EntityKind } from '#/lib/entities'
 
 type EntityLinkProps = {
@@ -22,6 +24,7 @@ type EntityLinkProps = {
  * pivot the registry knows. */
 export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const navigate = useNavigate()
+  const onTape = useReadings()
   // No value, no link: a dash that says "not recorded" instead of an empty
   // anchor to a page that does not exist.
   if (!isEntityValue(id))
@@ -45,6 +48,8 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
     children ??
     (kind === 'command' ? (
       <CommandValue raw={id} />
+    ) : onTape && def.isRecorded ? (
+      <Code>{id}</Code>
     ) : def.isCode ? (
       <Text type="code" color="inherit" maxLines={3} wordBreak="break-all">
         {id}

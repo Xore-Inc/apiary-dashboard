@@ -60,6 +60,10 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   // Flat, like print: an area is set off by a rule, not by a shadow. Only
   // what floats over the page (a menu, a dialog) keeps a soft one under its
   // rule, so it reads as lying on top.
+  // Their voice is set one pixel smaller than ours. The face is wide (0.63 em
+  // a character, for legibility); at the body size it showed fewer
+  // characters of a line than the system monospace does today.
+  '--text-code-size': '13px',
   '--shadow-low': '0 0 0 0 transparent',
   '--shadow-med': `0 0 0 1px ${css(r.ruleStrong)}, 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))`,
   '--shadow-high': `0 0 0 1px ${css(r.ruleStrong)}, 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))`,
@@ -107,6 +111,30 @@ const componentsFor = (r: Roles) => ({
       '--color-background-muted': css(r.tapeRaised),
     },
   },
+  // A recorded line outside a block is a piece of that tape: as wide as its
+  // text, and whole. It wraps where a table would cut a value, because a
+  // recorded line that ends in "…" is no longer the record; its spaces and
+  // line ends are kept as they were sent.
+  code: {
+    base: {
+      display: 'inline-block',
+      maxWidth: '100%',
+      verticalAlign: 'top',
+      backgroundColor: css(r.tape),
+      color: css(r.tapeInk),
+      paddingInline: '0.55em',
+      paddingBlock: '0.2em',
+      width: 'fit-content',
+      whiteSpace: 'pre-wrap',
+      // A line that does not fit breaks at the edge, as a terminal breaks
+      // it, not at its spaces: fewer rows, and no guess at "words".
+      overflowWrap: 'anywhere',
+      wordBreak: 'break-all',
+      textDecoration: 'none',
+      '--color-text-primary': css(r.tapeInk),
+      '--color-text-secondary': css(r.tapeInkSoft),
+    },
+  },
   'code-block-header': {
     base: {
       backgroundColor: css(r.tapeRaised),
@@ -134,10 +162,9 @@ const componentsFor = (r: Roles) => ({
   badge: {
     'variant:info': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:success': { backgroundColor: css(r.fine), color: css(r.onFine) },
-    'variant:warning': {
-      backgroundColor: css(r.caution),
-      color: css(r.onCaution),
-    },
+    // A count of open warnings is a count: ink, like any other. (Filled
+    // with the caution colour it was a brown the palette does not have.)
+    'variant:warning': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
   },
   // A second-rank action is ruled, like a field: paper inside, a rule

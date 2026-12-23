@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
+import { Code } from '@astryxdesign/core/Code'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
 import { decodeCommand, decodedLabel } from '#/lib/commandDecode'
 import type { DecodedSegment } from '#/lib/commandDecode'
 import { formatBody } from '#/lib/bodyFormat'
 import { BodyView } from '#/components/BodyView'
+import { useReadings } from '#/components/LineReading'
 
 /** Lines shown for a decoded value or hex dump. Longer output is counted,
  * not dropped silently: the full value is one click away on the event page. */
@@ -93,20 +95,27 @@ export function CommandValue({
   body?: boolean
 }) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
+  const onTape = useReadings()
   // A structured body (XML, JSON, a form) also gets the formatted view, with
   // the raw one a toggle away; the decoded view takes its place when there is one.
   const structured =
     body && decoding.decoded === null && formatBody(raw).changed
   return (
     <VStack gap={1}>
-      <Text
-        type="code"
-        color="inherit"
-        maxLines={maxLines}
-        wordBreak="break-all"
-      >
-        {raw}
-      </Text>
+      {/* What they typed: in the new look on tape and whole, else the code
+          text it has always been. */}
+      {onTape ? (
+        <Code>{raw}</Code>
+      ) : (
+        <Text
+          type="code"
+          color="inherit"
+          maxLines={maxLines}
+          wordBreak="break-all"
+        >
+          {raw}
+        </Text>
+      )}
       {structured && <BodyView raw={raw} maxHeight={320} />}
       {decoding.decoded !== null && (
         <VStack gap={1}>

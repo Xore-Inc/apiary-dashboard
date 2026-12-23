@@ -184,7 +184,7 @@
     --text-label-size: var(--font-size-base);
     --text-label-weight: var(--font-weight-medium);
     --text-label-leading: 1.4286;
-    --text-code-size: var(--font-size-base);
+    --text-code-size: 13px;
     --text-code-weight: var(--font-weight-normal);
     --text-code-leading: 1.4286;
     --text-supporting-size: var(--font-size-sm);
@@ -492,8 +492,8 @@
   }
 
   .astryx-badge[data-variant="warning"] {
-    background-color: light-dark(#5c4300, #f2d46a);
-    color: light-dark(#ffffff, #17171a);
+    background-color: light-dark(#000000, #ffffff);
+    color: light-dark(#ffffff, #151517);
   }
 
   .astryx-badge[data-variant="error"] {
@@ -693,6 +693,23 @@
     --color-icon-secondary: light-dark(#d6d6d0, #d0d0ca);
     --color-border: light-dark(#6c6c72, #8f8f96);
     --color-background-muted: light-dark(#3b3b42, #1a1a1d);
+  }
+
+  .astryx-code {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+    background-color: light-dark(#1c1c20, #000000);
+    color: light-dark(#ffffff, #ffffff);
+    padding-inline: 0.55em;
+    padding-block: 0.2em;
+    width: fit-content;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    text-decoration: none;
+    --color-text-primary: light-dark(#ffffff, #ffffff);
+    --color-text-secondary: light-dark(#d6d6d0, #d0d0ca);
   }
 
   .astryx-code-block-header {

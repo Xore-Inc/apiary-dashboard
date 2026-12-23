@@ -59,7 +59,7 @@ export const verbatimHcTheme = {
     "--text-label-size": "var(--font-size-base)",
     "--text-label-weight": "var(--font-weight-medium)",
     "--text-label-leading": "1.4286",
-    "--text-code-size": "var(--font-size-base)",
+    "--text-code-size": "13px",
     "--text-code-weight": "var(--font-weight-normal)",
     "--text-code-leading": "1.4286",
     "--text-supporting-size": "var(--font-size-sm)",
@@ -368,8 +368,8 @@ export const verbatimHcTheme = {
         "color": "light-dark(#ffffff, #17171a)"
       },
       "variant:warning": {
-        "backgroundColor": "light-dark(#5c4300, #f2d46a)",
-        "color": "light-dark(#ffffff, #17171a)"
+        "backgroundColor": "light-dark(#000000, #ffffff)",
+        "color": "light-dark(#ffffff, #151517)"
       },
       "variant:error": {
         "backgroundColor": "light-dark(#8f120d, #ffa69c)",
@@ -550,6 +550,24 @@ export const verbatimHcTheme = {
         "--color-icon-secondary": "light-dark(#d6d6d0, #d0d0ca)",
         "--color-border": "light-dark(#6c6c72, #8f8f96)",
         "--color-background-muted": "light-dark(#3b3b42, #1a1a1d)"
+      }
+    },
+    "code": {
+      "base": {
+        "display": "inline-block",
+        "maxWidth": "100%",
+        "verticalAlign": "top",
+        "backgroundColor": "light-dark(#1c1c20, #000000)",
+        "color": "light-dark(#ffffff, #ffffff)",
+        "paddingInline": "0.55em",
+        "paddingBlock": "0.2em",
+        "width": "fit-content",
+        "whiteSpace": "pre-wrap",
+        "overflowWrap": "anywhere",
+        "wordBreak": "break-all",
+        "textDecoration": "none",
+        "--color-text-primary": "light-dark(#ffffff, #ffffff)",
+        "--color-text-secondary": "light-dark(#d6d6d0, #d0d0ca)"
       }
     },
     "code-block-header": {

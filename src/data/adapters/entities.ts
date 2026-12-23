@@ -194,6 +194,8 @@ export const entityTimeline = (wire: EntityTimelineWire): TimelineItem[] =>
     ...(item.detail ? { detail: item.detail } : {}),
     ...(item.severity ? { severity: item.severity } : {}),
     ...(item.href ? { href: item.href } : {}),
+    ...(item.recorded ? { recorded: true } : {}),
+    ...(item.reading ? { reading: item.reading } : {}),
   }))
 
 /** GET /api/v1/entities/{id}/related → the page's groups. The note is the
