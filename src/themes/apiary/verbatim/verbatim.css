@@ -737,6 +737,10 @@
     box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
   }
 
+  .astryx-file-input:has(:focus-visible) {
+    box-shadow: inset 0px 0px 0px 2px var(--focus-outline-color);
+  }
+
   .astryx-code-block {
     background-color: light-dark(#303036, #111113);
     color: light-dark(#ecebe6, #e4e3de);
