@@ -1,26 +1,27 @@
-// What a page shows, as a list: the inventory behind "the new look hides
+// What a page shows, as a list: the inventory behind "a change of look hides
 // nothing" (Xore-Inc/APIARY#5108).
 //
 // For each page of a set, at desktop and phone width, it records what a
 // reader can see WITHOUT doing anything: headings, table columns, tabs,
 // buttons, form controls, field labels and links. Only what is visible
 // counts, so a field that moves behind a click, into a collapsed section or
-// into a tooltip drops out of the list, and the comparison reports it.
+// into a tooltip drops out of the list, and the comparison reports it. It
+// also records every text a box could cut (an ellipsis, a line clamp, a cell
+// that hides what does not fit) with the number of its characters that can
+// be read.
 //
 // Three steps:
 //
 //   bun e2e/live/inventory.ts record before
-//       the pages as the signed-in administrator sees them today.
-//   PALETTE=verbatim bun e2e/live/inventory.ts record after
-//       the same records again, in the palette named. It is set for the visit
-//       only; nothing is saved.
+//       the pages as the signed-in administrator sees them, before a change.
+//   bun e2e/live/inventory.ts record after
+//       the same records again, on the build with the change (BETA_URL may
+//       name another deployment of the same data).
 //   bun e2e/live/inventory.ts compare
-//       two comparisons, per page and width. The strict one: each visit of
-//       the second run collected the page in the account's own palette and
-//       then in the new one, with the same data on screen; every item of the
-//       first must be in the second. And the first list against the second
-//       run, with values reduced to their shape, since live data has moved
-//       on in between. Exit 1 when an item is missing.
+//       per page and width: every item of the first list must be in the
+//       second, with values reduced to their shape, since live data has
+//       moved on in between; and no text may show fewer of its characters
+//       than it did. Exit 1 when an item is missing or a text shows less.
 //
 // The lists are inventory-before.json and inventory-after.json in SHOTS_DIR,
 // with one screenshot per view beside them.
@@ -41,7 +42,6 @@ import {
   base,
   check,
   done,
-  hydrated,
   info,
   launch,
   settle,
@@ -64,20 +64,13 @@ type Cut = {
   row?: string
 }
 type Inventory = {
-  palette: string
   pages: Record<string, string>
   /** `${page} @ ${width}` -> kind -> items */
   seen: Record<string, Items>
-  /** `${page} @ ${width}` -> the texts that are cut there. */
-  cut?: Record<string, Cut[]>
-  /** The same visit in the account's own palette: every text that a box
-   * could cut, the whole ones too, so that "was whole, is cut now" and "was
-   * not on the page yet" can be told apart. */
-  ownCut?: Record<string, Cut[]>
-  /** The second list only: the same visit in the account's own palette,
-   * collected just before the palette under test was set. The data on the
-   * page is the same, so the two must match item for item. */
-  own?: Record<string, Items>
+  /** `${page} @ ${width}` -> every text that a box could cut there, the
+   * whole ones too, so that "was whole, is cut now" and "was not on the page
+   * yet" can be told apart. */
+  cut: Record<string, Cut[]>
 }
 
 const WIDTHS = [1440, 390]
@@ -466,26 +459,11 @@ async function findPages(page: Page): Promise<Record<string, string>> {
   return pages
 }
 
-/** Whether the page wears the palette under test: every element that names a
- * theme names this one. The document and the app's own root each carry the
- * name, and only the second one changes what a reader sees. Runs in the
- * page. */
-const inPalette = (name: string): boolean => {
-  const themed = [...document.querySelectorAll('[data-astryx-theme]')]
-  return (
-    themed.length > 0 &&
-    themed.every((el) =>
-      (el.getAttribute('data-astryx-theme') ?? '').startsWith(name),
-    )
-  )
-}
-
 async function record(out: ListName) {
   if (!adminStatePath) {
     console.log('SKIP BETA_ADMIN_STORAGE_STATE is unset')
     process.exit(2)
   }
-  const palette = process.env.PALETTE?.trim() ?? ''
   // The second list opens the records the first one found.
   const earlier =
     out === 'after' && existsSync(LISTS.before)
@@ -504,74 +482,22 @@ async function record(out: ListName) {
           .pages
       : await findPages(page))
   const seen: Inventory['seen'] = {}
-  // The look under test is set in the page's own query cache, for this visit
-  // only: the root reads the palette from the preferences there. Nothing is
-  // saved, so the account keeps its own palette.
-  const withPalette = async () => {
-    if (!palette) return
-    await hydrated(page)
-    await page.evaluate((name) => {
-      const client = (
-        window as unknown as {
-          __TSR_ROUTER__: {
-            options: {
-              context: {
-                queryClient: {
-                  setQueriesData: (
-                    filter: { queryKey: unknown[] },
-                    update: (data: unknown) => unknown,
-                  ) => void
-                }
-              }
-            }
-          }
-        }
-      ).__TSR_ROUTER__.options.context.queryClient
-      client.setQueriesData({ queryKey: ['getPreferences'] }, (data) =>
-        data && typeof data === 'object' ? { ...data, palette: name } : data,
-      )
-    }, palette)
-    await page
-      .waitForFunction(inPalette, palette, { timeout: 15_000 })
-      .catch(() => {})
-  }
-  const own: Inventory['seen'] = {}
-  const cut: Record<string, Cut[]> = {}
-  const ownCut: Record<string, Cut[]> = {}
+  const cut: Inventory['cut'] = {}
   const unloaded: string[] = []
-  const elsewhere: string[] = []
   for (const [name, path] of Object.entries(pages)) {
     for (const width of WIDTHS) {
       const height = width > 600 ? 900 : 844
       await page.setViewportSize({ width, height })
       if (!(await visit(page, path))) unloaded.push(`${name} @ ${width}`)
-      if (palette) {
-        own[`${name} @ ${width}`] = await page.evaluate(collect)
-        ownCut[`${name} @ ${width}`] = await page.evaluate(collectCut)
-        await withPalette()
-        await rowsSettled(page)
-      }
       seen[`${name} @ ${width}`] = await page.evaluate(collect)
-      // A view that lost the palette (or never took it) would be compared
-      // with itself and pass: it has to be said, not assumed.
-      if (palette && !(await page.evaluate(inPalette, palette)))
-        elsewhere.push(`${name} @ ${width}`)
-      cut[`${name} @ ${width}`] = (await page.evaluate(collectCut)).filter(
-        (entry) => entry.visible < entry.full,
-      )
+      cut[`${name} @ ${width}`] = await page.evaluate(collectCut)
       // The shell scrolls inside itself, so a tall window is what shows the
       // whole page in one picture.
       await page.setViewportSize({ width, height: 3200 })
       await page.screenshot({ path: shot(`${out}-${name}-${width}`) })
     }
   }
-  const inventory: Inventory = {
-    palette: palette || 'own',
-    pages,
-    seen,
-    cut,
-    ...(palette ? { own, ownCut } : {}),
-  }
+  const inventory: Inventory = { pages, seen, cut }
   const text = JSON.stringify(inventory, null, 2)
   if (out === 'before') writeFileSync(LISTS.before, text)
   else writeFileSync(LISTS.after, text)
@@ -592,12 +518,6 @@ async function record(out: ListName) {
     'every view finished loading before it was listed',
     unloaded.join(' | '),
   )
-  if (palette)
-    check(
-      elsewhere.length === 0,
-      `every view wore the ${palette} palette when it was listed`,
-      elsewhere.join(' | '),
-    )
   await done(browser)
 }
 
@@ -613,10 +533,6 @@ function missing(
   title: string,
   before: Inventory['seen'],
   after: Inventory['seen'],
-  /** The same visit in the account's own palette, when there is one: an item
-   * that is missing there as well was not taken away by the look. It still
-   * fails (the page shows less than at the earlier visit), but says so. */
-  control?: Inventory['seen'],
 ): number {
   let items = 0
   let gone = 0
@@ -641,17 +557,7 @@ function missing(
         kind === 'links' ? other.map(linkShape) : other
       for (const item of same(list)) {
         items++
-        if (same(listOf(kind)).includes(item)) continue
-        const there =
-          control === undefined ||
-          (Object.hasOwn(control, view) &&
-            Object.hasOwn(control[view], kind) &&
-            same(control[view][kind]).includes(item))
-        lost.push(
-          there
-            ? `${kind}: ${item}`
-            : `${kind}: ${item} (not in the own palette of this visit either)`,
-        )
+        if (!same(listOf(kind)).includes(item)) lost.push(`${kind}: ${item}`)
       }
     }
     gone += lost.length
@@ -666,12 +572,11 @@ function missing(
 /** Every text that shows fewer of its characters now than it did, per view:
  * one that was cut and is cut earlier, or one that was whole and is cut.
  *
- * `was` holds every text of the own palette that a box could cut, the whole
- * ones too; `now` the texts the new look cuts. A text in a row of a list is
- * compared with the same text of the same record. A record that was not on
- * the page when the own palette was read (a list of newest events moves on)
- * has nothing to be compared with: it is counted and named, never passed as
- * equal. */
+ * Both lists hold every text that a box could cut, the whole ones too. A text
+ * in a row of a list is compared with the same text of the same record. A
+ * record that was not on the page at the first reading (a list of newest
+ * events moves on) has nothing to be compared with: it is counted and named,
+ * never passed as equal. */
 function cutEarlier(
   title: string,
   was: Record<string, Cut[]>,
@@ -683,7 +588,9 @@ function cutEarlier(
   let arrived = 0
   const same = (a: Cut, b: Cut) => a.text === b.text && a.row === b.row
   for (const [view, list] of Object.entries(was)) {
-    const pool = [...(Object.hasOwn(now, view) ? now[view] : [])]
+    const pool = (Object.hasOwn(now, view) ? now[view] : []).filter(
+      (entry) => entry.visible < entry.full,
+    )
     const records = new Set(list.map((entry) => entry.row))
     const lost: string[] = []
     for (const before of list) {
@@ -717,7 +624,7 @@ function cutEarlier(
     check(lost.length === 0, `${title}: ${view}`, lost.slice(0, 8).join(' | '))
   }
   info(
-    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less; ${arrived} cut texts stand in records that arrived after the own palette was read and were not compared`,
+    `${title}: ${compared} cut texts compared, ${whole} of the earlier ones are whole now; ${worse} show less; ${arrived} cut texts stand in records that arrived after the first reading and were not compared`,
   )
   return worse
 }
@@ -729,16 +636,8 @@ function compare() {
   }
   const before = JSON.parse(readFileSync(LISTS.before, 'utf8')) as Inventory
   const after = JSON.parse(readFileSync(LISTS.after, 'utf8')) as Inventory
-  // The strict one: the same visit, the same data, only the palette changed.
-  const sameVisit = after.own
-    ? missing(
-        'same visit, own palette against the new one',
-        after.own,
-        after.seen,
-      )
-    : 0
-  // The earlier list against the new look. The records are the same; lists of
-  // newest events have moved on, so the row and cell counts are left out here.
+  // The records are the same; lists of newest events have moved on, so the
+  // row and cell counts are left out.
   const earlier = Object.fromEntries(
     Object.entries(before.seen).map(([view, kinds]) => [
       view,
@@ -750,22 +649,14 @@ function compare() {
       ),
     ]),
   )
-  const sinceBefore = missing(
-    'earlier list against the new look',
-    earlier,
-    after.seen,
-    after.own,
-  )
+  const gone = missing('earlier list against the new one', earlier, after.seen)
   // What the items cannot show: a text that is in the page but cut earlier.
-  const cutMore =
-    after.ownCut && after.cut
-      ? cutEarlier(
-          'same visit, cut texts in the own palette against the new one',
-          after.ownCut,
-          after.cut,
-        )
-      : 0
-  process.exit(sameVisit + sinceBefore + cutMore === 0 ? 0 : 1)
+  const cutMore = cutEarlier(
+    'cut texts, earlier list against the new one',
+    before.cut,
+    after.cut,
+  )
+  process.exit(gone + cutMore === 0 ? 0 : 1)
 }
 
 const [mode, which] = process.argv.slice(2)

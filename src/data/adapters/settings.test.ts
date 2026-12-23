@@ -1,6 +1,7 @@
 // Settings, preferences and shell adapters: one realistic wire fixture per
 // endpoint, mapped to the page types the settings page already renders.
 import { describe, expect, it } from 'vitest'
+import { themeName } from '#/themes/appTheme'
 import type {
   ConfigWire,
   MailWire,
@@ -192,6 +193,23 @@ describe('preferences adapters', () => {
         doc.high_contrast,
       ])
       expect(preferencesPatch(prefs), stored).not.toHaveProperty('palette')
+      // Whatever mode and contrast the reader had with that theme stay theirs.
+      for (const theme of ['light', 'dark', 'system'] as const)
+        for (const high_contrast of [false, true]) {
+          const own = preferences({
+            ...doc,
+            palette: stored,
+            theme,
+            high_contrast,
+          })
+          expect([own.theme, own.highContrast], stored).toEqual([
+            theme,
+            high_contrast,
+          ])
+          expect(themeName(own.highContrast), stored).toBe(
+            high_contrast ? 'verbatim-hc' : 'verbatim',
+          )
+        }
     }
   })
 
