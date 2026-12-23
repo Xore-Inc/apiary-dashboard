@@ -16,7 +16,6 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { ArrowDownTrayIcon, BookmarkIcon } from '@heroicons/react/24/outline'
@@ -59,6 +58,7 @@ import {
   subscribe,
 } from '#/lib/investigations'
 import { useHandedState } from '#/lib/useTypedText'
+import type { RoomyColumn } from '#/lib/columns'
 
 // Each value filter lists every value seen, with counts, under the field.
 const FILTERS: Array<{
@@ -168,7 +168,7 @@ function optionsOf(
   }
 }
 
-const columns: TableColumn<HoneypotEvent>[] = [
+const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'timestamp',
     header: <ZoneHeader label="Time" />,
@@ -199,6 +199,7 @@ const columns: TableColumn<HoneypotEvent>[] = [
     key: 'srcIp',
     header: 'Source',
     width: pixel(152),
+    deskWidth: 216,
     renderCell: (row) => (
       <HStack gap={1.5} vAlign="center">
         <EntityLink kind="source" id={row.srcIp} />

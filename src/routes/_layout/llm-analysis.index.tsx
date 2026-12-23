@@ -28,6 +28,7 @@ import { ensure, usePageQuery } from '#/lib/query'
 import { llmAnalysesQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 import { useTypedText } from '#/lib/useTypedText'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/llm-analysis/')({
   ssr: pageSsr,
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/_layout/llm-analysis/')({
   pendingComponent: LlmAnalysisPage,
 })
 
-const columns: TableColumn<LlmAnalysis>[] = [
+const columns: RoomyColumn<LlmAnalysis>[] = [
   {
     key: 'timestamp',
     header: 'Analyzed',
@@ -67,7 +68,7 @@ const columns: TableColumn<LlmAnalysis>[] = [
     width: pixel(104),
     renderCell: (row) => <SeverityToken severity={row.severity} />,
   },
-  { key: 'intent', header: 'Intent', width: pixel(136) },
+  { key: 'intent', header: 'Intent', width: pixel(136), deskWidth: 160 },
   {
     key: 'summary',
     header: 'Summary',
@@ -79,6 +80,7 @@ const columns: TableColumn<LlmAnalysis>[] = [
     key: 'sessionId',
     header: 'Evidence',
     width: pixel(88),
+    deskWidth: 96,
     renderCell: (row) => <EvidenceLink row={row} />,
   },
 ]

@@ -14,7 +14,6 @@ import { Pagination } from '@astryxdesign/core/Pagination'
 import { SkeletonTable } from './SkeletonTable'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Link } from '@astryxdesign/core/Link'
 import { InboxIcon } from '@heroicons/react/24/outline'
@@ -27,6 +26,8 @@ import { PageFrame } from './PageFrame'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 import { whenIdle } from '#/lib/idle'
 import { openInNewTab } from '#/lib/newTab'
+import { useDeskWidths } from '#/lib/columns'
+import type { RoomyColumn } from '#/lib/columns'
 
 /** Loading rows: a screenful, not the whole page size (the page-weight gate). */
 const SKELETON_ROWS = 15
@@ -72,7 +73,8 @@ type RecordListProps<T extends Record<string, unknown>> = {
   /** Undefined while the page's data loads: the table keeps its columns
    * and shows a full page of skeleton rows. */
   rows: T[] | undefined
-  columns: TableColumn<T>[]
+  /** A column may name a wider `deskWidth` for its values (`#/lib/columns`). */
+  columns: RoomyColumn<T>[]
   getId: (row: T) => string
   /** The row's entity page: a row opens it (epic #25). */
   getHref: (row: T) => string
@@ -97,7 +99,7 @@ export function RecordList<T extends Record<string, unknown>>({
   summary,
   toolbar,
   rows: latestRows,
-  columns,
+  columns: givenColumns,
   getId,
   getHref,
   linkColumn,
@@ -105,6 +107,7 @@ export function RecordList<T extends Record<string, unknown>>({
   pageSize: pageSizeProp,
   paging: latestPaging,
 }: RecordListProps<T>) {
+  const columns = useDeskWidths(givenColumns)
   // New rows (a live refresh, the first answer) render in the background,
   // in slices that leave the main thread to input, and show when complete:
   // a refresh that brought 30 new events rendered them in one task of over

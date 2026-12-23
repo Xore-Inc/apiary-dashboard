@@ -2,7 +2,6 @@ import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
 import { HStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute } from '@tanstack/react-router'
@@ -13,6 +12,7 @@ import { ensure, usePageQuery } from '#/lib/query'
 import { attackersPageQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 import { browserTimeZone } from '#/lib/browserZone'
+import type { RoomyColumn } from '#/lib/columns'
 
 /** What the page asks the backend for: its page, at the operator's page size. */
 const pageArgs = (
@@ -39,7 +39,7 @@ export const Route = createFileRoute('/_layout/attackers')({
 })
 
 // Every cell is the backend's text (#578): the page only lays it out.
-const columns: TableColumn<AttackerRow>[] = [
+const columns: RoomyColumn<AttackerRow>[] = [
   {
     key: 'id',
     header: 'Entity',
@@ -61,6 +61,7 @@ const columns: TableColumn<AttackerRow>[] = [
     key: 'events',
     header: 'Events',
     width: pixel(80),
+    deskWidth: 104,
     align: 'end',
     renderCell: (row) => row.events_display,
   },
@@ -81,6 +82,7 @@ const columns: TableColumn<AttackerRow>[] = [
     key: 'last',
     header: 'Last',
     width: pixel(96),
+    deskWidth: 152,
     renderCell: (row) => <Text type="supporting">{row.last_display}</Text>,
   },
   {

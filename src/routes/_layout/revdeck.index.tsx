@@ -1,7 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { Link } from '@astryxdesign/core/Link'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { createFileRoute } from '@tanstack/react-router'
@@ -11,6 +10,7 @@ import { formatDateTime } from '#/lib/format'
 import { analysisTabs } from '#/lib/navFamilies'
 import { ensure, usePageQuery } from '#/lib/query'
 import { revDeckRunsQuery } from '#/data/resources'
+import type { RoomyColumn } from '#/lib/columns'
 
 // An index leaf, not revdeck.tsx: a parent route with a component would
 // swallow revdeck/$sha.
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/_layout/revdeck/')({
   pendingComponent: RevDeckIndexPage,
 })
 
-const columns: TableColumn<RevDeckRun>[] = [
+const columns: RoomyColumn<RevDeckRun>[] = [
   {
     key: 'at',
     header: 'Analyzed',
@@ -45,6 +45,7 @@ const columns: TableColumn<RevDeckRun>[] = [
     key: 'status',
     header: 'Status',
     width: pixel(112),
+    deskWidth: 136,
     renderCell: (row) => <RunStateToken state={row.status} />,
   },
   { key: 'verdict', header: 'Verdict', width: proportional(1) },

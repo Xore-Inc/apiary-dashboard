@@ -9,7 +9,6 @@ import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -42,6 +41,7 @@ import type {
 } from '#/lib/resultsSearch'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
+import { useDeskWidths } from '#/lib/columns'
 
 /** What each sub-page is about, under its title. */
 export const RESULTS_DESCRIPTIONS: Record<
@@ -173,11 +173,12 @@ export function GpuQueue({
   const [busy, setBusy] = useState<string | null>(null)
   const isAdmin = useIsAdmin()
   const { error, guard, clearError } = useGuardedAction()
-  const columns: TableColumn<GpuQueueRow>[] = [
+  const columns = useDeskWidths<GpuQueueRow>([
     {
       key: 'requested_at',
       header: 'Requested',
       width: pixel(96),
+      deskWidth: 104,
       renderCell: (row) => (
         <Text type="supporting">{row.requested_display}</Text>
       ),
@@ -247,7 +248,7 @@ export function GpuQueue({
           </Button>
         ) : null,
     },
-  ]
+  ])
   return (
     <VStack gap={3}>
       {error && (

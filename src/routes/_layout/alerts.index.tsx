@@ -4,7 +4,6 @@ import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
@@ -28,6 +27,7 @@ import { alertsQuery, openAlertCountQuery } from '#/data/resources'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { eventWindow, isRange } from '#/lib/range'
 import type { RangeId, WindowParams } from '#/lib/range'
+import type { RoomyColumn } from '#/lib/columns'
 
 type View = 'new' | 'acknowledged'
 
@@ -69,7 +69,7 @@ export const Route = createFileRoute('/_layout/alerts/')({
   pendingComponent: AlertsPage,
 })
 
-const columns: TableColumn<AlertGroup>[] = [
+const columns: RoomyColumn<AlertGroup>[] = [
   {
     key: 'severity',
     header: 'Severity',
@@ -80,6 +80,7 @@ const columns: TableColumn<AlertGroup>[] = [
     key: 'kind',
     header: 'Kind',
     width: pixel(104),
+    deskWidth: 128,
     renderCell: (row) => <Token label={row.kind} size="sm" />,
   },
   {

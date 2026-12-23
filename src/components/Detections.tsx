@@ -13,6 +13,8 @@ import { EntityLink } from '#/components/EntityLink'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import { formatDateTime, formatNumber, formatRelative } from '#/lib/format'
 import { tableDensity, usePreferences } from '#/lib/prefs'
+import { useDeskWidths } from '#/lib/columns'
+import type { RoomyColumn } from '#/lib/columns'
 
 const LEVEL_COLOR: Record<
   string,
@@ -171,7 +173,7 @@ export function DetectionsTable({
   )
 }
 
-const ruleColumns: TableColumn<DetectionRule>[] = [
+const ruleColumns: RoomyColumn<DetectionRule>[] = [
   {
     key: 'level',
     header: 'Level',
@@ -208,6 +210,7 @@ const ruleColumns: TableColumn<DetectionRule>[] = [
     key: 'sessions',
     header: 'Sessions',
     width: pixel(76),
+    deskWidth: 88,
     align: 'end',
     renderCell: (row) => formatNumber(row.sessions),
   },
@@ -256,14 +259,15 @@ export function DetectionRulesTable({
   rows: DetectionRule[] | undefined
 }) {
   const prefs = usePreferences()
+  const columns = useDeskWidths(ruleColumns)
   if (!rows)
-    return <SkeletonTable columns={ruleColumns} rows={6} density="compact" />
+    return <SkeletonTable columns={columns} rows={6} density="compact" />
   if (!rows.length)
     return <Text type="supporting">No rule matched in this window.</Text>
   return (
     <Table
       data={rows}
-      columns={ruleColumns}
+      columns={columns}
       idKey="id"
       density={tableDensity(prefs)}
       aria-label="Sigma rules with hits, most hits first"

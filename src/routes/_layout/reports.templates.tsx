@@ -2,7 +2,6 @@ import { pageSsr } from '#/lib/pageSsr'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute } from '@tanstack/react-router'
@@ -11,6 +10,7 @@ import type { ReportTemplate } from '#/data/types'
 import { reportTabs } from '#/lib/navFamilies'
 import { ensure, usePageQuery } from '#/lib/query'
 import { reportsQuery } from '#/data/resources'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/reports/templates')({
   ssr: pageSsr,
@@ -31,11 +31,12 @@ function TemplatesPage() {
     data?.definitions.filter((d) => d.template === id).length ?? 0
   const use = (id: string) => `/reports/generate?template=${id}`
 
-  const columns: TableColumn<Row>[] = [
+  const columns: RoomyColumn<Row>[] = [
     {
       key: 'name',
       header: 'Template',
       width: pixel(200),
+      deskWidth: 224,
       renderCell: (row) => <Text weight="semibold">{row.name}</Text>,
     },
     {
@@ -67,6 +68,7 @@ function TemplatesPage() {
       key: 'use',
       header: '',
       width: pixel(128),
+      deskWidth: 144,
       renderCell: (row) => (
         <Button
           label="Use template"

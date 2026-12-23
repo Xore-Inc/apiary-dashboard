@@ -116,22 +116,33 @@ export function Timeline({
     <VStack gap={4}>
       {kinds.length > 1 && (
         // Many kinds do not fit a phone: the control scrolls in its own row.
+        // It stands in a row as an item of its own size, because on its own
+        // it takes the width it is given and cuts its labels to fit (the
+        // counts went first, dash#844); this way it keeps its width and the
+        // row scrolls.
         <StackItem isScrollable>
-          <SegmentedControl
-            label="Timeline kinds"
-            size="sm"
-            value={kind}
-            onChange={(value) => setKind(value as 'all' | TimelineKind)}
-          >
-            <SegmentedControlItem value="all" label={`All (${items.length})`} />
-            {kinds.map((k) => (
-              <SegmentedControlItem
-                key={k}
-                value={k}
-                label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`}
-              />
-            ))}
-          </SegmentedControl>
+          <HStack>
+            <StackItem size="static">
+              <SegmentedControl
+                label="Timeline kinds"
+                size="sm"
+                value={kind}
+                onChange={(value) => setKind(value as 'all' | TimelineKind)}
+              >
+                <SegmentedControlItem
+                  value="all"
+                  label={`All (${items.length})`}
+                />
+                {kinds.map((k) => (
+                  <SegmentedControlItem
+                    key={k}
+                    value={k}
+                    label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`}
+                  />
+                ))}
+              </SegmentedControl>
+            </StackItem>
+          </HStack>
         </StackItem>
       )}
       {[...groups].map(([hour, list]) => (
