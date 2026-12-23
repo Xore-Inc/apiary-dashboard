@@ -138,8 +138,33 @@ const banner = (soft: Pair, strong: Pair, status: string) => ({
 /** The spacing of our words (see `text` below). */
 const TRACKING = '-0.02em'
 
+/** A field that holds the focus. Astryx turns its edge to the accent and
+ * lines it with the soft accent, which here is the pale marker: next to
+ * paper that is no sign at all (1.04:1). The lining is the focus colour
+ * instead, so the field stands in a frame of ink (of the marker in dark
+ * mode). */
+const FIELD_FOCUS = {
+  ':focus-within': {
+    boxShadow: 'inset 0px 0px 0px 2px var(--focus-outline-color)',
+  },
+}
+const FIELDS = [
+  'selector',
+  'multi-selector',
+  'text-input',
+  'number-input',
+  'text-area-control',
+  'date-input',
+  'time-input',
+  'date-time-input',
+  'date-range-input',
+  'typeahead',
+  'tokenizer',
+] as const
+
 /** Component anatomy: where the two voices are told apart. */
 const componentsFor = (r: Roles) => ({
+  ...Object.fromEntries(FIELDS.map((field) => [field, { base: FIELD_FOCUS }])),
   // Recorded bytes stand on the tape, in every place a code block is used.
   'code-block': {
     base: {
@@ -151,6 +176,13 @@ const componentsFor = (r: Roles) => ({
       // marker: the page's ring is ink in light mode, which is the tape's
       // own darkness (measured 1.6:1).
       '--focus-outline-color': css(r.mark),
+      // The block's own scroll area takes the keyboard too. The browser
+      // rings it in its dark default, which cannot be seen on the tape, so
+      // the block itself shows the marker, inside its edge.
+      ':has([role="group"]:focus-visible)': {
+        outline: `2px solid ${css(r.mark)}`,
+        outlineOffset: '-3px',
+      },
       '--color-text-primary': css(r.tapeInk),
       '--color-text-secondary': css(r.tapeInkSoft),
       '--color-icon-primary': css(r.tapeInk),
