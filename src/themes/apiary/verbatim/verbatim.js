@@ -625,6 +625,13 @@ export const verbatimTheme = {
         }
       }
     },
+    "file-input": {
+      "base": {
+        ":has(:focus-visible)": {
+          "boxShadow": "inset 0px 0px 0px 2px var(--focus-outline-color)"
+        }
+      }
+    },
     "code-block": {
       "base": {
         "backgroundColor": "light-dark(#303036, #111113)",

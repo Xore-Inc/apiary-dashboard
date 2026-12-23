@@ -165,6 +165,14 @@ const FIELDS = [
 /** Component anatomy: where the two voices are told apart. */
 const componentsFor = (r: Roles) => ({
   ...Object.fromEntries(FIELDS.map((field) => [field, { base: FIELD_FOCUS }])),
+  // The upload area's own control is an unseen button, so the keyboard's
+  // focus showed nowhere. The area takes the same frame as a field while
+  // the keyboard is on it.
+  'file-input': {
+    base: {
+      ':has(:focus-visible)': FIELD_FOCUS[':focus-within'],
+    },
+  },
   // Recorded bytes stand on the tape, in every place a code block is used.
   'code-block': {
     base: {

@@ -320,6 +320,8 @@ The tape was softened on purpose: a long shift should not be spent between pure 
 
 **Pages without a frame.** The run reports and the payload analysis draw their own head and are not inside the page frame (dashboard #836), so their text runs to the window's edge, today as in this look. They get no inset of their own here: measured, an inset of 24 px shows 24 to 48 px less of their widest tables (the HTTP table is 1,156 px wide and just fits a 1,440 px window today). The frame and tables that fit are #836.
 
+**The upload area.** Its own control is an unseen button, so the keyboard's focus showed nowhere on it (in today's palettes too). While the keyboard is on it, the area stands in the same 2 px frame of the focus colour as a field.
+
 **Steps not reached yet.** In a stepper the name of a step that is not reached yet is soft ink, not the ink of a switched-off control (3.1:1): the name is read. The step's number and its place on the track say that it is not reached.
 
 **The soft marker ground** (a selected row) carries soft ink too, the second line of the row. In dark mode it is `#423c00`, the lightest that keeps soft ink at 4.5:1 (4.68); `roles.test.ts` holds the pair.
