@@ -5,11 +5,34 @@ import {
   devHttpCookiePolicy,
   exportTokenPolicy,
   identityProviderPolicy,
+  sessionStorePolicy,
   oidcDisabledPolicy,
   serviceTokenPolicy,
 } from './policy'
 
 const backend = { BACKEND_URL: 'http://backend-service:8080' }
+
+describe('the session store password', () => {
+  const password = { OIDC_SESSION_REDIS_PASSWORD: 'p' }
+  it('is optional, and read from one place only', () => {
+    expect(sessionStorePolicy({}).kind).toBe('open')
+    expect(
+      sessionStorePolicy({
+        ...password,
+        OIDC_SESSION_REDIS_URL: 'redis://store:6379/0',
+      }).kind,
+    ).toBe('password')
+    for (const env of [
+      { ...password, OIDC_SESSION_REDIS_URL: 'redis://:q@store:6379/0' },
+      { ...password, OIDC_SESSION_REDIS_PASSWORD_FILE: '/run/secrets/x' },
+      { OIDC_SESSION_REDIS_PASSWORD_FILE: '/nonexistent/x' },
+    ]) {
+      const policy = sessionStorePolicy(env)
+      expect(policy.kind).toBe('refuse')
+      expect(JSON.stringify(policy)).toContain('E-SESSION-STORE')
+    }
+  })
+})
 
 describe('boot policies', () => {
   it('needs a service token, or the explicit development override', () => {
