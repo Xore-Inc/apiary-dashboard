@@ -92,9 +92,7 @@ function SearchPage() {
                       key={`${item.href}-${item.label}`}
                       label={
                         <Link href={item.href}>
-                          <Text type="code" maxLines={1}>
-                            {item.label}
-                          </Text>
+                          <Text type="code">{item.label}</Text>
                         </Link>
                       }
                       description={item.detail}

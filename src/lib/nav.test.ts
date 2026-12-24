@@ -69,6 +69,9 @@ describe('navHrefFor', () => {
     ['/dead-letters/d1', '/source-health'],
     ['/problem-reports/p1', '/source-health'],
     ['/payload-analysis/abc', '/payloads'],
+    // A run report is a result of the analyzers, not the report studio's.
+    ['/reports/sandbox/job-1', '/payload-workbench/results'],
+    ['/reports/cape/abc/area/network', '/payload-workbench/results'],
     ['/sandbox/abc', '/payload-workbench/results'],
     ['/sandbox/vnc', '/payload-workbench/results'],
     ['/ghidra/abc', '/payload-workbench/results'],

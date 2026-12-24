@@ -224,6 +224,7 @@ describe('operations adapters', () => {
         top_lists: [
           { label: 'commands issued', rows: [{ key: 'uname -a', count: 12 }] },
         ],
+        admin_only_lists: ['another list'],
         measures: [
           {
             label: 'session duration',
@@ -246,6 +247,7 @@ describe('operations adapters', () => {
         count: 90,
       })
       expect(detail.topLists[0].label).toBe('commands issued')
+      expect(detail.adminOnlyLists).toEqual(['another list'])
       // duration_s is scaled to the page's ms convention; the wire's max is one value, not a source, and is worded as a duration (#288).
       expect(detail.measures[0]).toEqual({
         label: 'session duration',
@@ -422,32 +424,6 @@ describe('operations adapters', () => {
       // Everything the wire carries that the page type has no home for.
       expect(page).not.toHaveProperty('webhook')
       expect(page).not.toHaveProperty('dead_letters')
-    })
-
-    it('carries the separately counted Modbus PDUs (#3908), and none from an older backend', () => {
-      const wire: SourceHealthWire = {
-        ...health,
-        modbus_pdus: 218_332_307,
-        sensors: [
-          ...health.sensors,
-          {
-            sensor: 'zeek',
-            documents: 64_066_788,
-            last_seen: '2026-10-04T21:02:00Z',
-            state: 'ACTIVE',
-            modbus_pdus: 178_222_049,
-          },
-        ],
-      }
-      const page = sourceHealth(wire)
-      expect(page.modbusPdus).toBe(218_332_307)
-      expect(
-        page.feeds.find((feed) => feed.sensor === 'zeek')?.modbusPdus,
-      ).toBe(178_222_049)
-      expect(
-        page.feeds.find((feed) => feed.sensor === 'cowrie'),
-      ).not.toHaveProperty('modbusPdus')
-      expect(sourceHealth(health).modbusPdus).toBe(0)
     })
 
     it('reads the fleet-internal count apart from the unattributed one, and zero from an older backend (APIARY#3573)', () => {

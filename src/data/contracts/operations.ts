@@ -172,6 +172,9 @@ export interface SensorOverviewWire {
   top_countries: SensorSummaryRowWire[]
   top_lists: TopListWire[]
   measures: SensorMeasureWire[]
+  /** Labels of this sensor's lists that only an administrator gets, left out
+   * of `top_lists`. Absent when there is none. */
+  admin_only_lists?: string[]
 }
 
 // ---- Alerts ----------------------------------------------------------------
@@ -279,9 +282,7 @@ export interface DeliveryHealthWire {
  *   "healthy".
  * - `dead_letters` is the all-time count, `ingest.recent_dead_letters`
  *   the last-24h one.
- * - `modbus_pdus` (#3908) counts Zeek's per-PDU Modbus log, which every
- *   other figure leaves out; the zeek rows carry their own share. Absent
- *   on a backend older than that change. */
+ */
 export interface SourceHealthWire {
   cluster_status: string
   total_documents: number
@@ -290,7 +291,6 @@ export interface SourceHealthWire {
     documents: number
     last_seen: string
     state: string
-    modbus_pdus?: number
   }>
   yara: {
     enabled: boolean
@@ -330,7 +330,6 @@ export interface SourceHealthWire {
   }>
   /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
   fleet_internal_24h?: number
-  modbus_pdus?: number
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
    * `WorkbenchHealth`). Absent on a backend older than that change. */
   workbench?: {

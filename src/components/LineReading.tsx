@@ -8,6 +8,7 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { VStack } from '@astryxdesign/core/Stack'
 import { proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { Code } from '@astryxdesign/core/Code'
 import { Link } from '@astryxdesign/core/Link'
 import { Text } from '@astryxdesign/core/Text'
@@ -130,20 +131,26 @@ export function RecordedLine({
 }
 
 /** A table whose `key` column holds recorded lines. A line wraps instead of
- * being cut, so that column keeps room for it: at the table's smallest
- * column width (a phone) a line would become a tower. */
+ * being cut, so that column keeps room for it. On a phone the table scrolls
+ * sideways anyway, and a narrow column would make a tower of every line. At
+ * a desk the column takes what the others leave, with a lower floor, so that
+ * the table stays inside the window and the line's end is in sight. */
 export function useTapeColumns<T extends Record<string, unknown>>(
   columns: TableColumn<T>[],
   key: string,
 ): TableColumn<T>[] {
+  const phone = useMediaQuery('(max-width: 639px)')
   return useMemo(
     () =>
       columns.map((column) =>
         column.key === key
-          ? { ...column, width: proportional(3, { minWidth: 320 }) }
+          ? {
+              ...column,
+              width: proportional(3, { minWidth: phone ? 320 : 240 }),
+            }
           : column,
       ),
-    [columns, key],
+    [columns, key, phone],
   )
 }
 

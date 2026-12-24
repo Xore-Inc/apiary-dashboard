@@ -2,7 +2,7 @@ import { pageSsr } from '#/lib/pageSsr'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
+import type { RoomyColumn } from '#/lib/columns'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FilterSelect } from '#/components/FilterSelect'
@@ -67,7 +67,7 @@ export const Route = createFileRoute('/_layout/payloads/')({
 
 // A row opens the payload; what can be done with one is on its page. Every
 // cell is the backend's text (#578): the page only lays it out.
-const columns: TableColumn<PayloadRow>[] = [
+const columns: RoomyColumn<PayloadRow>[] = [
   {
     key: 'hash',
     header: 'SHA-256',
@@ -78,7 +78,8 @@ const columns: TableColumn<PayloadRow>[] = [
       </Text>
     ),
   },
-  { key: 'kind', header: 'Kind', width: pixel(104) },
+  // What the file is, in words ("POSIX shell command/script"): never cut.
+  { key: 'kind', header: 'Kind', width: pixel(104), deskWidth: 160 },
   { key: 'platform', header: 'Platform', width: pixel(120) },
   {
     key: 'size',

@@ -108,7 +108,7 @@
   "routes/_layout/reports.templates.tsx": 1,
   "routes/_layout/sensors.$sensor.events.tsx": 1,
   "routes/_layout/sessions.$id.raw.tsx": 1,
-  "routes/_layout/source-health.tsx": 6,
+  "routes/_layout/source-health.tsx": 5,
   "routes/_layout/sources.$ip.network.tsx": 1,
   "routes/_layout/topology.tsx": 1,
   "server/exportIdentity.ts": 1,

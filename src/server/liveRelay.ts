@@ -111,6 +111,8 @@ export interface LiveData {
   closed: boolean
   hello: Uint8Array
   toBridge: Uint8Array[]
+  /** Taken only to say why there is no picture, then closed. */
+  turnedAway?: string
 }
 
 const MAX_TOTAL = Number(process.env.LIVE_MAX_SESSIONS ?? 8)
@@ -134,6 +136,11 @@ const give = (session: string) => {
  * access while the socket was open (dash#650). Final: the page does not
  * reconnect (lib/liveView.ts). */
 export const CLOSE_SIGNED_OUT = 4401
+
+/** WebSocket close code for one view more than allowed (dash#814). Final; the
+ * reason is shown to the person. A refused upgrade could not say it: the
+ * browser only sees a socket that never opened. */
+export const CLOSE_TOO_MANY = 4429
 
 /** WebSocket close code the browser reads as "the server is restarting, try again" (RFC 6455 1012). */
 export const CLOSE_RESTARTING = 1012
@@ -206,17 +213,17 @@ export async function upgradeLive(
       503,
       'this dashboard instance is restarting; try again in a moment',
     )
-  if (total >= MAX_TOTAL)
-    return refuse(503, 'too many live views open on this server')
-  if ((open.get(auth.session) ?? 0) >= MAX_PER_SESSION)
-    return refuse(
-      429,
-      'this session already has the most live views it may open',
-    )
+  const turnedAway =
+    total >= MAX_TOTAL
+      ? `This server already shows ${MAX_TOTAL} live views, its most. Close one, then open this page again.`
+      : (open.get(auth.session) ?? 0) >= MAX_PER_SESSION
+        ? `You already have ${MAX_PER_SESSION} live views open, the most for one sign-in. Close one, then reload.`
+        : undefined
   const data: LiveData = {
     token,
     session: auth.session,
     ...(recheck ? { stillAllowed: () => recheck(request) } : {}),
+    ...(turnedAway ? { turnedAway } : {}),
     ready: false,
     closed: false,
     hello: new Uint8Array(),
@@ -231,7 +238,8 @@ export async function upgradeLive(
       },
     })
   ) {
-    take(auth.session)
+    // One turned away holds no place.
+    if (!turnedAway) take(auth.session)
     return undefined
   }
   return refuse(400, 'WebSocket upgrade failed')
@@ -294,6 +302,11 @@ export function liveWebSocket(
     idleTimeout: 120,
     backpressureLimit: 8 * 1024 * 1024,
     open(ws: Ws) {
+      if (ws.data.turnedAway) {
+        ws.data.closed = true
+        ws.close(CLOSE_TOO_MANY, ws.data.turnedAway)
+        return
+      }
       sockets.add(ws)
       if (ws.data.stillAllowed)
         ws.data.unwatch = watchSession(ws.data.stillAllowed, () =>
@@ -376,7 +389,7 @@ export function liveWebSocket(
           /* already gone */
         }
       }
-      give(ws.data.session)
+      if (!ws.data.turnedAway) give(ws.data.session)
     },
   }
 }
