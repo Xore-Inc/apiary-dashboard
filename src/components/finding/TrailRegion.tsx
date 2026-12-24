@@ -56,7 +56,9 @@ export function TrailView({
   return (
     <VStack gap={4}>
       <FindingLinks finding={trail} />
-      {withEvents && <FindingEvents finding={trail} isBounded />}
+      {withEvents && (
+        <FindingEvents finding={trail} here={trail.href} isBounded />
+      )}
       <Why finding={trail} what="records" />
       <Why finding={trail} what="facts" />
       <FoundBy trail={trail} of={kind} />

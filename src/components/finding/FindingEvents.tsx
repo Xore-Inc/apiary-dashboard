@@ -17,10 +17,13 @@ import { Why, saysWhy } from './Why'
 export function FindingEvents({
   finding,
   isBounded = false,
+  here,
 }: {
   finding: Finding
   /** Scrolls in a box of its own, where the page has more to show below. */
   isBounded?: boolean
+  /** The page this stands on: no link from a page to itself. */
+  here?: string
 }) {
   const { count, count_of: countOf, rows, href } = finding.events
   if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
@@ -28,7 +31,9 @@ export function FindingEvents({
     <Panel
       title="Events"
       action={
-        href ? <ActionLink href={href}>All events</ActionLink> : undefined
+        href && href !== here ? (
+          <ActionLink href={href}>All events</ActionLink>
+        ) : undefined
       }
     >
       {count !== null && (

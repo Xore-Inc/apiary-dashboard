@@ -43,6 +43,17 @@ describe('TrailView', () => {
     expect(screen.queryByText(/Identities/)).toBeNull()
   })
 
+  it('does not link a page to itself for all its events', () => {
+    const events = { ...trail.events, count: 3, count_of: 'events' }
+    render(
+      <TrailView
+        trail={{ ...trail, events: { ...events, href: trail.href } }}
+        kind="session"
+      />,
+    )
+    expect(screen.queryByText('All events')).toBeNull()
+  })
+
   it('leaves the events off on the page of the event itself', () => {
     const withEvent: Trail = {
       ...trail,
