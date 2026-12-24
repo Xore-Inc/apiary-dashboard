@@ -1,4 +1,4 @@
-import { generateKeyPairSync, verify } from 'node:crypto'
+import { createHash, generateKeyPairSync, verify } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   actorOf,
+  htqOf,
   htuOf,
   mintActorAssertion,
   readActorKey,
@@ -66,6 +67,8 @@ describe('mintActorAssertion', () => {
       exp: 1_760_000_060,
       htm: 'POST',
       htu: '/api/v1/ip-block',
+      // No query: the digest of the empty string (dash#853).
+      htq: '47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU',
     })
     // APIARY#4422: 128 random bits, base64url, within the backend's 16..128.
     expect(jti).toMatch(/^[A-Za-z0-9_-]{22}$/)
@@ -147,6 +150,25 @@ describe('mintActorAssertion', () => {
         env,
       ),
     ).toBeUndefined()
+  })
+
+  it('binds htq to the query exactly as sent: without the ?, still encoded, in order (dash#853)', () => {
+    const digest = (query: string) =>
+      createHash('sha256').update(query).digest('base64url')
+    const url = new URL('http://backend-service/api/v1/search')
+    url.search = new URLSearchParams({ q: 'a b&c=#é %41', z: '1' }).toString()
+    const claims = decode(
+      mintActorAssertion(alice, 'GET', url, Date.now(), env)!,
+    ).claims
+    expect(claims.htu).toBe('/api/v1/search')
+    expect(claims.htq).toBe(digest('q=a+b%26c%3D%23%C3%A9+%2541&z=1'))
+    // A path as a caller writes it reads the same way, and order counts.
+    expect(htqOf('/api/v1/events?b=2&a=1')).toBe(digest('b=2&a=1'))
+    expect(htqOf('/api/v1/events?b=2&a=1')).not.toBe(
+      htqOf('/api/v1/events?a=1&b=2'),
+    )
+    for (const none of ['/api/v1/events', '/api/v1/events?'])
+      expect(htqOf(none)).toBe(digest(''))
   })
 
   it('binds htu to the encoded path as sent, without the query', () => {

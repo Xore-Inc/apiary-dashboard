@@ -472,6 +472,21 @@ const baseURL = (
   return chosen.replace(/\/$/, '')
 }
 
+/** The URL of one backend call: the one `fetch` is handed and the assertion
+ * signs, path (`htu`) and query (`htq`, dash#853) alike. */
+const backendURL = (
+  path: string,
+  endpoint: string,
+  mounted = false,
+  search?: SearchParams,
+  keepEmpty?: boolean,
+): URL => {
+  const query = queryOf(search, keepEmpty)
+  return new URL(
+    `${baseURL(process.env, mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`,
+  )
+}
+
 /** One wire page's worth of nothing — the degraded answer a 200 with no body
  * maps to. Every real endpoint answers 200 with its envelope, so this is
  * only reachable through a fixture or a proxy that swapped the body. */
@@ -639,19 +654,16 @@ async function raw(
   } = {},
   endpoint = 'getArtifactFile',
 ): Promise<Response> {
-  const query = queryOf(opts.search)
   let response: Response
   try {
-    response = await limited(endpoint, () =>
-      fetch(
-        `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`,
-        {
-          ...backendFetchTls(),
-          headers: credentialHeaders(opts.user, 'GET', path, opts.mounted),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
-        },
-      ),
-    )
+    response = await limited(endpoint, () => {
+      const url = backendURL(path, endpoint, opts.mounted, opts.search)
+      return fetch(url.href, {
+        ...backendFetchTls(),
+        headers: credentialHeaders(opts.user, 'GET', url, opts.mounted),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
+      })
+    })
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -829,7 +841,7 @@ const actorHeaders = (user: Caller): Record<string, string> =>
 const credentialHeaders = (
   user: Caller,
   method: string,
-  path: string,
+  url: URL,
   mounted = false,
   plainActor = true,
 ): Record<string, string> => {
@@ -842,7 +854,7 @@ const credentialHeaders = (
   const assertion = mintActorAssertion(
     caller,
     method,
-    path,
+    url,
     Date.now(),
     process.env,
     aud,
@@ -857,7 +869,7 @@ const credentialHeaders = (
   // Only a call with nobody behind it is the service's: an operator whose
   // assertion could not be minted (no actor key, the dev fixture) keeps the
   // bearer path below, never borrows the service identity.
-  const service = caller ? undefined : mintServiceAssertion(method, path, aud)
+  const service = caller ? undefined : mintServiceAssertion(method, url, aud)
   if (service) return { [SERVICE_ASSERTION_HEADER]: service, ...hop }
   return {
     'x-service-token': secretValue('SERVICE_TOKEN'),
@@ -893,12 +905,17 @@ async function request<T>(
     keepEmpty?: boolean
   },
 ): Promise<T | null> {
-  const query = queryOf(opts.search, opts.keepEmpty)
-  const url = `${baseURL(process.env, opts.mounted, endpoint)}${path}${query.size ? `?${query}` : ''}`
+  const url = backendURL(
+    path,
+    endpoint,
+    opts.mounted,
+    opts.search,
+    opts.keepEmpty,
+  )
   let response: Response
   try {
     response = await limited(endpoint, () =>
-      fetch(url, {
+      fetch(url.href, {
         ...backendFetchTls(),
         method: opts.method,
         // Only a request that carries a body declares a content type: a
@@ -908,7 +925,7 @@ async function request<T>(
           ...(opts.body === undefined
             ? {}
             : { 'content-type': 'application/json' }),
-          ...credentialHeaders(opts.user, opts.method, path, opts.mounted),
+          ...credentialHeaders(opts.user, opts.method, url, opts.mounted),
         },
         ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -1009,16 +1026,16 @@ async function stream(
   signal: AbortSignal,
   user?: Caller,
 ): Promise<Response> {
-  const url = `${baseURL(process.env, false, endpoint)}${path}`
+  const url = backendURL(path, endpoint)
   let response: Response
   try {
     // APIARY#4424: the signed-in reader's own assertion, so the backend gives
     // an admin the full feed and a viewer the redacted one. Never the plain
     // actor headers without it: the backend refuses an actor claim with no
     // assertion, which would cut the feed instead of degrading it.
-    response = await fetch(url, {
+    response = await fetch(url.href, {
       ...backendFetchTls(),
-      headers: credentialHeaders(user, 'GET', path, false, false),
+      headers: credentialHeaders(user, 'GET', url, false, false),
       signal,
     })
   } catch {
@@ -3144,24 +3161,22 @@ export async function streamUpload(
   const path =
     kind === 'sample' ? '/api/v1/payloads/upload' : '/api/v1/workbench/tools'
   try {
-    return await limited(endpoint, () =>
-      fetch(
-        `${baseURL(process.env, true, endpoint)}${path}?${new URLSearchParams({ filename })}`,
-        {
-          ...backendFetchTls(),
-          method: 'POST',
-          headers: {
-            'content-type': 'application/octet-stream',
-            'content-length': String(length),
-            ...credentialHeaders(user, 'POST', path, true),
-          },
-          body,
-          // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
-          duplex: 'half',
-          signal,
+    return await limited(endpoint, () => {
+      const url = backendURL(path, endpoint, true, { filename })
+      return fetch(url.href, {
+        ...backendFetchTls(),
+        method: 'POST',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(length),
+          ...credentialHeaders(user, 'POST', url, true),
         },
-      ),
-    )
+        body,
+        // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
+        duplex: 'half',
+        signal,
+      })
+    })
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -3560,13 +3575,14 @@ export async function streamRunArtifact(
   const ranged: Record<string, string> =
     range && /^bytes=\d{1,15}-\d{0,15}$/.test(range) ? { range } : {}
   try {
-    return await limited(endpoint, () =>
-      fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+    return await limited(endpoint, () => {
+      const url = backendURL(path, endpoint, true)
+      return fetch(url.href, {
         ...backendFetchTls(),
-        headers: { ...credentialHeaders(user, 'GET', path, true), ...ranged },
+        headers: { ...credentialHeaders(user, 'GET', url, true), ...ranged },
         signal,
-      }),
-    )
+      })
+    })
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
@@ -3588,16 +3604,17 @@ export async function streamRunRecording(
   const endpoint = 'getArtifactFile'
   const path = `/api/v1/workbench/runs/${encodeURIComponent(runId)}/recording/${encodeURIComponent(analyzerWire)}`
   try {
-    return await limited(endpoint, () =>
-      fetch(`${baseURL(process.env, true, endpoint)}${path}`, {
+    return await limited(endpoint, () => {
+      const url = backendURL(path, endpoint, true)
+      return fetch(url.href, {
         ...backendFetchTls(),
         headers: {
-          ...credentialHeaders(user, 'GET', path, true),
+          ...credentialHeaders(user, 'GET', url, true),
           ...(range ? { range } : {}),
         },
         signal,
-      }),
-    )
+      })
+    })
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('unavailable', endpoint)
