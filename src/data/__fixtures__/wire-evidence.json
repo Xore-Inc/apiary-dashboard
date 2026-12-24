@@ -207,9 +207,6 @@
   "ghidraSubmit": {
     "queued": true
   },
-  "githubAnalysisSubmit": {
-    "queued": true
-  },
   "ghidraRunPage": {
     "total": 2,
     "rows": [

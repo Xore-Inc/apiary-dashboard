@@ -1,11 +1,4 @@
-/**
- * Privacy and retention (addenda 4 to 6). Privacy follows the analyzers: when
- * the GitHub analysis is picked, the editor says plainly that the sample goes
- * to a public repository, shows what becomes public, and asks for an explicit
- * yes, because every visibility offered here is narrower than that.
- */
-import { Banner } from '@astryxdesign/core/Banner'
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
+/** Privacy and retention (addenda 4 to 6). */
 import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { Button } from '@astryxdesign/core/Button'
@@ -70,35 +63,6 @@ export function PrivacyRadio({
         }
       />
     </RadioList>
-  )
-}
-
-/** The warning and the explicit yes for an analyzer that publishes. */
-export function PublishNotice({ d }: { d: RunEditorState }) {
-  const n = d.notice
-  if (!n.publishes) return null
-  return (
-    <VStack gap={3}>
-      <Banner
-        status="warning"
-        title="GitHub analysis makes the sample's results public"
-        description={n.effect}
-      />
-      <CheckboxInput
-        label="Publish this sample and its results to the public repository"
-        description={n.conflict}
-        value={d.publishConfirmed}
-        onChange={(v) => d.patch({ confirmPublish: v, confirmedHash: d.hash })}
-        status={
-          d.publishConfirmed
-            ? undefined
-            : {
-                type: 'warning',
-                message: 'Confirm to continue, or untick GitHub analysis.',
-              }
-        }
-      />
-    </VStack>
   )
 }
 
@@ -178,7 +142,6 @@ export function PrivacyPanel({
     <VStack gap={3}>
       <PrivacyRadio d={d} orientation="vertical" />
       <ShareLinksEditor d={d} />
-      <PublishNotice d={d} />
       <NumberInput
         label="Auto-delete after (days)"
         value={d.state.privacy.autoDeleteDays}

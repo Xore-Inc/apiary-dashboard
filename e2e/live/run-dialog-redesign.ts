@@ -10,10 +10,10 @@
 //  - Auto picks static + Ghidra + CAPE for a PE, static + Ghidra + Linux sandbox for an ELF,
 //    static only for a truncated ELF
 //  - options follow the analyzers: sandbox options appear only with a sandbox analyzer
-//  - the GitHub analysis shows the public-upload warning and needs an explicit yes
+//  - no analyzer offers to publish the sample
 //  - a preset stores the analyzers and applies them again after a reload
 //  - desktop and phone screenshots of each state
-//  SKIP=github,presets leaves those two steps out.
+//  SKIP=presets leaves that step out.
 // Skipped without an administrator session.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -60,7 +60,7 @@ const need = (name: string): string => {
 const PE = need('SAMPLE_PE')
 const ELF = need('SAMPLE_ELF')
 const TRUNCATED = process.env.SAMPLE_TRUNCATED?.trim() ?? ''
-// SKIP=github,presets leaves those steps out (a backend that predates them, or a run that must not write).
+// SKIP=presets leaves that step out (a backend that predates it, or a run that must not write).
 const skip = new Set((process.env.SKIP ?? '').split(',').map((s) => s.trim()))
 
 const axeSource = readFileSync(
@@ -379,60 +379,10 @@ await step(
   },
 )
 
-if (!skip.has('github'))
-  await step(
-    'the GitHub analysis shows the public-upload warning and needs an explicit yes',
-    async () => {
-      const github = dialog
-        .getByRole('checkbox', { name: /^GitHub analysis/ })
-        .first()
-      if (
-        (await github.isDisabled()) ||
-        (await github.getAttribute('aria-disabled')) === 'true'
-      ) {
-        const why =
-          (await dialog
-            .getByText(/GitHub analysis/)
-            .first()
-            .textContent()) ?? ''
-        throw new Error(
-          `the GitHub analysis is disabled on this host: ${why.slice(0, 120)}`,
-        )
-      }
-      await github.check()
-      const text = (await dialog.textContent()) ?? ''
-      for (const needle of [
-        'public repository Xore/Honeypot',
-        'password-protected',
-        'become public there',
-        'removed after the upload succeeds',
-        'Only me',
-      ]) {
-        if (!text.includes(needle))
-          throw new Error(`the warning does not say "${needle}"`)
-      }
-      if (
-        !(await dialog
-          .getByRole('button', { name: 'Run analysis' })
-          .isDisabled())
-      )
-        throw new Error('Run is enabled before the public upload is confirmed')
-      await page.screenshot({ path: shot('pro-github-warning-desktop') })
-      await dialog
-        .getByRole('checkbox', { name: /Publish this sample/ })
-        .check()
-      if (
-        await dialog.getByRole('button', { name: 'Run analysis' }).isDisabled()
-      )
-        throw new Error('Run stays disabled after the confirmation')
-      await dialog
-        .getByRole('checkbox', { name: /Publish this sample/ })
-        .uncheck()
-      await github.uncheck()
-      if (/become public there/.test((await dialog.textContent()) ?? ''))
-        throw new Error('the warning stays after GitHub analysis is unticked')
-    },
-  )
+await step('no analyzer offers to publish the sample', async () => {
+  if (await dialog.getByRole('checkbox', { name: /^GitHub analysis/ }).count())
+    throw new Error('the dialog still offers to publish to GitHub')
+})
 
 await step(
   'the ELF: Auto picks static, Ghidra and the Linux sandbox, and CAPE is disabled',

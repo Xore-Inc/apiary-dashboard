@@ -117,7 +117,6 @@ await step(
       'Linux sandbox',
       'Windows sandbox',
       'CAPE',
-      'GitHub analysis',
     ]) {
       const box = dialog
         .getByRole('checkbox', { name: new RegExp(`^${label}`) })
