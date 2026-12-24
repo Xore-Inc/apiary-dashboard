@@ -26,7 +26,7 @@ import { PageFrame } from './PageFrame'
 import { tableDensity, usePreferences } from '#/lib/prefs'
 import { whenIdle } from '#/lib/idle'
 import { openInNewTab } from '#/lib/newTab'
-import { useDeskWidths } from '#/lib/columns'
+import { useDeskWidths, wholeValues } from '#/lib/columns'
 import type { RoomyColumn } from '#/lib/columns'
 
 /** Loading rows: a screenful, not the whole page size (the page-weight gate). */
@@ -260,7 +260,10 @@ export function RecordList<T extends Record<string, unknown>>({
       },
     ],
   })
-  const plugins = useMemo(() => ({ activation }), [activation])
+  const plugins = useMemo(
+    () => ({ activation, whole: wholeValues<T>() }),
+    [activation],
+  )
 
   const pageRows = paging
     ? (rows ?? [])

@@ -201,10 +201,12 @@ function HttpTable({
             <Text type="code">{row.status ? String(row.status) : '—'}</Text>
           ),
         },
+        // The floors follow the proportions (80 px a part), or the largest
+        // one widens all three and the table outgrows the window (dash#836).
         {
           key: 'url',
           header: 'URL',
-          width: proportional(3),
+          width: proportional(3, { minWidth: 240 }),
           renderCell: (row) =>
             row.flag ? (
               <VStack gap={1}>
@@ -221,7 +223,7 @@ function HttpTable({
         {
           key: 'size',
           header: 'Response',
-          width: proportional(1),
+          width: proportional(1, { minWidth: 80 }),
           renderCell: (row) => (
             <Text type="supporting">{responseLabel(row)}</Text>
           ),
@@ -229,7 +231,7 @@ function HttpTable({
         {
           key: 'agent',
           header: 'User agent',
-          width: proportional(2),
+          width: proportional(2, { minWidth: 160 }),
           renderCell: (row) => (
             <Text type="supporting">{row.userAgent || '—'}</Text>
           ),

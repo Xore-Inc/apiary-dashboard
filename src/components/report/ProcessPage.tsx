@@ -2,11 +2,11 @@
 // the event categories with their items, the full command line, the timeline of
 // its API calls, and the process tree to move between processes. What CAPE or
 // the Linux sandbox does not record per process is said so, not invented.
+import { PageFrame, PageTrail } from '#/components/PageFrame'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { Grid } from '@astryxdesign/core/Grid'
-import { Heading } from '@astryxdesign/core/Heading'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
@@ -91,22 +91,32 @@ export function ProcessPage({
   const commandLine = process.commandLine || process.path
 
   return (
-    <VStack gap={5}>
-      <HStack gap={3} wrap="wrap" vAlign="center">
-        <Heading level={2} accessibilityLevel={1}>
-          {process.name || 'unnamed'}
-        </Heading>
-        <Token
-          size="sm"
-          color={VERDICT_COLOR[process.verdict]}
-          label={VERDICT_LABEL[process.verdict]}
+    <PageFrame
+      title={process.name || 'unnamed'}
+      tokens={
+        <>
+          <Token
+            size="sm"
+            color={VERDICT_COLOR[process.verdict]}
+            label={VERDICT_LABEL[process.verdict]}
+          />
+          <Text type="code">{`pid ${process.pid}`}</Text>
+          {process.parentPid !== null && (
+            <Text type="supporting">{`parent pid ${process.parentPid}`}</Text>
+          )}
+        </>
+      }
+      // The page's own crumb is left out: the trail ends at its report.
+      trail={
+        <PageTrail
+          title="Run report"
+          parent={{ href: model.basePath, title: model.title }}
         />
-        <Text type="code">{`pid ${process.pid}`}</Text>
-        {process.parentPid !== null && (
-          <Text type="supporting">{`parent pid ${process.parentPid}`}</Text>
-        )}
+      }
+      actions={
         <ActionLink href={model.basePath}>Back to the report</ActionLink>
-      </HStack>
+      }
+    >
       <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
         <VStack gap={4}>
           <Panel title="Counters">
@@ -306,14 +316,15 @@ export function ProcessPage({
           </Panel>
         </VStack>
       </Grid>
-    </VStack>
+    </PageFrame>
   )
 }
 
 function toNav(basePath: string, current: number) {
   return (process: ReportProcess): TreeListItemData => ({
     id: process.key,
-    label: process.name || 'unnamed',
+    // The closing space parts the two lines in the link's text (dash#838).
+    label: `${process.name || 'unnamed'} `,
     description: `pid ${process.pid}`,
     href: `${basePath}/process/${process.pid}`,
     isSelected: process.pid === current,

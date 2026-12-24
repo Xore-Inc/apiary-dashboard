@@ -433,6 +433,7 @@
     font-size: var(--text-code-size);
     line-height: var(--text-code-leading);
     letter-spacing: 0;
+    overflow-wrap: anywhere;
   }
 
   .astryx-text[data-type="supporting"] {
@@ -782,6 +783,10 @@
   .astryx-code-block:has([role="group"]:focus-visible) {
     outline: 2px solid light-dark(#ffe600, #ffe600);
     outline-offset: -3px;
+  }
+
+  .astryx-code-block:has(> .astryx-code-block-copy-button) > [role="group"] {
+    margin-inline-end: var(--spacing-6);
   }
 
   .astryx-code {

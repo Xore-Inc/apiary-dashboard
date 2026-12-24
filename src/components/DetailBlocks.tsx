@@ -15,8 +15,11 @@ import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
 import { ReadingLine, RecordedLine, useTapeColumns } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
-import { useDeskWidths } from '#/lib/columns'
+import { useDeskWidths, wholeValues } from '#/lib/columns'
 import type { RoomyColumn } from '#/lib/columns'
+
+// One object for the table's life: a new one would draw every row again.
+const PLUGINS = { whole: wholeValues<HoneypotEvent>() }
 
 const eventColumns = (showSource: boolean): RoomyColumn<HoneypotEvent>[] => [
   {
@@ -105,6 +108,7 @@ export function EventsPanel({
           idKey="id"
           density={tableDensity(prefs)}
           textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
+          plugins={PLUGINS}
         />
       ) : (
         <Text type="supporting">{empty}</Text>

@@ -172,7 +172,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'timestamp',
     header: <ZoneHeader label="Time" />,
-    width: pixel(128),
+    width: pixel(120),
     renderCell: (row) => (
       <Text type="supporting">{formatClock(row.timestamp)}</Text>
     ),
@@ -186,7 +186,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'sensor',
     header: 'Sensor',
-    width: pixel(168),
+    width: pixel(144),
     // The sensor, and the decoy asset it was wearing when hit.
     renderCell: (row) => (
       <VStack gap={0}>
@@ -199,7 +199,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
     key: 'srcIp',
     header: 'Source',
     width: pixel(152),
-    deskWidth: 216,
+    deskWidth: 184,
     renderCell: (row) => (
       // Wraps, so that an address of full length (IPv6) does not push the
       // country out of the cell: it goes under the address.
@@ -213,7 +213,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'dstPort',
     header: 'Port',
-    width: pixel(120),
+    width: pixel(104),
     renderCell: (row) =>
       row.protocol ? `${row.dstPort}/${row.protocol}` : `${row.dstPort}`,
   },
@@ -233,7 +233,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'openIn',
     header: <VisuallyHidden>Open in</VisuallyHidden>,
-    width: pixel(96),
+    width: pixel(72),
     align: 'end',
     renderCell: (row) => <EventOpenIn event={row} />,
   },

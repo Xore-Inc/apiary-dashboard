@@ -47,7 +47,7 @@ const columns: RoomyColumn<NetworkCampaign>[] = [
   {
     key: 'events',
     header: 'Events',
-    width: pixel(80),
+    width: pixel(96),
     deskWidth: 104,
     align: 'end',
     renderCell: (row) => formatNumber(row.events),

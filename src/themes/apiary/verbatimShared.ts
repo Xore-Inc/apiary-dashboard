@@ -230,6 +230,11 @@ const componentsFor = (r: Roles) => ({
       '--color-background-muted': css(r.tapeRaised),
       // The page's wash is ink, which does not show on the tape.
       '--color-neutral': css(wash(r.tapeInk, 14, 14)),
+      // Without a header the copy button floats over the first line. The
+      // text's own area ends before it, so no line runs under it (dash#825).
+      ':has(> .astryx-code-block-copy-button) > [role="group"]': {
+        marginInlineEnd: 'var(--spacing-6)',
+      },
     },
   },
   // A recorded line outside a block is a piece of that tape: as wide as its
@@ -312,7 +317,9 @@ const componentsFor = (r: Roles) => ({
   },
   text: {
     base: { letterSpacing: TRACKING },
-    'type:code': { letterSpacing: '0' },
+    // A checksum or an address is one long word: it breaks at the edge
+    // instead of running off the screen. (A table that cuts keeps its line.)
+    'type:code': { letterSpacing: '0', overflowWrap: 'anywhere' },
   },
   // A count or a state on a filled ground: the status colour as the ground
   // and its own text colour on it, from the roles (the base theme's fixed

@@ -1,3 +1,4 @@
+import { PayloadAnalysisFrame } from '#/components/PayloadAnalysisFrame'
 import { pageSsr } from '#/lib/pageSsr'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, proportional } from '@astryxdesign/core/Table'
@@ -56,43 +57,45 @@ function IndicatorsPage() {
   })
   const answer = orPending(read.data)
   return (
-    <Panel title="Indicators">
-      <VStack gap={2}>
-        <HStack>
-          {answer ? (
-            <Text type="supporting">{answer.range_text}</Text>
+    <PayloadAnalysisFrame hash={hash}>
+      <Panel title="Indicators">
+        <VStack gap={2}>
+          <HStack>
+            {answer ? (
+              <Text type="supporting">{answer.range_text}</Text>
+            ) : (
+              <Skeleton width={120} height={16} />
+            )}
+          </HStack>
+          {!answer ? (
+            <SkeletonTable columns={COLUMNS} rows={10} density="compact" />
+          ) : answer.rows.length === 0 ? (
+            <Text type="supporting">{answer.empty_text}</Text>
           ) : (
-            <Skeleton width={120} height={16} />
+            <VStack aria-busy={read.isPlaceholderData || undefined}>
+              <Table
+                data={answer.rows}
+                columns={COLUMNS}
+                idKey="id"
+                density="compact"
+                aria-label="Indicators"
+              />
+            </VStack>
           )}
-        </HStack>
-        {!answer ? (
-          <SkeletonTable columns={COLUMNS} rows={10} density="compact" />
-        ) : answer.rows.length === 0 ? (
-          <Text type="supporting">{answer.empty_text}</Text>
-        ) : (
-          <VStack aria-busy={read.isPlaceholderData || undefined}>
-            <Table
-              data={answer.rows}
-              columns={COLUMNS}
-              idKey="id"
-              density="compact"
-              aria-label="Indicators"
-            />
-          </VStack>
-        )}
-        <CursorPager
-          paged={answer}
-          onMove={(move) =>
-            void navigate({
-              to: '.',
-              search: {
-                page: move.page > 1 ? move.page : undefined,
-                cursor: move.page > 1 ? move.cursor : undefined,
-              },
-            } as never)
-          }
-        />
-      </VStack>
-    </Panel>
+          <CursorPager
+            paged={answer}
+            onMove={(move) =>
+              void navigate({
+                to: '.',
+                search: {
+                  page: move.page > 1 ? move.page : undefined,
+                  cursor: move.page > 1 ? move.cursor : undefined,
+                },
+              } as never)
+            }
+          />
+        </VStack>
+      </Panel>
+    </PayloadAnalysisFrame>
   )
 }

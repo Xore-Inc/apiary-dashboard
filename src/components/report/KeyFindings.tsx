@@ -7,6 +7,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { ActionLink } from '#/components/ActionLink'
 import { Panel } from '#/components/DashboardBlocks'
 import { formatNumber } from '#/lib/format'
@@ -28,6 +29,8 @@ type Picked = { row: FindingRow['id']; cls: FindingClass } | null
 
 export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
   const [picked, setPicked] = useState<Picked>(null)
+  // On a phone the four columns share the width of the page (dash#836).
+  const phone = useMediaQuery('(max-width: 639px)')
   const active = picked
     ? matrix.find((row) => row.id === picked.row)
     : undefined
@@ -43,13 +46,13 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
             {
               key: 'label',
               header: 'Category',
-              width: proportional(2),
+              width: proportional(2, { minWidth: 96 }),
               renderCell: (row) => <Text weight="semibold">{row.label}</Text>,
             },
             ...FINDING_CLASSES.map((cls) => ({
               key: cls,
               header: CLASS_LABEL[cls],
-              width: pixel(120),
+              width: pixel(phone ? (cls === 'key' ? 56 : 96) : 120),
               renderCell: (row: FindingRow) => {
                 const count = row.cells[cls].length
                 return count === 0 ? (
