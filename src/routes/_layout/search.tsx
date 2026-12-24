@@ -19,6 +19,8 @@ import { PageFrame } from '#/components/PageFrame'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { ensure, usePageQuery } from '#/lib/query'
 import { searchAllQuery } from '#/data/resources'
+import { NOT_RUN, isRefused, refusalStatus } from '#/lib/refusal'
+import { useSearchHint } from '#/lib/session'
 import { useQueryDraft } from '#/lib/useQueryDraft'
 
 export const Route = createFileRoute('/_layout/search')({
@@ -34,7 +36,10 @@ export const Route = createFileRoute('/_layout/search')({
 
 function SearchPage() {
   const ready = useReady()
-  const groups = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
+  const answer = usePageQuery(searchAllQuery(Route.useLoaderDeps().q, 50))
+  // A search the backend refuses says why at the field; the text stays.
+  const groups = isRefused(answer) ? undefined : answer
+  const hint = useSearchHint()
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
@@ -57,6 +62,8 @@ function SearchPage() {
               label="Search"
               isLabelHidden
               placeholder="IP, session, hash, credential, command…"
+              description={hint}
+              status={refusalStatus(answer)}
               value={draft}
               onChange={setDraft}
               onEnter={run}
@@ -68,7 +75,17 @@ function SearchPage() {
           <EmptyState
             icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}
             title="Search everything"
-            description="Try an IP prefix like 198.51, a username like root, or a family like Mirai."
+            description={
+              hint
+                ? 'Try a whole IP address, a username like root, or a family like Mirai.'
+                : 'Try an IP prefix like 198.51, a username like root, or a family like Mirai.'
+            }
+          />
+        ) : isRefused(answer) ? (
+          <EmptyState
+            icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}
+            title={NOT_RUN.title}
+            description={NOT_RUN.description}
           />
         ) : !groups ? (
           <SkeletonPanels count={4} lines={5} />
@@ -76,7 +93,11 @@ function SearchPage() {
           <EmptyState
             icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}
             title={`Nothing matched “${q}”`}
-            description="Try a shorter term, or look it up as an indicator."
+            description={
+              hint
+                ? 'Try another whole word or value, or look it up as an indicator.'
+                : 'Try a shorter term, or look it up as an indicator.'
+            }
           />
         ) : (
           <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>

@@ -1,3 +1,4 @@
+import { useSearchHint } from '#/lib/session'
 /**
  * What the run is about: a captured sample, a URL, or a dropped file or email
  * (addenda 3 to 5). The three kinds keep their own input, so switching
@@ -36,6 +37,7 @@ export function TargetBlock({
 }) {
   const { state, patch } = d
   const loading = d.listing.isLoading
+  const hint = useSearchHint()
   return (
     <VStack gap={3}>
       <SegmentedControl
@@ -56,8 +58,9 @@ export function TargetBlock({
             <Text type="label">Captured sample</Text>
             {!compact && (
               <Text type="supporting">
-                Every captured sample. Type part of its hash, or its kind,
-                platform, MIME type or source.
+                {hint
+                  ? `Every captured sample. Type its whole hash, kind, platform, MIME type or source. ${hint}`
+                  : 'Every captured sample. Type part of its hash, or its kind, platform, MIME type or source.'}
               </Text>
             )}
             <FilterSelect
@@ -76,7 +79,12 @@ export function TargetBlock({
                   ? 'Loading captured payloads…'
                   : 'Pick a captured sample'
               }
-              searchHint="Hash prefix, kind, platform, MIME type, source…"
+              searchHint={
+                hint
+                  ? 'Whole hash, kind, platform, MIME type, source…'
+                  : 'Hash prefix, kind, platform, MIME type, source…'
+              }
+              status={d.searchStatus}
               onSearch={d.search}
             />
           </VStack>

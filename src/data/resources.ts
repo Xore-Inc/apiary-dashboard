@@ -5,6 +5,7 @@
 // call. Mutations invalidate by these names (`queryKey: [name]` matches every
 // argument list).
 import { backendGapOf } from '#/lib/backendGap'
+import { orRefused } from '#/lib/refusal'
 import { resource } from '#/lib/query'
 import type { Freshness } from '#/lib/query'
 import { shareRowsById } from '#/lib/rowIdentity'
@@ -189,7 +190,12 @@ export const filterValuesQuery = resource(
 
 // ---- live: asked again on every visit, and on focus/reconnect ----------
 
-export const alertsQuery = resource('getAlerts', getAlerts, 'live')
+export const alertsQuery = resource(
+  'getAlerts',
+  (query?: Parameters<typeof getAlerts>[0]) =>
+    orRefused(query?.text, getAlerts(query)),
+  'live',
+)
 export const openAlertCountQuery = resource(
   'getOpenAlertCount',
   getOpenAlertCount,
@@ -494,7 +500,8 @@ export const recentWorkbenchRunsQuery = resource(
  * operator's text. */
 export const runTargetsQuery = resource(
   'getRunTargets',
-  getRunTargets,
+  (query: Parameters<typeof getRunTargets>[0]) =>
+    orRefused(query.q, getRunTargets(query)),
   'normal',
 )
 /** The saved recipes the new-run dialog offers. */
@@ -541,10 +548,16 @@ export const liveStreamQuery = resource(
 export const topologyQuery = resource('getTopology', getTopology, 'normal')
 export const searchHistoryQuery = resource(
   'searchHistory',
-  searchHistory,
+  (...args: Parameters<typeof searchHistory>) =>
+    orRefused(args[0], searchHistory(...args)),
   'normal',
 )
-export const searchAllQuery = resource('searchAll', searchAll, 'normal')
+export const searchAllQuery = resource(
+  'searchAll',
+  (...args: Parameters<typeof searchAll>) =>
+    orRefused(args[0], searchAll(...args)),
+  'normal',
+)
 /** The counted facets: the explorer and the report pickers run without
  * them until the backend serves them (APIARY#3524), so a refusal is a gap. */
 export const facetsQuery = resource(

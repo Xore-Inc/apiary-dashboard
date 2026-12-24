@@ -42,6 +42,7 @@ import {
 import type { DataTag, Query, QueryKey } from '@tanstack/react-query'
 import { isBackendGap } from '#/lib/backendGap'
 import { orPending } from '#/lib/pending'
+import { isRefused } from '#/lib/refusal'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -147,7 +148,9 @@ export function resource<TArgs extends unknown[], TData>(
       queryFn: () => read(...args),
       ...rest,
       staleTime: (query: Query<TData, Error, TData, QueryKey>) =>
-        isBackendGap(query.state.data) ? 0 : staleTime,
+        isBackendGap(query.state.data) || isRefused(query.state.data)
+          ? 0
+          : staleTime,
       meta: { freshness },
       ...(share && { structuralSharing: share }),
     }) as ResourceOptions<TData>

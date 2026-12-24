@@ -17,6 +17,7 @@ import {
   runTargetsQuery,
   workbenchRecipesQuery,
 } from '#/data/resources'
+import { isRefused, refusalStatus } from '#/lib/refusal'
 import {
   queuePayloadActionWrite,
   saveRunPresetWrite,
@@ -270,7 +271,7 @@ export function useRunEditor(
     }),
     placeholderData: keepPreviousData,
   })
-  const targets = listing.data
+  const targets = isRefused(listing.data) ? undefined : listing.data
   // APIARY#4221: a URL (the Browser-only tab always takes one) has no hash.
   const urlTarget = state.tab === 'browser' || state.kind === 'url'
   const urlText = useDebouncedValue(state.url.trim(), 300)
@@ -897,6 +898,8 @@ export function useRunEditor(
     searching: search !== text || listing.isPlaceholderData,
     listing,
     targets,
+    /** Why the backend refused the picker's text, for the field. */
+    searchStatus: refusalStatus(listing.data),
     hash,
     payload,
     fileUnknown,

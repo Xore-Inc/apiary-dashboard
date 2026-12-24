@@ -19,11 +19,12 @@ import type { AlertGroup, AlertPageData, OpenAlertCount } from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 import { AckButton } from '#/components/details/Alert'
 import { useGuardedAction } from '#/lib/useGuardedAction'
-import { useIsAdmin } from '#/lib/session'
+import { useIsAdmin, useSearchHint } from '#/lib/session'
 import { useTypedText } from '#/lib/useTypedText'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertsQuery, openAlertCountQuery } from '#/data/resources'
+import { NOT_RUN, isRefused, refusalStatus } from '#/lib/refusal'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { describeError } from '#/lib/actionError'
 import { orPending } from '#/lib/pending'
@@ -174,7 +175,11 @@ function AlertsPage() {
     },
   })
   const found = orPending(search.data)
-  const first = text ? found : base
+  // A search the backend refuses says why at the field; the text stays.
+  const refused = text !== '' && isRefused(found)
+  // The unfiltered list carries no text, so it is never refused.
+  const answered = text ? found : base
+  const first = isRefused(answered) ? undefined : answered
   const searching = text !== '' && (search.isPlaceholderData || !found)
   // Cursors of the older pages asked for, in order; they belong to one list.
   const listKey = JSON.stringify([timeWindow, view, text])
@@ -189,18 +194,24 @@ function AlertsPage() {
   const next = searching
     ? null
     : tail
-      ? (tail.data?.next ?? null)
+      ? isRefused(tail.data)
+        ? null
+        : (tail.data?.next ?? null)
       : (first?.next ?? null)
   // The newest older page asked for that has not answered yet, or failed: it
   // keeps its button, which retries it (#696).
   const pendingTail = tail && !tail.data ? tail : undefined
   const loadingOlder = tail ? tail.isFetching : false
-  const rows: AlertGroup[] | undefined = first
-    ? [
-        ...first.groups,
-        ...olderPages.flatMap((page) => page.data?.groups ?? []),
-      ]
-    : undefined
+  const rows: AlertGroup[] | undefined = refused
+    ? []
+    : first
+      ? [
+          ...first.groups,
+          ...olderPages.flatMap((page) =>
+            isRefused(page.data) ? [] : (page.data?.groups ?? []),
+          ),
+        ]
+      : undefined
   const loadOlder = () => {
     if (pendingTail) return void pendingTail.refetch()
     if (!next) return
@@ -208,6 +219,7 @@ function AlertsPage() {
   }
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
+  const hint = useSearchHint()
   // The open alerts the confirmation is about, as the backend counted them.
   const [confirming, setConfirming] = useState<{
     window: WindowParams
@@ -254,7 +266,7 @@ function AlertsPage() {
                 size="sm"
                 variant="secondary"
                 isLoading={counting}
-                isDisabled={!base || base.counts?.new === 0}
+                isDisabled={!base || isRefused(base) || base.counts?.new === 0}
                 onClick={() => void askAll()}
               />
             )}
@@ -269,6 +281,10 @@ function AlertsPage() {
               size="sm"
               width={260}
               placeholder="Filter by message or key"
+              description={hint}
+              status={
+                search.isPlaceholderData ? undefined : refusalStatus(found)
+              }
               value={filter}
               onChange={setFilter}
             />
@@ -310,23 +326,25 @@ function AlertsPage() {
         getId={(row) => row.id}
         getHref={(row) => `/alerts/${encodeURIComponent(alertKeyOf(row))}`}
         emptyState={
-          text
-            ? {
-                title: 'No matching alerts',
-                description: elsewhere
-                  ? `${formatNumber(elsewhere)} match under ${other === 'new' ? 'New' : 'Acknowledged'}.`
-                  : 'No alert in the range matches the filter.',
-              }
-            : view === 'new'
+          refused
+            ? NOT_RUN
+            : text
               ? {
-                  title: 'No new alerts',
-                  description: 'Everything open has been acknowledged.',
+                  title: 'No matching alerts',
+                  description: elsewhere
+                    ? `${formatNumber(elsewhere)} match under ${other === 'new' ? 'New' : 'Acknowledged'}.`
+                    : 'No alert in the range matches the filter.',
                 }
-              : {
-                  title: 'Nothing acknowledged yet',
-                  description:
-                    'Acknowledged alerts collect here until reopened.',
-                }
+              : view === 'new'
+                ? {
+                    title: 'No new alerts',
+                    description: 'Everything open has been acknowledged.',
+                  }
+                : {
+                    title: 'Nothing acknowledged yet',
+                    description:
+                      'Acknowledged alerts collect here until reopened.',
+                  }
         }
       />
       <ConfirmDialog

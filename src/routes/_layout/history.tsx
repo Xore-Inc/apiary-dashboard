@@ -16,6 +16,8 @@ import { entityHref } from '#/lib/entities'
 import { createFileRoute } from '@tanstack/react-router'
 import { RecordList } from '#/components/RecordList'
 import { searchHistoryQuery } from '#/data/resources'
+import { NOT_RUN, isRefused, refusalStatus } from '#/lib/refusal'
+import { useSearchHint } from '#/lib/session'
 import type { HoneypotEvent } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
 import { formatDateTime, formatNumber } from '#/lib/format'
@@ -81,7 +83,11 @@ function HistoryPage() {
   const ready = useReady()
   const deps = Route.useLoaderDeps()
   const request = usePageRequest(deps.page)
-  const result = usePageQuery(request && searchHistoryQuery(deps.q, request))
+  const answer = usePageQuery(request && searchHistoryQuery(deps.q, request))
+  // A search the backend refuses says why at the field; the text stays.
+  const refused = isRefused(answer)
+  const result = isRefused(answer) ? undefined : answer
+  const hint = useSearchHint()
   const { q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [draft, setDraft, onSubmit, field] = useQueryDraft(q)
@@ -106,6 +112,7 @@ function HistoryPage() {
           <Button
             data-replay
             label="JSON"
+            isDisabled={refused}
             size="sm"
             variant="secondary"
             icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
@@ -122,6 +129,8 @@ function HistoryPage() {
                 label="History search query"
                 isLabelHidden
                 placeholder="source.ip:203.0.113.7 AND honeypot.event:login.failed"
+                description={hint}
+                status={refusalStatus(answer)}
                 value={draft}
                 onChange={setDraft}
                 onEnter={() => run(draft)}
@@ -149,15 +158,19 @@ function HistoryPage() {
           </HStack>
         </VStack>
       }
-      rows={result?.rows}
+      rows={refused ? [] : result?.rows}
       paging={result}
       columns={columns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
-      emptyState={{
-        title: 'No matches',
-        description: 'Check the field names, or loosen the query.',
-      }}
+      emptyState={
+        refused
+          ? NOT_RUN
+          : {
+              title: 'No matches',
+              description: 'Check the field names, or loosen the query.',
+            }
+      }
     />
   )
 }
