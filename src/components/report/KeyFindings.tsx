@@ -63,9 +63,10 @@ export function KeyFindings({ matrix }: { matrix: FindingRow[] }) {
                     size="sm"
                     variant={
                       picked?.row === row.id && picked.cls === cls
-                        ? 'primary'
-                        : 'secondary'
+                        ? 'secondary'
+                        : 'ghost'
                     }
+                    aria-pressed={picked?.row === row.id && picked.cls === cls}
                     onClick={() =>
                       setPicked(
                         picked?.row === row.id && picked.cls === cls
