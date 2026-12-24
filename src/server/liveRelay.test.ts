@@ -1,8 +1,11 @@
+import type { LiveData } from './liveRelay'
 import { describe, expect, it } from 'vitest'
 import {
   CLOSE_RESTARTING,
+  CLOSE_TOO_MANY,
   drainLive,
   livePayloadOf,
+  liveWebSocket,
   parseHello,
   sameOrigin,
   tokenFromProtocols,
@@ -71,6 +74,52 @@ describe('live view relay (APIARY#4220)', () => {
       ok: false,
       reason: 'not-running: this run is not live on its route right now',
     })
+  })
+})
+
+describe('one viewer too many (dash#814)', () => {
+  it('takes the socket to say why, and holds no place for it', async () => {
+    const ask = async () => {
+      let data: LiveData | undefined
+      await upgradeLive(
+        new Request('http://192.0.2.10:19092/api/live-view', {
+          headers: {
+            upgrade: 'websocket',
+            origin: 'http://192.0.2.10:19092',
+            'sec-websocket-protocol': `apiary-live.v1, ${token(payload)}`,
+          },
+        }),
+        { upgrade: (_, options) => ((data = options.data), true) },
+        async () => ({ ok: true, session: 'one-sign-in' }),
+      )
+      return data!
+    }
+    const handlers = liveWebSocket('/nowhere')
+    const socket = (data: LiveData) => {
+      const closed: [number?, string?][] = []
+      return {
+        data,
+        closed,
+        send: () => 0,
+        close: (code?: number, reason?: string) => closed.push([code, reason]),
+      }
+    }
+    const [first, second, third] = [
+      socket(await ask()),
+      socket(await ask()),
+      socket(await ask()),
+    ]
+    expect(first.data.turnedAway).toBeUndefined()
+    expect(second.data.turnedAway).toBeUndefined()
+    handlers.open(third)
+    expect(third.closed).toEqual([[CLOSE_TOO_MANY, third.data.turnedAway]])
+    expect(third.data.turnedAway).toMatch(/already have 2 live views open/)
+    // Its end frees nothing: the sign-in is still full.
+    handlers.close(third)
+    expect((await ask()).turnedAway).toBeDefined()
+    // A view that ends makes room.
+    handlers.close(first)
+    expect((await ask()).turnedAway).toBeUndefined()
   })
 })
 
