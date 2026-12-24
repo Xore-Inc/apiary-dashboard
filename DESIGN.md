@@ -72,14 +72,14 @@ spacing:
   spacing-6: '24px'
 components:
   button-primary:
-    backgroundColor: '{colors.ink}'
-    textColor: '{colors.paper}'
+    backgroundColor: '{colors.mark}'
+    textColor: '{colors.on-mark}'
     rounded: '{rounded.radius-element}'
     padding: '8px 12px'
     height: '32px'
   button-secondary:
-    backgroundColor: 'rgb(23 23 26 / 8%)'
-    textColor: '{colors.ink}'
+    backgroundColor: '{colors.ink}'
+    textColor: '{colors.paper}'
     rounded: '{rounded.radius-element}'
     padding: '8px 12px'
     height: '32px'
@@ -136,7 +136,7 @@ What a visitor sent is shown word for word; what APIARY reads into it stands bes
 
 - **Paper** is our voice: the page, its text and its rules, in a sans-serif (Schibsted Grotesk).
 - **Tape** is their voice: recorded bytes, in a monospace (Atkinson Hyperlegible Mono) on a dark ground. Every recorded line, value and code block stands on the tape.
-- **The marker** (one yellow) ties a quoted part of the tape to the sentence about it. It is the only saturated colour that is not a status.
+- **The marker** (one yellow) ties a quoted part of the tape to the sentence about it, and fills the one main button of a page. It is the only saturated colour that is not a status.
 
 The question the product answers is "How far did they get?". The evidence is the answer, so the frame around it stays quiet: paper, ink, thin rules, no brand hue, no shadow, no rounding. Analysts sit in it for whole shifts; the tape is softened against the paper on purpose.
 
@@ -145,8 +145,8 @@ It is never hacker-movie neon, never a generic blue admin template, and never a 
 **Key Characteristics:**
 
 - Two voices: paper for ours, tape for theirs. Recorded text is never cut, never restyled, never mixed with our words.
-- One marker, for the decisive part of a recorded line and for nothing else.
-- Actions are ink on paper. No accent hue competes with the marker.
+- One marker, for the decisive part of a recorded line and for the one main button; for nothing else.
+- Actions are filled with ink, the main one with the marker. No other accent hue exists.
 - Flat and ruled, like print: a rule sets an area off, not a shadow. What has a ground of its own has round corners.
 - One look. Light and dark, each with a high-contrast version; the default follows the system. There are no palettes to choose from.
 - Astryx components for everything they cover; tokens for every value; no hand-rolled CSS.
@@ -163,8 +163,8 @@ All set by the theme and read through Astryx's semantic colour tokens.
 
 - **Paper** (`--color-background-surface`, `--color-background-body`): the page and the chrome.
 - **Raised paper** (`--color-background-card`), **paper over** (`--color-background-popover`): quiet cards; menus, popovers, dialogs.
-- **Sunk paper** (`--color-background-muted`): quiet fills, the ground of a label. `--color-neutral`, the ground of a button, a token or a chosen segment, is ink let through instead, so it shows on sunk paper too.
-- **Ink** (`--color-text-primary`, `--color-accent`): text, icons, first-rank actions, the rule over a section.
+- **Sunk paper** (`--color-background-muted`): quiet fills, the ground of a label. `--color-neutral`, the ground of a token, a chosen segment or a menu row, is ink let through instead, so it shows on sunk paper too.
+- **Ink** (`--color-text-primary`, `--color-accent`): text, icons, the ground of a second-rank button, the rule over a section.
 - **Soft ink** (`--color-text-secondary`): descriptions, metadata, column heads. **Faint ink** (`--color-text-disabled`) only for what is switched off, never for content.
 - **Rule** (`--color-border`) and **field rule** (`--color-border-emphasized`, 3:1 on paper): dividers; the edge of a field.
 
@@ -274,8 +274,8 @@ Recorded words stand on tape wherever they appear, not only in a code block. A s
 
 ### Buttons and links
 
-- **Primary:** filled with ink, one per region, for the committing action.
-- **Secondary:** a soft filled ground with no edge (`--color-neutral`, ink let through at 8 % light and 11 % dark, so it shows on the page, a sunk ground, a menu and a hovered row alike); the default for page actions (CSV, JSON, Payload report, Operator actions). No button has an outline. The high-contrast version alone rules the secondary button: its ground stands 1.2:1 against the page.
+- **Primary:** filled with the marker, ink on it, in light and dark alike; one per region, for the committing action. A page with no main action has none. High contrast draws its edge (the marker is 1.3:1 on white paper).
+- **Secondary:** filled with ink, paper on it (dark mode the other way round), no edge; the default for page actions (CSV, JSON, Payload report, Operator actions) and for an action repeated down a table (Acknowledge). A count inside one is reversed, so it stays readable. Only buttons: tokens, chosen segments, menu rows and the navigation keep the soft ground.
 - **Ghost:** no edge until hover; toolbar and row actions, icon-only in table rows.
 - **Destructive:** in confirm dialogs only (Discard, Delete).
 - **Buttons act, links go** (Astryx: "don't use a button for navigation"). A Button changes something (Unblock, Acknowledge, Save) or starts a task (New definition, Generate a report). A link that only opens another page is `ActionLink`; links that are data stay inline `Link` (see `AGENTS.md`).
@@ -347,7 +347,7 @@ Beside a recorded line stands what it means, in a plain sentence: `LineReading.t
 - **Do** read `bunx astryx docs layout` and the component docs before building a page; start from `bunx astryx build "<idea>"`.
 - **Do** reach every value through a component prop, a semantic token or a token-backed utility.
 - **Do** set every attacker- or machine-produced value on tape (`Code`, `CodeBlock`, `RecordedLine`, `RecordedValue`), whole.
-- **Do** keep the marker for the decisive part of a recorded line and its number.
+- **Do** keep the marker for the decisive part of a recorded line and its number, and for the one main button.
 - **Do** give a page's filters to `PageFrame`'s `toolbar`: one instance, sticky over the work and scrolling with it on a phone, so a resize keeps the open filter and the focus (#690).
 - **Do** draw heatmaps and rankings through `charts.tsx`: each has a Chart / Data switch, and Data is a table of the same values with links and copy buttons for a keyboard (#710).
 - **Do** keep a table's `columns` one array between renders (module constant or `useMemo`): a new array redraws every row (#709).
@@ -362,7 +362,7 @@ Beside a recorded line stands what it means, in a plain sentence: `LineReading.t
 - **Don't** write hex colours, raw px spacing, hand-written shadows, `style={{…}}` or raw `<div>` layout in app code (`scripts/layout-guard.ts` holds this in CI).
 - **Don't** override `--color-*` in `:root` or tint components locally; colour belongs to the theme.
 - **Don't** cut a recorded line, underline it, or set it in the sans.
-- **Don't** use the marker for decoration, for a status, or for a whole line.
+- **Don't** use the marker for decoration, for a status, or for a whole line. Its one use outside the tape is the main button.
 - **Don't** add a palette, an accent hue or a second theme: there is one look.
 - **Don't** round a corner or lift a surface that does not float over the page.
 - **Don't** wrap rows or page sections in Cards, or nest Cards.
