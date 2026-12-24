@@ -67,9 +67,9 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-text-pink': pair(r.inkSoft),
   '--color-icon-pink': pair(r.inkSoft),
   '--color-border-pink': pair(r.rule),
-  // The soft ground of a second-rank button, a token or a chosen segment:
-  // ink let through, so it shows on the page, on a sunk or raised ground, in
-  // a menu and on a hovered row alike (dash#856).
+  // The soft ground of a token, a chosen segment or a menu row: ink let
+  // through, so it shows on the page, on a sunk or raised ground, in a menu
+  // and on a hovered row alike (dash#856). Buttons have their own rule.
   '--color-neutral': pair(wash(r.ink, 8, 11)),
   '--color-skeleton': pair(r.paperSunk),
   '--color-text-primary': pair(r.ink),
@@ -145,6 +145,25 @@ const banner = (soft: Pair, strong: Pair, status: string) => ({
   borderInlineStart: `4px solid ${css(strong)}`,
   '--color-text-primary': 'var(--color-text-primary)',
   [status]: css(strong),
+})
+
+/** A filled button: its ground, what is written on it, and the layers that
+ * show a pointer and a press. The colours inside follow the writing, so an
+ * icon or a note in the button is read on the same ground. */
+const filled = (
+  ground: Pair,
+  on: Pair,
+  hover: Pair,
+  { pressed }: { pressed: Pair },
+) => ({
+  backgroundColor: css(ground),
+  color: css(on),
+  '--color-text-primary': css(on),
+  '--color-text-secondary': css(on),
+  '--color-icon-primary': css(on),
+  '--color-icon-secondary': css(on),
+  '--color-overlay-hover': css(hover),
+  '--color-overlay-pressed': css(pressed),
 })
 
 /** The spacing of our words (see `text` below). */
@@ -306,6 +325,25 @@ const componentsFor = (r: Roles) => ({
     'variant:warning': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
   },
+  // Buttons are filled and have no edge (dash#856). The second rank, which
+  // is most of them, is ink with paper text; the one main action of a page is
+  // the marker with ink on it. Ghost has no ground, destructive stays red.
+  button: {
+    'variant:primary': filled(r.mark, r.onMark, wash(r.onMark, 8, 8), {
+      pressed: wash(r.onMark, 16, 16),
+    }),
+    'variant:secondary': {
+      ...filled(r.ink, r.paper, wash(r.paper, 16, 14), {
+        pressed: wash(r.paper, 28, 24),
+      }),
+      // A count inside it is the other way round, or its number is lost.
+      // (A nested key starts with a pseudo-class, so it names the case.)
+      ':has(.astryx-badge) .astryx-badge': {
+        backgroundColor: css(r.paper),
+        color: css(r.ink),
+      },
+    },
+  },
   // A step that is not reached yet is named in soft ink, not in the ink of
   // a switched-off control: its name is read (3.1:1 was too faint for it).
   step: { base: { '--color-text-disabled': css(r.inkSoft) } },
@@ -378,12 +416,15 @@ export const components = componentsFor(ROLES)
 
 export const tokensHc = tokensFor(HC)
 export const localTokensHc = localFor(HC)
+const hc = componentsFor(HC)
 export const componentsHc = {
-  ...componentsFor(HC),
-  // High contrast keeps an edge on a second-rank button: its soft ground
-  // alone is too close to the page to be told apart (1.2:1).
+  ...hc,
+  // The marker is 1.3:1 against white paper, so high contrast draws the
+  // main button's edge.
   button: {
-    'variant:secondary': {
+    ...hc.button,
+    'variant:primary': {
+      ...hc.button['variant:primary'],
       boxShadow: `inset 0 0 0 1px ${css(HC.fieldRule)}`,
     },
   },

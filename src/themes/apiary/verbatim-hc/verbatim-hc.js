@@ -348,8 +348,30 @@ export const verbatimHcTheme = {
         "--color-overlay-hover": "var(--astryx-theme-neutral-color-destructive-overlay-hover)",
         "--color-overlay-pressed": "var(--astryx-theme-neutral-color-destructive-overlay-pressed)"
       },
-      "variant:secondary": {
+      "variant:primary": {
+        "backgroundColor": "light-dark(#ffe600, #ffe600)",
+        "color": "light-dark(#17171a, #17171a)",
+        "--color-text-primary": "light-dark(#17171a, #17171a)",
+        "--color-text-secondary": "light-dark(#17171a, #17171a)",
+        "--color-icon-primary": "light-dark(#17171a, #17171a)",
+        "--color-icon-secondary": "light-dark(#17171a, #17171a)",
+        "--color-overlay-hover": "light-dark(#17171a14, #17171a14)",
+        "--color-overlay-pressed": "light-dark(#17171a29, #17171a29)",
         "boxShadow": "inset 0 0 0 1px light-dark(#000000, #ffffff)"
+      },
+      "variant:secondary": {
+        "backgroundColor": "light-dark(#000000, #ffffff)",
+        "color": "light-dark(#ffffff, #151517)",
+        "--color-text-primary": "light-dark(#ffffff, #151517)",
+        "--color-text-secondary": "light-dark(#ffffff, #151517)",
+        "--color-icon-primary": "light-dark(#ffffff, #151517)",
+        "--color-icon-secondary": "light-dark(#ffffff, #151517)",
+        "--color-overlay-hover": "light-dark(#ffffff29, #15151724)",
+        "--color-overlay-pressed": "light-dark(#ffffff47, #1515173d)",
+        ":has(.astryx-badge) .astryx-badge": {
+          "backgroundColor": "light-dark(#ffffff, #151517)",
+          "color": "light-dark(#000000, #ffffff)"
+        }
       }
     },
     "badge": {

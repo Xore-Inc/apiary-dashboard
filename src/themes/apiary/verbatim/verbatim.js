@@ -347,6 +347,30 @@ export const verbatimTheme = {
         "color": "var(--color-error)",
         "--color-overlay-hover": "var(--astryx-theme-neutral-color-destructive-overlay-hover)",
         "--color-overlay-pressed": "var(--astryx-theme-neutral-color-destructive-overlay-pressed)"
+      },
+      "variant:primary": {
+        "backgroundColor": "light-dark(#ffe600, #ffe600)",
+        "color": "light-dark(#17171a, #17171a)",
+        "--color-text-primary": "light-dark(#17171a, #17171a)",
+        "--color-text-secondary": "light-dark(#17171a, #17171a)",
+        "--color-icon-primary": "light-dark(#17171a, #17171a)",
+        "--color-icon-secondary": "light-dark(#17171a, #17171a)",
+        "--color-overlay-hover": "light-dark(#17171a14, #17171a14)",
+        "--color-overlay-pressed": "light-dark(#17171a29, #17171a29)"
+      },
+      "variant:secondary": {
+        "backgroundColor": "light-dark(#17171a, #ecebe6)",
+        "color": "light-dark(#f6f5f1, #232327)",
+        "--color-text-primary": "light-dark(#f6f5f1, #232327)",
+        "--color-text-secondary": "light-dark(#f6f5f1, #232327)",
+        "--color-icon-primary": "light-dark(#f6f5f1, #232327)",
+        "--color-icon-secondary": "light-dark(#f6f5f1, #232327)",
+        "--color-overlay-hover": "light-dark(#f6f5f129, #23232724)",
+        "--color-overlay-pressed": "light-dark(#f6f5f147, #2323273d)",
+        ":has(.astryx-badge) .astryx-badge": {
+          "backgroundColor": "light-dark(#f6f5f1, #232327)",
+          "color": "light-dark(#17171a, #ecebe6)"
+        }
       }
     },
     "badge": {
