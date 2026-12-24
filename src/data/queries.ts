@@ -10,7 +10,7 @@ import { announced } from './serverFn'
 import type { Json } from './serverFn'
 
 export { alertKeyOf, generatePassword, inRange, redact } from './shared'
-export type { AlertDetail, ArtifactFile, ArtifactRow, LookupTarget, PayloadAction, ProblemReportInput } from './queries.contract'
+export type { ArtifactFile, ArtifactRow, LookupTarget, PayloadAction, ProblemReportInput } from './queries.contract'
 
 const abortGpuJobFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -681,6 +681,11 @@ const getTopologyFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTopology', data)) as Json)
 export const getTopology = announced('getTopology', getTopologyFn) as Queries['getTopology']
+
+const getTrailFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTrail', data)) as Json)
+export const getTrail = announced('getTrail', getTrailFn) as Queries['getTrail']
 
 const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

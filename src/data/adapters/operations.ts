@@ -46,12 +46,6 @@ const countRows = (rows: Array<{ key: string; count: number }>): CountRow[] =>
 
 // ---- Alerts ----------------------------------------------------------------
 
-/** The page's `Severity` scale is fixed, and the alert-state document has no
- * severity field at all (worker.rs writes Key/Message/Link/FirstSeen/
- * LastSeen/Count/Acknowledged/LastNotified only). Everything reads as `info`;
- * a real severity is a #79-style gap, not something to infer from the key. */
-const alertSeverity = 'info' as const
-
 /** The key's "<kind>:<discriminator>" prefix is the only kind the document
  * carries. A key with no colon is its own kind. */
 const alertKind = (key: string): string => {
@@ -68,7 +62,8 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
       key: row.Key,
       kind: alertKind(row.Key),
       message: row.Message,
-      severity: alertSeverity,
+      // No severity is claimed for an alert that stores none.
+      ...(row.Severity ? { severity: row.Severity } : {}),
       count: row.Count,
       firstSeen: row.FirstSeen,
       lastSeen: row.LastSeen,
@@ -80,7 +75,15 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
       id: row._doc_id,
       kind: record.kind,
       message: record.message,
-      severity: alertSeverity,
+      severity: record.severity,
+      title: row.Title,
+      reason: row.Reason,
+      severityFrom: row.SeverityFrom,
+      eventCount: row.EventCount,
+      eventCountOf: row.EventCountOf,
+      sensors: row.Refs?.sensors,
+      sources: row.Refs?.sources,
+      sessions: row.Refs?.sessions,
       count: record.count,
       firstSeen: record.firstSeen,
       lastSeen: record.lastSeen,

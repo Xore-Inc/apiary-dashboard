@@ -37,6 +37,8 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend } from './backend'
+import findings from './__fixtures__/wire-findings.json'
+import type { TrailKind } from './contracts/findings'
 import { rememberActor } from '#/server/actorAssertion'
 
 /** One wire row, as events.rs's `row_from_hit` builds it. */
@@ -376,6 +378,7 @@ describe('which queries the real backend answers', () => {
         'acknowledgeAllAlerts',
         'getOpenAlertCount',
         'getAlertDetail',
+        'getTrail',
         'getAlerts',
         'getDeadLetters',
         'getDeadLetter',
@@ -3085,15 +3088,17 @@ describe('alerts', () => {
     expect(answer).toMatchObject({ counts: null, matching: null })
   })
 
-  it('reads every alert as info: the document has no severity field at all', async () => {
-    // Gap #2. worker.rs writes Key/Message/Link/FirstSeen/LastSeen/Count/
-    // Acknowledged/LastNotified — there is no severity to read, so nothing
-    // is inferred from the key. Every row, and no exception.
+  it('claims no severity for an alert that stores none (APIARY#5328)', async () => {
+    // Older alerts carry only the worker's counter and message.
     stub(operationsFixtures())
     const { groups } = await live('getAlerts')()
-    expect(groups.map((g) => g.severity)).toEqual(['info', 'info', 'info'])
+    expect(groups.map((g) => g.severity)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
     expect(
-      groups.every((g) => g.members.every((m) => m.severity === 'info')),
+      groups.every((g) => g.members.every((m) => !('severity' in m))),
     ).toBe(true)
   })
 
@@ -3195,42 +3200,42 @@ describe('alerts', () => {
     expect(calls.filter((url) => /\/alerts\//.test(url))).toHaveLength(2)
   })
 
-  it('finds a group page by key in the same store page the board reads', async () => {
-    const calls = stub(operationsFixtures())
-    const detail = await live('getAlertDetail')('yara:abc123')
-    expect(detail?.group).toMatchObject({
-      kind: 'yara',
-      members: [{ key: 'yara:abc123' }],
-    })
-    expect(new URL(calls[0]).pathname).toBe('/api/v1/alerts')
+  it('reads one alert and hands the answer on as it came (APIARY#5328)', async () => {
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/alerts/llm-analysis%3Aflagged%3Aaaaa1111': findings.alert,
+        '/api/v1/alerts/nope': fail(404),
+      }),
+    )
+    const answer = await live('getAlertDetail')('llm-analysis:flagged:aaaa1111')
+    expect(answer).toEqual(findings.alert)
+    expect(calls).toHaveLength(1)
     // A key the store does not hold is the page's own 404.
     expect(await live('getAlertDetail')('nope')).toBeNull()
   })
 
-  it('picks the evidence pane pivots off the message and the link', async () => {
-    stub(
+  it('reads a trail by its kind and id, and nothing outside that route', async () => {
+    const calls = stub(
       operationsFixtures({
-        '/api/v1/alerts': {
-          total: 1,
-          rows: [
-            {
-              ...alertDoc('yara:abc123'),
-              Message:
-                'malware d41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000 from 203.0.113.42',
-              Link: '/events?q=198.51.100.7',
-            },
-          ],
-        },
+        '/api/v1/trail/campaign/192.0.2.0%2F24': findings.trail,
       }),
     )
-    const detail = await live('getAlertDetail')('yara:abc123')
-    expect(detail?.sources.sort()).toEqual(['198.51.100.7', '203.0.113.42'])
-    // A 32-hex name is a MD5 of the empty string, not a hash of anything
-    // here: the pane pivots on sha256 digests, so only a 64-hex run counts.
-    expect(detail?.hashes).toEqual([
-      'd41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000',
-    ])
-    expect(detail?.hashes).not.toContain('d41d8cd98f00b204e9800998ecf8427e')
+    expect(await live('getTrail')('campaign', '192.0.2.0/24')).toEqual(
+      findings.trail,
+    )
+    expect(new URL(calls[0]).pathname).toBe(
+      '/api/v1/trail/campaign/192.0.2.0%2F24',
+    )
+    // Neither a kind nor an id that the address would resolve away.
+    const climbing: Array<[TrailKind, string]> = [
+      ['..' as never, 'alerts'],
+      ['session', '..'],
+      ['session', '.'],
+    ]
+    for (const [kind, id] of climbing)
+      expect(await live('getTrail')(kind, id)).toBeNull()
+    expect(await live('getAlertDetail')('..')).toBeNull()
+    expect(calls).toHaveLength(1)
   })
 
   it('refuses a write while the deployment is read-only', async () => {
@@ -3820,7 +3825,12 @@ describe('the operations slice fails as an error, never as an empty panel', () =
       [
         'getAlertDetail',
         () => live('getAlertDetail')('yara:abc123'),
-        { '/api/v1/alerts': fail(502) },
+        { '/api/v1/alerts/yara%3Aabc123': fail(502) },
+      ],
+      [
+        'getTrail',
+        () => live('getTrail')('session', 's-1'),
+        { '/api/v1/trail/session/s-1': fail(502) },
       ],
       [
         'getSourceHealth',

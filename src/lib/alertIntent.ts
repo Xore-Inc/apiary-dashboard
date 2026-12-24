@@ -36,11 +36,29 @@ export const shownGroup = (
   return shown
 }
 
-/** Lays the pending writes over a group. */
-export function useShownAlert(): (group: AlertGroup) => AlertGroup {
-  const pending = useMutationState({
+const usePendingAcknowledgements = (): Acknowledgement[] =>
+  useMutationState({
     filters: { mutationKey: ACKNOWLEDGE_KEY, status: 'pending' },
     select: (mutation) => mutation.state.variables as Acknowledgement,
   })
+
+/** Lays the pending writes over a group. */
+export function useShownAlert(): (group: AlertGroup) => AlertGroup {
+  const pending = usePendingAcknowledgements()
   return (group) => shownGroup(group, pending)
+}
+
+/** What one alert's state will read once the pending writes are confirmed,
+ * oldest first, so the newest wins. */
+export function useShownAcknowledged(): (
+  key: string,
+  acknowledged: boolean,
+) => boolean {
+  const pending = usePendingAcknowledgements()
+  return (key, acknowledged) => {
+    let shown = acknowledged
+    for (const write of pending)
+      if (write.keys.includes(key)) shown = write.acknowledged
+    return shown
+  }
 }

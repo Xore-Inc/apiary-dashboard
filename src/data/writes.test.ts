@@ -9,7 +9,8 @@ import { createQueryClient } from '#/lib/query'
 import { mutationOptions } from '#/lib/mutation'
 import { alertKeyOf } from './shared'
 import { alertDetailQuery, alertsQuery, preferencesQuery } from './resources'
-import type { AlertDetail } from './queries.contract'
+import type { AlertFinding } from './contracts/findings'
+import findings from './__fixtures__/wire-findings.json'
 import type {
   AlertGroup,
   AlertPageData,
@@ -68,10 +69,9 @@ function mounted() {
     matching: null,
   })
   const detail = alertDetailQuery(alertKeyOf(open))
-  const answer: AlertDetail = {
-    group: open,
-    sources: ['198.51.100.7'],
-    hashes: [],
+  const answer = {
+    ...(findings.alert as AlertFinding),
+    key: alertKeyOf(open),
   }
   queryClient.setQueryData(detail.queryKey, answer)
   return { queryClient, open, detail, reloadRoutes: vi.fn(async () => {}) }

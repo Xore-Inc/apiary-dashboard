@@ -943,7 +943,8 @@ export interface AlertRecord {
   key: string
   kind: string
   message: string
-  severity: Severity
+  /** Absent on an alert written before alerts stored one (APIARY#5328). */
+  severity?: Severity
   count: number
   firstSeen: string
   lastSeen: string
@@ -981,7 +982,18 @@ export interface AlertGroup extends Record<string, unknown> {
   id: string
   kind: string
   message: string
-  severity: Severity
+  severity?: Severity
+  /** What the alert is about, in the backend's words; absent on an alert
+   * written before APIARY#5328, which has only its `message`. */
+  title?: string
+  reason?: string
+  severityFrom?: string
+  /** Events behind it, with what was counted; null when nothing was. */
+  eventCount?: number | null
+  eventCountOf?: string
+  sensors?: string[]
+  sources?: string[]
+  sessions?: string[]
   count: number
   firstSeen: string
   lastSeen: string

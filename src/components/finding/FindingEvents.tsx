@@ -1,0 +1,77 @@
+// The events behind a finding (APIARY#5328): what was recorded, when and by
+// which sensor, each opening as one event. The backend picks them, counts
+// them and names the page with all of them.
+import { Link } from '@astryxdesign/core/Link'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Text } from '@astryxdesign/core/Text'
+import { ActionLink } from '#/components/ActionLink'
+import { CommandValue } from '#/components/CommandValue'
+import { Panel } from '#/components/DashboardBlocks'
+import { EntityLink } from '#/components/EntityLink'
+import { ReadingLine, RecordedLine } from '#/components/LineReading'
+import type { Finding, FindingEvent } from '#/data/contracts/findings'
+import { formatDateTime, formatNumber } from '#/lib/format'
+import { Why, saysWhy } from './Why'
+
+export function FindingEvents({ finding }: { finding: Finding }) {
+  const { count, count_of: countOf, rows, href } = finding.events
+  if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
+  return (
+    <Panel
+      title="Events"
+      action={
+        href ? <ActionLink href={href}>All events</ActionLink> : undefined
+      }
+    >
+      {count !== null && (
+        <Text type="supporting">
+          {formatNumber(count)} {countOf}
+        </Text>
+      )}
+      <Why finding={finding} what="events" />
+      {rows.length > 0 && (
+        <List density="compact" hasDividers aria-label="Events behind it">
+          {rows.map((row) => (
+            <ListItem
+              key={row.id}
+              label={<Recorded row={row} />}
+              description={<Where row={row} />}
+            />
+          ))}
+        </List>
+      )}
+    </Panel>
+  )
+}
+
+/** Their words, whole and on tape, with what our rules read in them. */
+function Recorded({ row }: { row: FindingEvent }) {
+  if (!row.stored)
+    return <Text type="supporting">This event is no longer stored.</Text>
+  const command = row.pivots?.command
+  if (command) return <CommandValue raw={command} />
+  return (
+    <VStack gap={0.5}>
+      <RecordedLine text={row.detail || '—'} reading={row.reading} />
+      <ReadingLine reading={row.reading} />
+    </VStack>
+  )
+}
+
+function Where({ row }: { row: FindingEvent }) {
+  const time = formatDateTime(row.time)
+  return (
+    <HStack gap={2} vAlign="center" wrap="wrap">
+      {row.href ? (
+        <Link href={row.href} label={`Open the event of ${time}`}>
+          {time}
+        </Link>
+      ) : (
+        <Text type="supporting">{time}</Text>
+      )}
+      {row.sensor && <EntityLink kind="sensor" id={row.sensor} />}
+      {row.src_ip && <EntityLink kind="source" id={row.src_ip} />}
+    </HStack>
+  )
+}

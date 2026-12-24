@@ -1,10 +1,10 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
-import { AlertMembers } from '#/components/details/Alert'
+import { AlertMembers } from '#/components/finding/AlertMembers'
 import { usePageQuery } from '#/lib/query'
 import { alertDetailQuery } from '#/data/resources'
-import { useShownAlert } from '#/lib/alertIntent'
+import { useShownAcknowledged } from '#/lib/alertIntent'
 
 const parent = getRouteApi('/_layout/alerts/$key')
 
@@ -15,7 +15,16 @@ export const Route = createFileRoute('/_layout/alerts/$key/members')({
 })
 
 function TabView() {
-  const rec = usePageQuery(alertDetailQuery(parent.useParams().key))?.group
-  const shown = useShownAlert()
-  return rec ? <AlertMembers group={shown(rec)} /> : <SkeletonPanels />
+  const alert = usePageQuery(alertDetailQuery(parent.useParams().key))
+  const shown = useShownAcknowledged()
+  return alert ? (
+    <AlertMembers
+      alert={{
+        ...alert,
+        acknowledged: shown(alert.key, alert.acknowledged),
+      }}
+    />
+  ) : (
+    <SkeletonPanels />
+  )
 }

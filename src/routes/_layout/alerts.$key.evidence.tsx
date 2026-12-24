@@ -1,10 +1,12 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { Grid } from '@astryxdesign/core/Grid'
+import { Link } from '@astryxdesign/core/Link'
 import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { ValueList } from '#/components/EntityBlocks'
+import { Why, reasonOf } from '#/components/finding/Why'
 import { usePageQuery } from '#/lib/query'
 import { alertDetailQuery } from '#/data/resources'
 
@@ -16,30 +18,45 @@ export const Route = createFileRoute('/_layout/alerts/$key/evidence')({
   pendingComponent: AlertEvidence,
 })
 
-/** The addresses and files the alert records name. */
+/** The addresses and files the alert is about, as its rule recorded them. */
 function AlertEvidence() {
-  const loaded = usePageQuery(alertDetailQuery(parent.useParams().key))
-  const sources = loaded?.sources
-  const hashes = loaded?.hashes
+  const alert = usePageQuery(alertDetailQuery(parent.useParams().key))
+  const files = alert?.files
   return (
     <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
       <ValueList
         title="Source IPs"
         kind="source"
-        values={sources}
-        empty="No address is named in these alerts."
+        values={alert?.sources.map((s) => s.address)}
+        empty={
+          (alert && reasonOf(alert, 'sources')) ||
+          'This alert is about no address.'
+        }
       />
-      <Panel title={hashes ? `File hashes (${hashes.length})` : 'File hashes'}>
-        {hashes?.length ? (
+      <Panel title={files ? `File hashes (${files.length})` : 'File hashes'}>
+        {files?.length ? (
           <VStack gap={1}>
-            {hashes.map((h) => (
-              <Text key={h} type="code" maxLines={3} wordBreak="break-all">
-                {h}
-              </Text>
+            {files.map((file) => (
+              <Link key={file.sha256} href={file.href} hasUnderline>
+                <Text
+                  type="code"
+                  color="inherit"
+                  maxLines={3}
+                  wordBreak="break-all"
+                >
+                  {file.sha256}
+                </Text>
+              </Link>
             ))}
           </VStack>
         ) : (
-          <Text type="supporting">No file hash is named in these alerts.</Text>
+          alert && (
+            <Why
+              finding={alert}
+              what="files"
+              otherwise="This alert is about no file."
+            />
+          )
         )}
       </Panel>
     </Grid>

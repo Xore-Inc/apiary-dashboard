@@ -18,6 +18,8 @@
 // the same wire (it reads `exit_code` off a container row) but is a separate
 // consumer, not a second author of the shape.
 
+import type { Severity } from '../types'
+
 // ---- Sensors ---------------------------------------------------------------
 
 /** sensors.rs `MailoneySession`, one row of `GET /api/v1/sensors`.
@@ -199,6 +201,20 @@ export interface AlertStateWire {
   Count: number
   Acknowledged: boolean
   _doc_id: string
+  // What the alert is about, on every alert written since APIARY#5328
+  // (finding.rs `stored`). An older one has none of these.
+  Title?: string
+  Reason?: string
+  Kind?: string
+  Severity?: Severity
+  SeverityFrom?: string
+  EventCount?: number | null
+  EventCountOf?: string
+  Refs?: {
+    sensors?: string[]
+    sessions?: string[]
+    sources?: string[]
+  }
 }
 
 /** GET /api/v1/alerts?offset&size=100: the generic store page (rows capped
