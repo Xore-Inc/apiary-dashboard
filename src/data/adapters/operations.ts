@@ -129,7 +129,6 @@ export const sensorFeeds = (
     state: sensorState(s.state),
     documents: s.documents,
     lastSeen: s.last_seen,
-    ...(s.modbus_pdus === undefined ? {} : { modbusPdus: s.modbus_pdus }),
   }))
 
 /** The backend's pipeline verdict — "disabled" / "unreachable" / a bare HTTP
@@ -208,7 +207,6 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
       state: row.state === 'gap' || row.state === 'idle' ? row.state : 'ok',
     })),
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
-    modbusPdus: wire.modbus_pdus ?? 0,
     workbench: {
       coverage: wire.workbench?.coverage,
       inspected: wire.workbench?.inspected,
