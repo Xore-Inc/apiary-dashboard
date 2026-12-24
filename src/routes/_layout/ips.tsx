@@ -84,7 +84,7 @@ const columns: RoomyColumn<SourceRow>[] = [
   {
     key: 'events',
     header: 'Events',
-    width: pixel(80),
+    width: pixel(96),
     deskWidth: 104,
     align: 'end',
     renderCell: (row) => row.events_display,
@@ -92,7 +92,7 @@ const columns: RoomyColumn<SourceRow>[] = [
   {
     key: 'logins',
     header: 'Logins',
-    width: pixel(72),
+    width: pixel(96),
     deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.logins_display,
@@ -100,7 +100,7 @@ const columns: RoomyColumn<SourceRow>[] = [
   {
     key: 'sessions',
     header: 'Sessions',
-    width: pixel(88),
+    width: pixel(96),
     deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.sessions_display,
