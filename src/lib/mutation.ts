@@ -7,8 +7,10 @@
 //   active reads have answered again, so a button's busy state covers the
 //   refresh, as the Start + Query guide prescribes.
 // - `optimistic`: for writes safe to show before the server confirms them
-//   (a preference, acknowledging an alert): the cache is changed at once,
-//   and restored exactly if the server refuses.
+//   (a preference): the cache is changed at once, and restored exactly if
+//   the server refuses. It restores whole values, so only for a key that
+//   one write at a time changes; alerts are laid over the answers instead
+//   (lib/alertIntent.ts, #660).
 // - The router's loaders run again after the refresh, reading the cache:
 //   what still comes from loader data (the view tabs' counts, the root's
 //   resolved preferences) follows.
@@ -23,6 +25,8 @@ type Snapshot = Array<[QueryKey, unknown]>
 
 export interface DataMutation<TVars, TResult> {
   write: (vars: TVars) => Promise<TResult>
+  /** Names the write, for pages that show it while it is pending. */
+  mutationKey?: QueryKey
   /** The resources the write changes (`someQuery.key`). */
   invalidates:
     | QueryKey[]
@@ -44,6 +48,7 @@ export function mutationOptions<TVars, TResult>(
       ? options.invalidates(vars, result)
       : options.invalidates
   return {
+    mutationKey: options.mutationKey,
     mutationFn: options.write,
     onMutate: async (vars: TVars): Promise<{ snapshot: Snapshot }> => {
       if (!options.optimistic) return { snapshot: [] }

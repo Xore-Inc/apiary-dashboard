@@ -4,7 +4,8 @@
 // the server confirms them, the optimistic change (rolled back on refusal).
 // The server functions are the same as before: CSRF, actor assertions and
 // the sign-in flow are unchanged.
-import type { QueryClient } from '@tanstack/react-query'
+import { ACKNOWLEDGE_KEY } from '#/lib/alertIntent'
+import type { Acknowledgement } from '#/lib/alertIntent'
 import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
@@ -85,9 +86,7 @@ import {
   sourceHealthQuery,
   sourcesPageQuery,
 } from './resources'
-import { isRefused } from '#/lib/refusal'
-import type { AlertDetail } from './queries'
-import type { AlertGroup, AlertPageData, Preferences } from './types'
+import type { Preferences } from './types'
 
 type Args<TFn extends (...args: never[]) => unknown> = Parameters<TFn>
 type Result<TFn extends (...args: never[]) => Promise<unknown>> = Awaited<
@@ -112,7 +111,7 @@ export const savePreferencesWrite = (): DataMutation<Preferences, void> => ({
     queryClient.setQueryData(preferencesQuery().queryKey, next),
 })
 
-// ---- alerts: acknowledging is optimistic ------------------------------------
+// ---- alerts: acknowledging shows while it is pending -------------------------
 
 const ALERT_READS = [
   alertsQuery.key,
@@ -120,61 +119,16 @@ const ALERT_READS = [
   shellSummaryQuery.key,
 ]
 
-/** A group with these member keys set to `acknowledged`. */
-const acknowledgeIn = (
-  group: AlertGroup,
-  keys: string[],
-  acknowledged: boolean,
-): AlertGroup => {
-  const hit = (key: string) => keys.includes(key)
-  if (!group.members.some((m) => hit(m.key))) return group
-  const members = group.members.map((m) =>
-    hit(m.key) ? { ...m, acknowledged } : m,
-  )
-  return {
-    ...group,
-    members,
-    acknowledged: members.every((m) => m.acknowledged),
-  }
-}
-
-/** The alert lists and details as they will read. The bell's count is the
- * backend's (the shell summary): acknowledging invalidates it. */
-const showAcknowledged = (
-  queryClient: QueryClient,
-  keys: string[],
-  acknowledged: boolean,
-) => {
-  // Every cached page of the list, whatever window it was read in (APIARY#426).
-  queryClient.setQueriesData<AlertPageData>(
-    { queryKey: alertsQuery.key },
-    (page) =>
-      page && !isRefused(page)
-        ? {
-            ...page,
-            groups: page.groups.map((g) =>
-              acknowledgeIn(g, keys, acknowledged),
-            ),
-          }
-        : page,
-  )
-  queryClient.setQueriesData<AlertDetail | null>(
-    { queryKey: alertDetailQuery.key },
-    (detail) =>
-      detail
-        ? { ...detail, group: acknowledgeIn(detail.group, keys, acknowledged) }
-        : detail,
-  )
-}
-
+/** The cache keeps only what the backend answered; a pending write is laid
+ * over it where alerts are drawn (lib/alertIntent.ts). A refused one then
+ * takes nothing else back with it (#660). The bell's count is the backend's. */
 export const acknowledgeAlertsWrite = (): DataMutation<
-  { keys: string[]; acknowledged: boolean },
+  Acknowledgement,
   number
 > => ({
+  mutationKey: ACKNOWLEDGE_KEY,
   write: ({ keys, acknowledged }) => setAlertsAcknowledged(keys, acknowledged),
   invalidates: ALERT_READS,
-  optimistic: (queryClient, { keys, acknowledged }) =>
-    showAcknowledged(queryClient, keys, acknowledged),
 })
 
 /** Not optimistic: which alerts of which window changed is the backend's

@@ -11,6 +11,7 @@ import { SeverityToken } from '#/components/SeverityToken'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertDetailQuery } from '#/data/resources'
+import { useShownAlert } from '#/lib/alertIntent'
 
 export const Route = createFileRoute('/_layout/alerts/$key')({
   ssr: pageSsr,
@@ -39,7 +40,8 @@ export const Route = createFileRoute('/_layout/alerts/$key')({
 function AlertLayout() {
   const loaded = usePageQuery(alertDetailQuery(Route.useParams().key))
   const { key } = Route.useParams()
-  const group = loaded?.group
+  const shown = useShownAlert()
+  const group = loaded && shown(loaded.group)
   return (
     <EntityFrame
       kind={group ? `Alert · ${group.kind}` : 'Alert'}
