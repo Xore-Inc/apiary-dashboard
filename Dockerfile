@@ -19,8 +19,11 @@ COPY . .
 RUN bun run build
 
 FROM oven/bun:${BUN_VERSION}-slim@${BUN_RUNTIME_DIGEST} AS runtime
-# The base image lags Debian's security fixes; take them at build time.
-RUN apt-get update && apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
+# The base image lags Debian's security fixes; take them at build time. The date is part of
+# the layer's cache key: without it, the build cache served the same old packages for weeks
+# (APIARY#5240). container.yml passes today's date.
+ARG SECURITY_DATE=unset
+RUN echo "Debian packages as of $SECURITY_DATE" && apt-get update && apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY package.json bun.lock ./
