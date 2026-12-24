@@ -60,18 +60,16 @@ const columns: TableColumn<Recording>[] = [
     renderCell: (row) => <Text type="code">{row.session}</Text>,
   },
   {
-    key: 'sizeBytes',
+    key: 'sizeDisplay',
     header: 'Size',
     width: pixel(88),
     align: 'end',
-    renderCell: (row) => `${(row.sizeBytes / 1024).toFixed(1)} KB`,
   },
   {
-    key: 'durationMs',
+    key: 'durationDisplay',
     header: 'Duration',
     width: pixel(104),
     align: 'end',
-    renderCell: (row) => `${(row.durationMs / 1000).toFixed(1)} s`,
   },
 ]
 

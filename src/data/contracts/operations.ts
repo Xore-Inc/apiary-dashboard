@@ -205,6 +205,16 @@ export interface AlertPageWire {
   rows: AlertStateWire[]
   /** The cursor of the next page (paging=cursor); absent on the last. */
   next?: string | null
+  /** With aggs=counts: alerts by state over the whole window, and over the
+   * alerts `text` finds (APIARY#5191). */
+  counts?: AlertCountsWire
+  matching?: AlertCountsWire
+}
+
+export interface AlertCountsWire {
+  all: number
+  new: number
+  acknowledged: number
 }
 
 /** POST /api/v1/alerts/{key}/ack body (stores.rs AckBody). Not bare: the

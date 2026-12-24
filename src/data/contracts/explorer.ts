@@ -330,6 +330,8 @@ export interface RecordingWire {
   shasum: string
   size_bytes: number
   duration_ms: number
+  size_display: string
+  duration_display: string
 }
 
 /** GET /api/v1/recordings?offset&size[&ip] — the `{total, rows}` envelope,

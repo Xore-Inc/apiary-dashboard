@@ -44,6 +44,7 @@ import type {
   SettingsData,
   AlertGroup,
   AlertPageData,
+  AlertState,
   PayloadAnalysisPaths,
   PayloadAnalysisSummary,
   CursorPage,
@@ -250,10 +251,14 @@ export interface Queries {
   getSensorDetail: (id: string) => Promise<SensorPage | null>
   getRecordings: (ip?: string, page?: PageRequest) => Promise<Paged<Recording>>
   resolveHash: (value: string) => Promise<LookupTarget>
-  /** One page of the alert list, newest first, in the window; `after` is the cursor of the next page (APIARY#426). */
+  /** One page of the alert list, newest first, in the window; `after` is the cursor of the next page (APIARY#426).
+   * The backend keeps `state` and the text found in message or key before it
+   * pages, and counts the window by state with the first page (dash#846). */
   getAlerts: (page?: {
     window?: WindowParams
     after?: string
+    state?: AlertState
+    text?: string
   }) => Promise<AlertPageData>
   /** The shell's one read per page: the bell, the toast preferences and
    * the health conditions (GET /api/v1/shell/summary, #578). */

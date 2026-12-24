@@ -50,6 +50,8 @@ function mounted() {
     groups: [open, other, done],
     total: 3,
     next: null,
+    counts: null,
+    matching: null,
   })
   const detail = alertDetailQuery(alertKeyOf(open))
   const answer: AlertDetail = {
