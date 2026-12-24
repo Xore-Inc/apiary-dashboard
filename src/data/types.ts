@@ -993,9 +993,6 @@ export interface SensorFeed extends Record<string, unknown> {
   state: FeedState
   documents: number
   lastSeen: string
-  /** Zeek's per-PDU Modbus documents from this sensor, NOT in `documents`
-   * (#3908). Only on the sensors that write that log. */
-  modbusPdus?: number
 }
 
 /** One sensor's last 24 hours of payload capture (#4126). */
@@ -1046,9 +1043,6 @@ export interface SourceHealth {
    * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
    * 0 when none or unknown. */
   fleetInternal24h: number
-  /** Zeek's per-PDU Modbus documents, left out of every other figure here
-   * (#3908); 0 when none or unknown. */
-  modbusPdus: number
   /** Workbench runs whose open steps are past their limit: the reconcile
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */

@@ -388,11 +388,6 @@ function Sources({ health }: { health: Health }) {
         <StatTile
           label="Indexed documents"
           value={health?.indexedDocuments}
-          caption={
-            health && health.modbusPdus > 0
-              ? `plus ${formatNumber(health.modbusPdus)} Modbus detail records`
-              : ''
-          }
           href="/history"
         />
         <Panel title="Filebeat">
@@ -445,21 +440,6 @@ function Sources({ health }: { health: Health }) {
             and are not attacker traffic, so they are counted apart from the
             unattributed events above and still count in every total.
           </Text>
-        </Banner>
-      )}
-
-      {/* #3908: the per-PDU Modbus log is counted apart from every figure above. */}
-      {health && health.modbusPdus > 0 && (
-        <Banner
-          status="info"
-          title={`${formatNumber(health.modbusPdus)} Modbus detail records are counted separately`}
-        >
-          <Text type="supporting">{`Zeek's per-PDU Modbus log (modbus_detailed) is searchable and shown on the Zeek and ICS views, but left out of these totals and the fleet-wide counts, where it was most of all events. Until the 2026-11-21 sensor fix, the Zeek Modbus package logged every pending request again on each connection close, and nearly all of the 154 million records were repeated copies of a few hundred requests. On 2026-11-30 those copies were removed: one record remains per request. ${health.feeds
-            .filter((feed) => feed.modbusPdus)
-            .map(
-              (feed) => `${feed.sensor}: ${formatNumber(feed.modbusPdus ?? 0)}`,
-            )
-            .join(', ')}.`}</Text>
         </Banner>
       )}
 
