@@ -322,7 +322,8 @@ export interface LlmAnalysis extends Record<string, unknown> {
 
 export interface SemanticHit extends Record<string, unknown> {
   id: string
-  score: number
+  /** Absent for a viewer, whose hits the backend does not rank by number. */
+  score?: number
   severity: Severity
   summary: string
   sessionId?: string

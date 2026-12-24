@@ -702,6 +702,14 @@ export const verbatimHcTheme = {
         "borderBlockEnd": "1px solid light-dark(#6c6c72, #8f8f96)"
       }
     },
+    "field-status": {
+      "type:error": {
+        "color": "light-dark(#000000, #ffffff)"
+      },
+      "type:success": {
+        "color": "light-dark(#000000, #ffffff)"
+      }
+    },
     "app-shell": {
       "base": {
         "letterSpacing": "-0.42px"

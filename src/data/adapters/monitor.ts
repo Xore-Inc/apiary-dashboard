@@ -417,7 +417,7 @@ export function toSemanticSearch(r: LlmSearchResponse): SemanticSearchResult {
     available: true,
     hits: r.hits.map((h) => ({
       id: h.analysis_id,
-      score: h.score ?? 0,
+      score: h.score ?? undefined,
       severity: toSeverity(h.severity),
       summary: h.summary,
       sessionId: opt(h.session_id),

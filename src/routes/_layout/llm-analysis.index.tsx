@@ -101,7 +101,7 @@ const hitColumns: TableColumn<SemanticHit>[] = [
     header: 'Score',
     width: pixel(72),
     align: 'end',
-    renderCell: (row) => row.score.toFixed(3),
+    renderCell: (row) => row.score?.toFixed(3) ?? '—',
   },
   {
     key: 'severity',
@@ -118,6 +118,8 @@ const hitColumns: TableColumn<SemanticHit>[] = [
       row.sessionId ? <EntityLink kind="session" id={row.sessionId} /> : '—',
   },
 ]
+
+const unscoredColumns = hitColumns.slice(1)
 
 function SemanticSearch() {
   const [query, setQuery, field] = useTypedText('semantic search')
@@ -176,7 +178,10 @@ function SemanticSearch() {
       {result?.available && result.hits.length > 0 && (
         <Table
           data={result.hits}
-          columns={hitColumns}
+          // A viewer's hits carry no score, any of them: no column for it.
+          columns={
+            result.hits[0].score === undefined ? unscoredColumns : hitColumns
+          }
           idKey="id"
           density="compact"
         />

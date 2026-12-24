@@ -5,13 +5,26 @@
 // a stand-in the test resolves or rejects; nothing reaches a backend.
 import { describe, expect, it, vi } from 'vitest'
 import { MutationObserver } from '@tanstack/react-query'
+import type { DataTag, QueryKey } from '@tanstack/react-query'
 import { createQueryClient } from '#/lib/query'
 import { mutationOptions } from '#/lib/mutation'
 import { alertKeyOf } from './shared'
 import { alertDetailQuery, alertsQuery, preferencesQuery } from './resources'
 import type { AlertDetail } from './queries.contract'
-import type { AlertGroup, AlertRecord, Preferences } from './types'
+import type {
+  AlertGroup,
+  AlertPageData,
+  AlertRecord,
+  Preferences,
+} from './types'
 import * as writes from './writes'
+
+/** The list's key as the answers it holds in these tests: never a refusal. */
+const alertPage = alertsQuery().queryKey as unknown as DataTag<
+  QueryKey,
+  AlertPageData,
+  Error
+>
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -46,7 +59,7 @@ function mounted() {
   const open = group('campaign|198.51.100.0/24', false, ['a-1', 'a-2'])
   const other = group('campaign|203.0.113.0/24', false, ['b-1'])
   const done = group('sensor|cowrie', true, ['c-1'])
-  queryClient.setQueryData(alertsQuery().queryKey, {
+  queryClient.setQueryData(alertPage, {
     groups: [open, other, done],
     total: 3,
     next: null,
@@ -85,7 +98,7 @@ describe('acknowledging an alert', () => {
     await settle()
     expect(
       t.queryClient
-        .getQueryData(alertsQuery().queryKey)!
+        .getQueryData(alertPage)!
         .groups.find((g) => g.members.some((m) => m.key === 'a-1'))
         ?.acknowledged,
     ).toBe(true)
@@ -95,7 +108,7 @@ describe('acknowledging an alert', () => {
     // The other open alert is untouched.
     expect(
       t.queryClient
-        .getQueryData(alertsQuery().queryKey)!
+        .getQueryData(alertPage)!
         .groups.find((g) => g.members.some((m) => m.key === 'b-1'))
         ?.acknowledged,
     ).toBe(false)
@@ -103,7 +116,7 @@ describe('acknowledging an alert', () => {
     await done
     expect(
       t.queryClient
-        .getQueryData(alertsQuery().queryKey)!
+        .getQueryData(alertPage)!
         .groups.find((g) => g.members.some((m) => m.key === 'a-1'))
         ?.acknowledged,
     ).toBe(true)

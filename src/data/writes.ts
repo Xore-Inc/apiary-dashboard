@@ -85,6 +85,7 @@ import {
   sourceHealthQuery,
   sourcesPageQuery,
 } from './resources'
+import { isRefused } from '#/lib/refusal'
 import type { AlertDetail } from './queries'
 import type { AlertGroup, AlertPageData, Preferences } from './types'
 
@@ -148,7 +149,7 @@ const showAcknowledged = (
   queryClient.setQueriesData<AlertPageData>(
     { queryKey: alertsQuery.key },
     (page) =>
-      page
+      page && !isRefused(page)
         ? {
             ...page,
             groups: page.groups.map((g) =>

@@ -284,6 +284,13 @@ const componentsFor = (r: Roles) => ({
       borderBlockEnd: `1px solid ${css(r.tapeRule)}`,
     },
   },
+  // A field's message stands on the soft ground of its status, where the
+  // `--color-text-*` of red and green (text on the full colour) is unreadable:
+  // ink, as on a banner.
+  'field-status': {
+    'type:error': { color: css(r.ink) },
+    'type:success': { color: css(r.ink) },
+  },
   banner: {
     'status:info': banner(r.paperSunk, r.ink, '--color-accent'),
     'status:error': banner(r.alarmSoft, r.alarm, '--color-error'),
