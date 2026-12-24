@@ -3,7 +3,7 @@
 //
 // A compact JWS, `{"alg":"EdDSA","typ":"JWT"}`, signed with an Ed25519 key
 // that is NOT `SERVICE_TOKEN`, minted per call and bound to one request by
-// `htm`/`htu`, and carrying `iss`, `nbf` and a one-time `jti` (APIARY#4422).
+// `htm`/`htu`/`htq`, and carrying `iss`, `nbf` and a one-time `jti` (APIARY#4422).
 // The backend holds only the public half, so neither the bearer token nor the
 // backend's own environment can mint an operator. Server-only.
 //
@@ -12,7 +12,7 @@
 // secret form, a path under /run/secrets). Both set, or a value that is not
 // an Ed25519 private key, refuses to boot (`actorAssertionPolicy`). Neither
 // set signs nothing, which the backend in `off`/`log` mode accepts.
-import { createPrivateKey, randomBytes, sign } from 'node:crypto'
+import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { readSecret } from './secret'
 import type { SessionUser } from '#/data/types'
@@ -102,14 +102,25 @@ const b64 = (value: string | Buffer): string =>
   Buffer.from(value).toString('base64url')
 const HEADER = b64('{"alg":"EdDSA","typ":"JWT"}')
 
+/** What one call asks for: the URL handed to `fetch`, or a path (with or
+ * without a query) as a caller writes it. */
+export type Target = string | URL
+
+const urlOf = (target: Target): URL => new URL(target, 'http://backend.invalid')
+
 /** The request path exactly as it goes on the wire: the caller's
  * `encodeURIComponent`-ed segments, dot segments resolved the way `fetch`
  * resolves them, no query. This is the `htu` the backend compares with
  * `request.uri().path()`. */
-export const htuOf = (path: string): string =>
-  new URL(path, 'http://backend.invalid').pathname
+export const htuOf = (target: Target): string => urlOf(target).pathname
 
-/** The assertion for `user` calling `method` `path`, or undefined when no key
+/** `htq`, the request's query (dash#853): base64url SHA-256 of the query
+ * string exactly as sent, without the `?`, still percent-encoded and in the
+ * order sent. No query is the digest of the empty string. */
+export const htqOf = (target: Target): string =>
+  createHash('sha256').update(urlOf(target).search.slice(1)).digest('base64url')
+
+/** The assertion for `user` calling `method` `target`, or undefined when no key
  * is configured, there is no caller, the caller is not a session user (no
  * subject/username known), or its role is not one the backend knows. The
  * backend then sees an unsigned request, which `off`/`log` accept and
@@ -117,7 +128,7 @@ export const htuOf = (path: string): string =>
 export function mintActorAssertion(
   user: SessionUser | null | undefined,
   method: string,
-  path: string,
+  target: Target,
   nowMs: number = Date.now(),
   env: Env = process.env,
   aud: string = ACTOR_ASSERTION_AUDIENCE,
@@ -142,7 +153,8 @@ export function mintActorAssertion(
     exp: iat + ACTOR_ASSERTION_LIFETIME_SECS,
     jti: randomBytes(16).toString('base64url'),
     htm: method,
-    htu: htuOf(path),
+    htu: htuOf(target),
+    htq: htqOf(target),
   }
   const input = `${HEADER}.${b64(JSON.stringify(claims))}`
   return `${input}.${b64(sign(null, Buffer.from(input), key))}`

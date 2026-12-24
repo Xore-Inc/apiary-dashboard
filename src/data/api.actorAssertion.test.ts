@@ -2,7 +2,7 @@
 // functions `request`, `raw` and `stream` attach `x-actor-assertion` for the
 // explicit user or the request scope's caller, and nothing without a key or a
 // caller. The signature is checked with the public key, as the backend does.
-import { generateKeyPairSync, verify } from 'node:crypto'
+import { createHash, generateKeyPairSync, verify } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getRaw, liveQuery, openLiveStream } from './api'
 import { rememberActor } from '#/server/actorAssertion'
@@ -117,6 +117,26 @@ describe('x-actor-assertion on the calls to the Rust tier', () => {
       htm: 'GET',
       htu: call.url.pathname,
     })
+  })
+
+  it('binds htq to the query the request is sent with (dash#853)', async () => {
+    const digest = (query: string) =>
+      createHash('sha256').update(query).digest('base64url')
+    // A query with characters that are percent-encoded on the wire.
+    stubFetch(200, { query: '', redirect: null, groups: [], total: 0 })
+    await liveQuery('searchAll', alice)!('a b&c=#é %41')
+    const searched = sent.at(-1)!
+    expect(searched.url.search).toBe('?q=a+b%26c%3D%23%C3%A9+%2541')
+    expect(claimsOf(searched.headers)).toMatchObject({
+      htu: '/api/v1/search',
+      htq: digest('q=a+b%26c%3D%23%C3%A9+%2541'),
+    })
+    // A request without one signs the empty string.
+    stubFetch(200, { ok: true })
+    await liveQuery('abortGpuJob', alice)!('gj-1').catch(() => undefined)
+    const bare = sent.at(-1)!
+    expect(bare.url.search).toBe('')
+    expect(claimsOf(bare.headers).htq).toBe(digest(''))
   })
 
   it('binds htu to the encoded path: a name with a space', async () => {
@@ -276,6 +296,7 @@ describe('x-service-assertion and the per-instance audience', () => {
       'aud',
       'exp',
       'htm',
+      'htq',
       'htu',
       'iat',
       'iss',
