@@ -309,10 +309,11 @@ export interface Queries {
   getCanarytokens: () => Promise<{
     types: CanaryTokenType[]
     tokens: CanaryToken[]
-    /** The backend left the tokens out for this caller: the list is for
-     * administrators, the firings are not. */
+    /** The backend left the tokens and the firings out for this caller: both
+     * are for administrators. */
     tokensRestricted?: boolean
     triggers: CanaryTrigger[]
+    triggersRestricted?: boolean
   }>
   createCanarytoken: (input: {
     type: string
