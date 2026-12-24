@@ -13,6 +13,7 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { createFileRoute } from '@tanstack/react-router'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
+import { FeedBudgetCell, QUEUE_NOTE } from '#/components/FeedBudget'
 import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
@@ -165,27 +166,6 @@ function feedAge(hours: number | null): string {
   return `${Math.round(hours / 24)} d`
 }
 
-/** APIARY#4339 feeds-2: a lookup service's budget (per day or week) and, while it backs off, until when. */
-function FeedQuotaCell({ quota }: { quota: FeedSource['quota'] }) {
-  if (!quota)
-    return (
-      <Text type="supporting" color="secondary">
-        –
-      </Text>
-    )
-  return (
-    <VStack gap={0.5}>
-      <Text>{`${formatNumber(quota.used)} / ${formatNumber(quota.limit)} per ${quota.window}`}</Text>
-      {quota.backoffUntil && (
-        <Text
-          type="supporting"
-          color="secondary"
-        >{`backing off until ${formatDateTime(quota.backoffUntil)}`}</Text>
-      )}
-    </VStack>
-  )
-}
-
 const upstreamColumns: TableColumn<FeedSource>[] = [
   {
     key: 'source',
@@ -221,7 +201,7 @@ const upstreamColumns: TableColumn<FeedSource>[] = [
   {
     key: 'synced',
     header: 'Last sync',
-    width: pixel(168),
+    width: pixel(112),
     renderCell: (row) => (
       <Text type="supporting">
         {row.syncedAt ? formatDateTime(row.syncedAt) : 'never'}
@@ -238,14 +218,14 @@ const upstreamColumns: TableColumn<FeedSource>[] = [
   },
   {
     key: 'quota',
-    header: 'Quota used',
-    width: pixel(148),
-    renderCell: (row) => <FeedQuotaCell quota={row.quota} />,
+    header: 'Quota and queue',
+    width: pixel(200),
+    renderCell: (row) => <FeedBudgetCell feed={row} />,
   },
   {
     key: 'state',
     header: 'State',
-    width: proportional(1, { minWidth: 140 }),
+    width: proportional(2, { minWidth: 240 }),
     renderCell: (row) => (
       <VStack gap={0.5}>
         <HStack gap={1.5} vAlign="center">
@@ -253,7 +233,7 @@ const upstreamColumns: TableColumn<FeedSource>[] = [
           <Text>{row.state}</Text>
         </HStack>
         {row.lastError && (
-          <Text type="supporting" color="secondary" maxLines={2}>
+          <Text type="supporting" color="secondary">
             {row.lastError}
           </Text>
         )}
@@ -655,12 +635,17 @@ function RuleFeeds({ upstream }: { upstream: FeedFreshness | undefined }) {
     >
       {upstream ? (
         upstream.available ? (
-          <Table
-            data={upstream.sources}
-            columns={upstreamColumns}
-            idKey="source"
-            density="compact"
-          />
+          <VStack gap={2}>
+            <Text type="supporting" color="secondary">
+              {QUEUE_NOTE}
+            </Text>
+            <Table
+              data={upstream.sources}
+              columns={upstreamColumns}
+              idKey="source"
+              density="compact"
+            />
+          </VStack>
         ) : (
           <Text type="supporting">
             The feed freshness index could not be read.
