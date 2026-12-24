@@ -204,7 +204,8 @@ export function BottomStrip({
         tooltip="Network"
         icon={<GlobeAltIcon />}
         size="sm"
-        variant={area === 'network' ? 'primary' : 'ghost'}
+        variant={area === 'network' ? 'secondary' : 'ghost'}
+        aria-pressed={area === 'network'}
         onClick={() => {
           setArea('network')
           setOpen(true)
@@ -215,7 +216,8 @@ export function BottomStrip({
         tooltip="Files"
         icon={<DocumentIcon />}
         size="sm"
-        variant={area === 'files' ? 'primary' : 'ghost'}
+        variant={area === 'files' ? 'secondary' : 'ghost'}
+        aria-pressed={area === 'files'}
         onClick={() => {
           setArea('files')
           setOpen(true)
@@ -227,7 +229,8 @@ export function BottomStrip({
           tooltip="Registry"
           icon={<KeyIcon />}
           size="sm"
-          variant={area === 'registry' ? 'primary' : 'ghost'}
+          variant={area === 'registry' ? 'secondary' : 'ghost'}
+          aria-pressed={area === 'registry'}
           onClick={() => {
             setArea('registry')
             setOpen(true)
@@ -240,7 +243,8 @@ export function BottomStrip({
           tooltip="System events"
           icon={<CpuChipIcon />}
           size="sm"
-          variant={area === 'system' ? 'primary' : 'ghost'}
+          variant={area === 'system' ? 'secondary' : 'ghost'}
+          aria-pressed={area === 'system'}
           onClick={() => {
             setArea('system')
             setOpen(true)
@@ -252,7 +256,8 @@ export function BottomStrip({
         tooltip="Debug"
         icon={<BugAntIcon />}
         size="sm"
-        variant={area === 'debug' ? 'primary' : 'ghost'}
+        variant={area === 'debug' ? 'secondary' : 'ghost'}
+        aria-pressed={area === 'debug'}
         onClick={() => {
           setArea('debug')
           setOpen(true)
