@@ -414,6 +414,8 @@ export const recording = (wire: RecordingWire): Recording => ({
   shasum: wire.shasum,
   sizeBytes: wire.size_bytes,
   durationMs: wire.duration_ms,
+  sizeDisplay: wire.size_display,
+  durationDisplay: wire.duration_display,
 })
 
 /** GET /api/v1/recordings?offset&size[&ip]. */
