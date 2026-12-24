@@ -59,10 +59,10 @@ typography:
     fontWeight: 400
     letterSpacing: '0'
 rounded:
-  radius-inner: '0px'
-  radius-element: '0px'
-  radius-container: '0px'
-  radius-page: '0px'
+  radius-inner: '0.375rem'
+  radius-element: '0.625rem'
+  radius-container: '0.75rem'
+  radius-page: '1.75rem'
   radius-full: '9999px'
 spacing:
   spacing-1: '4px'
@@ -78,7 +78,7 @@ components:
     padding: '8px 12px'
     height: '32px'
   button-secondary:
-    backgroundColor: 'transparent'
+    backgroundColor: 'rgb(23 23 26 / 8%)'
     textColor: '{colors.ink}'
     rounded: '{rounded.radius-element}'
     padding: '8px 12px'
@@ -92,7 +92,7 @@ components:
   section:
     backgroundColor: 'transparent'
     textColor: '{colors.ink}'
-    rounded: '{rounded.radius-container}'
+    rounded: '0px'
     padding: '12px 0 0'
   tape:
     backgroundColor: '{colors.tape}'
@@ -110,7 +110,7 @@ components:
     padding: '0 8px'
     height: '32px'
   token:
-    backgroundColor: '{colors.paper-sunk}'
+    backgroundColor: 'rgb(23 23 26 / 8%)'
     textColor: '{colors.ink-soft}'
     rounded: '{rounded.radius-inner}'
     typography: '{typography.label}'
@@ -147,7 +147,7 @@ It is never hacker-movie neon, never a generic blue admin template, and never a 
 - Two voices: paper for ours, tape for theirs. Recorded text is never cut, never restyled, never mixed with our words.
 - One marker, for the decisive part of a recorded line and for nothing else.
 - Actions are ink on paper. No accent hue competes with the marker.
-- Flat and ruled, like print: a rule sets an area off, shapes are cut straight.
+- Flat and ruled, like print: a rule sets an area off, not a shadow. What has a ground of its own has round corners.
 - One look. Light and dark, each with a high-contrast version; the default follows the system. There are no palettes to choose from.
 - Astryx components for everything they cover; tokens for every value; no hand-rolled CSS.
 
@@ -163,10 +163,10 @@ All set by the theme and read through Astryx's semantic colour tokens.
 
 - **Paper** (`--color-background-surface`, `--color-background-body`): the page and the chrome.
 - **Raised paper** (`--color-background-card`), **paper over** (`--color-background-popover`): quiet cards; menus, popovers, dialogs.
-- **Sunk paper** (`--color-background-muted`, `--color-neutral`): quiet fills, the ground of a label.
+- **Sunk paper** (`--color-background-muted`): quiet fills, the ground of a label. `--color-neutral`, the ground of a button, a token or a chosen segment, is ink let through instead, so it shows on sunk paper too.
 - **Ink** (`--color-text-primary`, `--color-accent`): text, icons, first-rank actions, the rule over a section.
 - **Soft ink** (`--color-text-secondary`): descriptions, metadata, column heads. **Faint ink** (`--color-text-disabled`) only for what is switched off, never for content.
-- **Rule** (`--color-border`) and **field rule** (`--color-border-emphasized`, 3:1 on paper): dividers; the edge of a field or a second-rank button.
+- **Rule** (`--color-border`) and **field rule** (`--color-border-emphasized`, 3:1 on paper): dividers; the edge of a field.
 
 ### Tape (their voice)
 
@@ -260,7 +260,7 @@ Frame-first, as `astryx docs layout` prescribes. The frame is one `AppShell`: `S
 
 ## Shapes
 
-Cut straight: every radius of the scale is 0 (`--radius-inner`, `--radius-element`, `--radius-container`, `--radius-page`). Only a status dot and a switch stay round (`--radius-full`). Never a hardcoded radius.
+Round corners, at the steps of the former default look: `--radius-inner` (0.375rem: tokens, pieces of tape), `--radius-element` (0.625rem: buttons, fields, menu rows), `--radius-container` (0.75rem: menus, dialogs, banners, code blocks, tinted cards), `--radius-page` (1.75rem). A status dot and a switch are fully round (`--radius-full`). A section that is only a rule over its heading has no ground, so its rule stays straight: a curved end on a single line looks like a fault. Never a hardcoded radius.
 
 ## Components
 
@@ -275,7 +275,7 @@ Recorded words stand on tape wherever they appear, not only in a code block. A s
 ### Buttons and links
 
 - **Primary:** filled with ink, one per region, for the committing action.
-- **Secondary:** ruled like a field; the default for page actions (CSV, JSON, Payload report, Operator actions).
+- **Secondary:** a soft filled ground with no edge (`--color-neutral`, ink let through at 8 % light and 11 % dark, so it shows on the page, a sunk ground, a menu and a hovered row alike); the default for page actions (CSV, JSON, Payload report, Operator actions). No button has an outline. The high-contrast version alone rules the secondary button: its ground stands 1.2:1 against the page.
 - **Ghost:** no edge until hover; toolbar and row actions, icon-only in table rows.
 - **Destructive:** in confirm dialogs only (Discard, Delete).
 - **Buttons act, links go** (Astryx: "don't use a button for navigation"). A Button changes something (Unblock, Acknowledge, Save) or starts a task (New definition, Generate a report). A link that only opens another page is `ActionLink`; links that are data stay inline `Link` (see `AGENTS.md`).
