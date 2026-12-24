@@ -157,6 +157,8 @@ const recordingWire: RecordingWire = {
   shasum: 'ab12cd34',
   size_bytes: 8192,
   duration_ms: 42_000,
+  size_display: '8.0 KB',
+  duration_display: '42 s',
 }
 
 const replayWire: ReplayWire = {
@@ -347,6 +349,8 @@ describe('explorer adapters', () => {
       shasum: 'ab12cd34',
       sizeBytes: 8192,
       durationMs: 42_000,
+      sizeDisplay: '8.0 KB',
+      durationDisplay: '42 s',
     })
   })
 

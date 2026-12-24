@@ -2521,13 +2521,23 @@ const sensorOf = (
 const getAlerts: Backend['getAlerts'] = async (page) => {
   // One page of 100, newest first, in the window (APIARY#426): the cursor walks the whole list,
   // so the page reaches the oldest alert. Each row is its own group (one document per alert).
+  // The backend filters before it pages and counts the window once, with the first page (#846).
   const wire = (await get<AlertPageWire>('getAlerts', '/api/v1/alerts', {
     size: 100,
     paging: 'cursor',
     after: page?.after,
+    state: page?.state,
+    text: page?.text || undefined,
+    aggs: page?.after ? undefined : 'counts',
     ...(page?.window ?? {}),
   })) ?? { total: 0, rows: [] }
-  return { groups: alertPage(wire), total: wire.total, next: wire.next ?? null }
+  return {
+    groups: alertPage(wire),
+    total: wire.total,
+    next: wire.next ?? null,
+    counts: wire.counts ?? null,
+    matching: wire.matching ?? null,
+  }
 }
 
 /** GET /api/v1/shell/summary (#578): the shell's one read per page. The

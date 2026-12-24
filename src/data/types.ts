@@ -919,6 +919,9 @@ export interface Recording extends Record<string, unknown> {
   shasum: string
   sizeBytes: number
   durationMs: number
+  /** The two written out by the backend (`4.0 KB`, `5 m 3 s`). */
+  sizeDisplay: string
+  durationDisplay: string
 }
 
 export interface Replay {
@@ -948,10 +951,26 @@ export interface AlertRecord {
 }
 
 /** One page of the alert list: its groups (one per alert), the total in the window, and the cursor of the next page. */
+/** Alerts by state, as the backend counts them. */
+export interface AlertCounts {
+  all: number
+  new: number
+  acknowledged: number
+}
+
+/** The alerts a list keeps: those still open, or the acknowledged ones. */
+export type AlertState = 'new' | 'acknowledged'
+
 export interface AlertPageData {
   groups: AlertGroup[]
+  /** How many alerts the window, state and text leave. */
   total: number
   next: string | null
+  /** Over the whole window, whatever the filters; on the first page only,
+   * and missing from a backend that does not count. */
+  counts: AlertCounts | null
+  /** The same over the alerts the text finds. */
+  matching: AlertCounts | null
 }
 
 /** Same-rule alerts folded into one row (hashes/IPs blanked in the message). */

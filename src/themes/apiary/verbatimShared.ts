@@ -10,6 +10,14 @@ type Roles = Record<keyof typeof ROLES, Pair>
 
 const pair = (value: Pair): TokenValue => [value[0], value[1]]
 const css = (value: Pair): string => `light-dark(${value[0]}, ${value[1]})`
+/** A role's colour let through: its hex with an alpha, in percent. */
+const wash = (value: Pair, light: number, dark: number): Pair => {
+  const alpha = (percent: number) =>
+    Math.round((percent / 100) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return [value[0] + alpha(light), value[1] + alpha(dark)]
+}
 
 /** The Astryx colour tokens for a set of roles. */
 const tokensFor = (r: Roles): Record<string, TokenValue> => ({
@@ -59,7 +67,10 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-text-pink': pair(r.inkSoft),
   '--color-icon-pink': pair(r.inkSoft),
   '--color-border-pink': pair(r.rule),
-  '--color-neutral': pair(r.paperSunk),
+  // The soft ground of a token, a chosen segment or a menu row: ink let
+  // through, so it shows on the page, on a sunk or raised ground, in a menu
+  // and on a hovered row alike (dash#856). Buttons have their own rule.
+  '--color-neutral': pair(wash(r.ink, 8, 11)),
   '--color-skeleton': pair(r.paperSunk),
   '--color-text-primary': pair(r.ink),
   '--color-text-secondary': pair(r.inkSoft),
@@ -107,12 +118,13 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--shadow-low': '0 0 0 0 transparent',
   '--shadow-med': `0 0 0 1px ${css(r.ruleStrong)}, 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))`,
   '--shadow-high': `0 0 0 1px ${css(r.ruleStrong)}, 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))`,
-  // Tape is cut straight.
+  // Round corners, at the steps of the former default look (dash#856). A
+  // section that is only a rule over its heading keeps its straight rule.
   '--radius-none': '0px',
-  '--radius-inner': '0px',
-  '--radius-element': '0px',
-  '--radius-container': '0px',
-  '--radius-page': '0px',
+  '--radius-inner': '0.375rem',
+  '--radius-element': '0.625rem',
+  '--radius-container': '0.75rem',
+  '--radius-page': '1.75rem',
 })
 
 /** The roles the theme's own parts read, by name. */
@@ -133,6 +145,25 @@ const banner = (soft: Pair, strong: Pair, status: string) => ({
   borderInlineStart: `4px solid ${css(strong)}`,
   '--color-text-primary': 'var(--color-text-primary)',
   [status]: css(strong),
+})
+
+/** A filled button: its ground, what is written on it, and the layers that
+ * show a pointer and a press. The colours inside follow the writing, so an
+ * icon or a note in the button is read on the same ground. */
+const filled = (
+  ground: Pair,
+  on: Pair,
+  hover: Pair,
+  { pressed }: { pressed: Pair },
+) => ({
+  backgroundColor: css(ground),
+  color: css(on),
+  '--color-text-primary': css(on),
+  '--color-text-secondary': css(on),
+  '--color-icon-primary': css(on),
+  '--color-icon-secondary': css(on),
+  '--color-overlay-hover': css(hover),
+  '--color-overlay-pressed': css(pressed),
 })
 
 /** The spacing of our words (see `text` below). */
@@ -197,6 +228,8 @@ const componentsFor = (r: Roles) => ({
       '--color-icon-secondary': css(r.tapeInkSoft),
       '--color-border': css(r.tapeRule),
       '--color-background-muted': css(r.tapeRaised),
+      // The page's wash is ink, which does not show on the tape.
+      '--color-neutral': css(wash(r.tapeInk, 14, 14)),
     },
   },
   // A recorded line outside a block is a piece of that tape: as wide as its
@@ -233,6 +266,8 @@ const componentsFor = (r: Roles) => ({
       borderBlockEndWidth: '0',
       borderBlockStart: `2px solid ${css(r.ruleStrong)}`,
       boxShadow: 'none',
+      // A rule has no corners: a curved end on a single line looks broken.
+      borderRadius: '0',
       '--astryx-card-padding-inline': '0px',
       '--astryx-card-padding-block-end': '0px',
     },
@@ -290,12 +325,23 @@ const componentsFor = (r: Roles) => ({
     'variant:warning': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
   },
-  // A second-rank action is ruled, like a field: paper inside, a rule
-  // around. Only the first-rank action is filled with ink.
+  // Buttons are filled and have no edge (dash#856). The second rank, which
+  // is most of them, is ink with paper text; the one main action of a page is
+  // the marker with ink on it. Ghost has no ground, destructive stays red.
   button: {
+    'variant:primary': filled(r.mark, r.onMark, wash(r.onMark, 8, 8), {
+      pressed: wash(r.onMark, 16, 16),
+    }),
     'variant:secondary': {
-      backgroundColor: 'transparent',
-      boxShadow: `inset 0 0 0 1px ${css(r.fieldRule)}`,
+      ...filled(r.ink, r.paper, wash(r.paper, 16, 14), {
+        pressed: wash(r.paper, 28, 24),
+      }),
+      // A count inside it is the other way round, or its number is lost.
+      // (A nested key starts with a pseudo-class, so it names the case.)
+      ':has(.astryx-badge) .astryx-badge': {
+        backgroundColor: css(r.paper),
+        color: css(r.ink),
+      },
     },
   },
   // A step that is not reached yet is named in soft ink, not in the ink of
@@ -357,7 +403,6 @@ export const typography = {
   code: { family: TYPE.mono, fallbacks: 'ui-monospace, monospace' },
 } as const
 
-export const radius = { base: 0, multiplier: 0 } as const
 export const motion = {
   fast: 110,
   medium: 220,
@@ -371,4 +416,16 @@ export const components = componentsFor(ROLES)
 
 export const tokensHc = tokensFor(HC)
 export const localTokensHc = localFor(HC)
-export const componentsHc = componentsFor(HC)
+const hc = componentsFor(HC)
+export const componentsHc = {
+  ...hc,
+  // The marker is 1.3:1 against white paper, so high contrast draws the
+  // main button's edge.
+  button: {
+    ...hc.button,
+    'variant:primary': {
+      ...hc.button['variant:primary'],
+      boxShadow: `inset 0 0 0 1px ${css(HC.fieldRule)}`,
+    },
+  },
+}

@@ -107,7 +107,7 @@ export const verbatimTheme = {
     "--color-background-muted": "light-dark(#eceae4, #1c1c1f)",
     "--color-accent": "light-dark(#17171a, #ecebe6)",
     "--color-accent-muted": "light-dark(#fff3a0, #423c00)",
-    "--color-neutral": "light-dark(#eceae4, #1c1c1f)",
+    "--color-neutral": "light-dark(#17171a14, #ecebe61c)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
     "--color-overlay-hover": "light-dark(#0000000D, #ffffff0D)",
     "--color-overlay-pressed": "light-dark(#0000001A, #ffffff1A)",
@@ -177,10 +177,10 @@ export const verbatimTheme = {
     "--color-icon-gray": "light-dark(#474747, #9e9e9e)",
     "--color-text-gray": "light-dark(#1b1b1b, #d4d4d4)",
     "--radius-none": "0px",
-    "--radius-inner": "0px",
-    "--radius-element": "0px",
-    "--radius-container": "0px",
-    "--radius-page": "0px",
+    "--radius-inner": "0.375rem",
+    "--radius-element": "0.625rem",
+    "--radius-container": "0.75rem",
+    "--radius-page": "1.75rem",
     "--radius-full": "9999px",
     "--shadow-low": "0 0 0 0 transparent",
     "--shadow-med": "0 0 0 1px light-dark(#17171a, #ecebe6), 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))",
@@ -190,7 +190,6 @@ export const verbatimTheme = {
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
     "--shadow-inset-warning": "inset 0px 0px 0px 2px #f8d36a4D",
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
-    "--radius-chat": "0px",
     "--color-background-inverted": "light-dark(#303036, #111113)",
     "--focus-outline-color": "light-dark(#17171a, #ffe600)",
     "--color-data-categorical-blue": "light-dark(#1f5fbf, #4f8ff0)",
@@ -349,9 +348,29 @@ export const verbatimTheme = {
         "--color-overlay-hover": "var(--astryx-theme-neutral-color-destructive-overlay-hover)",
         "--color-overlay-pressed": "var(--astryx-theme-neutral-color-destructive-overlay-pressed)"
       },
+      "variant:primary": {
+        "backgroundColor": "light-dark(#ffe600, #ffe600)",
+        "color": "light-dark(#17171a, #17171a)",
+        "--color-text-primary": "light-dark(#17171a, #17171a)",
+        "--color-text-secondary": "light-dark(#17171a, #17171a)",
+        "--color-icon-primary": "light-dark(#17171a, #17171a)",
+        "--color-icon-secondary": "light-dark(#17171a, #17171a)",
+        "--color-overlay-hover": "light-dark(#17171a14, #17171a14)",
+        "--color-overlay-pressed": "light-dark(#17171a29, #17171a29)"
+      },
       "variant:secondary": {
-        "backgroundColor": "transparent",
-        "boxShadow": "inset 0 0 0 1px light-dark(#8b8b90, #74747a)"
+        "backgroundColor": "light-dark(#17171a, #ecebe6)",
+        "color": "light-dark(#f6f5f1, #232327)",
+        "--color-text-primary": "light-dark(#f6f5f1, #232327)",
+        "--color-text-secondary": "light-dark(#f6f5f1, #232327)",
+        "--color-icon-primary": "light-dark(#f6f5f1, #232327)",
+        "--color-icon-secondary": "light-dark(#f6f5f1, #232327)",
+        "--color-overlay-hover": "light-dark(#f6f5f129, #23232724)",
+        "--color-overlay-pressed": "light-dark(#f6f5f147, #2323273d)",
+        ":has(.astryx-badge) .astryx-badge": {
+          "backgroundColor": "light-dark(#f6f5f1, #232327)",
+          "color": "light-dark(#17171a, #ecebe6)"
+        }
       }
     },
     "badge": {
@@ -539,6 +558,7 @@ export const verbatimTheme = {
         "borderBlockEndWidth": "0",
         "borderBlockStart": "2px solid light-dark(#17171a, #ecebe6)",
         "boxShadow": "none",
+        "borderRadius": "0",
         "--astryx-card-padding-inline": "0px",
         "--astryx-card-padding-block-end": "0px"
       }
@@ -648,7 +668,8 @@ export const verbatimTheme = {
         "--color-icon-primary": "light-dark(#ecebe6, #e4e3de)",
         "--color-icon-secondary": "light-dark(#b4b4ae, #a3a39d)",
         "--color-border": "light-dark(#4b4b53, #4a4a52)",
-        "--color-background-muted": "light-dark(#3b3b42, #1a1a1d)"
+        "--color-background-muted": "light-dark(#3b3b42, #1a1a1d)",
+        "--color-neutral": "light-dark(#ecebe624, #e4e3de24)"
       }
     },
     "code": {
@@ -746,10 +767,6 @@ export const verbatimTheme = {
         "family": "Atkinson Hyperlegible Mono Variable",
         "fallbacks": "ui-monospace, monospace"
       }
-    },
-    "radius": {
-      "base": 0,
-      "multiplier": 0
     },
     "motion": {
       "fast": 110,
