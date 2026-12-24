@@ -2,10 +2,10 @@
 // verdict and the run's actions, the stats and the notes, and the right panel
 // with the process tree, browser data and the actions taken. The model comes
 // from lib/runReportModel.ts; this file only renders it.
+import { PageFrame, PageTrail } from '#/components/PageFrame'
 import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
-import { Heading } from '@astryxdesign/core/Heading'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Popover } from '@astryxdesign/core/Popover'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -92,7 +92,15 @@ function areaCount(model: RunReportModel, area: ReportArea): string {
  * one long page (Xore, 2026-12-04: one purpose per page). */
 export function RunReport({ model }: { model: RunReportModel }) {
   return (
-    <VStack gap={5}>
+    <PageFrame
+      title={model.title}
+      tokens={
+        <>
+          <VerdictToken model={model} />
+          <Text weight="semibold">{model.score}</Text>
+        </>
+      }
+    >
       <RunReportHeader model={model} />
       <Grid columns={{ minWidth: 360, repeat: 'fit' }} gap={4}>
         <VStack gap={4}>
@@ -151,7 +159,17 @@ export function RunReport({ model }: { model: RunReportModel }) {
           </Panel>
         </VStack>
       </Grid>
-    </VStack>
+    </PageFrame>
+  )
+}
+
+function VerdictToken({ model }: { model: RunReportModel }) {
+  return (
+    <Token
+      size="sm"
+      color={VERDICT_COLOR[model.verdict]}
+      label={model.verdictLabel}
+    />
   )
 }
 
@@ -164,17 +182,17 @@ export function RunReportArea({
   area: ReportArea
 }) {
   return (
-    <VStack gap={4}>
-      <HStack gap={3} wrap="wrap" vAlign="center">
-        <Heading level={2} accessibilityLevel={1}>
-          {`${AREA_TITLE[area]}: ${model.title}`}
-        </Heading>
-        <Token
-          size="sm"
-          color={VERDICT_COLOR[model.verdict]}
-          label={model.verdictLabel}
+    <PageFrame
+      title={`${AREA_TITLE[area]}: ${model.title}`}
+      tokens={<VerdictToken model={model} />}
+      // The page's own crumb is left out: the trail ends at its report.
+      trail={
+        <PageTrail
+          title="Run report"
+          parent={{ href: model.basePath, title: model.title }}
         />
-      </HStack>
+      }
+    >
       <HStack gap={3} wrap="wrap" vAlign="center">
         <ActionLink href={model.basePath}>Back to the summary</ActionLink>
         {REPORT_AREAS.filter((a) => a !== area).map((a) => (
@@ -200,24 +218,13 @@ export function RunReportArea({
           <Actions model={model} />
         </Panel>
       )}
-    </VStack>
+    </PageFrame>
   )
 }
 
 function RunReportHeader({ model }: { model: RunReportModel }) {
   return (
     <VStack gap={3}>
-      <HStack gap={3} wrap="wrap" vAlign="center">
-        <Heading level={2} accessibilityLevel={1}>
-          {model.title}
-        </Heading>
-        <Token
-          size="sm"
-          color={VERDICT_COLOR[model.verdict]}
-          label={model.verdictLabel}
-        />
-        <Text weight="semibold">{model.score}</Text>
-      </HStack>
       <Text type="supporting">{model.ticker}</Text>
       <MetadataList orientation="vertical">
         <MetadataListItem label="Target">

@@ -1,3 +1,4 @@
+import { PayloadAnalysisFrame } from '#/components/PayloadAnalysisFrame'
 import { pageSsr } from '#/lib/pageSsr'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Link } from '@astryxdesign/core/Link'
@@ -56,7 +57,7 @@ function PayloadAnalysisPage() {
     payloadAnalysisSummaryQuery(hash, browserTimeZone()),
   )
   return (
-    <VStack gap={4}>
+    <PayloadAnalysisFrame hash={hash}>
       <Panel title="Latest analysis">
         {!summary ? (
           <VStack gap={2} aria-busy>
@@ -129,6 +130,6 @@ function PayloadAnalysisPage() {
           </VStack>
         )}
       </Panel>
-    </VStack>
+    </PayloadAnalysisFrame>
   )
 }

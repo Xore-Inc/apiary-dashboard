@@ -1,3 +1,4 @@
+import { PayloadAnalysisFrame } from '#/components/PayloadAnalysisFrame'
 import { pageSsr } from '#/lib/pageSsr'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
@@ -78,41 +79,43 @@ function HistoryPage() {
   })
   const answer = orPending(read.data)
   return (
-    <Panel title="History">
-      <VStack gap={2}>
-        {answer ? (
-          <Text type="supporting">{answer.range_text}</Text>
-        ) : (
-          <Skeleton width={120} height={16} />
-        )}
-        {!answer ? (
-          <SkeletonTable columns={COLUMNS} rows={5} density="compact" />
-        ) : answer.rows.length === 0 ? (
-          <Text type="supporting">{answer.empty_text}</Text>
-        ) : (
-          <VStack aria-busy={read.isPlaceholderData || undefined}>
-            <Table
-              data={answer.rows}
-              columns={COLUMNS}
-              idKey="id"
-              density="compact"
-              aria-label="Deterministic runs of this payload"
-            />
-          </VStack>
-        )}
-        <CursorPager
-          paged={answer}
-          onMove={(move) =>
-            void navigate({
-              to: '.',
-              search: {
-                page: move.page > 1 ? move.page : undefined,
-                cursor: move.page > 1 ? move.cursor : undefined,
-              },
-            } as never)
-          }
-        />
-      </VStack>
-    </Panel>
+    <PayloadAnalysisFrame hash={hash}>
+      <Panel title="History">
+        <VStack gap={2}>
+          {answer ? (
+            <Text type="supporting">{answer.range_text}</Text>
+          ) : (
+            <Skeleton width={120} height={16} />
+          )}
+          {!answer ? (
+            <SkeletonTable columns={COLUMNS} rows={5} density="compact" />
+          ) : answer.rows.length === 0 ? (
+            <Text type="supporting">{answer.empty_text}</Text>
+          ) : (
+            <VStack aria-busy={read.isPlaceholderData || undefined}>
+              <Table
+                data={answer.rows}
+                columns={COLUMNS}
+                idKey="id"
+                density="compact"
+                aria-label="Deterministic runs of this payload"
+              />
+            </VStack>
+          )}
+          <CursorPager
+            paged={answer}
+            onMove={(move) =>
+              void navigate({
+                to: '.',
+                search: {
+                  page: move.page > 1 ? move.page : undefined,
+                  cursor: move.page > 1 ? move.cursor : undefined,
+                },
+              } as never)
+            }
+          />
+        </VStack>
+      </Panel>
+    </PayloadAnalysisFrame>
   )
 }
