@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (215)
+## HTTP routes (218)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -122,8 +122,10 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/live/$runId/$analyzerId` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/behaviors` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/evidence` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/llm-analysis/$id/fields` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/llm-analysis/$id/raw` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ml-anomalies/$id/event` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/ml-anomalies/$id/fields` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ml-anomalies/$id/scores` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/ml-anomalies/$id/triage` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/breakdown` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -131,6 +133,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/networks/$cidr/events` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/sources` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-analysis/$hash/fields` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-analysis/$hash/history` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-analysis/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/$tab` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -316,6 +319,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getProblemReport` | 401 | 403 | allow |
 | `getProblemReports` | 401 | 403 | allow |
 | `getRecentWorkbenchRuns` | 401 | allow | allow |
+| `getRecordFields` | 401 | allow | allow |
 | `getRecordings` | 401 | allow | allow |
 | `getRelated` | 401 | allow | allow |
 | `getReplayDetail` | 401 | allow | allow |

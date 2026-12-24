@@ -133,9 +133,11 @@ import { Route as LayoutLiveRunIdAnalyzerIdRouteImport } from './routes/_layout/
 import { Route as LayoutLlmAnalysisIdIndexRouteImport } from './routes/_layout/llm-analysis.$id.index'
 import { Route as LayoutLlmAnalysisIdBehaviorsRouteImport } from './routes/_layout/llm-analysis.$id.behaviors'
 import { Route as LayoutLlmAnalysisIdEvidenceRouteImport } from './routes/_layout/llm-analysis.$id.evidence'
+import { Route as LayoutLlmAnalysisIdFieldsRouteImport } from './routes/_layout/llm-analysis.$id.fields'
 import { Route as LayoutLlmAnalysisIdRawRouteImport } from './routes/_layout/llm-analysis.$id.raw'
 import { Route as LayoutMlAnomaliesIdIndexRouteImport } from './routes/_layout/ml-anomalies.$id.index'
 import { Route as LayoutMlAnomaliesIdEventRouteImport } from './routes/_layout/ml-anomalies.$id.event'
+import { Route as LayoutMlAnomaliesIdFieldsRouteImport } from './routes/_layout/ml-anomalies.$id.fields'
 import { Route as LayoutMlAnomaliesIdScoresRouteImport } from './routes/_layout/ml-anomalies.$id.scores'
 import { Route as LayoutMlAnomaliesIdTriageRouteImport } from './routes/_layout/ml-anomalies.$id.triage'
 import { Route as LayoutNetworksCidrIndexRouteImport } from './routes/_layout/networks.$cidr.index'
@@ -145,6 +147,7 @@ import { Route as LayoutNetworksCidrEventsRouteImport } from './routes/_layout/n
 import { Route as LayoutNetworksCidrSourcesRouteImport } from './routes/_layout/networks.$cidr.sources'
 import { Route as LayoutNetworksCidrTimelineRouteImport } from './routes/_layout/networks.$cidr.timeline'
 import { Route as LayoutPayloadAnalysisHashIndexRouteImport } from './routes/_layout/payload-analysis.$hash.index'
+import { Route as LayoutPayloadAnalysisHashFieldsRouteImport } from './routes/_layout/payload-analysis.$hash.fields'
 import { Route as LayoutPayloadAnalysisHashHistoryRouteImport } from './routes/_layout/payload-analysis.$hash.history'
 import { Route as LayoutPayloadAnalysisHashIndicatorsRouteImport } from './routes/_layout/payload-analysis.$hash.indicators'
 import { Route as LayoutPayloadWorkbenchResultsIndexRouteImport } from './routes/_layout/payload-workbench.results.index'
@@ -872,6 +875,12 @@ const LayoutLlmAnalysisIdEvidenceRoute =
     path: '/evidence',
     getParentRoute: () => LayoutLlmAnalysisIdRoute,
   } as any)
+const LayoutLlmAnalysisIdFieldsRoute =
+  LayoutLlmAnalysisIdFieldsRouteImport.update({
+    id: '/fields',
+    path: '/fields',
+    getParentRoute: () => LayoutLlmAnalysisIdRoute,
+  } as any)
 const LayoutLlmAnalysisIdRawRoute = LayoutLlmAnalysisIdRawRouteImport.update({
   id: '/raw',
   path: '/raw',
@@ -887,6 +896,12 @@ const LayoutMlAnomaliesIdEventRoute =
   LayoutMlAnomaliesIdEventRouteImport.update({
     id: '/event',
     path: '/event',
+    getParentRoute: () => LayoutMlAnomaliesIdRoute,
+  } as any)
+const LayoutMlAnomaliesIdFieldsRoute =
+  LayoutMlAnomaliesIdFieldsRouteImport.update({
+    id: '/fields',
+    path: '/fields',
     getParentRoute: () => LayoutMlAnomaliesIdRoute,
   } as any)
 const LayoutMlAnomaliesIdScoresRoute =
@@ -940,6 +955,12 @@ const LayoutPayloadAnalysisHashIndexRoute =
   LayoutPayloadAnalysisHashIndexRouteImport.update({
     id: '/payload-analysis/$hash/',
     path: '/payload-analysis/$hash/',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutPayloadAnalysisHashFieldsRoute =
+  LayoutPayloadAnalysisHashFieldsRouteImport.update({
+    id: '/payload-analysis/$hash/fields',
+    path: '/payload-analysis/$hash/fields',
     getParentRoute: () => LayoutRoute,
   } as any)
 const LayoutPayloadAnalysisHashHistoryRoute =
@@ -1515,8 +1536,10 @@ export interface FileRoutesByFullPath {
   '/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
+  '/llm-analysis/$id/fields': typeof LayoutLlmAnalysisIdFieldsRoute
   '/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
   '/ml-anomalies/$id/event': typeof LayoutMlAnomaliesIdEventRoute
+  '/ml-anomalies/$id/fields': typeof LayoutMlAnomaliesIdFieldsRoute
   '/ml-anomalies/$id/scores': typeof LayoutMlAnomaliesIdScoresRoute
   '/ml-anomalies/$id/triage': typeof LayoutMlAnomaliesIdTriageRoute
   '/networks/$cidr/breakdown': typeof LayoutNetworksCidrBreakdownRoute
@@ -1524,6 +1547,7 @@ export interface FileRoutesByFullPath {
   '/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
+  '/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -1716,8 +1740,10 @@ export interface FileRoutesByTo {
   '/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
+  '/llm-analysis/$id/fields': typeof LayoutLlmAnalysisIdFieldsRoute
   '/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
   '/ml-anomalies/$id/event': typeof LayoutMlAnomaliesIdEventRoute
+  '/ml-anomalies/$id/fields': typeof LayoutMlAnomaliesIdFieldsRoute
   '/ml-anomalies/$id/scores': typeof LayoutMlAnomaliesIdScoresRoute
   '/ml-anomalies/$id/triage': typeof LayoutMlAnomaliesIdTriageRoute
   '/networks/$cidr/breakdown': typeof LayoutNetworksCidrBreakdownRoute
@@ -1725,6 +1751,7 @@ export interface FileRoutesByTo {
   '/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
+  '/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -1935,8 +1962,10 @@ export interface FileRoutesById {
   '/_layout/live/$runId/$analyzerId': typeof LayoutLiveRunIdAnalyzerIdRoute
   '/_layout/llm-analysis/$id/behaviors': typeof LayoutLlmAnalysisIdBehaviorsRoute
   '/_layout/llm-analysis/$id/evidence': typeof LayoutLlmAnalysisIdEvidenceRoute
+  '/_layout/llm-analysis/$id/fields': typeof LayoutLlmAnalysisIdFieldsRoute
   '/_layout/llm-analysis/$id/raw': typeof LayoutLlmAnalysisIdRawRoute
   '/_layout/ml-anomalies/$id/event': typeof LayoutMlAnomaliesIdEventRoute
+  '/_layout/ml-anomalies/$id/fields': typeof LayoutMlAnomaliesIdFieldsRoute
   '/_layout/ml-anomalies/$id/scores': typeof LayoutMlAnomaliesIdScoresRoute
   '/_layout/ml-anomalies/$id/triage': typeof LayoutMlAnomaliesIdTriageRoute
   '/_layout/networks/$cidr/breakdown': typeof LayoutNetworksCidrBreakdownRoute
@@ -1944,6 +1973,7 @@ export interface FileRoutesById {
   '/_layout/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/_layout/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/_layout/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
+  '/_layout/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/_layout/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/_layout/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/_layout/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -2154,8 +2184,10 @@ export interface FileRouteTypes {
     | '/live/$runId/$analyzerId'
     | '/llm-analysis/$id/behaviors'
     | '/llm-analysis/$id/evidence'
+    | '/llm-analysis/$id/fields'
     | '/llm-analysis/$id/raw'
     | '/ml-anomalies/$id/event'
+    | '/ml-anomalies/$id/fields'
     | '/ml-anomalies/$id/scores'
     | '/ml-anomalies/$id/triage'
     | '/networks/$cidr/breakdown'
@@ -2163,6 +2195,7 @@ export interface FileRouteTypes {
     | '/networks/$cidr/events'
     | '/networks/$cidr/sources'
     | '/networks/$cidr/timeline'
+    | '/payload-analysis/$hash/fields'
     | '/payload-analysis/$hash/history'
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
@@ -2355,8 +2388,10 @@ export interface FileRouteTypes {
     | '/live/$runId/$analyzerId'
     | '/llm-analysis/$id/behaviors'
     | '/llm-analysis/$id/evidence'
+    | '/llm-analysis/$id/fields'
     | '/llm-analysis/$id/raw'
     | '/ml-anomalies/$id/event'
+    | '/ml-anomalies/$id/fields'
     | '/ml-anomalies/$id/scores'
     | '/ml-anomalies/$id/triage'
     | '/networks/$cidr/breakdown'
@@ -2364,6 +2399,7 @@ export interface FileRouteTypes {
     | '/networks/$cidr/events'
     | '/networks/$cidr/sources'
     | '/networks/$cidr/timeline'
+    | '/payload-analysis/$hash/fields'
     | '/payload-analysis/$hash/history'
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
@@ -2573,8 +2609,10 @@ export interface FileRouteTypes {
     | '/_layout/live/$runId/$analyzerId'
     | '/_layout/llm-analysis/$id/behaviors'
     | '/_layout/llm-analysis/$id/evidence'
+    | '/_layout/llm-analysis/$id/fields'
     | '/_layout/llm-analysis/$id/raw'
     | '/_layout/ml-anomalies/$id/event'
+    | '/_layout/ml-anomalies/$id/fields'
     | '/_layout/ml-anomalies/$id/scores'
     | '/_layout/ml-anomalies/$id/triage'
     | '/_layout/networks/$cidr/breakdown'
@@ -2582,6 +2620,7 @@ export interface FileRouteTypes {
     | '/_layout/networks/$cidr/events'
     | '/_layout/networks/$cidr/sources'
     | '/_layout/networks/$cidr/timeline'
+    | '/_layout/payload-analysis/$hash/fields'
     | '/_layout/payload-analysis/$hash/history'
     | '/_layout/payload-analysis/$hash/indicators'
     | '/_layout/payload-workbench/results/$tab'
@@ -3573,6 +3612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutLlmAnalysisIdEvidenceRouteImport
       parentRoute: typeof LayoutLlmAnalysisIdRoute
     }
+    '/_layout/llm-analysis/$id/fields': {
+      id: '/_layout/llm-analysis/$id/fields'
+      path: '/fields'
+      fullPath: '/llm-analysis/$id/fields'
+      preLoaderRoute: typeof LayoutLlmAnalysisIdFieldsRouteImport
+      parentRoute: typeof LayoutLlmAnalysisIdRoute
+    }
     '/_layout/llm-analysis/$id/raw': {
       id: '/_layout/llm-analysis/$id/raw'
       path: '/raw'
@@ -3592,6 +3638,13 @@ declare module '@tanstack/react-router' {
       path: '/event'
       fullPath: '/ml-anomalies/$id/event'
       preLoaderRoute: typeof LayoutMlAnomaliesIdEventRouteImport
+      parentRoute: typeof LayoutMlAnomaliesIdRoute
+    }
+    '/_layout/ml-anomalies/$id/fields': {
+      id: '/_layout/ml-anomalies/$id/fields'
+      path: '/fields'
+      fullPath: '/ml-anomalies/$id/fields'
+      preLoaderRoute: typeof LayoutMlAnomaliesIdFieldsRouteImport
       parentRoute: typeof LayoutMlAnomaliesIdRoute
     }
     '/_layout/ml-anomalies/$id/scores': {
@@ -3655,6 +3708,13 @@ declare module '@tanstack/react-router' {
       path: '/payload-analysis/$hash'
       fullPath: '/payload-analysis/$hash/'
       preLoaderRoute: typeof LayoutPayloadAnalysisHashIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/payload-analysis/$hash/fields': {
+      id: '/_layout/payload-analysis/$hash/fields'
+      path: '/payload-analysis/$hash/fields'
+      fullPath: '/payload-analysis/$hash/fields'
+      preLoaderRoute: typeof LayoutPayloadAnalysisHashFieldsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/payload-analysis/$hash/history': {
@@ -4347,6 +4407,7 @@ const LayoutIdentitiesIdRouteWithChildren =
 interface LayoutLlmAnalysisIdRouteChildren {
   LayoutLlmAnalysisIdBehaviorsRoute: typeof LayoutLlmAnalysisIdBehaviorsRoute
   LayoutLlmAnalysisIdEvidenceRoute: typeof LayoutLlmAnalysisIdEvidenceRoute
+  LayoutLlmAnalysisIdFieldsRoute: typeof LayoutLlmAnalysisIdFieldsRoute
   LayoutLlmAnalysisIdRawRoute: typeof LayoutLlmAnalysisIdRawRoute
   LayoutLlmAnalysisIdIndexRoute: typeof LayoutLlmAnalysisIdIndexRoute
 }
@@ -4354,6 +4415,7 @@ interface LayoutLlmAnalysisIdRouteChildren {
 const LayoutLlmAnalysisIdRouteChildren: LayoutLlmAnalysisIdRouteChildren = {
   LayoutLlmAnalysisIdBehaviorsRoute: LayoutLlmAnalysisIdBehaviorsRoute,
   LayoutLlmAnalysisIdEvidenceRoute: LayoutLlmAnalysisIdEvidenceRoute,
+  LayoutLlmAnalysisIdFieldsRoute: LayoutLlmAnalysisIdFieldsRoute,
   LayoutLlmAnalysisIdRawRoute: LayoutLlmAnalysisIdRawRoute,
   LayoutLlmAnalysisIdIndexRoute: LayoutLlmAnalysisIdIndexRoute,
 }
@@ -4363,6 +4425,7 @@ const LayoutLlmAnalysisIdRouteWithChildren =
 
 interface LayoutMlAnomaliesIdRouteChildren {
   LayoutMlAnomaliesIdEventRoute: typeof LayoutMlAnomaliesIdEventRoute
+  LayoutMlAnomaliesIdFieldsRoute: typeof LayoutMlAnomaliesIdFieldsRoute
   LayoutMlAnomaliesIdScoresRoute: typeof LayoutMlAnomaliesIdScoresRoute
   LayoutMlAnomaliesIdTriageRoute: typeof LayoutMlAnomaliesIdTriageRoute
   LayoutMlAnomaliesIdIndexRoute: typeof LayoutMlAnomaliesIdIndexRoute
@@ -4370,6 +4433,7 @@ interface LayoutMlAnomaliesIdRouteChildren {
 
 const LayoutMlAnomaliesIdRouteChildren: LayoutMlAnomaliesIdRouteChildren = {
   LayoutMlAnomaliesIdEventRoute: LayoutMlAnomaliesIdEventRoute,
+  LayoutMlAnomaliesIdFieldsRoute: LayoutMlAnomaliesIdFieldsRoute,
   LayoutMlAnomaliesIdScoresRoute: LayoutMlAnomaliesIdScoresRoute,
   LayoutMlAnomaliesIdTriageRoute: LayoutMlAnomaliesIdTriageRoute,
   LayoutMlAnomaliesIdIndexRoute: LayoutMlAnomaliesIdIndexRoute,
@@ -4653,6 +4717,7 @@ interface LayoutRouteChildren {
   LayoutInvestigateIpIpRoute: typeof LayoutInvestigateIpIpRoute
   LayoutIocKindValueRoute: typeof LayoutIocKindValueRouteWithChildren
   LayoutLiveRunIdAnalyzerIdRoute: typeof LayoutLiveRunIdAnalyzerIdRoute
+  LayoutPayloadAnalysisHashFieldsRoute: typeof LayoutPayloadAnalysisHashFieldsRoute
   LayoutPayloadAnalysisHashHistoryRoute: typeof LayoutPayloadAnalysisHashHistoryRoute
   LayoutPayloadAnalysisHashIndicatorsRoute: typeof LayoutPayloadAnalysisHashIndicatorsRoute
   LayoutPayloadWorkbenchResultsTabRoute: typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -4746,6 +4811,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutInvestigateIpIpRoute: LayoutInvestigateIpIpRoute,
   LayoutIocKindValueRoute: LayoutIocKindValueRouteWithChildren,
   LayoutLiveRunIdAnalyzerIdRoute: LayoutLiveRunIdAnalyzerIdRoute,
+  LayoutPayloadAnalysisHashFieldsRoute: LayoutPayloadAnalysisHashFieldsRoute,
   LayoutPayloadAnalysisHashHistoryRoute: LayoutPayloadAnalysisHashHistoryRoute,
   LayoutPayloadAnalysisHashIndicatorsRoute:
     LayoutPayloadAnalysisHashIndicatorsRoute,

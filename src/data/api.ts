@@ -311,6 +311,7 @@ import type {
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
 import type {
+  RecordFields,
   LiveStream,
   CursorPage,
   PayloadAnalysisPaths,
@@ -4668,6 +4669,20 @@ const getPayloadAnalysisIndicators: Backend['getPayloadAnalysisIndicators'] =
       },
     ))!
 
+/** GET /api/v1/record-fields/{kind}/{id} (APIARY#4373): the answer is handed
+ * on unchanged. */
+const getRecordFields: Backend['getRecordFields'] = async (kind, id, query) =>
+  (await request<RecordFields>(
+    'getRecordFields',
+    `/api/v1/record-fields/${kind}/${encodeURIComponent(id)}`,
+    {
+      method: 'GET',
+      search: { offset: query.offset, q: query.q, tz: query.tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/payloads/{hash}/analysis/history (#579): one page of the
  * payload's deterministic runs, paged by the backend's cursor. */
 const getPayloadAnalysisHistory: Backend['getPayloadAnalysisHistory'] = async (
@@ -5535,6 +5550,7 @@ const LIVE: Backend = {
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
+  getRecordFields,
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,

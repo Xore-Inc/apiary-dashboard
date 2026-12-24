@@ -4,6 +4,9 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  RecordFields,
+  RecordFieldsQuery,
+  RecordKind,
   AttackTechnique,
   DetectionFilter,
   Detections,
@@ -363,6 +366,13 @@ export interface Queries {
     hash: string,
     query: CursorPageQuery,
   ) => Promise<CursorPage<PayloadIndicatorRow>>
+  /** Every stored field of a record (GET /api/v1/record-fields/{kind}/{id},
+   * APIARY#4373), searched and paged by the backend. */
+  getRecordFields: (
+    kind: RecordKind,
+    id: string,
+    query: RecordFieldsQuery,
+  ) => Promise<RecordFields>
   /** One page of the payload's deterministic runs, by cursor (#579). */
   getPayloadAnalysisHistory: (
     hash: string,

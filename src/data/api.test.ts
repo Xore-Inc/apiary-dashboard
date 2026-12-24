@@ -284,6 +284,7 @@ describe('which queries the real backend answers', () => {
         'getPayloadAnalysisSummary',
         'getPayloadAnalysisIndicators',
         'getPayloadAnalysisHistory',
+        'getRecordFields',
         'getAnalysisRuns',
         'getPayloadRuns',
         'getRunRecords',
