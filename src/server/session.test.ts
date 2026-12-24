@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeRedis } from './fakeRedis.test-util'
 import {
+  redisTarget,
   DEV_SESSION_COOKIE,
   MemorySessionStore,
   RedisSessionStore,
@@ -18,6 +19,22 @@ const account = {
   email: 'u@example.test',
   role: 'viewer' as const,
 }
+
+describe('the store connection', () => {
+  it('sends the password only when one is set', () => {
+    const url = 'redis://store:6379/0'
+    expect(redisTarget({ OIDC_SESSION_REDIS_URL: url })).toEqual({
+      url,
+      auth: {},
+    })
+    expect(
+      redisTarget({
+        OIDC_SESSION_REDIS_URL: url,
+        OIDC_SESSION_REDIS_PASSWORD: 'p',
+      }),
+    ).toEqual({ url, auth: { password: 'p' } })
+  })
+})
 
 describe('sessions', () => {
   it('keeps a session in Redis under bff:session: with the 12-hour TTL', async () => {
