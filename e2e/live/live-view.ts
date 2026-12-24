@@ -75,7 +75,6 @@ async function only(dialog: Locator, route: string) {
     'Linux sandbox',
     'Windows sandbox',
     'CAPE',
-    'GitHub analysis',
     'Static tools',
     'Local-LLM report',
   ]) {

@@ -61,7 +61,6 @@ const answer = {
     children: [{ analyzerWire: 'linux-sandbox' }],
   },
   reused: false,
-  github: false,
   shares: [],
 }
 let n = 0

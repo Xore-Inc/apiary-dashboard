@@ -11,7 +11,6 @@ import {
   osOfPicks,
   picksOfWire,
   pickerRows,
-  privacyNotice,
   sanitizePicks,
   scopedSpec,
   toWorkbench,
@@ -165,7 +164,6 @@ function catalog(
         },
         spec('browser-check'),
       ),
-      row('github', over.github),
     ],
   }
 }
@@ -194,7 +192,6 @@ describe('the analyzer picker rows', () => {
       'windows',
       'cape',
       'browser',
-      'github',
       'llm',
     ])
     expect(rows.find((r) => r.id === 'cape')).toMatchObject({
@@ -204,10 +201,6 @@ describe('the analyzer picker rows', () => {
     expect(rows.find((r) => r.id === 'linux')).toMatchObject({
       state: 'not-applicable',
       reason: NO,
-    })
-    expect(rows.find((r) => r.id === 'github')).toMatchObject({
-      state: 'ready',
-      publishes: true,
     })
   })
 
@@ -240,8 +233,8 @@ describe('the analyzer picker rows', () => {
 
   it('says the backend does not report an analyzer the catalog lacks, instead of calling it ready', () => {
     const c = catalog({})
-    c.analyzers = c.analyzers.filter((a) => a.wireId !== 'github')
-    expect(pickerRows(c).find((r) => r.id === 'github')).toMatchObject({
+    c.analyzers = c.analyzers.filter((a) => a.wireId !== 'cape')
+    expect(pickerRows(c).find((r) => r.id === 'cape')).toMatchObject({
       state: 'unavailable',
     })
   })
@@ -310,15 +303,6 @@ describe('Auto (addendum 6)', () => {
     expect(plan.reasons.join(' ')).toContain('guest is down')
   })
 
-  it('never picks the GitHub analysis, which publishes', () => {
-    for (const platform of ['Windows', 'Linux']) {
-      const c = catalog({ platform })
-      expect(autoPlan(rowsFor(c), c.classification).picks).not.toContain(
-        'github',
-      )
-    }
-  })
-
   it('asks for a sample first', () => {
     expect(autoPlan(rowsFor(catalog({})), null).picks).toEqual([])
   })
@@ -359,27 +343,20 @@ describe('options follow the analyzers', () => {
     expect(both?.capabilities.elevate.reason).toContain('CAPE: ')
   })
 
-  it('maps picks to the run create call, with GitHub kept out of it', () => {
-    expect(toWorkbench(['static', 'linux', 'github'])).toEqual({
+  it('maps picks to the run create call', () => {
+    expect(toWorkbench(['static', 'linux'])).toEqual({
       analyzers: ['static', 'sandbox'],
       wireRoutes: { sandbox: 'linux-sandbox' },
-      github: true,
     })
-    expect(toWorkbench(['cape'])).toEqual({
-      analyzers: ['cape'],
-      github: false,
-    })
+    expect(toWorkbench(['cape'])).toEqual({ analyzers: ['cape'] })
   })
 
   it('round-trips a preset through the wire ids', () => {
-    const picks = ['static', 'ghidra', 'cape', 'github'] as const
-    expect(wireIdsOf([...picks])).toEqual([
-      'deterministic',
-      'ghidra',
-      'cape',
-      'github',
-    ])
+    const picks = ['static', 'ghidra', 'cape'] as const
+    expect(wireIdsOf([...picks])).toEqual(['deterministic', 'ghidra', 'cape'])
     expect(picksOfWire(wireIdsOf([...picks]))).toEqual([...picks])
+    // A preset saved while publishing was offered keeps its other analyzers.
+    expect(picksOfWire(['cape', 'github'])).toEqual(['cape'])
   })
 })
 
@@ -421,40 +398,13 @@ describe('the guest OS', () => {
   })
 })
 
-describe('privacy follows the analyzers', () => {
-  const priv = { visibility: 'only_me' as const, autoDeleteDays: 0 }
-
-  it('says nothing when no analyzer publishes', () => {
-    expect(privacyNotice(['static', 'cape'], priv)).toMatchObject({
-      publishes: false,
-      conflict: undefined,
-    })
-  })
-
-  it('states the public upload plainly and conflicts with Only me', () => {
-    const n = privacyNotice(['static', 'github'], priv)
-    expect(n.publishes).toBe(true)
-    expect(n.effect).toContain('public repository Xore/Honeypot')
-    expect(n.effect).toContain('password-protected')
-    expect(n.effect).toContain('generated from it become public')
-    expect(n.effect).toContain('removed after the upload succeeds')
-    expect(n.conflict).toContain('Only me')
-  })
-
-  it('conflicts with Team too, because every visibility offered is narrower than public', () => {
-    expect(
-      privacyNotice(['github'], { ...priv, visibility: 'team' }).conflict,
-    ).toContain('Team')
-  })
-
+describe('the visibility summary', () => {
   it('summarizes visibility and retention in one line', () => {
-    expect(visibilitySummary(['static'], priv)).toBe(
-      'Visible to you and admins, kept until deleted.',
-    )
     expect(
-      visibilitySummary(['github'], { visibility: 'team', autoDeleteDays: 7 }),
-    ).toBe(
-      'Visible to the team, deleted after 7 days. GitHub results are public.',
+      visibilitySummary({ visibility: 'only_me', autoDeleteDays: 0 }),
+    ).toBe('Visible to you and admins, kept until deleted.')
+    expect(visibilitySummary({ visibility: 'team', autoDeleteDays: 7 })).toBe(
+      'Visible to the team, deleted after 7 days.',
     )
   })
 })

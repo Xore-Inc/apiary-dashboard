@@ -1,8 +1,6 @@
 import { ActionLink } from '#/components/ActionLink'
-import { useState } from 'react'
 import { Link } from '@astryxdesign/core/Link'
 import { apiHref } from '#/lib/apiHref'
-import { ConfirmDialog } from '#/components/AppDialog'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -13,13 +11,9 @@ import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { Panel, StatTile } from '../DashboardBlocks'
 import { AnalyzerSection } from './AnalyzerSection'
-import { queuePayloadActionWrite } from '#/data/writes'
-import { useDataMutation } from '#/lib/mutation'
 import type { GithubStatus, GithubAnalysis } from '#/data/types'
 import { formatDateTime } from '#/lib/format'
 import { EntityLink } from '../EntityLink'
-import { useIsAdmin } from '#/lib/session'
-import { useGuardedAction } from '#/lib/useGuardedAction'
 
 const STATUS_BANNER: Record<
   Exclude<GithubStatus, 'published'>,
@@ -49,33 +43,17 @@ const VERDICT_COLOR = {
 } as const
 
 export function GithubResult({ g }: { g: GithubAnalysis }) {
-  // Queuing invalidates the payload's analysis reads (data/writes.ts).
-  const queue = useDataMutation(queuePayloadActionWrite())
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const isAdmin = useIsAdmin()
-  const { error, guard, clearError } = useGuardedAction()
-  const [queued, setQueued] = useState<string | null>(null)
   return (
     <AnalyzerSection
       title="GitHub analysis"
-      description="A published sample's multi-engine scanner verdict from the public analysis repository."
+      description="The scanner verdicts of a sample that was published to GitHub. Publishing was removed; the record stays."
       actions={
-        <>
-          <Button
-            label="Raw report"
-            size="sm"
-            variant="secondary"
-            href={apiHref(`/api/raw-report/github-analysis/${g.sha}`)}
-          />
-          {isAdmin && (
-            <Button
-              label="Resubmit"
-              size="sm"
-              variant="secondary"
-              onClick={() => setConfirmOpen(true)}
-            />
-          )}
-        </>
+        <Button
+          label="Raw report"
+          size="sm"
+          variant="secondary"
+          href={apiHref(`/api/raw-report/github-analysis/${g.sha}`)}
+        />
       }
     >
       <VStack gap={5}>
@@ -94,14 +72,6 @@ export function GithubResult({ g }: { g: GithubAnalysis }) {
                 ? `The cap is ${g.dailyCap} publications per day. ${STATUS_BANNER[g.status].description}`
                 : STATUS_BANNER[g.status].description
             }
-          />
-        )}
-        {queued && (
-          <Banner
-            status="success"
-            title={queued}
-            isDismissable
-            onDismiss={() => setQueued(null)}
           />
         )}
         <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
@@ -227,28 +197,6 @@ export function GithubResult({ g }: { g: GithubAnalysis }) {
           </Panel>
         </Grid>
       </VStack>
-      {error && (
-        <Banner
-          status="error"
-          title="Not queued"
-          description={error}
-          isDismissable
-          onDismiss={clearError}
-        />
-      )}
-      <ConfirmDialog
-        isOpen={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Resubmit for publication?"
-        description="Publishes the sample again and requests a fresh scan from third-party engines. The sample becomes public."
-        actionLabel="Resubmit"
-        onAction={async () => {
-          setConfirmOpen(false)
-          setQueued(
-            (await guard(() => queue.mutateAsync([g.sha, 'github']))) ?? null,
-          )
-        }}
-      />
     </AnalyzerSection>
   )
 }

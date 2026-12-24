@@ -1,11 +1,8 @@
-import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ContextMenu } from '@astryxdesign/core/ContextMenu'
-import { ConfirmDialog } from '#/components/AppDialog'
 import { DropdownMenu, DropdownMenuItem } from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
-import { useToast } from '@astryxdesign/core/Toast'
 import {
   ArrowDownTrayIcon,
   WrenchScrewdriverIcon,
@@ -14,14 +11,10 @@ import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import type { PayloadAction } from '#/data/queries'
-import { queuePayloadActionWrite } from '#/data/writes'
-import { useDataMutation } from '#/lib/mutation'
 import type { Ioc } from '#/data/types'
 import { EntityLink } from '../EntityLink'
 import { useNewRunHref } from '#/lib/newRun'
 import { useIsAdmin } from '#/lib/session'
-import { describeError } from '#/lib/actionError'
 import { apiHref } from '#/lib/apiHref'
 
 export const VERDICT_COLOR = {
@@ -51,23 +44,13 @@ export const iocColumns: TableColumn<Ioc>[] = [
 ]
 
 /** The operator's actions on one sample, as one menu in the payload's header
- * next to "Open in": queue more analysis, publish, take the bytes. Admins
+ * next to "Open in": queue more analysis, take the bytes. Admins
  * only; nothing runs on this host, every job goes to an isolated worker. */
 export function PayloadOperatorMenu({ hash }: { hash: string }) {
-  const queue = useDataMutation(queuePayloadActionWrite())
   const isAdmin = useIsAdmin()
-  const toast = useToast()
-  const [confirmPublish, setConfirmPublish] = useState(false)
   const navigate = useNavigate()
   const newRunHref = useNewRunHref(hash)
   if (!isAdmin) return null
-  const run = async (action: PayloadAction) => {
-    try {
-      toast({ body: await queue.mutateAsync([hash, action]) })
-    } catch (e) {
-      toast({ type: 'error', body: `Not queued: ${describeError(e)}` })
-    }
-  }
   // One list of operator actions: the Operator actions menu shows it, and the
   // right-click menu on the same control offers the same entries at the cursor.
   const actions: Array<{
@@ -88,11 +71,6 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
       description:
         'Not available yet: the backend has no PDF generation for a sample',
       isDisabled: true,
-    },
-    {
-      label: 'Publish to GitHub…',
-      description: 'Public, and sent to third-party scanners',
-      onClick: () => setConfirmPublish(true),
     },
     {
       label: 'Download sample',
@@ -140,17 +118,6 @@ export function PayloadOperatorMenu({ hash }: { hash: string }) {
           ))}
         </DropdownMenu>
       </ContextMenu>
-      <ConfirmDialog
-        isOpen={confirmPublish}
-        onOpenChange={setConfirmPublish}
-        title="Publish to Xore/honeypot?"
-        description="The sample and its analysis become public in the GitHub repository and are submitted to third-party scanners. This cannot be undone from the dashboard."
-        actionLabel="Publish"
-        onAction={async () => {
-          setConfirmPublish(false)
-          await run('github')
-        }}
-      />
     </>
   )
 }

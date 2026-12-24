@@ -32,7 +32,6 @@ const STATE_TOKEN: Record<
 const GROUPS: Array<{ id: PickerRow['group']; title: string }> = [
   { id: 'static', title: 'Static' },
   { id: 'dynamic', title: 'Dynamic' },
-  { id: 'publish', title: 'Publishing' },
   { id: 'report', title: 'Reports' },
 ]
 

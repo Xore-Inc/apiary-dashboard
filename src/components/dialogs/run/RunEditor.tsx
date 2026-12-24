@@ -226,7 +226,7 @@ function Queued({
   onCopied: () => void
   back?: string
 }) {
-  const { run, reused, github, githubError, shares } = queued
+  const { run, reused, shares } = queued
   const live = run?.children.find((c) => isLiveRoute(c.analyzerWire))
   return (
     <>
@@ -234,20 +234,6 @@ function Queued({
         <Banner
           status={reused ? 'info' : 'success'}
           {...queuedMessage({ run, reused })}
-        />
-      )}
-      {github && (
-        <Banner
-          status="success"
-          title="GitHub analysis queued"
-          description="The sample is being published for scanning."
-        />
-      )}
-      {githubError && (
-        <Banner
-          status="error"
-          title="GitHub analysis not queued"
-          description={githubError}
         />
       )}
       {shares.length > 0 && (
