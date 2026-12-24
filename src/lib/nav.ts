@@ -142,6 +142,8 @@ const PAGE_PREFIXES: Array<[string, string]> = [
   ['/sources/', 'Source IP'],
   ['/events/', 'Event'],
   ['/payload-analysis/', 'Payload'],
+  ['/reports/sandbox/', 'Run report'],
+  ['/reports/cape/', 'Run report'],
   ['/payload-workbench/', 'Analysis results'],
   ['/sandbox/', 'Sandbox result'],
   ['/ghidra/', 'Ghidra result'],
@@ -208,6 +210,7 @@ export function navHrefFor(pathname: string): string {
     pathname.startsWith('/payload-workbench/') ||
     pathname.startsWith('/live/') ||
     pathname.startsWith('/sandbox/') ||
+    /^\/reports\/(sandbox|cape)\//.test(pathname) ||
     pathname.startsWith('/ghidra/') ||
     /^\/(revdeck|cape|github-analysis)(\/|$)/.test(pathname)
   ) {

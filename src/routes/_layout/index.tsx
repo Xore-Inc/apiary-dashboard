@@ -14,6 +14,8 @@ import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
+import { useDeskWidths, wholeValues } from '#/lib/columns'
+import type { RoomyColumn } from '#/lib/columns'
 import { eventWindow, isRange, rangeLabel } from '#/lib/range'
 import { browserTimeZone } from '#/lib/browserZone'
 import type { RangeId } from '#/lib/range'
@@ -237,11 +239,11 @@ function Views({
 // out; the page lays it out, a skeleton in each region until it answers.
 
 /** The recent events' columns: every cell is the backend's text. */
-const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
+const eventColumns = (zone: string): RoomyColumn<OverviewEventRow>[] => [
   {
     key: 'time',
     header: `Time (${zone})`,
-    width: pixel(128),
+    width: pixel(120),
     renderCell: (row) => <Text type="supporting">{row.time_display}</Text>,
   },
   {
@@ -250,21 +252,23 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
     width: pixel(96),
     renderCell: (row) => <SeverityToken severity={row.severity ?? undefined} />,
   },
-  { key: 'sensor', header: 'Sensor', width: pixel(170) },
+  { key: 'sensor', header: 'Sensor', width: pixel(144) },
   // EntityLink: an event with no source address shows a dash, not an empty link to /sources.
   {
     key: 'src_ip',
     header: 'Source',
     width: pixel(152),
+    deskWidth: 184,
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      // The Event explorer's cell: the country goes under a full IPv6 address.
+      <HStack gap={1.5} vAlign="center" wrap="wrap">
         <EntityLink kind="source" id={row.src_ip ?? ''} />
         <Text type="supporting">{row.country_display}</Text>
       </HStack>
     ),
   },
   // The Event explorer's widths, so the same rows read the same.
-  { key: 'port_display', header: 'Port', width: pixel(120) },
+  { key: 'port_display', header: 'Port', width: pixel(104) },
   {
     key: 'summary_display',
     header: 'Detail',
@@ -276,6 +280,9 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
     ),
   },
 ]
+
+// One object for the table's life: a new one would draw every row again.
+const EVENT_PLUGINS = { whole: wholeValues<OverviewEventRow>() }
 
 /** The columns before the zone is known: the skeleton's. */
 const skeletonEventColumns = eventColumns('…')
@@ -289,9 +296,11 @@ function RecentEvents({
   rows: OverviewEventRow[]
   zone: string
 }) {
-  const columns = useTapeColumns(
-    useMemo(() => eventColumns(zone), [zone]),
-    'summary_display',
+  const columns = useDeskWidths(
+    useTapeColumns(
+      useMemo(() => eventColumns(zone), [zone]),
+      'summary_display',
+    ),
   )
   return (
     <Table
@@ -300,6 +309,7 @@ function RecentEvents({
       idKey="id"
       density="compact"
       textOverflow="truncate"
+      plugins={EVENT_PLUGINS}
       hasHover
     />
   )

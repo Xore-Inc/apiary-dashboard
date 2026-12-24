@@ -74,7 +74,7 @@ const columns: TableColumn<RepEntry>[] = [
   {
     key: 'source',
     header: 'Source',
-    width: proportional(1.4, { minWidth: 150 }),
+    width: proportional(1.4, { minWidth: 110 }),
     renderCell: (row) => (
       <VStack gap={0.5}>
         {row.reference ? (
@@ -127,7 +127,7 @@ const columns: TableColumn<RepEntry>[] = [
   {
     key: 'pulses',
     header: 'Pulses / events',
-    width: proportional(2, { minWidth: 180 }),
+    width: proportional(2, { minWidth: 150 }),
     renderCell: (row) =>
       row.pulses.length === 0 ? (
         <Text type="supporting" color="secondary">
@@ -157,7 +157,7 @@ const columns: TableColumn<RepEntry>[] = [
     header: 'Version',
     width: pixel(132),
     renderCell: (row) => (
-      <Text type="code" maxLines={1} wordBreak="break-all">
+      <Text type="code" wordBreak="break-all">
         {row.version || '–'}
       </Text>
     ),
