@@ -45,6 +45,7 @@ const CHECKS = [
   'profile-editor',
   'typed-text',
   'records',
+  'trail',
   'all-fields',
   'workbench',
   'results',
