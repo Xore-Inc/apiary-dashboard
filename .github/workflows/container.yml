@@ -47,6 +47,9 @@ jobs:
             type=ref,event=pr
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
+      # Once a day the image takes Debian's new packages instead of the cached ones.
+      - id: date
+        run: echo "today=$(date -u +%F)" >>"$GITHUB_OUTPUT"
       # Built once into the local daemon for the checks; the push below
       # reuses the same layers from the cache.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -54,6 +57,7 @@ jobs:
           context: .
           load: true
           tags: apiary-dashboard:ci
+          build-args: SECURITY_DATE=${{ steps.date.outputs.today }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: The image boots, refuses an open configuration, and serves
@@ -97,12 +101,12 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/healthz)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 307
           docker rm -f dash
-      - name: Vulnerability scan (critical, fixable)
+      - name: Vulnerability scan (critical and high, fixable)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: apiary-dashboard:ci
           scanners: vuln
-          severity: CRITICAL
+          severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -119,6 +123,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: SECURITY_DATE=${{ steps.date.outputs.today }}
           cache-from: type=gha
           # An SBOM and SLSA provenance travel with the image.
           sbom: true
