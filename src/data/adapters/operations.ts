@@ -287,6 +287,7 @@ export function sensorOverview(
       label: l.label,
       rows: countRows(l.rows),
     })),
+    adminOnlyLists: wire.admin_only_lists,
     byType: [],
     reading,
   }

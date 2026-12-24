@@ -224,6 +224,7 @@ describe('operations adapters', () => {
         top_lists: [
           { label: 'commands issued', rows: [{ key: 'uname -a', count: 12 }] },
         ],
+        admin_only_lists: ['another list'],
         measures: [
           {
             label: 'session duration',
@@ -246,6 +247,7 @@ describe('operations adapters', () => {
         count: 90,
       })
       expect(detail.topLists[0].label).toBe('commands issued')
+      expect(detail.adminOnlyLists).toEqual(['another list'])
       // duration_s is scaled to the page's ms convention; the wire's max is one value, not a source, and is worded as a duration (#288).
       expect(detail.measures[0]).toEqual({
         label: 'session duration',
