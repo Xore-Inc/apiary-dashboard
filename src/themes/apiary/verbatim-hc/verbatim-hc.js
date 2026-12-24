@@ -315,7 +315,8 @@ export const verbatimHcTheme = {
         "fontFamily": "var(--font-family-code)",
         "fontSize": "var(--text-code-size)",
         "lineHeight": "var(--text-code-leading)",
-        "letterSpacing": "0"
+        "letterSpacing": "0",
+        "overflowWrap": "anywhere"
       },
       "type:supporting": {
         "fontFamily": "var(--font-family-body)",
@@ -670,7 +671,10 @@ export const verbatimHcTheme = {
         "--color-icon-secondary": "light-dark(#d6d6d0, #d0d0ca)",
         "--color-border": "light-dark(#6c6c72, #8f8f96)",
         "--color-background-muted": "light-dark(#3b3b42, #1a1a1d)",
-        "--color-neutral": "light-dark(#ffffff24, #ffffff24)"
+        "--color-neutral": "light-dark(#ffffff24, #ffffff24)",
+        ":has(> .astryx-code-block-copy-button) > [role=\"group\"]": {
+          "marginInlineEnd": "var(--spacing-6)"
+        }
       }
     },
     "code": {
