@@ -1064,8 +1064,11 @@ function OverviewPage() {
     usePageQuery(overviewPageQuery.head({ part: 'head', tz, ...window })),
   )
   const { view = 'live', section } = Route.useSearch()
-  // The numbers follow the live stream, at most every refresh interval.
-  useLiveRefresh((usePreferences()?.refreshSeconds ?? 10) * 1000)
+  // The numbers follow the live stream, at most every refresh interval; the
+  // slow-moving reads only when their own freshness has run out (dash#344).
+  useLiveRefresh((usePreferences()?.refreshSeconds ?? 10) * 1000, {
+    staleOnly: true,
+  })
   const range = useSearch({
     strict: false,
     select: (search: Record<string, unknown>) => rangeOf(search.range),

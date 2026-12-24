@@ -28,7 +28,6 @@ describe('freshness by data class', () => {
       resources.sourcesPageQuery,
       resources.networkCampaignsQuery,
       resources.attackersPageQuery,
-      resources.overviewPageQuery.head,
       resources.overviewPageQuery.vectors,
       resources.overviewViewsQuery,
       resources.payloadsQuery,
@@ -37,6 +36,9 @@ describe('freshness by data class', () => {
     ])
       expect(classOf(read)).toBe('normal')
     expect(FRESHNESS.normal.staleTime).toBe(30_000)
+  })
+  it('the overview headline follows the stream, unlike its slow regions', () => {
+    expect(classOf(resources.overviewPageQuery.head)).toBe('live')
   })
   it('detail pages, catalogs, configuration and reports are reused for minutes', () => {
     for (const read of [

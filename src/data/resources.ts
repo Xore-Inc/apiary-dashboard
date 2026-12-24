@@ -6,6 +6,7 @@
 // argument list).
 import { backendGapOf } from '#/lib/backendGap'
 import { resource } from '#/lib/query'
+import type { Freshness } from '#/lib/query'
 import { shareRowsById } from '#/lib/rowIdentity'
 import { DEFAULT_PREFERENCES_WIRE, preferences } from './adapters/settings'
 import { asApiError } from './errors'
@@ -226,14 +227,19 @@ export const shellSummaryQuery = resource(
 )
 /** One region of the overview's live view (#578): the backend's answer for
  * that region, its selection and range; each region its own cache entry. */
-const overviewPart = <TPart extends OverviewPart>() =>
+const overviewPart = <TPart extends OverviewPart>(
+  freshness: Freshness = 'normal',
+) =>
   resource(
     'getOverviewPage',
     (query: OverviewPageQuery & { part: TPart }) => getOverviewPage(query),
-    'normal',
+    freshness,
   )
 export const overviewPageQuery = {
-  head: overviewPart<'head'>(),
+  // The headline numbers, timeline and recent events follow the live stream;
+  // the other regions and the deep-dive views move slowly and are asked again
+  // only once their own freshness has run out (dash#344).
+  head: overviewPart<'head'>('live'),
   activity: overviewPart<'activity'>(),
   origins: overviewPart<'origins'>(),
   vectors: overviewPart<'vectors'>(),
