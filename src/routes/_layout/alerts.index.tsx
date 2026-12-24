@@ -24,6 +24,7 @@ import { useTypedText } from '#/lib/useTypedText'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertsQuery, openAlertCountQuery } from '#/data/resources'
+import { useShownAlert } from '#/lib/alertIntent'
 import { NOT_RUN, isRefused, refusalStatus } from '#/lib/refusal'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { describeError } from '#/lib/actionError'
@@ -217,6 +218,7 @@ function AlertsPage() {
     if (!next) return
     setWalk({ list: listKey, cursors: [...cursors, next] })
   }
+  const shown = useShownAlert()
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
   const hint = useSearchHint()
@@ -322,7 +324,7 @@ function AlertsPage() {
             </HStack>
           ) : undefined
         }
-        rows={rows}
+        rows={rows?.map(shown)}
         columns={isAdmin ? columns : viewerColumns}
         getId={(row) => row.id}
         getHref={(row) => `/alerts/${encodeURIComponent(alertKeyOf(row))}`}
