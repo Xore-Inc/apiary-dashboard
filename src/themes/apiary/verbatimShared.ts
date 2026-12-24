@@ -10,6 +10,14 @@ type Roles = Record<keyof typeof ROLES, Pair>
 
 const pair = (value: Pair): TokenValue => [value[0], value[1]]
 const css = (value: Pair): string => `light-dark(${value[0]}, ${value[1]})`
+/** A role's colour let through: its hex with an alpha, in percent. */
+const wash = (value: Pair, light: number, dark: number): Pair => {
+  const alpha = (percent: number) =>
+    Math.round((percent / 100) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return [value[0] + alpha(light), value[1] + alpha(dark)]
+}
 
 /** The Astryx colour tokens for a set of roles. */
 const tokensFor = (r: Roles): Record<string, TokenValue> => ({
@@ -59,7 +67,10 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--color-text-pink': pair(r.inkSoft),
   '--color-icon-pink': pair(r.inkSoft),
   '--color-border-pink': pair(r.rule),
-  '--color-neutral': pair(r.paperSunk),
+  // The soft ground of a second-rank button, a token or a chosen segment:
+  // ink let through, so it shows on the page, on a sunk or raised ground, in
+  // a menu and on a hovered row alike (dash#856).
+  '--color-neutral': pair(wash(r.ink, 8, 11)),
   '--color-skeleton': pair(r.paperSunk),
   '--color-text-primary': pair(r.ink),
   '--color-text-secondary': pair(r.inkSoft),
@@ -107,12 +118,13 @@ const tokensFor = (r: Roles): Record<string, TokenValue> => ({
   '--shadow-low': '0 0 0 0 transparent',
   '--shadow-med': `0 0 0 1px ${css(r.ruleStrong)}, 0 6px 16px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 45%))`,
   '--shadow-high': `0 0 0 1px ${css(r.ruleStrong)}, 0 12px 32px light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 60%))`,
-  // Tape is cut straight.
+  // Round corners, at the steps of the former default look (dash#856). A
+  // section that is only a rule over its heading keeps its straight rule.
   '--radius-none': '0px',
-  '--radius-inner': '0px',
-  '--radius-element': '0px',
-  '--radius-container': '0px',
-  '--radius-page': '0px',
+  '--radius-inner': '0.375rem',
+  '--radius-element': '0.625rem',
+  '--radius-container': '0.75rem',
+  '--radius-page': '1.75rem',
 })
 
 /** The roles the theme's own parts read, by name. */
@@ -197,6 +209,8 @@ const componentsFor = (r: Roles) => ({
       '--color-icon-secondary': css(r.tapeInkSoft),
       '--color-border': css(r.tapeRule),
       '--color-background-muted': css(r.tapeRaised),
+      // The page's wash is ink, which does not show on the tape.
+      '--color-neutral': css(wash(r.tapeInk, 14, 14)),
     },
   },
   // A recorded line outside a block is a piece of that tape: as wide as its
@@ -233,6 +247,8 @@ const componentsFor = (r: Roles) => ({
       borderBlockEndWidth: '0',
       borderBlockStart: `2px solid ${css(r.ruleStrong)}`,
       boxShadow: 'none',
+      // A rule has no corners: a curved end on a single line looks broken.
+      borderRadius: '0',
       '--astryx-card-padding-inline': '0px',
       '--astryx-card-padding-block-end': '0px',
     },
@@ -289,14 +305,6 @@ const componentsFor = (r: Roles) => ({
     // with the caution colour it was a brown the palette does not have.)
     'variant:warning': { backgroundColor: css(r.ink), color: css(r.paper) },
     'variant:error': { backgroundColor: css(r.alarm), color: css(r.onAlarm) },
-  },
-  // A second-rank action is ruled, like a field: paper inside, a rule
-  // around. Only the first-rank action is filled with ink.
-  button: {
-    'variant:secondary': {
-      backgroundColor: 'transparent',
-      boxShadow: `inset 0 0 0 1px ${css(r.fieldRule)}`,
-    },
   },
   // A step that is not reached yet is named in soft ink, not in the ink of
   // a switched-off control: its name is read (3.1:1 was too faint for it).
@@ -357,7 +365,6 @@ export const typography = {
   code: { family: TYPE.mono, fallbacks: 'ui-monospace, monospace' },
 } as const
 
-export const radius = { base: 0, multiplier: 0 } as const
 export const motion = {
   fast: 110,
   medium: 220,
@@ -371,4 +378,13 @@ export const components = componentsFor(ROLES)
 
 export const tokensHc = tokensFor(HC)
 export const localTokensHc = localFor(HC)
-export const componentsHc = componentsFor(HC)
+export const componentsHc = {
+  ...componentsFor(HC),
+  // High contrast keeps an edge on a second-rank button: its soft ground
+  // alone is too close to the page to be told apart (1.2:1).
+  button: {
+    'variant:secondary': {
+      boxShadow: `inset 0 0 0 1px ${css(HC.fieldRule)}`,
+    },
+  },
+}
