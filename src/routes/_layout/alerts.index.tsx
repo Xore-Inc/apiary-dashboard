@@ -281,13 +281,14 @@ function AlertsPage() {
               size="sm"
               width={260}
               placeholder="Filter by message or key"
-              description={hint}
               status={
                 search.isPlaceholderData ? undefined : refusalStatus(found)
               }
+              statusVariant="detached"
               value={filter}
               onChange={setFilter}
             />
+            {hint && <Text type="supporting">{hint}</Text>}
           </HStack>
         }
         summary={

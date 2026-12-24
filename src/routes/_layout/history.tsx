@@ -122,26 +122,29 @@ function HistoryPage() {
       }
       toolbar={
         <VStack gap={2}>
-          <HStack gap={2} vAlign="end">
-            <StackItem size="fill">
+          <HStack gap={2} vAlign="start">
+            <StackItem size="fill" className="min-w-0">
               <TextInput
                 ref={field}
                 label="History search query"
                 isLabelHidden
                 placeholder="source.ip:203.0.113.7 AND honeypot.event:login.failed"
-                description={hint}
                 status={refusalStatus(answer)}
+                statusVariant="detached"
                 value={draft}
                 onChange={setDraft}
                 onEnter={() => run(draft)}
               />
             </StackItem>
-            <Button
-              label="Search"
-              isDisabled={!ready}
-              onClick={() => run(draft)}
-            />
+            <StackItem size="static" className="shrink-0">
+              <Button
+                label="Search"
+                isDisabled={!ready}
+                onClick={() => run(draft)}
+              />
+            </StackItem>
           </HStack>
+          {hint && <Text type="supporting">{hint}</Text>}
           <HStack gap={1.5} wrap="wrap" vAlign="center">
             <Text type="supporting">Examples:</Text>
             {EXAMPLES.map((example) => (

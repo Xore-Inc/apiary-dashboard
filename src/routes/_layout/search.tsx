@@ -55,22 +55,25 @@ function SearchPage() {
       description="Grouped matches across everything the dashboard shows: sources, networks, campaigns, alerts, anomalies, payloads, reports, and more."
     >
       <VStack gap={5}>
-        <HStack gap={2} vAlign="end">
-          <StackItem size="fill">
+        <HStack gap={2} vAlign="start">
+          <StackItem size="fill" className="min-w-0">
             <TextInput
               ref={field}
               label="Search"
               isLabelHidden
               placeholder="IP, session, hash, credential, command…"
-              description={hint}
               status={refusalStatus(answer)}
+              statusVariant="detached"
               value={draft}
               onChange={setDraft}
               onEnter={run}
             />
           </StackItem>
-          <Button label="Search" isDisabled={!ready} onClick={run} />
+          <StackItem size="static" className="shrink-0">
+            <Button label="Search" isDisabled={!ready} onClick={run} />
+          </StackItem>
         </HStack>
+        {hint && <Text type="supporting">{hint}</Text>}
         {!q ? (
           <EmptyState
             icon={<Icon icon={MagnifyingGlassIcon} size="lg" />}

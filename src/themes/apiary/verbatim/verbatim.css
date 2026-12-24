@@ -812,6 +812,14 @@
     border-block-end: 1px solid light-dark(#4b4b53, #4a4a52);
   }
 
+  .astryx-field-status[data-type="error"] {
+    color: light-dark(#17171a, #ecebe6);
+  }
+
+  .astryx-field-status[data-type="success"] {
+    color: light-dark(#17171a, #ecebe6);
+  }
+
   .astryx-app-shell {
     letter-spacing: -0.42px;
   }

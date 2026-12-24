@@ -64,6 +64,7 @@ const CHECKS = [
   'run-dialog',
   'palette',
   'payload-filters',
+  'viewer-search',
   'ranges',
   'attack-vectors',
   'admin-runs',
