@@ -67,6 +67,8 @@ export interface AlertFinding extends Finding {
   /** How often the worker has seen the condition: not a count of events. */
   checked: number
   acknowledged: boolean
+  /** When a notification last went out for it; not on every backend. */
+  last_notified?: string | null
 }
 
 export interface FoundRow {

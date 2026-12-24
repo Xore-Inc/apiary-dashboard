@@ -1,7 +1,7 @@
 // Refreshes the pinned backend contract (#244):
 //   bun scripts/sync-backend-contract.ts [ref]      (ref: branch, tag or sha; default main)
 //
-// Fetches backend-service's committed openapi.json from Xore-Inc/APIARY at
+// Fetches backend-service's committed openapi.json from Xore-Inc/apiary-backend at
 // `ref` with the gh CLI and writes it to contracts/backend/openapi.json
 // beside contracts/backend/SOURCE.json, which records the exact commit.
 // After a refresh run `bun run test`: src/data/contract.test.ts shows what
@@ -9,8 +9,8 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const REPO = 'Xore-Inc/APIARY'
-const PATH = 'arcane/home/honeypot-dashboard/backend-service/openapi.json'
+const REPO = 'Xore-Inc/apiary-backend'
+const PATH = 'backend-service/openapi.json'
 const dir = join(import.meta.dirname, '..', 'contracts', 'backend')
 
 const gh = (...args: string[]) => {

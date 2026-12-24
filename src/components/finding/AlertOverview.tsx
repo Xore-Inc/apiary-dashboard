@@ -47,6 +47,11 @@ export function AlertOverview({ alert }: { alert: AlertFinding }) {
             <MetadataListItem key="last" label="Last seen">
               {formatDateTime(alert.last_seen)}
             </MetadataListItem>,
+            alert.last_notified ? (
+              <MetadataListItem key="notified" label="Notified">
+                {formatDateTime(alert.last_notified)}
+              </MetadataListItem>
+            ) : null,
           ]}
         </MetadataList>
         <Text type="supporting">
