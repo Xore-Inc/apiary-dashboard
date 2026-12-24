@@ -48,6 +48,61 @@ index 6218fbc49c6a478e3fb6516f3bd0bc1ae7e96e41..4e5cf4d4ae62ea414d6a5b9c7d939c9e
      return false;
    }
    if (prevProps.ariaRowIndex !== nextProps.ariaRowIndex) {
+diff --git a/dist/Text/useTruncation.js b/dist/Text/useTruncation.js
+index 75d33acdc1514fea1cc066457aa9589882ca2c59..325f5088c5ff1ef4d0ee897ffd73b25cac644891 100644
+--- a/dist/Text/useTruncation.js
++++ b/dist/Text/useTruncation.js
+@@ -83,12 +83,19 @@ export function useTruncation(options) {
+     elementRef.current = element;
+     if (element && maxLines > 0) {
+       // Observe via shared singleton (if available).
+-      // observeResize fires the callback once on registration,
+-      // so no separate initial check is needed.
++      // apiary-dashboard#578: measured when the observer reports the
++      // element, after the browser's own layout, and not in the call
++      // observeResize makes on registration: that call runs inside React's
++      // commit, so every mounted Text forced a layout there and set state
++      // that re-rendered it in the same task; a table of truncating cells
++      // held its commit for 100+ ms. Observing an element always gets one
++      // report (observe() restarts its observation), unless it has no box.
+       if (typeof ResizeObserver !== 'undefined') {
++        let registering = true;
+         unobserveRef.current = observeResize(element, () => {
+-          checkTruncation(element);
++          if (!registering) checkTruncation(element);
+         });
++        registering = false;
+       } else {
+         checkTruncation(element);
+       }
+diff --git a/dist/TreeList/TreeListItem.js b/dist/TreeList/TreeListItem.js
+index 58116ba713e9c44830913f5d562b139a90bd7285..adf58c2c749be8b5e06c1c51cef49593a0aa4fdf 100644
+--- a/dist/TreeList/TreeListItem.js
++++ b/dist/TreeList/TreeListItem.js
+@@ -311,8 +311,9 @@ export function TreeListItem({
+       href: href,
+       target: target,
+       "aria-disabled": isDisabled || undefined,
+-      "aria-labelledby": labelId,
+-      "aria-describedby": description != null ? descriptionId : undefined
++      // The row's second line is part of what the link shows, so it is part
++      // of its name (WCAG 2.5.3, dash#838).
++      "aria-labelledby": description != null ? `${labelId} ${descriptionId}` : labelId
+       // Roving tabindex lives on the treeitem row; inner action is not a
+       // separate tab stop. Activation is forwarded from the row.
+       ,
+@@ -325,8 +326,9 @@ export function TreeListItem({
+       type: "button",
+       onClick: onClick,
+       disabled: isDisabled,
+-      "aria-labelledby": labelId,
+-      "aria-describedby": description != null ? descriptionId : undefined
++      // The row's second line is part of what the link shows, so it is part
++      // of its name (WCAG 2.5.3, dash#838).
++      "aria-labelledby": description != null ? `${labelId} ${descriptionId}` : labelId
+       // Roving tabindex lives on the treeitem row; inner action is not a
+       // separate tab stop. Activation is forwarded from the row.
+       ,
 diff --git a/dist/astryx.css b/dist/astryx.css
 index 45fee9c2caef29ba419564f7420d7398db10f4f8..f667a33e96559d9df6515e551c55fb2e5ec7508e 100644
 --- a/dist/astryx.css
@@ -109,33 +164,6 @@ index 45fee9c2caef29ba419564f7420d7398db10f4f8..f667a33e96559d9df6515e551c55fb2e
    @media (pointer: coarse){.x1ikgzpo.x1ikgzpo.x1ikgzpo:where(.x1odsvnm[data-astryx-press="on"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
    @media (pointer: coarse){.xsozn46.xsozn46.xsozn46:where(.x1odsvnm[data-astryx-press="fading"] *):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::after{background-image:var(--_press-paint-image)}}
    .xe80sof:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#)::before{bottom:-2px}
-diff --git a/dist/Text/useTruncation.js b/dist/Text/useTruncation.js
-index 75d33acdc1514fea1cc066457aa9589882ca2c59..325f5088c5ff1ef4d0ee897ffd73b25cac644891 100644
---- a/dist/Text/useTruncation.js
-+++ b/dist/Text/useTruncation.js
-@@ -83,12 +83,19 @@ export function useTruncation(options) {
-     elementRef.current = element;
-     if (element && maxLines > 0) {
-       // Observe via shared singleton (if available).
--      // observeResize fires the callback once on registration,
--      // so no separate initial check is needed.
-+      // apiary-dashboard#578: measured when the observer reports the
-+      // element, after the browser's own layout, and not in the call
-+      // observeResize makes on registration: that call runs inside React's
-+      // commit, so every mounted Text forced a layout there and set state
-+      // that re-rendered it in the same task; a table of truncating cells
-+      // held its commit for 100+ ms. Observing an element always gets one
-+      // report (observe() restarts its observation), unless it has no box.
-       if (typeof ResizeObserver !== 'undefined') {
-+        let registering = true;
-         unobserveRef.current = observeResize(element, () => {
--          checkTruncation(element);
-+          if (!registering) checkTruncation(element);
-         });
-+        registering = false;
-       } else {
-         checkTruncation(element);
-       }
 diff --git a/dist/hooks/useScrollableArea.js b/dist/hooks/useScrollableArea.js
 index 72e7ab914d37b0659cbf5943f9ed9947ddf274a2..6eb00f440e116edfc781f2cfc6ce6162f69a77b8 100644
 --- a/dist/hooks/useScrollableArea.js
