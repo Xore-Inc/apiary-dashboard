@@ -17,7 +17,8 @@ import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
 import { fieldBlock, readField } from '#/lib/sensorFields'
 import { startQuery, usePageQuery } from '#/lib/query'
-import { eventDetailQuery, relatedQuery } from '#/data/resources'
+import { eventDetailQuery, relatedQuery, trailQuery } from '#/data/resources'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 import { Deferred } from '#/components/Deferred'
 import { CapturedBytesPanel } from '#/components/CapturedBytes'
 import { RecordFieldsPanel } from '#/components/RecordFields'
@@ -28,8 +29,10 @@ const parent = getRouteApi('/_layout/events/$id')
 export const Route = createFileRoute('/_layout/events/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) =>
-    startQuery(context, relatedQuery('event', params.id)),
+  loader: ({ params, context }) => {
+    startQuery(context, trailQuery('event', params.id))
+    startQuery(context, relatedQuery('event', params.id))
+  },
   component: EventOverview,
   pendingComponent: EventOverview,
 })
@@ -245,6 +248,7 @@ function EventOverview() {
           </Panel>,
         ]}
       />
+      <TrailRegion kind="event" id={event.id} withEvents={false} />
       {artefacts.length > 0 && (
         <Panel title="Captured exchange">
           {artefacts.map((a) => (

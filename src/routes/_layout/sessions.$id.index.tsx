@@ -9,13 +9,16 @@ import {
   entityTimelineQuery,
   relatedQuery,
   sessionDetailQuery,
+  trailQuery,
 } from '#/data/resources'
 import { SessionFlows } from '#/components/SessionFlows'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 export const Route = createFileRoute('/_layout/sessions/$id/')({
   ssr: pageSsr,
   // Both slow reads start here; the tab renders without waiting for them.
   loader: ({ params, context }) => {
+    startQuery(context, trailQuery('session', params.id))
     startQuery(context, entityTimelineQuery('session', params.id, 'all'))
     startQuery(context, relatedQuery('session', params.id))
   },
@@ -30,6 +33,7 @@ function SessionTimeline() {
   const detail = usePageQuery(sessionDetailQuery(id))
   return (
     <VStack gap={4}>
+      <TrailRegion kind="session" id={id} />
       <SessionFlows flows={detail?.flows} />
       <Deferred query={relatedQuery('session', id)}>
         {(groups) => <RelatedPanel center={id} groups={groups} />}

@@ -8,9 +8,15 @@ import { StatTile } from '#/components/DashboardBlocks'
 import { EventsPanel } from '#/components/DetailBlocks'
 import { osGuessCaption } from '#/components/EntityBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
-import { ipProfileQuery, relatedQuery, reputationQuery } from '#/data/resources'
+import {
+  ipProfileQuery,
+  relatedQuery,
+  reputationQuery,
+  trailQuery,
+} from '#/data/resources'
 import { ReputationPanel } from '#/components/Reputation'
 import { Deferred } from '#/components/Deferred'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 const parent = getRouteApi('/_layout/sources/$ip')
 
@@ -18,6 +24,7 @@ export const Route = createFileRoute('/_layout/sources/$ip/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
   loader: ({ params, context }) => {
+    startQuery(context, trailQuery('source', params.ip))
     startQuery(context, relatedQuery('source', params.ip))
     startQuery(context, reputationQuery({ ips: [params.ip] }))
   },
@@ -31,6 +38,7 @@ function SourceOverview() {
   const base = `/sources/${ip}`
   return (
     <VStack gap={4}>
+      <TrailRegion kind="source" id={ip} />
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
         <StatTile
           label="Events"

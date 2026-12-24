@@ -14,7 +14,14 @@ import type { Finding, FindingEvent } from '#/data/contracts/findings'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { Why, saysWhy } from './Why'
 
-export function FindingEvents({ finding }: { finding: Finding }) {
+export function FindingEvents({
+  finding,
+  isBounded = false,
+}: {
+  finding: Finding
+  /** Scrolls in a box of its own, where the page has more to show below. */
+  isBounded?: boolean
+}) {
   const { count, count_of: countOf, rows, href } = finding.events
   if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
   return (
@@ -31,15 +38,21 @@ export function FindingEvents({ finding }: { finding: Finding }) {
       )}
       <Why finding={finding} what="events" />
       {rows.length > 0 && (
-        <List density="compact" hasDividers aria-label="Events behind it">
-          {rows.map((row) => (
-            <ListItem
-              key={row.id}
-              label={<Recorded row={row} />}
-              description={<Where row={row} />}
-            />
-          ))}
-        </List>
+        <VStack
+          gap={0}
+          isScrollable={isBounded}
+          className={isBounded ? 'max-h-80' : undefined}
+        >
+          <List density="compact" hasDividers aria-label="Events behind it">
+            {rows.map((row) => (
+              <ListItem
+                key={row.id}
+                label={<Recorded row={row} />}
+                description={<Where row={row} />}
+              />
+            ))}
+          </List>
+        </VStack>
       )}
     </Panel>
   )

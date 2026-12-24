@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+// The way back from a record (APIARY#5328), drawn from an example answer:
+// a part with nothing says so, one that could not be read says why, and more
+// than the store counts is not shown as an exact number.
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import type * as Router from '@tanstack/react-router'
+import type { Trail } from '#/data/contracts/findings'
+import findings from '#/data/__fixtures__/wire-findings.json'
+import { TrailView } from './TrailRegion'
+
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<typeof Router>()),
+  useNavigate: () => () => {},
+}))
+
+afterEach(cleanup)
+
+const trail = findings.trail as Trail
+
+const hrefs = () =>
+  screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '')
+
+describe('TrailView', () => {
+  it('links where a session comes from and what names it', () => {
+    render(<TrailView trail={trail} kind="session" />)
+    expect(hrefs()).toContain('/sensors/cowrie')
+    expect(hrefs()).toContain('/llm-analysis/aaaa1111')
+    expect(
+      screen.getByText('The events of this session name no public address.'),
+    ).toBeTruthy()
+  })
+
+  it('says that no alert names it, and why a part was not read', () => {
+    render(<TrailView trail={trail} kind="session" />)
+    expect(screen.getByText('No alert names this session.')).toBeTruthy()
+    expect(screen.getByText('This could not be read just now.')).toBeTruthy()
+    expect(
+      screen.getByText('Analyses of the language model (more than 10,000)'),
+    ).toBeTruthy()
+    expect(screen.getByText('The newest 1 are listed.')).toBeTruthy()
+    // A part this kind of record does not have is not mentioned.
+    expect(screen.queryByText(/Identities/)).toBeNull()
+  })
+
+  it('leaves the events off on the page of the event itself', () => {
+    const withEvent: Trail = {
+      ...trail,
+      events: {
+        count: 1,
+        count_of: 'event',
+        href: '',
+        rows: [
+          {
+            id: 'ev-1',
+            index: 'i',
+            time: '2026-12-24T09:59:58Z',
+            sensor: 'cowrie',
+            stored: true,
+            href: '/events/ev-1',
+          },
+        ],
+      },
+    }
+    render(<TrailView trail={withEvent} kind="event" withEvents={false} />)
+    expect(screen.queryByText('Events')).toBeNull()
+  })
+})

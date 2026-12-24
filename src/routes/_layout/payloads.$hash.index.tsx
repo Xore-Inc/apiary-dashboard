@@ -18,11 +18,13 @@ import {
   githubAnalysisQuery,
   relatedQuery,
   revDeckRunQuery,
+  trailQuery,
 } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
 import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisPaths } from '#/components/analyzers/AnalysisPaths'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -33,6 +35,7 @@ export const Route = createFileRoute('/_layout/payloads/$hash/')({
   // the "Analyses of this sample" panel shows (#579: their own tabs read
   // them too, the payload shell no longer does).
   loader: ({ params, context }) => {
+    startQuery(context, trailQuery('file', params.hash))
     startQuery(context, relatedQuery('payload', params.hash))
     const [cape, revdeck, github] = analyzerReads(params.hash)
     startQuery(context, cape)
@@ -91,6 +94,7 @@ function PayloadOverview() {
   return (
     <VStack gap={4}>
       <Text type="code">{hash}</Text>
+      <TrailRegion kind="file" id={hash} />
       <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={4}>
         <StatTile
           label="Static risk"

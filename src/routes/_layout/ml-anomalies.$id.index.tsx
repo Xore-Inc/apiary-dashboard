@@ -1,19 +1,29 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { SkeletonPanels } from '#/components/EntityBlocks'
+import { VStack } from '@astryxdesign/core/Stack'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { AnomalyFacts } from '#/components/details/Anomaly'
-import { usePageQuery } from '#/lib/query'
-import { anomalyQuery } from '#/data/resources'
+import { usePageQuery, startQuery } from '#/lib/query'
+import { anomalyQuery, trailQuery } from '#/data/resources'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 const parent = getRouteApi('/_layout/ml-anomalies/$id')
 
 export const Route = createFileRoute('/_layout/ml-anomalies/$id/')({
   ssr: pageSsr,
+  loader: ({ params, context }) =>
+    startQuery(context, trailQuery('ml-anomaly', params.id)),
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  const rec = usePageQuery(anomalyQuery(parent.useParams().id))?.anomaly
-  return rec ? <AnomalyFacts anomaly={rec} /> : <SkeletonPanels />
+  const { id } = parent.useParams()
+  const rec = usePageQuery(anomalyQuery(id))?.anomaly
+  return (
+    <VStack gap={4}>
+      <TrailRegion kind="ml-anomaly" id={id} />
+      {rec ? <AnomalyFacts anomaly={rec} /> : <SkeletonPanels />}
+    </VStack>
+  )
 }

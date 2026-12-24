@@ -1,7 +1,9 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { VStack } from '@astryxdesign/core/Stack'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { DetectionsTable } from '#/components/Detections'
+import { DetectionTrails } from '#/components/finding/DetectionTrails'
 import { usePageQuery } from '#/lib/query'
 import { detectionsQuery } from '#/data/resources'
 
@@ -23,12 +25,15 @@ function TabView() {
     }),
   )
   return (
-    <Panel title="Sigma detections">
-      <DetectionsTable
-        rows={data?.detections}
-        withSession={false}
-        label="Sigma detections of this session"
-      />
-    </Panel>
+    <VStack gap={4}>
+      <Panel title="Sigma detections">
+        <DetectionsTable
+          rows={data?.detections}
+          withSession={false}
+          label="Sigma detections of this session"
+        />
+      </Panel>
+      <DetectionTrails rows={data?.detections} />
+    </VStack>
   )
 }
