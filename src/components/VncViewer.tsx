@@ -151,10 +151,14 @@ export function VncViewer({
           (event as CustomEvent<{ clean?: boolean } | null>).detail?.clean,
         )
         setState('disconnected')
+        // 4403 and 4429 are refusals, and their reason is written to be read
+        // (dash#814: one viewer too many).
         setMessage(
-          clean
-            ? MESSAGES.disconnected
-            : 'Connection lost: the detonation may have finished, or the bridge is unreachable.',
+          (closed.code === 4403 || closed.code === 4429) && closed.reason
+            ? closed.reason
+            : clean
+              ? MESSAGES.disconnected
+              : 'Connection lost: the detonation may have finished, or the bridge is unreachable.',
         )
         onClosed?.({ clean, reason: closed.reason, code: closed.code })
       })
