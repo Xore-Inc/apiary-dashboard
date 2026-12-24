@@ -243,7 +243,7 @@ const eventColumns = (zone: string): RoomyColumn<OverviewEventRow>[] => [
   {
     key: 'time',
     header: `Time (${zone})`,
-    width: pixel(128),
+    width: pixel(104),
     renderCell: (row) => <Text type="supporting">{row.time_display}</Text>,
   },
   {
@@ -252,13 +252,13 @@ const eventColumns = (zone: string): RoomyColumn<OverviewEventRow>[] => [
     width: pixel(96),
     renderCell: (row) => <SeverityToken severity={row.severity ?? undefined} />,
   },
-  { key: 'sensor', header: 'Sensor', width: pixel(170) },
+  { key: 'sensor', header: 'Sensor', width: pixel(144) },
   // EntityLink: an event with no source address shows a dash, not an empty link to /sources.
   {
     key: 'src_ip',
     header: 'Source',
     width: pixel(152),
-    deskWidth: 216,
+    deskWidth: 184,
     renderCell: (row) => (
       // The Event explorer's cell: the country goes under a full IPv6 address.
       <HStack gap={1.5} vAlign="center" wrap="wrap">
@@ -268,7 +268,7 @@ const eventColumns = (zone: string): RoomyColumn<OverviewEventRow>[] => [
     ),
   },
   // The Event explorer's widths, so the same rows read the same.
-  { key: 'port_display', header: 'Port', width: pixel(120) },
+  { key: 'port_display', header: 'Port', width: pixel(104) },
   {
     key: 'summary_display',
     header: 'Detail',

@@ -59,13 +59,13 @@ const columns: RoomyColumn<SourceRow>[] = [
     key: 'ip',
     header: 'Source IP',
     width: pixel(152),
-    deskWidth: 216,
+    deskWidth: 184,
     renderCell: (row) => <Text weight="semibold">{row.ip}</Text>,
   },
   {
     key: 'country',
     header: 'Country',
-    width: pixel(88),
+    width: pixel(80),
     renderCell: (row) => <Token size="sm" color="blue" label={row.country} />,
   },
   {
@@ -85,7 +85,7 @@ const columns: RoomyColumn<SourceRow>[] = [
     key: 'events',
     header: 'Events',
     width: pixel(96),
-    deskWidth: 104,
+    deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.events_display,
   },
@@ -122,7 +122,7 @@ const columns: RoomyColumn<SourceRow>[] = [
     key: 'last',
     header: 'Last seen',
     width: pixel(104),
-    deskWidth: 152,
+    deskWidth: 128,
     renderCell: (row) => <Text type="supporting">{row.last_display}</Text>,
   },
 ]
