@@ -48,6 +48,7 @@ import {
   getDeadLetter,
   getDeadLetters,
   getEntityTimeline,
+  getTimelinePage,
   getEventDetail,
   getEvents,
   getFacets,
@@ -126,7 +127,6 @@ import {
   getSourceNetwork,
   getSourcesPage,
   getSourceSessions,
-  getSourceTimeline,
   getTopology,
   searchAll,
   searchHistory,
@@ -557,11 +557,6 @@ export const sourceSessionsQuery = resource(
   getSourceSessions,
   'normal',
 )
-export const sourceTimelineQuery = resource(
-  'getSourceTimeline',
-  getSourceTimeline,
-  'normal',
-)
 export const alertDetailQuery = resource(
   'getAlertDetail',
   getAlertDetail,
@@ -698,6 +693,12 @@ export const reportHistoryQuery = resource(
 export const relatedQuery = resource(
   'getRelated',
   (...args: Parameters<typeof getRelated>) => backendGapOf(getRelated(...args)),
+  'slow',
+)
+export const timelinePageQuery = resource(
+  'getTimelinePage',
+  (...args: Parameters<typeof getTimelinePage>) =>
+    backendGapOf(getTimelinePage(...args)),
   'slow',
 )
 export const entityTimelineQuery = resource(

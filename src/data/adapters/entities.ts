@@ -5,7 +5,9 @@ import { presetRange } from '#/lib/range'
 
 import type {
   EntityRelatedWire,
+  EntityTimelinePageWire,
   EntityTimelineWire,
+  PagingWire,
   FacetValueWire,
   FacetsWire,
   IocCatalogWire,
@@ -23,9 +25,11 @@ import type {
   RelatedGroup,
   RepEntry,
   ReportPreview,
+  Paging,
   Reputation,
   TimelineEntity,
   TimelineItem,
+  TimelinePage,
 } from '../types'
 
 export const IOC_KINDS: readonly IocHubKind[] = [
@@ -197,6 +201,23 @@ export const entityTimeline = (wire: EntityTimelineWire): TimelineItem[] =>
     ...(item.recorded ? { recorded: true } : {}),
     ...(item.reading ? { reading: item.reading } : {}),
   }))
+
+export const pagingOf = (wire: PagingWire): Paging => ({
+  page: wire.page,
+  size: wire.size,
+  total: wire.total,
+  next: wire.next,
+  prev: wire.prev,
+  rangeText: wire.range_text,
+})
+
+export const timelinePage = (wire: EntityTimelinePageWire): TimelinePage => ({
+  items: entityTimeline(wire),
+  paging: pagingOf(wire.paging),
+  kinds: wire.kinds,
+  kind: wire.kind,
+  note: wire.note,
+})
 
 /** GET /api/v1/entities/{id}/related → the page's groups. The note is the
  * backend's own, else the reason it states for the relation. */

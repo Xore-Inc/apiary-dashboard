@@ -127,6 +127,7 @@ describe('detectionsOf', () => {
       levels: [],
       rules: [],
       detections: [],
+      paging: null,
     })
   })
 })

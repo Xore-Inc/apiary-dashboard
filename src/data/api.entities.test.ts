@@ -162,17 +162,6 @@ describe('the events-derived reads', () => {
     expect(params(calls[2]).since).toBe('24h')
   })
 
-  it('builds the source timeline from the same read, one event item per row, newest first', async () => {
-    stub({ '/api/v1/events': fixtures.eventsIp })
-    const items = await live('getSourceTimeline')('203.0.113.4', '24h')
-    expect(items.map((item) => item.kind)).toEqual(['event', 'event'])
-    expect(items[0]).toMatchObject({
-      id: fixtures.eventsIp.rows[0].id,
-      at: fixtures.eventsIp.rows[0].time,
-      href: `/events/${fixtures.eventsIp.rows[0].id}`,
-    })
-  })
-
   it("reads one session's events by session id, with the 365-day window", async () => {
     const calls = stub({ '/api/v1/events': fixtures.eventsSession })
     const events = await live('getSessionEvents')('ca4616fbf9f0')
@@ -750,7 +739,6 @@ describe('the blocklist', () => {
 describe('a list read that fails throws, and never answers empty', () => {
   it.each([
     ['getSourceEvents', ['203.0.113.4', '24h'], '/api/v1/events'],
-    ['getSourceTimeline', ['203.0.113.4', '24h'], '/api/v1/events'],
     ['getSourceSessions', ['203.0.113.4', '24h'], '/api/v1/events'],
     ['getSessionEvents', ['ca4616fbf9f0'], '/api/v1/events'],
     [
@@ -996,6 +984,57 @@ describe('the IOC and entity reads (APIARY#3572)', () => {
       expect(items[1]).not.toHaveProperty('detail')
     },
   )
+
+  it('reads one page of a timeline as the backend cut and counted it (#450)', async () => {
+    const calls = stub({
+      '/api/v1/entities/': {
+        id: 'ip:203.0.113.4',
+        entity: { kind: 'ip', value: '203.0.113.4' },
+        range: '7d',
+        total: 720,
+        items: [],
+        paging: {
+          page: 2,
+          pages: 10,
+          size: 50,
+          total: 500,
+          next: 'n',
+          prev: 'p',
+          range_text: '51–100 of 500',
+        },
+        kinds: [{ value: 'all', label: 'All (500)' }],
+        kind: 'all',
+        note: 'The timeline lists the newest 500 entries.',
+      },
+    })
+    const read = live('getTimelinePage')
+    const span = '2026-11-01T00:00Z..2026-11-08T00:00Z'
+    const page = await read('source', '203.0.113.4', span, {
+      kind: 'all',
+      page: 2,
+      cursor: 'n1',
+    })
+    await read('asn', 'AS64496', span, { kind: 'alert', page: 1 })
+    // A source reads the span itself; the others the widest window they take.
+    expect(params(calls[0])).toEqual({
+      range: span,
+      size: '50',
+      kind: 'all',
+      page: '2',
+      cursor: 'n1',
+    })
+    expect(params(calls[1])).toEqual({
+      range: '30d',
+      size: '50',
+      kind: 'alert',
+      page: '1',
+    })
+    expect(page).toMatchObject({
+      paging: { page: 2, total: 500, next: 'n', rangeText: '51–100 of 500' },
+      kinds: [{ value: 'all', label: 'All (500)' }],
+      note: 'The timeline lists the newest 500 entries.',
+    })
+  })
 
   it('reads related entities, keeping the reason as the note when the backend gives no note', async () => {
     stub({

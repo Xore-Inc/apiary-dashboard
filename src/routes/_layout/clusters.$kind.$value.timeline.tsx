@@ -1,9 +1,8 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { createFileRoute } from '@tanstack/react-router'
-import { Timeline } from '#/components/EntityBlocks'
+import { EntityTimeline, TIMELINE_START } from '#/components/EntityBlocks'
 import { startQuery } from '#/lib/query'
-import { entityTimelineQuery } from '#/data/resources'
-import { Deferred } from '#/components/Deferred'
+import { timelinePageQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/clusters/$kind/$value/timeline')(
   {
@@ -13,10 +12,11 @@ export const Route = createFileRoute('/_layout/clusters/$kind/$value/timeline')(
     loader: ({ params, deps, context }) =>
       startQuery(
         context,
-        entityTimelineQuery(
+        timelinePageQuery(
           'cluster',
           `${params.kind}:${params.value}`,
           deps.range,
+          TIMELINE_START,
         ),
       ),
     component: TabView,
@@ -25,15 +25,12 @@ export const Route = createFileRoute('/_layout/clusters/$kind/$value/timeline')(
 )
 
 function TabView() {
+  const { kind, value } = Route.useParams()
   return (
-    <Deferred
-      query={entityTimelineQuery(
-        'cluster',
-        `${Route.useParams().kind}:${Route.useParams().value}`,
-        Route.useLoaderDeps().range,
-      )}
-    >
-      {(items) => <Timeline items={items} />}
-    </Deferred>
+    <EntityTimeline
+      kind="cluster"
+      id={`${kind}:${value}`}
+      range={Route.useLoaderDeps().range}
+    />
   )
 }

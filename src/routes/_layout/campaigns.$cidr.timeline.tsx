@@ -1,9 +1,8 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { createFileRoute } from '@tanstack/react-router'
-import { Timeline } from '#/components/EntityBlocks'
+import { EntityTimeline, TIMELINE_START } from '#/components/EntityBlocks'
 import { startQuery } from '#/lib/query'
-import { entityTimelineQuery } from '#/data/resources'
-import { Deferred } from '#/components/Deferred'
+import { timelinePageQuery } from '#/data/resources'
 
 export const Route = createFileRoute('/_layout/campaigns/$cidr/timeline')({
   ssr: pageSsr,
@@ -12,7 +11,7 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/timeline')({
   loader: ({ params, deps, context }) =>
     startQuery(
       context,
-      entityTimelineQuery('campaign', params.cidr, deps.range),
+      timelinePageQuery('campaign', params.cidr, deps.range, TIMELINE_START),
     ),
   component: TabView,
   pendingComponent: TabView,
@@ -20,14 +19,10 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/timeline')({
 
 function TabView() {
   return (
-    <Deferred
-      query={entityTimelineQuery(
-        'campaign',
-        Route.useParams().cidr,
-        Route.useLoaderDeps().range,
-      )}
-    >
-      {(items) => <Timeline items={items} />}
-    </Deferred>
+    <EntityTimeline
+      kind="campaign"
+      id={Route.useParams().cidr}
+      range={Route.useLoaderDeps().range}
+    />
   )
 }

@@ -130,6 +130,8 @@ import type {
   SessionSummary,
   SourceNetwork,
   TimelineItem,
+  TimelineMove,
+  TimelinePage,
   SessionUser,
   AsnEntity,
   CampaignEntity,
@@ -698,7 +700,6 @@ export interface Queries {
   getOverviewViews: () => Promise<OverviewViews>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
-  getSourceTimeline: (ip: string, range?: string) => Promise<TimelineItem[]>
   getSourceNetwork: (ip: string) => Promise<SourceNetwork | null>
   getSourceIdentity: (ip: string) => Promise<AttackerEntity | null>
   getSessionSummary: (id: string) => Promise<SessionSummary | null>
@@ -739,6 +740,12 @@ export interface Queries {
     id: string,
     range?: string,
   ) => Promise<TimelineItem[]>
+  getTimelinePage: (
+    kind: TimelineEntity,
+    id: string,
+    range: string | undefined,
+    move: TimelineMove,
+  ) => Promise<TimelinePage | null>
   getRelated: (
     kind: TimelineEntity | 'event',
     id: string,
