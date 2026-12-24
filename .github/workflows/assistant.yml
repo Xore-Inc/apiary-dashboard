@@ -30,11 +30,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # Runs before any checkout: a pull request whose head is in another
+      # repository gets no checkout and no action. Review events carry the
+      # head in the payload; a comment on a pull request conversation is
+      # looked up through the API.
+      - name: Refuse pull requests whose head is in another repository
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.repo.full_name }}
+          CONVERSATION_PR: ${{ github.event.issue.pull_request.url }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          run=true
+          if [ -n "$REVIEW_HEAD" ] || [ -n "$CONVERSATION_PR" ]; then
+            if [ -n "$REVIEW_HEAD" ]; then
+              head="$REVIEW_HEAD"
+            else
+              head="$(gh api "repos/$REPO/pulls/$ISSUE_NUMBER" --jq '.head.repo.full_name // ""')"
+            fi
+            # An empty head (a deleted fork) is not this repository either.
+            if [ "${head,,}" != "${REPO,,}" ]; then
+              run=false
+              echo "::notice::The pull request head is not in this repository; the assistant does not run on it."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.run == 'true'
         with:
           fetch-depth: 1
           persist-credentials: true # the job pushes its branch
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        if: steps.gate.outputs.run == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
