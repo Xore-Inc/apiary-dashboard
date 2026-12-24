@@ -42,7 +42,7 @@ import {
 } from './adapters/explorer'
 import { toHoneypotEvent } from './adapters/events'
 import { runReportLlm, runReportLlmJob } from './adapters/reportLlm'
-import { eventWindow, presetRange } from '#/lib/range'
+import { DEFAULT_RANGE, eventWindow, presetRange } from '#/lib/range'
 import {
   mlAckBody,
   mlDispositionBody,
@@ -87,7 +87,6 @@ import {
   asLabel,
   setIpBlockBody,
   sourceProfiles,
-  sourceTimeline,
 } from './adapters/sources'
 import {
   alertAckBody,
@@ -166,6 +165,8 @@ import type {
 } from './contracts/events'
 import type {
   EntityRelatedWire,
+  EntityTimelinePageWire,
+  PagingWire,
   EntityTimelineWire,
   FacetsWire,
   IocCatalogWire,
@@ -180,6 +181,8 @@ import {
   entityRange,
   entityRelated,
   entityTimeline,
+  timelinePage,
+  pagingOf,
   facets,
   iocCatalog,
   reportPreview,
@@ -3379,6 +3382,7 @@ const getDetections: Backend['getDetections'] = async (filter) => {
   if (filter.eventId) search.event_id = filter.eventId
   if (filter.ruleId) search.rule_id = filter.ruleId
   if (filter.level) search.level = filter.level
+  if (filter.page) search.page = String(filter.page)
   return detectionsOf(
     await get<Record<string, unknown>>(
       'getDetections',
@@ -3419,6 +3423,7 @@ export function detectionsOf(wire: Record<string, unknown> | null): Detections {
       sources: asNumber(r.sources) ?? 0,
       last: asText(r.last),
     })),
+    paging: wire?.paging ? pagingOf(wire.paging as PagingWire) : null,
     detections: list(wire?.detections).map((d) => {
       const rule = obj(d.rule)
       const event = obj(d.event)
@@ -5167,14 +5172,6 @@ const eventsWire = async (
 const getSourceEvents: Backend['getSourceEvents'] = async (ip, range) =>
   paged(await eventsWire('getSourceEvents', { ip, ...eventWindow(range) })).rows
 
-/** GET /api/v1/events?ip=&since= as the source's timeline (sourceTimeline).
- * Only this source's events: see the adapter for what the backend does not
- * serve for a source yet. */
-const getSourceTimeline: Backend['getSourceTimeline'] = async (ip, range) =>
-  sourceTimeline(
-    (await eventsWire('getSourceTimeline', { ip, ...eventWindow(range) })).rows,
-  )
-
 /** GET /api/v1/sources/{ip}/sessions (APIARY#3557) — the server-side session
  * aggregation, so a session whose events fall past the 100-row event window
  * is neither lost nor under-counted — joined with the same events read for
@@ -5345,6 +5342,8 @@ const getBlockedIps: Backend['getBlockedIps'] = async () =>
  * first, as the backend already merges them. 500 items, the handler's cap.
  * A 404 (an identity or campaign that does not exist) is an empty timeline:
  * the entity page itself answers not-found for it. */
+const TIMELINE_PAGE = 50
+
 const getEntityTimeline: Backend['getEntityTimeline'] = async (
   kind,
   id,
@@ -5356,6 +5355,32 @@ const getEntityTimeline: Backend['getEntityTimeline'] = async (
     { ...entityRange(range), limit: 500 },
   )
   return wire ? entityTimeline(wire) : []
+}
+
+/** The same timeline 50 entries at a time (#450). The backend merges, filters
+ * by kind, counts and cuts; the newest 500 entries are what it pages. A
+ * source's timeline takes every range the page offers, custom spans and All
+ * time included; the other entities read what `entityRange` says. */
+const getTimelinePage: Backend['getTimelinePage'] = async (
+  kind,
+  id,
+  range,
+  move,
+) => {
+  const wire = await get<EntityTimelinePageWire>(
+    'getTimelinePage',
+    `/api/v1/entities/${encodeURIComponent(entityId(kind, id))}/timeline`,
+    {
+      ...(kind === 'source'
+        ? { range: range ?? DEFAULT_RANGE }
+        : entityRange(range)),
+      size: TIMELINE_PAGE,
+      kind: move.kind,
+      page: move.page,
+      ...(move.cursor ? { cursor: move.cursor } : {}),
+    },
+  )
+  return wire ? timelinePage(wire) : null
 }
 
 /** GET /api/v1/entities/{id}/related (APIARY#3572), over the backend's own
@@ -5645,7 +5670,6 @@ const LIVE: Backend = {
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,
-  getSourceTimeline,
   getSourceNetwork,
   getSourceIdentity,
   getAttackersPage,
@@ -5664,6 +5688,7 @@ const LIVE: Backend = {
   getCluster,
   getIdentityFusion,
   getEntityTimeline,
+  getTimelinePage,
   getRelated,
   getIoc,
   getIocMembers,

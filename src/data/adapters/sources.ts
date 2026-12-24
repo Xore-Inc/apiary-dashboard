@@ -1,12 +1,10 @@
 // Wire → page mapping for the sources & correlation slice. Pure functions
 // over the shapes in ../contracts/sources; nothing here fetches.
 import { networkOf } from '../../lib/network'
-import type { EventRow } from '../contracts/events'
 import type {
   AttackerEntity,
   BlockRecord,
   SessionSummary,
-  TimelineItem,
   ClusterKind,
   CountRow,
   CredEdge,
@@ -425,38 +423,7 @@ export const correlationGroup = (
   }
 }
 
-// ---- the events read, as a source's timeline and sessions -------------------
-
-/** GET /api/v1/events?ip= as the source's timeline: one item per event, newest
- * first as the handler serves it. A row carrying a payload hash is a capture,
- * and links to the payload; every other row links to its event. Only the
- * events of this source are here: ML anomalies, LLM analyses, canary
- * triggers, auth failures and alerts are not served for a source yet. */
-export const sourceTimeline = (rows: EventRow[]): TimelineItem[] =>
-  rows.map((row) => {
-    const place = [row.src_ip, row.sensor].filter(Boolean).join(' · ')
-    const hash = row.pivots.shasum
-    if (hash)
-      return {
-        id: row.id,
-        at: row.time,
-        kind: 'capture',
-        title: `Payload captured: ${hash.slice(0, 16)}…`,
-        detail: place,
-        href: `/payloads/${hash}`,
-      }
-    const service = [row.proto.toUpperCase(), row.port]
-      .filter(Boolean)
-      .join(' ')
-    return {
-      id: row.id,
-      at: row.time,
-      kind: 'event',
-      title: row.detail || row.sensor,
-      detail: [place, service].filter(Boolean).join(' · '),
-      href: `/events/${row.id}`,
-    }
-  })
+// ---- the events read, as a source's sessions -------------------
 
 /** The sessions among a set of events, derived from those events alone.
  * `logins`, `commands` and `downloads` count the page's event types, so they

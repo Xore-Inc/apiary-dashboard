@@ -201,7 +201,7 @@ if (feeds) {
   const quotaCells = await page
     .locator('table')
     .filter({ hasText: 'Quota used' })
-    .locator('tbody tr', { hasText: /per (day|week)/ })
+    .locator('tbody tr', { hasText: /per (day|week|month)/ })
     .count()
   check(
     quotaCells >= LOOKUPS.length,
