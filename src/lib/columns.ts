@@ -57,6 +57,9 @@ export function useDeskWidths<T extends Record<string, unknown>>(
         deskWidth === undefined
           ? column
           : {
+              // Without its own renderer the table would cut the value with
+              // an ellipsis of its own, inside the cell.
+              renderCell: (row: T) => String(row[column.key] ?? ''),
               ...column,
               whole: true,
               ...(phone ? {} : { width: pixel(deskWidth) }),

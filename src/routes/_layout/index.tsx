@@ -243,7 +243,7 @@ const eventColumns = (zone: string): RoomyColumn<OverviewEventRow>[] => [
   {
     key: 'time',
     header: `Time (${zone})`,
-    width: pixel(104),
+    width: pixel(120),
     renderCell: (row) => <Text type="supporting">{row.time_display}</Text>,
   },
   {

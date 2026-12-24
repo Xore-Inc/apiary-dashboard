@@ -323,7 +323,8 @@ export function ProcessPage({
 function toNav(basePath: string, current: number) {
   return (process: ReportProcess): TreeListItemData => ({
     id: process.key,
-    label: process.name || 'unnamed',
+    // The closing space parts the two lines in the link's text (dash#838).
+    label: `${process.name || 'unnamed'} `,
     description: `pid ${process.pid}`,
     href: `${basePath}/process/${process.pid}`,
     isSelected: process.pid === current,

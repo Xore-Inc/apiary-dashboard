@@ -369,6 +369,8 @@ function toTreeItem(
         {process.important && (
           <Token size="sm" color="orange" label="important" />
         )}
+        {/* Parts the two lines in the link's text (dash#838). */}
+        {process.important ? ' ' : null}
       </HStack>
     ),
     description: process.commandLine || process.path || undefined,

@@ -11,6 +11,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { Panel } from '#/components/DashboardBlocks'
 import { SkeletonTable } from '#/components/SkeletonTable'
+import { NotFound } from '#/components/NotFound'
 import { payloadAnalysisSummaryQuery } from '#/data/resources'
 import type { PayloadAnalysisSummary } from '#/data/types'
 import { browserTimeZone } from '#/lib/browserZone'
@@ -45,7 +46,10 @@ export const Route = createFileRoute('/_layout/payload-analysis/$hash/')({
     return summary
   },
   notFoundComponent: () => (
-    <Text type="supporting">No captured payload has this hash.</Text>
+    <NotFound
+      title="Payload analysis"
+      description="No captured payload has this hash."
+    />
   ),
   component: PayloadAnalysisPage,
   pendingComponent: PayloadAnalysisPage,

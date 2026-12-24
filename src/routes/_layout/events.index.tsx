@@ -172,7 +172,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'timestamp',
     header: <ZoneHeader label="Time" />,
-    width: pixel(104),
+    width: pixel(120),
     renderCell: (row) => (
       <Text type="supporting">{formatClock(row.timestamp)}</Text>
     ),
