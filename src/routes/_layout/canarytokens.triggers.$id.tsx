@@ -9,6 +9,7 @@ import { canarytokensQuery } from '#/data/resources'
 import { EntityFrame } from '#/components/EntityFrame'
 import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
+import { useIsAdmin } from '#/lib/session'
 
 /** The trigger the page is about, from the tokens' read. */
 const pick = (data: ResourceData<typeof canarytokensQuery>, id: string) =>
@@ -21,20 +22,31 @@ export const Route = createFileRoute('/_layout/canarytokens/triggers/$id')({
     if (!row) throw notFound()
     return row
   },
-  notFoundComponent: () => (
-    <NotFound
-      title="Canarytoken trigger"
-      description="No canarytoken trigger has this id."
-    />
-  ),
+  notFoundComponent: MissingTrigger,
   component: CanaryTriggerPage,
   pendingComponent: CanaryTriggerPage,
 })
 
+function MissingTrigger() {
+  const isAdmin = useIsAdmin()
+  return (
+    <NotFound
+      title="Canarytoken trigger"
+      description={
+        isAdmin
+          ? 'No canarytoken trigger has this id.'
+          : 'Only administrators see what has fired.'
+      }
+    />
+  )
+}
+
 function CanaryTriggerPage() {
   const { id } = Route.useParams()
+  const isAdmin = useIsAdmin()
   const list = usePageQuery(canarytokensQuery())
   const d = list && pick(list, id)
+  if (!isAdmin) return <MissingTrigger />
   return (
     <EntityFrame
       kind="Canarytoken trigger"

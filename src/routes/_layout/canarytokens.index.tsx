@@ -33,6 +33,7 @@ export const Route = createFileRoute('/_layout/canarytokens/')({
               tokens: unknown[]
               tokensRestricted?: boolean
               triggers: unknown[]
+              triggersRestricted?: boolean
             }
           | undefined
         return [
@@ -42,7 +43,11 @@ export const Route = createFileRoute('/_layout/canarytokens/')({
             // Left out for this caller: no count rather than a zero.
             count: d?.tokensRestricted ? undefined : d?.tokens.length,
           },
-          { id: 'fired', label: 'Fired', count: d?.triggers.length },
+          {
+            id: 'fired',
+            label: 'Fired',
+            count: d?.triggersRestricted ? undefined : d?.triggers.length,
+          },
         ]
       },
     }),
@@ -144,9 +149,9 @@ function CanarytokensPage() {
     </>
   )
 
-  // The tokens themselves are an admin's: anyone else gets the page's place
-  // and why it is empty. The firings stay for everyone.
-  if (view === 'deployed' && !isAdmin)
+  // The tokens and what fired them are an admin's: anyone else gets the page's
+  // place and why it is empty.
+  if (!isAdmin)
     return (
       <RecordList
         title="Canarytokens"
@@ -158,7 +163,7 @@ function CanarytokensPage() {
         emptyState={{
           title: 'Admin rights needed',
           description:
-            'Only administrators see the deployed tokens and download them. What has fired is under Fired.',
+            'Only administrators see the canarytokens and what has fired. A hit on one is still listed among the events.',
         }}
       />
     )
