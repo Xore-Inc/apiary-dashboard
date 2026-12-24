@@ -50,7 +50,8 @@ function SessionLayout() {
       title={id}
       basePath={`/sessions/${encodeURIComponent(id)}`}
       tokens={
-        s && (
+        // No token for a session whose country is not known (it was an empty one).
+        s?.country && (
           <EntityLink kind="country" id={s.country}>
             <Token size="sm" color="blue" label={s.country} />
           </EntityLink>

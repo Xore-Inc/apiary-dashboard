@@ -177,7 +177,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sources/$ip/payloads` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/api/canarytoken/$id/download` | 401 | allow | allow | route handler session check |
+| `/api/canarytoken/$id/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/live-feed/$runId/$analyzerId` | 401 | allow | allow | route handler session check |
 | `/api/payload/$hash/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
@@ -226,7 +226,7 @@ The two canonical catch-all BFF routes are intentionally absent: browser-selecte
 
 ## Server queries (170)
 
-Every TanStack server function first passes the same-origin middleware in `src/start.ts`. State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
+Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
 | Query | Anonymous | Viewer | Admin |
 |---|---|---|---|

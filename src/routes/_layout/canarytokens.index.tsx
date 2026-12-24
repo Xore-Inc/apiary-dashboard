@@ -29,10 +29,19 @@ export const Route = createFileRoute('/_layout/canarytokens/')({
       param: 'view',
       tabs: (loaded) => {
         const d = loaded as
-          | { tokens: unknown[]; triggers: unknown[] }
+          | {
+              tokens: unknown[]
+              tokensRestricted?: boolean
+              triggers: unknown[]
+            }
           | undefined
         return [
-          { id: 'deployed', label: 'Deployed', count: d?.tokens.length },
+          {
+            id: 'deployed',
+            label: 'Deployed',
+            // Left out for this caller: no count rather than a zero.
+            count: d?.tokensRestricted ? undefined : d?.tokens.length,
+          },
           { id: 'fired', label: 'Fired', count: d?.triggers.length },
         ]
       },
@@ -135,6 +144,25 @@ function CanarytokensPage() {
     </>
   )
 
+  // The tokens themselves are an admin's: anyone else gets the page's place
+  // and why it is empty. The firings stay for everyone.
+  if (view === 'deployed' && !isAdmin)
+    return (
+      <RecordList
+        title="Canarytokens"
+        description="Decoy documents, URLs, and hostnames that phone home the moment an attacker touches them."
+        rows={[]}
+        columns={tokenColumns}
+        getId={(row) => row.id}
+        getHref={(row) => `/canarytokens/${encodeURIComponent(row.id)}`}
+        emptyState={{
+          title: 'Admin rights needed',
+          description:
+            'Only administrators see the deployed tokens and download them. What has fired is under Fired.',
+        }}
+      />
+    )
+
   return view === 'deployed' ? (
     <RecordList
       title="Canarytokens"
@@ -164,9 +192,7 @@ function CanarytokensPage() {
       getHref={(row) => `/canarytokens/${encodeURIComponent(row.id)}`}
       emptyState={{
         title: 'No tokens deployed yet',
-        description: isAdmin
-          ? 'Use Create token to plant your first one.'
-          : 'An admin plants them.',
+        description: 'Use Create token to plant your first one.',
       }}
     />
   ) : (

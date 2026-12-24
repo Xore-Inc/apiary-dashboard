@@ -32,7 +32,6 @@ import { HStack, Stack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
-import { Theme } from '@astryxdesign/core/theme'
 import {
   ChevronRightIcon,
   ComputerDesktopIcon,
@@ -40,7 +39,7 @@ import {
   MoonIcon,
   SunIcon,
 } from '@heroicons/react/24/outline'
-import neutralTheme from '#/themes/neutral/members/neutral.js'
+import { InMode } from '#/components/InMode'
 import {
   PANELS,
   PANEL_GROUPS,
@@ -196,7 +195,7 @@ function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
     <StackItem className={`h-1 rounded-full bg-border-strong ${width}`} />
   )
   return (
-    <Theme theme={neutralTheme} mode={mode}>
+    <InMode mode={mode}>
       <VStack height="100%" padding={2} gap={1.5} className="bg-muted">
         <VStack hAlign="center" gap={1}>
           {bar('w-2/3')}
@@ -216,7 +215,7 @@ function ThemePreviewCanvas({ mode }: { mode: 'light' | 'dark' }) {
           </VStack>
         </StackItem>
       </VStack>
-    </Theme>
+    </InMode>
   )
 }
 

@@ -392,6 +392,13 @@ const status = async (
   }
   if (!hashes.length)
     info('no payload linked from /payloads: only the unknown hash was tried')
+  // A canarytoken's artifact is bait: refused on the role before the lookup.
+  const token = await status(req, '/api/canarytoken/none/download')
+  check(
+    token.code === 403,
+    'viewer canarytoken download refused 403',
+    String(token.code),
+  )
 }
 
 // Run artifacts are admin only (APIARY#3976, dash#546): the viewer is refused

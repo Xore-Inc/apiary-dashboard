@@ -122,6 +122,19 @@ for path in '/auth/callback?code=mock&role=admin' '/auth/callback?code=failed' '
 done
 check "the old mock sign-in is just a failure page" "$(acode '/auth/callback?code=mock&role=admin')" 200
 
+step "before sign-in: short answers only"
+# A server function call by a stranger is refused before its body is decoded.
+stranger() { curl -sS --max-time 30 -w ' %{http_code}' -H "Origin: http://localhost:$ANON_PORT" -H 'x-csrf-token: 1' -H 'x-tsr-serverFn: true' -H 'content-type: application/json' --data '{broken' "http://localhost:$ANON_PORT/_serverFn/$1" | tr -d '\0'; }
+check "a server function without a session" "$(stranger checks-no-such-function)" "request: 401 expired 401"
+check "another origin is refused first" "$(acode /_serverFn/checks -X POST -H 'Origin: https://evil.example.test' -H 'x-csrf-token: 1')" 403
+check "readiness says no and nothing else" "$(curl -sS --max-time 15 "http://localhost:$ANON_PORT/readyz")" '{"ok":false}'
+detail="$(printf 'x-service-token: checks' | curl -sS --max-time 15 -H @- "http://localhost:$ANON_PORT/readyz")"
+check "readiness names the listener to the service token" "$(grep -c '"listener":"standard"' <<<"$detail")" 1
+policy="$(curl -s -o /dev/null -D - --max-time 30 "http://localhost:$ANON_PORT/auth/login?fail=unavailable" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p')"
+for rule in "base-uri 'none'" "form-action 'self'" "object-src 'none'"; do
+  check "the policy holds $rule" "$(grep -c "$rule" <<<"$policy")" 1
+done
+
 step "an answer slower than Bun's default 10 s idle window still arrives"
 SLOW_PORT=$((PORT + 2))
 STUB_PORT=$((PORT + 3))

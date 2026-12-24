@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import type { ReportDefinition, ReportPreview } from '#/data/types'
 import { ReportPreviewPages } from './ReportPreviewPages'
 import { automaticChecks } from './ReportWizard'
@@ -94,7 +94,7 @@ describe('automaticChecks', () => {
 describe('ReportPreviewPages without a preview', () => {
   it('draws the structure from the draft, with no counts and one note', () => {
     render(
-      <Theme theme={neutralTheme}>
+      <Theme theme={verbatimTheme}>
         <ReportPreviewPages
           draft={draft}
           preview={null}

@@ -16,7 +16,6 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { ArrowDownTrayIcon, BookmarkIcon } from '@heroicons/react/24/outline'
@@ -40,6 +39,11 @@ import { downloadEvents, downloadJson } from '#/lib/export'
 import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
+import {
+  ReadingLine,
+  RecordedLine,
+  useTapeColumns,
+} from '#/components/LineReading'
 import { useLiveRefresh } from '#/lib/live'
 import { ZoneHeader } from '#/components/ZoneHeader'
 import { OpenInMenu } from '#/components/OpenInMenu'
@@ -54,6 +58,7 @@ import {
   subscribe,
 } from '#/lib/investigations'
 import { useHandedState } from '#/lib/useTypedText'
+import type { RoomyColumn } from '#/lib/columns'
 
 // Each value filter lists every value seen, with counts, under the field.
 const FILTERS: Array<{
@@ -163,7 +168,7 @@ function optionsOf(
   }
 }
 
-const columns: TableColumn<HoneypotEvent>[] = [
+const columns: RoomyColumn<HoneypotEvent>[] = [
   {
     key: 'timestamp',
     header: <ZoneHeader label="Time" />,
@@ -194,8 +199,11 @@ const columns: TableColumn<HoneypotEvent>[] = [
     key: 'srcIp',
     header: 'Source',
     width: pixel(152),
+    deskWidth: 216,
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      // Wraps, so that an address of full length (IPv6) does not push the
+      // country out of the cell: it goes under the address.
+      <HStack gap={1.5} vAlign="center" wrap="wrap">
         <EntityLink kind="source" id={row.srcIp} />
         <Text type="supporting">{row.country ?? '—'}</Text>
         {row.srcIpClaimed && <ClaimedSource claimed={row.srcIpClaimed} />}
@@ -216,8 +224,9 @@ const columns: TableColumn<HoneypotEvent>[] = [
     // The #3213 credential facts, for the two decoys that carry them (#271).
     renderCell: (row) => (
       <VStack gap={0.5}>
-        <Text type="code">{row.summary ?? '—'}</Text>
+        <RecordedLine text={row.summary ?? '—'} reading={row.reading} />
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
+        <ReadingLine reading={row.reading} />
       </VStack>
     ),
   },
@@ -247,6 +256,7 @@ function EventsPage() {
   // Keep the table visible during live refreshes, but discard deferred
   // rows as soon as the filter scope or page changes.
   const scope = hashKey([...counts.queryKey, page])
+  const tapeColumns = useTapeColumns(columns, 'summary')
   const current = useMemo(() => ({ scope, rows }), [scope, rows])
   const deferred = useDeferredData(current)
   const events = deferred?.scope === scope ? deferred.rows : undefined
@@ -310,7 +320,7 @@ function EventsPage() {
       toolbar={<EventFilterBar facets={facets} vocabulary={vocabulary} />}
       rows={data?.rows}
       paging={data}
-      columns={columns}
+      columns={tapeColumns}
       getHref={(row) => entityHref('event', row.id)!}
       getId={(row) => row.id}
       emptyState={{

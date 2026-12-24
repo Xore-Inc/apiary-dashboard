@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { CommandValue } from '#/components/CommandValue'
 import { CredentialStateToken } from '#/components/CredentialStateToken'
 import { credentialStateOf } from '#/lib/credentialState'
@@ -12,9 +13,12 @@ import { formatDateTime, formatNumber } from '#/lib/format'
 import { Panel } from './DashboardBlocks'
 import { SeverityToken } from './SeverityToken'
 import { EntityLink } from './EntityLink'
+import { ReadingLine, RecordedLine, useTapeColumns } from './LineReading'
 import { tableDensity, usePreferences } from '#/lib/prefs'
+import { useDeskWidths } from '#/lib/columns'
+import type { RoomyColumn } from '#/lib/columns'
 
-const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
+const eventColumns = (showSource: boolean): RoomyColumn<HoneypotEvent>[] => [
   {
     key: 'timestamp',
     header: 'Time',
@@ -29,7 +33,7 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
     width: pixel(96),
     renderCell: (row) => <SeverityToken severity={row.severity} />,
   },
-  { key: 'sensor', header: 'Sensor', width: pixel(144) },
+  { key: 'sensor', header: 'Sensor', width: pixel(144), deskWidth: 160 },
   ...(showSource
     ? [
         {
@@ -54,10 +58,11 @@ const eventColumns = (showSource: boolean): TableColumn<HoneypotEvent>[] => [
           ) : row.type === 'command.input' && row.summary ? (
             <CommandValue raw={row.summary} />
           ) : (
-            <Text type="code">{row.summary ?? '—'}</Text>
+            <RecordedLine text={row.summary ?? '—'} reading={row.reading} />
           )}
         </EntityLink>
         {credentialStateOf(row) && <CredentialStateToken event={row} />}
+        <ReadingLine reading={row.reading} />
       </VStack>
     ),
   },
@@ -81,18 +86,22 @@ export function EventsPanel({
   rows?: number
 }) {
   const prefs = usePreferences()
+  const columns = useTapeColumns(
+    useDeskWidths(useMemo(() => eventColumns(showSource), [showSource])),
+    'summary',
+  )
   return (
     <Panel title={title} action={action}>
       {!events ? (
         <SkeletonTable
-          columns={eventColumns(showSource)}
+          columns={columns}
           rows={rows}
           density={tableDensity(prefs)}
         />
       ) : events.length ? (
         <Table
           data={events}
-          columns={eventColumns(showSource)}
+          columns={columns}
           idKey="id"
           density={tableDensity(prefs)}
           textOverflow={prefs?.wrapLongValues ? 'wrap' : 'truncate'}
@@ -107,18 +116,25 @@ export function EventsPanel({
 export const attckUrl = (id: string) =>
   `https://attack.mitre.org/techniques/${id.replaceAll('.', '/')}/`
 
+/** A technique: its id and its name. In a narrow column (a phone) the two
+ * share about a hundred pixels, and the id was cut to one character: the
+ * name moves under the id there, so both are whole. */
+function TechniqueCell({ row }: { row: Technique }) {
+  return (
+    <HStack gap={2} vAlign="center" wrap="wrap">
+      <Token size="sm" color="blue" label={row.id} href={attckUrl(row.id)} />
+      <Text>{row.name}</Text>
+    </HStack>
+  )
+}
+
 const techniqueColumns: TableColumn<Technique>[] = [
   { key: 'tactic', header: 'Tactic', width: pixel(184) },
   {
     key: 'id',
     header: 'Technique',
     width: proportional(2),
-    renderCell: (row) => (
-      <HStack gap={2} vAlign="center">
-        <Token size="sm" color="blue" label={row.id} href={attckUrl(row.id)} />
-        <Text>{row.name}</Text>
-      </HStack>
-    ),
+    renderCell: (row) => <TechniqueCell row={row} />,
   },
   {
     key: 'events',

@@ -69,6 +69,10 @@ export async function runForRequest(
         if (getResponseStatus() === 200) setResponseStatus(200)
       } else if (!(pageRender && error.kind === 'expired'))
         setResponseStatus(error.status)
+    } else if (!user && isServerFnCall(request)) {
+      // A stranger's call that broke: a failure by its status, so the gate
+      // answers it with that alone (server/serverFnGate.ts).
+      setResponseStatus(500)
     }
     throw error
   }

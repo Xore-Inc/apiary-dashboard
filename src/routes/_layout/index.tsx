@@ -70,6 +70,11 @@ import type {
 import { formatNumber, formatTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 import {
+  RecordedLine,
+  RecordedValue,
+  useTapeColumns,
+} from '#/components/LineReading'
+import {
   SensorChips,
   SensorPicker,
   selectedSensors,
@@ -265,8 +270,8 @@ const eventColumns = (zone: string): TableColumn<OverviewEventRow>[] => [
     header: 'Detail',
     width: proportional(3),
     renderCell: (row) => (
-      <EntityLink kind="event" id={row.id}>
-        <Text type="code">{row.summary_display}</Text>
+      <EntityLink kind="event" id={row.id} recorded>
+        <RecordedLine text={row.summary_display} reading={undefined} />
       </EntityLink>
     ),
   },
@@ -284,7 +289,10 @@ function RecentEvents({
   rows: OverviewEventRow[]
   zone: string
 }) {
-  const columns = useMemo(() => eventColumns(zone), [zone])
+  const columns = useTapeColumns(
+    useMemo(() => eventColumns(zone), [zone]),
+    'summary_display',
+  )
   return (
     <Table
       data={rows}
@@ -455,7 +463,7 @@ function ActivityPanel() {
     <Panel
       title="Activity, last 24h"
       action={
-        <HStack gap={2} vAlign="center">
+        <HStack gap={2} vAlign="center" wrap="wrap">
           {offered.length > 0 && (
             <SensorPicker
               label="Sensors"
@@ -586,7 +594,7 @@ function FeedsPanel({ rows }: { rows: Unavailable<SensorFeed[]> }) {
     <Panel
       title="Sensor feeds"
       action={
-        <HStack gap={2} vAlign="center">
+        <HStack gap={2} vAlign="center" wrap="wrap">
           {offered.length > 0 && (
             <SensorPicker
               label="Sensors"
@@ -798,21 +806,13 @@ function CredentialPairsPanel() {
       key: 'username',
       header: 'Username',
       width: proportional(1),
-      renderCell: (row) => (
-        <Text type="code" maxLines={1}>
-          {row.username}
-        </Text>
-      ),
+      renderCell: (row) => <RecordedValue>{row.username}</RecordedValue>,
     },
     {
       key: 'password',
       header: 'Password',
       width: proportional(1),
-      renderCell: (row) => (
-        <Text type="code" maxLines={1}>
-          {row.password}
-        </Text>
-      ),
+      renderCell: (row) => <RecordedValue>{row.password}</RecordedValue>,
     },
     {
       key: 'count',
@@ -865,6 +865,7 @@ function BehaviorView({
             header="Account"
             rows={views.credentials}
             isCode
+            recorded
           />
           {isAdmin && <CredentialPairsPanel />}
           <MiniTable
@@ -878,12 +879,14 @@ function BehaviorView({
             header="Path"
             rows={views.paths}
             isCode
+            recorded
           />
           <MiniTable
             title="SSH/telnet clients"
             header="Banner"
             rows={views.clients}
             isCode
+            recorded
           />
         </Grid>
       )}

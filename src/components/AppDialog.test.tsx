@@ -14,13 +14,13 @@ import {
 import userEvent from '@testing-library/user-event'
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { Theme } from '@astryxdesign/core/theme'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
 
 function Form({ isDirty = false }: { isDirty?: boolean }) {
   const [open, setOpen] = useState(true)
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <p>{open ? 'open' : 'closed'}</p>
       <AppDialog isOpen={open} onClose={() => setOpen(false)} isDirty={isDirty}>
         <Layout
@@ -36,7 +36,7 @@ let acted = 0
 function Confirm() {
   const [open, setOpen] = useState(true)
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <p>{open ? 'open' : 'closed'}</p>
       <ConfirmDialog
         isOpen={open}
@@ -134,7 +134,7 @@ describe('ConfirmDialog', () => {
 function Opened({ fromMenu = false }: { fromMenu?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       {fromMenu ? (
         <>
           <button type="button" aria-controls="menu-1">

@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { Code } from '@astryxdesign/core/Code'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/Stack'
 import { decodeCommand, decodedLabel } from '#/lib/commandDecode'
@@ -24,58 +26,28 @@ function linesOf(segments: DecodedSegment[]): DecodedSegment[][] {
   return lines
 }
 
-/** One line of text: the decoded runs are set in bold, so they are told apart
- * by weight as well as by the label above (not by colour alone). */
-function SegmentLine({
-  segments,
-  maxLines,
-}: {
-  segments: DecodedSegment[]
-  maxLines: number
-}) {
-  if (segments.length === 0)
-    return (
-      <Text type="code" color="inherit">
-        {' '}
-      </Text>
-    )
-  return (
-    <Text type="code" color="inherit" maxLines={maxLines} wordBreak="break-all">
-      {segments.map((segment, index) =>
-        segment.decoded ? (
-          <Text key={index} as="span" type="code" color="inherit" weight="bold">
-            {segment.text}
-          </Text>
-        ) : (
-          <Text key={index} as="span" type="code" color="inherit">
-            {segment.text}
-          </Text>
-        ),
-      )}
-    </Text>
-  )
-}
-
-function Lines({ text, maxLines }: { text: string; maxLines: number }) {
+function Lines({ text }: { text: string }) {
   const lines = text.split('\n')
-  const shown = lines.slice(0, SHOWN_LINES)
   return (
     <VStack gap={0}>
-      {shown.map((line, index) => (
-        <Text
-          key={index}
-          type="code"
-          color="inherit"
-          maxLines={maxLines}
-          wordBreak="break-all"
-        >
-          {line === '' ? ' ' : line}
-        </Text>
-      ))}
+      {/* Their bytes: on tape and whole, the line ends kept. */}
+      <Code>{lines.slice(0, SHOWN_LINES).join('\n')}</Code>
       {lines.length > SHOWN_LINES && (
         <Text type="supporting">{`... ${lines.length - SHOWN_LINES} more lines`}</Text>
       )}
     </VStack>
+  )
+}
+
+/** The words on a piece of tape: whole, or kept to a number of rows with the
+ * rest a hover away. */
+function Clamp({ lines, children }: { lines?: number; children: ReactNode }) {
+  return lines === undefined ? (
+    children
+  ) : (
+    <Text type="code" color="inherit" maxLines={lines} wordBreak="break-all">
+      {children}
+    </Text>
   )
 }
 
@@ -85,12 +57,15 @@ function Lines({ text, maxLines }: { text: string; maxLines: number }) {
  * on the dashboard renders through this one component. */
 export function CommandValue({
   raw,
-  maxLines = 2,
   body = false,
+  tapeLines,
 }: {
   raw: string
-  maxLines?: number
   body?: boolean
+  /** The value stands on tape and whole. Where the same line already stands
+   * whole on the page (an event's own card), this many rows of tape are
+   * enough, the rest a hover away. */
+  tapeLines?: number
 }) {
   const decoding = useMemo(() => decodeCommand(raw), [raw])
   // A structured body (XML, JSON, a form) also gets the formatted view, with
@@ -99,29 +74,46 @@ export function CommandValue({
     body && decoding.decoded === null && formatBody(raw).changed
   return (
     <VStack gap={1}>
-      <Text
-        type="code"
-        color="inherit"
-        maxLines={maxLines}
-        wordBreak="break-all"
-      >
-        {raw}
-      </Text>
+      {/* What they typed: on tape and whole. */}
+      <Code>
+        <Clamp lines={tapeLines}>{raw}</Clamp>
+      </Code>
       {structured && <BodyView raw={raw} maxHeight={320} />}
       {decoding.decoded !== null && (
         <VStack gap={1}>
           <Text type="supporting">{decodedLabel(decoding)}</Text>
-          {linesOf(decoding.segments)
-            .slice(0, SHOWN_LINES)
-            .map((line, index) => (
-              <SegmentLine key={index} segments={line} maxLines={maxLines} />
-            ))}
+          {/* What they sent, decoded: their words too, so on tape and
+              whole, the decoded runs in bold as everywhere. */}
+          <Code>
+            <Clamp lines={tapeLines}>
+              {linesOf(decoding.segments)
+                .slice(0, SHOWN_LINES)
+                .map((line, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && '\n'}
+                    {line.map((segment, at) =>
+                      segment.decoded ? (
+                        <Text
+                          key={at}
+                          as="span"
+                          type="code"
+                          color="inherit"
+                          weight="bold"
+                        >
+                          {segment.text}
+                        </Text>
+                      ) : (
+                        <Fragment key={at}>{segment.text}</Fragment>
+                      ),
+                    )}
+                  </Fragment>
+                ))}
+            </Clamp>
+          </Code>
           {linesOf(decoding.segments).length > SHOWN_LINES && (
             <Text type="supporting">{`... ${linesOf(decoding.segments).length - SHOWN_LINES} more lines`}</Text>
           )}
-          {decoding.hexDump !== null && (
-            <Lines text={decoding.hexDump} maxLines={1} />
-          )}
+          {decoding.hexDump !== null && <Lines text={decoding.hexDump} />}
         </VStack>
       )}
     </VStack>

@@ -213,7 +213,7 @@ export const GROUPS: SpecimenGroup[] = [
           {
             key: 'A',
             title: 'Accent, text and status',
-            note: 'What the active theme gives each role; switch palettes in the toolbar.',
+            note: 'What the theme gives each role; switch mode and contrast in the toolbar.',
             render: () => (
               <VStack gap={3}>
                 <HStack gap={2} wrap="wrap">
@@ -535,11 +535,11 @@ export const GROUPS: SpecimenGroup[] = [
         id: 'code',
         name: 'Code block',
         uses: 'CodeBlock',
-        rule: "Every code block wraps; colors come from the palette's syntax theme.",
+        rule: "Every code block wraps; colors come from the theme's syntax colours.",
         variants: [
           {
             key: 'A',
-            title: 'Wrapped, palette syntax',
+            title: 'Wrapped, theme syntax',
             note: 'Decompiled code from a Ghidra result.',
             render: () => (
               <CodeBlock

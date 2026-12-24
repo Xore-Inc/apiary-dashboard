@@ -144,18 +144,43 @@ describe('probe routes', () => {
       Route.options as unknown as {
         server: { handlers: { GET: () => Promise<Response> | Response } }
       }
-    ).server.handlers.GET
+    ).server.handlers.GET as (context: {
+      request: Request
+    }) => Promise<Response> | Response
   }
+  const ask = (headers: Record<string, string> = {}) => ({
+    request: new Request('http://dash.test/readyz', { headers }),
+  })
 
   it('/readyz answers 200 for a supported backend and 503 for an incompatible one', async () => {
     vi.stubEnv('BACKEND_URL', 'http://b.test')
     vi.stubEnv('BACKEND_MOUNTED_URL', '')
+    vi.stubEnv('SERVICE_TOKEN', 'service-token-for-tests')
     vi.stubGlobal('fetch', backends({ 'http://b.test': supported }))
-    expect((await (await handler('readyz'))()).status).toBe(200)
+    const ready = await (await handler('readyz'))(ask())
+    expect(ready.status).toBe(200)
+    expect(await ready.json()).toEqual({ ok: true })
     vi.stubGlobal('fetch', backends({ 'http://b.test': incompatible }))
-    const refused = await (await handler('readyz'))()
+    const refused = await (await handler('readyz'))(ask())
     expect(refused.status).toBe(503)
-    expect((await refused.json()).listeners[0].reason).toContain(
+    expect(await refused.json()).toEqual({ ok: false })
+    vi.unstubAllEnvs()
+  })
+
+  it('/readyz names the listener and the reason only to the service token', async () => {
+    vi.stubEnv('BACKEND_URL', 'http://b.test')
+    vi.stubEnv('BACKEND_MOUNTED_URL', '')
+    vi.stubEnv('SERVICE_TOKEN', 'service-token-for-tests')
+    vi.stubGlobal('fetch', backends({ 'http://b.test': incompatible }))
+    const wrong = await (
+      await handler('readyz')
+    )(ask({ 'x-service-token': 'service-token-for-testz' }))
+    expect(await wrong.json()).toEqual({ ok: false })
+    const full = await (
+      await handler('readyz')
+    )(ask({ 'x-service-token': 'service-token-for-tests' }))
+    expect(full.status).toBe(503)
+    expect((await full.json()).listeners[0].reason).toContain(
       'unsupported backend API',
     )
     vi.unstubAllEnvs()
@@ -165,7 +190,7 @@ describe('probe routes', () => {
     vi.stubEnv('BACKEND_URL', 'http://b.test')
     const upstream = vi.fn(backends({ 'http://b.test': incompatible }))
     vi.stubGlobal('fetch', upstream)
-    const response = await (await handler('healthz'))()
+    const response = await (await handler('healthz'))(ask())
     expect(response.status).toBe(200)
     expect(upstream).not.toHaveBeenCalled()
     vi.unstubAllEnvs()

@@ -79,20 +79,14 @@ import type {
   ConfigSection,
   DashboardConfig,
   EsStorage,
-  Palette,
   Preferences,
   ServiceLogs,
   ServiceStatus,
   SettingsData,
-  AstryxTheme,
 } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { NAV_SECTIONS } from '#/lib/nav'
 import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
-import { APIARY_PALETTES } from '#/themes/neutral/apiaryPalettes.generated'
-import type { ApiaryPalette } from '#/themes/neutral/apiaryPalettes.generated'
-import { ASTRYX_THEMES } from '#/themes/astryxThemes'
-import { resolveThemeTokens } from '@astryxdesign/core/theme/tokens'
 import { prefetchEnabled, setPrefetchEnabled } from '#/lib/prefetch'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
@@ -303,53 +297,6 @@ function AccountPanel() {
   )
 }
 
-const capitalize = (name: string) =>
-  name === 'y2k' ? 'Y2K' : name[0].toUpperCase() + name.slice(1)
-
-/** APIARY's palettes in its order, then Astryx's own themes; each is a whole
- * theme, so the swatch shows its ground with its accent on it. */
-const PALETTES = [
-  ...(Object.keys(APIARY_PALETTES) as ApiaryPalette[]).map((value) => ({
-    value: value,
-    label: capitalize(value),
-    ground: APIARY_PALETTES[value].light['bg-000'],
-    accent: APIARY_PALETTES[value].light.accent,
-  })),
-  ...(Object.keys(ASTRYX_THEMES) as AstryxTheme[]).map((value) => {
-    const tokens = resolveThemeTokens(ASTRYX_THEMES[value], { mode: 'light' })
-    return {
-      value: value,
-      label: `Astryx ${capitalize(value)}`,
-      ground: tokens['--color-background-surface'],
-      accent: tokens['--color-accent'],
-    }
-  }),
-]
-
-const swatch = (ground: string, accent: string) => (
-  <span
-    aria-hidden
-    style={{
-      display: 'inline-grid',
-      placeItems: 'center',
-      width: 14,
-      height: 14,
-      borderRadius: 999,
-      backgroundColor: ground,
-      boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.15)',
-    }}
-  >
-    <span
-      style={{
-        width: 8,
-        height: 8,
-        borderRadius: 999,
-        backgroundColor: accent,
-      }}
-    />
-  </span>
-)
-
 function AppearancePanel() {
   const { prefs, setPref, locked } = useSettings()
   return (
@@ -362,24 +309,6 @@ function AppearancePanel() {
               isDisabled={locked}
               value={prefs.theme}
               onChange={(theme) => setPref({ theme })}
-            />
-          }
-        />
-        <SettingsRow
-          setting="palette"
-          control={
-            <Selector
-              isDisabled={locked}
-              label="Palette"
-              isLabelHidden
-              width={CONTROL_WIDTH}
-              value={prefs.palette}
-              onChange={(palette) => setPref({ palette: palette as Palette })}
-              options={PALETTES.map((p) => ({
-                value: p.value,
-                label: p.label,
-                icon: swatch(p.ground, p.accent),
-              }))}
             />
           }
         />

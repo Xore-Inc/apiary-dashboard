@@ -47,6 +47,9 @@ type EntityDef = {
   events?: (id: string) => string
   /** Values rendered in monospace (hashes, commands, credentials…). */
   isCode?: boolean
+  /** The value is the visitor's own words (what was typed or sent), not
+   * something we derived: it is set on tape, whole. */
+  isRecorded?: boolean
 }
 
 const q = encodeURIComponent
@@ -137,12 +140,14 @@ export const ENTITIES: Record<EntityKind, EntityDef> = {
     isCode: true,
   },
   url: {
+    isRecorded: true,
     noun: 'URL',
     href: (id) => iocHref('url', id),
     events: (id) => history(id),
     isCode: true,
   },
   credential: {
+    isRecorded: true,
     noun: 'credential pair',
     href: (id) => iocHref('credential', id),
     // A password-only pair (`:pass`, e.g. VNC) has no username to search by.
@@ -153,18 +158,21 @@ export const ENTITIES: Record<EntityKind, EntityDef> = {
     isCode: true,
   },
   command: {
+    isRecorded: true,
     noun: 'command',
     href: (id) => iocHref('command', id),
     events: (id) => history(id),
     isCode: true,
   },
   username: {
+    isRecorded: true,
     noun: 'username',
     href: (id) => iocHref('username', id),
     events: (id) => history(`username:${id}`),
     isCode: true,
   },
   password: {
+    isRecorded: true,
     noun: 'password',
     href: (id) => iocHref('password', id),
     events: (id) => history(id),
@@ -176,6 +184,7 @@ export const ENTITIES: Record<EntityKind, EntityDef> = {
     isCode: true,
   },
   'user-agent': {
+    isRecorded: true,
     noun: 'user agent',
     events: (id) => history(id),
     isCode: true,

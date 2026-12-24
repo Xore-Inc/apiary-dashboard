@@ -3,6 +3,7 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { Card } from '@astryxdesign/core/Card'
+import { Code } from '@astryxdesign/core/Code'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -39,7 +40,10 @@ export function Panel({
   const inRecord = useContext(DetailContext)
   const body = (
     <VStack gap={4}>
-      <HStack hAlign="between" vAlign="center">
+      {/* The head wraps: on a phone a long title, a filter and a link do not
+          fit one line, and what does not fit goes under the title whole
+          instead of being pressed against it or cut by the page. */}
+      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
         <Heading level={3} accessibilityLevel={2}>
           {title}
         </Heading>
@@ -259,6 +263,7 @@ export function CountTable({
   rows,
   countHeader = 'Count',
   isCode = false,
+  recorded = false,
   decode = false,
   linkTo,
   entity,
@@ -271,6 +276,8 @@ export function CountTable({
   rows: CountRow[] | null | undefined
   countHeader?: string
   isCode?: boolean
+  /** The values are the visitor's own words: on tape. */
+  recorded?: boolean
   /** Makes each value a link, e.g. to its own detail page. */
   linkTo?: (label: string) => string
   /** Renders each value as an EntityLink of this kind (page + value menu). */
@@ -288,6 +295,9 @@ export function CountTable({
       renderCell: (row) => {
         const text = decode ? (
           <CommandValue raw={row.label} />
+        ) : recorded || (entity && ENTITIES[entity].isRecorded) ? (
+          // Their words: on tape and whole.
+          <Code>{row.label}</Code>
         ) : isCode || (entity && ENTITIES[entity].isCode) ? (
           <Text type="code" color="inherit" maxLines={1}>
             {row.label}
@@ -343,6 +353,7 @@ export function MiniTable({
   countHeader,
   rows,
   isCode,
+  recorded,
   decode,
   linkTo,
   entity,
@@ -353,6 +364,7 @@ export function MiniTable({
   entity?: EntityKind
   rows: CountRow[] | null | undefined
   isCode?: boolean
+  recorded?: boolean
   decode?: boolean
   linkTo?: (label: string) => string
 }) {
@@ -365,6 +377,7 @@ export function MiniTable({
           countHeader={countHeader}
           rows={rows}
           isCode={isCode}
+          recorded={recorded}
           decode={decode}
           linkTo={linkTo}
           entity={entity}

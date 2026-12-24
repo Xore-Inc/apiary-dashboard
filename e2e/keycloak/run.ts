@@ -21,6 +21,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { toJSONAsync } from 'seroval'
 import type { BrowserContext, Page } from 'playwright-core'
 
 /** The policy under test: a copy of the APIARY realm (SOURCE.json names the
@@ -371,6 +372,46 @@ try {
   check(stored(sid)?.role === 'viewer', 'access alone is a viewer')
   check(stored(sid)?.sub === viewer.id, 'the session is keyed by the subject')
 
+  // The gate in front of the server functions (server/serverFnGate.ts): the
+  // signed-in browser's call is answered, the same call without its session
+  // is not.
+  // `?payload=` is the call's arguments as the client serializes them: none.
+  // The call's address is read from the scripts the page loaded, and both
+  // calls are made from that page: with its cookie, then without.
+  const noArgs = JSON.stringify(await toJSONAsync({ data: [] }))
+  const calls = await one.page.evaluate(async (payload) => {
+    const named =
+      /\(`getSessionUser`,[^)]*\)(?:\.middleware\([^)]*\))?\.handler\([\w$]+\(`([0-9a-f]{16,})`\)\)/
+    let id = ''
+    for (const { name } of performance.getEntriesByType('resource')) {
+      if (!name.endsWith('.js')) continue
+      id = named.exec(await (await fetch(name)).text())?.[1] ?? ''
+      if (id) break
+    }
+    const url = `/_serverFn/${id}?${new URLSearchParams({ payload })}`
+    const headers = { 'x-tsr-serverFn': 'true', 'x-csrf-token': '1' }
+    const answer = async (credentials: RequestCredentials) => {
+      const response = await fetch(url, { headers, credentials })
+      return { status: response.status, body: await response.text() }
+    }
+    return {
+      found: !!id,
+      mine: await answer('same-origin'),
+      stranger: await answer('omit'),
+    }
+  }, noArgs)
+  check(
+    calls.found &&
+      calls.mine.status === 200 &&
+      calls.mine.body.includes('viewer'),
+    "a signed-in browser's server function call passes the gate",
+  )
+  check(
+    calls.stranger.status === 401 &&
+      calls.stranger.body === 'request: 401 expired',
+    'the same call without the session gets the short 401',
+  )
+
   const two = await open()
   const second = await signIn(two.page, boss)
   const adminSid = (await sessionId(two.context))!
@@ -387,13 +428,32 @@ try {
     'a temporary password has to be replaced before any access',
   )
 
-  // The policy as it stands: the realm asks no role of the dashboard's
-  // client, and the dashboard reads "not admin" as viewer.
+  // A dashboard role is required: without one there is no session, the
+  // sign-on session at Keycloak ends, and a page says so.
   const outside = await open()
+  const sessionsBefore = sessionCount()
   await signIn(outside.page, nobody)
   check(
-    stored(await sessionId(outside.context))?.role === 'viewer',
-    'an account with no dashboard role is a viewer (policy as of today)',
+    new URL(outside.page.url()).searchParams.get('code') === 'no-access' &&
+      (await outside.page.getByText('No access to the dashboard').count()) > 0,
+    'an account with no dashboard role lands on the "no access" page',
+  )
+  check(
+    !(await sessionId(outside.context)) && sessionCount() === sessionsBefore,
+    'an account with no dashboard role gets no session',
+  )
+  const nobodySessions = JSON.parse(
+    (await admin(`/users/${nobody.id}/sessions`)).body,
+  ) as unknown[]
+  check(
+    nobodySessions.length === 0,
+    "Keycloak's sign-on session of a refused account is ended",
+  )
+  await outside.page.getByText('Sign out', { exact: true }).click()
+  await outside.page.waitForSelector('#username')
+  check(
+    new URL(outside.page.url()).origin === idp,
+    'signing out from that page ends at the sign-in form, to use another account',
   )
 
   // Refusals.
@@ -437,9 +497,16 @@ try {
   )
 
   // Changed membership and a disabled account reach a live session (#599).
+  const leaver = await account('leaver-test', ['access'])
+  const gone = await open()
+  await signIn(gone.page, leaver)
+  const leaverSid = (await sessionId(gone.context))!
+  check(stored(leaverSid)?.role === 'viewer', 'a second viewer signs in')
   await setRoles(boss.id, 'DELETE', ['admin'])
+  await setRoles(leaver.id, 'DELETE', ['access'])
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: false })
   await sleep(62_000)
+  await protectedPage(leaverSid)
   await protectedPage(adminSid)
   // The request that asks Keycloak, and any beside it, may still be served:
   // the re-check is one per session. Within seconds the cookie is refused.
@@ -455,6 +522,15 @@ try {
   check(
     !opens(next) && !stored(sid),
     'a disabled account loses its session within a minute',
+  )
+  let leaverNext = await protectedPage(leaverSid)
+  for (let i = 0; i < 10 && opens(leaverNext); i++) {
+    await sleep(1000)
+    leaverNext = await protectedPage(leaverSid)
+  }
+  check(
+    !opens(leaverNext) && !stored(leaverSid),
+    'taking the last dashboard role away ends the session within a minute',
   )
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: true })
 
@@ -479,6 +555,69 @@ try {
   check(
     !stored(leaving) && !opens(await protectedPage(leaving)),
     'the cookie saved before sign-out no longer works',
+  )
+
+  // The live checks' own sign-in (e2e/live/): two accounts an operator
+  // excused from a second factor, before and after they get their one-time code.
+  for (const [file, name, roles] of [
+    ['uitest-account', 'uitest-test', ['access']],
+    ['uitest-admin-account', 'uitest-admin-test', ['admin']],
+  ] as const) {
+    const uitest = await account(name, [...roles])
+    await admin(`/users/${uitest.id}`, 'PUT', { requiredActions: [] })
+    writeFileSync(
+      join(work, file),
+      `username=${uitest.username}\npassword=${uitest.password}\n`,
+      { mode: 0o600 },
+    )
+  }
+  const live = (script: string, ...args: string[]) => {
+    const done = spawnSync('bun', [`e2e/live/${script}`, ...args], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        BASE_URL: app,
+        STATE_DIR: work,
+        CHROME_PATH:
+          process.env.CHROME_PATH ??
+          (existsSync('/usr/bin/google-chrome')
+            ? '/usr/bin/google-chrome'
+            : chromium.executablePath()),
+      },
+    })
+    console.log(done.stdout.trim().replace(/^/gm, '      | '))
+    return { ok: done.status === 0, said: done.stdout }
+  }
+  // A realm that asks everybody for a code sends these accounts to set one up.
+  const everybody = JSON.parse(source).authenticationFlows.some(
+    (flow: {
+      alias: string
+      authenticationExecutions: { flowAlias?: string; requirement: string }[]
+    }) =>
+      flow.alias === 'forms' &&
+      flow.authenticationExecutions.some(
+        (step) =>
+          step.flowAlias === 'Browser - Conditional 2FA' &&
+          step.requirement === 'REQUIRED',
+      ),
+  )
+  const plain = live('session-refresh.ts', '--force')
+  check(
+    everybody
+      ? !plain.ok && plain.said.includes('set up a one-time code first')
+      : plain.ok,
+    everybody
+      ? 'the live sign-in without a code says that one has to be set up'
+      : 'the live sign-in works without a code',
+  )
+  check(
+    live('otp-enrol.ts', 'viewer').ok && live('otp-enrol.ts', 'admin').ok,
+    'each test account gets its code and signs in with it',
+  )
+  check(
+    live('session-refresh.ts', '--force').ok,
+    'the live sign-in works with a code',
   )
 
   // The identity provider goes away, then comes back.

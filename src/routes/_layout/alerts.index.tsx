@@ -2,9 +2,8 @@ import { pageSsr } from '#/lib/pageSsr'
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
-import { HStack } from '@astryxdesign/core/Stack'
+import { HStack, StackItem } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
@@ -25,9 +24,13 @@ import { useTypedText } from '#/lib/useTypedText'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertsQuery, openAlertCountQuery } from '#/data/resources'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { describeError } from '#/lib/actionError'
+import { orPending } from '#/lib/pending'
+import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { eventWindow, isRange } from '#/lib/range'
 import type { RangeId, WindowParams } from '#/lib/range'
+import type { RoomyColumn } from '#/lib/columns'
 
 type View = 'new' | 'acknowledged'
 
@@ -37,18 +40,15 @@ export const Route = createFileRoute('/_layout/alerts/')({
     viewTabs: searchTabs({
       label: 'Alert views',
       param: 'view',
+      // The backend's counts over the whole range, not of the rows loaded.
       tabs: (loaded) => {
-        const groups = (loaded as AlertPageData | undefined)?.groups
+        const counts = (loaded as AlertPageData | undefined)?.counts
         return [
-          {
-            id: 'new',
-            label: 'New',
-            count: groups?.filter((g) => !g.acknowledged).length,
-          },
+          { id: 'new', label: 'New', count: counts?.new },
           {
             id: 'acknowledged',
             label: 'Acknowledged',
-            count: groups?.filter((g) => g.acknowledged).length,
+            count: counts?.acknowledged,
           },
         ]
       },
@@ -58,18 +58,21 @@ export const Route = createFileRoute('/_layout/alerts/')({
     view: search.view === 'acknowledged' ? 'acknowledged' : undefined,
   }),
   // The first page of the window the picker chose (?range=, All time by default, APIARY#426).
-  loaderDeps: ({ search }) => ({ range: search.range }),
+  loaderDeps: ({ search }) => ({ range: search.range, view: search.view }),
   loader: ({ deps, context }) =>
     ensure(
       context,
-      alertsQuery({ window: eventWindow(alertRangeOf(deps.range)) }),
+      alertsQuery({
+        window: eventWindow(alertRangeOf(deps.range)),
+        state: deps.view ?? 'new',
+      }),
     ),
   component: AlertsPage,
   // The page itself while its data loads: its own layout, skeleton rows.
   pendingComponent: AlertsPage,
 })
 
-const columns: TableColumn<AlertGroup>[] = [
+const columns: RoomyColumn<AlertGroup>[] = [
   {
     key: 'severity',
     header: 'Severity',
@@ -80,18 +83,29 @@ const columns: TableColumn<AlertGroup>[] = [
     key: 'kind',
     header: 'Kind',
     width: pixel(104),
+    deskWidth: 128,
     renderCell: (row) => <Token label={row.kind} size="sm" />,
   },
   {
     key: 'message',
     header: 'Message',
-    width: proportional(4),
+    // The message is the alert: it is never cut. It wraps, and on a phone
+    // the column ends with the screen, so the whole message is read without
+    // moving the table; one line of it showed 11 of 78 characters.
+    width: proportional(4, { minWidth: 176 }),
     renderCell: (row) => (
-      <HStack gap={1.5} vAlign="center">
+      <HStack gap={1.5} vAlign="start">
         {row.members.length > 1 && (
           <Token label={`×${row.members.length}`} size="sm" />
         )}
-        <Text maxLines={1}>{row.message}</Text>
+        {/* Fills the cell, and breaks a hash that has no space in it. Text
+            applies its word break only together with a line limit, so the
+            limit is one that no alert reaches. */}
+        <StackItem size="fill">
+          <Text textWrap="wrap" wordBreak="break-word" maxLines={40}>
+            {row.message}
+          </Text>
+        </StackItem>
       </HStack>
     ),
   },
@@ -127,8 +141,10 @@ function alertRangeOf(raw: unknown): RangeId {
   return typeof raw === 'string' && isRange(raw) ? raw : 'all'
 }
 
-/** The alert list in the chosen window, newest first, one page of 100 at a time. Each
- * older page is its own cached query, so an acknowledgement reaches every page shown. */
+/** The alert list in the chosen window, newest first, one page of 100 at a time. The
+ * backend keeps the tab's state and the typed text before it pages, so a match older
+ * than the loaded page is found. Each older page is its own cached query, so an
+ * acknowledgement reaches every page shown. */
 function AlertsPage() {
   // Undefined while the route is pending (this component is its own
   // pending state).
@@ -138,20 +154,48 @@ function AlertsPage() {
   })
   const timeWindow = eventWindow(range)
   const windowKey = JSON.stringify(timeWindow)
-  const first = usePageQuery(alertsQuery({ window: timeWindow }))
-  // Cursors of the older pages asked for, in order; they belong to one window.
-  const [walk, setWalk] = useState<{ window: string; cursors: string[] }>()
-  const cursors = walk?.window === windowKey ? walk.cursors : []
+  const { view = 'new' } = Route.useSearch()
+  const [filter, setFilter, field] = useTypedText('filter')
+  // Typing settles before the backend is asked.
+  const text = useDebouncedValue(filter.trim(), 300)
+  const list = { window: timeWindow, state: view }
+  // The unfiltered list stays read while a text is typed: the tabs' counts
+  // come with it, and an acknowledgement refreshes them.
+  const base = usePageQuery(alertsQuery(list))
+  const search = useQuery({
+    ...alertsQuery({ ...list, text }),
+    enabled: text !== '',
+    // The rows on screen stay while the next text of the same list loads.
+    placeholderData: (previous, before) => {
+      const was = before?.queryKey[1] as typeof list | undefined
+      return was?.state === view && JSON.stringify(was.window) === windowKey
+        ? previous
+        : undefined
+    },
+  })
+  const found = orPending(search.data)
+  const first = text ? found : base
+  const searching = text !== '' && (search.isPlaceholderData || !found)
+  // Cursors of the older pages asked for, in order; they belong to one list.
+  const listKey = JSON.stringify([timeWindow, view, text])
+  const [walk, setWalk] = useState<{ list: string; cursors: string[] }>()
+  const cursors = walk?.list === listKey ? walk.cursors : []
   const olderPages = useQueries({
-    queries: cursors.map((after) => alertsQuery({ window: timeWindow, after })),
+    queries: cursors.map((after) =>
+      alertsQuery({ ...list, text: text || undefined, after }),
+    ),
   })
   const tail = olderPages.length ? olderPages[olderPages.length - 1] : undefined
-  const next = tail ? (tail.data?.next ?? null) : (first?.next ?? null)
+  const next = searching
+    ? null
+    : tail
+      ? (tail.data?.next ?? null)
+      : (first?.next ?? null)
   // The newest older page asked for that has not answered yet, or failed: it
   // keeps its button, which retries it (#696).
   const pendingTail = tail && !tail.data ? tail : undefined
   const loadingOlder = tail ? tail.isFetching : false
-  const groups: AlertGroup[] | undefined = first
+  const rows: AlertGroup[] | undefined = first
     ? [
         ...first.groups,
         ...olderPages.flatMap((page) => page.data?.groups ?? []),
@@ -160,11 +204,10 @@ function AlertsPage() {
   const loadOlder = () => {
     if (pendingTail) return void pendingTail.refetch()
     if (!next) return
-    setWalk({ window: windowKey, cursors: [...cursors, next] })
+    setWalk({ list: listKey, cursors: [...cursors, next] })
   }
   const acknowledgeAll = useDataMutation(acknowledgeAllAlertsWrite())
   const isAdmin = useIsAdmin()
-  const [filter, setFilter, field] = useTypedText('filter')
   // The open alerts the confirmation is about, as the backend counted them.
   const [confirming, setConfirming] = useState<{
     window: WindowParams
@@ -175,10 +218,7 @@ function AlertsPage() {
   const [counting, setCounting] = useState(false)
   const toast = useToast()
   const queryClient = useQueryClient()
-  const { view = 'new' } = Route.useSearch()
 
-  const open = groups?.filter((g) => !g.acknowledged)
-  const acked = groups?.filter((g) => g.acknowledged)
   const askAll = async () => {
     setCounting(true)
     try {
@@ -193,13 +233,10 @@ function AlertsPage() {
       setCounting(false)
     }
   }
-  const needle = filter.trim().toLowerCase()
-  const rows = (view === 'new' ? open : acked)?.filter(
-    (g) =>
-      !needle ||
-      g.message.toLowerCase().includes(needle) ||
-      g.members.some((m) => m.key.toLowerCase().includes(needle)),
-  )
+  // What the text finds under the other tab, so it is not missed.
+  const other = view === 'new' ? 'acknowledged' : 'new'
+  const elsewhere = text ? (first?.matching?.[other] ?? 0) : 0
+  const problem = error ?? (search.error && describeError(search.error))
 
   return (
     <>
@@ -208,8 +245,8 @@ function AlertsPage() {
         description="Persistent alert state, cooldowns, and acknowledgments. Acknowledging moves an alert from New to Acknowledged until it is reopened."
         actions={
           <HStack gap={2} vAlign="center">
-            {error && (
-              <FieldStatus type="error" variant="detached" message={error} />
+            {problem && (
+              <FieldStatus type="error" variant="detached" message={problem} />
             )}
             {isAdmin && (
               <Button
@@ -217,7 +254,7 @@ function AlertsPage() {
                 size="sm"
                 variant="secondary"
                 isLoading={counting}
-                isDisabled={!first?.total}
+                isDisabled={!base || base.counts?.new === 0}
                 onClick={() => void askAll()}
               />
             )}
@@ -239,10 +276,16 @@ function AlertsPage() {
         }
         summary={
           first ? (
-            <HStack gap={2} vAlign="center">
+            // Wraps: on a phone the sentence took the row and the button
+            // beside it was left with "Load older …".
+            <HStack gap={2} vAlign="center" wrap="wrap">
               <Text type="supporting">
-                Showing {formatNumber(groups?.length ?? 0)} of{' '}
-                {formatNumber(first.total)} alerts in the range, newest first
+                Showing {formatNumber(rows?.length ?? 0)} of{' '}
+                {formatNumber(first.total)} alerts in the range
+                {text ? ' that match' : ''}, newest first
+                {elsewhere
+                  ? `; ${formatNumber(elsewhere)} more match under ${other === 'new' ? 'New' : 'Acknowledged'}`
+                  : ''}
               </Text>
               {(next || pendingTail) && (
                 <Button
@@ -267,13 +310,12 @@ function AlertsPage() {
         getId={(row) => row.id}
         getHref={(row) => `/alerts/${encodeURIComponent(alertKeyOf(row))}`}
         emptyState={
-          next || pendingTail || needle
+          text
             ? {
-                title: 'No matching alerts loaded',
-                description:
-                  next || pendingTail
-                    ? 'Older alerts in the range are not loaded yet.'
-                    : 'No alert in the range matches the filter.',
+                title: 'No matching alerts',
+                description: elsewhere
+                  ? `${formatNumber(elsewhere)} match under ${other === 'new' ? 'New' : 'Acknowledged'}.`
+                  : 'No alert in the range matches the filter.',
               }
             : view === 'new'
               ? {

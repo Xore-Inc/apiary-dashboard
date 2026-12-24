@@ -54,22 +54,22 @@ const columns: TableColumn<Recording>[] = [
   {
     key: 'session',
     header: 'Session',
-    width: proportional(2),
+    // Twelve characters on tape need 136: at the default floor of 120 a
+    // phone showed ten of them.
+    width: proportional(2, { minWidth: 136 }),
     renderCell: (row) => <Text type="code">{row.session}</Text>,
   },
   {
-    key: 'sizeBytes',
+    key: 'sizeDisplay',
     header: 'Size',
     width: pixel(88),
     align: 'end',
-    renderCell: (row) => `${(row.sizeBytes / 1024).toFixed(1)} KB`,
   },
   {
-    key: 'durationMs',
+    key: 'durationDisplay',
     header: 'Duration',
     width: pixel(104),
     align: 'end',
-    renderCell: (row) => `${(row.durationMs / 1000).toFixed(1)} s`,
   },
 ]
 

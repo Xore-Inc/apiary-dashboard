@@ -52,6 +52,7 @@ import { useTypedText } from '#/lib/useTypedText'
 import { CursorPager } from './CursorPager'
 import { MiniTable, Panel, StatTile } from './DashboardBlocks'
 import { EventsPanel } from './DetailBlocks'
+import { ReadingLine, RecordedLine, tiesOf } from './LineReading'
 import { EntityLink } from './EntityLink'
 import { PanelBackendGap } from './PanelBackendGap'
 import { SeverityToken } from './SeverityToken'
@@ -78,6 +79,7 @@ function byHour(items: TimelineItem[]): Map<string, TimelineItem[]> {
   return groups
 }
 
+/** The entries of one hour. */
 function TimelineRows({
   items,
   showKinds,
@@ -85,6 +87,16 @@ function TimelineRows({
   items: TimelineItem[]
   showKinds: boolean
 }) {
+  // The number that ties a line's marked parts to its sentences: counted
+  // through the lines that stand together under one hour.
+  const ties = new Map<TimelineItem, number>()
+  let next = 1
+  for (const item of items) {
+    const count = tiesOf(item.reading)
+    if (count === 0) continue
+    ties.set(item, next)
+    next += count
+  }
   return (
     <List density="compact" hasDividers>
       {items.map((item) => (
@@ -92,15 +104,36 @@ function TimelineRows({
           key={`${item.kind}-${item.id}`}
           // Titles carry attacker strings (long paths without spaces): they break anywhere.
           label={
-            <Text color="inherit" maxLines={2} wordBreak="break-all">
-              {item.href ? (
-                <Link href={item.href}>{item.title}</Link>
-              ) : (
-                item.title
-              )}
-            </Text>
+            item.recorded ? (
+              // Their words: on tape and whole, the reading under them.
+              <VStack gap={0.5}>
+                <RecordedLine
+                  text={item.title}
+                  reading={item.reading}
+                  tie={ties.get(item)}
+                  href={item.href}
+                />
+                <ReadingLine reading={item.reading} tie={ties.get(item)} />
+              </VStack>
+            ) : (
+              <Text color="inherit" maxLines={2} wordBreak="break-all">
+                {item.href ? (
+                  <Link href={item.href}>{item.title}</Link>
+                ) : (
+                  item.title
+                )}
+              </Text>
+            )
           }
-          description={item.detail}
+          // As a node, so that it may take a second line where one does not
+          // hold it (a phone): a plain string is cut to one.
+          description={
+            item.detail && (
+              <Text type="supporting" maxLines={2}>
+                {item.detail}
+              </Text>
+            )
+          }
           startContent={<Text type="supporting">{formatClock(item.at)}</Text>}
           endContent={
             <HStack gap={1}>
@@ -171,22 +204,27 @@ function TimelinePages({
   return (
     <VStack gap={4} aria-busy={read.isPlaceholderData || undefined}>
       {showKinds && (
-        // Many kinds do not fit a phone: the control scrolls in its own row.
+        // Many kinds do not fit a phone: the control scrolls in its own row,
+        // at its own width (dash#844).
         <StackItem isScrollable>
-          <SegmentedControl
-            label="Timeline kinds"
-            size="sm"
-            value={move.kind}
-            onChange={(value) => setMove({ kind: value, page: 1 })}
-          >
-            {page.kinds.map((k) => (
-              <SegmentedControlItem
-                key={k.value}
-                value={k.value}
-                label={k.label}
-              />
-            ))}
-          </SegmentedControl>
+          <HStack>
+            <StackItem size="static">
+              <SegmentedControl
+                label="Timeline kinds"
+                size="sm"
+                value={move.kind}
+                onChange={(value) => setMove({ kind: value, page: 1 })}
+              >
+                {page.kinds.map((k) => (
+                  <SegmentedControlItem
+                    key={k.value}
+                    value={k.value}
+                    label={k.label}
+                  />
+                ))}
+              </SegmentedControl>
+            </StackItem>
+          </HStack>
         </StackItem>
       )}
       <Text type="supporting">
@@ -233,22 +271,33 @@ export function Timeline({
     <VStack gap={4}>
       {kinds.length > 1 && (
         // Many kinds do not fit a phone: the control scrolls in its own row.
+        // It stands in a row as an item of its own size, because on its own
+        // it takes the width it is given and cuts its labels to fit (the
+        // counts went first, dash#844); this way it keeps its width and the
+        // row scrolls.
         <StackItem isScrollable>
-          <SegmentedControl
-            label="Timeline kinds"
-            size="sm"
-            value={kind}
-            onChange={(value) => setKind(value as 'all' | TimelineKind)}
-          >
-            <SegmentedControlItem value="all" label={`All (${items.length})`} />
-            {kinds.map((k) => (
-              <SegmentedControlItem
-                key={k}
-                value={k}
-                label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`}
-              />
-            ))}
-          </SegmentedControl>
+          <HStack>
+            <StackItem size="static">
+              <SegmentedControl
+                label="Timeline kinds"
+                size="sm"
+                value={kind}
+                onChange={(value) => setKind(value as 'all' | TimelineKind)}
+              >
+                <SegmentedControlItem
+                  value="all"
+                  label={`All (${items.length})`}
+                />
+                {kinds.map((k) => (
+                  <SegmentedControlItem
+                    key={k}
+                    value={k}
+                    label={`${KIND_LABEL[k]} (${items.filter((i) => i.kind === k).length})`}
+                  />
+                ))}
+              </SegmentedControl>
+            </StackItem>
+          </HStack>
         </StackItem>
       )}
       {[...groups].map(([hour, list]) => (
@@ -295,7 +344,8 @@ const sessionColumns: TableColumn<SessionSummary>[] = [
   {
     key: 'commands',
     header: 'Commands',
-    width: pixel(88),
+    // The head needs 96: at 88 it read "Comman…".
+    width: pixel(96),
     align: 'end',
     renderCell: (row) =>
       row.commands === undefined ? '—' : formatNumber(row.commands),

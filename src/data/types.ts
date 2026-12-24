@@ -61,6 +61,22 @@ export interface Sensor extends Record<string, unknown> {
   lastSeen: string
 }
 
+/** What a recorded line means: the backend's sentences, each with the rule
+ * that made it, the fields the rule read, and the part of the line it quotes
+ * (UTF-16 code units, end exclusive). The quoted part is the decisive part of
+ * a command, unless `whole_command` says that the sentence is about the
+ * command as a whole: the offsets then only say which command. */
+export interface LineReading {
+  clauses: Array<{
+    text: string
+    rule: string
+    fields: string[]
+    start?: number
+    end?: number
+    whole_command?: boolean
+  }>
+}
+
 export interface HoneypotEvent extends Record<string, unknown> {
   id: string
   timestamp: string
@@ -88,6 +104,9 @@ export interface HoneypotEvent extends Record<string, unknown> {
   password?: string
   command?: string
   summary?: string
+  /** What `summary` means, from a fixed rule in the backend; absent when no
+   * rule covers the line. Its spans are offsets into `summary`. */
+  reading?: LineReading
   /** The short one-line headline the page title uses (D3 #4035). */
   headline?: string
   /** The sensor's own event name: `cowrie.login.failed`, `handshake`, `NEW_CONNECTION`, … */
@@ -900,6 +919,9 @@ export interface Recording extends Record<string, unknown> {
   shasum: string
   sizeBytes: number
   durationMs: number
+  /** The two written out by the backend (`4.0 KB`, `5 m 3 s`). */
+  sizeDisplay: string
+  durationDisplay: string
 }
 
 export interface Replay {
@@ -929,10 +951,26 @@ export interface AlertRecord {
 }
 
 /** One page of the alert list: its groups (one per alert), the total in the window, and the cursor of the next page. */
+/** Alerts by state, as the backend counts them. */
+export interface AlertCounts {
+  all: number
+  new: number
+  acknowledged: number
+}
+
+/** The alerts a list keeps: those still open, or the acknowledged ones. */
+export type AlertState = 'new' | 'acknowledged'
+
 export interface AlertPageData {
   groups: AlertGroup[]
+  /** How many alerts the window, state and text leave. */
   total: number
   next: string | null
+  /** Over the whole window, whatever the filters; on the first page only,
+   * and missing from a backend that does not count. */
+  counts: AlertCounts | null
+  /** The same over the alerts the text finds. */
+  matching: AlertCounts | null
 }
 
 /** Same-rule alerts folded into one row (hashes/IPs blanked in the message). */
@@ -3069,8 +3107,6 @@ export interface MailAddress {
 /** Per-operator preferences, as the preference store keeps them. */
 export interface Preferences {
   theme: 'system' | 'dark' | 'light'
-  /** Accent palette from the shared theme. */
-  palette: Palette
   density: 'comfortable' | 'compact'
   motion: 'system' | 'on' | 'off'
   highContrast: boolean
@@ -3103,29 +3139,6 @@ export interface Preferences {
   notifyCanary: boolean
   defaultWindow: string
 }
-
-/** One of APIARY's nine palette themes, or one of Astryx's own themes. */
-export type Palette =
-  | 'claude'
-  | 'slate'
-  | 'sage'
-  | 'lavender'
-  | 'lime'
-  | 'amber'
-  | 'ocean'
-  | 'rose'
-  | 'neon'
-  | AstryxTheme
-
-/** The themes Astryx ships (`astryx theme list`), whole designs of their own. */
-export type AstryxTheme =
-  | 'neutral'
-  | 'butter'
-  | 'chocolate'
-  | 'gothic'
-  | 'matcha'
-  | 'stone'
-  | 'y2k'
 
 /** Dashboard configuration, by section, as the config store keeps it.
  * Every write is validated first and recorded as a revision. */
@@ -4085,6 +4098,10 @@ export interface TimelineItem extends Record<string, unknown> {
   detail?: string
   severity?: Severity
   href?: string
+  /** The title is the recorded line itself, not our words about it. */
+  recorded?: boolean
+  /** What that line means (readings); only on a recorded title. */
+  reading?: LineReading
 }
 
 /** The page of a list the backend pages: `rangeText` is "51–100 of 420". */

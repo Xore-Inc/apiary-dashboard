@@ -23,7 +23,7 @@ import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '#/data/errors'
 import { beginReauth, resetReauth } from '#/lib/reauth'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { AutomationProfileDialog } from './AutomationProfileDialog'
 
 const write = vi.hoisted(() => vi.fn())
@@ -70,7 +70,7 @@ const DRAFT = {
 function Page() {
   const [open, setOpen] = useState(true)
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <p>{open ? 'editor open' : 'editor closed'}</p>
       {open && (
         <AutomationProfileDialog

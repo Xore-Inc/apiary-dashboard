@@ -125,6 +125,7 @@ describe('mintServiceAssertion', () => {
       exp: 1_800_000_060,
       htm: 'POST',
       htu: '/api/v1/workbench/runs/run_1/shares/s%201/open',
+      htq: '47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU',
     })
     expect(claims.jti).toMatch(/^[A-Za-z0-9_-]{22}$/)
     expect('role' in claims || 'username' in claims).toBe(false)

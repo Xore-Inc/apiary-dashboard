@@ -427,10 +427,6 @@ describe('run artifacts are admin-only, and every download carries its user (das
         '/api/v1/github-analysis/',
         () => asUser(rawReport('github-analysis', sha), viewer),
       ],
-      [
-        '/api/v1/canarytokens/',
-        () => asUser(canarytokenFile('canarytoken-abc123'), viewer),
-      ],
     ]
     for (const [prefix, run] of cases) {
       vi.unstubAllGlobals()
@@ -704,13 +700,26 @@ describe('the reports, canarytokens and raw reports', () => {
     expect(calls).toEqual([])
   })
 
+  it('refuses a viewer a canarytoken artifact before any call', async () => {
+    const calls = stub({})
+    for (const user of [
+      { name: 'Analyst', email: 'a@example.test', roles: ['viewer'] },
+      null,
+    ]) {
+      const response = await asUser(canarytokenFile('canarytoken-abc123'), user)
+      expect(response.status).toBe(403)
+      expect(await response.text()).toBe('administrator role required')
+    }
+    expect(calls).toEqual([])
+  })
+
   it('serves a canarytoken artifact from canarytokens.rs::download', async () => {
     const calls = stub({
       '/api/v1/canarytokens/': bytes('%PDF-1.7', 'application/pdf'),
     })
-    const response = await serve(
-      'http://dashboard.test/api/canarytoken/canarytoken-abc123/download',
+    const response = await asUser(
       canarytokenFile('canarytoken-abc123'),
+      operator,
     )
     expect(response.status).toBe(200)
     expect(new URL(calls[0]).pathname).toBe(

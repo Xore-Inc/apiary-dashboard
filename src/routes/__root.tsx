@@ -47,15 +47,16 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         title: 'APIARY',
       },
       // The browser's own chrome (mobile address bar, tab strip) in the page's
-      // ground: ivory in light, charcoal in dark (DESIGN.md).
+      // ground: the theme's paper, light and dark (themes/apiary/roles.ts;
+      // roles.test.ts holds the two together).
       {
         name: 'theme-color',
-        content: '#f7f6f2',
+        content: '#f6f5f1',
         media: '(prefers-color-scheme: light)',
       },
       {
         name: 'theme-color',
-        content: '#20201f',
+        content: '#232327',
         media: '(prefers-color-scheme: dark)',
       },
     ],
@@ -64,9 +65,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         rel: 'stylesheet',
         href: appCss,
       },
-      // The APIARY favicon set, rebuilt by scripts/brand-assets.sh from the
-      // hand-authored honeycomb-cell mark (public/brand/*.svg): the mark at
-      // small sizes, the touch icon and the install manifest.
+      // The favicon set, rebuilt by scripts/brand-assets.sh from the mark
+      // (public/brand/verbatim/apiary-mark.svg): the mark at small sizes,
+      // the touch icon and the install manifest.
       { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
       {
         rel: 'icon',
@@ -85,7 +86,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   // The operator's preferences shape the whole document: theme mode,
-  // palette, contrast, motion, evidence text, and how times read. They go to
+  // contrast, motion, evidence text, and how times read. They go to
   // the data cache (and so to the browser with the HTML, once); the loader's
   // own data is the browser's time zone, resolved here so the server renders
   // it too (lib/prefs.ts).
@@ -102,7 +103,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 /** Preferences as root attributes; styles.css keys the overrides on them.
- * Palette and contrast are not among them: they pick the Astryx theme. */
+ * Contrast is not among them: it picks the version of the theme. */
 function rootAttributes(
   prefs: Preferences | undefined,
 ): Record<string, string | undefined> {
@@ -144,7 +145,7 @@ function useTimePreferences(prefs: RootPreferences | undefined) {
 function RootDocument({ children }: { children: React.ReactNode }) {
   const prefs = usePreferences()
   useTimePreferences(prefs)
-  const theme = useAppTheme(prefs?.palette, prefs?.highContrast)
+  const theme = useAppTheme(prefs?.highContrast)
   // From here on the router takes every link click (lib/earlyNavigation.ts).
   useEffect(markHydrated, [])
   const router = useRouter()

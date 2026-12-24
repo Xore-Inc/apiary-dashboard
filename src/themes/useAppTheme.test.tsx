@@ -1,19 +1,18 @@
 // @vitest-environment jsdom
-// The page's theme is its own chunk (#578): the first render waits for it,
-// and a later change keeps the current theme on screen until the next one
-// has loaded, never a blank page.
+// Each version of the theme is its own chunk (#578): the first render waits
+// for it, and a change of the contrast preference keeps the current version
+// on screen until the next one has loaded, never a blank page.
 import { Suspense } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { loadTheme, loadedTheme, useAppTheme } from './appTheme'
-import type { Palette } from '#/data/types'
 
-function Probe({ palette }: { palette: Palette }) {
-  return <p>{useAppTheme(palette).name}</p>
+function Probe({ highContrast }: { highContrast: boolean }) {
+  return <p>{useAppTheme(highContrast).name}</p>
 }
-const view = (palette: Palette) => (
+const view = (highContrast: boolean) => (
   <Suspense fallback={<p>loading</p>}>
-    <Probe palette={palette} />
+    <Probe highContrast={highContrast} />
   </Suspense>
 )
 
@@ -21,26 +20,26 @@ afterEach(cleanup)
 
 describe('useAppTheme', () => {
   it('waits for the first theme, then renders it', async () => {
-    expect(loadedTheme('neutral-sage')).toBeUndefined()
+    expect(loadedTheme('verbatim')).toBeUndefined()
     await act(async () => {
-      render(view('sage'))
-      await loadTheme('neutral-sage')
+      render(view(false))
+      await loadTheme('verbatim')
     })
-    expect(screen.getByText('neutral-sage')).toBeTruthy()
+    expect(screen.getByText('verbatim')).toBeTruthy()
   })
 
   it('keeps the current theme until the next one has loaded', async () => {
-    const { rerender } = render(view('sage'))
-    expect(screen.getByText('neutral-sage')).toBeTruthy()
-    expect(loadedTheme('neutral-rose')).toBeUndefined()
+    const { rerender } = render(view(false))
+    expect(screen.getByText('verbatim')).toBeTruthy()
+    expect(loadedTheme('verbatim-hc')).toBeUndefined()
     await act(async () => {
-      rerender(view('rose'))
+      rerender(view(true))
     })
     // Not loaded yet: still the current theme, never the fallback.
-    expect(loadedTheme('neutral-rose')).toBeUndefined()
+    expect(loadedTheme('verbatim-hc')).toBeUndefined()
     expect(screen.queryByText('loading')).toBeNull()
-    expect(screen.getByText('neutral-sage')).toBeTruthy()
-    await act(() => loadTheme('neutral-rose'))
-    expect(screen.getByText('neutral-rose')).toBeTruthy()
+    expect(screen.getByText('verbatim')).toBeTruthy()
+    await act(() => loadTheme('verbatim-hc'))
+    expect(screen.getByText('verbatim-hc')).toBeTruthy()
   })
 })

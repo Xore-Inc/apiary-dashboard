@@ -7,7 +7,7 @@
 // token alone. It now carries `x-service-assertion` instead: a compact JWS,
 // `{"alg":"EdDSA","typ":"JWT","kid":...}`, signed with an Ed25519 key of its
 // own, never the user-assertion key (a boot refusal holds the two apart). It
-// is minted per call, bound to one request by `htm`/`htu`, addressed to the
+// is minted per call, bound to one request by `htm`/`htu`/`htq`, addressed to the
 // one backend instance it goes to (`aud`, see `backendAudience`), carries a
 // one-time `jti`, and is sent ALONE: never with the bearer or an actor header,
 // which the backend refuses as two credentials or as a service acting as a
@@ -30,7 +30,13 @@ import {
 } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { readSecret } from './secret'
-import { ACTOR_ASSERTION_AUDIENCE, htuOf, readActorKey } from './actorAssertion'
+import {
+  ACTOR_ASSERTION_AUDIENCE,
+  htqOf,
+  htuOf,
+  readActorKey,
+} from './actorAssertion'
+import type { Target } from './actorAssertion'
 
 export const SERVICE_ASSERTION_HEADER = 'x-service-assertion'
 export const SERVICE_ASSERTION_KEY_GATE_CODE = 'E-SERVICE-ASSERTION-KEY'
@@ -60,8 +66,11 @@ export const SERVICE_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'POST', path: /^\/api\/v1\/workbench\/shares\/open$/ },
 ]
 
-export const serviceRouteAllowed = (method: string, path: string): boolean => {
-  const htu = htuOf(path)
+export const serviceRouteAllowed = (
+  method: string,
+  target: Target,
+): boolean => {
+  const htu = htuOf(target)
   return SERVICE_ROUTES.some(
     (route) => route.method === method && route.path.test(htu),
   )
@@ -210,17 +219,17 @@ export function backendAudiencePolicy(
 const b64 = (value: string | Buffer): string =>
   Buffer.from(value).toString('base64url')
 
-/** The service assertion for `method path` at `aud`, or undefined when no key
+/** The service assertion for `method target` at `aud`, or undefined when no key
  * is configured or the call is not on this identity's allow-list. */
 export function mintServiceAssertion(
   method: string,
-  path: string,
+  target: Target,
   aud: string,
   nowMs: number = Date.now(),
   env: Env = process.env,
 ): string | undefined {
   const active = activeKey(env)
-  if (!active || !serviceRouteAllowed(method, path)) return undefined
+  if (!active || !serviceRouteAllowed(method, target)) return undefined
   const iat = Math.floor(nowMs / 1000)
   const header = b64(
     JSON.stringify({ alg: 'EdDSA', typ: 'JWT', kid: active.kid }),
@@ -236,7 +245,8 @@ export function mintServiceAssertion(
     exp: iat + SERVICE_ASSERTION_LIFETIME_SECS,
     jti: randomBytes(16).toString('base64url'),
     htm: method,
-    htu: htuOf(path),
+    htu: htuOf(target),
+    htq: htqOf(target),
   }
   const input = `${header}.${b64(JSON.stringify(claims))}`
   return `${input}.${b64(sign(null, Buffer.from(input), active.key))}`

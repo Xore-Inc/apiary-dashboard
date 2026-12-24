@@ -53,7 +53,7 @@ function IocOverview() {
   const rep = reputationArgs(kind, value)
   return (
     <VStack gap={4}>
-      {kind === 'command' && <CommandValue raw={value} maxLines={0} />}
+      {kind === 'command' && <CommandValue raw={value} />}
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
         <StatTile
           label="Events"

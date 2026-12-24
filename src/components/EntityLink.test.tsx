@@ -3,6 +3,7 @@
 // captured value with a NUL byte (the edge proxy answers 400 to %00).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
+import { CommandValue } from './CommandValue'
 import { EntityLink } from './EntityLink'
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => () => {} }))
@@ -19,6 +20,40 @@ describe('EntityLink', () => {
           a.getAttribute('href')?.includes(encodeURIComponent('uname -a')),
         ),
     ).toBe(true)
+  })
+
+  it('sets a command and its decoded form on tape, whole', () => {
+    // An invented command: the hex spells "TEST".
+    const raw = "echo -e '\\x54\\x45\\x53\\x54'"
+    const { container } = render(<EntityLink kind="command" id={raw} />)
+    const tapes = [...container.querySelectorAll('code')].map(
+      (code) => code.textContent,
+    )
+    // What they sent, then what it decodes to: both whole, nothing clamped.
+    expect(tapes).toEqual([raw, "echo -e 'TEST'"])
+    // The link is not underlined through their words: the tape has a rule
+    // under it instead.
+    const link = container.querySelector('a')
+    expect(link?.className).toContain('border-b')
+  })
+
+  it('keeps a command to three rows of tape where the same line stands whole on the page already', () => {
+    const raw = "echo -e '\\x54\\x45\\x53\\x54'"
+    const { container } = render(
+      <EntityLink kind="command" id={raw}>
+        <CommandValue raw={raw} tapeLines={3} />
+      </EntityLink>,
+    )
+    const tapes = [...container.querySelectorAll('code')]
+    // Still their words, all of them in the page (the rest is a hover away).
+    expect(tapes.map((code) => code.textContent)).toEqual([
+      raw,
+      "echo -e 'TEST'",
+    ])
+    for (const tape of tapes)
+      expect(
+        tape.querySelector<HTMLElement>('[style]')?.style.webkitLineClamp,
+      ).toBe('3')
   })
 
   it('shows a value with a NUL byte without a link', () => {

@@ -10,9 +10,12 @@
 // every script tag the framework and react-dom emit.
 //
 // default-src 'self' (Xore, 2026-11-27): everything comes from the dashboard
-// itself except the attack map's tiles and the proxy's analytics script. Inline styles stay allowed because
-// Astryx needs them; inline scripts need the nonce. A proxy in front must not
-// replace this header. CSP_CONNECT_SRC adds origins the browser may open a
+// itself except the attack map's tiles and the proxy's analytics script.
+// Inline scripts need the nonce. Inline styles stay allowed: Astryx, the map,
+// the charts, the graph and the terminal set style attributes (which no nonce
+// or hash covers) and some add style elements at run time without a nonce. No
+// <base> element, and a form may only post to the dashboard itself. A proxy
+// in front must not replace this header. CSP_CONNECT_SRC adds origins the browser may open a
 // socket to (a sandbox VNC bridge on another host), space separated.
 import { randomBytes } from 'node:crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -59,7 +62,8 @@ export function buildCsp(
     `connect-src 'self' ${env.CSP_CONNECT_SRC?.trim() ?? ''}`.trim(),
     "frame-src 'self' blob:",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
+    "form-action 'self'",
     "frame-ancestors 'self'",
   ].join('; ')
 }

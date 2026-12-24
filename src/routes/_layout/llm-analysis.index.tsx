@@ -28,6 +28,7 @@ import { ensure, usePageQuery } from '#/lib/query'
 import { llmAnalysesQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 import { useTypedText } from '#/lib/useTypedText'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/llm-analysis/')({
   ssr: pageSsr,
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/_layout/llm-analysis/')({
   pendingComponent: LlmAnalysisPage,
 })
 
-const columns: TableColumn<LlmAnalysis>[] = [
+const columns: RoomyColumn<LlmAnalysis>[] = [
   {
     key: 'timestamp',
     header: 'Analyzed',
@@ -54,6 +55,8 @@ const columns: TableColumn<LlmAnalysis>[] = [
     key: 'docType',
     header: 'Type',
     width: pixel(168),
+    // Both labels whole: "AI-generated" says where the row comes from.
+    deskWidth: 216,
     renderCell: (row) => (
       <HStack gap={1} vAlign="center">
         <Token label={row.docType} size="sm" color="blue" />
@@ -67,18 +70,27 @@ const columns: TableColumn<LlmAnalysis>[] = [
     width: pixel(104),
     renderCell: (row) => <SeverityToken severity={row.severity} />,
   },
-  { key: 'intent', header: 'Intent', width: pixel(136) },
+  { key: 'intent', header: 'Intent', width: pixel(136), deskWidth: 160 },
   {
     key: 'summary',
     header: 'Summary',
     width: proportional(3),
+    // Two lines: the columns beside it are as wide as their values at a
+    // desk, and one line of the summary showed less for it.
     renderCell: (row) =>
-      row.summary ? row.summary : <Text type="supporting">(no summary)</Text>,
+      row.summary ? (
+        <Text maxLines={2} textWrap="wrap">
+          {row.summary}
+        </Text>
+      ) : (
+        <Text type="supporting">(no summary)</Text>
+      ),
   },
   {
     key: 'sessionId',
     header: 'Evidence',
     width: pixel(88),
+    deskWidth: 96,
     renderCell: (row) => <EvidenceLink row={row} />,
   },
 ]

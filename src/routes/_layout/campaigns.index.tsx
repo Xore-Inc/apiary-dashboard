@@ -18,6 +18,7 @@ import { apiHref } from '#/lib/apiHref'
 import { formatNumber, formatTime } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { networkCampaignsQuery } from '#/data/resources'
+import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/campaigns/')({
   ssr: pageSsr,
@@ -28,11 +29,12 @@ export const Route = createFileRoute('/_layout/campaigns/')({
 
 const cidrHref = (cidr: string) => `/campaigns/${encodeURIComponent(cidr)}`
 
-const columns: TableColumn<NetworkCampaign>[] = [
+const columns: RoomyColumn<NetworkCampaign>[] = [
   {
     key: 'score',
     header: 'Score',
     width: pixel(64),
+    deskWidth: 76,
     align: 'end',
     renderCell: (row) => <Text weight="semibold">{row.score}</Text>,
   },
@@ -46,6 +48,7 @@ const columns: TableColumn<NetworkCampaign>[] = [
     key: 'events',
     header: 'Events',
     width: pixel(80),
+    deskWidth: 104,
     align: 'end',
     renderCell: (row) => formatNumber(row.events),
   },

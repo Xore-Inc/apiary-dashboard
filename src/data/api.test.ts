@@ -138,6 +138,8 @@ const recordingPage: RecordingsPageWire = {
       shasum: 'ab12cd34',
       size_bytes: 8192,
       duration_ms: 42_000,
+      size_display: '8.0 KB',
+      duration_display: '42 s',
     },
   ],
 }
@@ -3001,6 +3003,7 @@ describe('alerts', () => {
     expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
       size: '100',
       paging: 'cursor',
+      aggs: 'counts',
     })
     expect(groups).toHaveLength(3)
     // One document per key, so nothing folds: the page's client-side
@@ -3030,6 +3033,56 @@ describe('alerts', () => {
       after: 'cursor-1',
       since: '7d',
     })
+  })
+
+  it('leaves the state, the text and the counting to the backend (dash#846)', async () => {
+    const counts = { all: 94039, new: 93998, acknowledged: 41 }
+    const matching = { all: 7, new: 2, acknowledged: 5 }
+    // The one match is older than anything a first page would hold: the
+    // backend finds it, and says how many there are.
+    const calls = stub(
+      operationsFixtures({
+        '/api/v1/alerts': {
+          total: 2,
+          rows: [{ ...alertDoc('yara:old'), LastSeen: '2026-09-01T00:00:00Z' }],
+          counts,
+          matching,
+        },
+      }),
+    )
+    const answer = await live('getAlerts')({
+      state: 'new',
+      text: 'Old *match*',
+    })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      size: '100',
+      paging: 'cursor',
+      aggs: 'counts',
+      state: 'new',
+      text: 'Old *match*',
+    })
+    // Passed on as answered: nothing is filtered or counted here.
+    expect(answer.counts).toEqual(counts)
+    expect(answer.matching).toEqual(matching)
+    expect(answer.total).toBe(2)
+    expect(answer.groups.map((g) => g.members[0].key)).toEqual(['yara:old'])
+  })
+
+  it('keeps the filters on an older page and counts only once (dash#846)', async () => {
+    const calls = stub(operationsFixtures())
+    const answer = await live('getAlerts')({
+      after: 'cursor-1',
+      state: 'acknowledged',
+      text: 'cowrie',
+    })
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      size: '100',
+      paging: 'cursor',
+      after: 'cursor-1',
+      state: 'acknowledged',
+      text: 'cowrie',
+    })
+    expect(answer).toMatchObject({ counts: null, matching: null })
   })
 
   it('reads every alert as info: the document has no severity field at all', async () => {

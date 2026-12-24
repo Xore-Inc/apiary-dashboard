@@ -4,12 +4,14 @@
 // callback must present: a code is only exchanged for the browser that asked
 // for it (login CSRF, #353). The callback trades the code for tokens and
 // creates the session. Roles are the dashboard client's own
-// (resource_access.<client>.roles), as in the canonical realm. Selected by
+// (resource_access.<client>.roles), as in the canonical realm, and one of
+// them is required: an account with neither gets no session. Selected by
 // OIDC_ISSUER_URL (policy.ts); server-only.
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import * as oidc from 'openid-client'
 import { safeReturnTo } from '#/lib/returnTo'
+import { warnThrottled } from './faults'
 import {
   bindingCookie,
   bindingFrom,
@@ -30,7 +32,7 @@ import {
 import type { LimitStore, Reservation } from './loginLimits'
 import { oidcDisabled } from './policy'
 import { redis, sessions } from './session'
-import type { RedisLike, Session } from './session'
+import type { RedisLike, Role, Session } from './session'
 import type { RecheckResult } from './sessionRecheck'
 
 export { oidcDisabled }
@@ -151,11 +153,12 @@ export async function beginLogin(
 
 /** What a callback resolved to: signed in, or refused. `expired` covers an
  * unknown, used or timed-out state; `mismatch` a state whose browser is not
- * the one that started it. */
+ * the one that started it; `no-access` an account without a dashboard role. */
 export type LoginOutcome =
   | { kind: 'signed-in'; sid: string; returnTo: string }
   | { kind: 'expired' }
   | { kind: 'mismatch' }
+  | { kind: 'no-access' }
 
 /** The callback's browser holds the cookie that the pending sign-in recorded. */
 function bindingMatches(
@@ -168,20 +171,57 @@ function bindingMatches(
   return presented !== null && sameValue(presented, expected)
 }
 
-/** The user as Keycloak's id token describes them. Roles are the dashboard
- * client's own (resource_access.<client>.roles). */
-function identityFrom(
-  claims: oidc.IDToken,
-): Pick<Session, 'username' | 'displayName' | 'email' | 'role'> {
-  const username = String(claims.preferred_username ?? claims.sub)
+/** The dashboard role a token grants, from the dashboard client's own roles
+ * (resource_access.<client>.roles): `admin` is an administrator, `access` a
+ * viewer, and anything else is nobody here. */
+function roleFrom(claims: oidc.IDToken): Role | null {
   const access = claims.resource_access as
     | Record<string, { roles?: string[] } | undefined>
     | undefined
+  const roles = access?.[clientId()]?.roles
+  if (!Array.isArray(roles)) return null
+  if (roles.includes('admin')) return 'admin'
+  return roles.includes('access') ? 'viewer' : null
+}
+
+/** The user as Keycloak's id token describes them; null without a dashboard
+ * role. */
+function identityFrom(
+  claims: oidc.IDToken,
+): Pick<Session, 'username' | 'displayName' | 'email' | 'role'> | null {
+  const role = roleFrom(claims)
+  if (!role) return null
+  const username = String(claims.preferred_username ?? claims.sub)
   return {
     username,
     displayName: String(claims.name ?? username),
     email: String(claims.email ?? ''),
-    role: access?.[clientId()]?.roles?.includes('admin') ? 'admin' : 'viewer',
+    role,
+  }
+}
+
+/** Ends the single sign-on session behind a refresh token at Keycloak, so a
+ * refused account does not stay signed in there. Best effort: the refusal
+ * stands either way, and the page it leads to offers sign-out as well. */
+async function endProviderSession(refreshToken: string | undefined) {
+  if (!refreshToken) return
+  try {
+    const endpoint = (await oidcConfig()).serverMetadata().end_session_endpoint
+    if (!endpoint) throw new Error('no end-session endpoint')
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: new URLSearchParams({
+        client_id: clientId(),
+        client_secret: await clientSecret(),
+        refresh_token: refreshToken,
+      }),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5000),
+    })
+    if (response.status >= 400)
+      throw new Error(`end-session answered ${response.status}`)
+  } catch (error) {
+    warnThrottled('[auth] could not end a refused sign-in:', error)
   }
 }
 
@@ -220,9 +260,14 @@ export async function completeLogin(
   )
   const claims = tokens.claims()
   if (!claims?.sub) throw new Error('the identity provider returned no subject')
+  const identity = identityFrom(claims)
+  if (!identity) {
+    await endProviderSession(tokens.refresh_token)
+    return { kind: 'no-access' }
+  }
   const session: Omit<Session, 'createdAt'> = {
     sub: claims.sub,
-    ...identityFrom(claims),
+    ...identity,
     idToken: tokens.id_token,
     refreshToken: tokens.refresh_token,
   }
@@ -247,8 +292,9 @@ export async function logoutURL(
 /** Keycloak's current word on a session (sessionRecheck.ts, #599): a
  * refresh-token grant. Keycloak refuses it for a disabled user, an ended SSO
  * session or an expired refresh token; otherwise its new id token carries
- * the user's current role. An OAuth error answer revokes; anything else
- * (network, timeout, a 5xx page) decides nothing. */
+ * the user's current role, and a token without a dashboard role revokes too.
+ * An OAuth error answer revokes; anything else (network, timeout, a 5xx page)
+ * decides nothing. */
 export async function recheckSession(session: Session): Promise<RecheckResult> {
   if (!session.refreshToken)
     return { kind: 'revoked', reason: 'no refresh token' }
@@ -267,10 +313,12 @@ export async function recheckSession(session: Session): Promise<RecheckResult> {
   if (!claims) return { kind: 'revoked', reason: 'no id token in the refresh' }
   if (claims.sub !== session.sub)
     return { kind: 'revoked', reason: 'the subject changed' }
+  const identity = identityFrom(claims)
+  if (!identity) return { kind: 'revoked', reason: 'no dashboard role' }
   return {
     kind: 'ok',
     update: {
-      ...identityFrom(claims),
+      ...identity,
       idToken: tokens.id_token ?? session.idToken,
       refreshToken: tokens.refresh_token ?? session.refreshToken,
     },

@@ -91,7 +91,7 @@
   "lib/webPages.ts": 4,
   "lib/workspaceCharts.ts": 2,
   "routes/_layout/agent-campaigns.$id.tsx": 1,
-  "routes/_layout/alerts.index.tsx": 7,
+  "routes/_layout/alerts.index.tsx": 2,
   "routes/_layout/analysis.web.$runId.$page.tsx": 12,
   "routes/_layout/automation-profiles.tsx": 2,
   "routes/_layout/events.$id.index.tsx": 1,

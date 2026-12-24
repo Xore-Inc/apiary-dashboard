@@ -19,7 +19,7 @@ import {
 import { releaseEarlyClick } from '#/lib/earlyClick'
 import { saveListContext } from '#/lib/listContext'
 import { getPins } from '#/lib/watchlist'
-import { neutralTheme } from '#/themes/neutral/neutral-family'
+import { verbatimTheme } from '#/themes/apiary/verbatim/verbatim'
 import { EntityFrame } from './EntityFrame'
 import { RouterLink } from './RouterLink'
 import { ViewTabsBar, entityTabs } from './ViewTabs'
@@ -84,7 +84,7 @@ function renderAt(path: string) {
     history: createMemoryHistory({ initialEntries: [path] }),
   })
   render(
-    <Theme theme={neutralTheme}>
+    <Theme theme={verbatimTheme}>
       <LinkProvider component={RouterLink}>
         <RouterProvider router={router} />
       </LinkProvider>

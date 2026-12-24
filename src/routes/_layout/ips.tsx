@@ -5,7 +5,6 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
 import { VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
-import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
@@ -24,6 +23,7 @@ import { textParam } from '#/lib/searchParams'
 import { browserTimeZone } from '#/lib/browserZone'
 import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import { useQueryDraft } from '#/lib/useQueryDraft'
+import type { RoomyColumn } from '#/lib/columns'
 
 type SourcesSearch = { q?: string; page?: number }
 
@@ -54,11 +54,12 @@ export const Route = createFileRoute('/_layout/ips')({
 })
 
 // Every cell is the backend's text (#578): the page only lays it out.
-const columns: TableColumn<SourceRow>[] = [
+const columns: RoomyColumn<SourceRow>[] = [
   {
     key: 'ip',
     header: 'Source IP',
     width: pixel(152),
+    deskWidth: 216,
     renderCell: (row) => <Text weight="semibold">{row.ip}</Text>,
   },
   {
@@ -67,11 +68,24 @@ const columns: TableColumn<SourceRow>[] = [
     width: pixel(88),
     renderCell: (row) => <Token size="sm" color="blue" label={row.country} />,
   },
-  { key: 'org', header: 'Provider', width: proportional(2) },
+  {
+    key: 'org',
+    header: 'Provider',
+    width: proportional(2),
+    // The address and the dates beside it are whole at a desk, so this
+    // column is the one that gives way: a long name takes up to three lines
+    // (the longest seen, 65 characters, needs them).
+    renderCell: (row) => (
+      <Text maxLines={3} textWrap="wrap">
+        {row.org}
+      </Text>
+    ),
+  },
   {
     key: 'events',
     header: 'Events',
     width: pixel(80),
+    deskWidth: 104,
     align: 'end',
     renderCell: (row) => row.events_display,
   },
@@ -79,6 +93,7 @@ const columns: TableColumn<SourceRow>[] = [
     key: 'logins',
     header: 'Logins',
     width: pixel(72),
+    deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.logins_display,
   },
@@ -86,6 +101,7 @@ const columns: TableColumn<SourceRow>[] = [
     key: 'sessions',
     header: 'Sessions',
     width: pixel(88),
+    deskWidth: 96,
     align: 'end',
     renderCell: (row) => row.sessions_display,
   },
@@ -106,6 +122,7 @@ const columns: TableColumn<SourceRow>[] = [
     key: 'last',
     header: 'Last seen',
     width: pixel(104),
+    deskWidth: 152,
     renderCell: (row) => <Text type="supporting">{row.last_display}</Text>,
   },
 ]

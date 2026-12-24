@@ -198,6 +198,8 @@ export const entityTimeline = (wire: EntityTimelineWire): TimelineItem[] =>
     ...(item.detail ? { detail: item.detail } : {}),
     ...(item.severity ? { severity: item.severity } : {}),
     ...(item.href ? { href: item.href } : {}),
+    ...(item.recorded ? { recorded: true } : {}),
+    ...(item.reading ? { reading: item.reading } : {}),
   }))
 
 export const pagingOf = (wire: PagingWire): Paging => ({

@@ -132,6 +132,20 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
     // Leaflet's own pane, not a stylesheet).
     const pane = map.map.getPane('tilePane')
     if (pane) pane.style.filter = provider.filter ?? ''
+    // The attribution is Leaflet's own box, white with blue links in both
+    // modes. It takes the look's ground and ink, its links
+    // underlined like every link: on white the dark mode's focus ring had
+    // 1.16:1. Set on Leaflet's elements, like the filter above; the links
+    // are written anew with each layer, so they are dressed here.
+    const credit = map.map.attributionControl.getContainer()
+    if (credit) {
+      credit.style.background = 'var(--color-background-card)'
+      credit.style.color = 'var(--color-text-primary)'
+      for (const link of credit.querySelectorAll('a')) {
+        link.style.color = 'inherit'
+        link.style.textDecoration = 'underline'
+      }
+    }
     return () => {
       layer.remove()
     }

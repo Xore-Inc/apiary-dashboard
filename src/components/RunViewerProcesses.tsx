@@ -11,6 +11,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
+import { Code } from '@astryxdesign/core/Code'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -189,8 +190,15 @@ function TreeBody({
 function toItem(picked: number | undefined, onPick: (pid: number) => void) {
   const item = (node: RunViewerProcess): TreeListItemData => ({
     id: node.key,
-    label: node.name || node.path || 'unnamed',
-    description: node.command_line || node.path,
+    // The command line is recorded text: on tape and whole, under the name.
+    label: (
+      <VStack gap={0.5}>
+        <Text weight="semibold">{node.name || node.path || 'unnamed'}</Text>
+        {(node.command_line || node.path) && (
+          <Code>{node.command_line || node.path}</Code>
+        )}
+      </VStack>
+    ),
     startContent: <Text type="code">{String(node.pid)}</Text>,
     endContent: (
       <HStack gap={1} vAlign="center">

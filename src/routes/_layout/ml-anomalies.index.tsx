@@ -44,6 +44,7 @@ import { ZoneHeader } from '#/components/ZoneHeader'
 import { useIsAdmin } from '#/lib/session'
 import { ensure, usePageQuery } from '#/lib/query'
 import { mlAnomaliesQuery } from '#/data/resources'
+import type { RoomyColumn } from '#/lib/columns'
 
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low']
 const STATUSES: AnomalyStatus[] = ['open', 'acknowledged', ...DISPOSITIONS]
@@ -92,7 +93,7 @@ export const Route = createFileRoute('/_layout/ml-anomalies/')({
   pendingComponent: MlAnomaliesPage,
 })
 
-const columns: TableColumn<MlAnomaly>[] = [
+const columns: RoomyColumn<MlAnomaly>[] = [
   {
     key: 'timestamp',
     header: <ZoneHeader label="Time" />,
@@ -135,6 +136,7 @@ const columns: TableColumn<MlAnomaly>[] = [
     key: 'modelScores',
     header: 'Model scores',
     width: pixel(176),
+    deskWidth: 192,
     renderCell: (row) => (
       <Text type="supporting">
         iso {row.modelScores.isolationForest.toFixed(2)} · lstm{' '}

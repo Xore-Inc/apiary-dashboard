@@ -4,12 +4,12 @@
 // the `light-dark()` and `color-mix()` values the Astryx themes declare. So
 // every colour a chart uses is resolved to a literal rgba() at paint time,
 // inside the element the chart sits in (so a scoped theme applies), and the
-// chart repaints when the theme, mode or palette changes. This module holds
+// chart repaints when the theme or mode changes. This module holds
 // the token names, the resolver and the ECharts theme built from them; the
 // option builders (chartOptions.ts) take a ChartTheme and stay pure.
 
-/** One-hue charts draw in the theme's data ink (a palette's accent); themes
- * that don't set it keep the first categorical slot. */
+/** One-hue charts draw in the theme's data ink; a theme that does not set
+ * it keeps the first categorical slot. */
 export const DATA_INK =
   'var(--color-data-ink, var(--color-data-categorical-blue))'
 
@@ -25,6 +25,9 @@ export const TOKENS = {
   card: 'var(--color-background-card)',
   muted: 'var(--color-background-muted)',
   ink: DATA_INK,
+  /** What falls outside the named series. A theme may give it its own grey;
+   * the others keep the secondary text colour, as before. */
+  other: 'var(--color-data-other, var(--color-text-secondary))',
 } as const
 
 /** A shade of the data ink over the card: `pct` percent ink. */
@@ -84,7 +87,7 @@ export function escapeHtml(text: unknown): string {
 export const swatch = (color: string) =>
   `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${escapeHtml(color)}"></span>`
 
-/** What the resolved colours depend on: the theme, mode and palette Astryx
+/** What the resolved colours depend on: the theme and mode Astryx
  * syncs onto <html>, and the system scheme (for a mode that follows it). */
 export const THEME_ATTRIBUTES = ['data-theme', 'data-astryx-theme', 'class']
 
@@ -175,7 +178,7 @@ export const canvasWorks = () =>
     }
   })())
 
-/** Calls `onChange` when the theme, mode, palette or motion preference on
+/** Calls `onChange` when the theme, mode or motion preference on
  * <html> changes, or the system colour scheme does. Returns the unsubscribe. */
 export function onThemeChange(onChange: () => void): () => void {
   let frame = 0

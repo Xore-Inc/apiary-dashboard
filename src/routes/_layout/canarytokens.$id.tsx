@@ -9,6 +9,7 @@ import { canarytokensQuery } from '#/data/resources'
 import { EntityFrame } from '#/components/EntityFrame'
 import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
+import { useIsAdmin } from '#/lib/session'
 
 /** The token the page is about, with every trigger, from the list's read. */
 const pick = (data: ResourceData<typeof canarytokensQuery>, id: string) => {
@@ -23,17 +24,30 @@ export const Route = createFileRoute('/_layout/canarytokens/$id')({
     if (!row) throw notFound()
     return row
   },
-  notFoundComponent: () => (
-    <NotFound title="Canarytoken" description="No canarytoken has this id." />
-  ),
+  notFoundComponent: MissingToken,
   component: CanaryTokenPage,
   pendingComponent: CanaryTokenPage,
 })
+
+/** The tokens are an admin's (the list page says so too). */
+const ADMIN_ONLY = 'Only administrators see the deployed tokens.'
+
+function MissingToken() {
+  const isAdmin = useIsAdmin()
+  return (
+    <NotFound
+      title="Canarytoken"
+      description={isAdmin ? 'No canarytoken has this id.' : ADMIN_ONLY}
+    />
+  )
+}
 
 function CanaryTokenPage() {
   const { id } = Route.useParams()
   const list = usePageQuery(canarytokensQuery())
   const d = list && pick(list, id)
+  const isAdmin = useIsAdmin()
+  if (!isAdmin) return <MissingToken />
   return (
     <EntityFrame
       kind="Canarytoken"

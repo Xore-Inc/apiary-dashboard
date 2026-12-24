@@ -10,7 +10,7 @@ Every production component module in the canonical dashboard (`Xore/APIARY@62ee4
 | `components/ArtifactList.tsx` | `src/components/analyzers/ArtifactList.tsx` | implemented | Analysis artifact rows and downloads. |
 | `components/AttackerGraph.tsx` | `src/components/AttackerGraph.tsx` | implemented | Attacker relationship graph. |
 | `components/CapturedMail.tsx` | `src/components/CapturedMail.tsx` | implemented | Captured message detail. |
-| `components/CardIcons.tsx` | `src/themes/neutral/icons.tsx` | replaced | Theme icon mapping replaces page-owned icon cards. |
+| `components/CardIcons.tsx` | `src/themes/apiary/icons.tsx` | replaced | Theme icon mapping replaces page-owned icon cards. |
 | `components/CommandPalette.tsx` | `src/components/ShellAppShell.tsx` | implemented | Astryx CommandPalette hosted by the shell. |
 | `components/ConfirmDialog.tsx` | `src/components/AppDialog.tsx` | implemented | Shared accessible confirmation dialog. |
 | `components/CuratedSensorViews.tsx` | `src/routes/_layout/sensors.$sensor.tsx` | implemented | Sensor entity page and its child views. |

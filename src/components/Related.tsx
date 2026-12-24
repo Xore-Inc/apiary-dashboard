@@ -1,5 +1,6 @@
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { useCallback, useMemo, useState } from 'react'
+import { Code } from '@astryxdesign/core/Code'
 import { Grid } from '@astryxdesign/core/Grid'
 import {
   SegmentedControl,
@@ -43,9 +44,30 @@ function RelatedList({ groups }: { groups: RelatedGroup[] }) {
             <VStack key={item.id} gap={0.5}>
               {isKind(group.kind) ? (
                 <EntityLink kind={group.kind} id={item.id}>
-                  <Text maxLines={2} wordBreak="break-all">
-                    {item.label ?? item.id}
-                  </Text>
+                  {ENTITIES[group.kind].isRecorded ? (
+                    // Their words, on tape. This list points to the value's
+                    // own page, where it is whole: here it keeps to three
+                    // lines (more characters than today's two lines of the
+                    // page face show), whole on hover as today, so that one long
+                    // command does not push the other groups down the page.
+                    <Code>
+                      <Text
+                        type="code"
+                        color="inherit"
+                        maxLines={3}
+                        wordBreak="break-all"
+                      >
+                        {item.label ?? item.id}
+                      </Text>
+                    </Code>
+                  ) : (
+                    // A name (an alert's signature, a campaign): three lines
+                    // as well. Two cut a long signature short of its end
+                    // ("… Command Injection Attempt (" without the CVE).
+                    <Text maxLines={3} wordBreak="break-all">
+                      {item.label ?? item.id}
+                    </Text>
+                  )}
                 </EntityLink>
               ) : (
                 <Text maxLines={2} wordBreak="break-all">

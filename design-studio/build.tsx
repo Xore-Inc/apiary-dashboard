@@ -1,22 +1,19 @@
 // Builds design-studio/index.html from specimens.tsx: every variant rendered
-// with the real Astryx components and themes, and everything the page needs
-// (Astryx CSS, every theme, the self-hosted fonts) inlined, so the file opens
-// straight from disk and can be passed around.
+// with the real Astryx components and the theme, and everything the page
+// needs (Astryx CSS, both versions of the theme, the self-hosted fonts)
+// inlined, so the file opens straight from disk and can be passed around.
 //
 //   bun run studio
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Theme } from '@astryxdesign/core/theme'
-import { APIARY_PALETTES } from '../src/themes/neutral/apiaryPalettes.generated'
 import {
   THEME_NAMES,
   loadTheme,
   loadedTheme,
   themeName,
 } from '../src/themes/appTheme'
-import { ASTRYX_THEMES } from '../src/themes/astryxThemes'
-import type { Palette } from '../src/data/types'
 import { GROUPS } from './specimens'
 
 const root = resolve(import.meta.dir, '..')
@@ -25,7 +22,9 @@ const resolvePackage = (spec: string) => Bun.resolveSync(spec, root)
 
 // The stylesheets the app imports (src/styles.css), minus Tailwind, which the
 // specimens do not use.
-const imports = [...read('src/styles.css').matchAll(/@import "([^"]+)";/g)]
+const imports = [
+  ...read('src/styles.css').matchAll(/@import ['"]([^'"]+)['"];/g),
+]
   .map((m) => m[1])
   .filter((spec) => spec !== 'tailwindcss')
 const inlineFonts = (css: string, from: string) =>
@@ -44,23 +43,13 @@ const styles = imports
   })
   .join('\n')
 
-// Every theme Settings offers, and the wrapper the Theme provider renders
-// for each in each mode: the toolbar swaps between these.
-// The app loads one theme at a time; the studio renders them all.
+// The wrapper the Theme provider renders for each mode and contrast: the
+// toolbar swaps between these. The app loads one version of the theme; the
+// studio renders both.
 await Promise.all(THEME_NAMES.map(loadTheme))
-const appTheme = (palette: Palette, highContrast: boolean) =>
-  loadedTheme(themeName(palette, highContrast))!
-const palettes = [
-  ...(Object.keys(APIARY_PALETTES) as Palette[]),
-  ...(Object.keys(ASTRYX_THEMES) as Palette[]),
-]
-const wrapper = (
-  palette: Palette,
-  mode: 'light' | 'dark',
-  highContrast: boolean,
-) => {
+const wrapper = (mode: 'light' | 'dark', highContrast: boolean) => {
   const html = renderToStaticMarkup(
-    <Theme theme={appTheme(palette, highContrast)} mode={mode}>
+    <Theme theme={loadedTheme(themeName(highContrast))!} mode={mode}>
       <i />
     </Theme>,
   )
@@ -69,26 +58,14 @@ const wrapper = (
   return { className, theme }
 }
 const themes = Object.fromEntries(
-  palettes.map((p) => [
-    p,
-    Object.fromEntries(
-      (['light', 'dark'] as const).flatMap((mode) =>
-        [false, true].map((hc) => [
-          `${mode}${hc ? '-hc' : ''}`,
-          wrapper(p, mode, hc),
-        ]),
-      ),
-    ),
-  ]),
+  (['light', 'dark'] as const).flatMap((mode) =>
+    [false, true].map((hc) => [`${mode}${hc ? '-hc' : ''}`, wrapper(mode, hc)]),
+  ),
 )
-const label = (p: string) =>
-  p in ASTRYX_THEMES
-    ? `Astryx ${p === 'y2k' ? 'Y2K' : p[0].toUpperCase() + p.slice(1)}`
-    : p[0].toUpperCase() + p.slice(1)
 
 const escape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const start = themes.claude.light
+const start = themes.light
 
 const nav = GROUPS.map(
   (g) =>
@@ -132,7 +109,7 @@ const html = `<!doctype html>
 <title>Design studio · APIARY Dashboard</title>
 <style>
 ${styles}
-/* The studio's own frame, in theme tokens so it follows every palette. */
+/* The studio's own frame, in theme tokens so it follows mode and contrast. */
 html, body { margin: 0; }
 /* The Theme wrapper is display: contents, so the frame below paints. */
 .studio-frame { min-height: 100dvh; background: var(--color-background-body); color: var(--color-text-primary); font-family: var(--font-family-body); }
@@ -168,14 +145,13 @@ html, body { margin: 0; }
 <div class="studio-frame">
   <div class="studio-bar">
     <h1>Design studio</h1>
-    <label>Palette <select id="studio-palette">${palettes.map((p) => `<option value="${p}">${label(p)}</option>`).join('')}</select></label>
     <label>Mode <select id="studio-mode"><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <label>Contrast <select id="studio-contrast"><option value="">Standard</option><option value="-hc">High</option></select></label>
   </div>
   <div class="studio-body">
     <nav class="studio-nav" aria-label="Components">${nav}</nav>
     <main class="studio-main">
-      <p class="studio-intro">Every Astryx component the dashboard uses (${count} specimens), rendered with the real themes. Variant <b>A</b> is the current decision from DESIGN.md; add B, C… in <code>design-studio/specimens.tsx</code> to compare alternatives, then run <code>bun run studio</code>. Static render: menus, dialogs and inputs are shown, not interactive.</p>
+      <p class="studio-intro">Every Astryx component the dashboard uses (${count} specimens), rendered with the real theme. Variant <b>A</b> is the current decision from DESIGN.md; add B, C… in <code>design-studio/specimens.tsx</code> to compare alternatives, then run <code>bun run studio</code>. Static render: menus, dialogs and inputs are shown, not interactive.</p>
       ${sections}
     </main>
   </div>
@@ -186,16 +162,16 @@ const themes = ${JSON.stringify(themes)};
 const root = document.getElementById('studio-root');
 const pick = (id) => document.getElementById(id);
 const saved = (() => { try { return JSON.parse(localStorage.getItem('studio') || '{}'); } catch { return {}; } })();
-for (const id of ['studio-palette', 'studio-mode', 'studio-contrast']) if (saved[id] != null) pick(id).value = saved[id];
+for (const id of ['studio-mode', 'studio-contrast']) if (saved[id] != null) pick(id).value = saved[id];
 function apply() {
   const mode = pick('studio-mode').value;
-  const t = themes[pick('studio-palette').value][mode + pick('studio-contrast').value];
+  const t = themes[mode + pick('studio-contrast').value];
   root.className = t.className;
   root.dataset.astryxTheme = t.theme;
   root.dataset.theme = mode;
-  try { localStorage.setItem('studio', JSON.stringify(Object.fromEntries(['studio-palette', 'studio-mode', 'studio-contrast'].map((id) => [id, pick(id).value])))); } catch {}
+  try { localStorage.setItem('studio', JSON.stringify(Object.fromEntries(['studio-mode', 'studio-contrast'].map((id) => [id, pick(id).value])))); } catch {}
 }
-for (const id of ['studio-palette', 'studio-mode', 'studio-contrast']) pick(id).addEventListener('change', apply);
+for (const id of ['studio-mode', 'studio-contrast']) pick(id).addEventListener('change', apply);
 apply();
 </script>
 </body>
@@ -204,5 +180,5 @@ apply();
 
 writeFileSync(join(import.meta.dir, 'index.html'), html)
 console.log(
-  `design-studio/index.html: ${count} specimens, ${palettes.length} themes, ${(html.length / 1024 / 1024).toFixed(1)} MB`,
+  `design-studio/index.html: ${count} specimens, ${(html.length / 1024 / 1024).toFixed(1)} MB`,
 )
