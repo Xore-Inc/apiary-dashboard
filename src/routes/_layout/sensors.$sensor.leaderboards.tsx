@@ -13,11 +13,15 @@ export const Route = createFileRoute('/_layout/sensors/$sensor/leaderboards')({
   pendingComponent: SensorLeaderboards,
 })
 
+const capitalized = (label: string) =>
+  label.charAt(0).toUpperCase() + label.slice(1)
+
 /** This sensor's own leaderboards: the fields that mean something for its protocols. */
 function SensorLeaderboards() {
   const loaded = useSensorPage(parent.useParams().sensor)
   const detail = loaded?.detail
-  if (detail?.topLists.length === 0)
+  const restricted = detail?.adminOnlyLists ?? []
+  if (detail?.topLists.length === 0 && restricted.length === 0)
     return (
       <Text type="supporting">
         This sensor type has no leaderboards of its own.
@@ -29,10 +33,15 @@ function SensorLeaderboards() {
       {detail?.topLists.map((list) => (
         <MiniTable
           key={list.label}
-          title={list.label.charAt(0).toUpperCase() + list.label.slice(1)}
+          title={capitalized(list.label)}
           rows={list.rows}
           isCode
         />
+      ))}
+      {restricted.map((label) => (
+        <Text key={label} type="supporting">
+          {capitalized(label)}: for administrators only.
+        </Text>
       ))}
     </Grid>
   )

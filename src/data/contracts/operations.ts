@@ -172,6 +172,9 @@ export interface SensorOverviewWire {
   top_countries: SensorSummaryRowWire[]
   top_lists: TopListWire[]
   measures: SensorMeasureWire[]
+  /** Labels of this sensor's lists that only an administrator gets, left out
+   * of `top_lists`. Absent when there is none. */
+  admin_only_lists?: string[]
 }
 
 // ---- Alerts ----------------------------------------------------------------

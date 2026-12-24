@@ -905,6 +905,8 @@ export interface SensorDetail {
   topCountries: CountRow[]
   /** This sensor type's own leaderboards. */
   topLists: Array<{ label: string; rows: CountRow[] }>
+  /** Labels of the leaderboards this answer leaves to administrators. */
+  adminOnlyLists?: string[]
   byType: CountRow[]
   /** How to read this sensor's own fields. */
   reading: SensorReading
