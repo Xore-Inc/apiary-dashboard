@@ -42,7 +42,6 @@ import type {
   SearchGroup,
   SessionDetail,
   SettingsData,
-  AlertGroup,
   AlertPageData,
   AlertState,
   PayloadAnalysisPaths,
@@ -163,6 +162,7 @@ import type {
   RunReportTask,
 } from './types'
 import type { WindowParams } from '#/lib/range'
+import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
@@ -189,12 +189,6 @@ export type ArtifactRow = {
   contentType: string
   sizeBytes: number
   importedAt: string
-}
-
-export interface AlertDetail {
-  group: AlertGroup
-  sources: string[]
-  hashes: string[]
 }
 
 /** A file of an analysis run (its decompilation, call graph, capture), as
@@ -723,7 +717,8 @@ export interface Queries {
     query: string,
   ) => Promise<IdentityIndicatorPage | null>
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
-  getAlertDetail: (key: string) => Promise<AlertDetail | null>
+  getAlertDetail: (key: string, tz?: string) => Promise<AlertFinding | null>
+  getTrail: (kind: TrailKind, id: string) => Promise<Trail | null>
   getAnomaly: (
     id: string,
   ) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>

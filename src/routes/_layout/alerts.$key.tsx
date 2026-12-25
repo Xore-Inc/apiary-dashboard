@@ -1,5 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { Pending } from '#/components/Pending'
+import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import { AckButton } from '#/components/details/Alert'
@@ -8,10 +9,10 @@ import { entityTabs } from '#/components/ViewTabs'
 import type { ViewTab } from '#/components/ViewTabs'
 import { NotFound } from '#/components/NotFound'
 import { SeverityToken } from '#/components/SeverityToken'
-import { formatDateTime, formatNumber } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertDetailQuery } from '#/data/resources'
-import { useShownAlert } from '#/lib/alertIntent'
+import { browserTimeZone } from '#/lib/browserZone'
+import { useShownAcknowledged } from '#/lib/alertIntent'
 
 export const Route = createFileRoute('/_layout/alerts/$key')({
   ssr: pageSsr,
@@ -23,7 +24,10 @@ export const Route = createFileRoute('/_layout/alerts/$key')({
     }),
   },
   loader: async ({ params, context }) => {
-    const detail = await ensure(context, alertDetailQuery(params.key))
+    const detail = await ensure(
+      context,
+      alertDetailQuery(params.key, browserTimeZone()),
+    )
     if (!detail) throw notFound()
     return detail
   },
@@ -37,41 +41,36 @@ export const Route = createFileRoute('/_layout/alerts/$key')({
   pendingComponent: AlertLayout,
 })
 
+/** Title, severity with who says so, state and the acknowledge button: the
+ * first line of the page. The rest is the tabs'. */
 function AlertLayout() {
-  const loaded = usePageQuery(alertDetailQuery(Route.useParams().key))
   const { key } = Route.useParams()
-  const shown = useShownAlert()
-  const group = loaded && shown(loaded.group)
+  const alert = usePageQuery(alertDetailQuery(key, browserTimeZone()))
+  const shown = useShownAcknowledged()
+  const acknowledged = alert ? shown(key, alert.acknowledged) : false
   return (
     <EntityFrame
-      kind={group ? `Alert · ${group.kind}` : 'Alert'}
-      title={<Pending width={320}>{group && group.message}</Pending>}
+      kind={alert ? `Alert · ${alert.label}` : 'Alert'}
+      title={<Pending width={320}>{alert?.title}</Pending>}
       basePath={`/alerts/${encodeURIComponent(key)}`}
       tokens={
-        group && (
+        alert && (
           <>
-            <SeverityToken severity={group.severity} />
+            <SeverityToken severity={alert.severity || undefined} />
+            {alert.severity_from && (
+              <Text type="supporting">{alert.severity_from}</Text>
+            )}
             <Token
-              label={group.acknowledged ? 'acknowledged' : 'new'}
+              label={acknowledged ? 'acknowledged' : 'new'}
               size="sm"
-              color={group.acknowledged ? 'gray' : 'orange'}
+              color={acknowledged ? 'gray' : 'orange'}
             />
           </>
         )
       }
-      actions={group && <AckButton group={group} />}
-      facts={[
-        { label: 'Observed', value: group && formatNumber(group.count) },
-        {
-          label: 'Records',
-          value: group && formatNumber(group.members.length),
-        },
-        {
-          label: 'First seen',
-          value: group && formatDateTime(group.firstSeen),
-        },
-        { label: 'Last seen', value: group && formatDateTime(group.lastSeen) },
-      ]}
+      actions={
+        alert && <AckButton group={{ acknowledged, members: [{ key }] }} />
+      }
     >
       <Outlet />
     </EntityFrame>
@@ -86,15 +85,14 @@ function tabsFor(loaded: unknown): ViewTab[] {
       { id: 'members', label: 'Members' },
       { id: 'evidence', label: 'Evidence' },
     ]
-  const data = loaded as ReturnType<typeof Route.useLoaderData>
-  const { group, sources, hashes } = data
+  const alert = loaded as ReturnType<typeof Route.useLoaderData>
   return [
     { id: 'overview', label: 'Overview' },
-    { id: 'members', label: 'Members', count: group?.members.length },
+    { id: 'members', label: 'Members', count: 1 },
     {
       id: 'evidence',
       label: 'Evidence',
-      count: sources.length + hashes.length,
+      count: alert.sources.length + alert.files.length,
     },
   ]
 }

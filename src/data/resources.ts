@@ -16,6 +16,7 @@ import {
   getAgentCampaign,
   getAgentCampaigns,
   getAlertDetail,
+  getTrail,
   getAlerts,
   getAnalysisPaths,
   getWorkbenchRun,
@@ -581,6 +582,7 @@ export const alertDetailQuery = resource(
   getAlertDetail,
   'normal',
 )
+export const trailQuery = resource('getTrail', getTrail, 'normal')
 
 // ---- slow: detail pages, catalogs, configuration, reports: minutes ---------
 

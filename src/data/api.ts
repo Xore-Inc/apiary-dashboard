@@ -188,6 +188,7 @@ import {
   summaryRow,
 } from './adapters/entities'
 import type { ChartName, Charts, FlowGraph } from './contracts/charts'
+import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 import type {
   CreatedCanarytokenWire,
   CredentialRecordWire,
@@ -2549,30 +2550,50 @@ const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async (
   )
 }
 
-/** One alert group's page. The store has no "by key" read — only the paged
- * list — so this finds the key in the same page the board reads and returns
- * the single-member group `alertPage` builds for it. A key outside that page
- * is a 404, which is the page's own not-found. */
-const getAlertDetail: Backend['getAlertDetail'] = async (key) => {
-  // Found by its key, not on the newest page (APIARY#426): the list now pages to the oldest alert.
-  const page = await get<AlertPageWire>('getAlertDetail', '/api/v1/alerts', {
-    size: 1,
-    q: `Key:"${key.replace(/["\\]/g, '\\$&')}"`,
-  })
-  const row = page?.rows.find((r) => r.Key === key)
-  if (!row) return null
-  const text = `${row.Message} ${row.Link}`
-  return {
-    group: alertPage({ total: 1, rows: [row] })[0],
-    // The evidence pane's pivots, read off the alert's message and link. A
-    // live alert carries no source list of its own, so every address found
-    // there is shown: the wire
-    // has no "known source" table to filter against, and dropping an
-    // address the alert actually names would be worse than showing it.
-    sources: [...new Set(text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [])],
-    hashes: [...new Set(text.match(/\b[0-9a-f]{64}\b/gi) ?? [])],
-  }
-}
+/** A path segment `new URL` would resolve away, turning one record's address
+ * into another route's. */
+const isDotSegment = (segment: string): boolean =>
+  segment === '.' || segment === '..'
+
+/** GET /api/v1/alerts/{key} (alert_detail.rs, APIARY#5328): the alert with the
+ * events, sensor, session, addresses and files behind it, every link named by
+ * the backend. 404 is the page's own not-found. */
+const getAlertDetail: Backend['getAlertDetail'] = async (key, tz) =>
+  isDotSegment(key)
+    ? null
+    : get<AlertFinding>(
+        'getAlertDetail',
+        `/api/v1/alerts/${encodeURIComponent(key)}`,
+        { tz },
+        { user: callerOf() },
+      )
+
+/** The record kinds /api/v1/trail answers: a server function is called with
+ * what the browser sends, and the kind is part of the path. */
+const TRAIL_KINDS: ReadonlySet<string> = new Set<TrailKind>([
+  'llm-analysis',
+  'ml-anomaly',
+  'detection',
+  'agent-campaign',
+  'campaign',
+  'attacker',
+  'file',
+  'session',
+  'event',
+  'source',
+])
+
+/** GET /api/v1/trail/{kind}/{id} (trail.rs, APIARY#5328): where a finding comes
+ * from and every finding that names it, as the backend answers it. */
+const getTrail: Backend['getTrail'] = async (kind, id) =>
+  !TRAIL_KINDS.has(kind) || isDotSegment(id)
+    ? null
+    : get<Trail>(
+        'getTrail',
+        `/api/v1/trail/${kind}/${encodeURIComponent(id)}`,
+        {},
+        { user: callerOf() },
+      )
 
 /** GET /api/v1/source-health (health.rs `source_health`, L340) — the whole
  * document, including the webhook delivery health the page type has no field
@@ -5587,6 +5608,7 @@ const LIVE: Backend = {
   getOpenAlertCount,
   acknowledgeAllAlerts,
   getAlertDetail,
+  getTrail,
   getSourceHealth,
   getFeeds,
   getDetections,

@@ -2,12 +2,14 @@ import { pageSsr } from '#/lib/pageSsr'
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
-import { HStack, StackItem } from '@astryxdesign/core/Stack'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
 import { Token } from '@astryxdesign/core/Token'
+import { Tooltip } from '@astryxdesign/core/Tooltip'
+import { EntityLink } from '#/components/EntityLink'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { searchTabs } from '#/components/ViewTabs'
 import { RecordList } from '#/components/RecordList'
@@ -79,7 +81,17 @@ const columns: RoomyColumn<AlertGroup>[] = [
     key: 'severity',
     header: 'Severity',
     width: pixel(96),
-    renderCell: (row) => <SeverityToken severity={row.severity} />,
+    renderCell: (row) =>
+      row.severity ? (
+        <SeverityToken severity={row.severity} />
+      ) : (
+        <Tooltip
+          content="This alert was written before alerts stored a severity."
+          focusTrigger="always"
+        >
+          <Text type="supporting">not stated</Text>
+        </Tooltip>
+      ),
   },
   {
     key: 'kind',
@@ -90,7 +102,7 @@ const columns: RoomyColumn<AlertGroup>[] = [
   },
   {
     key: 'message',
-    header: 'Message',
+    header: 'Alert',
     // The message is the alert: it is never cut. It wraps, and on a phone
     // the column ends with the screen, so the whole message is read without
     // moving the table; one line of it showed 11 of 78 characters.
@@ -104,19 +116,17 @@ const columns: RoomyColumn<AlertGroup>[] = [
             applies its word break only together with a line limit, so the
             limit is one that no alert reaches. */}
         <StackItem size="fill">
-          <Text textWrap="wrap" wordBreak="break-word" maxLines={40}>
-            {row.message}
-          </Text>
+          <AlertText group={row} />
         </StackItem>
       </HStack>
     ),
   },
   {
-    key: 'count',
-    header: 'Observed',
-    width: pixel(88),
+    key: 'events',
+    header: 'Events',
+    width: pixel(120),
     align: 'end',
-    renderCell: (row) => formatNumber(row.count),
+    renderCell: (row) => <EventTally group={row} />,
   },
   {
     key: 'lastSeen',
@@ -133,6 +143,61 @@ const columns: RoomyColumn<AlertGroup>[] = [
     renderCell: (row) => <AckButton group={row} />,
   },
 ]
+
+/** What the alert says: its title and why it is one, or, for an alert written
+ * before these were stored, its message; then where it comes from. */
+function AlertText({ group }: { group: AlertGroup }) {
+  const sensors = group.sensors ?? []
+  const sources = group.sources ?? []
+  return (
+    <VStack gap={0.5}>
+      <Text textWrap="wrap" wordBreak="break-word" maxLines={40}>
+        {group.title || group.message}
+      </Text>
+      {group.title && group.reason && (
+        <Text
+          type="supporting"
+          textWrap="wrap"
+          wordBreak="break-word"
+          maxLines={40}
+        >
+          {group.reason}
+        </Text>
+      )}
+      {(group.severityFrom || sensors.length > 0 || sources.length > 0) && (
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          {group.severityFrom && (
+            <Text type="supporting">Severity: {group.severityFrom}</Text>
+          )}
+          {sensors.map((sensor) => (
+            <EntityLink key={sensor} kind="sensor" id={sensor} />
+          ))}
+          {sources.map((source) => (
+            <EntityLink key={source} kind="source" id={source} />
+          ))}
+        </HStack>
+      )}
+    </VStack>
+  )
+}
+
+/** The events behind the alert and what was counted. An alert that stores no
+ * count has only how often the worker checked, which is not a count of
+ * events. */
+function EventTally({ group }: { group: AlertGroup }) {
+  if (group.eventCount === undefined || group.eventCount === null)
+    return (
+      <Text type="supporting">checked {formatNumber(group.count)} times</Text>
+    )
+  return (
+    <VStack gap={0} hAlign="end">
+      <Text>{formatNumber(group.eventCount)}</Text>
+      <Text type="supporting" textWrap="wrap" justify="end">
+        {group.eventCountOf}
+      </Text>
+    </VStack>
+  )
+}
 
 /** A viewer reads alerts and changes none of them (APIARY#3857): no ack
  * column, no bulk action. */

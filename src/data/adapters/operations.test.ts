@@ -160,9 +160,39 @@ describe('operations adapters', () => {
       expect(groups[0].members).toHaveLength(1)
       expect(groups[0].members[0]).toMatchObject({
         key: 'yara:9f86d081884c7d65',
-        severity: 'info',
         lastNotified: '2026-10-04T18:05:00Z',
         link: '/payloads/9f86d081',
+      })
+    })
+
+    it('hands on what an alert says it is about, and claims nothing more (APIARY#5328)', () => {
+      const [old] = alertPage(alerts)
+      expect(old.severity).toBeUndefined()
+      expect(old.members[0]).not.toHaveProperty('severity')
+      const [told] = alertPage({
+        total: 1,
+        rows: [
+          {
+            ...alerts.rows[0],
+            Title: 'YARA match in a file from cowrie',
+            Reason: 'A rule matched.',
+            Severity: 'medium',
+            SeverityFrom: 'Fixed for this kind',
+            EventCount: 2,
+            EventCountOf: 'events that delivered the file',
+            Refs: { sensors: ['cowrie'], sources: ['203.0.113.7'] },
+          },
+        ],
+      })
+      expect(told).toMatchObject({
+        title: 'YARA match in a file from cowrie',
+        reason: 'A rule matched.',
+        severity: 'medium',
+        severityFrom: 'Fixed for this kind',
+        eventCount: 2,
+        eventCountOf: 'events that delivered the file',
+        sensors: ['cowrie'],
+        sources: ['203.0.113.7'],
       })
     })
 
