@@ -206,6 +206,8 @@ export interface AlertStateWire {
   Title?: string
   Reason?: string
   Kind?: string
+  /** The kind in words, on every row (stores.rs). */
+  KindLabel?: string
   Severity?: Severity
   SeverityFrom?: string
   EventCount?: number | null

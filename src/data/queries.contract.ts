@@ -717,7 +717,7 @@ export interface Queries {
     query: string,
   ) => Promise<IdentityIndicatorPage | null>
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
-  getAlertDetail: (key: string) => Promise<AlertFinding | null>
+  getAlertDetail: (key: string, tz?: string) => Promise<AlertFinding | null>
   getTrail: (kind: TrailKind, id: string) => Promise<Trail | null>
   getAnomaly: (
     id: string,

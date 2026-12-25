@@ -5,8 +5,8 @@ import { Link } from '@astryxdesign/core/Link'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import type { Finding } from '#/data/contracts/findings'
-import { Why, saysWhy } from './Why'
+import type { CountedPart, Finding } from '#/data/contracts/findings'
+import { Rest, Why, saysWhy } from './Why'
 
 interface Entry {
   text: string
@@ -16,7 +16,7 @@ interface Entry {
 
 export function FindingLinks({ finding }: { finding: Finding }) {
   const parts: Array<{
-    what: string
+    what: CountedPart
     one: string
     many: string
     isCode: boolean
@@ -82,6 +82,7 @@ export function FindingLinks({ finding }: { finding: Finding }) {
                   isCode={part.isCode}
                 />
               ))}
+              <Rest finding={finding} what={part.what} />
               <Why finding={finding} what={part.what} />
             </HStack>
           </MetadataListItem>

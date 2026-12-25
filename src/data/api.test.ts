@@ -3202,8 +3202,15 @@ describe('alerts', () => {
     const answer = await live('getAlertDetail')('llm-analysis:flagged:aaaa1111')
     expect(answer).toEqual(findings.alert)
     expect(calls).toHaveLength(1)
+    expect(new URL(calls[0]).search).toBe('')
     // A key the store does not hold is the page's own 404.
     expect(await live('getAlertDetail')('nope')).toBeNull()
+    // The browser's zone goes with the read: the backend writes the times.
+    await live('getAlertDetail')(
+      'llm-analysis:flagged:aaaa1111',
+      'Europe/Berlin',
+    )
+    expect(new URL(calls[2]).searchParams.get('tz')).toBe('Europe/Berlin')
   })
 
   it('reads a trail by its kind and id, and nothing outside that route', async () => {

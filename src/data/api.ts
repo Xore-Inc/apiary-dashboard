@@ -2619,13 +2619,13 @@ const isDotSegment = (segment: string): boolean =>
 /** GET /api/v1/alerts/{key} (alert_detail.rs, APIARY#5328): the alert with the
  * events, sensor, session, addresses and files behind it, every link named by
  * the backend. 404 is the page's own not-found. */
-const getAlertDetail: Backend['getAlertDetail'] = async (key) =>
+const getAlertDetail: Backend['getAlertDetail'] = async (key, tz) =>
   isDotSegment(key)
     ? null
     : get<AlertFinding>(
         'getAlertDetail',
         `/api/v1/alerts/${encodeURIComponent(key)}`,
-        {},
+        { tz },
         { user: callerOf() },
       )
 

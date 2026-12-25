@@ -60,7 +60,7 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
   return wire.rows.map((row) => {
     const record: AlertRecord = {
       key: row.Key,
-      kind: alertKind(row.Key),
+      kind: row.KindLabel || alertKind(row.Key),
       message: row.Message,
       // No severity is claimed for an alert that stores none.
       ...(row.Severity ? { severity: row.Severity } : {}),

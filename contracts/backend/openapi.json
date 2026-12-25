@@ -402,6 +402,94 @@
         ]
       }
     },
+    "/api/v1/alerts/{key}": {
+      "get": {
+        "operationId": "get_api_v1_alerts__key_",
+        "parameters": [
+          {
+            "description": "The alert's key, percent-encoded.",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such alert."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One alert with the events, sensor, session, addresses and files behind it.",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
     "/api/v1/alerts/{key}/ack": {
       "post": {
         "operationId": "post_api_v1_alerts__key__ack",
@@ -4944,7 +5032,7 @@
             }
           },
           {
-            "description": "Only detections of this session.",
+            "description": "Only detections of this session: on its flows and in its time.",
             "in": "query",
             "name": "session_id",
             "required": false,
@@ -11775,7 +11863,7 @@
         "operationId": "get_api_v1_payloads__id__delivery",
         "parameters": [
           {
-            "description": "Payload SHA-256 (honeypot.canonical_shasum).",
+            "description": "Payload SHA-256. Events that name the file by its MD5 (Dionaea) are found through the inventory.",
             "in": "path",
             "name": "id",
             "required": true,
@@ -15430,7 +15518,7 @@
         "operationId": "get_api_v1_sessions__id_",
         "parameters": [
           {
-            "description": "Session id.",
+            "description": "The sensor's own session id, or the flow id (`session.id`) of a record.",
             "in": "path",
             "name": "id",
             "required": true,
@@ -15446,7 +15534,7 @@
                 "schema": {}
               }
             },
-            "description": "Success."
+            "description": "The session: its own events, and the network sensors' records of its flows from a minute before its first event to a minute after its last (#41). `several`: the id stands for several sessions (a flow that came back, a number a sensor gave twice), the page adds them up and `other_sessions` lists them; otherwise `other_sessions` {label, count, more, rows: [{id, href, sensor, ip, first, last, events}], other_events} are the other sessions on the same flows. `note`: a sentence to show at the top, or empty."
           },
           "400": {
             "content": {
@@ -16784,6 +16872,103 @@
           }
         ],
         "summary": "The topology page in one read (apiary-dashboard#578).",
+        "tags": [
+          "investigate"
+        ]
+      }
+    },
+    "/api/v1/trail/{kind}/{id}": {
+      "get": {
+        "operationId": "get_api_v1_trail__kind___id_",
+        "parameters": [
+          {
+            "description": "llm-analysis, ml-anomaly, detection, agent-campaign, campaign, attacker, file, session, event or source. An alert has its own route.",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The record's id: the analysis id, a campaign's network, a file's SHA-256, an address and so on. Percent-encoded.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The id cannot be one of this kind."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such kind or record."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "What one finding rests on, and every finding that names one event, session, address or file.",
         "tags": [
           "investigate"
         ]
