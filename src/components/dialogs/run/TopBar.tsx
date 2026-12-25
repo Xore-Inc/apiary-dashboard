@@ -134,9 +134,7 @@ export function EditorTabs({ d }: { d: RunEditorState }) {
           <SegmentedControlItem value="pro" label="Pro" />
         </SegmentedControl>
       </HStack>
-      <Text type="supporting">
-        {visibilitySummary(d.picks, d.state.privacy)}
-      </Text>
+      <Text type="supporting">{visibilitySummary(d.state.privacy)}</Text>
     </VStack>
   )
 }

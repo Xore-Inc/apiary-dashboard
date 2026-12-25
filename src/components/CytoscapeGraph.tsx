@@ -74,7 +74,8 @@ function GraphLinks({
               key={link.id}
               label={link.label}
               size="sm"
-              variant={link.pressed ? 'primary' : 'secondary'}
+              // A toggle that is off has no fill; a plain action stays filled.
+              variant={link.pressed === false ? 'ghost' : 'secondary'}
               aria-pressed={link.pressed}
               onClick={() => onActivate?.(link.id)}
               onFocus={() => onReach(link.id)}

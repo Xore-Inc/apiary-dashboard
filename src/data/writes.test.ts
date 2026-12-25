@@ -1,7 +1,6 @@
 // The dashboard's writes (#309), on a data cache holding literal answers:
-// acknowledging shows at once in the alert list, the detail and the bell's
-// count, holds once the write is confirmed, is rolled back exactly when
-// refused, and every write invalidates what it changes. The write itself is
+// acknowledging shows while it is pending, leaves the cached answers alone,
+// and every write invalidates what it changes. The write itself is
 // a stand-in the test resolves or rejects; nothing reaches a backend.
 import { describe, expect, it, vi } from 'vitest'
 import { MutationObserver } from '@tanstack/react-query'
@@ -18,6 +17,8 @@ import type {
   Preferences,
 } from './types'
 import * as writes from './writes'
+import { ACKNOWLEDGE_KEY, shownGroup } from '#/lib/alertIntent'
+import type { Acknowledgement } from '#/lib/alertIntent'
 
 /** The list's key as the answers it holds in these tests: never a refusal. */
 const alertPage = alertsQuery().queryKey as unknown as DataTag<
@@ -77,78 +78,112 @@ function mounted() {
 }
 
 describe('acknowledging an alert', () => {
-  it('shows at once in the list, the detail and the bell, and holds once confirmed', async () => {
-    const t = mounted()
-    let release: () => void = () => {}
-    const held = {
-      ...writes.acknowledgeAlertsWrite(),
-      write: () =>
-        new Promise<number>(
-          (resolve) => (release = () => resolve(t.open.members.length)),
-        ),
-    }
-    const ack = new MutationObserver(
+  const pending = (queryClient: ReturnType<typeof createQueryClient>) =>
+    queryClient
+      .getMutationCache()
+      .findAll({ mutationKey: ACKNOWLEDGE_KEY, status: 'pending' })
+      .map((m) => m.state.variables as Acknowledgement)
+
+  /** Starts a write on these records; the test answers it. */
+  const start = (
+    t: ReturnType<typeof mounted>,
+    keys: string[],
+    acknowledged: boolean,
+  ) => {
+    let answer: { confirm: () => void; refuse: () => void }
+    const observer = new MutationObserver(
       t.queryClient,
-      mutationOptions(t.queryClient, t.reloadRoutes, held),
+      mutationOptions(t.queryClient, t.reloadRoutes, {
+        ...writes.acknowledgeAlertsWrite(),
+        write: () =>
+          new Promise<number>((resolve, reject) => {
+            answer = {
+              confirm: () => resolve(keys.length),
+              refuse: () => reject(new Error('403 forbidden')),
+            }
+          }),
+      }),
     )
-    const done = ack.mutate({
-      keys: t.open.members.map((m) => m.key),
-      acknowledged: true,
-    })
+    const done = observer.mutate({ keys, acknowledged }).catch(() => {})
+    return {
+      confirm: () => (answer.confirm(), done),
+      refuse: () => (answer.refuse(), done),
+    }
+  }
+  const shown = (t: ReturnType<typeof mounted>) =>
+    t.queryClient
+      .getQueryData(alertPage)!
+      .groups.slice(0, 2)
+      .map((g) =>
+        shownGroup(g, pending(t.queryClient)).members.map((m) =>
+          m.acknowledged ? 1 : 0,
+        ),
+      )
+
+  it('shows while pending, leaves the cached answers alone, and asks again', async () => {
+    const t = mounted()
+    const before = t.queryClient.getQueryData(alertPage)
+    const ack = start(t, ['a-1', 'a-2'], true)
     await settle()
-    expect(
-      t.queryClient
-        .getQueryData(alertPage)!
-        .groups.find((g) => g.members.some((m) => m.key === 'a-1'))
-        ?.acknowledged,
-    ).toBe(true)
-    expect(
-      t.queryClient.getQueryData(t.detail.queryKey)?.group.acknowledged,
-    ).toBe(true)
-    // The other open alert is untouched.
-    expect(
-      t.queryClient
-        .getQueryData(alertPage)!
-        .groups.find((g) => g.members.some((m) => m.key === 'b-1'))
-        ?.acknowledged,
-    ).toBe(false)
-    release()
-    await done
-    expect(
-      t.queryClient
-        .getQueryData(alertPage)!
-        .groups.find((g) => g.members.some((m) => m.key === 'a-1'))
-        ?.acknowledged,
-    ).toBe(true)
+    expect(shown(t)).toEqual([[1, 1], [0]])
+    expect(t.queryClient.getQueryData(alertPage)).toBe(before)
+    await ack.confirm()
     expect(t.reloadRoutes).toHaveBeenCalledTimes(1)
-    // What it changed is asked again.
     expect(
       t.queryClient.getQueryState(alertsQuery().queryKey)?.isInvalidated,
     ).toBe(true)
   })
 
-  it('is rolled back when the backend refuses it (a viewer, 403)', async () => {
+  it('keeps the other record pending when one is refused (#660)', async () => {
     const t = mounted()
-    const before = t.queryClient.getQueryData(alertsQuery().queryKey)
-    const refused = {
-      ...writes.acknowledgeAlertsWrite(),
-      write: async () =>
-        Promise.reject(new Error('setAlertsAcknowledged: 403 forbidden')),
-    }
-    const ack = new MutationObserver(
-      t.queryClient,
-      mutationOptions(t.queryClient, t.reloadRoutes, refused),
-    )
-    await expect(
-      ack.mutate({
-        keys: t.open.members.map((m) => m.key),
-        acknowledged: true,
-      }),
-    ).rejects.toThrow('403')
-    expect(t.queryClient.getQueryData(alertsQuery().queryKey)).toEqual(before)
-    expect(
-      t.queryClient.getQueryData(t.detail.queryKey)?.group.acknowledged,
-    ).toBe(false)
+    const a = start(t, ['a-1'], true)
+    await settle()
+    start(t, ['b-1'], true)
+    await settle()
+    await a.refuse()
+    expect(shown(t)).toEqual([[0, 0], [1]])
+  })
+
+  it('brings neither back when both are refused in order', async () => {
+    const t = mounted()
+    const a = start(t, ['a-1'], true)
+    await settle()
+    const b = start(t, ['b-1'], true)
+    await settle()
+    await a.refuse()
+    await b.refuse()
+    expect(shown(t)).toEqual([[0, 0], [0]])
+  })
+
+  it('keeps a reopen when the acknowledge of the same record is refused', async () => {
+    const t = mounted()
+    const ack = start(t, ['a-1'], true)
+    await settle()
+    start(t, ['a-1'], false)
+    await settle()
+    expect(shown(t)).toEqual([[0, 0], [0]])
+    await ack.refuse()
+    expect(shown(t)).toEqual([[0, 0], [0]])
+  })
+
+  it('shows the older write again when the newer one is refused', async () => {
+    const t = mounted()
+    start(t, ['a-1'], true)
+    await settle()
+    const reopen = start(t, ['a-1'], false)
+    await settle()
+    await reopen.refuse()
+    expect(shown(t)).toEqual([[1, 0], [0]])
+  })
+
+  it('lays a pending write over an answer that arrived meanwhile', async () => {
+    const t = mounted()
+    start(t, ['b-1'], true)
+    await settle()
+    // A live refresh: the server has not applied the write yet.
+    t.queryClient.setQueryData(alertPage, (page) => ({ ...page! }))
+    expect(shown(t)).toEqual([[0, 0], [1]])
+    expect(pending(t.queryClient)).toHaveLength(1)
   })
 })
 

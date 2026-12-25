@@ -250,7 +250,6 @@ import type {
   CreateWorkbenchRunWire,
   GhidraRunDetailWire,
   GithubAnalysisPageWire,
-  GithubAnalysisSubmitWire,
   GithubAnalysisWire,
   GhidraSubmitWire,
   GpuAbortWire,
@@ -4579,24 +4578,16 @@ const queuePayloadAction: Backend['queuePayloadAction'] = async (
       { hash },
       mounted,
     )
-  else if (action === 'ghidra')
+  else
     await post<GhidraSubmitWire>(
       'queuePayloadAction',
       '/api/v1/ghidra/submit',
       { hash },
       mounted,
     )
-  else
-    await post<GithubAnalysisSubmitWire>(
-      'queuePayloadAction',
-      '/api/v1/github-analysis/submit',
-      { hash, confirm: 'publish' },
-      mounted,
-    )
   const labels = {
     sandbox: 'Sandbox detonation queued',
     ghidra: 'Ghidra decompilation queued on the GPU queue',
-    github: 'Submitted for GitHub publication and scanning',
   } as const
   return labels[action]
 }

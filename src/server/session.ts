@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { Redis } from 'ioredis'
 import { warnThrottled } from './faults'
 import { DEV_HTTP_COOKIE_ENV, oidcConfigured } from './policy'
+import { secretValue } from './secret'
 import { RecheckingSessionStore, redisRecheckLock } from './sessionRecheck'
 
 export type Role = 'admin' | 'viewer'
@@ -126,24 +127,33 @@ export class RedisSessionStore implements UpdatableSessionStore {
   }
 }
 
+/** The store's address, and its password from OIDC_SESSION_REDIS_PASSWORD or
+ * its _FILE form. The boot policy refuses an unreadable or empty file. */
+export function redisTarget(env: Record<string, string | undefined>) {
+  const password = secretValue('OIDC_SESSION_REDIS_PASSWORD', env)
+  return {
+    url: env.OIDC_SESSION_REDIS_URL ?? 'redis://127.0.0.1:6379/0',
+    auth: password ? { password } : {},
+  }
+}
+
 /** One connection per process, for sessions and pending sign-ins. */
 export function redis(): Redis {
   const holder = globalThis as typeof globalThis & { __apiaryRedis?: Redis }
   if (!holder.__apiaryRedis) {
-    const client = new Redis(
-      process.env.OIDC_SESSION_REDIS_URL ?? 'redis://127.0.0.1:6379/0',
-      {
-        maxRetriesPerRequest: 2,
-        // On, unlike a cache client: with it off a command issued before the
-        // socket is ready throws instead of waiting, and right after a deploy
-        // every sign-in answered 500 against a healthy Redis (canonical).
-        // Bounded by the retries above and the connect timeout below.
-        enableOfflineQueue: true,
-        connectTimeout: 5000,
-        // Connects on the first command, not on import.
-        lazyConnect: true,
-      },
-    )
+    const { url, auth } = redisTarget(process.env)
+    const client = new Redis(url, {
+      ...auth,
+      maxRetriesPerRequest: 2,
+      // On, unlike a cache client: with it off a command issued before the
+      // socket is ready throws instead of waiting, and right after a deploy
+      // every sign-in answered 500 against a healthy Redis (canonical).
+      // Bounded by the retries above and the connect timeout below.
+      enableOfflineQueue: true,
+      connectTimeout: 5000,
+      // Connects on the first command, not on import.
+      lazyConnect: true,
+    })
     // Never crash on a Redis flap, never swallow it either.
     client.on('error', (error: Error) =>
       warnThrottled('[session] redis error:', error),

@@ -155,12 +155,6 @@ const RUST = {
     required: ['action'],
     optional: ['target', 'text', 'step_key', 'step', 'mode', 'budget'],
   },
-  githubSubmit: {
-    rust: 'github_analysis_submit.rs SubmitBody',
-    required: ['hash'],
-    optional: ['confirm', 'actor_subject', 'actor_username'],
-    handler: ['confirm'],
-  },
   // `expires_days` is optional to serde, but the handler answers 422 without it when `blocked` is true
   // (APIARY #3525, ip_block.rs BlockBody). Every ipBlock body checked here is a block; an unblock sends none.
   ipBlock: {
@@ -703,7 +697,7 @@ describe('the bodies api.ts builds inline match the structs the backend decodes'
     expectBody('configRollback', rollback.body)
   })
 
-  it('queue sandbox, Ghidra and GitHub analysis for a payload', async () => {
+  it('queue sandbox and Ghidra analysis for a payload', async () => {
     const hash = 'e3'.repeat(32)
     const [sandbox] = await requestsMadeBy(() =>
       live('queuePayloadAction')(hash, 'sandbox'),
@@ -711,19 +705,12 @@ describe('the bodies api.ts builds inline match the structs the backend decodes'
     const [ghidra] = await requestsMadeBy(() =>
       live('queuePayloadAction')(hash, 'ghidra'),
     )
-    const [github] = await requestsMadeBy(() =>
-      live('queuePayloadAction')(hash, 'github'),
-    )
-    expect([sandbox.path, ghidra.path, github.path]).toEqual([
+    expect([sandbox.path, ghidra.path]).toEqual([
       '/api/v1/sandbox/submit',
       '/api/v1/ghidra/submit',
-      '/api/v1/github-analysis/submit',
     ])
     expectBody('sandboxSubmit', sandbox.body)
     expectBody('ghidraSubmit', ghidra.body)
-    expectBody('githubSubmit', github.body)
-    // The only value github_analysis_submit.rs accepts; anything else is refused and audited as missing consent.
-    expect(github.body).toHaveProperty('confirm', 'publish')
   })
 
   it('steer a Rev·Deck run: a question, a step by its object, a mode (APIARY#4338)', async () => {

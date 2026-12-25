@@ -125,13 +125,7 @@ if (!runId) {
         (await linux.getAttribute('aria-disabled')) === 'true'
       )
         throw new Error('the Linux sandbox cannot be picked for this sample')
-      for (const other of [
-        'Windows sandbox',
-        'CAPE',
-        'Ghidra',
-        'Rev·Deck',
-        'GitHub analysis',
-      ]) {
+      for (const other of ['Windows sandbox', 'CAPE', 'Ghidra', 'Rev·Deck']) {
         const box = dialog
           .getByRole('checkbox', { name: new RegExp(`^${other}`) })
           .first()

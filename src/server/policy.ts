@@ -17,6 +17,7 @@ export const OIDC_DISABLED_GATE_CODE = 'E-OIDC-DISABLED'
 export const EXPORT_TOKEN_GATE_CODE = 'E-EXPORT-TOKEN'
 export const DEV_HTTP_COOKIE_GATE_CODE = 'E-DEV-HTTP-COOKIE'
 export const OIDC_ISSUER_GATE_CODE = 'E-OIDC-ISSUER'
+export const SESSION_STORE_GATE_CODE = 'E-SESSION-STORE'
 export const BACKEND_URL_GATE_CODE = 'E-BACKEND-URL'
 /** "1": the session cookie works over plain HTTP (a dev server reached by
  * its LAN address). Never on a deployed instance. */
@@ -147,6 +148,27 @@ export function identityProviderPolicy(
   }
 }
 
+/** The session store's password: unset is a store without one; both forms set,
+ * a file that cannot be read or is empty, or a second password in the URL
+ * refuses to boot. */
+export function sessionStorePolicy(
+  env: Env = process.env,
+): Policy<'password' | 'open'> {
+  const password = readSecret(
+    'OIDC_SESSION_REDIS_PASSWORD',
+    env,
+    SESSION_STORE_GATE_CODE,
+  )
+  if (password.kind === 'refuse') return password
+  if (password.kind === 'unset') return { kind: 'open' }
+  if (/^[^/]*\/\/[^/]*@/.test(env.OIDC_SESSION_REDIS_URL ?? ''))
+    return {
+      kind: 'refuse',
+      message: `[${SESSION_STORE_GATE_CODE}] refusing to start: OIDC_SESSION_REDIS_URL carries credentials and ${password.source} is set. Keep only one of them.`,
+    }
+  return { kind: 'password' }
+}
+
 /** The key the BFF signs actor assertions with (#249): unset signs nothing
  * (the backend in `off`/`log` mode is fine with that); both forms set, or a
  * key that is not a parsable Ed25519 private key, refuses to boot. */
@@ -179,6 +201,7 @@ export function assertBootPolicies(env: Env = process.env): void {
     oidcDisabledPolicy(env),
     devHttpCookiePolicy(env),
     identityProviderPolicy(env),
+    sessionStorePolicy(env),
     actorAssertionPolicy(env),
     serviceAssertionPolicy(env),
     backendAudiencePolicy(env),

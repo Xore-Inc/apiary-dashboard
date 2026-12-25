@@ -32,8 +32,8 @@ const REALM_FILE = join(
 )
 const KEYCLOAK_IMAGE =
   'quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b'
-const REDIS_IMAGE =
-  'redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499'
+const STORE_IMAGE =
+  'valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c'
 const CLIENT_ID = 'apiary-dashboard-rewrite'
 const SESSION_COOKIE = '__Host-apiary_bff'
 
@@ -224,12 +224,12 @@ const sessionId = async (context: BrowserContext) =>
   (await context.cookies(app)).find((c) => c.name === SESSION_COOKIE)?.value
 const stored = (sid: string | undefined) => {
   const raw = sid
-    ? docker('exec', store, 'redis-cli', 'get', `bff:session:${sid}`)
+    ? docker('exec', store, 'valkey-cli', 'get', `bff:session:${sid}`)
     : ''
   return raw ? (JSON.parse(raw) as { sub: string; role: string }) : null
 }
 const sessionCount = () =>
-  docker('exec', store, 'redis-cli', 'keys', 'bff:session:*')
+  docker('exec', store, 'valkey-cli', 'keys', 'bff:session:*')
     .split('\n')
     .filter(Boolean).length
 /** What a protected page answers a saved cookie, without following. */
@@ -286,7 +286,27 @@ try {
     `KC_BOOTSTRAP_ADMIN_USERNAME=test-admin\nKC_BOOTSTRAP_ADMIN_PASSWORD=${bootstrap}\n`,
     { mode: 0o600 },
   )
-  docker('run', '-d', '--name', store, '-p', '127.0.0.1::6379', REDIS_IMAGE)
+  // The store asks for a password, as the deployed one does.
+  const storePassword = randomBytes(24).toString('hex')
+  const storeEnv = join(work, 'store.env')
+  const storeSecret = join(work, 'store-password')
+  writeFileSync(
+    storeEnv,
+    `REDISCLI_AUTH=${storePassword}\nVALKEY_EXTRA_FLAGS=--requirepass ${storePassword}\n`,
+    { mode: 0o600 },
+  )
+  writeFileSync(storeSecret, `${storePassword}\n`, { mode: 0o600 })
+  docker(
+    'run',
+    '-d',
+    '--name',
+    store,
+    '-p',
+    '127.0.0.1::6379',
+    '--env-file',
+    storeEnv,
+    STORE_IMAGE,
+  )
   const redisPort = docker('port', store, '6379').split(':').pop()
   docker(
     'create',
@@ -333,6 +353,7 @@ try {
       OIDC_CLIENT_SECRET: clientSecret,
       OIDC_BINDING_SECRET: randomBytes(32).toString('hex'),
       OIDC_SESSION_REDIS_URL: `redis://127.0.0.1:${redisPort}/0`,
+      OIDC_SESSION_REDIS_PASSWORD_FILE: storeSecret,
     },
   })
   await until('the dashboard', up(`${app}/healthz`))

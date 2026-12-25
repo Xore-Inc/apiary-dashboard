@@ -88,7 +88,6 @@ await step(`Pro mode with the ${route}`, async () => {
     'Linux sandbox',
     'Windows sandbox',
     'CAPE',
-    'GitHub analysis',
   ]) {
     const box = dialog
       .getByRole('checkbox', { name: new RegExp(`^${other}`) })
@@ -359,7 +358,6 @@ if (mode === 'linux' || mode === 'cape' || mode === 'windows') {
       'Linux sandbox',
       'Windows sandbox',
       'CAPE',
-      'GitHub analysis',
     ]) {
       const box = dialog
         .getByRole('checkbox', { name: new RegExp(`^${other}`) })

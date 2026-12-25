@@ -276,6 +276,7 @@ Recorded words stand on tape wherever they appear, not only in a code block. A s
 
 - **Primary:** filled with the marker, ink on it, in light and dark alike; one per region, for the committing action. A page with no main action has none. High contrast draws its edge (the marker is 1.3:1 on white paper).
 - **Secondary:** filled with ink, paper on it (dark mode the other way round), no edge; the default for page actions (CSV, JSON, Payload report, Operator actions) and for an action repeated down a table (Acknowledge). A count inside one is reversed, so it stays readable. Only buttons: tokens, chosen segments, menu rows and the navigation keep the soft ground.
+- **Chosen:** a button that shows a state (a picked count, a pressed toggle, the open area of an icon rail) is filled with ink when chosen (Secondary) and has no fill when not (Ghost), with `aria-pressed`. Never the marker: yellow is only the main button.
 - **Ghost:** no edge until hover; toolbar and row actions, icon-only in table rows.
 - **Destructive:** in confirm dialogs only (Discard, Delete).
 - **Buttons act, links go** (Astryx: "don't use a button for navigation"). A Button changes something (Unblock, Acknowledge, Save) or starts a task (New definition, Generate a report). A link that only opens another page is `ActionLink`; links that are data stay inline `Link` (see `AGENTS.md`).

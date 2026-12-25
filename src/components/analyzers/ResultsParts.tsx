@@ -94,7 +94,7 @@ export const RESULTS_DESCRIPTIONS: Record<
   github: {
     label: 'GitHub analysis',
     description:
-      'Samples published to GitHub for scanning, and what each scanner found.',
+      'Samples published to GitHub in the past, and what each scanner found.',
   },
 }
 

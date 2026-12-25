@@ -43,7 +43,6 @@ import type {
   GhidraRunPageWire,
   GhidraSubmitWire,
   GithubAnalysisPageWire,
-  GithubAnalysisSubmitWire,
   GoldenImageStatusWire,
   GpuAbortWire,
   GpuQueueWire,
@@ -663,7 +662,6 @@ describe('evidence wire types', () => {
   it('accept the submit, artifact, workbench, GPU queue and model-health responses', () => {
     conforms<SandboxSubmitWire>()(wireEvidence.sandboxSubmit)
     conforms<GhidraSubmitWire>()(wireEvidence.ghidraSubmit)
-    conforms<GithubAnalysisSubmitWire>()(wireEvidence.githubAnalysisSubmit)
     conforms<ArtifactListWire>()(wireEvidence.artifactList)
     conforms<AnalyzerCatalogWire>()(wireEvidence.analyzerCatalog)
     conforms<CreateWorkbenchRunWire>()(wireEvidence.workbenchRunCreated)

@@ -2107,7 +2107,6 @@ describe('the mutations', () => {
     const calls = stub({
       '/api/v1/sandbox/submit': { queued: true },
       '/api/v1/ghidra/submit': { queued: true },
-      '/api/v1/github-analysis/submit': { queued: true },
     })
     expect(
       await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'sandbox'),
@@ -2115,19 +2114,12 @@ describe('the mutations', () => {
     expect(
       await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'ghidra'),
     ).toMatch(/GPU queue/)
-    await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'github')
-    expect(calls[2]).toContain('/github-analysis/submit')
-    // The body field is `hash`, not `sha256`, on all three submit routes.
-    for (const call of vi.mocked(fetch).mock.calls.slice(-3))
+    expect(calls).toHaveLength(2)
+    // The body field is `hash`, not `sha256`, on both submit routes.
+    for (const call of vi.mocked(fetch).mock.calls.slice(-2))
       expect(JSON.parse((call[1] as RequestInit).body as string).hash).toBe(
         'a'.repeat(64),
       )
-    // `confirm` is the backend's own required literal, not an assumption.
-    expect(
-      JSON.parse(
-        (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
-      ).confirm,
-    ).toBe('publish')
   })
 })
 
