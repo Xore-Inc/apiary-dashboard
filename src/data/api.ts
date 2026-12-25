@@ -77,11 +77,9 @@ import {
   ipProfile,
   activeBlockIps,
   attacker,
-  MEMBER_LIMIT,
   membersGroup,
   networkCampaign,
   networkCampaigns,
-  sharedSignals,
   sessionBuckets,
   keyCounts,
   asLabel,
@@ -305,7 +303,6 @@ import type {
   FusionWire,
   IpBlockWire,
   IpProfileWire,
-  AsnWire,
   SessionSummaryWire,
   SourceNetworkWire,
   SourceSessionsWire,
@@ -314,7 +311,6 @@ import type {
 import type { Backend, Caller } from './backend'
 import type {
   LiveStream,
-  AttackerEntity,
   CursorPage,
   PayloadAnalysisPaths,
   PayloadAnalysisRunRow,
@@ -343,7 +339,6 @@ import type {
   SensorFields,
   SessionUser,
   ShellConfig,
-  SourceProfile,
   QueuedShare,
   Detections,
   FeedFreshness,
@@ -2075,40 +2070,61 @@ const getNetwork: Backend['getNetwork'] = async (cidr) => {
   }
 }
 
-/** GET /api/v1/investigate/identity/{id} (the attackers-v1 document), then
- * the group of its first 50 addresses: GET /api/v1/events?ips= for their
- * newest events, and each address's profile, from GET /api/v1/sources (the
- * top 1000) or GET /api/v1/sources?ips= for the ones that list does not
- * hold. An address with no events in the 10-day window has no profile and is
- * not listed as a member; the identity's own `ips` still names it. A 404 on
- * the document is "no such identity", the page's null. */
+/** GET /api/v1/investigate/identity/{id}/page (#644): the identity, its
+ * group and shared signals as the backend folded them; 404 is no such
+ * identity, the page's null. */
 const getIdentity: Backend['getIdentity'] = async (id) => {
-  const doc = await get<IdentityDocWire>(
+  const page = await get<IdentityPageWire>(
     'getIdentity',
-    `/api/v1/investigate/identity/${encodeURIComponent(id)}`,
+    `/api/v1/investigate/identity/${encodeURIComponent(id)}/page`,
   )
-  if (!doc) return null
-  const ips = doc.ips.slice(0, MEMBER_LIMIT)
-  const identity = previewIndicators(attacker(doc))
-  if (!ips.length)
-    return { identity, group: membersGroup([], [], 0), shared: [] }
-  const [events, members] = await Promise.all([
-    eventsWire('getIdentity', { ips: ips.join(','), since: '365d' }),
-    memberProfiles('getIdentity', ips),
-  ])
-  const rows = paged(events).rows
+  if (!page) return null
   return {
-    identity,
-    group: membersGroup(members, rows, events.total),
-    shared: sharedSignals(rows),
+    identity: {
+      ...attacker(page.identity),
+      indicatorCounts: page.identity.indicator_counts,
+    },
+    group: foldedGroup(page),
+    shared: page.shared,
   }
 }
 
-/** How many values of each indicator list the identity document carries.
- * The page shows these at once; the full lists are paged through
- * `getIdentityIndicators`, so a large identity no longer ships tens of
- * thousands of values (about 6 MB) to every render. */
-const INDICATOR_PREVIEW = 25
+/** A group the backend folded (source_group.rs), with its rows mapped. The
+ * events read does not cover the portbridge tunnel, so there are no tunnel
+ * connections or OS guesses. */
+const foldedGroup = (page: GroupPageWire): SourceGroup => ({
+  ...page.group,
+  members: sourceProfiles({ rows: page.group.members }),
+  events: page.events.map(pageEvent),
+  totalMatches: page.total,
+  tunnelConnections: 0,
+  tunnelOsGuesses: [],
+})
+
+type GroupPageWire = {
+  events: EventRow[]
+  total: number
+  group: Omit<
+    SourceGroup,
+    | 'members'
+    | 'events'
+    | 'totalMatches'
+    | 'tunnelConnections'
+    | 'tunnelOsGuesses'
+  > & { members: SourcesPageWire['rows'] }
+}
+
+type IdentityPageWire = GroupPageWire & {
+  identity: IdentityDocWire & {
+    indicator_counts: Record<IndicatorKind, number>
+  }
+  shared: SharedSignal[]
+}
+
+type AsnPageWire = GroupPageWire & {
+  asn: string
+  organization: string | null
+}
 
 /** The most values one `getIdentityIndicators` page returns. */
 const INDICATOR_PAGE_MAX = 200
@@ -2119,22 +2135,6 @@ const INDICATOR_KINDS: readonly IndicatorKind[] = [
   'credentials',
   'sensors',
 ]
-
-/** The identity with each indicator list cut to its preview, and the full
- * counts beside it. */
-function previewIndicators(entity: AttackerEntity): AttackerEntity {
-  const counts = Object.fromEntries(
-    INDICATOR_KINDS.map((kind) => [kind, entity[kind].length]),
-  ) as Record<IndicatorKind, number>
-  return {
-    ...entity,
-    fingerprints: entity.fingerprints.slice(0, INDICATOR_PREVIEW),
-    payloads: entity.payloads.slice(0, INDICATOR_PREVIEW),
-    credentials: entity.credentials.slice(0, INDICATOR_PREVIEW),
-    sensors: entity.sensors.slice(0, INDICATOR_PREVIEW),
-    indicatorCounts: counts,
-  }
-}
 
 /** One page of an identity's indicator list (`kind`), filtered by a
  * case-insensitive substring. A kind this backend does not know is no page;
@@ -2168,82 +2168,21 @@ const getIdentityIndicators: Backend['getIdentityIndicators'] = async (
   return page
 }
 
-/** The most addresses one `GET /api/v1/sources?ips=` names (backend
- * aggregates.rs `SOURCES_IPS_MAX`; more is a 400). */
-const SOURCES_IPS_MAX = 50
-
-/** Each address's profile, from GET /api/v1/sources (the top 1000) or, for
- * the addresses that list does not hold, from GET /api/v1/sources?ips= (up to
- * 50 per call, one search each; APIARY#3909). It used to ask
- * GET /api/v1/investigate/ip/{ip} once per address, about seven Elasticsearch
- * searches each, up to 50 a page. An address with no events in the 10-day
- * window has no row and is left out. Members come back in the order given. */
-async function memberProfiles(
-  endpoint: string,
-  ips: string[],
-): Promise<SourceProfile[]> {
-  const sources = await get<SourcesPageWire>(endpoint, '/api/v1/sources', {
-    offset: 0,
-    size: 1000,
-  })
-  const profiles = new Map(
-    sourceProfiles(listOf(endpoint, sources)).map((row) => [row.ip, row]),
-  )
-  const missing = [...new Set(ips)].filter((ip) => !profiles.has(ip))
-  const chunks = Array.from(
-    { length: Math.ceil(missing.length / SOURCES_IPS_MAX) },
-    (_, i) => missing.slice(i * SOURCES_IPS_MAX, (i + 1) * SOURCES_IPS_MAX),
-  )
-  const answers = await Promise.all(
-    chunks.map((chunk) =>
-      get<SourcesPageWire>(endpoint, '/api/v1/sources', {
-        ips: chunk.join(','),
-      }),
-    ),
-  )
-  // Only the addresses asked for: a backend that predates `ips=` would answer
-  // with its top list, and none of that belongs to this page's members.
-  const wanted = new Set(missing)
-  for (const answer of answers) {
-    for (const row of sourceProfiles(listOf(endpoint, answer)))
-      if (wanted.has(row.ip)) profiles.set(row.ip, row)
-  }
-  return ips.flatMap((ip) => profiles.get(ip) ?? [])
-}
-
-/** GET /api/v1/investigate/asn/{id} (APIARY#3557) — the AS aggregated over
- * every event: organization, the top 50 source addresses, first and last
- * seen. Its group is built as the identity page's is: the top 50 addresses
- * profiled, and their newest events from GET /api/v1/events?asn= (the AS
- * itself, not the 50 addresses, so an address past the top 50 still shows
- * in the event list). `first`/`last` are the aggregation's own, over every
- * event rather than the newest 100. A 404 (no event from the AS) or a 400
- * (not an AS number) is the page's not-found. */
+/** GET /api/v1/investigate/asn/{id}/page (#644): the AS with its group as
+ * the backend folded it. A 404 (no event from the AS) is the page's
+ * not-found, as is a text that is no AS number, which is never sent. */
 const getAsn: Backend['getAsn'] = async (id) => {
   const label = asLabel(id)
   if (!label) return null
-  const wire = await get<AsnWire>(
+  const page = await get<AsnPageWire>(
     'getAsn',
-    `/api/v1/investigate/asn/${encodeURIComponent(label)}`,
+    `/api/v1/investigate/asn/${encodeURIComponent(label)}/page`,
   )
-  if (!wire) return null
-  const ips = wire.sources
-    .map((row) => String(row.key))
-    .filter((ip) => ip !== '')
-    .slice(0, MEMBER_LIMIT)
-  const [events, members] = await Promise.all([
-    eventsWire('getAsn', { asn: String(wire.asn), since: '365d' }),
-    ips.length ? memberProfiles('getAsn', ips) : Promise.resolve([]),
-  ])
-  const group = membersGroup(members, paged(events).rows, wire.events)
+  if (!page) return null
   return {
-    asn: label,
-    orgs: wire.organization ? [wire.organization] : [],
-    group: {
-      ...group,
-      ...(wire.first ? { first: wire.first } : {}),
-      ...(wire.last ? { last: wire.last } : {}),
-    },
+    asn: page.asn,
+    orgs: page.organization ? [page.organization] : [],
+    group: foldedGroup(page),
   }
 }
 

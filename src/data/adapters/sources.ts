@@ -14,7 +14,6 @@ import type {
   IpProfile,
   NetworkCampaign,
   SourceProfile,
-  SharedSignal,
   SourceGroup,
   Technique,
 } from '../types'
@@ -531,18 +530,10 @@ export const sourceCounts = (events: HoneypotEvent[]): CountRow[] => {
 
 // ---- GET /api/v1/investigate/{identity,campaign}/{id} -----------------------
 
-/** The most member addresses an identity page profiles. An identity can hold
- * thousands of addresses; the first 50 are read and the page's header states
- * the identity's own total (`AttackerEntity.ips.length`). */
-export const MEMBER_LIMIT = 50
-
-/** The identity's `SourceGroup`: the members are given (profiled per
- * address), and every other field is folded from the events read for those
- * addresses (GET /api/v1/events?ips=, newest 100). So `sensors`, `ports` and
- * the leaderboards describe those events, not every event of the identity.
- * `totalMatches` is that read's own total. The events read does not cover the
- * portbridge tunnel, so there are no tunnel connections or OS guesses: 0 and
- * none, as nothing was counted. */
+/** A `SourceGroup` folded from a page of events: the indicator page's (the
+ * identity and AS pages get theirs folded by the backend, #644). The events
+ * read does not cover the portbridge tunnel, so there are no tunnel
+ * connections or OS guesses: 0 and none, as nothing was counted. */
 export const membersGroup = (
   members: SourceProfile[],
   events: HoneypotEvent[],
@@ -567,44 +558,4 @@ export const membersGroup = (
     commands: tally(events.map((row) => row.command ?? '')),
     payloads: tally(events.map((row) => String(row.fields.shasum ?? ''))),
   }
-}
-
-/** Signals two or more member addresses share, among the events read: a
- * credential pair, a client fingerprint, a payload hash or an ASN seen from
- * at least two distinct addresses. The backend serves no per-value member
- * list, so this is derived from the (at most 100) events the page holds; a
- * signal only visible past them is not listed. Most-shared first. */
-export const sharedSignals = (events: HoneypotEvent[]): SharedSignal[] => {
-  const seen = new Map<string, SharedSignal>()
-  const note = (
-    kind: SharedSignal['kind'],
-    value: string | undefined,
-    ip: string,
-  ) => {
-    if (!value || !ip) return
-    const id = `${kind}:${value}`
-    const signal = seen.get(id) ?? { id, kind, value, members: [] }
-    if (!signal.members.includes(ip)) signal.members.push(ip)
-    seen.set(id, signal)
-  }
-  for (const row of events) {
-    if (row.username || row.password)
-      note(
-        'credential',
-        `${row.username ?? ''}:${row.password ?? ''}`,
-        row.srcIp,
-      )
-    note('fingerprint', row.fingerprint, row.srcIp)
-    note(
-      'payload',
-      row.fields.shasum ? String(row.fields.shasum) : undefined,
-      row.srcIp,
-    )
-    note('asn', row.asn, row.srcIp)
-  }
-  return [...seen.values()]
-    .filter((signal) => signal.members.length >= 2)
-    .sort(
-      (a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id),
-    )
 }
