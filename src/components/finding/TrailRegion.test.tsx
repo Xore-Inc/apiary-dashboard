@@ -75,19 +75,27 @@ describe('TrailView', () => {
     expect(screen.getByText('through its session')).toBeTruthy()
   })
 
-  it('leaves several sessions of one id to the session page’s list', () => {
+  it('makes several sessions of one id a list, once on a session page', () => {
+    // Sessions only the network sensors saw have no sensor or address.
+    const listed = (id: string) => ({
+      id,
+      href: `/sessions/${id}`,
+      sensor: '',
+      ip: '',
+      first: '2026-12-24T09:00:00Z',
+      last: '2026-12-24T09:05:00Z',
+      events: 2,
+    })
     const several: Trail = {
       ...trail,
-      sessions: [
-        { id: 'one', href: '/sessions/one', sensor: 'cowrie' },
-        { id: 'two', href: '/sessions/two', sensor: 'mailoney' },
-      ],
+      sessions: [listed('one'), listed('two')],
     }
     render(<TrailView trail={several} kind="session" />)
     expect(hrefs()).not.toContain('/sessions/one')
     cleanup()
-    render(<TrailView trail={several} kind="file" />)
+    render(<TrailView trail={several} kind="event" />)
     expect(hrefs()).toContain('/sessions/one')
+    expect(screen.getByText(/Sessions with this id/)).toBeTruthy()
   })
 
   it('leaves the events off on the page of the event itself', () => {

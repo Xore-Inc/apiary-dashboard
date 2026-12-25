@@ -7,13 +7,14 @@ import { Text } from '@astryxdesign/core/Text'
 import { Deferred } from '#/components/Deferred'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { PanelBackendGap } from '#/components/PanelBackendGap'
-import type { Trail, TrailKind } from '#/data/contracts/findings'
+import type { ListedSession, Trail, TrailKind } from '#/data/contracts/findings'
 import { trailQuery } from '#/data/resources'
 import { isBackendGap } from '#/lib/backendGap'
 import { browserTimeZone } from '#/lib/browserZone'
 import { FindingEvents } from './FindingEvents'
 import { FindingLinks } from './FindingLinks'
 import { FoundBy } from './FoundBy'
+import { OtherSessions } from './OtherSessions'
 import { Why } from './Why'
 
 export function TrailRegion({
@@ -45,6 +46,11 @@ export function TrailRegion({
   )
 }
 
+/** An entry that says which session it is: the id it was asked for stands
+ * for several, and the reader chooses one. */
+const isListed = (entry: Trail['sessions'][number]): entry is ListedSession =>
+  entry.first !== undefined
+
 export function TrailView({
   trail,
   kind,
@@ -54,18 +60,26 @@ export function TrailView({
   kind: TrailKind
   withEvents?: boolean
 }) {
+  const listed = trail.sessions.every(isListed) ? trail.sessions : []
   return (
     <VStack gap={4}>
+      {/* Several sessions are a list to choose from, not a row of ids. */}
       <FindingLinks
         finding={trail}
-        // An id with several sessions: the session page lists them, each with
-        // its sensor and time, so they are not a second time a row of ids.
-        omit={
-          kind === 'session' && trail.sessions.some((s) => s.sensor)
-            ? 'sessions'
-            : undefined
-        }
+        omit={listed.length ? 'sessions' : undefined}
       />
+      {/* The session page lists its own. */}
+      {listed.length > 0 && kind !== 'session' && (
+        <OtherSessions
+          list={{
+            label: 'Sessions with this id',
+            count: trail.counts.sessions.count ?? listed.length,
+            more: trail.counts.sessions.more,
+            rows: listed,
+            other_events: 0,
+          }}
+        />
+      )}
       {withEvents && (
         <FindingEvents finding={trail} here={trail.href} isBounded />
       )}
