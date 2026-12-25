@@ -184,7 +184,8 @@
             "title": "The session fetched a file over HTTP and ran it.",
             "severity": "high",
             "at": "2026-12-24T10:01:00Z",
-            "href": "/llm-analysis/aaaa1111"
+            "href": "/llm-analysis/aaaa1111",
+            "through": ""
           }
         ]
       }

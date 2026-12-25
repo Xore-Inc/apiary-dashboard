@@ -10,16 +10,20 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { RelatedPanel } from '#/components/Related'
 import { Panel } from '#/components/DashboardBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
-import { identityQuery, relatedQuery } from '#/data/resources'
+import { identityQuery, relatedQuery, trailQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
+import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/identities/$id')
 
 export const Route = createFileRoute('/_layout/identities/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) =>
-    startQuery(context, relatedQuery('identity', params.id)),
+  loader: ({ params, context }) => {
+    startQuery(context, trailQuery('attacker', params.id, browserTimeZone()))
+    startQuery(context, relatedQuery('identity', params.id))
+  },
   component: IdentityOverview,
   pendingComponent: IdentityOverview,
 })
@@ -32,6 +36,7 @@ function IdentityOverview() {
   const group = loaded.group
   return (
     <VStack gap={4}>
+      <TrailRegion kind="attacker" id={a.id} />
       <Panel title="Identity">
         <MetadataList label={{ position: 'start', width: 112 }}>
           <MetadataListItem label="Entity id">

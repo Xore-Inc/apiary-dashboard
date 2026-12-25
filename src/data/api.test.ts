@@ -3225,6 +3225,8 @@ describe('alerts', () => {
     expect(new URL(calls[0]).pathname).toBe(
       '/api/v1/trail/campaign/192.0.2.0%2F24',
     )
+    await live('getTrail')('campaign', '192.0.2.0/24', 'Europe/Berlin')
+    expect(new URL(calls[1]).searchParams.get('tz')).toBe('Europe/Berlin')
     // Neither a kind nor an id that the address would resolve away.
     const climbing: Array<[TrailKind, string]> = [
       ['..' as never, 'alerts'],
@@ -3234,7 +3236,7 @@ describe('alerts', () => {
     for (const [kind, id] of climbing)
       expect(await live('getTrail')(kind, id)).toBeNull()
     expect(await live('getAlertDetail')('..')).toBeNull()
-    expect(calls).toHaveLength(1)
+    expect(calls).toHaveLength(2)
   })
 
   it('refuses a write while the deployment is read-only', async () => {

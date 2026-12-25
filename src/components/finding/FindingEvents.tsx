@@ -14,14 +14,26 @@ import type { Finding, FindingEvent } from '#/data/contracts/findings'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { Why, saysWhy } from './Why'
 
-export function FindingEvents({ finding }: { finding: Finding }) {
+export function FindingEvents({
+  finding,
+  isBounded = false,
+  here,
+}: {
+  finding: Finding
+  /** Scrolls in a box of its own, where the page has more to show below. */
+  isBounded?: boolean
+  /** The page this stands on: no link from a page to itself. */
+  here?: string
+}) {
   const { count, count_of: countOf, more, rows, href } = finding.events
   if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
   return (
     <Panel
       title="Events"
       action={
-        href ? <ActionLink href={href}>All events</ActionLink> : undefined
+        href && href !== here ? (
+          <ActionLink href={href}>All events</ActionLink>
+        ) : undefined
       }
     >
       {count !== null && (
@@ -32,15 +44,21 @@ export function FindingEvents({ finding }: { finding: Finding }) {
       )}
       <Why finding={finding} what="events" />
       {rows.length > 0 && (
-        <List density="compact" hasDividers aria-label="Events behind it">
-          {rows.map((row) => (
-            <ListItem
-              key={row.id}
-              label={<Recorded row={row} />}
-              description={<Where row={row} />}
-            />
-          ))}
-        </List>
+        <VStack
+          gap={0}
+          isScrollable={isBounded}
+          className={isBounded ? 'max-h-80' : undefined}
+        >
+          <List density="compact" hasDividers aria-label="Events behind it">
+            {rows.map((row) => (
+              <ListItem
+                key={row.id}
+                label={<Recorded row={row} />}
+                description={<Where row={row} />}
+              />
+            ))}
+          </List>
+        </VStack>
       )}
     </Panel>
   )

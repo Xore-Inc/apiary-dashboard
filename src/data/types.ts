@@ -1,3 +1,4 @@
+import type { OtherSessionList } from './contracts/findings'
 import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
@@ -2889,6 +2890,11 @@ export interface SessionDetail {
   flows: SessionFlow[]
   /** APIARY#4076: validated CVE ids in the session. */
   cves: CountRow[]
+  /** APIARY#5328: the id stands for several sessions, what to know about it,
+   * and those sessions (or the others on the same network flows). */
+  several?: boolean
+  note?: string
+  otherSessions?: OtherSessionList
 }
 
 export interface SessionFlow extends Record<string, unknown> {

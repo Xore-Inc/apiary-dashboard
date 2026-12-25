@@ -14,7 +14,14 @@ interface Entry {
   href: string
 }
 
-export function FindingLinks({ finding }: { finding: Finding }) {
+export function FindingLinks({
+  finding,
+  omit,
+}: {
+  finding: Finding
+  /** A part the page lists by itself. */
+  omit?: CountedPart
+}) {
   const parts: Array<{
     what: CountedPart
     one: string
@@ -64,7 +71,8 @@ export function FindingLinks({ finding }: { finding: Finding }) {
   // A part with nothing in it and no reason is one this kind of finding
   // does not have.
   const has = (part: (typeof parts)[number]) =>
-    part.entries.length > 0 || saysWhy(finding, part.what)
+    part.what !== omit &&
+    (part.entries.length > 0 || saysWhy(finding, part.what))
   if (!parts.some(has)) return null
   return (
     <MetadataList orientation="horizontal" columns="multi">

@@ -9,16 +9,20 @@ import { Panel } from '#/components/DashboardBlocks'
 import { EntityLink } from '#/components/EntityLink'
 import { GroupOverview } from '#/components/EntityBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
-import { campaignQuery, relatedQuery } from '#/data/resources'
+import { campaignQuery, relatedQuery, trailQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
+import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/campaigns/$cidr')
 
 export const Route = createFileRoute('/_layout/campaigns/$cidr/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
-  loader: ({ params, context }) =>
-    startQuery(context, relatedQuery('campaign', params.cidr)),
+  loader: ({ params, context }) => {
+    startQuery(context, trailQuery('campaign', params.cidr, browserTimeZone()))
+    startQuery(context, relatedQuery('campaign', params.cidr))
+  },
   component: CampaignOverview,
   pendingComponent: CampaignOverview,
 })
@@ -30,6 +34,7 @@ function CampaignOverview() {
   const group = loaded?.group
   return (
     <VStack gap={4}>
+      <TrailRegion kind="campaign" id={cidr} />
       <Panel title="What it did, in order">
         <HStack gap={1} wrap="wrap" vAlign="center">
           {c?.sequence.map((step, i) => (

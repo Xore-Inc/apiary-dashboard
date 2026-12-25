@@ -2585,13 +2585,13 @@ const TRAIL_KINDS: ReadonlySet<string> = new Set<TrailKind>([
 
 /** GET /api/v1/trail/{kind}/{id} (trail.rs, APIARY#5328): where a finding comes
  * from and every finding that names it, as the backend answers it. */
-const getTrail: Backend['getTrail'] = async (kind, id) =>
+const getTrail: Backend['getTrail'] = async (kind, id, tz) =>
   !TRAIL_KINDS.has(kind) || isDotSegment(id)
     ? null
     : get<Trail>(
         'getTrail',
         `/api/v1/trail/${kind}/${encodeURIComponent(id)}`,
-        {},
+        { tz },
         { user: callerOf() },
       )
 

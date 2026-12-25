@@ -56,6 +56,31 @@ export type CountedPart =
   | 'rules'
   | 'facts'
 
+/** One session, as a list names it (session_scope.rs `Listed`). */
+export interface ListedSession {
+  id: string
+  /** Empty for events that only the asked id names. */
+  href: string
+  sensor: string
+  ip: string
+  first: string
+  last: string
+  events: number
+}
+
+/** `other_sessions` of GET /api/v1/sessions/{id}. */
+export interface OtherSessionList {
+  /** What the list holds, in words. */
+  label: string
+  count: number
+  /** `rows` holds fewer than `count`. */
+  more: boolean
+  /** Newest first. */
+  rows: ListedSession[]
+  /** Events on the same network flows that the page leaves out. */
+  other_events: number
+}
+
 export interface Finding {
   kind: string
   /** The kind in words. */
@@ -71,7 +96,9 @@ export interface Finding {
   events: FindingEvents
   counts: Record<CountedPart, ListCount>
   sensors: Array<{ name: string; href: string }>
-  sessions: Array<{ id: string; href: string }>
+  /** On a trail of an id that stands for several sessions, each entry says
+   * which one it is (`ListedSession`). */
+  sessions: Array<Pick<ListedSession, 'id' | 'href'> & Partial<ListedSession>>
   sources: Array<{ address: string; href: string }>
   networks: Array<{ cidr: string; href: string }>
   files: Array<{ sha256: string; md5: string; href: string }>
@@ -102,6 +129,9 @@ export interface FoundRow {
   severity: string
   at: string
   href: string
+  /** How it is related when it does not name the record itself: "through its
+   * session". Empty when it does. */
+  through: string
 }
 
 export interface FoundPart {
