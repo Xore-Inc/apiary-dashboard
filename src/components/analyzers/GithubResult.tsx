@@ -154,13 +154,17 @@ export function GithubResult({ g }: { g: GithubAnalysis }) {
               </MetadataListItem>
               {g.commit && (
                 <MetadataListItem label="Commit">
-                  <Link
-                    href={g.commit.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  {g.commit.url ? (
+                    <Link
+                      href={g.commit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Text type="code">{g.commit.sha.slice(0, 12)}</Text>
+                    </Link>
+                  ) : (
                     <Text type="code">{g.commit.sha.slice(0, 12)}</Text>
-                  </Link>
+                  )}
                 </MetadataListItem>
               )}
               {g.runUrl && (
