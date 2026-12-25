@@ -2110,7 +2110,6 @@ describe('the mutations', () => {
     const calls = stub({
       '/api/v1/sandbox/submit': { queued: true },
       '/api/v1/ghidra/submit': { queued: true },
-      '/api/v1/github-analysis/submit': { queued: true },
     })
     expect(
       await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'sandbox'),
@@ -2118,19 +2117,12 @@ describe('the mutations', () => {
     expect(
       await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'ghidra'),
     ).toMatch(/GPU queue/)
-    await liveQuery('queuePayloadAction', admin)!('a'.repeat(64), 'github')
-    expect(calls[2]).toContain('/github-analysis/submit')
-    // The body field is `hash`, not `sha256`, on all three submit routes.
-    for (const call of vi.mocked(fetch).mock.calls.slice(-3))
+    expect(calls).toHaveLength(2)
+    // The body field is `hash`, not `sha256`, on both submit routes.
+    for (const call of vi.mocked(fetch).mock.calls.slice(-2))
       expect(JSON.parse((call[1] as RequestInit).body as string).hash).toBe(
         'a'.repeat(64),
       )
-    // `confirm` is the backend's own required literal, not an assumption.
-    expect(
-      JSON.parse(
-        (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
-      ).confirm,
-    ).toBe('publish')
   })
 })
 
@@ -3210,8 +3202,15 @@ describe('alerts', () => {
     const answer = await live('getAlertDetail')('llm-analysis:flagged:aaaa1111')
     expect(answer).toEqual(findings.alert)
     expect(calls).toHaveLength(1)
+    expect(new URL(calls[0]).search).toBe('')
     // A key the store does not hold is the page's own 404.
     expect(await live('getAlertDetail')('nope')).toBeNull()
+    // The browser's zone goes with the read: the backend writes the times.
+    await live('getAlertDetail')(
+      'llm-analysis:flagged:aaaa1111',
+      'Europe/Berlin',
+    )
+    expect(new URL(calls[2]).searchParams.get('tz')).toBe('Europe/Berlin')
   })
 
   it('reads a trail by its kind and id, and nothing outside that route', async () => {
@@ -3226,6 +3225,8 @@ describe('alerts', () => {
     expect(new URL(calls[0]).pathname).toBe(
       '/api/v1/trail/campaign/192.0.2.0%2F24',
     )
+    await live('getTrail')('campaign', '192.0.2.0/24', 'Europe/Berlin')
+    expect(new URL(calls[1]).searchParams.get('tz')).toBe('Europe/Berlin')
     // Neither a kind nor an id that the address would resolve away.
     const climbing: Array<[TrailKind, string]> = [
       ['..' as never, 'alerts'],
@@ -3235,7 +3236,7 @@ describe('alerts', () => {
     for (const [kind, id] of climbing)
       expect(await live('getTrail')(kind, id)).toBeNull()
     expect(await live('getAlertDetail')('..')).toBeNull()
-    expect(calls).toHaveLength(1)
+    expect(calls).toHaveLength(2)
   })
 
   it('refuses a write while the deployment is read-only', async () => {

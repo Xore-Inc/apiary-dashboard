@@ -1,4 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Token } from '@astryxdesign/core/Token'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import { EntityFrame } from '#/components/EntityFrame'
@@ -6,6 +7,7 @@ import { entityTabs } from '#/components/ViewTabs'
 import type { ViewTab } from '#/components/ViewTabs'
 import { EntityLink } from '#/components/EntityLink'
 import { NotFound } from '#/components/NotFound'
+import { OtherSessions } from '#/components/finding/OtherSessions'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { ensure, usePageQuery } from '#/lib/query'
 import { sessionDetailQuery } from '#/data/resources'
@@ -71,6 +73,16 @@ function SessionLayout() {
         },
       ]}
     >
+      {s?.note && (
+        <Banner
+          status="info"
+          title="About this session id"
+          description={s.note}
+        />
+      )}
+      {s?.several && s.otherSessions && (
+        <OtherSessions list={s.otherSessions} />
+      )}
       <Outlet />
     </EntityFrame>
   )

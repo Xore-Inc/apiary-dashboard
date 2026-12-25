@@ -6,14 +6,17 @@
 import type { Severity } from '../types'
 import type { EventRow } from './events'
 
-/** One event behind a finding, oldest first. A row whose event is no longer
- * stored keeps only its time and sensor (`stored: false`, no `href`); a stored
- * one is the row of the events list. */
+/** One event behind a finding, in the backend's order. A row whose event is no
+ * longer stored keeps only what the record kept of it (`stored: false`, no
+ * `href`, `time` may be empty); a stored one is the row of the events list. */
 export type FindingEvent = Pick<EventRow, 'id' | 'time' | 'sensor'> &
   Partial<Omit<EventRow, 'id' | 'time' | 'sensor' | 'record'>> & {
     index: string
     href: string
     stored: boolean
+    /** What a reader has to know about its time: "after this run", "first
+     * delivery". Empty for most. */
+    note: string
   }
 
 export interface FindingEvents {
@@ -21,6 +24,8 @@ export interface FindingEvents {
   count: number | null
   /** What was counted: "events of this session". */
   count_of: string
+  /** `rows` names fewer than there are. */
+  more: boolean
   rows: FindingEvent[]
   /** The page with all of them; empty when there is none. */
   href: string
@@ -32,6 +37,48 @@ export interface FindingEvents {
 export interface Missing {
   what: string
   why: string
+}
+
+/** How long a list of the finding really is. `more`: the list is shortened;
+ * `count` is null when nobody counted what it leaves out. */
+export interface ListCount {
+  count: number | null
+  more: boolean
+}
+
+export type CountedPart =
+  | 'sensors'
+  | 'sessions'
+  | 'sources'
+  | 'networks'
+  | 'files'
+  | 'records'
+  | 'rules'
+  | 'facts'
+
+/** One session, as a list names it (session_scope.rs `Listed`). */
+export interface ListedSession {
+  id: string
+  /** Empty for events that only the asked id names. */
+  href: string
+  sensor: string
+  ip: string
+  first: string
+  last: string
+  events: number
+}
+
+/** `other_sessions` of GET /api/v1/sessions/{id}. */
+export interface OtherSessionList {
+  /** What the list holds, in words. */
+  label: string
+  count: number
+  /** `rows` holds fewer than `count`. */
+  more: boolean
+  /** Newest first. */
+  rows: ListedSession[]
+  /** Events on the same network flows that the page leaves out. */
+  other_events: number
 }
 
 export interface Finding {
@@ -47,15 +94,19 @@ export interface Finding {
   /** The page of the finding; empty when it has none. */
   href: string
   events: FindingEvents
+  counts: Record<CountedPart, ListCount>
   sensors: Array<{ name: string; href: string }>
-  sessions: Array<{ id: string; href: string }>
+  /** On a trail of an id that stands for several sessions, each entry says
+   * which one it is (`ListedSession`). */
+  sessions: Array<Pick<ListedSession, 'id' | 'href'> & Partial<ListedSession>>
   sources: Array<{ address: string; href: string }>
   networks: Array<{ cidr: string; href: string }>
   files: Array<{ sha256: string; md5: string; href: string }>
   records: Array<{ store: string; id: string; href: string }>
   rules: string[]
-  /** In the order to show them. */
-  facts: Array<{ label: string; value: string }>
+  /** In the order to show them. A fact that is a time has `at` (RFC 3339) too;
+   * `value` is already written in the reader's zone. */
+  facts: Array<{ label: string; value: string; at?: string }>
   missing: Missing[]
 }
 
@@ -67,8 +118,8 @@ export interface AlertFinding extends Finding {
   /** How often the worker has seen the condition: not a count of events. */
   checked: number
   acknowledged: boolean
-  /** When a notification last went out for it; not on every backend. */
-  last_notified?: string | null
+  /** When a notification last went out for it. */
+  last_notified: string | null
 }
 
 export interface FoundRow {
@@ -78,6 +129,9 @@ export interface FoundRow {
   severity: string
   at: string
   href: string
+  /** How it is related when it does not name the record itself: "through its
+   * session". Empty when it does. */
+  through: string
 }
 
 export interface FoundPart {

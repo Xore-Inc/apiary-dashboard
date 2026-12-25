@@ -32,7 +32,6 @@ export type PickerId =
   | 'windows'
   | 'cape'
   | 'browser'
-  | 'github'
   | 'llm'
 
 /** The backend routes whose run options the dialog edits. */
@@ -55,7 +54,6 @@ export const WIRE_OF: Partial<Record<PickerId, string>> = {
   // APIARY#4221 and #4225: their own workbench routes.
   browser: 'browser-check',
   statictools: 'statictools',
-  github: 'github',
 }
 
 export type RowState =
@@ -145,12 +143,6 @@ const LABELS: Record<
       'Opens the link in a disposable browser in a Windows guest: redirects, headers, downloads, screenshots and network.',
     group: 'dynamic',
   },
-  github: {
-    label: 'GitHub analysis',
-    description:
-      'Publishes the sample to a public repository for third-party scanning.',
-    group: 'publish',
-  },
   llm: {
     label: 'Local-LLM report',
     description: 'A written summary from the local model.',
@@ -167,12 +159,10 @@ const ORDER: PickerId[] = [
   'windows',
   'cape',
   'browser',
-  'github',
   'llm',
 ]
 
 function fromCatalog(
-  id: PickerId,
   row: CatalogRow | undefined,
 ): Pick<
   PickerRow,
@@ -183,7 +173,7 @@ function fromCatalog(
       state: 'unavailable',
       reason: 'The backend does not report this analyzer.',
       detonates: false,
-      publishes: id === 'github',
+      publishes: false,
       gpu: false,
     }
   const flags = {
@@ -237,7 +227,6 @@ export function pickerRows(catalog: AnalyzerCatalog | null): PickerRow[] {
         state: 'unavailable',
         reason: 'Pick a sample to see whether this applies.',
         detonates: isDynamic(id),
-        publishes: id === 'github',
       }
     // A link opens in the guest's browser rather than running as a sample.
     const linkWords =
@@ -255,7 +244,7 @@ export function pickerRows(catalog: AnalyzerCatalog | null): PickerRow[] {
     return {
       ...base,
       ...linkWords,
-      ...fromCatalog(id, wire ? byWire.get(wire) : undefined),
+      ...fromCatalog(wire ? byWire.get(wire) : undefined),
     }
   })
 }
@@ -295,11 +284,10 @@ export function optionRoutes(picks: PickerId[]): RunOptionRoute[] {
 export const hasDynamic = (picks: PickerId[]): boolean => picks.some(isDynamic)
 
 /** What the run create call takes for these picks: the dashboard's analyzer ids and the
- * wire route of the sandbox. GitHub is not a workbench analyzer; it is queued on its own. */
+ * wire route of the sandbox. */
 export function toWorkbench(picks: PickerId[]): {
   analyzers: AnalyzerId[]
   wireRoutes?: { sandbox: string }
-  github: boolean
 } {
   const analyzers: AnalyzerId[] = []
   let sandbox: string | undefined
@@ -318,7 +306,6 @@ export function toWorkbench(picks: PickerId[]): {
   return {
     analyzers,
     ...(sandbox ? { wireRoutes: { sandbox } } : {}),
-    github: picks.includes('github'),
   }
 }
 
@@ -713,45 +700,8 @@ export function scopedSpec(
 
 // ---- Privacy follows the analyzers -----------------------------------------
 
-export const GITHUB_REPOSITORY = 'Xore/Honeypot'
-
-export interface PrivacyNotice {
-  /** The analyzers whose effect reaches beyond the run's own visibility. */
-  publishes: boolean
-  /** What happens, in plain words. */
-  effect: string
-  /** Set when the chosen visibility says private and an analyzer publishes: needs an explicit yes. */
-  conflict: string | undefined
-}
-
-const VISIBILITY_WORD: Record<RunPrivacy['visibility'], string> = {
-  only_me: 'Only me',
-  team: 'Team',
-  link: 'Link',
-}
-
-/** What the picked analyzers do to the run's privacy. GitHub analysis uploads the sample, password-protected, to a public
- * repository; its results and the rules generated from it become public there, and the
- * archive is removed once the upload succeeded. Any visibility the dialog offers is narrower than
- * that, so the choice always needs an explicit yes. */
-export function privacyNotice(
-  picks: PickerId[],
-  privacy: RunPrivacy,
-): PrivacyNotice {
-  if (!picks.includes('github'))
-    return { publishes: false, effect: '', conflict: undefined }
-  return {
-    publishes: true,
-    effect: `GitHub analysis uploads the sample, password-protected, to the public repository ${GITHUB_REPOSITORY}. The scan results and the rules generated from it become public there; the archive is removed after the upload succeeds.`,
-    conflict: `You chose “${VISIBILITY_WORD[privacy.visibility]}” for this run, but GitHub analysis makes its results public in ${GITHUB_REPOSITORY}. Confirm to publish, or untick GitHub analysis.`,
-  }
-}
-
 /** The one-line visibility summary under the Simple/Pro switch. */
-export function visibilitySummary(
-  picks: PickerId[],
-  privacy: RunPrivacy,
-): string {
+export function visibilitySummary(privacy: RunPrivacy): string {
   const links = privacy.shareLinks?.length ?? 0
   const who =
     privacy.visibility === 'team'
@@ -763,5 +713,5 @@ export function visibilitySummary(
     privacy.autoDeleteDays === 0
       ? 'kept until deleted'
       : `deleted after ${privacy.autoDeleteDays} ${privacy.autoDeleteDays === 1 ? 'day' : 'days'}`
-  return `${who}, ${keep}${picks.includes('github') ? '. GitHub results are public.' : '.'}`
+  return `${who}, ${keep}.`
 }

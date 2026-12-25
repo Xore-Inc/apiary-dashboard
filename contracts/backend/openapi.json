@@ -1,14 +1,96 @@
 {
   "components": {
+    "schemas": {
+      "ArchiveRunsBody": {
+        "properties": {
+          "archived": {
+            "description": "True archives them, false restores them.",
+            "type": "boolean"
+          },
+          "ids": {
+            "description": "The runs to change: one, or a selection of at most 100.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "CredentialPair": {
+        "description": "One pair. The password is the captured value, shown only to an administrator.",
+        "properties": {
+          "count": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "count"
+        ],
+        "type": "object"
+      },
+      "CredentialPairs": {
+        "properties": {
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/CredentialPair"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pairs"
+        ],
+        "type": "object"
+      },
+      "OpenShareLinkBody": {
+        "description": "An attempt to open a share link: the token from the link, the code if the\nlink needs one, and who opens it.",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "viewer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      }
+    },
     "securitySchemes": {
       "actorAssertion": {
-        "description": "The operator behind a BFF request (#3577): a compact JWS, alg EdDSA, signed with an Ed25519 key that is not the service token. Claims sub, username, role (admin or viewer), aud=apiary-backend, iat and exp (at most 300 s apart, 30 s clock skew), and htm/htu, the method and path it was minted for. Never sufficient on its own: it rides alongside serviceToken. Whether it is required depends on ACTOR_ASSERTION_MODE: off (the default) ignores it; log verifies it and only logs; enforce requires a valid one on every mutation and on any request that names an actor (X-Actor-Username, X-Actor-Role, or an actor field in the query or body), answers 401 without one and 403 to a verified viewer on any mutation (viewers are read-only), and replaces every client-named actor field with the asserted identity. A request on the dev token (#3866) is verified against the dev public key only, never the production one, and the verified subject and username are recorded with a dev: prefix. Since #4422 it also carries iss=apiary-dashboard, nbf and a jti accepted once; an admin-only read needs a verified admin assertion (401 without one, 403 to a viewer). IDENTITY_MODE observe logs these checks, enforce refuses them. See docs/BACKEND-TRUST-BOUNDARY.md.",
+        "description": "The operator behind a BFF request (#3577): a compact JWS, alg EdDSA, signed with an Ed25519 key that is not the service token. Claims sub, username, role (admin or viewer), aud=apiary-backend, iat and exp (at most 300 s apart, 30 s clock skew), htm/htu, the method and path it was minted for, and htq, the base64url SHA-256 of the query string as sent (accepted without it for now, refused when it names another query). Never sufficient on its own: it rides alongside serviceToken. Whether it is required depends on ACTOR_ASSERTION_MODE: off ignores it; log verifies it and only logs; enforce (the default) requires a valid one on every mutation and on any request that names an actor (X-Actor-Username, X-Actor-Role, or an actor field in the query or body), answers 401 without one and 403 to a verified viewer on any mutation (viewers are read-only), and replaces every client-named actor field with the asserted identity. A request on the dev token (#3866) is verified against the dev public key only, never the production one, and the verified subject and username are recorded with a dev: prefix. Since #4422 it also carries iss=apiary-dashboard, nbf and a jti accepted once; an admin-only read needs a verified admin assertion (401 without one, 403 to a viewer). IDENTITY_MODE observe logs these checks, enforce and strict (the default) refuse them. See docs/BACKEND-TRUST-BOUNDARY.md.",
         "in": "header",
         "name": "X-Actor-Assertion",
         "type": "apiKey"
       },
       "serviceAssertion": {
-        "description": "A machine caller's own signed identity (#4422, #4424): a compact JWS, alg EdDSA, header kid naming a key in the backend's SERVICE_IDENTITIES_FILE. Claims iss (the caller), sub=service:<caller>, aud (this instance's IDENTITY_AUDIENCE; the generic apiary-backend is refused under IDENTITY_MODE=strict), iat, nbf, exp (at most 300 s), a jti accepted once, and htm/htu, the one request it was minted for; nothing else. Sent alone, never with a token or an actor header. It reaches only the method and route pairs its caller's allow-list names (here: the operations that list it), never an admin-only read, and its answers are redacted as a viewer's. A key id or key fingerprint on IDENTITY_DENYLIST_FILE verifies nothing.",
+        "description": "A machine caller's own signed identity (#4422, #4424): a compact JWS, alg EdDSA, header kid naming a key in the backend's SERVICE_IDENTITIES_FILE. Claims iss (the caller), sub=service:<caller>, aud (this instance's IDENTITY_AUDIENCE; the generic apiary-backend is refused under IDENTITY_MODE=strict), iat, nbf, exp (at most 300 s), a jti accepted once, and htm/htu/htq, the one request it was minted for (htq may be missing for now); nothing else. Sent alone, never with a token or an actor header. It reaches only the method and route pairs its caller's allow-list names (here: the operations that list it), never an admin-only read, and its answers are redacted as a viewer's. A key id or key fingerprint on IDENTITY_DENYLIST_FILE verifies nothing.",
         "in": "header",
         "name": "X-Service-Assertion",
         "type": "apiKey"
@@ -22,7 +104,7 @@
     }
   },
   "info": {
-    "description": "The /api surface of `backend-service/` (`apiary-backend`), the Rust service tier of the APIARY dashboard's modernization port (#1608). It is not a public API: the dashboard BFF is the only intended caller and presents the service token on every /api/v1 route, with a signed actor assertion for the operator behind the call (#3577). The VPS blocklist pull holds an export-only credential that reaches GET /api/v1/ip-block-export and nothing else. /healthz, /livez, /readyz and /metrics are the exceptions, open on purpose for the container healthcheck and the #1972 metrics scrape.\n\nResponse bodies are deliberately left unconstrained here. The handlers return `Json<Value>` or a per-surface struct that nothing in this crate enforces, so restating 138 shapes would be 138 chances to publish something the code does not promise -- and a contract that lies about a response is worse than one that admits the gap. What this document does pin is the part that has been wrong before: the auth tier, the request parameters (including the enum-valued ones the handlers actually validate), the declared status codes, and the media type of every response. That is what `.github/workflows/weekly-schemathesis.yml` checks.\n\n`arcane/home/honeypot-dashboard/backend-service/src/openapi.rs` is the source of truth. Regenerate the committed copy with `cargo run --bin openapi > openapi.json`; the drift tests in that module and a diff step in `quality.yml` both fail if you forget.",
+    "description": "The /api surface of `backend-service/` (`apiary-backend`), the Rust service tier of the APIARY dashboard's modernization port (#1608). It is not a public API: the dashboard BFF is the only intended caller and presents the service token on every /api/v1 route, with a signed actor assertion for the operator behind the call (#3577). The VPS blocklist pull holds an export-only credential that reaches GET /api/v1/ip-block-export and nothing else. /healthz, /livez, /readyz and /metrics are the exceptions, open on purpose for the container healthcheck and the #1972 metrics scrape.\n\nResponse bodies are deliberately left unconstrained here. The handlers return `Json<Value>` or a per-surface struct that nothing in this crate enforces, so restating 138 shapes would be 138 chances to publish something the code does not promise -- and a contract that lies about a response is worse than one that admits the gap. What this document does pin is the part that has been wrong before: the auth tier, the request parameters (including the enum-valued ones the handlers actually validate), the declared status codes, and the media type of every response. That is what `.github/workflows/weekly-schemathesis.yml` checks.\n\n`backend-service/src/openapi.rs` is the source of truth. Regenerate the committed copy with `cargo run --bin openapi > openapi.json`; the drift tests in that module and a diff step in `quality.yml` both fail if you forget.",
     "summary": "The dashboard's Rust service tier: Elasticsearch-backed read APIs over the honeypot event corpus.",
     "title": "APIARY dashboard backend-service",
     "version": "0.1.0",
@@ -57,9 +139,27 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keeps the alerts whose message or key contains this text, in any case. Plain text, not a Lucene query; the first 120 characters count. A viewer's text is the whole message or key.",
+            "in": "query",
+            "name": "text",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`new` (not acknowledged), `acknowledged`, or `all` (the default).",
+            "in": "query",
+            "name": "state",
             "required": false,
             "schema": {
               "type": "string"
@@ -75,9 +175,54 @@
             }
           },
           {
-            "description": "`sources` adds the payload-inventory source buckets; anything else is ignored.",
+            "description": "`counts` adds the counts by state over the whole window; anything else is ignored.",
             "in": "query",
             "name": "aggs",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window of a store sorted by a date: `all`, or a duration such as `24h` or `7d`. from/to replace it. Unset, the store is unbounded.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, inclusive. Replaces since.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`cursor` pages by search_after on one point-in-time snapshot, newest first, past the 10,000-row offset window; the answer carries `next`.",
+            "in": "query",
+            "name": "paging",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The `next` cursor of the page before (with paging=cursor), sent with the same filters. A cursor older than two minutes is answered 410.",
+            "in": "query",
+            "name": "after",
             "required": false,
             "schema": {
               "type": "string"
@@ -113,6 +258,26 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
+          "410": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The cursor's snapshot has expired; start the list again."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -122,6 +287,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -222,6 +397,94 @@
           }
         ],
         "summary": "Acknowledge every open alert of a window, or count them first.",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/api/v1/alerts/{key}": {
+      "get": {
+        "operationId": "get_api_v1_alerts__key_",
+        "parameters": [
+          {
+            "description": "The alert's key, percent-encoded.",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such alert."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "One alert with the events, sensor, session, addresses and files behind it.",
         "tags": [
           "stores"
         ]
@@ -853,7 +1116,7 @@
                 }
               }
             },
-            "description": "A dependency this route needs is not configured or not reachable."
+            "description": "A dependency this route needs is not configured or not reachable, or other downloads are using the memory set aside for them; retry shortly."
           }
         },
         "security": [
@@ -1063,7 +1326,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -1119,6 +1382,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -1128,6 +1401,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -1560,7 +1843,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -1616,6 +1899,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -1625,6 +1918,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -3520,7 +3823,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -3576,6 +3879,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -3585,6 +3898,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -4709,7 +5032,7 @@
             }
           },
           {
-            "description": "Only detections of this session.",
+            "description": "Only detections of this session: on its flows and in its time.",
             "in": "query",
             "name": "session_id",
             "required": false,
@@ -4763,6 +5086,16 @@
               "minimum": 0,
               "type": "integer"
             }
+          },
+          {
+            "description": "1-based page of `size` detections (apiary-dashboard#450); past the last page answers the last. The pages reach the newest 10,000.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -4772,7 +5105,7 @@
                 "schema": {}
               }
             },
-            "description": "{range, total, levels: [{key, count}], rules: [{id, title, level, status, attack, author, license, source, package, release, description, references, count, sessions, sources, last}], detections: [{id, @timestamp, detected_at, rule: {...}, event: {index, id, sensor, category}, session: {id}, source: {ip}, destination: {port}, network: {community_id}, excerpt: {...}, threat: {technique: {id}}, detection: {engine, target, release}}]}"
+            "description": "{range, total, levels: [{key, count}], rules: [{id, title, level, status, attack, author, license, source, package, release, description, references, count, sessions, sources, last}], detections: [{id, @timestamp, detected_at, rule: {...}, event: {index, id, sensor, category}, session: {id}, source: {ip}, destination: {port}, network: {community_id}, excerpt: {...}, threat: {technique: {id}}, detection: {engine, target, release}}], paging: {page, pages, size, total, next, prev, range_text}}. `rules`, `levels` and the outer `total` count every match, whatever the page."
           },
           "400": {
             "content": {
@@ -4922,7 +5255,7 @@
             }
           },
           {
-            "description": "1h, 6h, 24h (default), 7d or 30d.",
+            "description": "1h, 6h, 24h (default), 7d, 30d, `all` for every event on record, or a span `<start>..<end>` of two UTC instants (RFC 3339 or 2026-11-01T00:00Z).",
             "in": "query",
             "name": "range",
             "required": false,
@@ -4931,7 +5264,7 @@
             }
           },
           {
-            "description": "Items to return, 1-500 (default 100).",
+            "description": "Items to return, 1-500 (default 100). Without `size` only.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -4939,6 +5272,44 @@
               "format": "int64",
               "minimum": 0,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Items per page, 1-100 (apiary-dashboard#450). With it the answer is one page of the newest 500 items and carries `paging`, `kinds`, `kind` and `note`.",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "With `size`: the 1-based page; past the last page answers the last.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "With `size`: the `next` or `prev` cursor of an earlier answer. Replaces `page`; items that arrived since do not shift the page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "With `size`: only event, alert, capture, canary, anomaly or llm; `all` is every kind.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -4949,7 +5320,7 @@
                 "schema": {}
               }
             },
-            "description": "{id, entity: {kind, value}, range, total, items: [{id, at, kind, title, detail, severity, href}]}, newest first. kind is event, alert, capture, canary, anomaly or llm; severity is critical/high/medium/low/info or null; href is the dashboard route of the record. total is the number of items found before the limit. Nothing in range is an empty `items` list. ML anomalies match the entity's address or the ids of its returned events; LLM analyses its address, sessions or payload hash. Fleet addresses are excluded."
+            "description": "{id, entity: {kind, value}, range, total, items: [{id, at, kind, title, detail, severity, href}]}, newest first. kind is event, alert, capture, canary, anomaly or llm; severity is critical/high/medium/low/info or null; href is the dashboard route of the record. total is the number of items found before the limit. Nothing in range is an empty `items` list. With `size` also paging: {page, pages, size, total, next, prev, range_text}, kinds: [{value, label}] counted over every listed item, kind, and note (null, or how many events the range has beyond the listed ones). ML anomalies match the entity's address or the ids of its returned events; LLM analyses its address, sessions or payload hash. Fleet addresses are excluded."
           },
           "400": {
             "content": {
@@ -5283,7 +5654,7 @@
             }
           },
           {
-            "description": "Free-text query_string, passed to Elasticsearch as-is.",
+            "description": "Free-text query_string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -5465,6 +5836,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -5474,6 +5855,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -5835,7 +6226,7 @@
             }
           },
           {
-            "description": "Free-text query_string, passed to Elasticsearch as-is.",
+            "description": "Free-text query_string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -5999,6 +6390,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -6008,6 +6409,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -6143,7 +6554,7 @@
             }
           },
           {
-            "description": "Free-text query_string, passed to Elasticsearch as-is.",
+            "description": "Free-text query_string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -6307,6 +6718,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -6316,6 +6737,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -6451,7 +6882,7 @@
             }
           },
           {
-            "description": "Free-text query_string, passed to Elasticsearch as-is.",
+            "description": "Free-text query_string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -6615,6 +7046,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -6624,6 +7065,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -6836,7 +7287,7 @@
             }
           },
           {
-            "description": "Free-text query_string.",
+            "description": "Free-text query_string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -7000,6 +7451,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "404": {
             "content": {
               "text/plain": {
@@ -7019,6 +7480,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -7266,6 +7737,14 @@
             },
             "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The account is at its submission limit or its share of the queue; `Retry-After` says when the window opens."
+          },
           "503": {
             "content": {
               "text/plain": {
@@ -7433,6 +7912,14 @@
               }
             },
             "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The account is at its submission limit; `Retry-After` says when the window opens."
           },
           "503": {
             "content": {
@@ -8470,7 +8957,7 @@
             }
           },
           {
-            "description": "Case-insensitive substring filter on the indicator value.",
+            "description": "Case-insensitive substring filter on the indicator value; for a viewer, whole words of it or the whole value.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -8528,6 +9015,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text asks for a part of a word (`*`, `?`); the text says so."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -8537,6 +9034,16 @@
               }
             },
             "description": "Elasticsearch failed."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -10126,7 +10633,7 @@
             }
           },
           {
-            "description": "Free text, matched case-insensitively against the hash prefix, kind, kind code, platform, MIME type, source and analysis path. Not a Lucene query on this route.",
+            "description": "Free text, matched case-insensitively against the hash prefix, kind, kind code, platform, MIME type, source and analysis path. Not a Lucene query on this route. A viewer's text is a whole value.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -10245,6 +10752,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text asks for a part of a word (`*`, `?`); the text says so."
+          },
           "410": {
             "content": {
               "text/plain": {
@@ -10264,6 +10781,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -10419,6 +10946,76 @@
           }
         ],
         "summary": "One page of the captured payloads, newest first, filtered and totalled here, with the filter options and every value formatted for the caller (apiary-dashboard#578).",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/api/v1/payloads/signers/{fingerprint}": {
+      "get": {
+        "operationId": "get_api_v1_payloads_signers__fingerprint_",
+        "parameters": [
+          {
+            "description": "SHA-256 of the signer's certificate, 64 hex characters.",
+            "in": "path",
+            "name": "fingerprint",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success: `{fingerprint, total, truncated, payloads: [{sha256, integrity, claimed_signing_time, subject}]}`, newest analysis first, at most 200. No match is an empty list."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Payloads signed with one certificate, by its exact SHA-256 fingerprint (#4668).",
         "tags": [
           "stores"
         ]
@@ -11266,7 +11863,7 @@
         "operationId": "get_api_v1_payloads__id__delivery",
         "parameters": [
           {
-            "description": "Payload SHA-256 (honeypot.canonical_shasum).",
+            "description": "Payload SHA-256. Events that name the file by its MD5 (Dionaea) are found through the inventory.",
             "in": "path",
             "name": "id",
             "required": true,
@@ -11940,7 +12537,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -12524,7 +13121,7 @@
                 }
               }
             },
-            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
+            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an invalid definition; a failing store is a 502)."
           },
           "502": {
             "content": {
@@ -12603,7 +13200,7 @@
                 }
               }
             },
-            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
+            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an invalid definition; a failing store is a 502)."
           },
           "502": {
             "content": {
@@ -12786,7 +13383,7 @@
                 }
               }
             },
-            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
+            "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an invalid definition; a failing store is a 502)."
           },
           "502": {
             "content": {
@@ -13282,6 +13879,16 @@
               }
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report is for administrators."
           },
           "404": {
             "content": {
@@ -14082,6 +14689,14 @@
             },
             "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The account is at its submission limit; `Retry-After` says when the window opens."
+          },
           "503": {
             "content": {
               "text/plain": {
@@ -14231,7 +14846,7 @@
         "operationId": "get_api_v1_search",
         "parameters": [
           {
-            "description": "What to search for.",
+            "description": "What to search for. A viewer finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -14269,6 +14884,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text asks for a part of a word (`*`, `?`); the text says so."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -14278,6 +14903,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -14592,7 +15227,7 @@
                 "schema": {}
               }
             },
-            "description": "{overview: GET /api/v1/sensors/{sensor}/overview, events: GET /api/v1/sensors/{sensor}/events?limit=200, feed_state: this sensor's state in GET /api/v1/source-health (null when it has none), exposure: this sensor's row in GET /api/v1/topology (null when it has none), feed: that source-health row as the page shows it ({sensor, state: fresh|delayed|stale|silent, documents, lastSeen, modbusPdus?}, null when none), exposure_view: this sensor's row of the topology page's `view` (null when none), about: {kind, what, protocols, ports, ingress} and reading: {what, nameLabel?, columns: [{header, field, mono?, badge?}], artefacts: [{label, field}]} from the sensor's add-on manifest, sensors: every sensor name of GET /api/v1/sensors/catalog, busiest first}."
+            "description": "{overview: GET /api/v1/sensors/{sensor}/overview, events: GET /api/v1/sensors/{sensor}/events?limit=200, feed_state: this sensor's state in GET /api/v1/source-health (null when it has none), exposure: this sensor's row in GET /api/v1/topology (null when it has none), feed: that source-health row as the page shows it ({sensor, state: fresh|delayed|stale|silent, documents, lastSeen}, null when none), exposure_view: this sensor's row of the topology page's `view` (null when none), about: {kind, what, protocols, ports, ingress} and reading: {what, nameLabel?, columns: [{header, field, mono?, badge?}], artefacts: [{label, field}]} from the sensor's add-on manifest, sensors: every sensor name of GET /api/v1/sensors/catalog, busiest first}."
           },
           "400": {
             "content": {
@@ -14883,7 +15518,7 @@
         "operationId": "get_api_v1_sessions__id_",
         "parameters": [
           {
-            "description": "Session id.",
+            "description": "The sensor's own session id, or the flow id (`session.id`) of a record.",
             "in": "path",
             "name": "id",
             "required": true,
@@ -14899,7 +15534,7 @@
                 "schema": {}
               }
             },
-            "description": "Success."
+            "description": "The session: its own events, and the network sensors' records of its flows from a minute before its first event to a minute after its last (#41). `several`: the id stands for several sessions (a flow that came back, a number a sensor gave twice), the page adds them up and `other_sessions` lists them; otherwise `other_sessions` {label, count, more, rows: [{id, href, sensor, ip, first, last, events}], other_events} are the other sessions on the same flows. `note`: a sentence to show at the top, or empty."
           },
           "400": {
             "content": {
@@ -15902,7 +16537,7 @@
             }
           },
           {
-            "description": "Free-text Lucene query string.",
+            "description": "Free-text Lucene query string. A viewer's text finds whole words and values; parts of words need administrator rights.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -16012,6 +16647,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text names a field only an administrator reads, or asks for a part of a word (`*`, `?`, a regular expression, a fuzzy word, a comparison of texts); the text says which."
+          },
           "404": {
             "content": {
               "text/plain": {
@@ -16041,6 +16686,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [
@@ -16217,6 +16872,103 @@
           }
         ],
         "summary": "The topology page in one read (apiary-dashboard#578).",
+        "tags": [
+          "investigate"
+        ]
+      }
+    },
+    "/api/v1/trail/{kind}/{id}": {
+      "get": {
+        "operationId": "get_api_v1_trail__kind___id_",
+        "parameters": [
+          {
+            "description": "llm-analysis, ml-anomaly, detection, agent-campaign, campaign, attacker, file, session, event or source. An alert has its own route.",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The record's id: the analysis id, a campaign's network, a file's SHA-256, an address and so on. Percent-encoded.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The id cannot be one of this kind."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such kind or record."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "What one finding rests on, and every finding that names one event, session, address or file.",
         "tags": [
           "investigate"
         ]
@@ -17381,6 +18133,14 @@
             },
             "description": "Well-formed but unprocessable. Two causes, both text/plain: the Json<T> extractor refused the body before the handler ran, or the route's own domain check rejected the reference it was asked to resolve (the reports store answers this for an unresolvable scope or an unexpected storage failure)."
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The account is at its run limit; `Retry-After` says when the window opens."
+          },
           "502": {
             "content": {
               "application/json": {
@@ -17641,6 +18401,14 @@
             },
             "description": "No such run in the caller's scope."
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The account is at its run limit; `Retry-After` says when the window opens."
+          },
           "502": {
             "content": {
               "application/json": {
@@ -17765,6 +18533,14 @@
               }
             },
             "description": "No such run or child, or the run kept no such file: `{error, state}`, `error` the sentence the dashboard shows as it is and `state` `not_captured` (the run never keeps it: a Linux run's replay, APIARY#4568; or it kept none) or `pending` (written when the run ends) (apiary-dashboard#619)."
+          },
+          "421": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "This backend does not hold the runs' files: ask the backend that submits runs (#4869)."
           },
           "501": {
             "content": {
@@ -20528,7 +21304,7 @@
         "operationId": "get_api_v1_workbench_targets",
         "parameters": [
           {
-            "description": "Free text, matched like the payload list's: hash prefix, kind, platform, MIME type, source, analysis path.",
+            "description": "Free text, matched like the payload list's: hash prefix, kind, platform, MIME type, source, analysis path. A viewer's text is a whole value.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -20585,6 +21361,16 @@
             },
             "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
           },
+          "403": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search text asks for a part of a word (`*`, `?`); the text says so."
+          },
           "502": {
             "content": {
               "text/plain": {
@@ -20594,6 +21380,16 @@
               }
             },
             "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A viewer: the search took longer than 10 seconds, or too many viewers' searches are running; the text says which."
           }
         },
         "security": [

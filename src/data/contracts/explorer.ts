@@ -15,6 +15,7 @@
 
 import type { SensorReading } from '#/data/types'
 import type { EventRow, EventsPage } from './events'
+import type { OtherSessionList } from './findings'
 import type { KvWire, TechniqueWire } from './sources'
 
 export type { KvWire, TechniqueWire }
@@ -225,6 +226,11 @@ export interface SessionDetailWire {
   flows?: FlowWire[]
   /** APIARY#4076: validated CVE ids (`vulnerability.id`). */
   cves?: KvWire[]
+  /** APIARY#5328: the id stands for several sessions; the page adds them up.
+   * `note` is a sentence about the id, empty for most. */
+  several?: boolean
+  note?: string
+  other_sessions?: OtherSessionList
 }
 
 /** session.rs `Flow` (APIARY#4075). */

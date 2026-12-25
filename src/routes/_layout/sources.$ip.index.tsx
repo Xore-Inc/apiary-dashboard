@@ -17,6 +17,7 @@ import {
 import { ReputationPanel } from '#/components/Reputation'
 import { Deferred } from '#/components/Deferred'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/sources/$ip')
 
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/_layout/sources/$ip/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
   loader: ({ params, context }) => {
-    startQuery(context, trailQuery('source', params.ip))
+    startQuery(context, trailQuery('source', params.ip, browserTimeZone()))
     startQuery(context, relatedQuery('source', params.ip))
     startQuery(context, reputationQuery({ ips: [params.ip] }))
   },

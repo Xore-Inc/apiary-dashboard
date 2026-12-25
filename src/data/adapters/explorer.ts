@@ -325,6 +325,9 @@ export function sessionDetail(wire: SessionDetailWire): Omit<
       sensors: counts(flow.sensors),
     })),
     cves: counts(wire.cves ?? []),
+    several: wire.several,
+    note: wire.note,
+    otherSessions: wire.other_sessions,
   }
 }
 

@@ -2,7 +2,7 @@
 // (backend-service stores.rs, payload_detail.rs, detail.rs, artifacts.rs,
 // workbench_api.rs, workbench_domain.rs, payload_kind.rs, gpu_queue.rs,
 // ml_health.rs, sandbox_submit.rs, ghidra_submit.rs,
-// github_analysis_submit.rs), as they arrive on the wire.
+// as they arrive on the wire.
 //
 // Every analysis store below is served as a raw ES `_source` document, so a
 // record's fields are the literal the writing worker (or the
@@ -979,20 +979,6 @@ export interface GithubAnalysisPageWire {
     _doc_id: string
     file?: { hash?: { sha256?: string } }
   }>
-}
-
-/** POST /api/v1/github-analysis/submit body (SubmitBody). `confirm` must
- * be exactly "publish" or the backend refuses and audits the attempt; the
- * actor fields are added by the dashboard's server fn. */
-export interface GithubAnalysisSubmitBody {
-  hash: string
-  confirm: 'publish'
-  actor_subject?: string
-  actor_username?: string
-}
-
-export interface GithubAnalysisSubmitWire {
-  queued: true
 }
 
 /** GET /api/v1/artifacts/{kind}/{key} (artifacts.rs `list`): one row per

@@ -55,7 +55,6 @@ import {
   osOptions,
   pickerRows,
   picksOfWire,
-  privacyNotice,
   rowOf,
   sanitizePicks,
   scopedSpec,
@@ -113,14 +112,11 @@ export interface RunEditorInit {
   kind?: TargetKind
 }
 
-/** What a submit led to. A GitHub-only choice queues no workbench run. */
+/** What a submit led to. */
 export interface QueuedRun {
   run: WorkbenchRun | null
   reused: boolean
-  github: boolean
   shares: QueuedShare[]
-  /** The run was queued, the GitHub analysis asked for with it was not. */
-  githubError?: string
 }
 
 export interface FailedTool {
@@ -145,9 +141,6 @@ interface State {
   runOptions: Partial<Record<RunOptionRoute, SandboxRunOptions>>
   analyzerOptions: Partial<Record<AnalyzerId, AnalyzerOptions>>
   privacy: RunPrivacy
-  confirmPublish: boolean
-  /** The sample the public upload was confirmed for (#680). */
-  confirmedHash: string
   /** The analyzers come from the selected preset (Simple's "What to run" shows it). */
   usePreset: boolean
   /** The name typed for a new preset. */
@@ -180,8 +173,6 @@ const initialState = (init: RunEditorInit): State => ({
   runOptions: {},
   analyzerOptions: {},
   privacy: DEFAULT_PRIVACY,
-  confirmPublish: false,
-  confirmedHash: '',
   usePreset: false,
   presetName: '',
   edited: false,
@@ -403,7 +394,6 @@ export function useRunEditor(
       ...cur,
       usePreset: false,
       picks: sanitizePicks(next, rows),
-      confirmPublish: next.includes('github') ? cur.confirmPublish : false,
     }))
   const togglePick = (id: PickerId, on: boolean) =>
     change((cur) => {
@@ -418,9 +408,6 @@ export function useRunEditor(
         ...cur,
         usePreset: false,
         picks: sanitizePicks(exclusive, rows),
-        confirmPublish: exclusive.includes('github')
-          ? cur.confirmPublish
-          : false,
       }
     })
   const setOs = (os: OsId) =>
@@ -597,7 +584,6 @@ export function useRunEditor(
       auto: true,
       usePreset: false,
       runOptions: {},
-      confirmPublish: false,
     })
   const applyRecipe = (recipe: WorkbenchRecipe) =>
     change((cur) => {
@@ -715,7 +701,6 @@ export function useRunEditor(
   }
 
   // ---- What blocks the run -------------------------------------------------
-  const notice = privacyNotice(picks, state.privacy)
   const fieldProblems: Record<string, string> = {}
   for (const route of routes) {
     const own = valueOf(route)
@@ -808,12 +793,6 @@ export function useRunEditor(
         ? 'Auto found nothing to run for this sample.'
         : 'Pick at least one analyzer.',
     )
-  // A confirmation given for one sample never publishes another (#680).
-  const publishConfirmed = state.confirmPublish && state.confirmedHash === hash
-  if (notice.publishes && !publishConfirmed)
-    blockers.push(
-      'Confirm the public upload to GitHub, or untick GitHub analysis.',
-    )
   const problemCount = Object.keys(fieldProblems).length
   if (problemCount > 0)
     blockers.push(
@@ -866,25 +845,10 @@ export function useRunEditor(
             ...(state.tools.length ? { tools: state.tools } : {}),
           },
         ])) ?? null
-    let githubError: string | undefined
-    if (wb.github) {
-      try {
-        await queueAction.mutateAsync([hash, 'github'])
-      } catch (e) {
-        const why = `GitHub analysis was not queued: ${describeError(e)}`
-        // Without a run nothing happened: the form stays for a retry. With
-        // one, its share codes are given only now, so it counts as queued
-        // and only GitHub is left to retry, from the payload's page (#681).
-        if (!queued) throw new Error(`The ${why}`)
-        githubError = `The run was queued (${queued.run.id}), but the ${why} Queue it again from the payload's page.`
-      }
-    }
     return {
       run: queued?.run ?? null,
       reused: queued?.reused ?? false,
-      github: wb.github && !githubError,
       shares: queued?.shares ?? [],
-      githubError,
     }
   }
 
@@ -953,10 +917,8 @@ export function useRunEditor(
     updatePreset,
     setPrefs,
     // run
-    notice,
     fieldProblems,
     blockers,
-    publishConfirmed,
     queue,
     busy: startRun.isPending || queueAction.isPending,
     /** Changes the operator has made, so leaving asks first. */

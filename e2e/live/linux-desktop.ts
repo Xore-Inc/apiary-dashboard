@@ -123,7 +123,6 @@ async function only(dialog: Locator, route: string): Promise<void> {
     'Windows sandbox',
     'CAPE',
     'Browser-only check',
-    'GitHub analysis',
     'Static tools',
     'Static analysis',
   ]) {

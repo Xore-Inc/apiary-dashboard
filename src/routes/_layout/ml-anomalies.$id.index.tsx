@@ -6,13 +6,14 @@ import { AnomalyFacts } from '#/components/details/Anomaly'
 import { usePageQuery, startQuery } from '#/lib/query'
 import { anomalyQuery, trailQuery } from '#/data/resources'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/ml-anomalies/$id')
 
 export const Route = createFileRoute('/_layout/ml-anomalies/$id/')({
   ssr: pageSsr,
   loader: ({ params, context }) =>
-    startQuery(context, trailQuery('ml-anomaly', params.id)),
+    startQuery(context, trailQuery('ml-anomaly', params.id, browserTimeZone())),
   component: TabView,
   pendingComponent: TabView,
 })

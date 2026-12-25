@@ -10,6 +10,7 @@ import { PanelBackendGap } from '#/components/PanelBackendGap'
 import type { Trail, TrailKind } from '#/data/contracts/findings'
 import { trailQuery } from '#/data/resources'
 import { isBackendGap } from '#/lib/backendGap'
+import { browserTimeZone } from '#/lib/browserZone'
 import { FindingEvents } from './FindingEvents'
 import { FindingLinks } from './FindingLinks'
 import { FoundBy } from './FoundBy'
@@ -26,7 +27,7 @@ export function TrailRegion({
   withEvents?: boolean
 }) {
   return (
-    <Deferred query={trailQuery(kind, id)}>
+    <Deferred query={trailQuery(kind, id, browserTimeZone())}>
       {(trail) =>
         trail === undefined ? (
           <SkeletonPanels count={1} lines={3} />
@@ -55,7 +56,16 @@ export function TrailView({
 }) {
   return (
     <VStack gap={4}>
-      <FindingLinks finding={trail} />
+      <FindingLinks
+        finding={trail}
+        // An id with several sessions: the session page lists them, each with
+        // its sensor and time, so they are not a second time a row of ids.
+        omit={
+          kind === 'session' && trail.sessions.some((s) => s.sensor)
+            ? 'sessions'
+            : undefined
+        }
+      />
       {withEvents && (
         <FindingEvents finding={trail} here={trail.href} isBounded />
       )}

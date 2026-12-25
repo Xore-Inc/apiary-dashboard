@@ -13,6 +13,7 @@ import { startQuery, usePageQuery } from '#/lib/query'
 import { identityQuery, relatedQuery, trailQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/identities/$id')
 
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/_layout/identities/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
   loader: ({ params, context }) => {
-    startQuery(context, trailQuery('attacker', params.id))
+    startQuery(context, trailQuery('attacker', params.id, browserTimeZone()))
     startQuery(context, relatedQuery('identity', params.id))
   },
   component: IdentityOverview,

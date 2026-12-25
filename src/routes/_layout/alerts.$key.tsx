@@ -11,6 +11,7 @@ import { NotFound } from '#/components/NotFound'
 import { SeverityToken } from '#/components/SeverityToken'
 import { ensure, usePageQuery } from '#/lib/query'
 import { alertDetailQuery } from '#/data/resources'
+import { browserTimeZone } from '#/lib/browserZone'
 import { useShownAcknowledged } from '#/lib/alertIntent'
 
 export const Route = createFileRoute('/_layout/alerts/$key')({
@@ -23,7 +24,10 @@ export const Route = createFileRoute('/_layout/alerts/$key')({
     }),
   },
   loader: async ({ params, context }) => {
-    const detail = await ensure(context, alertDetailQuery(params.key))
+    const detail = await ensure(
+      context,
+      alertDetailQuery(params.key, browserTimeZone()),
+    )
     if (!detail) throw notFound()
     return detail
   },
@@ -41,7 +45,7 @@ export const Route = createFileRoute('/_layout/alerts/$key')({
  * first line of the page. The rest is the tabs'. */
 function AlertLayout() {
   const { key } = Route.useParams()
-  const alert = usePageQuery(alertDetailQuery(key))
+  const alert = usePageQuery(alertDetailQuery(key, browserTimeZone()))
   const shown = useShownAcknowledged()
   const acknowledged = alert ? shown(key, alert.acknowledged) : false
   return (

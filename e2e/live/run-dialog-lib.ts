@@ -98,7 +98,6 @@ export async function analyzerStates(
     'Linux sandbox',
     'Windows sandbox',
     'CAPE',
-    'GitHub analysis',
     'Local-LLM report',
   ]
   const out: Partial<Record<string, { checked: boolean; disabled: boolean }>> =

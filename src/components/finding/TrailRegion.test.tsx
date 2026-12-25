@@ -54,12 +54,49 @@ describe('TrailView', () => {
     expect(screen.queryByText('All events')).toBeNull()
   })
 
+  it('says through what a finding names the record', () => {
+    const alerts = {
+      count: 1,
+      more: false,
+      rows: [
+        {
+          id: 'a-1',
+          title: 'An alert of the session',
+          severity: 'high',
+          at: '2026-12-24T10:00:00Z',
+          href: '/alerts/a-1',
+          through: 'through its session',
+        },
+      ],
+    }
+    render(
+      <TrailView trail={{ ...trail, found_by: { alerts } }} kind="event" />,
+    )
+    expect(screen.getByText('through its session')).toBeTruthy()
+  })
+
+  it('leaves several sessions of one id to the session page’s list', () => {
+    const several: Trail = {
+      ...trail,
+      sessions: [
+        { id: 'one', href: '/sessions/one', sensor: 'cowrie' },
+        { id: 'two', href: '/sessions/two', sensor: 'mailoney' },
+      ],
+    }
+    render(<TrailView trail={several} kind="session" />)
+    expect(hrefs()).not.toContain('/sessions/one')
+    cleanup()
+    render(<TrailView trail={several} kind="file" />)
+    expect(hrefs()).toContain('/sessions/one')
+  })
+
   it('leaves the events off on the page of the event itself', () => {
     const withEvent: Trail = {
       ...trail,
       events: {
         count: 1,
         count_of: 'event',
+        more: false,
         href: '',
         rows: [
           {
@@ -69,6 +106,7 @@ describe('TrailView', () => {
             sensor: 'cowrie',
             stored: true,
             href: '/events/ev-1',
+            note: '',
           },
         ],
       },

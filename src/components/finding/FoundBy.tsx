@@ -122,6 +122,7 @@ function Part({
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   {row.severity && <LevelToken level={row.severity} />}
                   <Text type="supporting">{formatDateTime(row.at)}</Text>
+                  {row.through && <Text type="supporting">{row.through}</Text>}
                 </HStack>
               }
             />

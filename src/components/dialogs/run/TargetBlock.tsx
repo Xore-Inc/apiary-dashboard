@@ -70,9 +70,7 @@ export function TargetBlock({
               options={d.targets?.options ?? []}
               value={state.hash ? [state.hash] : []}
               // An empty choice is the Clear action.
-              onChange={(picked) =>
-                patch({ hash: picked.at(0) ?? '', confirmPublish: false })
-              }
+              onChange={(picked) => patch({ hash: picked.at(0) ?? '' })}
               isSearching={d.searching}
               placeholder={
                 loading
@@ -147,7 +145,6 @@ export function TargetBlock({
                 upload: null,
                 uploadState: 'idle',
                 uploadError: '',
-                confirmPublish: false,
               })
             }
             mode="dropzone"

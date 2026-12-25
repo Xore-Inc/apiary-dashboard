@@ -253,7 +253,6 @@ import type {
   CreateWorkbenchRunWire,
   GhidraRunDetailWire,
   GithubAnalysisPageWire,
-  GithubAnalysisSubmitWire,
   GithubAnalysisWire,
   GhidraSubmitWire,
   GpuAbortWire,
@@ -2620,13 +2619,13 @@ const isDotSegment = (segment: string): boolean =>
 /** GET /api/v1/alerts/{key} (alert_detail.rs, APIARY#5328): the alert with the
  * events, sensor, session, addresses and files behind it, every link named by
  * the backend. 404 is the page's own not-found. */
-const getAlertDetail: Backend['getAlertDetail'] = async (key) =>
+const getAlertDetail: Backend['getAlertDetail'] = async (key, tz) =>
   isDotSegment(key)
     ? null
     : get<AlertFinding>(
         'getAlertDetail',
         `/api/v1/alerts/${encodeURIComponent(key)}`,
-        {},
+        { tz },
         { user: callerOf() },
       )
 
@@ -2647,13 +2646,13 @@ const TRAIL_KINDS: ReadonlySet<string> = new Set<TrailKind>([
 
 /** GET /api/v1/trail/{kind}/{id} (trail.rs, APIARY#5328): where a finding comes
  * from and every finding that names it, as the backend answers it. */
-const getTrail: Backend['getTrail'] = async (kind, id) =>
+const getTrail: Backend['getTrail'] = async (kind, id, tz) =>
   !TRAIL_KINDS.has(kind) || isDotSegment(id)
     ? null
     : get<Trail>(
         'getTrail',
         `/api/v1/trail/${kind}/${encodeURIComponent(id)}`,
-        {},
+        { tz },
         { user: callerOf() },
       )
 
@@ -4661,24 +4660,16 @@ const queuePayloadAction: Backend['queuePayloadAction'] = async (
       { hash },
       mounted,
     )
-  else if (action === 'ghidra')
+  else
     await post<GhidraSubmitWire>(
       'queuePayloadAction',
       '/api/v1/ghidra/submit',
       { hash },
       mounted,
     )
-  else
-    await post<GithubAnalysisSubmitWire>(
-      'queuePayloadAction',
-      '/api/v1/github-analysis/submit',
-      { hash, confirm: 'publish' },
-      mounted,
-    )
   const labels = {
     sandbox: 'Sandbox detonation queued',
     ghidra: 'Ghidra decompilation queued on the GPU queue',
-    github: 'Submitted for GitHub publication and scanning',
   } as const
   return labels[action]
 }

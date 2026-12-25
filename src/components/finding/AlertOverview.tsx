@@ -13,7 +13,7 @@ import type { AlertFinding } from '#/data/contracts/findings'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { FindingEvents } from './FindingEvents'
 import { FindingLinks } from './FindingLinks'
-import { Why, saysWhy } from './Why'
+import { Rest, Why, saysWhy } from './Why'
 
 export function AlertOverview({ alert }: { alert: AlertFinding }) {
   return (
@@ -54,6 +54,7 @@ export function AlertOverview({ alert }: { alert: AlertFinding }) {
             ) : null,
           ]}
         </MetadataList>
+        <Rest finding={alert} what="facts" />
         <Text type="supporting">
           The alert worker has checked this condition{' '}
           {formatNumber(alert.checked)} times. That is not a number of events.
@@ -66,6 +67,7 @@ export function AlertOverview({ alert }: { alert: AlertFinding }) {
               <Token key={rule} size="sm" label={rule} />
             ))}
           </HStack>
+          <Rest finding={alert} what="rules" />
         </Panel>
       )}
       {(alert.records.length > 0 || saysWhy(alert, 'records')) && (
@@ -89,6 +91,7 @@ export function AlertOverview({ alert }: { alert: AlertFinding }) {
               </HStack>
             ))}
           </VStack>
+          <Rest finding={alert} what="records" />
         </Panel>
       )}
       <Panel title="Raw record">

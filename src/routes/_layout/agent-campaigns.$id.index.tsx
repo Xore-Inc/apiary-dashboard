@@ -6,13 +6,17 @@ import { AgentCampaignFacts } from '#/components/details/AgentCampaign'
 import { usePageQuery, startQuery } from '#/lib/query'
 import { agentCampaignQuery, trailQuery } from '#/data/resources'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/agent-campaigns/$id')
 
 export const Route = createFileRoute('/_layout/agent-campaigns/$id/')({
   ssr: pageSsr,
   loader: ({ params, context }) =>
-    startQuery(context, trailQuery('agent-campaign', params.id)),
+    startQuery(
+      context,
+      trailQuery('agent-campaign', params.id, browserTimeZone()),
+    ),
   component: TabView,
   pendingComponent: TabView,
 })

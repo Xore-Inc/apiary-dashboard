@@ -320,6 +320,25 @@ describe('explorer adapters', () => {
     })
   })
 
+  it('hands on what a session id stands for (APIARY#5328)', () => {
+    const other = {
+      label: 'Sessions with this id',
+      count: 2,
+      more: false,
+      rows: [],
+      other_events: 3,
+    }
+    const out = sessionDetail({
+      ...sessionWire,
+      several: true,
+      note: 'Invented note.',
+      other_sessions: other,
+    })
+    expect(out.several).toBe(true)
+    expect(out.note).toBe('Invented note.')
+    expect(out.otherSessions).toEqual(other)
+  })
+
   it('maps GET /sessions/{id}, dropping the sequence detections the page has no field for', () => {
     const out = sessionDetail(sessionWire)
     expect(out).toMatchObject({

@@ -132,16 +132,6 @@ describe('useRunEditor', () => {
     await waitFor(() => expect(d.current.url).toBe('https://b.example.test/'))
   })
 
-  it('keeps a publication confirmation to the sample it was given for (#680)', () => {
-    const d = editor({ hash: 'a'.repeat(64) })
-    act(() =>
-      d.current.patch({ confirmPublish: true, confirmedHash: d.current.hash }),
-    )
-    expect(d.current.publishConfirmed).toBe(true)
-    act(() => d.current.patch({ hash: 'b'.repeat(64) }))
-    expect(d.current.publishConfirmed).toBe(false)
-  })
-
   it('blocks the run until the last tool has arrived (#682)', async () => {
     const d = editor({ hash: 'a'.repeat(64) })
     let finish = () => {}

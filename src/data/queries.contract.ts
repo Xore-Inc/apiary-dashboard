@@ -181,7 +181,7 @@ export type ProblemReportInput = {
   userAgent: string
 }
 
-export type PayloadAction = 'sandbox' | 'ghidra' | 'github' | 'pdf'
+export type PayloadAction = 'sandbox' | 'ghidra' | 'pdf'
 
 export type ArtifactRow = {
   filename: string
@@ -717,8 +717,8 @@ export interface Queries {
     query: string,
   ) => Promise<IdentityIndicatorPage | null>
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
-  getAlertDetail: (key: string) => Promise<AlertFinding | null>
-  getTrail: (kind: TrailKind, id: string) => Promise<Trail | null>
+  getAlertDetail: (key: string, tz?: string) => Promise<AlertFinding | null>
+  getTrail: (kind: TrailKind, id: string, tz?: string) => Promise<Trail | null>
   getAnomaly: (
     id: string,
   ) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>

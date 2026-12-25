@@ -5,8 +5,8 @@ import { Link } from '@astryxdesign/core/Link'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import type { Finding } from '#/data/contracts/findings'
-import { Why, saysWhy } from './Why'
+import type { CountedPart, Finding } from '#/data/contracts/findings'
+import { Rest, Why, saysWhy } from './Why'
 
 interface Entry {
   text: string
@@ -14,9 +14,16 @@ interface Entry {
   href: string
 }
 
-export function FindingLinks({ finding }: { finding: Finding }) {
+export function FindingLinks({
+  finding,
+  omit,
+}: {
+  finding: Finding
+  /** A part the page lists by itself. */
+  omit?: CountedPart
+}) {
   const parts: Array<{
-    what: string
+    what: CountedPart
     one: string
     many: string
     isCode: boolean
@@ -64,7 +71,8 @@ export function FindingLinks({ finding }: { finding: Finding }) {
   // A part with nothing in it and no reason is one this kind of finding
   // does not have.
   const has = (part: (typeof parts)[number]) =>
-    part.entries.length > 0 || saysWhy(finding, part.what)
+    part.what !== omit &&
+    (part.entries.length > 0 || saysWhy(finding, part.what))
   if (!parts.some(has)) return null
   return (
     <MetadataList orientation="horizontal" columns="multi">
@@ -82,6 +90,7 @@ export function FindingLinks({ finding }: { finding: Finding }) {
                   isCode={part.isCode}
                 />
               ))}
+              <Rest finding={finding} what={part.what} />
               <Why finding={finding} what={part.what} />
             </HStack>
           </MetadataListItem>

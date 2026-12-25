@@ -32,7 +32,7 @@ import {
   scopeOf,
 } from './OptionFields'
 import { OsPicker } from './OsPicker'
-import { PrivacyPanel, PrivacyRadio, PublishNotice } from './PrivacyPanel'
+import { PrivacyPanel, PrivacyRadio } from './PrivacyPanel'
 import { TargetBlock } from './TargetBlock'
 import type { RunEditorState } from './useRunDialog'
 
@@ -173,7 +173,6 @@ export function SimpleBody({ d }: { d: RunEditorState }) {
       )}
       <Group title="Choose privacy settings" step={3}>
         <PrivacyRadio d={d} orientation="horizontal" />
-        <PublishNotice d={d} />
       </Group>
     </VStack>
   )

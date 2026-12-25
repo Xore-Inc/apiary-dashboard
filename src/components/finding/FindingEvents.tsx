@@ -25,7 +25,7 @@ export function FindingEvents({
   /** The page this stands on: no link from a page to itself. */
   here?: string
 }) {
-  const { count, count_of: countOf, rows, href } = finding.events
+  const { count, count_of: countOf, more, rows, href } = finding.events
   if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
   return (
     <Panel
@@ -38,6 +38,7 @@ export function FindingEvents({
     >
       {count !== null && (
         <Text type="supporting">
+          {more ? `${formatNumber(rows.length)} of ` : ''}
           {formatNumber(count)} {countOf}
         </Text>
       )}
@@ -78,7 +79,7 @@ function Recorded({ row }: { row: FindingEvent }) {
 }
 
 function Where({ row }: { row: FindingEvent }) {
-  const time = formatDateTime(row.time)
+  const time = row.time ? formatDateTime(row.time) : ''
   return (
     <HStack gap={2} vAlign="center" wrap="wrap">
       {row.href ? (
@@ -86,8 +87,9 @@ function Where({ row }: { row: FindingEvent }) {
           {time}
         </Link>
       ) : (
-        <Text type="supporting">{time}</Text>
+        time && <Text type="supporting">{time}</Text>
       )}
+      {row.note && <Text type="supporting">{row.note}</Text>}
       {row.sensor && <EntityLink kind="sensor" id={row.sensor} />}
       {row.src_ip && <EntityLink kind="source" id={row.src_ip} />}
     </HStack>

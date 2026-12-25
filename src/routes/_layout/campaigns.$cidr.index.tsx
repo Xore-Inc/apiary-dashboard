@@ -12,6 +12,7 @@ import { startQuery, usePageQuery } from '#/lib/query'
 import { campaignQuery, relatedQuery, trailQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/campaigns/$cidr')
 
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/_layout/campaigns/$cidr/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
   loader: ({ params, context }) => {
-    startQuery(context, trailQuery('campaign', params.cidr))
+    startQuery(context, trailQuery('campaign', params.cidr, browserTimeZone()))
     startQuery(context, relatedQuery('campaign', params.cidr))
   },
   component: CampaignOverview,

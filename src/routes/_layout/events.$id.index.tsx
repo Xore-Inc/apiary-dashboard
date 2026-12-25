@@ -23,6 +23,7 @@ import { Deferred } from '#/components/Deferred'
 import { CapturedBytesPanel } from '#/components/CapturedBytes'
 import { RecordFieldsPanel } from '#/components/RecordFields'
 import { CommandValue } from '#/components/CommandValue'
+import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/events/$id')
 
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/_layout/events/$id/')({
   ssr: pageSsr,
   // The slow read starts here and the page renders without waiting for it.
   loader: ({ params, context }) => {
-    startQuery(context, trailQuery('event', params.id))
+    startQuery(context, trailQuery('event', params.id, browserTimeZone()))
     startQuery(context, relatedQuery('event', params.id))
   },
   component: EventOverview,

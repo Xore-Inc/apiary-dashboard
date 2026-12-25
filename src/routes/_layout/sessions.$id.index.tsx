@@ -13,12 +13,14 @@ import {
 } from '#/data/resources'
 import { SessionFlows } from '#/components/SessionFlows'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { OtherSessions } from '#/components/finding/OtherSessions'
+import { browserTimeZone } from '#/lib/browserZone'
 
 export const Route = createFileRoute('/_layout/sessions/$id/')({
   ssr: pageSsr,
   // Both slow reads start here; the tab renders without waiting for them.
   loader: ({ params, context }) => {
-    startQuery(context, trailQuery('session', params.id))
+    startQuery(context, trailQuery('session', params.id, browserTimeZone()))
     startQuery(context, entityTimelineQuery('session', params.id, 'all'))
     startQuery(context, relatedQuery('session', params.id))
   },
@@ -43,6 +45,11 @@ function SessionTimeline() {
           <Timeline items={items} empty="This session has no events." />
         )}
       </Deferred>
+      {/* The others on the same flows; where the id stands for several, the
+          layout has them on top. */}
+      {detail?.otherSessions && !detail.several && (
+        <OtherSessions list={detail.otherSessions} />
+      )}
     </VStack>
   )
 }
