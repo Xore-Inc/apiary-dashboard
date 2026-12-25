@@ -44,31 +44,36 @@ function stub(routes: Record<string, Route>) {
   return calls
 }
 
-const params = (url: string) => Object.fromEntries(new URL(url).searchParams)
-/** The backend's /sources: the listing, or, when `ips=` names addresses, a row (with `org`) for each of
- * `known` that was asked for. `seen` records every `ips` value. */
-const sourcesRoute =
-  (listing: unknown, known: string[] = [], seen: string[] = []) =>
-  (url: URL) => {
-    const asked = url.searchParams.get('ips')
-    if (asked === null) return listing
-    seen.push(asked)
-    const rows = asked
-      .split(',')
-      .filter((ip) => known.includes(ip))
-      .map((ip) => ({
-        ip,
+/** What the backend's page reads answer beside the entity itself (#644). */
+const folded = {
+  events: fixtures.eventsIp.rows,
+  total: 512,
+  group: {
+    members: [
+      {
+        ip: '203.0.113.4',
         country: 'NL',
-        events: 7,
+        events: 500,
         logins: 0,
-        sessions: 2,
-        sensors: ['cowrie', 'zeek'],
-        first: '2026-10-01T00:00:00Z',
-        last: '2026-10-09T00:00:00Z',
-        org: `Net of ${ip}`,
-      }))
-    return { total_unique: rows.length, truncated: false, rows }
-  }
+        sessions: 1,
+        sensors: ['cowrie'],
+        first: '2026-09-01T00:00:00Z',
+        last: '2026-10-01T00:00:00Z',
+      },
+    ],
+    first: '2026-09-01T00:00:00Z',
+    last: '2026-10-01T00:00:00Z',
+    countries: [{ id: 'NL', label: 'NL', count: 3 }],
+    networks: [],
+    ports: [],
+    credentials: [],
+    commands: [],
+    payloads: [],
+    sensors: [],
+  },
+}
+
+const params = (url: string) => Object.fromEntries(new URL(url).searchParams)
 /** The live query, typed as the seam function it stands in for. */
 const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] =>
   liveQuery(name, undefined) as Backend[TQuery]
@@ -374,81 +379,29 @@ describe('the single-entity reads', () => {
     expect(await live('getSourceNetwork')('203.0.113.9')).toBeNull()
   })
 
-  it("reads an AS from its aggregation (APIARY#3557): organization, members, the AS's own events and first/last seen", async () => {
+  it('reads the AS page with one call and maps what the backend folded (#644)', async () => {
     const calls = stub({
       '/api/v1/investigate/asn/': {
-        asn: 64496,
+        asn: 'AS64496',
         organization: 'Example Net',
-        provider: 'hosting',
-        events: 512,
-        sources_total: 2,
-        first: '2026-09-01T00:00:00Z',
-        last: '2026-10-01T00:00:00Z',
-        sources: [
-          { key: '203.0.113.4', count: 500 },
-          { key: '203.0.113.5', count: 12 },
-        ],
+        ...folded,
       },
-      '/api/v1/events': fixtures.eventsIp,
-      '/api/v1/sources': fixtures.sources,
     })
     const asn = await live('getAsn')('64496')
-    expect(new URL(calls[0]).pathname).toBe('/api/v1/investigate/asn/AS64496')
-    expect(params(calls.find((url) => url.includes('/events'))!)).toMatchObject(
-      { asn: '64496', since: '365d' },
-    )
-    expect(asn).toMatchObject({ asn: 'AS64496', orgs: ['Example Net'] })
-    expect(asn!.group.members.map((m) => m.ip).sort()).toEqual([
-      '203.0.113.4',
-      '203.0.113.5',
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      '/api/v1/investigate/asn/AS64496/page',
     ])
+    expect(asn).toMatchObject({ asn: 'AS64496', orgs: ['Example Net'] })
     expect(asn!.group).toMatchObject({
       totalMatches: 512,
       first: '2026-09-01T00:00:00Z',
       last: '2026-10-01T00:00:00Z',
+      countries: folded.group.countries,
+      tunnelConnections: 0,
+      tunnelOsGuesses: [],
     })
-  })
-
-  it("profiles an AS's members the top 1000 lacks through `ips=`", async () => {
-    const seen: string[] = []
-    const calls = stub({
-      '/api/v1/investigate/asn/': {
-        asn: 64496,
-        organization: 'Example Net',
-        provider: 'hosting',
-        events: 512,
-        sources_total: 3,
-        first: '2026-09-01T00:00:00Z',
-        last: '2026-10-01T00:00:00Z',
-        sources: [
-          { key: '203.0.113.4', count: 500 },
-          { key: '198.51.100.7', count: 8 },
-          { key: '198.51.100.8', count: 4 },
-        ],
-      },
-      '/api/v1/events': fixtures.eventsIp,
-      '/api/v1/sources': sourcesRoute(
-        fixtures.sources,
-        ['198.51.100.7', '198.51.100.8'],
-        seen,
-      ),
-    })
-    const asn = await live('getAsn')('64496')
-    expect(seen).toEqual(['198.51.100.7,198.51.100.8'])
-    expect(
-      calls.filter((url) =>
-        new URL(url).pathname.startsWith('/api/v1/investigate/ip/'),
-      ),
-    ).toEqual([])
-    expect(asn!.group.members.map((m) => m.ip)).toEqual([
-      '203.0.113.4',
-      '198.51.100.7',
-      '198.51.100.8',
-    ])
-    expect(asn!.group.members[1]).toMatchObject({
-      org: 'Net of 198.51.100.7',
-      events: 7,
-    })
+    expect(asn!.group.events).toHaveLength(fixtures.eventsIp.rows.length)
+    expect(asn!.group.members[0]).toMatchObject({ ip: '203.0.113.4', org: '' })
   })
 
   it('answers null for an AS with no events, and for an id that is not an AS number, without calling the backend for the latter', async () => {
@@ -482,135 +435,48 @@ describe('the single-entity reads', () => {
 })
 
 describe('the identity and campaign pages', () => {
-  const [listed, ...unlisted] = groups.memberIps
-  const sources = {
-    total_unique: 1,
-    truncated: false,
-    rows: [
+  it('reads the identity page with one call and hands on what the backend folded (#644)', async () => {
+    const shared = [
       {
-        ip: listed,
-        country: 'NL',
-        events: 12,
-        logins: 0,
-        sessions: 0,
-        sensors: ['zeek'],
-        first: '2026-10-01T00:00:00Z',
-        last: '2026-10-09T00:00:00Z',
+        id: 'credential:root:root',
+        kind: 'credential',
+        value: 'root:root',
+        members: ['203.0.113.4', '203.0.113.5'],
       },
-    ],
-  }
-
-  it('builds an identity from its document, its events and a profile for every member', async () => {
-    const seen: string[] = []
+    ]
     const calls = stub({
-      '/api/v1/investigate/identity/': groups.identity,
-      '/api/v1/events': groups.events,
-      '/api/v1/sources': sourcesRoute(sources, unlisted, seen),
+      '/api/v1/investigate/identity/': {
+        identity: {
+          ...groups.identity,
+          indicator_counts: {
+            fingerprints: 40,
+            payloads: 0,
+            credentials: 2,
+            sensors: 3,
+          },
+        },
+        shared,
+        ...folded,
+      },
     })
     const entity = await live('getIdentity')(groups.identity.id)
-    const paths = calls.map((url) => new URL(url).pathname)
-    expect(paths[0]).toBe(`/api/v1/investigate/identity/${groups.identity.id}`)
-    expect(params(calls.find((url) => url.includes('/events?'))!)).toEqual({
-      offset: '0',
-      size: '100',
-      ips: groups.memberIps.join(','),
-      since: '365d',
-    })
-    // APIARY#3909: the members the top 1000 does not hold are one `ips=` call, never one investigate/ip each.
-    expect(
-      paths.filter((path) => path.startsWith('/api/v1/investigate/ip/')),
-    ).toEqual([])
-    expect(seen).toEqual([unlisted.join(',')])
+    expect(calls.map((url) => new URL(url).pathname)).toEqual([
+      `/api/v1/investigate/identity/${groups.identity.id}/page`,
+    ])
     expect(entity!.identity).toMatchObject({
       id: groups.identity.id,
       ips: groups.memberIps,
+      indicatorCounts: { fingerprints: 40, credentials: 2 },
     })
-    expect(entity!.group.members.map((m) => m.ip)).toEqual(groups.memberIps)
-    expect(entity!.group.members[0]).toMatchObject({
-      ip: listed,
-      country: 'NL',
-      events: 12,
-      org: '',
-    })
-    expect(entity!.group.members[1]).toEqual({
-      ip: unlisted[0],
-      country: 'NL',
-      org: `Net of ${unlisted[0]}`,
-      events: 7,
-      logins: 0,
-      sessions: 2,
-      sensors: ['cowrie', 'zeek'],
-      first: '2026-10-01T00:00:00Z',
-      last: '2026-10-09T00:00:00Z',
-    })
-    expect(entity!.group.totalMatches).toBe(groups.events.total)
-    expect(entity!.group.events).toHaveLength(groups.events.rows.length)
-    expect(entity!.group.tunnelConnections).toBe(0)
+    expect(entity!.shared).toEqual(shared)
+    expect(entity!.group.totalMatches).toBe(512)
+    expect(entity!.group.members.map((m) => m.ip)).toEqual(['203.0.113.4'])
   })
 
-  it('makes no `ips=` call when the top 1000 holds every member', async () => {
-    const seen: string[] = []
-    const all = {
-      ...sources,
-      rows: groups.memberIps.map((ip) => ({ ...sources.rows[0], ip })),
-    }
-    const calls = stub({
-      '/api/v1/investigate/identity/': groups.identity,
-      '/api/v1/events': groups.events,
-      '/api/v1/sources': sourcesRoute(all, [], seen),
-    })
-    const entity = await live('getIdentity')(groups.identity.id)
-    expect(seen).toEqual([])
-    expect(
-      calls.filter((url) => new URL(url).pathname === '/api/v1/sources'),
-    ).toHaveLength(1)
-    expect(entity!.group.members).toHaveLength(groups.memberIps.length)
-  })
-
-  it('reads at most 50 members of a wider identity in one `ips=` call and drops a member the backend has no row for', async () => {
-    const wide = {
-      ...groups.identity,
-      ips: Array.from({ length: 80 }, (_, i) => `198.51.100.${i + 1}`),
-    }
-    const seen: string[] = []
-    // The backend knows 10 of the 50 addresses asked for (and one past them).
-    const known = [...wide.ips.slice(0, 10), wide.ips[60]]
-    const calls = stub({
-      '/api/v1/investigate/identity/': wide,
-      '/api/v1/events': groups.events,
-      '/api/v1/sources': sourcesRoute(sources, known, seen),
-    })
-    const entity = await live('getIdentity')(groups.identity.id)
-    expect(
-      params(calls.find((url) => url.includes('/events?'))!).ips.split(','),
-    ).toHaveLength(50)
-    expect(seen).toHaveLength(1)
-    expect(seen[0].split(',')).toEqual(wide.ips.slice(0, 50))
-    expect(entity!.identity.ips).toHaveLength(80)
-    expect(entity!.group.members.map((m) => m.ip)).toEqual(
-      wide.ips.slice(0, 10),
-    )
-  })
-
-  it('answers an identity none of whose members has events with no members', async () => {
-    stub({
-      '/api/v1/investigate/identity/': groups.identity,
-      '/api/v1/events': groups.events,
-      '/api/v1/sources': sourcesRoute({ ...sources, rows: [] }),
-    })
-    expect(
-      (await live('getIdentity')(groups.identity.id))!.group.members,
-    ).toEqual([])
-  })
-
-  it('answers null for an unknown identity, and throws when the events read fails', async () => {
+  it('answers null for an unknown identity, and throws when the read fails', async () => {
     stub({ '/api/v1/investigate/identity/': { status: 404 } })
     expect(await live('getIdentity')('missing')).toBeNull()
-    stub({
-      '/api/v1/investigate/identity/': groups.identity,
-      '/api/v1/events': { status: 502 },
-      '/api/v1/sources': sources,
-    })
+    stub({ '/api/v1/investigate/identity/': { status: 502 } })
     await expect(
       live('getIdentity')(groups.identity.id),
     ).rejects.toBeInstanceOf(ApiError)
