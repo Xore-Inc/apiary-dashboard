@@ -112,7 +112,6 @@ if (sample) {
     'Linux sandbox',
     'Windows sandbox',
     'CAPE',
-    'GitHub analysis',
     'Static tools',
     'Local-LLM report',
   ]) {

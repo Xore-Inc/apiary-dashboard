@@ -181,7 +181,7 @@ export type ProblemReportInput = {
   userAgent: string
 }
 
-export type PayloadAction = 'sandbox' | 'ghidra' | 'github' | 'pdf'
+export type PayloadAction = 'sandbox' | 'ghidra' | 'pdf'
 
 export type ArtifactRow = {
   filename: string
