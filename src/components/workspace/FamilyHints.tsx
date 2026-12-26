@@ -6,7 +6,6 @@ import { Link } from '@astryxdesign/core/Link'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
 import { runFamilyHintsQuery } from '#/data/resources'
 import { describeError } from '#/lib/actionError'
 
@@ -29,7 +28,10 @@ export function FamilyHints({ runId }: { runId: string }) {
           wrap="wrap"
           vAlign="center"
         >
-          <Token size="sm" label={h.name} />
+          {/* In full: a rule's name is often too long for a token. */}
+          <Text weight="semibold" wordBreak="break-all">
+            {h.name}
+          </Text>
           <Text type="supporting">{`${h.kind === 'rule' ? `${h.source} rule` : h.source}, ${h.certainty}: ${h.basis}`}</Text>
           {h.url && (
             <Link href={h.url} isExternalLink>
