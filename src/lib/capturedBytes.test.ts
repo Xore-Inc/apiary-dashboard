@@ -91,14 +91,11 @@ describe('capturedBytesOf', () => {
 })
 
 describe('marksOf', () => {
-  it('marks every occurrence, case ignored, with its line', () => {
-    expect(marksOf('GET /a\nHost: get', 'get')).toEqual({
-      ranges: [
-        { type: 'keyword', start: 0, end: 3 },
-        { type: 'keyword', start: 13, end: 16 },
-      ],
-      lines: [1, 2],
-    })
-    expect(marksOf('abc', '')).toEqual({ ranges: [], lines: [] })
+  it('marks every occurrence, case ignored', () => {
+    expect(marksOf('GET /a\nHost: get', 'get')).toEqual([
+      { type: 'string', start: 0, end: 3 },
+      { type: 'string', start: 13, end: 16 },
+    ])
+    expect(marksOf('abc', '')).toEqual([])
   })
 })

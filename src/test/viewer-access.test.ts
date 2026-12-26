@@ -84,6 +84,12 @@ const VIEWER_QUERIES: readonly string[] = [
   'getRevDeckRuns',
   'getRunReportLlm',
   'getRunShareAccess',
+  // APIARY#4399: names from analyses a viewer already reads by hash, for a
+  // run in the caller's scope.
+  'getRunFamilyHints',
+  // APIARY#4399 (Xore, 2026-12-26): everyone sees a run's tags; only
+  // administrators change them, and the adder's name is theirs alone.
+  'getRunTags',
   'getRunTargets',
   'getSandboxRun',
   'getSensorCatalog',
