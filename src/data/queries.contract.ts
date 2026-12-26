@@ -166,8 +166,7 @@ import type {
 } from './types'
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
-import type { FamilyHintsWire } from './contracts/evidence'
-import type { RunTagsWire } from './contracts/evidence'
+import type { FamilyHintsWire, RunTagsWire } from './contracts/evidence'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
