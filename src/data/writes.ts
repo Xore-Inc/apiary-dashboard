@@ -10,6 +10,8 @@ import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
   requestExplanation,
+  addRunTag,
+  removeRunTag,
   requestRunReportLlm,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
@@ -63,6 +65,7 @@ import {
   runReportLlmQuery,
   requestExplanationQuery,
   runPresetsQuery,
+  runTagsQuery,
   automationProfilesQuery,
   anomalyQuery,
   canarytokensQuery,
@@ -244,6 +247,9 @@ export const archiveRunsWrite = () =>
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
 export const liveControlWrite = () => plain(liveControl, [])
+/** APIARY#4399 */
+export const addRunTagWrite = () => plain(addRunTag, [runTagsQuery.key])
+export const removeRunTagWrite = () => plain(removeRunTag, [runTagsQuery.key])
 /** APIARY#4399 */
 export const requestExplanationWrite = () => ({
   ...plain(requestExplanation, [requestExplanationQuery.key]),

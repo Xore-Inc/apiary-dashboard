@@ -1397,6 +1397,35 @@ export interface RunQuotaWire {
   max: number
 }
 
+/** GET and POST /api/v1/workbench/runs/{id}/tags, DELETE .../tags/{tag_id}
+ * (APIARY#4399). `added_by` is empty unless the caller is an administrator. */
+export interface RunTagsWire {
+  tags: Array<{
+    id: string
+    label: string
+    added_by: string
+    added_at: string
+  }>
+  can_edit: boolean
+  max_label: number
+}
+
+/** GET /api/v1/workbench/runs/{id}/family-hints (APIARY#4399): what the
+ * analyses of the run's sample name it, worded by the backend. */
+export interface FamilyHintsWire {
+  hints: Array<{
+    kind: 'family' | 'rule'
+    name: string
+    source: string
+    certainty: string
+    basis: string
+    /** Where to look the family up, an outside page; null for a rule. */
+    url: string | null
+  }>
+  note: string
+  unread: string[]
+}
+
 /** GET and POST /api/v1/workbench/runs/{id}/explanations/{analyzer_id}
  * (APIARY#4399): the local model's words on one request, as its queue job. */
 export interface RequestExplanationWire {

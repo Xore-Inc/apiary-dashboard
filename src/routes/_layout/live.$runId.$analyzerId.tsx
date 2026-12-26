@@ -24,6 +24,8 @@ import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { PageFrame } from '#/components/PageFrame'
 import { RunAgain } from '#/components/RunAgain'
+import { FamilyHints } from '#/components/workspace/FamilyHints'
+import { RunTags } from '#/components/workspace/RunTags'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary } from '#/components/workspace/WorkspaceHeader'
 import { behaviourTags } from '#/lib/behaviourTags'
@@ -342,6 +344,8 @@ function LiveRunPage() {
         finished={finished || recorded}
       />
       <TagsAndIndicators tags={tags} />
+      <RunTags key={runId} runId={runId} />
+      <FamilyHints key={`family-${runId}`} runId={runId} />
       <HStack gap={2} wrap="wrap" vAlign="center">
         <ActionLink
           href={

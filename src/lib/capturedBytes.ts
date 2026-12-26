@@ -122,3 +122,19 @@ export function printableView(bytes: Uint8Array, limit = VIEW_LIMIT): string {
       : '.',
   ).join('')
 }
+
+/** Every occurrence of `needle` in `code`, case ignored, as code block ranges.
+ * `string` is the token the theme colours apart from plain text. */
+export function marksOf(code: string, needle: string) {
+  const ranges: Array<{ type: string; start: number; end: number }> = []
+  if (!needle) return ranges
+  const hay = code.toLowerCase()
+  const sought = needle.toLowerCase()
+  for (
+    let at = hay.indexOf(sought);
+    at !== -1;
+    at = hay.indexOf(sought, at + sought.length)
+  )
+    ranges.push({ type: 'string', start: at, end: at + sought.length })
+  return ranges
+}
