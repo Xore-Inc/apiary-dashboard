@@ -311,6 +311,8 @@ import type {
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
 import type {
+  RecordFields,
+  RecordKind,
   LiveStream,
   CursorPage,
   PayloadAnalysisPaths,
@@ -4668,6 +4670,38 @@ const getPayloadAnalysisIndicators: Backend['getPayloadAnalysisIndicators'] =
       },
     ))!
 
+const RECORD_KINDS: ReadonlySet<string> = new Set<RecordKind>([
+  'payload',
+  'sandbox',
+  'ghidra',
+  'revdeck',
+  'cape',
+  'github-analysis',
+  'llm-analysis',
+  'ml-anomaly',
+])
+
+/** GET /api/v1/record-fields/{kind}/{id} (APIARY#4373): the answer is handed
+ * on unchanged. The kind is one of the eight, checked here: a server function
+ * is called with whatever a browser sends, and encoding would not stop `..`
+ * from naming another path. */
+const getRecordFields: Backend['getRecordFields'] = async (kind, id, query) => {
+  if (!RECORD_KINDS.has(kind))
+    throw new ApiError('invalid', 'getRecordFields', {
+      detail: 'not a record kind',
+    })
+  return (await request<RecordFields>(
+    'getRecordFields',
+    `/api/v1/record-fields/${kind}/${encodeURIComponent(id)}`,
+    {
+      method: 'GET',
+      search: { offset: query.offset, q: query.q, tz: query.tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+}
+
 /** GET /api/v1/payloads/{hash}/analysis/history (#579): one page of the
  * payload's deterministic runs, paged by the backend's cursor. */
 const getPayloadAnalysisHistory: Backend['getPayloadAnalysisHistory'] = async (
@@ -5535,6 +5569,7 @@ const LIVE: Backend = {
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
+  getRecordFields,
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,

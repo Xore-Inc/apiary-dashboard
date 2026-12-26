@@ -90,7 +90,7 @@ function FieldValue({ row }: { row: FieldRow }) {
         }
       >
         <Text type="supporting" wordBreak="break-all">
-          <Text type="code" size="xsm" color="secondary">
+          <Text type="code" size="xsm" color="secondary" data-field={row.path}>
             {row.path}
           </Text>
         </Text>

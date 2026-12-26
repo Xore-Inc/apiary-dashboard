@@ -442,6 +442,11 @@ const getRecentWorkbenchRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRecentWorkbenchRuns', data)) as Json)
 export const getRecentWorkbenchRuns = announced('getRecentWorkbenchRuns', getRecentWorkbenchRunsFn) as Queries['getRecentWorkbenchRuns']
 
+const getRecordFieldsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRecordFields', data)) as Json)
+export const getRecordFields = announced('getRecordFields', getRecordFieldsFn) as Queries['getRecordFields']
+
 const getRecordingsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRecordings', data)) as Json)
