@@ -85,6 +85,7 @@ import {
   getPayloadAnalysis,
   getPayloadRuns,
   getRunRecords,
+  getRequestExplanation,
   getRunViewer,
   getRunViewerResults,
   getRunViewerProcesses,
@@ -374,6 +375,12 @@ export const workbenchRunQuery = resource(
   'getWorkbenchRun',
   getWorkbenchRun,
   'live',
+)
+/** APIARY#4399: one request's explanation job. */
+export const requestExplanationQuery = resource(
+  'getRequestExplanation',
+  getRequestExplanation,
+  'normal',
 )
 /** The payload analysis page's sub-pages, one backend read each (#579). */
 export const payloadAnalysisSummaryQuery = resource(

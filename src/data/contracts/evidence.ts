@@ -1397,6 +1397,26 @@ export interface RunQuotaWire {
   max: number
 }
 
+/** GET and POST /api/v1/workbench/runs/{id}/explanations/{analyzer_id}
+ * (APIARY#4399): the local model's words on one request, as its queue job. */
+export interface RequestExplanationWire {
+  job: {
+    status: string
+    model: string
+    requested_at: string
+    finished_at: string | null
+    error: string | null
+    queue_ahead?: number | null
+    result: {
+      explanation: string
+      cut_by_token_limit?: boolean
+      evidence_cut?: boolean
+    } | null
+  } | null
+  used: number
+  limit: number
+}
+
 /** POST /api/v1/workbench/runs/archive (apiary-dashboard#607). */
 export interface ArchiveRunsWire {
   changed: string[]

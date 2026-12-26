@@ -9,6 +9,7 @@ import type { Acknowledgement } from '#/lib/alertIntent'
 import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
+  requestExplanation,
   requestRunReportLlm,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
@@ -60,6 +61,7 @@ import {
   recentWorkbenchRunsQuery,
   payloadRunsQuery,
   runReportLlmQuery,
+  requestExplanationQuery,
   runPresetsQuery,
   automationProfilesQuery,
   anomalyQuery,
@@ -242,6 +244,11 @@ export const archiveRunsWrite = () =>
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
 export const liveControlWrite = () => plain(liveControl, [])
+/** APIARY#4399 */
+export const requestExplanationWrite = () => ({
+  ...plain(requestExplanation, [requestExplanationQuery.key]),
+  reloadRoutes: false,
+})
 export const saveAutomationProfileWrite = () =>
   plain(saveAutomationProfile, [automationProfilesQuery.key])
 export const deleteAutomationProfileWrite = () =>
