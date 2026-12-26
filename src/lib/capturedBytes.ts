@@ -123,25 +123,18 @@ export function printableView(bytes: Uint8Array, limit = VIEW_LIMIT): string {
   ).join('')
 }
 
-/** Where `needle` stands in a shown text, case ignored: the ranges to mark and
- * their line numbers (from 1). Marks what is on screen; it searches nothing
- * else. */
+/** Every occurrence of `needle` in `code`, case ignored, as code block ranges.
+ * `string` is the token the theme colours apart from plain text. */
 export function marksOf(code: string, needle: string) {
   const ranges: Array<{ type: string; start: number; end: number }> = []
-  const lines: number[] = []
-  if (!needle) return { ranges, lines }
+  if (!needle) return ranges
   const hay = code.toLowerCase()
   const sought = needle.toLowerCase()
-  let line = 1
-  let counted = 0
   for (
     let at = hay.indexOf(sought);
     at !== -1;
     at = hay.indexOf(sought, at + sought.length)
-  ) {
-    for (; counted < at; counted++) if (hay[counted] === '\n') line++
-    ranges.push({ type: 'keyword', start: at, end: at + sought.length })
-    if (lines.at(-1) !== line) lines.push(line)
-  }
-  return { ranges, lines }
+  )
+    ranges.push({ type: 'string', start: at, end: at + sought.length })
+  return ranges
 }
