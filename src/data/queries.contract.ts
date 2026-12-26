@@ -166,7 +166,7 @@ import type {
 } from './types'
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
-import type { RunTagsWire } from './contracts/evidence'
+import type { FamilyHintsWire, RunTagsWire } from './contracts/evidence'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
@@ -434,6 +434,8 @@ export interface Queries {
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
+  /** What the analyses of a run's sample name it (APIARY#4399). */
+  getRunFamilyHints: (runId: string) => Promise<FamilyHintsWire | null>
   /** Archives (true) or restores (false) runs, one or a selection (apiary-dashboard#607). */
   archiveRuns: (ids: string[], archived: boolean) => Promise<ArchiveRunsResult>
   /** Opens a share link: a signed-in caller without a code, a visitor with the link's access code. Logged on the link. */

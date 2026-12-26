@@ -273,6 +273,7 @@ import type {
   RunShareWire,
   OpenShareLinkWire,
   RunShareAccessWire,
+  FamilyHintsWire,
   RunTagsWire,
   AutomationProfileWire,
   AutomationProfilesWire,
@@ -4673,6 +4674,15 @@ const removeRunTag: Backend['removeRunTag'] = async (runId, tagId) =>
     { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** APIARY#4399: the backend's answer is handed on as it is. */
+const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
+  get<FamilyHintsWire>(
+    'getRunFamilyHints',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/family-hints`,
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
 /** GET /api/v1/payloads/{hash}/analysis (#579): the payload analysis page's
  * summary, written out by the backend. Null when no payload has the hash. */
 const getPayloadAnalysisSummary: Backend['getPayloadAnalysisSummary'] = async (
@@ -5596,6 +5606,7 @@ const LIVE: Backend = {
   getPayloadAnalysis,
   getAnalysisPaths,
   getWorkbenchRun,
+  getRunFamilyHints,
   getRunTags,
   addRunTag,
   removeRunTag,

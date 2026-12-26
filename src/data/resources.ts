@@ -87,6 +87,7 @@ import {
   getPayloadAnalysis,
   getPayloadRuns,
   getRunRecords,
+  getRunFamilyHints,
   getRunViewer,
   getRunViewerResults,
   getRunViewerProcesses,
@@ -379,6 +380,12 @@ export const workbenchRunQuery = resource(
 )
 /** APIARY#4399: the tags on a run. */
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
+/** APIARY#4399: family hints of a run's sample. */
+export const runFamilyHintsQuery = resource(
+  'getRunFamilyHints',
+  getRunFamilyHints,
+  'normal',
+)
 /** The payload analysis page's sub-pages, one backend read each (#579). */
 export const payloadAnalysisSummaryQuery = resource(
   'getPayloadAnalysisSummary',
