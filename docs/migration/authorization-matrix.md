@@ -133,7 +133,6 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/networks/$cidr/events` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/sources` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/networks/$cidr/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
-| `/payload-analysis/$hash/fields` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-analysis/$hash/history` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-analysis/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/$tab` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -141,6 +140,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/payload-workbench/results/queue` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/cape` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/delivered-by` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payloads/$hash/fields` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/ghidra` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/github` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -227,7 +227,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (171)
+## Server queries (172)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 

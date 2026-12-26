@@ -3,24 +3,23 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl'
-import { PayloadAnalysisFrame } from '#/components/PayloadAnalysisFrame'
+import { VStack } from '@astryxdesign/core/Stack'
 import { StoredFields } from '#/components/StoredFields'
 import type { RecordKind } from '#/data/types'
 import { pageSsr } from '#/lib/pageSsr'
-import { payloadAnalysisTabs } from '#/lib/navFamilies'
 
 /** The records stored under a payload's hash. */
 const RECORDS: Array<{ kind: RecordKind; label: string }> = [
   { kind: 'payload', label: 'Payload and runs' },
+  { kind: 'sandbox', label: 'Sandbox' },
   { kind: 'ghidra', label: 'Ghidra' },
-  { kind: 'revdeck', label: 'RevDeck' },
   { kind: 'cape', label: 'CAPE' },
+  { kind: 'revdeck', label: 'RevDeck' },
   { kind: 'github-analysis', label: 'GitHub' },
 ]
 
-export const Route = createFileRoute('/_layout/payload-analysis/$hash/fields')({
+export const Route = createFileRoute('/_layout/payloads/$hash/fields')({
   ssr: pageSsr,
-  staticData: { viewTabs: payloadAnalysisTabs },
   validateSearch: (
     search: Record<string, unknown>,
   ): { record?: RecordKind } => ({
@@ -35,7 +34,7 @@ function FieldsPage() {
   const { record = 'payload' } = Route.useSearch()
   const navigate = useNavigate()
   return (
-    <PayloadAnalysisFrame hash={hash}>
+    <VStack gap={3}>
       <SegmentedControl
         label="Record"
         value={record}
@@ -48,6 +47,6 @@ function FieldsPage() {
         ))}
       </SegmentedControl>
       <StoredFields key={record} kind={record} id={hash} />
-    </PayloadAnalysisFrame>
+    </VStack>
   )
 }

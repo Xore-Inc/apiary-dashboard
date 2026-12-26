@@ -147,7 +147,6 @@ import { Route as LayoutNetworksCidrEventsRouteImport } from './routes/_layout/n
 import { Route as LayoutNetworksCidrSourcesRouteImport } from './routes/_layout/networks.$cidr.sources'
 import { Route as LayoutNetworksCidrTimelineRouteImport } from './routes/_layout/networks.$cidr.timeline'
 import { Route as LayoutPayloadAnalysisHashIndexRouteImport } from './routes/_layout/payload-analysis.$hash.index'
-import { Route as LayoutPayloadAnalysisHashFieldsRouteImport } from './routes/_layout/payload-analysis.$hash.fields'
 import { Route as LayoutPayloadAnalysisHashHistoryRouteImport } from './routes/_layout/payload-analysis.$hash.history'
 import { Route as LayoutPayloadAnalysisHashIndicatorsRouteImport } from './routes/_layout/payload-analysis.$hash.indicators'
 import { Route as LayoutPayloadWorkbenchResultsIndexRouteImport } from './routes/_layout/payload-workbench.results.index'
@@ -157,6 +156,7 @@ import { Route as LayoutPayloadWorkbenchResultsQueueRouteImport } from './routes
 import { Route as LayoutPayloadsHashIndexRouteImport } from './routes/_layout/payloads.$hash.index'
 import { Route as LayoutPayloadsHashCapeRouteImport } from './routes/_layout/payloads.$hash.cape'
 import { Route as LayoutPayloadsHashDeliveredByRouteImport } from './routes/_layout/payloads.$hash.delivered-by'
+import { Route as LayoutPayloadsHashFieldsRouteImport } from './routes/_layout/payloads.$hash.fields'
 import { Route as LayoutPayloadsHashGhidraRouteImport } from './routes/_layout/payloads.$hash.ghidra'
 import { Route as LayoutPayloadsHashGithubRouteImport } from './routes/_layout/payloads.$hash.github'
 import { Route as LayoutPayloadsHashIndicatorsRouteImport } from './routes/_layout/payloads.$hash.indicators'
@@ -957,12 +957,6 @@ const LayoutPayloadAnalysisHashIndexRoute =
     path: '/payload-analysis/$hash/',
     getParentRoute: () => LayoutRoute,
   } as any)
-const LayoutPayloadAnalysisHashFieldsRoute =
-  LayoutPayloadAnalysisHashFieldsRouteImport.update({
-    id: '/payload-analysis/$hash/fields',
-    path: '/payload-analysis/$hash/fields',
-    getParentRoute: () => LayoutRoute,
-  } as any)
 const LayoutPayloadAnalysisHashHistoryRoute =
   LayoutPayloadAnalysisHashHistoryRouteImport.update({
     id: '/payload-analysis/$hash/history',
@@ -1013,6 +1007,12 @@ const LayoutPayloadsHashDeliveredByRoute =
   LayoutPayloadsHashDeliveredByRouteImport.update({
     id: '/delivered-by',
     path: '/delivered-by',
+    getParentRoute: () => LayoutPayloadsHashRoute,
+  } as any)
+const LayoutPayloadsHashFieldsRoute =
+  LayoutPayloadsHashFieldsRouteImport.update({
+    id: '/fields',
+    path: '/fields',
     getParentRoute: () => LayoutPayloadsHashRoute,
   } as any)
 const LayoutPayloadsHashGhidraRoute =
@@ -1547,7 +1547,6 @@ export interface FileRoutesByFullPath {
   '/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
-  '/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -1555,6 +1554,7 @@ export interface FileRoutesByFullPath {
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
+  '/payloads/$hash/fields': typeof LayoutPayloadsHashFieldsRoute
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
@@ -1751,7 +1751,6 @@ export interface FileRoutesByTo {
   '/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
-  '/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -1759,6 +1758,7 @@ export interface FileRoutesByTo {
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
+  '/payloads/$hash/fields': typeof LayoutPayloadsHashFieldsRoute
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
@@ -1973,7 +1973,6 @@ export interface FileRoutesById {
   '/_layout/networks/$cidr/events': typeof LayoutNetworksCidrEventsRoute
   '/_layout/networks/$cidr/sources': typeof LayoutNetworksCidrSourcesRoute
   '/_layout/networks/$cidr/timeline': typeof LayoutNetworksCidrTimelineRoute
-  '/_layout/payload-analysis/$hash/fields': typeof LayoutPayloadAnalysisHashFieldsRoute
   '/_layout/payload-analysis/$hash/history': typeof LayoutPayloadAnalysisHashHistoryRoute
   '/_layout/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/_layout/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -1981,6 +1980,7 @@ export interface FileRoutesById {
   '/_layout/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/_layout/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/_layout/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
+  '/_layout/payloads/$hash/fields': typeof LayoutPayloadsHashFieldsRoute
   '/_layout/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/_layout/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/_layout/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
@@ -2195,7 +2195,6 @@ export interface FileRouteTypes {
     | '/networks/$cidr/events'
     | '/networks/$cidr/sources'
     | '/networks/$cidr/timeline'
-    | '/payload-analysis/$hash/fields'
     | '/payload-analysis/$hash/history'
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
@@ -2203,6 +2202,7 @@ export interface FileRouteTypes {
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
+    | '/payloads/$hash/fields'
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
@@ -2399,7 +2399,6 @@ export interface FileRouteTypes {
     | '/networks/$cidr/events'
     | '/networks/$cidr/sources'
     | '/networks/$cidr/timeline'
-    | '/payload-analysis/$hash/fields'
     | '/payload-analysis/$hash/history'
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
@@ -2407,6 +2406,7 @@ export interface FileRouteTypes {
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
+    | '/payloads/$hash/fields'
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
@@ -2620,7 +2620,6 @@ export interface FileRouteTypes {
     | '/_layout/networks/$cidr/events'
     | '/_layout/networks/$cidr/sources'
     | '/_layout/networks/$cidr/timeline'
-    | '/_layout/payload-analysis/$hash/fields'
     | '/_layout/payload-analysis/$hash/history'
     | '/_layout/payload-analysis/$hash/indicators'
     | '/_layout/payload-workbench/results/$tab'
@@ -2628,6 +2627,7 @@ export interface FileRouteTypes {
     | '/_layout/payload-workbench/results/queue'
     | '/_layout/payloads/$hash/cape'
     | '/_layout/payloads/$hash/delivered-by'
+    | '/_layout/payloads/$hash/fields'
     | '/_layout/payloads/$hash/ghidra'
     | '/_layout/payloads/$hash/github'
     | '/_layout/payloads/$hash/indicators'
@@ -3710,13 +3710,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPayloadAnalysisHashIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/payload-analysis/$hash/fields': {
-      id: '/_layout/payload-analysis/$hash/fields'
-      path: '/payload-analysis/$hash/fields'
-      fullPath: '/payload-analysis/$hash/fields'
-      preLoaderRoute: typeof LayoutPayloadAnalysisHashFieldsRouteImport
-      parentRoute: typeof LayoutRoute
-    }
     '/_layout/payload-analysis/$hash/history': {
       id: '/_layout/payload-analysis/$hash/history'
       path: '/payload-analysis/$hash/history'
@@ -3778,6 +3771,13 @@ declare module '@tanstack/react-router' {
       path: '/delivered-by'
       fullPath: '/payloads/$hash/delivered-by'
       preLoaderRoute: typeof LayoutPayloadsHashDeliveredByRouteImport
+      parentRoute: typeof LayoutPayloadsHashRoute
+    }
+    '/_layout/payloads/$hash/fields': {
+      id: '/_layout/payloads/$hash/fields'
+      path: '/fields'
+      fullPath: '/payloads/$hash/fields'
+      preLoaderRoute: typeof LayoutPayloadsHashFieldsRouteImport
       parentRoute: typeof LayoutPayloadsHashRoute
     }
     '/_layout/payloads/$hash/ghidra': {
@@ -4466,6 +4466,7 @@ const LayoutNetworksCidrRouteWithChildren =
 interface LayoutPayloadsHashRouteChildren {
   LayoutPayloadsHashCapeRoute: typeof LayoutPayloadsHashCapeRoute
   LayoutPayloadsHashDeliveredByRoute: typeof LayoutPayloadsHashDeliveredByRoute
+  LayoutPayloadsHashFieldsRoute: typeof LayoutPayloadsHashFieldsRoute
   LayoutPayloadsHashGhidraRoute: typeof LayoutPayloadsHashGhidraRoute
   LayoutPayloadsHashGithubRoute: typeof LayoutPayloadsHashGithubRoute
   LayoutPayloadsHashIndicatorsRoute: typeof LayoutPayloadsHashIndicatorsRoute
@@ -4481,6 +4482,7 @@ interface LayoutPayloadsHashRouteChildren {
 const LayoutPayloadsHashRouteChildren: LayoutPayloadsHashRouteChildren = {
   LayoutPayloadsHashCapeRoute: LayoutPayloadsHashCapeRoute,
   LayoutPayloadsHashDeliveredByRoute: LayoutPayloadsHashDeliveredByRoute,
+  LayoutPayloadsHashFieldsRoute: LayoutPayloadsHashFieldsRoute,
   LayoutPayloadsHashGhidraRoute: LayoutPayloadsHashGhidraRoute,
   LayoutPayloadsHashGithubRoute: LayoutPayloadsHashGithubRoute,
   LayoutPayloadsHashIndicatorsRoute: LayoutPayloadsHashIndicatorsRoute,
@@ -4717,7 +4719,6 @@ interface LayoutRouteChildren {
   LayoutInvestigateIpIpRoute: typeof LayoutInvestigateIpIpRoute
   LayoutIocKindValueRoute: typeof LayoutIocKindValueRouteWithChildren
   LayoutLiveRunIdAnalyzerIdRoute: typeof LayoutLiveRunIdAnalyzerIdRoute
-  LayoutPayloadAnalysisHashFieldsRoute: typeof LayoutPayloadAnalysisHashFieldsRoute
   LayoutPayloadAnalysisHashHistoryRoute: typeof LayoutPayloadAnalysisHashHistoryRoute
   LayoutPayloadAnalysisHashIndicatorsRoute: typeof LayoutPayloadAnalysisHashIndicatorsRoute
   LayoutPayloadWorkbenchResultsTabRoute: typeof LayoutPayloadWorkbenchResultsTabRoute
@@ -4811,7 +4812,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutInvestigateIpIpRoute: LayoutInvestigateIpIpRoute,
   LayoutIocKindValueRoute: LayoutIocKindValueRouteWithChildren,
   LayoutLiveRunIdAnalyzerIdRoute: LayoutLiveRunIdAnalyzerIdRoute,
-  LayoutPayloadAnalysisHashFieldsRoute: LayoutPayloadAnalysisHashFieldsRoute,
   LayoutPayloadAnalysisHashHistoryRoute: LayoutPayloadAnalysisHashHistoryRoute,
   LayoutPayloadAnalysisHashIndicatorsRoute:
     LayoutPayloadAnalysisHashIndicatorsRoute,

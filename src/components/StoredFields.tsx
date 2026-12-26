@@ -34,11 +34,10 @@ const COLUMNS: TableColumn<RecordFieldRow>[] = [
     key: 'value',
     header: 'Stored value',
     width: proportional(2),
+    // What is empty, hidden or left out is written by the backend too.
     renderCell: (row) =>
-      row.state === 'empty' ? (
-        <Text type="supporting">Stored empty</Text>
-      ) : row.state === 'redacted' ? (
-        <Text type="supporting">Hidden for your role</Text>
+      row.state === 'empty' || row.state === 'left_out' ? (
+        <Text type="supporting">{row.value}</Text>
       ) : row.block ? (
         <CodeBlock code={row.value} isWrapped />
       ) : (
@@ -54,7 +53,7 @@ export function StoredFields({ kind, id }: { kind: RecordKind; id: string }) {
   })
   const answer = orPending(read.data)
   return (
-    <Panel title="Stored fields">
+    <Panel title="Every field">
       <VStack gap={2}>
         <TextInput
           label="Search field names and values"
@@ -89,7 +88,7 @@ export function StoredFields({ kind, id }: { kind: RecordKind; id: string }) {
               columns={COLUMNS}
               idKey="id"
               density="compact"
-              aria-label="Stored fields"
+              aria-label="Every field"
             />
           </VStack>
         )}

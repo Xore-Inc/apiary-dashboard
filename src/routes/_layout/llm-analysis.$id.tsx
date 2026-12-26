@@ -70,7 +70,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
       { id: 'evidence', label: 'Evidence' },
       { id: 'behaviors', label: 'Behaviors' },
       { id: 'raw', label: 'Raw' },
-      { id: 'fields', label: 'Stored fields' },
+      { id: 'fields', label: 'Every field' },
     ]
   const data = loaded as ReturnType<typeof Route.useLoaderData>
   const { analysis: a, events } = data
@@ -79,6 +79,6 @@ function tabsFor(loaded: unknown): ViewTab[] {
     { id: 'evidence', label: 'Evidence', count: events.length },
     { id: 'behaviors', label: 'Behaviors', count: a?.behaviors.length },
     { id: 'raw', label: 'Raw' },
-    { id: 'fields', label: 'Stored fields' },
+    { id: 'fields', label: 'Every field' },
   ]
 }

@@ -201,7 +201,6 @@ export const payloadAnalysisTabs = entityTabs({
       { id: 'summary', label: 'Latest analysis' },
       { id: 'indicators', label: 'Indicators', count: count('indicators') },
       { id: 'history', label: 'History', count: count('history') },
-      { id: 'fields', label: 'Stored fields' },
     ]
   },
 })

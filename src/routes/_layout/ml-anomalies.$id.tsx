@@ -82,6 +82,6 @@ function tabsFor(): ViewTab[] {
     { id: 'scores', label: 'Model scores' },
     { id: 'event', label: 'Source event' },
     { id: 'triage', label: 'Triage' },
-    { id: 'fields', label: 'Stored fields' },
+    { id: 'fields', label: 'Every field' },
   ]
 }

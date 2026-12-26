@@ -4575,7 +4575,7 @@ export type RecordFieldRow = {
   label: string
   path: string
   value: string
-  state: 'value' | 'empty' | 'redacted'
+  state: 'value' | 'empty' | 'redacted' | 'left_out'
   block: boolean
 }
 
