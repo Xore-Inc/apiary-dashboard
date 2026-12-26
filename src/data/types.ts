@@ -4598,3 +4598,36 @@ export interface CursorPageQuery {
   cursor?: string
   tz?: string
 }
+
+/** One stored field of a record, written out by the backend. */
+export type RecordFieldRow = {
+  id: string
+  source: string
+  label: string
+  path: string
+  value: string
+  state: 'value' | 'empty' | 'redacted' | 'left_out'
+  block: boolean
+}
+
+export type RecordFields = {
+  sources: Array<{ title: string; fields: number; note: string }>
+  rows: RecordFieldRow[]
+  total: number
+  offset: number
+  size: number
+  range_text: string
+  empty_text: string
+}
+
+export type RecordKind =
+  | 'payload'
+  | 'sandbox'
+  | 'ghidra'
+  | 'revdeck'
+  | 'cape'
+  | 'github-analysis'
+  | 'llm-analysis'
+  | 'ml-anomaly'
+
+export type RecordFieldsQuery = { offset?: number; q?: string; tz?: string }

@@ -73,6 +73,7 @@ const VIEWER_QUERIES: readonly string[] = [
   'getPayloadsPage',
   'getPreferences',
   'getRecentWorkbenchRuns',
+  'getRecordFields',
   'getRecordings',
   'getRelated',
   'getReplayDetail',
