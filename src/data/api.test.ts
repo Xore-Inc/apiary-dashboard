@@ -780,6 +780,18 @@ describe('the responses it maps', () => {
     expect(out!.events[0].severity).toBeUndefined()
   })
 
+  it('passes the session class on as the backend words it (APIARY#3478)', async () => {
+    const judged = {
+      class: 'reconnaissance_only',
+      label: 'Reconnaissance only',
+      reason: 'Every command only read information.',
+      confidence_note: 'Lower confidence.',
+    }
+    stub({ '/api/v1/sessions/': { ...sessionWire, class: judged } })
+    const out = await live('getSessionDetail')('sess-77a1')
+    expect(out!.sessionClass).toEqual(judged)
+  })
+
   it('maps the recordings page: the replay and the sessions the backend chose (#578)', async () => {
     const calls = stub({
       '/api/v1/recordings/ab12cd34/page': {

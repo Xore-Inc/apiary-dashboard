@@ -9,6 +9,7 @@ import {
   CoverageHeatmap,
   FlowSankey,
 } from '#/components/charts'
+import { SessionClassData } from '#/components/ChartData'
 import { Panel } from '#/components/DashboardBlocks'
 import { SkeletonBlock } from '#/components/EntityBlocks'
 import { PageFrame } from '#/components/PageFrame'
@@ -79,12 +80,21 @@ function KillChainPage() {
             Every technique this deployment has evidence for, grouped by tactic.
             Darker cells mean more observed events, not more severe activity.
           </Text>
+          {data?.coverage_note && (
+            <Text color="secondary">{data.coverage_note}</Text>
+          )}
           {data ? (
             <CoverageHeatmap tactics={data.tactics} cells={data.coverage} />
           ) : (
             <SkeletonBlock height={420} />
           )}
         </Panel>
+        {data?.session_classes && (
+          <Panel title="Sessions that only looked around">
+            <Text color="secondary">{data.session_classes.note}</Text>
+            <SessionClassData rows={data.session_classes.rows} />
+          </Panel>
+        )}
       </VStack>
     </PageFrame>
   )

@@ -15,7 +15,12 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
-import type { CountRow, HeatmapRow, KillChainData } from '#/data/types'
+import type {
+  CountRow,
+  HeatmapRow,
+  KillChainData,
+  SessionClassCounts,
+} from '#/data/types'
 import { formatNumber, formatTime } from '#/lib/format'
 
 export function ChartOrData({
@@ -147,6 +152,16 @@ export function CoverageData({
         align: 'end',
         renderCell: (row) => count(row.events),
       },
+      {
+        key: 'lower_confidence',
+        header: 'Lower confidence',
+        width: pixel(160),
+        align: 'end',
+        renderCell: (row) =>
+          row.lower_confidence == null
+            ? 'not counted'
+            : count(row.lower_confidence),
+      },
     ],
     [hrefOf],
   )
@@ -155,6 +170,45 @@ export function CoverageData({
       data={cells}
       columns={columns}
       idKey={(row) => `${row.tactic}:${row.technique}`}
+      density="compact"
+    />
+  )
+}
+
+type ClassRow = SessionClassCounts['rows'][number] & Record<string, unknown>
+
+const CLASS_COLUMNS: Array<TableColumn<ClassRow>> = [
+  {
+    key: 'label',
+    header: 'Class',
+    width: proportional(1, { minWidth: 180 }),
+  },
+  {
+    key: 'reason',
+    header: 'What it means',
+    width: proportional(2, { minWidth: 240 }),
+  },
+  {
+    key: 'sessions',
+    header: 'Sessions',
+    width: pixel(96),
+    align: 'end',
+    renderCell: (row) => count(row.sessions),
+  },
+  { key: 'share', header: 'Share', width: pixel(96), align: 'end' },
+]
+
+/** APIARY#3478: the backend's counts per session class, as it words them. */
+export function SessionClassData({
+  rows,
+}: {
+  rows: SessionClassCounts['rows']
+}) {
+  return (
+    <Table
+      data={rows}
+      columns={CLASS_COLUMNS}
+      idKey="class"
       density="compact"
     />
   )

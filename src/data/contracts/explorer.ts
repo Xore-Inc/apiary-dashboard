@@ -13,7 +13,7 @@
 // ./sources for the same reason — session.rs and investigate.rs build both
 // from one `technique_row`, so one set of wire types serves both.
 
-import type { SensorReading } from '#/data/types'
+import type { SensorReading, SessionClass } from '#/data/types'
 import type { EventRow, EventsPage } from './events'
 import type { OtherSessionList } from './findings'
 import type { KvWire, TechniqueWire } from './sources'
@@ -230,6 +230,9 @@ export interface SessionDetailWire {
    * `note` is a sentence about the id, empty for most. */
   several?: boolean
   note?: string
+  /** APIARY#3478: session_class.rs `SessionClass`; null for a session that ran
+   * no shell command. */
+  class?: SessionClass | null
   other_sessions?: OtherSessionList
 }
 
