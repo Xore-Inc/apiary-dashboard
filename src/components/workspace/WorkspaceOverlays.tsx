@@ -505,18 +505,17 @@ export function RequestDetails({
   )
 }
 
-/** One message's bytes, with the sought characters coloured and their lines
- * marked. */
+/** One message's bytes, with the sought characters coloured. No line marks:
+ * the code block's marked line is unreadable in this theme. */
 function StreamText({ code, mark }: { code: string; mark: string }) {
   const marks = useMemo(() => marksOf(code, mark), [code, mark])
-  const tokenizer = useCallback(() => marks.ranges, [marks])
+  const tokenizer = useCallback(() => marks, [marks])
   return (
     <CodeBlock
       code={code}
       language="text"
       hasCopyButton
       tokenizer={mark ? tokenizer : undefined}
-      highlightLines={marks.lines}
     />
   )
 }
@@ -712,6 +711,16 @@ const SCORE: Partial<Record<string, number>> = {
   permissions: 5,
 }
 
+/** Where the host counts per instance its number is the one shown, so the
+ * details and the process list agree; "not recorded" is not 0 (APIARY#4399). */
+function filesWritten(s: WorkspaceState, proc: ProcRow, seen: number): string {
+  if (!s.hello?.perProcessNote || !proc.inst)
+    return seen ? formatNumber(seen) : 'none attributed'
+  const counted = s.perProcess.get(proc.inst)?.files
+  if (counted !== undefined) return formatNumber(counted)
+  return s.hello.sources.files.live ? '0' : 'not recorded'
+}
+
 export function ProcessDetails({
   proc,
   s,
@@ -722,14 +731,22 @@ export function ProcessDetails({
   onClose: () => void
 }) {
   // APIARY#4370: on Windows, what the process did to the registry and the files it wrote count too.
+  // APIARY#4399: a pid can be used twice; where the host names the instance,
+  // only that instance's rows are its own.
   const ownReg = proc
-    ? s.reg.filter((r) => r.pid === proc.pid && r.boot === proc.boot)
+    ? s.reg.filter((r) =>
+        proc.inst
+          ? r.inst === proc.inst
+          : r.pid === proc.pid && r.boot === proc.boot,
+      )
     : []
   const ownFiles = proc
     ? s.files.filter((f) =>
-        f.pid !== null
-          ? f.pid === proc.pid && f.boot === proc.boot
-          : f.process && f.process.toLowerCase() === proc.exe.toLowerCase(),
+        proc.inst
+          ? f.inst === proc.inst
+          : f.pid !== null
+            ? f.pid === proc.pid && f.boot === proc.boot
+            : f.process && f.process.toLowerCase() === proc.exe.toLowerCase(),
       )
     : []
   const hits = proc
@@ -838,9 +855,7 @@ export function ProcessDetails({
                     : 'none'}
                 </MetadataListItem>
                 <MetadataListItem label="Files written">
-                  {files.length
-                    ? formatNumber(files.length)
-                    : 'none attributed'}
+                  {filesWritten(s, proc, files.length)}
                 </MetadataListItem>
                 {proc.parentExe && (
                   <MetadataListItem label="Parent executable">

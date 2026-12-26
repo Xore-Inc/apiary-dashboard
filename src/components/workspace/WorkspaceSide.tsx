@@ -55,6 +55,7 @@ import {
 import type {
   Indicator,
   ProcessCounts,
+  Sources,
   ProcRow,
   SourceState,
   WorkspaceState,
@@ -501,12 +502,22 @@ export function SideTabs({
   )
 }
 
-/** APIARY#4399: one instance's counts, as the host counted them. */
-function counted(c: ProcessCounts | undefined): string {
+/** The host's counts for one instance. A kind the run records shows 0 when the
+ * instance did nothing of it; a kind it does not record is left out, and the
+ * host's note under the list names it (APIARY#4399). */
+export function counted(
+  c: ProcessCounts | undefined,
+  sources?: Partial<Sources>,
+): string {
   const parts: string[] = []
-  if (c?.files) parts.push(`${formatNumber(c.files)} files`)
-  if (c?.registry) parts.push(`${formatNumber(c.registry)} registry`)
-  if (c?.network) parts.push(`${formatNumber(c.network)} network`)
+  const add = (n: number | undefined, recorded: unknown, one: string) => {
+    const value = n ?? (recorded ? 0 : undefined)
+    if (value !== undefined)
+      parts.push(`${formatNumber(value)} ${one}${value === 1 ? '' : 's'}`)
+  }
+  add(c?.files, sources?.files?.live, 'file')
+  add(c?.registry, sources?.registry?.live, 'registry change')
+  add(c?.network, sources?.guest_network?.live, 'network event')
   return parts.join(' · ')
 }
 
@@ -546,7 +557,7 @@ function Processes({
     const p = node.proc
     const written = files.get(p.exe.toLowerCase()) ?? 0
     const counts = note
-      ? counted(s.perProcess.get(p.inst))
+      ? counted(s.perProcess.get(p.inst), s.hello?.sources)
       : written
         ? `${formatNumber(written)} files`
         : ''
