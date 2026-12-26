@@ -4,6 +4,9 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  RecordFields,
+  RecordFieldsQuery,
+  RecordKind,
   AttackTechnique,
   DetectionFilter,
   Detections,
@@ -164,6 +167,7 @@ import type {
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 import type { FamilyHintsWire } from './contracts/evidence'
+import type { RunTagsWire } from './contracts/evidence'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
@@ -364,6 +368,13 @@ export interface Queries {
     hash: string,
     query: CursorPageQuery,
   ) => Promise<CursorPage<PayloadIndicatorRow>>
+  /** Every stored field of a record (GET /api/v1/record-fields/{kind}/{id},
+   * APIARY#4373), searched and paged by the backend. */
+  getRecordFields: (
+    kind: RecordKind,
+    id: string,
+    query: RecordFieldsQuery,
+  ) => Promise<RecordFields>
   /** One page of the payload's deterministic runs, by cursor (#579). */
   getPayloadAnalysisHistory: (
     hash: string,
@@ -420,6 +431,10 @@ export interface Queries {
     runId: string,
     shareId: string,
   ) => Promise<{ revoked: string }>
+  /** The administrators' tags on a run, and adding or removing one (APIARY#4399). */
+  getRunTags: (runId: string) => Promise<RunTagsWire | null>
+  addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
+  removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
   /** What the analyses of a run's sample name it (APIARY#4399). */
   getRunFamilyHints: (runId: string) => Promise<FamilyHintsWire | null>
   /** Archives (true) or restores (false) runs, one or a selection (apiary-dashboard#607). */

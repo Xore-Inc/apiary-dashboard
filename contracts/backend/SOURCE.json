@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "feat/4399-run-family-hints",
-  "sha": "229021f8490bb7c1ba602aa123f9e3e34cc3aa4f",
+  "ref": "main",
+  "sha": "285a36ade42669eec57ddce80793b8593bca2f7a",
   "apiVersion": 1
 }

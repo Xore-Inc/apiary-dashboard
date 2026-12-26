@@ -274,6 +274,7 @@ import type {
   OpenShareLinkWire,
   RunShareAccessWire,
   FamilyHintsWire,
+  RunTagsWire,
   AutomationProfileWire,
   AutomationProfilesWire,
   LiveFeedGrantWire,
@@ -312,6 +313,8 @@ import type {
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
 import type {
+  RecordFields,
+  RecordKind,
   LiveStream,
   CursorPage,
   PayloadAnalysisPaths,
@@ -4642,6 +4645,35 @@ const getWorkbenchRun: Backend['getWorkbenchRun'] = async (id) => {
   return wire ? workbenchRun(wire.run) : null
 }
 
+/** APIARY#4399: the administrators' tags on a run. The backend's answer is
+ * handed on as it is. */
+const runTagsPath = (runId: string) =>
+  `/api/v1/workbench/runs/${encodeURIComponent(runId)}/tags`
+
+const getRunTags: Backend['getRunTags'] = (runId) =>
+  get<RunTagsWire>(
+    'getRunTags',
+    runTagsPath(runId),
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
+const addRunTag: Backend['addRunTag'] = async (runId, label) =>
+  (await request<RunTagsWire>('addRunTag', runTagsPath(runId), {
+    method: 'POST',
+    body: { label },
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const removeRunTag: Backend['removeRunTag'] = async (runId, tagId) =>
+  (await request<RunTagsWire>(
+    'removeRunTag',
+    `${runTagsPath(runId)}/${encodeURIComponent(tagId)}`,
+    { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
+
 /** APIARY#4399: the backend's answer is handed on as it is. */
 const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
   get<FamilyHintsWire>(
@@ -4677,6 +4709,38 @@ const getPayloadAnalysisIndicators: Backend['getPayloadAnalysisIndicators'] =
         missing: 'throw',
       },
     ))!
+
+const RECORD_KINDS: ReadonlySet<string> = new Set<RecordKind>([
+  'payload',
+  'sandbox',
+  'ghidra',
+  'revdeck',
+  'cape',
+  'github-analysis',
+  'llm-analysis',
+  'ml-anomaly',
+])
+
+/** GET /api/v1/record-fields/{kind}/{id} (APIARY#4373): the answer is handed
+ * on unchanged. The kind is one of the eight, checked here: a server function
+ * is called with whatever a browser sends, and encoding would not stop `..`
+ * from naming another path. */
+const getRecordFields: Backend['getRecordFields'] = async (kind, id, query) => {
+  if (!RECORD_KINDS.has(kind))
+    throw new ApiError('invalid', 'getRecordFields', {
+      detail: 'not a record kind',
+    })
+  return (await request<RecordFields>(
+    'getRecordFields',
+    `/api/v1/record-fields/${kind}/${encodeURIComponent(id)}`,
+    {
+      method: 'GET',
+      search: { offset: query.offset, q: query.q, tz: query.tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+}
 
 /** GET /api/v1/payloads/{hash}/analysis/history (#579): one page of the
  * payload's deterministic runs, paged by the backend's cursor. */
@@ -5543,9 +5607,13 @@ const LIVE: Backend = {
   getAnalysisPaths,
   getWorkbenchRun,
   getRunFamilyHints,
+  getRunTags,
+  addRunTag,
+  removeRunTag,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
+  getRecordFields,
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,

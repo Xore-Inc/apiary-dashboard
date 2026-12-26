@@ -284,6 +284,7 @@ describe('which queries the real backend answers', () => {
         'getPayloadAnalysisSummary',
         'getPayloadAnalysisIndicators',
         'getPayloadAnalysisHistory',
+        'getRecordFields',
         'getAnalysisRuns',
         'getPayloadRuns',
         'getRunRecords',
@@ -366,6 +367,9 @@ describe('which queries the real backend answers', () => {
         'getSourceNetwork',
         'getSourcesPage',
         'getRunFamilyHints',
+        'getRunTags',
+        'addRunTag',
+        'removeRunTag',
         'getSourceSessions',
         'getSessionSummary',
         'getTimelinePage',
@@ -2523,6 +2527,20 @@ describe('the config writes', () => {
     // Anything that is not a revision is refused here, before the call.
     await expect(live('rollbackConfig')('rev-x')).rejects.toThrow(ApiError)
     expect(calls).toHaveLength(2)
+  })
+})
+
+describe('record fields (APIARY#4373)', () => {
+  it('asks for a record kind and nothing else', async () => {
+    const calls = stub({ '/api/v1/record-fields/': { rows: [] } })
+    await live('getRecordFields')('cape', 'ab12', {})
+    expect(new URL(calls[0]).pathname).toBe('/api/v1/record-fields/cape/ab12')
+    // A browser may send anything: none of these may reach another path.
+    for (const kind of ['..', '../store', '../invented?a=1&b=', 'cape/..', ''])
+      await expect(
+        live('getRecordFields')(kind as never, 'ab12', {}),
+      ).rejects.toThrow(ApiError)
+    expect(calls).toHaveLength(1)
   })
 })
 

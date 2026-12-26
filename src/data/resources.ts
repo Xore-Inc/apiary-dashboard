@@ -20,9 +20,11 @@ import {
   getAlerts,
   getAnalysisPaths,
   getWorkbenchRun,
+  getRunTags,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
+  getRecordFields,
   getAnalysisRuns,
   getGpuQueuePage,
   getRunTargets,
@@ -376,6 +378,8 @@ export const workbenchRunQuery = resource(
   getWorkbenchRun,
   'live',
 )
+/** APIARY#4399: the tags on a run. */
+export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** APIARY#4399: family hints of a run's sample. */
 export const runFamilyHintsQuery = resource(
   'getRunFamilyHints',
@@ -733,5 +737,10 @@ export const entityTimelineQuery = resource(
   'getEntityTimeline',
   (...args: Parameters<typeof getEntityTimeline>) =>
     backendGapOf(getEntityTimeline(...args)),
+  'slow',
+)
+export const recordFieldsQuery = resource(
+  'getRecordFields',
+  getRecordFields,
   'slow',
 )
