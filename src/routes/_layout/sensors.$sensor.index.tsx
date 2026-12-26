@@ -39,9 +39,13 @@ function SensorOverview() {
             <Card key={m.label} variant="muted">
               <VStack gap={1}>
                 <Heading level={3}>{formatMeasure(m.value, m.unit)}</Heading>
-                <Text type="label" color="secondary">
-                  {m.label}
-                </Text>
+                {m.link ? (
+                  <ActionLink href={m.link}>{m.label}</ActionLink>
+                ) : (
+                  <Text type="label" color="secondary">
+                    {m.label}
+                  </Text>
+                )}
                 <Text type="supporting">{m.peak}</Text>
               </VStack>
             </Card>

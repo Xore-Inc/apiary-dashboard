@@ -159,6 +159,7 @@ const EVENT_FILTERS = [
   'command',
   'path',
   'signature',
+  'outcome',
   'since',
 ] as const
 

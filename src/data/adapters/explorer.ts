@@ -113,6 +113,7 @@ export function eventScope(filters: EventFilters) {
     cmd: filters.command,
     path: filters.path,
     sig: filters.signature,
+    outcome: filters.outcome,
   }
   // An absent filter is no key at all, not `key=`.
   return Object.fromEntries(

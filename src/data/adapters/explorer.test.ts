@@ -3,6 +3,7 @@
 // recordings and search pages already render. Fixtures are typed against
 // ../contracts so a field the backend renamed fails the compiler, not a
 // page in production.
+import { eventFilters } from '#/lib/eventFilters'
 import { describe, expect, it } from 'vitest'
 import type { EventRow } from '../contracts/events'
 import type {
@@ -249,6 +250,19 @@ describe('explorer adapters', () => {
     expect(
       eventsQuery({ since: '2026-11-01T00:00Z..2026-11-08T00:00Z' }),
     ).toEqual({ offset: 0, since: '2026-11-01T00:00Z..2026-11-08T00:00Z' })
+  })
+
+  it("keeps a printer outcome link's sensor, class and window", () => {
+    const filters = eventFilters({
+      sensor: 'ipp-printer',
+      outcome: 'error',
+    })
+    expect(eventsQuery({ ...filters, since: '7d' })).toEqual({
+      sensor: 'ipp-printer',
+      outcome: 'error',
+      since: '7d',
+      offset: 0,
+    })
   })
 
   it('pins the commands list to the exact honeypot.event term', () => {

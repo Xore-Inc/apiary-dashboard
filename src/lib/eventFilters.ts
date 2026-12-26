@@ -38,6 +38,7 @@ export const FILTER_KEYS = [
   'command',
   'path',
   'signature',
+  'outcome',
 ] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]
 
@@ -48,6 +49,7 @@ const FILTER_LABEL: Partial<Record<FilterKey, string>> = {
   org: 'network',
   username: 'account',
   path: 'HTTP path',
+  outcome: 'printer request',
 }
 
 export const filterChip = (key: FilterKey, value: unknown) =>
@@ -81,6 +83,7 @@ export function eventFilters(search: Record<string, unknown>): EventFilters {
     command: textParam(search.command),
     path: textParam(search.path),
     signature: textParam(search.signature),
+    outcome: textParam(search.outcome),
     country: list('country'),
     proto: list('proto'),
     port: toNumericParam(listParam(search.port)),

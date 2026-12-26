@@ -91,6 +91,8 @@ export interface EventsQueryWire {
   provider?: string
   /** IDS alert signature (`sig`, not `signature`). */
   sig?: string
+  /** How a printer request ended: success, qualified, error, unknown. */
+  outcome?: string
   /** Detection category (`cat`, not `category`). */
   cat?: string
 }
