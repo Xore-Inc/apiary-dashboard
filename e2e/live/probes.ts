@@ -92,6 +92,9 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // writes on records that do not exist.
   listRunPresets: () => [],
   deleteRunPreset: () => [NONE],
+  // APIARY#4399: a run that does not exist; nothing is read or queued.
+  getRequestExplanation: () => [NONE, 'windows-sandbox', NONE],
+  requestExplanation: () => [NONE, 'windows-sandbox', NONE],
   createRunShare: () => [NONE, 1],
   revokeRunShare: () => [NONE, NONE],
   archiveRuns: () => [[NONE], true],
