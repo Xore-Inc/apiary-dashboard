@@ -60,11 +60,11 @@ export function RequestExplanation({
           Long values were cut before the model read them.
         </Text>
       )}
-      {waits(job?.status) && (
+      {job && waits(job.status) && (
         <Text type="supporting" role="status">
-          {job?.status === 'running'
+          {job.status === 'running'
             ? 'The local model is writing it.'
-            : `Waiting for the GPU${job?.queue_ahead ? `: ${formatNumber(job.queue_ahead)} job(s) ahead` : ''}.`}
+            : `Waiting for the GPU${job.queue_ahead ? `: ${formatNumber(job.queue_ahead)} job(s) ahead` : ''}.`}
         </Text>
       )}
       {(job?.status === 'failed' || job?.status === 'aborted') && (
