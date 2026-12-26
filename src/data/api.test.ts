@@ -365,6 +365,7 @@ describe('which queries the real backend answers', () => {
         'getSourceIdentity',
         'getSourceNetwork',
         'getSourcesPage',
+        'getRunFamilyHints',
         'getSourceSessions',
         'getSessionSummary',
         'getTimelinePage',

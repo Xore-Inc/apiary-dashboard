@@ -487,6 +487,11 @@ const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRuns', data)) as Json)
 export const getRevDeckRuns = announced('getRevDeckRuns', getRevDeckRunsFn) as Queries['getRevDeckRuns']
 
+const getRunFamilyHintsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunFamilyHints', data)) as Json)
+export const getRunFamilyHints = announced('getRunFamilyHints', getRunFamilyHintsFn) as Queries['getRunFamilyHints']
+
 const getRunRecordsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunRecords', data)) as Json)

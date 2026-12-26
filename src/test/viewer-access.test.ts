@@ -83,6 +83,9 @@ const VIEWER_QUERIES: readonly string[] = [
   'getRevDeckRuns',
   'getRunReportLlm',
   'getRunShareAccess',
+  // APIARY#4399: names from analyses a viewer already reads by hash, for a
+  // run in the caller's scope.
+  'getRunFamilyHints',
   'getRunTargets',
   'getSandboxRun',
   'getSensorCatalog',
