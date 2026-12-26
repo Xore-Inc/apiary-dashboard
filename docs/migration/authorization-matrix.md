@@ -224,7 +224,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (171)
+## Server queries (174)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -234,6 +234,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `acknowledgeAllAlerts` | 401 | 403 | allow |
 | `acknowledgeAllAnomalies` | 401 | 403 | allow |
 | `acknowledgeAnomalies` | 401 | 403 | allow |
+| `addRunTag` | 401 | 403 | allow |
 | `archiveRuns` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
 | `createRunShare` | 401 | 403 | allow |
@@ -328,6 +329,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRunRecords` | 401 | 403 | allow |
 | `getRunReportLlm` | 401 | allow | allow |
 | `getRunShareAccess` | 401 | allow | allow |
+| `getRunTags` | 401 | allow | allow |
 | `getRunTargets` | 401 | allow | allow |
 | `getRunViewer` | 401 | 403 | allow |
 | `getRunViewerBehaviour` | 401 | 403 | allow |
@@ -375,6 +377,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |
 | `queuePayloadAction` | 401 | 403 | allow |
+| `removeRunTag` | 401 | 403 | allow |
 | `requestRunReportLlm` | 401 | 403 | allow |
 | `resolveHash` | 401 | allow | allow |
 | `revDeckAction` | 401 | 403 | allow |

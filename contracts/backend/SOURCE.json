@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "e0afa633a88e9dd07d622e89b708c5e9c73edd4e",
-  "sha": "e0afa633a88e9dd07d622e89b708c5e9c73edd4e",
+  "ref": "feat/4399-run-tags-api",
+  "sha": "9a67651d56e0f6ad2d568ca4498adcafe7ecc2b2",
   "apiVersion": 1
 }

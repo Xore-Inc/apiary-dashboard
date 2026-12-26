@@ -32,6 +32,11 @@ const acknowledgeAnomaliesFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('acknowledgeAnomalies', data)) as Json)
 export const acknowledgeAnomalies = announced('acknowledgeAnomalies', acknowledgeAnomaliesFn) as Queries['acknowledgeAnomalies']
 
+const addRunTagFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addRunTag', data)) as Json)
+export const addRunTag = announced('addRunTag', addRunTagFn) as Queries['addRunTag']
+
 const archiveRunsFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
@@ -502,6 +507,11 @@ const getRunShareAccessFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunShareAccess', data)) as Json)
 export const getRunShareAccess = announced('getRunShareAccess', getRunShareAccessFn) as Queries['getRunShareAccess']
 
+const getRunTagsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTags', data)) as Json)
+export const getRunTags = announced('getRunTags', getRunTagsFn) as Queries['getRunTags']
+
 const getRunTargetsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTargets', data)) as Json)
@@ -736,6 +746,11 @@ const queuePayloadActionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('queuePayloadAction', data)) as Json)
 export const queuePayloadAction = announced('queuePayloadAction', queuePayloadActionFn) as Queries['queuePayloadAction']
+
+const removeRunTagFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('removeRunTag', data)) as Json)
+export const removeRunTag = announced('removeRunTag', removeRunTagFn) as Queries['removeRunTag']
 
 const requestRunReportLlmFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

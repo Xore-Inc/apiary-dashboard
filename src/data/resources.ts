@@ -20,6 +20,7 @@ import {
   getAlerts,
   getAnalysisPaths,
   getWorkbenchRun,
+  getRunTags,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -375,6 +376,8 @@ export const workbenchRunQuery = resource(
   getWorkbenchRun,
   'live',
 )
+/** APIARY#4399: the tags on a run. */
+export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** The payload analysis page's sub-pages, one backend read each (#579). */
 export const payloadAnalysisSummaryQuery = resource(
   'getPayloadAnalysisSummary',
