@@ -2,6 +2,7 @@
 // its source and how far it can be trusted, as the backend words them. A
 // source that could not be read is said, so it never looks like "none".
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@astryxdesign/core/Link'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -30,6 +31,11 @@ export function FamilyHints({ runId }: { runId: string }) {
         >
           <Token size="sm" label={h.name} />
           <Text type="supporting">{`${h.kind === 'rule' ? `${h.source} rule` : h.source}, ${h.certainty}: ${h.basis}`}</Text>
+          {h.url && (
+            <Link href={h.url} isExternalLink>
+              Search Malpedia
+            </Link>
+          )}
         </HStack>
       ))}
       {note && <Text type="supporting">{note}</Text>}

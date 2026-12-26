@@ -1406,6 +1406,8 @@ export interface FamilyHintsWire {
     source: string
     certainty: string
     basis: string
+    /** Where to look the family up, an outside page; null for a rule. */
+    url: string | null
   }>
   note: string
   unread: string[]

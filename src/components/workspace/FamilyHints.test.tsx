@@ -23,6 +23,15 @@ it('shows each name with its source, and says what was not read', async () => {
         source: 'YARA',
         certainty: 'rule match',
         basis: 'a rule matched the file',
+        url: null,
+      },
+      {
+        kind: 'family',
+        name: 'Emotet',
+        source: 'CAPE detection',
+        certainty: 'medium certainty',
+        basis: "CAPE's own signatures matched the run",
+        url: 'https://malpedia.caad.fkie.fraunhofer.de/library?search=Emotet',
       },
     ],
     note: '',
@@ -38,4 +47,9 @@ it('shows each name with its source, and says what was not read', async () => {
     screen.getByText('YARA rule, rule match: a rule matched the file'),
   ).toBeTruthy()
   expect(screen.getByText('CAPE could not be read.')).toBeTruthy()
+  // One outside link, for the family and not for the rule: no referrer.
+  const links = screen.getAllByRole('link')
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('target')).toBe('_blank')
+  expect(links[0].getAttribute('rel')).toContain('noreferrer')
 })
