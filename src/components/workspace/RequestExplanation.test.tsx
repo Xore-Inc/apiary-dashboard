@@ -51,6 +51,8 @@ it('asks only on a click, naming the request and nothing else', async () => {
   await waitFor(() =>
     expect(calls.ask).toHaveBeenCalledWith('run_1', 'windows-sandbox', 'f#1'),
   )
+  // The job is read again, or the waiting state would never start.
+  await waitFor(() => expect(calls.read).toHaveBeenCalledTimes(2))
 })
 
 it('shows a finished explanation as model-written, without a second ask', async () => {
