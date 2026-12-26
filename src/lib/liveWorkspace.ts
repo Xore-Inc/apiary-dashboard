@@ -190,6 +190,8 @@ export type ProcRow = {
 }
 
 export type FileRow = {
+  /** APIARY#4399: the instance that did this; '' when none can be named. */
+  inst?: string
   id: string
   t: number
   op: string
@@ -217,6 +219,8 @@ export type ProcessCounts = {
 
 /** APIARY#4370: a registry change in the Windows guest (Sysmon 12, 13, 14). */
 export type RegRow = {
+  /** APIARY#4399: the instance that did this; '' when none can be named. */
+  inst?: string
   id: string
   t: number
   op: string
@@ -786,6 +790,7 @@ export function applyEvents(
         files.push({
           id: `f${n}`,
           t,
+          inst: str(e.inst),
           op: str(e.op),
           path: str(e.path),
           size: num(e.size, -1),
@@ -801,6 +806,7 @@ export function applyEvents(
         reg.push({
           id: `r${n}`,
           t,
+          inst: str(e.inst),
           op: str(e.op),
           key: str(e.key),
           details: str(e.details),
