@@ -80,6 +80,13 @@ function SessionLayout() {
           description={s.note}
         />
       )}
+      {s?.sessionClass && (
+        <Banner
+          status="info"
+          title={`Session class: ${s.sessionClass.label}`}
+          description={`${s.sessionClass.reason} ${s.sessionClass.confidence_note}`}
+        />
+      )}
       {s?.several && s.otherSessions && (
         <OtherSessions list={s.otherSessions} />
       )}

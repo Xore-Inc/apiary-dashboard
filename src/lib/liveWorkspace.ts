@@ -50,6 +50,8 @@ export interface Hello {
   controlMode: string
   guestNet: string
   sources: Sources
+  /** APIARY#4399: what the run does not record per process, as the host words it; '' from a feed without per-process counts. */
+  perProcessNote: string
   /** A finished run's recorded feed (APIARY#4338 addendum 2), replayed beside its recording. */
   recorded: boolean
 }
@@ -155,6 +157,8 @@ export type AlertRow = {
 }
 
 export type ProcRow = {
+  /** APIARY#4399: the host's key of this process instance ('' from older feeds). */
+  inst: string
   pid: number
   ppid: number
   uid: number
@@ -202,6 +206,13 @@ export type FileRow = {
   tooling: boolean
   origin: string
   raw: Record<string, string>
+}
+
+/** APIARY#4399: what one process instance did, as the host counted it. */
+export type ProcessCounts = {
+  files?: number
+  registry?: number
+  network?: number
 }
 
 /** APIARY#4370: a registry change in the Windows guest (Sysmon 12, 13, 14). */
@@ -329,6 +340,8 @@ export interface WorkspaceState {
   alerts: AlertRow[]
   procs: Record<number, ProcRow | undefined>
   procOrder: number[]
+  /** By process instance; '' is what no process could be named for. */
+  perProcess: Map<string, ProcessCounts>
   files: FileRow[]
   reg: RegRow[]
   gnet: GuestNetRow[]
@@ -371,6 +384,7 @@ export const emptyWorkspace = (): WorkspaceState => ({
   alerts: [],
   procs: {},
   procOrder: [],
+  perProcess: new Map(),
   files: [],
   reg: [],
   gnet: [],
@@ -565,6 +579,7 @@ export function applyEvents(
   let conns: Record<string, Conn | undefined> | null = null
   let http: Record<string, HttpRow | undefined> | null = null
   let procs: Record<number, ProcRow | undefined> | null = null
+  let perProcess: Map<string, ProcessCounts> | null = null
   const dns: DnsRow[] = []
   const alerts: AlertRow[] = []
   const files: FileRow[] = []
@@ -584,6 +599,12 @@ export function applyEvents(
     n += 1
     const k = str(e.k)
     const t = num(e.t, Date.now() / 1000)
+    // APIARY#4399: the host's running count for the instance that did this.
+    if (typeof e.inst === 'string' && typeof e.inst_n === 'number') {
+      const kind = k === 'file' ? 'files' : k === 'reg' ? 'registry' : 'network'
+      perProcess ??= new Map(s.perProcess)
+      perProcess.set(e.inst, { ...perProcess.get(e.inst), [kind]: e.inst_n })
+    }
     switch (k) {
       case 'grant':
         s.grant = grantOf(e)
@@ -592,7 +613,7 @@ export function applyEvents(
         // A (re)opened feed replays the run from its start: begin again.
         const grant = s.grant
         s = { ...emptyWorkspace(), grant, events: s.events }
-        conns = http = procs = null
+        conns = http = procs = perProcess = null
         dns.length =
           alerts.length =
           files.length =
@@ -611,6 +632,7 @@ export function applyEvents(
           controlMode: str(e.control_mode) || 'automatic',
           guestNet: str(e.guest_net),
           sources: sourcesOf(e.sources),
+          perProcessNote: str(e.per_process_note),
           recorded: e.recorded === true,
         }
         break
@@ -731,6 +753,7 @@ export function applyEvents(
           procOrder.push(pid)
         } else if (!prev) procOrder.push(pid)
         procs[pid] = {
+          inst: str(e.inst),
           pid,
           ppid: num(e.ppid),
           uid: num(e.uid, -1),
@@ -935,6 +958,7 @@ export function applyEvents(
     s.http = http
     s.httpOrder = tail([...s.httpOrder, ...httpOrder], LIMITS.http)
   }
+  if (perProcess) s.perProcess = perProcess
   if (procs) {
     s.procs = procs
     s.procOrder = tail([...s.procOrder, ...procOrder], LIMITS.procs)

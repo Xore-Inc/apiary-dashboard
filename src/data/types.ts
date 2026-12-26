@@ -848,8 +848,37 @@ export interface KillChainData {
     technique: string
     name: string
     events: number
+    /** APIARY#3478: how many of them came from sessions that only read the
+     * system; null while the window has not been counted. */
+    lower_confidence?: number | null
+    /** The same in words; empty when there is nothing to say. */
+    note?: string
   }>
   tactics: string[]
+  /** What the lower-confidence numbers cover, in the backend's words. */
+  coverage_note?: string
+  /** APIARY#3478: shell sessions that only read, against the rest. */
+  session_classes?: SessionClassCounts | null
+}
+
+export interface SessionClassCounts {
+  note: string
+  sessions: number
+  rows: Array<{
+    class: string
+    label: string
+    reason: string
+    sessions: number
+    share: string
+  }>
+}
+
+/** APIARY#3478: what one shell session did, with the reason. */
+export interface SessionClass {
+  class: string
+  label: string
+  reason: string
+  confidence_note: string
 }
 
 export interface SensorSummary {
@@ -2894,6 +2923,8 @@ export interface SessionDetail {
    * and those sessions (or the others on the same network flows). */
   several?: boolean
   note?: string
+  /** APIARY#3478: null for a session that ran no shell command. */
+  sessionClass?: SessionClass | null
   otherSessions?: OtherSessionList
 }
 

@@ -473,3 +473,22 @@ describe('a CAPE session has a fixed end (APIARY#4370)', () => {
     })
   })
 })
+
+describe('counts per process instance (APIARY#4399)', () => {
+  it('keeps the host’s latest count per instance and kind', () => {
+    const s = applyEvents(emptyWorkspace(), [
+      { k: 'hello', per_process_note: 'Not recorded per process: modules.' },
+      { k: 'proc', pid: 4, inst: 'a' },
+      { k: 'reg', pid: 4, inst: 'a', inst_n: 1 },
+      { k: 'reg', pid: 4, inst: 'a', inst_n: 2 },
+      { k: 'gdns', pid: 4, inst: 'a', inst_n: 1 },
+      { k: 'file', inst: '', inst_n: 3 },
+    ])
+    expect(s.procs[4]?.inst).toBe('a')
+    expect(s.perProcess.get('a')).toEqual({ registry: 2, network: 1 })
+    expect(s.perProcess.get('')).toEqual({ files: 3 })
+    expect(s.hello?.perProcessNote).toBe('Not recorded per process: modules.')
+    // A reopened feed replays from its start.
+    expect(applyEvents(s, [{ k: 'hello' }]).perProcess.size).toBe(0)
+  })
+})

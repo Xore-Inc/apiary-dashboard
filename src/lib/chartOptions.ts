@@ -574,7 +574,8 @@ export function coverageOption(
     tooltip: tooltip(t, {
       trigger: 'item',
       formatter: (p: { data: { cell: CoverageCell } }) =>
-        `${escapeHtml(p.data.cell.technique)} ${escapeHtml(p.data.cell.name)}: ${formatNumber(p.data.cell.events)} events`,
+        `${escapeHtml(p.data.cell.technique)} ${escapeHtml(p.data.cell.name)}: ${formatNumber(p.data.cell.events)} events` +
+        (p.data.cell.note ? `<br />${escapeHtml(p.data.cell.note)}` : ''),
     }),
     xAxis: {
       type: 'category',
