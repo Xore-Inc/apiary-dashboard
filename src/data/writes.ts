@@ -9,6 +9,7 @@ import type { Acknowledgement } from '#/lib/alertIntent'
 import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
+  requestExplanation,
   addRunTag,
   removeRunTag,
   requestRunReportLlm,
@@ -62,6 +63,7 @@ import {
   recentWorkbenchRunsQuery,
   payloadRunsQuery,
   runReportLlmQuery,
+  requestExplanationQuery,
   runPresetsQuery,
   runTagsQuery,
   automationProfilesQuery,
@@ -248,6 +250,11 @@ export const liveControlWrite = () => plain(liveControl, [])
 /** APIARY#4399 */
 export const addRunTagWrite = () => plain(addRunTag, [runTagsQuery.key])
 export const removeRunTagWrite = () => plain(removeRunTag, [runTagsQuery.key])
+/** APIARY#4399 */
+export const requestExplanationWrite = () => ({
+  ...plain(requestExplanation, [requestExplanationQuery.key]),
+  reloadRoutes: false,
+})
 export const saveAutomationProfileWrite = () =>
   plain(saveAutomationProfile, [automationProfilesQuery.key])
 export const deleteAutomationProfileWrite = () =>

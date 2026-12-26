@@ -273,6 +273,7 @@ import type {
   RunShareWire,
   OpenShareLinkWire,
   RunShareAccessWire,
+  RequestExplanationWire,
   FamilyHintsWire,
   RunTagsWire,
   AutomationProfileWire,
@@ -4683,6 +4684,39 @@ const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
     { mounted: true, user: callerOf() },
   )
 
+/** APIARY#4399: the backend reads the request itself; the page only names it. */
+const explanationPath = (runId: string, analyzer: string) =>
+  `/api/v1/workbench/runs/${encodeURIComponent(runId)}/explanations/${encodeURIComponent(analyzer)}`
+
+const getRequestExplanation: Backend['getRequestExplanation'] = (
+  runId,
+  analyzer,
+  row,
+) =>
+  get<RequestExplanationWire>(
+    'getRequestExplanation',
+    explanationPath(runId, analyzer),
+    { request: row },
+    { mounted: true, user: callerOf() },
+  )
+
+const requestExplanation: Backend['requestExplanation'] = async (
+  runId,
+  analyzer,
+  row,
+) =>
+  (await request<RequestExplanationWire>(
+    'requestExplanation',
+    explanationPath(runId, analyzer),
+    {
+      method: 'POST',
+      body: { request: row },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/payloads/{hash}/analysis (#579): the payload analysis page's
  * summary, written out by the backend. Null when no payload has the hash. */
 const getPayloadAnalysisSummary: Backend['getPayloadAnalysisSummary'] = async (
@@ -5606,6 +5640,8 @@ const LIVE: Backend = {
   getPayloadAnalysis,
   getAnalysisPaths,
   getWorkbenchRun,
+  getRequestExplanation,
+  requestExplanation,
   getRunFamilyHints,
   getRunTags,
   addRunTag,

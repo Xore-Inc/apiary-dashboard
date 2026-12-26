@@ -88,6 +88,7 @@ import {
   getPayloadRuns,
   getRunRecords,
   getRunFamilyHints,
+  getRequestExplanation,
   getRunViewer,
   getRunViewerResults,
   getRunViewerProcesses,
@@ -380,6 +381,12 @@ export const workbenchRunQuery = resource(
 )
 /** APIARY#4399: the tags on a run. */
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
+/** APIARY#4399: one request's explanation job. */
+export const requestExplanationQuery = resource(
+  'getRequestExplanation',
+  getRequestExplanation,
+  'normal',
+)
 /** APIARY#4399: family hints of a run's sample. */
 export const runFamilyHintsQuery = resource(
   'getRunFamilyHints',

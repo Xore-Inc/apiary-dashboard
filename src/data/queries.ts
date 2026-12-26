@@ -482,6 +482,11 @@ const getReputationFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReputation', data)) as Json)
 export const getReputation = announced('getReputation', getReputationFn) as Queries['getReputation']
 
+const getRequestExplanationFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRequestExplanation', data)) as Json)
+export const getRequestExplanation = announced('getRequestExplanation', getRequestExplanationFn) as Queries['getRequestExplanation']
+
 const getRevDeckOutputFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckOutput', data)) as Json)
@@ -761,6 +766,11 @@ const removeRunTagFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('removeRunTag', data)) as Json)
 export const removeRunTag = announced('removeRunTag', removeRunTagFn) as Queries['removeRunTag']
+
+const requestExplanationFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('requestExplanation', data)) as Json)
+export const requestExplanation = announced('requestExplanation', requestExplanationFn) as Queries['requestExplanation']
 
 const requestRunReportLlmFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

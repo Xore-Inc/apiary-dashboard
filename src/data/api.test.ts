@@ -367,6 +367,8 @@ describe('which queries the real backend answers', () => {
         'getSourceNetwork',
         'getSourcesPage',
         'getRunFamilyHints',
+        'getRequestExplanation',
+        'requestExplanation',
         'getRunTags',
         'addRunTag',
         'removeRunTag',

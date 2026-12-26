@@ -95,6 +95,9 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
+  // APIARY#4399: a run that does not exist; nothing is read or queued.
+  getRequestExplanation: () => [NONE, 'windows-sandbox', NONE],
+  requestExplanation: () => [NONE, 'windows-sandbox', NONE],
   createRunShare: () => [NONE, 1],
   revokeRunShare: () => [NONE, NONE],
   archiveRuns: () => [[NONE], true],

@@ -26,11 +26,13 @@ import { ActionLink } from '#/components/ActionLink'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
 import { SkeletonLines } from '#/components/EntityBlocks'
 import { SuricataAlertDialog } from '#/components/SuricataAlertDialog'
+import { RequestExplanation } from '#/components/workspace/RequestExplanation'
 import { attackTechniquesQuery, liveStreamQuery } from '#/data/resources'
 import { useBody, useRecordedStream } from '#/data/runArtifacts'
 import type { LiveStream } from '#/data/types'
 import { hexDump, marksOf, printableView } from '#/lib/capturedBytes'
 import { formatBytes, formatNumber } from '#/lib/format'
+import { useIsAdmin } from '#/lib/session'
 import {
   bytesOf,
   CONTENT_COLOR,
@@ -281,6 +283,7 @@ export function RequestDetails({
   onClose: () => void
   onStream: (conn: string) => void
 }) {
+  const isAdmin = useIsAdmin()
   const rec = row ? gatewayRecord(webPages, row) : undefined
   // Plaintext rows: the bodies are cut from the connection's stream (live, or the recorded stream file).
   const live = usePageQuery(
@@ -361,6 +364,14 @@ export function RequestDetails({
                   status="warning"
                   title="The exchange failed"
                   description={row.error}
+                />
+              )}
+              {isAdmin && recorded && (
+                <RequestExplanation
+                  key={row.id}
+                  runId={runId}
+                  analyzer={analyzer}
+                  request={row.id}
                 />
               )}
               <Collapsible
