@@ -327,6 +327,7 @@ export function sessionDetail(wire: SessionDetailWire): Omit<
     cves: counts(wire.cves ?? []),
     several: wire.several,
     note: wire.note,
+    sessionClass: wire.class,
     otherSessions: wire.other_sessions,
   }
 }
