@@ -8,6 +8,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { ProtocolTimeline } from '#/components/charts'
 import { CountTable, Panel } from '#/components/DashboardBlocks'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 import { formatDateTime, formatMeasure } from '#/lib/format'
 import { sensorSummary } from '#/lib/sensorText'
 import { useSensorPage } from '#/data/pageData'
@@ -48,6 +49,7 @@ function SensorOverview() {
           ))}
         </Grid>
       </Panel>
+      <TrailRegion kind="sensor" id={sensor.id} withEvents={false} />
       <Panel
         title="Activity"
         action={

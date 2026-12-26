@@ -17,6 +17,8 @@ export type FindingEvent = Pick<EventRow, 'id' | 'time' | 'sensor'> &
     /** What a reader has to know about its time: "after this run", "first
      * delivery". Empty for most. */
     note: string
+    /** On a row of `marked`: why it is set apart. */
+    mark?: string
   }
 
 export interface FindingEvents {
@@ -29,6 +31,11 @@ export interface FindingEvents {
   rows: FindingEvent[]
   /** The page with all of them; empty when there is none. */
   href: string
+  /** The rows an analysis's verdict turns on, set apart by the backend; they
+   * stand in `rows` too. Absent from a backend before this change. */
+  marked?: FindingEvent[]
+  /** How those were picked, or why none was; empty for other findings. */
+  marked_why?: string
 }
 
 /** Why a reference of the finding is empty. `what` names the part: events,
@@ -142,6 +149,12 @@ export interface FoundPart {
   rows: FoundRow[]
 }
 
+/** GET /api/v1/trail/{kind}/{id}/{part}: one page of a part, all of it in
+ * reach. `next` is the cursor of the following page. */
+export interface FoundPage extends FoundPart {
+  next: string | null
+}
+
 export type FoundKind =
   | 'alerts'
   | 'detections'
@@ -163,6 +176,7 @@ export type TrailKind =
   | 'session'
   | 'event'
   | 'source'
+  | 'sensor'
 
 /** GET /api/v1/trail/{kind}/{id}: any other finding, and every finding that
  * names it. A part with `count: 0` was read; a part left out stands in

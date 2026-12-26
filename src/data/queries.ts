@@ -687,6 +687,11 @@ const getTrailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTrail', data)) as Json)
 export const getTrail = announced('getTrail', getTrailFn) as Queries['getTrail']
 
+const getTrailRowsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTrailRows', data)) as Json)
+export const getTrailRows = announced('getTrailRows', getTrailRowsFn) as Queries['getTrailRows']
+
 const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getWorkbenchRecipes', data)) as Json)

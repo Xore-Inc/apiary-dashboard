@@ -39,7 +39,12 @@ export function TrailRegion({
             The backend has no trail for this record.
           </Text>
         ) : (
-          <TrailView trail={trail} kind={kind} withEvents={withEvents} />
+          <TrailView
+            trail={trail}
+            kind={kind}
+            id={id}
+            withEvents={withEvents}
+          />
         )
       }
     </Deferred>
@@ -54,13 +59,18 @@ const isListed = (entry: Trail['sessions'][number]): entry is ListedSession =>
 export function TrailView({
   trail,
   kind,
+  id = trail.id,
   withEvents = true,
 }: {
   trail: Trail
   kind: TrailKind
+  /** The record the trail was asked for. */
+  id?: string
   withEvents?: boolean
 }) {
   const listed = trail.sessions.every(isListed) ? trail.sessions : []
+  // A sensor's own page has its events and links; only the way back is new.
+  if (kind === 'sensor') return <FoundBy trail={trail} of={kind} id={id} />
   return (
     <VStack gap={4}>
       {/* Several sessions are a list to choose from, not a row of ids. */}
@@ -85,7 +95,7 @@ export function TrailView({
       )}
       <Why finding={trail} what="records" />
       <Why finding={trail} what="facts" />
-      <FoundBy trail={trail} of={kind} />
+      <FoundBy trail={trail} of={kind} id={id} />
     </VStack>
   )
 }

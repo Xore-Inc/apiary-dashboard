@@ -379,6 +379,7 @@ describe('which queries the real backend answers', () => {
         'getOpenAlertCount',
         'getAlertDetail',
         'getTrail',
+        'getTrailRows',
         'getAlerts',
         'getDeadLetters',
         'getDeadLetter',

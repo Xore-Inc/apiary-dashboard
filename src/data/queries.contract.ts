@@ -162,7 +162,13 @@ import type {
   RunReportTask,
 } from './types'
 import type { WindowParams } from '#/lib/range'
-import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
+import type {
+  AlertFinding,
+  FoundKind,
+  FoundPage,
+  Trail,
+  TrailKind,
+} from './contracts/findings'
 
 export type LookupTarget =
   | { kind: 'payload'; value: string }
@@ -719,6 +725,14 @@ export interface Queries {
   getIdentityFusion: (id: string) => Promise<IdentityFusion | null>
   getAlertDetail: (key: string, tz?: string) => Promise<AlertFinding | null>
   getTrail: (kind: TrailKind, id: string, tz?: string) => Promise<Trail | null>
+  /** One page of the findings of one kind that name a record, newest first;
+   * `after` is the `next` cursor of the page before. */
+  getTrailRows: (
+    kind: TrailKind,
+    id: string,
+    part: FoundKind,
+    after?: string,
+  ) => Promise<FoundPage | null>
   getAnomaly: (
     id: string,
   ) => Promise<{ anomaly: MlAnomaly; event: HoneypotEvent | null } | null>

@@ -188,7 +188,12 @@ import {
   summaryRow,
 } from './adapters/entities'
 import type { ChartName, Charts, FlowGraph } from './contracts/charts'
-import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
+import type {
+  AlertFinding,
+  FoundPage,
+  Trail,
+  TrailKind,
+} from './contracts/findings'
 import type {
   CreatedCanarytokenWire,
   CredentialRecordWire,
@@ -2581,6 +2586,7 @@ const TRAIL_KINDS: ReadonlySet<string> = new Set<TrailKind>([
   'session',
   'event',
   'source',
+  'sensor',
 ])
 
 /** GET /api/v1/trail/{kind}/{id} (trail.rs, APIARY#5328): where a finding comes
@@ -2592,6 +2598,18 @@ const getTrail: Backend['getTrail'] = async (kind, id, tz) =>
         'getTrail',
         `/api/v1/trail/${kind}/${encodeURIComponent(id)}`,
         { tz },
+        { user: callerOf() },
+      )
+
+/** GET /api/v1/trail/{kind}/{id}/{part} (trail.rs `older`): the rows of one
+ * part, page by page. */
+const getTrailRows: Backend['getTrailRows'] = async (kind, id, part, after) =>
+  !TRAIL_KINDS.has(kind) || !/^[a-z_]+$/.test(part) || isDotSegment(id)
+    ? null
+    : get<FoundPage>(
+        'getTrailRows',
+        `/api/v1/trail/${kind}/${encodeURIComponent(id)}/${part}`,
+        { after },
         { user: callerOf() },
       )
 
@@ -5609,6 +5627,7 @@ const LIVE: Backend = {
   acknowledgeAllAlerts,
   getAlertDetail,
   getTrail,
+  getTrailRows,
   getSourceHealth,
   getFeeds,
   getDetections,

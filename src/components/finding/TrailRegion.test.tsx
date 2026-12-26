@@ -3,9 +3,17 @@
 // a part with nothing says so, one that could not be read says why, and more
 // than the store counts is not shown as an exact number.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  cleanup,
+  fireEvent,
+  render as renderPlain,
+  screen,
+} from '@testing-library/react'
+import type { ReactElement } from 'react'
 import type * as Router from '@tanstack/react-router'
-import type { Trail } from '#/data/contracts/findings'
+import type { FindingEvent, Trail } from '#/data/contracts/findings'
+import type * as Resources from '#/data/resources'
 import findings from '#/data/__fixtures__/wire-findings.json'
 import { TrailView } from './TrailRegion'
 
@@ -14,7 +22,30 @@ vi.mock('@tanstack/react-router', async (original) => ({
   useNavigate: () => () => {},
 }))
 
-afterEach(cleanup)
+const rowsPage = vi.fn()
+vi.mock('#/data/resources', async (original) => ({
+  ...(await original<typeof Resources>()),
+  trailRowsQuery: (...args: unknown[]) => ({
+    queryKey: ['rows', ...args],
+    queryFn: () => rowsPage(...args),
+  }),
+}))
+
+afterEach(() => {
+  cleanup()
+  rowsPage.mockReset()
+})
+
+const render = (view: ReactElement) =>
+  renderPlain(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      {view}
+    </QueryClientProvider>,
+  )
 
 const trail = findings.trail as Trail
 
@@ -121,5 +152,74 @@ describe('TrailView', () => {
     }
     render(<TrailView trail={withEvent} kind="event" withEvents={false} />)
     expect(screen.queryByText('Events')).toBeNull()
+  })
+
+  it('reaches every finding of a part, page by page', async () => {
+    const row = (name: string) => ({
+      id: name,
+      title: name,
+      severity: '',
+      at: '2026-12-24T10:00:00Z',
+      href: `/alerts/${name}`,
+      through: '',
+    })
+    const alerts = { count: 3, more: false, rows: [row('newest')] }
+    rowsPage.mockImplementation((...args: unknown[]) =>
+      Promise.resolve(
+        args[3]
+          ? { ...alerts, rows: [row('oldest')], next: null }
+          : { ...alerts, rows: [row('newest'), row('middle')], next: 'c1' },
+      ),
+    )
+    render(
+      <TrailView
+        trail={{ ...trail, found_by: { alerts } }}
+        kind="source"
+        id="192.0.2.7"
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Show older' }))
+    expect(await screen.findByText('middle')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show older' }))
+    expect(await screen.findByText('oldest')).toBeTruthy()
+    expect(rowsPage.mock.calls).toEqual([
+      ['source', '192.0.2.7', 'alerts', undefined],
+      ['source', '192.0.2.7', 'alerts', 'c1'],
+    ])
+    expect(screen.getAllByText('newest')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull()
+  })
+
+  it('shows a sensor only the findings that name it', () => {
+    render(<TrailView trail={trail} kind="sensor" id="cowrie" />)
+    expect(screen.getByText('Findings that name this')).toBeTruthy()
+    expect(screen.queryByText('Events')).toBeNull()
+    expect(
+      screen.queryByText('The events of this session name no public address.'),
+    ).toBeNull()
+  })
+
+  it('puts the lines the backend picked before the whole list', () => {
+    const picked = {
+      id: 'picked',
+      time: '2026-12-24T10:00:00Z',
+      sensor: 'cowrie',
+      stored: false,
+      note: '',
+      mark: 'Names an indicator the analysis lists',
+    } as FindingEvent
+    const events = {
+      ...trail.events,
+      rows: [picked],
+      marked: [picked],
+      marked_why: 'The model does not say which lines it rests on.',
+    }
+    render(<TrailView trail={{ ...trail, events }} kind="session" />)
+    expect(
+      screen.getAllByText('Names an indicator the analysis lists').length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getByText('The model does not say which lines it rests on.'),
+    ).toBeTruthy()
   })
 })

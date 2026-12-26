@@ -26,6 +26,8 @@ export function FindingEvents({
   here?: string
 }) {
   const { count, count_of: countOf, more, rows, href } = finding.events
+  const marked = finding.events.marked ?? []
+  const markedWhy = finding.events.marked_why
   if (!rows.length && !saysWhy(finding, 'events') && count === null) return null
   return (
     <Panel
@@ -36,6 +38,22 @@ export function FindingEvents({
         ) : undefined
       }
     >
+      {/* What the backend set apart comes before the whole list. */}
+      {marked.length > 0 && (
+        <VStack gap={1}>
+          <Text weight="semibold">Picked out</Text>
+          <List density="compact" hasDividers aria-label="Picked out">
+            {marked.map((row) => (
+              <ListItem
+                key={row.id}
+                label={<Recorded row={row} />}
+                description={<Where row={row} />}
+              />
+            ))}
+          </List>
+        </VStack>
+      )}
+      {markedWhy && <Text type="supporting">{markedWhy}</Text>}
       {count !== null && (
         <Text type="supporting">
           {more ? `${formatNumber(rows.length)} of ` : ''}
@@ -89,6 +107,7 @@ function Where({ row }: { row: FindingEvent }) {
       ) : (
         time && <Text type="supporting">{time}</Text>
       )}
+      {row.mark && <Text type="supporting">{row.mark}</Text>}
       {row.note && <Text type="supporting">{row.note}</Text>}
       {row.sensor && <EntityLink kind="sensor" id={row.sensor} />}
       {row.src_ip && <EntityLink kind="source" id={row.src_ip} />}
