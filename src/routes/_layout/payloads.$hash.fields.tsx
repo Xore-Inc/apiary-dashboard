@@ -1,8 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@astryxdesign/core/SegmentedControl'
+import { Selector } from '@astryxdesign/core/Selector'
 import { VStack } from '@astryxdesign/core/Stack'
 import { StoredFields } from '#/components/StoredFields'
 import type { RecordKind } from '#/data/types'
@@ -35,17 +32,14 @@ function FieldsPage() {
   const navigate = useNavigate()
   return (
     <VStack gap={3}>
-      <SegmentedControl
+      <Selector
         label="Record"
         value={record}
         onChange={(value) =>
           void navigate({ to: '.', search: { record: value } } as never)
         }
-      >
-        {RECORDS.map((r) => (
-          <SegmentedControlItem key={r.kind} value={r.kind} label={r.label} />
-        ))}
-      </SegmentedControl>
+        options={RECORDS.map((r) => ({ value: r.kind, label: r.label }))}
+      />
       <StoredFields key={record} kind={record} id={hash} />
     </VStack>
   )

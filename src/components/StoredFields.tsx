@@ -5,7 +5,7 @@ import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Table, pixel, proportional } from '@astryxdesign/core/Table'
+import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
@@ -18,30 +18,36 @@ import { orPending } from '#/lib/pending'
 import { keepWithin } from '#/lib/query'
 
 const COLUMNS: TableColumn<RecordFieldRow>[] = [
-  { key: 'source', header: 'Record', width: pixel(160) },
   {
     key: 'label',
     header: 'Field',
-    width: proportional(1),
+    width: proportional(1, { minWidth: 96 }),
     renderCell: (row) => (
       <VStack gap={0.5}>
-        <Text>{row.label}</Text>
-        <Text type="supporting">{row.path}</Text>
+        <Text wordBreak="break-word">{row.label}</Text>
+        <Text type="supporting" wordBreak="break-word">
+          {row.path}
+        </Text>
+        <Text type="supporting">{row.source}</Text>
       </VStack>
     ),
   },
   {
     key: 'value',
     header: 'Stored value',
-    width: proportional(2),
+    width: proportional(2, { minWidth: 160 }),
     // What is empty, hidden or left out is written by the backend too.
     renderCell: (row) =>
       row.state === 'empty' || row.state === 'left_out' ? (
-        <Text type="supporting">{row.value}</Text>
+        <Text type="supporting" wordBreak="break-word">
+          {row.value}
+        </Text>
       ) : row.block ? (
         <CodeBlock code={row.value} isWrapped />
       ) : (
-        <Text type="code">{row.value}</Text>
+        <Text type="code" wordBreak="break-word">
+          {row.value}
+        </Text>
       ),
   },
 ]
