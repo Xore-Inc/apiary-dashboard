@@ -96,7 +96,7 @@ for (const { label, id } of targets) {
   const shown = new Set(
     await page
       .locator('[data-field]')
-      .evaluateAll((names) => names.map((n) => n.textContent ?? '')),
+      .evaluateAll((names) => names.map((n) => n.textContent)),
   )
   const missing = paths.filter((p) => !shown.has(p))
   check(

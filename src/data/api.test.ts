@@ -2526,6 +2526,20 @@ describe('the config writes', () => {
   })
 })
 
+describe('record fields (APIARY#4373)', () => {
+  it('asks for a record kind and nothing else', async () => {
+    const calls = stub({ '/api/v1/record-fields/': { rows: [] } })
+    await live('getRecordFields')('cape', 'ab12', {})
+    expect(new URL(calls[0]).pathname).toBe('/api/v1/record-fields/cape/ab12')
+    // A browser may send anything: none of these may reach another path.
+    for (const kind of ['..', '../store', '../invented?a=1&b=', 'cape/..', ''])
+      await expect(
+        live('getRecordFields')(kind as never, 'ab12', {}),
+      ).rejects.toThrow(ApiError)
+    expect(calls).toHaveLength(1)
+  })
+})
+
 describe('read-only mode, which the Rust tier does not enforce', () => {
   it('refuses a write with a 423 while read-only mode is on', async () => {
     // Nothing in the backend implements read_only — it is a dashboard
