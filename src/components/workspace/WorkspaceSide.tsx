@@ -54,6 +54,7 @@ import {
 } from '#/lib/liveWorkspace'
 import type {
   Indicator,
+  ProcessCounts,
   ProcRow,
   SourceState,
   WorkspaceState,
@@ -500,7 +501,16 @@ export function SideTabs({
   )
 }
 
-/** Per-process counters the run can attribute: file writes by image path (Windows, Sysmon). */
+/** APIARY#4399: one instance's counts, as the host counted them. */
+function counted(c: ProcessCounts | undefined): string {
+  const parts: string[] = []
+  if (c?.files) parts.push(`${formatNumber(c.files)} files`)
+  if (c?.registry) parts.push(`${formatNumber(c.registry)} registry`)
+  if (c?.network) parts.push(`${formatNumber(c.network)} network`)
+  return parts.join(' · ')
+}
+
+/** For a recording made before the host counted per instance: file writes by image path. */
 function fileCounts(s: WorkspaceState): Map<string, number> {
   const out = new Map<string, number>()
   for (const f of s.files) {
@@ -526,6 +536,8 @@ function Processes({
     [s, filter, onlyImportant],
   )
   const files = useMemo(() => fileCounts(s), [s])
+  const note = s.hello?.perProcessNote
+  const unassigned = counted(s.perProcess.get(''))
   if (!s.hello?.sources.processes.live && !s.procOrder.length)
     return <SourceGap source={s.hello?.sources.processes} />
   const root: TreeListItemData[] = []
@@ -533,6 +545,11 @@ function Processes({
   for (const node of nodes) {
     const p = node.proc
     const written = files.get(p.exe.toLowerCase()) ?? 0
+    const counts = note
+      ? counted(s.perProcess.get(p.inst))
+      : written
+        ? `${formatNumber(written)} files`
+        : ''
     const item: TreeListItemData = {
       // Unique per process, not per pid: Windows reuses process ids within a run (APIARY#4400).
       id: `${p.pid}-${p.boot}-${p.t}`,
@@ -567,9 +584,7 @@ function Processes({
       ),
       // Long values ellipsize here; the whole command line is in the process details.
       description: p.cmd.length > 180 ? `${p.cmd.slice(0, 177)}…` : p.cmd,
-      endContent: written ? (
-        <Text type="supporting">{`${formatNumber(written)} files`}</Text>
-      ) : undefined,
+      endContent: counts ? <Text type="supporting">{counts}</Text> : undefined,
       isExpanded: true,
       onClick: () => onOpen(p),
     }
@@ -597,6 +612,10 @@ function Processes({
       ) : (
         <Text type="supporting">No processes match.</Text>
       )}
+      {unassigned && (
+        <Text type="supporting">{`Not assigned to a process: ${unassigned}`}</Text>
+      )}
+      {note && <Text type="supporting">{note}</Text>}
     </VStack>
   )
 }

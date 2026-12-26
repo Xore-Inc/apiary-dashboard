@@ -52,11 +52,26 @@ const MODBUS = {
   honeypot: { data: {}, frame_hex: '056405c900000000364c' },
 }
 
+/** The raw names the panel prints, as the live check reads them. */
+const namesIn = (container: HTMLElement) =>
+  [...container.querySelectorAll('[data-field]')].map((n) => n.textContent)
+
 describe('RecordFieldsPanel', () => {
   it('shows every leaf of the record under its raw name', () => {
     const { container } = render(<RecordFieldsPanel record={MODBUS} />)
-    const text = String(container.textContent)
-    for (const { path } of flatten(MODBUS)) expect(text, path).toContain(path)
+    const names = namesIn(container)
+    expect(names.sort()).toEqual(
+      flatten(MODBUS)
+        .map((f) => f.path)
+        .sort(),
+    )
+  })
+
+  it('does not count a longer name or a value as the field itself', () => {
+    const { container } = render(
+      <RecordFieldsPanel record={{ status_code: 200, note: 'status' }} />,
+    )
+    expect(namesIn(container)).not.toContain('status')
   })
 
   it('decodes protocol codes and explains the matched flag', () => {

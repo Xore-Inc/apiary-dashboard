@@ -24,6 +24,7 @@ import {
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
+  getRecordFields,
   getAnalysisRuns,
   getGpuQueuePage,
   getRunTargets,
@@ -729,5 +730,10 @@ export const entityTimelineQuery = resource(
   'getEntityTimeline',
   (...args: Parameters<typeof getEntityTimeline>) =>
     backendGapOf(getEntityTimeline(...args)),
+  'slow',
+)
+export const recordFieldsQuery = resource(
+  'getRecordFields',
+  getRecordFields,
   'slow',
 )
