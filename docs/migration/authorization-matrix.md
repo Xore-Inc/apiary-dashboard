@@ -224,7 +224,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (171)
+## Server queries (172)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -325,6 +325,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRevDeckOutput` | 401 | 403 | allow |
 | `getRevDeckRun` | 401 | allow | allow |
 | `getRevDeckRuns` | 401 | allow | allow |
+| `getRunFamilyHints` | 401 | allow | allow |
 | `getRunRecords` | 401 | 403 | allow |
 | `getRunReportLlm` | 401 | allow | allow |
 | `getRunShareAccess` | 401 | allow | allow |

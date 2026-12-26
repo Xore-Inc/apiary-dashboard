@@ -1397,6 +1397,20 @@ export interface RunQuotaWire {
   max: number
 }
 
+/** GET /api/v1/workbench/runs/{id}/family-hints (APIARY#4399): what the
+ * analyses of the run's sample name it, worded by the backend. */
+export interface FamilyHintsWire {
+  hints: Array<{
+    kind: 'family' | 'rule'
+    name: string
+    source: string
+    certainty: string
+    basis: string
+  }>
+  note: string
+  unread: string[]
+}
+
 /** POST /api/v1/workbench/runs/archive (apiary-dashboard#607). */
 export interface ArchiveRunsWire {
   changed: string[]

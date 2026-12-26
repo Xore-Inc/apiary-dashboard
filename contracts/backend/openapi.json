@@ -17026,7 +17026,7 @@
         "operationId": "get_api_v1_trail__kind___id_",
         "parameters": [
           {
-            "description": "llm-analysis, ml-anomaly, detection, agent-campaign, campaign, attacker, file, session, event or source. An alert has its own route.",
+            "description": "llm-analysis, ml-anomaly, detection, agent-campaign, campaign, attacker, file, session, event, source or sensor. An alert has its own route.",
             "in": "path",
             "name": "kind",
             "required": true,
@@ -17113,6 +17113,122 @@
           }
         ],
         "summary": "What one finding rests on, and every finding that names one event, session, address or file.",
+        "tags": [
+          "investigate"
+        ]
+      }
+    },
+    "/api/v1/trail/{kind}/{id}/{part}": {
+      "get": {
+        "operationId": "get_api_v1_trail__kind___id___part_",
+        "parameters": [
+          {
+            "description": "As for the trail.",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "As for the trail.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A key of `found_by`, such as alerts.",
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The `next` cursor of the page before. A cursor older than two minutes is answered 410.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The id cannot be one of this kind, or the cursor is not one of this list."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such kind, record or part."
+          },
+          "410": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The cursor's snapshot has expired; start the list again."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Every finding of one part of `found_by`, a page at a time.",
         "tags": [
           "investigate"
         ]
@@ -18820,6 +18936,82 @@
           }
         ],
         "summary": "Cancel or retry one child of a run.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/runs/{id}/family-hints": {
+      "get": {
+        "operationId": "get_api_v1_workbench_runs__id__family_hints",
+        "parameters": [
+          {
+            "description": "Workbench run id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-actor-username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success: `{hints: [{kind: family|rule, name, source, certainty, basis}], note, unread: [source]}`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No such run in the caller's scope."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Elasticsearch refused or failed the read of the run."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "What the analyses of a run's sample name it.",
         "tags": [
           "reports"
         ]
