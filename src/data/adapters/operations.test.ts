@@ -333,6 +333,14 @@ describe('operations adapters', () => {
           },
           { label: 'payload', total: 2048, max: 1024, unit: 'bytes' },
           { label: 'commands', total: 120, max: 9, unit: 'count' },
+          {
+            label: 'answered with an error',
+            total: 2,
+            max: 0,
+            unit: 'count',
+            note: '40% of the requests',
+            link: '/events?sensor=a&outcome=error&since=7d',
+          },
         ],
       } as SensorOverviewWire
       expect(sensorOverview(wire, sensor, reading).measures).toEqual([
@@ -353,6 +361,13 @@ describe('operations adapters', () => {
           value: 120,
           unit: 'count',
           peak: 'largest single value 9',
+        },
+        {
+          label: 'answered with an error',
+          value: 2,
+          unit: 'count',
+          peak: '40% of the requests',
+          link: '/events?sensor=a&outcome=error&since=7d',
         },
       ])
     })

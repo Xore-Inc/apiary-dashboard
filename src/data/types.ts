@@ -432,6 +432,8 @@ export interface EventFilters {
   path?: string
   /** An IDS alert signature, exact. */
   signature?: string
+  /** How a printer request ended, as the backend classes it. */
+  outcome?: string
   /** Relative window such as `1h`, `6h`, `24h`. */
   since?: string
 }
@@ -895,6 +897,8 @@ export interface SensorMeasure {
   /** The headline beside the value, in words: "busiest source: 12 from
    * 198.51.100.7", "largest single value 3 m 6 s". */
   peak: string
+  /** The page with the events the value counts. */
+  link?: string
 }
 
 /** How to read one sensor's own fields: a column per field that matters,

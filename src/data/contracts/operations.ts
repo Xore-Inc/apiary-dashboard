@@ -154,6 +154,10 @@ export interface SensorMeasureWire {
   total: number
   max: number
   unit: string
+  /** The line under the number, where `max` says nothing. */
+  note?: string
+  /** The dashboard page with the events the number counts. */
+  link?: string
 }
 
 /** GET /api/v1/sensors/{sensor}/overview — a bundle, not a row: volume,

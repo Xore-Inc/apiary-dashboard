@@ -320,7 +320,9 @@ const measure = (m: SensorMeasureWire): SensorMeasure => {
     label: m.label,
     value: m.total * scale,
     unit,
-    peak: `largest single value ${formatMeasure(m.max * scale, unit)}`,
+    peak:
+      m.note ?? `largest single value ${formatMeasure(m.max * scale, unit)}`,
+    link: m.link,
   }
 }
 
