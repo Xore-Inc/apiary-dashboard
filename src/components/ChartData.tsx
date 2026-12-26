@@ -181,21 +181,22 @@ const CLASS_COLUMNS: Array<TableColumn<ClassRow>> = [
   {
     key: 'label',
     header: 'Class',
-    width: proportional(1, { minWidth: 180 }),
+    width: proportional(1, { minWidth: 150 }),
   },
+  // The numbers come before the sentence, so a narrow screen shows them.
+  {
+    key: 'sessions',
+    header: 'Sessions',
+    width: pixel(88),
+    align: 'end',
+    renderCell: (row) => count(row.sessions),
+  },
+  { key: 'share', header: 'Share', width: pixel(80), align: 'end' },
   {
     key: 'reason',
     header: 'What it means',
     width: proportional(2, { minWidth: 240 }),
   },
-  {
-    key: 'sessions',
-    header: 'Sessions',
-    width: pixel(96),
-    align: 'end',
-    renderCell: (row) => count(row.sessions),
-  },
-  { key: 'share', header: 'Share', width: pixel(96), align: 'end' },
 ]
 
 /** APIARY#3478: the backend's counts per session class, as it words them. */
