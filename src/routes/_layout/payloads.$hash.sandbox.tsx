@@ -23,6 +23,7 @@ import { sectionOf } from '#/components/ViewTabs'
 import { orPending } from '#/lib/pending'
 import { startQuery } from '#/lib/query'
 import { payloadRunsQuery, sandboxRunQuery } from '#/data/resources'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 type SandboxSearch = {
   section?: SandboxSection
@@ -75,6 +76,7 @@ function TabView() {
   return (
     <VStack gap={4}>
       <RouteReadiness hash={hash} analyzers={['sandbox']} />
+      {!section && <TrailRegion kind="file" id={hash} />}
       {!section && (
         <PayloadRunsView
           hash={hash}

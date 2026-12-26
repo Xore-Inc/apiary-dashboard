@@ -9,6 +9,7 @@ import type { GhidraSection } from '#/components/analyzers/sections'
 import { sectionOf } from '#/components/ViewTabs'
 import { ensure, usePageQuery } from '#/lib/query'
 import { ghidraAnalysisQuery } from '#/data/resources'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 export const Route = createFileRoute('/_layout/payloads/$hash/ghidra')({
   ssr: pageSsr,
@@ -36,6 +37,7 @@ function TabView() {
   return (
     <VStack gap={3}>
       <RouteReadiness hash={Route.useParams().hash} analyzers={['ghidra']} />
+      {!section && <TrailRegion kind="file" id={Route.useParams().hash} />}
       {g ? (
         <GhidraResult
           g={g}

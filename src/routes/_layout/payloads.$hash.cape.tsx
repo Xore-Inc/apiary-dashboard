@@ -6,6 +6,7 @@ import { CapeResult } from '#/components/analyzers/CapeResult'
 import { DeferredRecord } from '#/components/Deferred'
 import { capeRunQuery } from '#/data/resources'
 import { startQuery } from '#/lib/query'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -23,6 +24,7 @@ function TabView() {
   return (
     <VStack gap={3}>
       <RouteReadiness hash={hash} analyzers={['cape']} />
+      <TrailRegion kind="file" id={hash} />
       <DeferredRecord
         query={capeRunQuery(hash)}
         empty="CAPE has not detonated this sample."

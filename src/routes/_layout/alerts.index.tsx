@@ -187,7 +187,9 @@ function AlertText({ group }: { group: AlertGroup }) {
 function EventTally({ group }: { group: AlertGroup }) {
   if (group.eventCount === undefined || group.eventCount === null)
     return (
-      <Text type="supporting">checked {formatNumber(group.count)} times</Text>
+      <Text type="supporting" textWrap="wrap" justify="end">
+        checked {formatNumber(group.count)} times
+      </Text>
     )
   return (
     <VStack gap={0} hAlign="end">

@@ -17,6 +17,7 @@ import type { PayloadAnalysisSummary } from '#/data/types'
 import { browserTimeZone } from '#/lib/browserZone'
 import { payloadAnalysisTabs } from '#/lib/navFamilies'
 import { ensure, usePageQuery } from '#/lib/query'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 type Rule = PayloadAnalysisSummary['rules'][number]
 
@@ -62,6 +63,7 @@ function PayloadAnalysisPage() {
   )
   return (
     <PayloadAnalysisFrame hash={hash}>
+      <TrailRegion kind="file" id={hash} />
       <Panel title="Latest analysis">
         {!summary ? (
           <VStack gap={2} aria-busy>
