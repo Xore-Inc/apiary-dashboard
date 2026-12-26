@@ -1397,6 +1397,19 @@ export interface RunQuotaWire {
   max: number
 }
 
+/** GET and POST /api/v1/workbench/runs/{id}/tags, DELETE .../tags/{tag_id}
+ * (APIARY#4399). `added_by` is empty unless the caller is an administrator. */
+export interface RunTagsWire {
+  tags: Array<{
+    id: string
+    label: string
+    added_by: string
+    added_at: string
+  }>
+  can_edit: boolean
+  max_label: number
+}
+
 /** POST /api/v1/workbench/runs/archive (apiary-dashboard#607). */
 export interface ArchiveRunsWire {
   changed: string[]
