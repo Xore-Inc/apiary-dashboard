@@ -5,7 +5,7 @@
 // and the same pattern for a process, a file and a connection's network
 // stream. The full-records rule applies: every header and the whole captured
 // body, never a pointer to elsewhere.
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
@@ -20,6 +20,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { ActionLink } from '#/components/ActionLink'
 import { AppDialog, AppDialogHeader } from '#/components/AppDialog'
@@ -28,7 +29,7 @@ import { SuricataAlertDialog } from '#/components/SuricataAlertDialog'
 import { attackTechniquesQuery, liveStreamQuery } from '#/data/resources'
 import { useBody, useRecordedStream } from '#/data/runArtifacts'
 import type { LiveStream } from '#/data/types'
-import { hexDump, printableView } from '#/lib/capturedBytes'
+import { hexDump, marksOf, printableView } from '#/lib/capturedBytes'
 import { formatBytes, formatNumber } from '#/lib/format'
 import {
   bytesOf,
@@ -504,6 +505,22 @@ export function RequestDetails({
   )
 }
 
+/** One message's bytes, with the sought characters coloured and their lines
+ * marked. */
+function StreamText({ code, mark }: { code: string; mark: string }) {
+  const marks = useMemo(() => marksOf(code, mark), [code, mark])
+  const tokenizer = useCallback(() => marks.ranges, [marks])
+  return (
+    <CodeBlock
+      code={code}
+      language="text"
+      hasCopyButton
+      tokenizer={mark ? tokenizer : undefined}
+      highlightLines={marks.lines}
+    />
+  )
+}
+
 export function StreamViewer({
   conn,
   s,
@@ -531,6 +548,7 @@ export function StreamViewer({
   const [index, setIndex] = useState(0)
   const [view, setView] = useState<'text' | 'hex'>('text')
   const [all, setAll] = useState(false)
+  const [mark, setMark] = useState('')
   if (!conn) return null
   const messages = stream?.messages ?? []
   const i = Math.min(index, Math.max(0, messages.length - 1))
@@ -618,6 +636,17 @@ export function StreamViewer({
                           onChange={setAll}
                           size="sm"
                         />
+                        {view === 'text' && (
+                          <TextInput
+                            label="Highlight characters"
+                            isLabelHidden
+                            placeholder="Highlight characters"
+                            size="sm"
+                            hasClear
+                            value={mark}
+                            onChange={setMark}
+                          />
+                        )}
                       </HStack>
                       {shown.map((msg, k) => {
                         const bytes = bytesOf(msg.data)
@@ -635,14 +664,13 @@ export function StreamViewer({
                               />
                               <Text type="supporting">{`${formatNumber(msg.size)} bytes at ${timeshift(msg.t, startOf(s))}`}</Text>
                             </HStack>
-                            <CodeBlock
+                            <StreamText
                               code={
                                 view === 'hex'
                                   ? hexDump(bytes)
                                   : printableView(bytes)
                               }
-                              language="text"
-                              hasCopyButton
+                              mark={view === 'text' ? mark : ''}
                             />
                           </VStack>
                         )

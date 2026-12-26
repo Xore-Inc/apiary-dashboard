@@ -4,6 +4,7 @@ import {
   capturedBytesOf,
   decodeBase64,
   hexDump,
+  marksOf,
   printableView,
 } from './capturedBytes'
 
@@ -86,5 +87,18 @@ describe('capturedBytesOf', () => {
   it('is empty for a record with no binary', () => {
     expect(capturedBytesOf({ event: { sensor: 'cowrie' } })).toEqual([])
     expect(capturedBytesOf(undefined)).toEqual([])
+  })
+})
+
+describe('marksOf', () => {
+  it('marks every occurrence, case ignored, with its line', () => {
+    expect(marksOf('GET /a\nHost: get', 'get')).toEqual({
+      ranges: [
+        { type: 'keyword', start: 0, end: 3 },
+        { type: 'keyword', start: 13, end: 16 },
+      ],
+      lines: [1, 2],
+    })
+    expect(marksOf('abc', '')).toEqual({ ranges: [], lines: [] })
   })
 })
