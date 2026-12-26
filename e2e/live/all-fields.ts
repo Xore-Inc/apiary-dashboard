@@ -91,21 +91,14 @@ for (const { label, id } of targets) {
     continue
   }
   const paths = flatten(detail.record).map((r) => r.path)
-  // The panel's own text: every raw field name sits under its value.
-  const text = await page.evaluate(() => {
-    const heading = [...document.querySelectorAll('h2,h3')].find(
-      (h) => h.textContent.trim() === 'Every field',
-    )
-    let node: Element | null | undefined = heading
-    // The Panel wraps heading and body in one stack: climb to the block that holds both.
-    while (
-      node &&
-      !node.textContent.includes('Every field the stored record has')
-    )
-      node = node.parentElement
-    return node?.parentElement?.textContent ?? ''
-  })
-  const missing = paths.filter((p) => !text.includes(p))
+  // The raw name under each value, whole: `status` is not shown by a row for
+  // `status_code`, or by a value that says "status".
+  const shown = new Set(
+    await page
+      .locator('[data-field]')
+      .evaluateAll((names) => names.map((n) => n.textContent ?? '')),
+  )
+  const missing = paths.filter((p) => !shown.has(p))
   check(
     missing.length === 0,
     `${label}: every stored field shown`,
