@@ -9,6 +9,7 @@ import { sectionOf } from '#/components/ViewTabs'
 import { DeferredRecord } from '#/components/Deferred'
 import { revDeckRunQuery } from '#/data/resources'
 import { startQuery } from '#/lib/query'
+import { TrailRegion } from '#/components/finding/TrailRegion'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
 
@@ -34,6 +35,7 @@ function TabView() {
   return (
     <VStack gap={3}>
       <RouteReadiness hash={hash} analyzers={['revdeck']} />
+      {!section && <TrailRegion kind="file" id={hash} />}
       <DeferredRecord
         query={revDeckRunQuery(hash)}
         empty="RevDeck has not analyzed this sample."

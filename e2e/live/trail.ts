@@ -69,7 +69,16 @@ const isBareList = (href: string) => {
 const FOLLOW = 8
 
 const open = async (page: Page, href: string) => {
-  await page.goto(base + href, { waitUntil: 'load', timeout: 90_000 })
+  // The test machine's own network changes under a page load now and then.
+  for (let tries = 1; ; tries++)
+    try {
+      await page.goto(base + href, { waitUntil: 'load', timeout: 90_000 })
+      break
+    } catch (error) {
+      if (tries >= 5 || !String(error).includes('ERR_NETWORK_CHANGED'))
+        throw error
+      await page.waitForTimeout(3_000)
+    }
   await page
     .waitForFunction(
       (s) => document.querySelectorAll(s).length === 0,
@@ -109,6 +118,15 @@ const emptiness = async (page: Page): Promise<string> => {
   return ''
 }
 
+/** The alert list's filter, which a slow read shows late. */
+async function filterAlerts(page: Page, text: string) {
+  const box = page.getByRole('textbox', { name: 'Filter alerts' })
+  await box.waitFor({ timeout: 90_000 })
+  await box.fill(text)
+  await page.waitForTimeout(8_000)
+  await settle(page)
+}
+
 async function follow(page: Page, from: string, links: string[]) {
   for (const href of links.slice(0, FOLLOW)) {
     await open(page, href)
@@ -131,9 +149,7 @@ for (const kind of ALERT_KINDS) {
   let href = ''
   for (const view of ['', '?view=acknowledged']) {
     await open(page, `/alerts${view}`)
-    await page.getByRole('textbox', { name: 'Filter alerts' }).fill(kind)
-    await page.waitForTimeout(2_000)
-    await settle(page)
+    await filterAlerts(page, kind)
     href =
       (await contentLinks(page)).find((h) =>
         h.startsWith(`/alerts/${encodeURIComponent(kind)}`),
@@ -161,6 +177,23 @@ for (const kind of ALERT_KINDS) {
     check(
       !links.some((h) => h.startsWith(`/payloads/${id}`)),
       `alert ${kind} shows no analysis id as a file`,
+    )
+  }
+  // A result's page names what it rests on and leads back to the alert.
+  const finding = links.find((h) =>
+    /^\/(llm-analysis|payload-analysis|payloads)\//.test(h),
+  )
+  const named = page.getByRole('link', { name: /Open the finding/ })
+  await open(page, href)
+  const result = (await named.count())
+    ? await named.first().getAttribute('href')
+    : finding
+  if (result && /^\/(llm-analysis|payload-analysis|payloads)\//.test(result)) {
+    await open(page, result)
+    check(
+      (await contentLinks(page)).includes(href),
+      `alert ${kind} is linked back by its result page`,
+      result,
     )
   }
   await follow(
@@ -196,9 +229,7 @@ for (const [kind, list, pattern] of RECORDS) {
 
 // The first screen of the model's alert at both widths, light and dark.
 await open(page, '/alerts')
-await page.getByRole('textbox', { name: 'Filter alerts' }).fill('llm-analysis:')
-await page.waitForTimeout(2_000)
-await settle(page)
+await filterAlerts(page, 'llm-analysis:')
 const sample = (await contentLinks(page)).find((h) =>
   h.startsWith('/alerts/llm-analysis'),
 )
