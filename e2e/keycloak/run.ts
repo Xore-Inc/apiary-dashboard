@@ -50,8 +50,16 @@ const SESSION_COOKIE = '__Host-apiary_bff'
 const run = `apiary-kc-${process.pid}`
 const kc = `${run}-keycloak`
 const store = `${run}-redis`
-const appPort = 3300 + (process.pid % 300)
-const kcPort = 8300 + (process.pid % 300)
+/** A port nothing listens on: the machine that runs this may serve others. */
+const freePort = () =>
+  new Promise<number>((done) => {
+    const probe = createSocketServer().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as AddressInfo
+      probe.close(() => done(port))
+    })
+  })
+const appPort = await freePort()
+const kcPort = await freePort()
 const app = `http://localhost:${appPort}`
 const idp = `http://127.0.0.1:${kcPort}`
 const password = () => `Aa1!${randomBytes(12).toString('hex')}`
@@ -725,7 +733,12 @@ try {
     'the stream of an unchanged account stays open',
   )
   streams.unchanged.stop()
-  for (let i = 0; i < 10 && feeds.disabled.open(); i++) await sleep(1000)
+  // Each connection has its own watch, so each is waited for: a view or feed
+  // may close some seconds after the stream of the same account.
+  const lost = [feeds.demoted, feeds.removed, feeds.disabled]
+  for (let i = 0; i < 35 && lost.some((f) => f.open()); i++) await sleep(1000)
+  for (let i = 0; i < 35 && (await views.demoted.state()).closed === 0; i++)
+    await sleep(1000)
   check(
     !feeds.demoted.open() && !feeds.removed.open() && !feeds.disabled.open(),
     'the same changes close the open live run feed',
