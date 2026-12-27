@@ -100,7 +100,7 @@ export function RecordedScreen({
   rec: Recorded
   label: string
   onPosition: (epoch: number) => void
-  /** Go to this epoch time (a note was opened); a new object jumps again. */
+  /** Go to this epoch time (a note was opened); a new object jumps, once. */
   jump?: { epoch: number } | null
   /** The viewer moved the replay: play, scrub, a mark or "Show all". */
   onUserMove?: () => void
@@ -139,8 +139,11 @@ export function RecordedScreen({
     [duration],
   )
 
+  // Once per opened note: `seek` changes when the video's length arrives.
+  const jumped = useRef<{ epoch: number } | null>(null)
   useEffect(() => {
-    if (!jump) return
+    if (!jump || jumped.current === jump) return
+    jumped.current = jump
     video.current?.pause()
     setShowAll(false)
     seek(jump.epoch - start)

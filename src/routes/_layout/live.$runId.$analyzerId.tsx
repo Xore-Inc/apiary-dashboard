@@ -188,15 +188,17 @@ function LiveRunPage() {
   const [position, setPosition] = useState(Infinity)
   // An opened note holds the replay to the events up to its own (APIARY#4666),
   // until the viewer moves it.
-  const [note, setNote] = useState<NoteTarget | null>(null)
-  const unpin = useCallback(
-    () => setNote((held) => held && { ...held, count: null }),
-    [],
-  )
+  const [jump, setJump] = useState<{ epoch: number } | null>(null)
+  const [pinned, setPinned] = useState<number | null>(null)
+  const unpin = useCallback(() => setPinned(null), [])
+  const openNote = useCallback((target: NoteTarget) => {
+    setJump({ epoch: target.epoch })
+    setPinned(target.count)
+  }, [])
   const s = !cursor
     ? feed.state
-    : note?.count != null
-      ? cursor.first(note.count)
+    : pinned !== null
+      ? cursor.first(pinned)
       : cursor.at(position)
   const webPagesQuery = useWebPages(runId, analyzerId, wantRecording && isAdmin)
   const webPages = webPagesQuery.data
@@ -285,7 +287,7 @@ function LiveRunPage() {
         rec={rec}
         label={`Screen recording of run ${runId}`}
         onPosition={setPosition}
-        jump={note}
+        jump={jump}
         onUserMove={unpin}
       />
     ) : finished || s.ended ? (
@@ -371,8 +373,8 @@ function LiveRunPage() {
             rec={rec}
             revision={recordedQuery.data.revision}
             position={position}
-            shown={note?.count ?? null}
-            onOpen={setNote}
+            shown={pinned}
+            onOpen={openNote}
           />
         )}
       <FamilyHints key={`family-${runId}`} runId={runId} />

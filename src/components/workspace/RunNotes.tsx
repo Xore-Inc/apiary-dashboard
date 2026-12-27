@@ -185,6 +185,11 @@ export function RunNotes({
           />
         )}
       </HStack>
+      {!revision && (
+        <Text type="supporting">
+          The recording came without its version, so no note can be added.
+        </Text>
+      )}
       {showingAll && !draft && (
         <Text type="supporting">Turn off “Show all” to add a note.</Text>
       )}
