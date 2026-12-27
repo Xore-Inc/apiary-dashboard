@@ -6,9 +6,11 @@
 //   bun run build && bun e2e/keycloak/run.ts
 //
 // Needs docker and a Chrome (CHROME_PATH, else the system's). REALM_FILE uses
-// another realm export than contracts/realm/.
+// another realm export than contracts/realm/. A change on either side runs this
+// whole check: the realm's arrives as a new contracts/realm/, the application's
+// as the pull request itself. The last line names both revisions.
 import { spawn, spawnSync } from 'node:child_process'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -18,11 +20,14 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { toJSONAsync } from 'seroval'
 import type { BrowserContext, Page } from 'playwright-core'
+import type { AddressInfo } from 'node:net'
+import { CLIENT_ID, settingsProblems } from './settings'
 
 /** The policy under test: a copy of the APIARY realm (SOURCE.json names the
  * commit). Updating it is the reviewed step a policy change needs. */
@@ -34,7 +39,6 @@ const KEYCLOAK_IMAGE =
   'quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b'
 const STORE_IMAGE =
   'valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c'
-const CLIENT_ID = 'apiary-dashboard-rewrite'
 const SESSION_COOKIE = '__Host-apiary_bff'
 
 const run = `apiary-kc-${process.pid}`
@@ -246,11 +250,47 @@ const protectedPage = async (sid: string) =>
 const opens = (status: number) =>
   ![301, 302, 303, 307, 401, 403].includes(status)
 
+// Stands in for the backend's live feed only: a stream that says nothing but
+// keep-alives. Every other call is cut off, as with no backend at all.
+const backend = createServer((request, response) => {
+  if (!request.url?.startsWith('/api/v1/live'))
+    return void request.socket.destroy()
+  response.writeHead(200, { 'content-type': 'text/event-stream' })
+  response.write(': open\n\n')
+  const beat = setInterval(() => response.write(': keep-alive\n\n'), 5000)
+  response.on('close', () => clearInterval(beat))
+})
+
+/** The live stream as a saved cookie gets it, and whether it is still open. */
+const liveStream = async (sid: string) => {
+  const stop = new AbortController()
+  const response = await fetch(`${app}/api/live`, {
+    headers: { cookie: `${SESSION_COOKIE}=${sid}` },
+    signal: stop.signal,
+  })
+  let ended = !response.ok
+  if (response.ok) {
+    const reader = response.body!.getReader()
+    void (async () => {
+      while (!(await reader.read()).done);
+    })()
+      .catch(() => {})
+      .finally(() => (ended = true))
+  }
+  return {
+    status: response.status,
+    open: () => !ended,
+    stop: () => stop.abort(),
+  }
+}
+
 // ---- the run --------------------------------------------------------------
 
 let server: ReturnType<typeof spawn> | undefined
 const cleanup = () => {
   server?.kill()
+  backend.closeAllConnections()
+  backend.close()
   spawnSync('docker', ['rm', '-fv', kc, store])
   rmSync(work, { recursive: true, force: true })
 }
@@ -260,6 +300,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
     process.exit(130)
   })
 
+const realmSource = readFileSync(process.env.REALM_FILE ?? REALM_FILE, 'utf8')
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH ??
@@ -269,7 +310,13 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 })
 try {
-  const source = readFileSync(process.env.REALM_FILE ?? REALM_FILE, 'utf8')
+  const source = realmSource
+  const broken = settingsProblems(JSON.parse(source))
+  check(
+    broken.length === 0,
+    `the realm keeps the transport and redirect rules${broken.length ? `: ${broken.join(', ')}` : ''}`,
+  )
+  await new Promise<void>((done) => backend.listen(0, '127.0.0.1', done))
   // The image has no import directory: it is copied in whole.
   const importDir = join(work, 'import')
   mkdirSync(importDir, { mode: 0o755 })
@@ -344,8 +391,11 @@ try {
       HOME: process.env.HOME,
       PORT: String(appPort),
       EXTERNAL_URL: app,
-      BACKEND_URL: 'http://127.0.0.1:1',
+      BACKEND_URL: `http://127.0.0.1:${(backend.address() as AddressInfo).port}`,
       BACKEND_TIMEOUT_MS: '500',
+      // Without it the idle limit follows that short backend timeout and cuts
+      // every open stream after seconds; a deployment's is two minutes.
+      BFF_IDLE_TIMEOUT_S: '120',
       SERVICE_TOKEN: 'checks',
       OIDC_ISSUER_URL: `${idp}/realms/apiary`,
       OIDC_ALLOW_INSECURE: '1',
@@ -460,6 +510,11 @@ try {
     'an account with no dashboard role lands on the "no access" page',
   )
   check(
+    (await outside.page.getByText('Ask an administrator for').count()) > 0 &&
+      (await outside.page.locator('nav, a[href="/events"]').count()) === 0,
+    'that page says who gives access and shows nothing of the dashboard',
+  )
+  check(
     !(await sessionId(outside.context)) && sessionCount() === sessionsBefore,
     'an account with no dashboard role gets no session',
   )
@@ -523,10 +578,40 @@ try {
   await signIn(gone.page, leaver)
   const leaverSid = (await sessionId(gone.context))!
   check(stored(leaverSid)?.role === 'viewer', 'a second viewer signs in')
+  // A connection that stays open has to follow too (#650). Four are opened
+  // before the change; the fourth account is left as it is.
+  const streams = {
+    demoted: await liveStream(adminSid),
+    removed: await liveStream(leaverSid),
+    disabled: await liveStream(sid),
+    unchanged: await liveStream((await sessionId(three.context))!),
+  }
+  check(
+    Object.values(streams).every((s) => s.status === 200 && s.open()),
+    'a signed-in account can open the live stream',
+  )
   await setRoles(boss.id, 'DELETE', ['admin'])
   await setRoles(leaver.id, 'DELETE', ['access'])
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: false })
   await sleep(62_000)
+  // Nothing else is asked for these sessions yet: the streams end by their own
+  // watch, two of its intervals at the latest.
+  const changed = [streams.demoted, streams.removed, streams.disabled]
+  for (let i = 0; i < 35 && changed.some((s) => s.open()); i++)
+    await sleep(1000)
+  check(
+    !streams.demoted.open(),
+    'a removed admin role closes the open live stream',
+  )
+  check(
+    !streams.removed.open() && !streams.disabled.open(),
+    'an account that lost access or was disabled loses its open live stream',
+  )
+  check(
+    streams.unchanged.open(),
+    'the stream of an unchanged account stays open',
+  )
+  streams.unchanged.stop()
   await protectedPage(leaverSid)
   await protectedPage(adminSid)
   // The request that asks Keycloak, and any beside it, may still be served:
@@ -552,6 +637,23 @@ try {
   check(
     !opens(leaverNext) && !stored(leaverSid),
     'taking the last dashboard role away ends the session within a minute',
+  )
+  // Opening the stream again is decided as a fresh sign-in is.
+  const demotedAgain = await liveStream(adminSid)
+  const afresh = await open()
+  await signIn(afresh.page, boss)
+  check(
+    demotedAgain.status === 200 &&
+      stored(await sessionId(afresh.context))?.role === 'viewer',
+    'the demoted account reconnects as a viewer, as a fresh sign-in makes it',
+  )
+  demotedAgain.stop()
+  const removedAgain = await open()
+  await signIn(removedAgain.page, leaver)
+  check(
+    (await liveStream(leaverSid)).status === 401 &&
+      !(await sessionId(removedAgain.context)),
+    'the removed account gets no stream again and no fresh session',
   )
   await admin(`/users/${viewer.id}`, 'PUT', { enabled: true })
 
@@ -687,5 +789,11 @@ try {
     console.log(readFileSync(join(work, 'dashboard.log'), 'utf8').slice(-4000))
   cleanup()
 }
+// Revisions and the outcome only, for the record of a release.
+const revision = createHash('sha256').update(realmSource).digest('hex')
+const built = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' })
+console.log(
+  `keycloak ${/:([^@]+)@/.exec(KEYCLOAK_IMAGE)?.[1]} realm sha256:${revision.slice(0, 16)} app ${built.stdout.trim()}: ${failed ? 'failed' : 'passed'}`,
+)
 console.log(failed ? `${failed} failed` : 'all passed')
 process.exit(failed ? 1 : 0)
