@@ -30,6 +30,11 @@ import {
   purgeDeadLetters,
   queuePayloadAction,
   revDeckAction,
+  addAlertSilence,
+  endAlertSilence,
+  setAlertSending,
+  setMyAlertMail,
+  removeAlertRecipient,
   rollbackConfig,
   rotateCredential,
   runServiceAction,
@@ -56,6 +61,7 @@ import {
 } from './queries'
 import {
   alertDetailQuery,
+  alertDeliveryQuery,
   alertsQuery,
   analysisPathsQuery,
   analysisRunsQuery,
@@ -277,6 +283,16 @@ export const setRunPresetPrefsWrite = () =>
 const CONFIG_READS = [settingsQuery.key, shellConfigQuery.key]
 export const saveConfigSectionWrite = () =>
   plain(saveConfigSection, CONFIG_READS)
+export const setAlertSendingWrite = () =>
+  plain(setAlertSending, [alertDeliveryQuery.key])
+export const setMyAlertMailWrite = () =>
+  plain(setMyAlertMail, [alertDeliveryQuery.key])
+export const removeAlertRecipientWrite = () =>
+  plain(removeAlertRecipient, [alertDeliveryQuery.key])
+export const addAlertSilenceWrite = () =>
+  plain(addAlertSilence, [alertDeliveryQuery.key])
+export const endAlertSilenceWrite = () =>
+  plain(endAlertSilence, [alertDeliveryQuery.key])
 export const rollbackConfigWrite = () => plain(rollbackConfig, CONFIG_READS)
 export const runServiceActionWrite = () =>
   plain(runServiceAction, [settingsQuery.key])

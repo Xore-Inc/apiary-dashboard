@@ -83,6 +83,11 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   setProblemStatus: () => [NONE, 'open'],
   savePreferences: (prefs) => [prefs],
   runServiceAction: () => [NONE, 'restart'],
+  setAlertSending: () => [NONE],
+  setMyAlertMail: () => [NONE],
+  removeAlertRecipient: () => [NONE],
+  addAlertSilence: () => [{ feed: NONE, hours: 0, reason: '' }],
+  endAlertSilence: () => [NONE],
   rollbackConfig: () => [NONE],
   queuePayloadAction: () => [ZERO_HASH, 'pdf'],
   getSandboxLiveStatus: () => [],
@@ -142,6 +147,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getProblemReports: () => [],
   getProblemReport: () => [NONE],
   getOpenAlertCount: () => [{ since: 'all' }],
+  getAlertDelivery: () => [],
   getDeadLetters: () => [''],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.

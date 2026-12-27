@@ -70,6 +70,7 @@ import {
   runServiceActionWrite,
   saveConfigSectionWrite,
   savePreferencesWrite,
+  setMyAlertMailWrite,
 } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import type {
@@ -91,7 +92,9 @@ import { prefetchEnabled, setPrefetchEnabled } from '#/lib/prefetch'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
 import { useQueryClient } from '@tanstack/react-query'
-import { settingsQuery } from '#/data/resources'
+import { alertDeliveryQuery, settingsQuery } from '#/data/resources'
+import { usePageQuery } from '#/lib/query'
+import { AlertDeliveryPanel } from './settings/AlertDeliveryPanel'
 import { useIsAdmin, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -238,6 +241,44 @@ const external = (href: string, label = 'Open') => (
   />
 )
 
+/** The signed-in address; an administrator can have alert mail sent to it
+ * (APIARY#4477). */
+function EmailRow() {
+  const { data } = useSettings()
+  const isAdmin = useIsAdmin()
+  const delivery = usePageQuery(isAdmin ? alertDeliveryQuery() : undefined)
+  const save = useDataMutation(setMyAlertMailWrite())
+  const { error, guard } = useGuardedAction()
+  const email = data.user.email
+  return (
+    <SettingsRow
+      setting="email"
+      control={
+        <HStack gap={3} vAlign="center">
+          <Text>{email}</Text>
+          {delivery && email && (
+            <Switch
+              label="Send alert mail here"
+              value={delivery.mine}
+              onChange={(send) => void guard(() => save.mutateAsync([send]))}
+            />
+          )}
+        </HStack>
+      }
+      detail={
+        <>
+          {error && <Banner status="error" title={error} />}
+          {delivery && !delivery.service.mail_configured && (
+            <Text type="supporting">
+              No mailbox is set up yet, so no mail is sent.
+            </Text>
+          )}
+        </>
+      }
+    />
+  )
+}
+
 function AccountPanel() {
   const { data } = useSettings()
   const account = accountLinks(useShellConfig().links.accountConsole)
@@ -245,7 +286,7 @@ function AccountPanel() {
     <>
       <SettingsCard title="Identity">
         <SettingsRow setting="name" control={<Text>{data.user.name}</Text>} />
-        <SettingsRow setting="email" control={<Text>{data.user.email}</Text>} />
+        <EmailRow />
         <SettingsRow
           setting="roles"
           control={
@@ -1845,6 +1886,8 @@ function PanelBody({ panel }: { panel: PaneId }) {
           label="Open dead letters"
         />
       )
+    case 'alert-delivery':
+      return <AlertDeliveryPanel />
     case 'history':
       return <HistoryPanel />
     case 'audit':

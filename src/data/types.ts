@@ -4694,3 +4694,35 @@ export type RecordKind =
   | 'ml-anomaly'
 
 export type RecordFieldsQuery = { offset?: number; q?: string; tz?: string }
+
+// ---- alert delivery (APIARY#4477) --------------------------------------------
+
+/** GET /api/v1/alert-delivery, as the backend answers it. */
+export type AlertDelivery = {
+  enabled: boolean
+  recipients: string[]
+  /** Whether the signed-in account's address is among them. */
+  mine: boolean
+  service: {
+    reachable: boolean
+    mail_configured: boolean
+    mail_sent: number
+    mail_failed: number
+    summary: string
+  }
+  alerts: {
+    feed: string
+    code: string
+    label: string
+    tone: 'red' | 'yellow' | 'green' | 'gray'
+    why: string
+    evidence_at: string | null
+  }[]
+  silences: {
+    id: string
+    feed_name: string
+    ends_at: string
+    by: string
+    reason: string
+  }[]
+}

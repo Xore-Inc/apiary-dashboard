@@ -62,6 +62,7 @@ export type PaneId =
   | 'honeypot'
   | 'users'
   | 'services'
+  | 'alert-delivery'
   | 'report-presets'
   | 'canarytokens'
   | 'elasticsearch'
@@ -184,6 +185,13 @@ export const PANEL_GROUPS: Array<{
         icon: ArchiveBoxXMarkIcon,
       },
       {
+        id: 'alert-delivery',
+        label: 'Alert mail',
+        description:
+          'Ingestion alerts through Alertmanager: sending, recipients and silences.',
+        icon: EnvelopeIcon,
+      },
+      {
         id: 'history',
         label: 'Configuration history',
         description: 'Retained configuration revisions, with rollback.',
@@ -233,8 +241,35 @@ export const SETTINGS: Setting[] = [
     id: 'email',
     panel: 'account',
     title: 'Email',
-    description: 'Where alert mail goes.',
+    description:
+      'For alert mail. Administrators can switch it on; nothing is mailed before a mailbox is set up.',
     icon: EnvelopeIcon,
+  },
+  {
+    id: 'alertSending',
+    panel: 'alert-delivery',
+    title: 'Send ingestion alerts',
+    description:
+      'A feed that stops delivering is sent to Alertmanager, and "recovered" only when every input answers again. Other alerts stay on the Alerts page.',
+    icon: EnvelopeIcon,
+    keywords: 'alertmanager mail',
+  },
+  {
+    id: 'alertRecipients',
+    panel: 'alert-delivery',
+    title: 'Mail goes to',
+    description: 'At most ten administrators.',
+    icon: UsersIcon,
+    keywords: 'recipient email',
+  },
+  {
+    id: 'alertSilence',
+    panel: 'alert-delivery',
+    title: 'Silence',
+    description:
+      'Stops the sending for a while. The alerts are still recorded and shown here.',
+    icon: ArrowUturnLeftIcon,
+    keywords: 'maintenance mute',
   },
   {
     id: 'roles',

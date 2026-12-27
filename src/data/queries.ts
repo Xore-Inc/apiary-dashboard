@@ -222,6 +222,36 @@ const getDeadLetterFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDeadLetter', data)) as Json)
 export const getDeadLetter = announced('getDeadLetter', getDeadLetterFn) as Queries['getDeadLetter']
 
+const getAlertDeliveryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertDelivery', data)) as Json)
+export const getAlertDelivery = announced('getAlertDelivery', getAlertDeliveryFn) as Queries['getAlertDelivery']
+
+const setAlertSendingFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setAlertSending', data)) as Json)
+export const setAlertSending = announced('setAlertSending', setAlertSendingFn) as Queries['setAlertSending']
+
+const setMyAlertMailFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('setMyAlertMail', data)) as Json)
+export const setMyAlertMail = announced('setMyAlertMail', setMyAlertMailFn) as Queries['setMyAlertMail']
+
+const removeAlertRecipientFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('removeAlertRecipient', data)) as Json)
+export const removeAlertRecipient = announced('removeAlertRecipient', removeAlertRecipientFn) as Queries['removeAlertRecipient']
+
+const addAlertSilenceFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addAlertSilence', data)) as Json)
+export const addAlertSilence = announced('addAlertSilence', addAlertSilenceFn) as Queries['addAlertSilence']
+
+const endAlertSilenceFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('endAlertSilence', data)) as Json)
+export const endAlertSilence = announced('endAlertSilence', endAlertSilenceFn) as Queries['endAlertSilence']
+
 const getDeadLettersFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDeadLetters', data)) as Json)
