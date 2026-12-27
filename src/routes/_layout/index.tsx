@@ -177,7 +177,7 @@ export const Route = createFileRoute('/_layout/')({
       )
       startQuery(
         context,
-        overviewPageQuery.description({ part: 'description', tz }),
+        overviewPageQuery.description({ part: 'description', tz, ...window }),
       )
       return
     }
@@ -1095,7 +1095,7 @@ function OverviewPage() {
   const about = usePageQuery(
     live
       ? undefined
-      : overviewPageQuery.description({ part: 'description', tz }),
+      : overviewPageQuery.description({ part: 'description', tz, ...window }),
   )
   // The numbers follow the live stream, at most every refresh interval; the
   // slow-moving reads only when their own freshness has run out (dash#344).
