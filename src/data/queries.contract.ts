@@ -4,6 +4,7 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  AlertDelivery,
   RecordFields,
   RecordFieldsQuery,
   RecordKind,
@@ -549,6 +550,18 @@ export interface Queries {
   ) => Promise<void>
   getReplayDetail: (shasum: string) => Promise<ReplayDetail | null>
   searchAll: (query: string, limit?: number) => Promise<SearchGroup[]>
+  /** Alertmanager sending: settings, service, alerts, silences (APIARY#4477). */
+  getAlertDelivery: () => Promise<AlertDelivery>
+  setAlertSending: (enabled: boolean) => Promise<void>
+  /** The signed-in account's own address, filled in by the server. */
+  setMyAlertMail: (send: boolean) => Promise<void>
+  removeAlertRecipient: (address: string) => Promise<void>
+  addAlertSilence: (silence: {
+    feed: string | null
+    hours: number
+    reason: string
+  }) => Promise<void>
+  endAlertSilence: (id: string) => Promise<void>
   getDeadLetters: (query: string) => Promise<DeadLetterList>
   getDeadLetter: (id: string) => Promise<DeadLetter | null>
   purgeDeadLetters: (query: string) => Promise<number>
