@@ -1820,7 +1820,11 @@ function AuditPanel() {
               ? 'Audit records are not being written'
               : 'Some audit records were not written'
           }
-          description={`${health.failed} lost since the service started, the last at ${formatDateTime(health.lastFailedAt)}. The service log has the cause.`}
+          description={
+            health.failed > 0
+              ? `${health.failed} lost since the service started, the last at ${formatDateTime(health.lastFailedAt)}. The service log has the cause.`
+              : 'The audit file takes no writes right now.'
+          }
         />
       )}
       {health?.oldestRecordAt && (
