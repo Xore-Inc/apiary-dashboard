@@ -10,7 +10,7 @@ import { announced } from './serverFn'
 import type { Json } from './serverFn'
 
 export { alertKeyOf, generatePassword, inRange, redact } from './shared'
-export type { ArtifactFile, ArtifactRow, LookupTarget, PayloadAction, ProblemReportInput } from './queries.contract'
+export type { ArtifactFile, ArtifactRow, LookupTarget, PayloadAction, PortDemand, PortDemandDay, PortDemandRow, ProblemReportInput } from './queries.contract'
 
 const abortGpuJobFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -446,6 +446,11 @@ const getPayloadsPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPayloadsPage', data)) as Json)
 export const getPayloadsPage = announced('getPayloadsPage', getPayloadsPageFn) as Queries['getPayloadsPage']
+
+const getPortDemandFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getPortDemand', data)) as Json)
+export const getPortDemand = announced('getPortDemand', getPortDemandFn) as Queries['getPortDemand']
 
 const getPreferencesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

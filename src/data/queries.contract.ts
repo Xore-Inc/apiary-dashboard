@@ -211,6 +211,33 @@ export interface ArtifactFile {
   body: string | Uint8Array
 }
 
+export type PortDemandDay = {
+  day: string
+  /** covered / partial / blind / not_computed */
+  state: string
+  covered_hours: number
+  capture_loss: number | null
+  capture_measured_hours: number
+}
+
+export type PortDemandRow = {
+  transport: string
+  port: number
+  source_days: number
+  attempts: number
+  peak_sources: number
+  days_asked: number
+  days_answered: number
+  covered_hours: number
+  sources_per_covered_hour: number
+}
+
+export type PortDemand = {
+  window_days: number
+  days: PortDemandDay[]
+  ports: PortDemandRow[]
+}
+
 /** Every query, by name. */
 export interface Queries {
   getSessionUser: () => Promise<SessionUser | null>
@@ -745,6 +772,9 @@ export interface Queries {
     since?: string
   }>
   getSandboxVncBridge: () => Promise<{ job: string; bridge: string } | null>
+  /** Admin-only (authorize.ts): ports asked for while nothing answers
+   * (APIARY#4661), as the backend ranks them. */
+  getPortDemand: () => Promise<PortDemand | null>
   /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */
   getCredentialPairs: () => Promise<CredentialPair[]>
   getGhidraAnalysis: (sha: string) => Promise<GhidraAnalysis | null>

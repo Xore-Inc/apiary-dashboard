@@ -313,6 +313,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
+import type { PortDemand } from './queries.contract'
 import type {
   CanaryDetail,
   RecordFields,
@@ -4074,6 +4075,9 @@ const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
   }))
 }
 
+const getPortDemand: Backend['getPortDemand'] = async () =>
+  (await get<PortDemand>('getPortDemand', '/api/v1/port-demand')) ?? null
+
 const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
   const wire = await get<GhidraRunDetailWire>(
     'getGhidraAnalysis',
@@ -5831,6 +5835,7 @@ const LIVE: Backend = {
   getAlertDetail,
   getTrail,
   getSourceHealth,
+  getPortDemand,
   getFeeds,
   getDetections,
   getTopology,

@@ -16,6 +16,7 @@ import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { FeedBudgetCell, QUEUE_NOTE } from '#/components/FeedBudget'
 import { FeedStateLabel } from '#/components/FeedState'
 import { PageFrame } from '#/components/PageFrame'
+import { PortDemandView } from '#/components/PortDemandView'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import type {
@@ -40,9 +41,11 @@ export const Route = createFileRoute('/_layout/source-health')({
   staticData: { viewTabs: healthTabs },
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view?: 'pipeline' | 'feeds' } => ({
+  ): { view?: 'pipeline' | 'feeds' | 'demand' } => ({
     view:
-      search.view === 'pipeline' || search.view === 'feeds'
+      search.view === 'pipeline' ||
+      search.view === 'feeds' ||
+      search.view === 'demand'
         ? search.view
         : undefined,
   }),
@@ -339,6 +342,7 @@ function SourceHealthPage() {
         {view === undefined && <Sources health={health} />}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
+        {view === 'demand' && <PortDemandView />}
       </VStack>
     </PageFrame>
   )

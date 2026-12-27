@@ -93,6 +93,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getSandboxLiveStatus: () => [],
   getSandboxVncBridge: () => [],
   getCredentialPairs: () => [],
+  getPortDemand: () => [],
   // Run options and share links (#4102): a read of the caller's presets, and
   // writes on records that do not exist.
   listRunPresets: () => [],
