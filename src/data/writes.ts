@@ -17,6 +17,9 @@ import {
   acknowledgeAllAnomalies,
   acknowledgeAnomalies,
   createCanarytoken,
+  placeCanarytoken,
+  retireCanarytoken,
+  unplaceCanarytoken,
   deleteGeneratedReport,
   deleteReportDefinition,
   generatePayloadReport,
@@ -68,6 +71,7 @@ import {
   runTagsQuery,
   automationProfilesQuery,
   anomalyQuery,
+  canarytokenQuery,
   canarytokensQuery,
   capeRunQuery,
   credentialsQuery,
@@ -177,6 +181,12 @@ export const generateReportFromWrite = () =>
 
 const BAIT_READS = [credentialsQuery.key, canarytokensQuery.key]
 export const createCanarytokenWrite = () => plain(createCanarytoken, BAIT_READS)
+const TOKEN_READS = [canarytokenQuery.key, canarytokensQuery.key]
+export const placeCanarytokenWrite = () => plain(placeCanarytoken, TOKEN_READS)
+export const unplaceCanarytokenWrite = () =>
+  plain(unplaceCanarytoken, TOKEN_READS)
+export const retireCanarytokenWrite = () =>
+  plain(retireCanarytoken, TOKEN_READS)
 export const provisionCredentialWrite = () =>
   plain(provisionCredential, BAIT_READS)
 export const rotateCredentialWrite = () => plain(rotateCredential, BAIT_READS)

@@ -172,6 +172,11 @@ const getCampaignFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCampaign', data)) as Json)
 export const getCampaign = announced('getCampaign', getCampaignFn) as Queries['getCampaign']
 
+const getCanarytokenFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCanarytoken', data)) as Json)
+export const getCanarytoken = announced('getCanarytoken', getCanarytokenFn) as Queries['getCanarytoken']
+
 const getCanarytokensFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCanarytokens', data)) as Json)
@@ -742,6 +747,11 @@ const openSharedRunFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
 export const openSharedRun = announced('openSharedRun', openSharedRunFn) as Queries['openSharedRun']
 
+const placeCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('placeCanarytoken', data)) as Json)
+export const placeCanarytoken = announced('placeCanarytoken', placeCanarytokenFn) as Queries['placeCanarytoken']
+
 const previewReportFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('previewReport', data)) as Json)
@@ -781,6 +791,11 @@ const resolveHashFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('resolveHash', data)) as Json)
 export const resolveHash = announced('resolveHash', resolveHashFn) as Queries['resolveHash']
+
+const retireCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('retireCanarytoken', data)) as Json)
+export const retireCanarytoken = announced('retireCanarytoken', retireCanarytokenFn) as Queries['retireCanarytoken']
 
 const revDeckActionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -896,6 +911,11 @@ const submitProblemReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('submitProblemReport', data)) as Json)
 export const submitProblemReport = announced('submitProblemReport', submitProblemReportFn) as Queries['submitProblemReport']
+
+const unplaceCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('unplaceCanarytoken', data)) as Json)
+export const unplaceCanarytoken = announced('unplaceCanarytoken', unplaceCanarytokenFn) as Queries['unplaceCanarytoken']
 
 const validateConfigFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

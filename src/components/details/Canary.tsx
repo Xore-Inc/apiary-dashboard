@@ -3,36 +3,44 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import type { CanaryToken, CanaryTrigger } from '#/data/types'
+import type { CanaryDetail, CanaryTrigger } from '#/data/types'
+import { ActionLink } from '#/components/ActionLink'
+import {
+  CanaryPlacements,
+  CanaryRetirement,
+} from '#/components/details/CanaryLifecycle'
 import { apiHref } from '#/lib/apiHref'
 import { formatDateTime } from '#/lib/format'
 import { EntityLink } from '#/components/EntityLink'
 
-export function TokenInspector({
-  token,
-  triggers,
-}: {
-  token: CanaryToken
-  triggers: CanaryTrigger[]
-}) {
-  const fired = triggers.filter((t) => t.tokenId === token.id)
+const tokenHref = (id: string) => `/canarytokens/${encodeURIComponent(id)}`
+
+export function TokenInspector({ detail }: { detail: CanaryDetail }) {
+  const { token, firings, actions, replaces, replacedBy } = detail
   return (
     <VStack gap={4}>
-      <HStack gap={2} vAlign="center">
+      <HStack gap={2} vAlign="center" wrap="wrap">
         <Token size="sm" label={token.type} />
-        {fired.length > 0 ? (
-          <Token size="sm" color="red" label={`fired ${fired.length}×`} />
+        {firings.total > 0 ? (
+          <Token size="sm" color="red" label={`fired ${firings.total}×`} />
         ) : (
           <Token size="sm" label="never fired" />
         )}
+        {token.retirement ? (
+          <Token size="sm" color="orange" label={token.retirement} />
+        ) : null}
       </HStack>
       <Text>{token.memo}</Text>
       <MetadataList label={{ position: 'start', width: 96 }}>
         <MetadataListItem label="URL">
-          <Text type="code">{token.url}</Text>
+          <Text type="code" wordBreak="break-all">
+            {token.url}
+          </Text>
         </MetadataListItem>
         <MetadataListItem label="Hostname">
-          <Text type="code">{token.hostname}</Text>
+          <Text type="code" wordBreak="break-all">
+            {token.hostname}
+          </Text>
         </MetadataListItem>
         <MetadataListItem label="Created">
           {formatDateTime(token.createdAt)}
@@ -41,17 +49,29 @@ export function TokenInspector({
           {token.createdBy}
         </MetadataListItem>
         <MetadataListItem label="ID">
-          <Text type="code">{token.id}</Text>
+          <Text type="code" wordBreak="break-all">
+            {token.id}
+          </Text>
         </MetadataListItem>
+        {replaces ? (
+          <MetadataListItem label="Replaces">
+            <ActionLink href={tokenHref(replaces)}>Earlier token</ActionLink>
+          </MetadataListItem>
+        ) : null}
+        {replacedBy.map((id) => (
+          <MetadataListItem key={id} label="Replaced by">
+            <ActionLink href={tokenHref(id)}>Later token</ActionLink>
+          </MetadataListItem>
+        ))}
       </MetadataList>
-      <HStack gap={2}>
+      <HStack gap={2} wrap="wrap">
         <Button
           label="Copy URL"
           size="sm"
           variant="secondary"
           onClick={() => void navigator.clipboard.writeText(token.url)}
         />
-        {token.artifact && (
+        {token.artifact && actions.download && (
           <Button
             label="Download artifact"
             size="sm"
@@ -62,6 +82,31 @@ export function TokenInspector({
           />
         )}
       </HStack>
+      <CanaryPlacements detail={detail} />
+      <CanaryRetirement detail={detail} />
+      {firings.rows.length > 0 && (
+        <VStack gap={1}>
+          <Text weight="semibold">
+            {firings.total > firings.rows.length
+              ? `Firings (newest ${firings.rows.length} of ${firings.total})`
+              : 'Firings'}
+          </Text>
+          {firings.rows.map((f) => (
+            <HStack key={f.id} gap={2} wrap="wrap">
+              {/* A benchmark firing is no event of its own; the rest
+                  opens as one, however old. */}
+              {f.hasEvent ? (
+                <ActionLink href={`/events/${encodeURIComponent(f.id)}`}>
+                  {formatDateTime(f.triggeredAt)}
+                </ActionLink>
+              ) : (
+                <Text>{formatDateTime(f.triggeredAt)}</Text>
+              )}
+              <Text type="supporting">{f.about}</Text>
+            </HStack>
+          ))}
+        </VStack>
+      )}
     </VStack>
   )
 }

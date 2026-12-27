@@ -227,7 +227,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (178)
+## Server queries (182)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -265,6 +265,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getAutomationProfiles` | 401 | allow | allow |
 | `getBlockedIps` | 401 | allow | allow |
 | `getCampaign` | 401 | allow | allow |
+| `getCanarytoken` | 401 | 403 | allow |
 | `getCanarytokens` | 401 | allow | allow |
 | `getCapeRaw` | 401 | allow | allow |
 | `getCapeRun` | 401 | allow | allow |
@@ -379,6 +380,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `listRunPresets` | 401 | 403 | allow |
 | `liveControl` | 401 | 403 | allow |
 | `openSharedRun` | allow with the link's access code | allow | allow |
+| `placeCanarytoken` | 401 | 403 | allow |
 | `previewReport` | 401 | 403 | allow |
 | `provisionCredential` | 401 | 403 | allow |
 | `purgeDeadLetters` | 401 | 403 | allow |
@@ -387,6 +389,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `requestExplanation` | 401 | 403 | allow |
 | `requestRunReportLlm` | 401 | 403 | allow |
 | `resolveHash` | 401 | allow | allow |
+| `retireCanarytoken` | 401 | 403 | allow |
 | `revDeckAction` | 401 | 403 | allow |
 | `revokeRunShare` | 401 | 403 | allow |
 | `rollbackConfig` | 401 | 403 | allow |
@@ -410,4 +413,5 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `startAnalysisRun` | 401 | 403 | allow |
 | `startLiveView` | 401 | 403 | allow |
 | `submitProblemReport` | 401 | 403 | allow |
+| `unplaceCanarytoken` | 401 | 403 | allow |
 | `validateConfig` | 401 | 403 | allow |

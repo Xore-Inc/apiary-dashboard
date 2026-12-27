@@ -93,6 +93,8 @@ import type {
   WorkbenchRun,
   LiveViewGrant,
   BaitCredential,
+  CanaryDetail,
+  CanaryPlacement,
   CanaryToken,
   CanaryTokenType,
   CanaryTrigger,
@@ -316,12 +318,39 @@ export interface Queries {
     tokensRestricted?: boolean
     triggers: CanaryTrigger[]
     triggersRestricted?: boolean
+    /** The current places of all tokens, and the counts over all of them
+     * (APIARY#4474); absent for a viewer. */
+    placements?: CanaryPlacement[]
+    totals?: {
+      minted: number
+      retired: number
+      placed: number
+      placementUnknown: number
+      placements: number
+      targets: number
+      complete: boolean
+      asOf: string
+    }
+    totalsText?: string
+    triggersTotal?: number
   }>
+  getCanarytoken: (id: string) => Promise<CanaryDetail | null>
+  placeCanarytoken: (
+    id: string,
+    place: { category: string; label: string; team: string },
+  ) => Promise<{ changed: boolean }>
+  unplaceCanarytoken: (
+    id: string,
+    placementId: string,
+  ) => Promise<{ changed: boolean }>
+  retireCanarytoken: (id: string, reason: string) => Promise<CanaryToken>
   createCanarytoken: (input: {
     type: string
     memo: string
     snippet?: string
     image?: { name: string; contentType: string; base64: string }
+    /** The id of the token this one takes the place of (APIARY#4475). */
+    replaces?: string
   }) => Promise<CanaryToken>
   getCredentials: () => Promise<{
     credentials: BaitCredential[]

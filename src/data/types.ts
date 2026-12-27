@@ -1329,6 +1329,65 @@ export interface CanaryToken extends Record<string, unknown> {
   createdAt: string
   createdBy: string
   artifact?: string
+  /** "unknown", "removed" or "<n> confirmed", as the backend words it
+   * (APIARY#4474). */
+  placement?: string
+  /** Empty while in service; else what became of retiring it (APIARY#4475). */
+  retirement?: string
+}
+
+/** One place a token was put, confirmed or recorded (APIARY#4474). */
+export interface CanaryPlacement extends Record<string, unknown> {
+  id: string
+  category: string
+  label: string
+  team: string
+  /** "confirmed by <account>", or that the decoy file writer wrote it. */
+  evidence: string
+  confirmedAt: string
+  removedAt: string
+  removedBy: string
+  removedWhy: string
+  /** Kind, team and evidence as one line. */
+  about: string
+  /** Set on the list of all current places. */
+  tokenId?: string
+  memo?: string
+}
+
+/** GET /api/v1/canarytokens/{id}: one token with its places, retirement and
+ * firings, handed on as the backend words it (APIARY#4474, #4475). */
+export interface CanaryDetail {
+  token: CanaryToken
+  placements: CanaryPlacement[]
+  retirement: null | {
+    state: string
+    /** The state with what is known about it. */
+    headline: string
+    /** Who asked, and why. */
+    about: string
+    requestedAt: string
+    reason: string
+    retiredAt: string
+    attempts: { by: string; at: string; reason: string }[]
+  }
+  /** What the backend offers for this token now. */
+  actions: {
+    place: boolean
+    retire: boolean
+    download: boolean
+    /** A retirement was asked for and is not confirmed. */
+    recheck: boolean
+    /** Retired: a successor may name it. */
+    replace: boolean
+  }
+  categories: { value: string; label: string }[]
+  replaces: string
+  replacedBy: string[]
+  firings: {
+    total: number
+    rows: (CanaryTrigger & { about: string; hasEvent: boolean })[]
+  }
 }
 
 export interface CanaryTrigger extends Record<string, unknown> {
