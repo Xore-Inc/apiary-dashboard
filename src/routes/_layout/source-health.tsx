@@ -471,7 +471,7 @@ function Sources({ health }: { health: Health }) {
           URLs and missing hashes.
         </Text>
       </VStack>
-      {health ? <FileDispositions data={health.fileDispositions} /> : null}
+      <FileDispositions data={health?.fileDispositions} />
     </>
   )
 }
