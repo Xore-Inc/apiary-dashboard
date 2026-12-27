@@ -793,7 +793,7 @@ try {
 const revision = createHash('sha256').update(realmSource).digest('hex')
 const built = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' })
 console.log(
-  `realm sha256:${revision.slice(0, 16)} app ${built.stdout.trim()}: ${failed ? 'failed' : 'passed'}`,
+  `keycloak ${/:([^@]+)@/.exec(KEYCLOAK_IMAGE)?.[1]} realm sha256:${revision.slice(0, 16)} app ${built.stdout.trim()}: ${failed ? 'failed' : 'passed'}`,
 )
 console.log(failed ? `${failed} failed` : 'all passed')
 process.exit(failed ? 1 : 0)
