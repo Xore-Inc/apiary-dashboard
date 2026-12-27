@@ -1809,8 +1809,25 @@ const auditColumns: TableColumn<AuditEntry>[] = [
 
 function AuditPanel() {
   const { data } = useAdminSettings()
+  const health = data.auditHealth
   return (
     <SettingsCard>
+      {health && (health.degraded || health.failed > 0) && (
+        <Banner
+          status={health.degraded ? 'error' : 'warning'}
+          title={
+            health.degraded
+              ? 'Audit records are not being written'
+              : 'Some audit records were not written'
+          }
+          description={`${health.failed} lost since the service started, the last at ${formatDateTime(health.lastFailedAt)}. The service log has the cause.`}
+        />
+      )}
+      {health?.oldestRecordAt && (
+        <Text type="supporting">
+          The kept records go back to {formatDateTime(health.oldestRecordAt)}.
+        </Text>
+      )}
       <SettingsRow
         setting="audit"
         detail={
