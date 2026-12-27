@@ -337,7 +337,9 @@ function SourceHealthPage() {
             />
           )}
 
-        {view === undefined && <Sources health={health} />}
+        {view === undefined && (
+          <Sources health={health} failed={snapshot.isError && !health} />
+        )}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
       </VStack>
@@ -349,7 +351,7 @@ type Health = SourceHealth | undefined
 
 /** Every sensor's freshness, and what the sensors handed over. The notes
  * open on request. */
-function Sources({ health }: { health: Health }) {
+function Sources({ health, failed }: { health: Health; failed: boolean }) {
   const pipeline = health?.pipeline
   const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length
   return (
@@ -471,7 +473,7 @@ function Sources({ health }: { health: Health }) {
           URLs and missing hashes.
         </Text>
       </VStack>
-      <FileDispositions data={health?.fileDispositions} />
+      <FileDispositions data={failed ? null : health?.fileDispositions} />
     </>
   )
 }
