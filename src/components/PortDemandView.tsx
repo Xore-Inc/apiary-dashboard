@@ -113,7 +113,7 @@ function Ranking() {
           Passive observation of connection attempts over the last 14 complete
           days, our own addresses left out. A source counts once a day. A day on
           which a port answered anyone is left out for that port, and only each
-          day's hundred most-asked ports per transport are counted. A port
+          day's thousand most-asked ports per transport are counted. A port
           number says nothing about which application was wanted.
         </Text>
       </VStack>
