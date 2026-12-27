@@ -8,7 +8,9 @@
 // Needs docker and a Chrome (CHROME_PATH, else the system's). REALM_FILE uses
 // another realm export than contracts/realm/. A change on either side runs this
 // whole check: the realm's arrives as a new contracts/realm/, the application's
-// as the pull request itself. The last line names both revisions.
+// as the pull request itself. APIARY runs it too, against its own realm file
+// and stack image (REALM_FILE, KEYCLOAK_IMAGE). The last line names both
+// revisions.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import {
@@ -36,8 +38,10 @@ const REALM_FILE = join(
   import.meta.dirname,
   '../../contracts/realm/apiary-realm.json',
 )
-/** The image APIARY's keycloak stack runs; move it when that stack moves. */
+/** The image APIARY's keycloak stack runs; move it when that stack moves.
+ * APIARY's own job passes the stack's image as KEYCLOAK_IMAGE. */
 const KEYCLOAK_IMAGE =
+  process.env.KEYCLOAK_IMAGE ??
   'ghcr.io/xore-inc/base-keycloak:26.8.4@sha256:03b14bf58caba275fc9e58fd3e3110b90f348e2ce9b28d11b768275d1187ac77'
 const STORE_IMAGE =
   'valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c'
