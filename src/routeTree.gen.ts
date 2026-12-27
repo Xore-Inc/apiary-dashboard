@@ -99,6 +99,7 @@ import { Route as LayoutAgentCampaignsIdRulesRouteImport } from './routes/_layou
 import { Route as LayoutAlertsKeyIndexRouteImport } from './routes/_layout/alerts.$key.index'
 import { Route as LayoutAlertsKeyEvidenceRouteImport } from './routes/_layout/alerts.$key.evidence'
 import { Route as LayoutAlertsKeyMembersRouteImport } from './routes/_layout/alerts.$key.members'
+import { Route as LayoutAnalysisCompareIdRouteImport } from './routes/_layout/analysis.compare.$id'
 import { Route as LayoutAsnAsnIndexRouteImport } from './routes/_layout/asn.$asn.index'
 import { Route as LayoutAsnAsnBreakdownRouteImport } from './routes/_layout/asn.$asn.breakdown'
 import { Route as LayoutAsnAsnEventsRouteImport } from './routes/_layout/asn.$asn.events'
@@ -687,6 +688,11 @@ const LayoutAlertsKeyMembersRoute = LayoutAlertsKeyMembersRouteImport.update({
   id: '/members',
   path: '/members',
   getParentRoute: () => LayoutAlertsKeyRoute,
+} as any)
+const LayoutAnalysisCompareIdRoute = LayoutAnalysisCompareIdRouteImport.update({
+  id: '/analysis/compare/$id',
+  path: '/analysis/compare/$id',
+  getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutAsnAsnIndexRoute = LayoutAsnAsnIndexRouteImport.update({
   id: '/',
@@ -1507,6 +1513,7 @@ export interface FileRoutesByFullPath {
   '/agent-campaigns/$id/rules': typeof LayoutAgentCampaignsIdRulesRoute
   '/alerts/$key/evidence': typeof LayoutAlertsKeyEvidenceRoute
   '/alerts/$key/members': typeof LayoutAlertsKeyMembersRoute
+  '/analysis/compare/$id': typeof LayoutAnalysisCompareIdRoute
   '/asn/$asn/breakdown': typeof LayoutAsnAsnBreakdownRoute
   '/asn/$asn/events': typeof LayoutAsnAsnEventsRoute
   '/asn/$asn/networks': typeof LayoutAsnAsnNetworksRoute
@@ -1713,6 +1720,7 @@ export interface FileRoutesByTo {
   '/agent-campaigns/$id/rules': typeof LayoutAgentCampaignsIdRulesRoute
   '/alerts/$key/evidence': typeof LayoutAlertsKeyEvidenceRoute
   '/alerts/$key/members': typeof LayoutAlertsKeyMembersRoute
+  '/analysis/compare/$id': typeof LayoutAnalysisCompareIdRoute
   '/asn/$asn/breakdown': typeof LayoutAsnAsnBreakdownRoute
   '/asn/$asn/events': typeof LayoutAsnAsnEventsRoute
   '/asn/$asn/networks': typeof LayoutAsnAsnNetworksRoute
@@ -1933,6 +1941,7 @@ export interface FileRoutesById {
   '/_layout/agent-campaigns/$id/rules': typeof LayoutAgentCampaignsIdRulesRoute
   '/_layout/alerts/$key/evidence': typeof LayoutAlertsKeyEvidenceRoute
   '/_layout/alerts/$key/members': typeof LayoutAlertsKeyMembersRoute
+  '/_layout/analysis/compare/$id': typeof LayoutAnalysisCompareIdRoute
   '/_layout/asn/$asn/breakdown': typeof LayoutAsnAsnBreakdownRoute
   '/_layout/asn/$asn/events': typeof LayoutAsnAsnEventsRoute
   '/_layout/asn/$asn/networks': typeof LayoutAsnAsnNetworksRoute
@@ -2155,6 +2164,7 @@ export interface FileRouteTypes {
     | '/agent-campaigns/$id/rules'
     | '/alerts/$key/evidence'
     | '/alerts/$key/members'
+    | '/analysis/compare/$id'
     | '/asn/$asn/breakdown'
     | '/asn/$asn/events'
     | '/asn/$asn/networks'
@@ -2361,6 +2371,7 @@ export interface FileRouteTypes {
     | '/agent-campaigns/$id/rules'
     | '/alerts/$key/evidence'
     | '/alerts/$key/members'
+    | '/analysis/compare/$id'
     | '/asn/$asn/breakdown'
     | '/asn/$asn/events'
     | '/asn/$asn/networks'
@@ -2580,6 +2591,7 @@ export interface FileRouteTypes {
     | '/_layout/agent-campaigns/$id/rules'
     | '/_layout/alerts/$key/evidence'
     | '/_layout/alerts/$key/members'
+    | '/_layout/analysis/compare/$id'
     | '/_layout/asn/$asn/breakdown'
     | '/_layout/asn/$asn/events'
     | '/_layout/asn/$asn/networks'
@@ -3373,6 +3385,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/alerts/$key/members'
       preLoaderRoute: typeof LayoutAlertsKeyMembersRouteImport
       parentRoute: typeof LayoutAlertsKeyRoute
+    }
+    '/_layout/analysis/compare/$id': {
+      id: '/_layout/analysis/compare/$id'
+      path: '/analysis/compare/$id'
+      fullPath: '/analysis/compare/$id'
+      preLoaderRoute: typeof LayoutAnalysisCompareIdRouteImport
+      parentRoute: typeof LayoutRoute
     }
     '/_layout/asn/$asn/': {
       id: '/_layout/asn/$asn/'
@@ -4713,6 +4732,7 @@ interface LayoutRouteChildren {
   LayoutReportsIndexRoute: typeof LayoutReportsIndexRoute
   LayoutRevdeckIndexRoute: typeof LayoutRevdeckIndexRoute
   LayoutSensorsIndexRoute: typeof LayoutSensorsIndexRoute
+  LayoutAnalysisCompareIdRoute: typeof LayoutAnalysisCompareIdRoute
   LayoutCanarytokensTriggersIdRoute: typeof LayoutCanarytokensTriggersIdRoute
   LayoutClustersKindValueRoute: typeof LayoutClustersKindValueRouteWithChildren
   LayoutInvestigateCidrCidrRoute: typeof LayoutInvestigateCidrCidrRoute
@@ -4806,6 +4826,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutReportsIndexRoute: LayoutReportsIndexRoute,
   LayoutRevdeckIndexRoute: LayoutRevdeckIndexRoute,
   LayoutSensorsIndexRoute: LayoutSensorsIndexRoute,
+  LayoutAnalysisCompareIdRoute: LayoutAnalysisCompareIdRoute,
   LayoutCanarytokensTriggersIdRoute: LayoutCanarytokensTriggersIdRoute,
   LayoutClustersKindValueRoute: LayoutClustersKindValueRouteWithChildren,
   LayoutInvestigateCidrCidrRoute: LayoutInvestigateCidrCidrRoute,
@@ -4870,13 +4891,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

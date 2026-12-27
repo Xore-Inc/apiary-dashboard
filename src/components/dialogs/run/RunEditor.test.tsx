@@ -121,3 +121,20 @@ it('says when the address or file has to be given again', () => {
   show(true)
   expect(screen.getByText('Choose what to analyze again')).toBeTruthy()
 })
+
+it('leads to the comparison once both runs are queued (APIARY#4674)', async () => {
+  queue.mockResolvedValue({
+    run: null,
+    reused: false,
+    shares: [],
+    comparison: { id: 'cmp_1', name: 'A and B' },
+  })
+  show()
+  press('Run analysis')
+  expect(await screen.findByText('Both runs are queued')).toBeTruthy()
+  expect(
+    screen
+      .getByRole('link', { name: 'Open the comparison' })
+      .getAttribute('href'),
+  ).toBe('/analysis/compare/cmp_1')
+})

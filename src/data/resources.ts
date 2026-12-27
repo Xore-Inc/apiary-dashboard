@@ -128,6 +128,8 @@ import {
   getSessionDetail,
   getSessionUser,
   getRunShareAccess,
+  checkRunComparison,
+  getRunComparison,
   getSettings,
   getShellConfig,
   getSourceEvents,
@@ -525,6 +527,18 @@ export const runViewerDebugQuery = resource(
 export const recentWorkbenchRunsQuery = resource(
   'getRecentWorkbenchRuns',
   getRecentWorkbenchRuns,
+  'live',
+)
+/** APIARY#4674: a comparison (its runs move while it is open), and what one
+ * would run. */
+export const runComparisonQuery = resource(
+  'getRunComparison',
+  getRunComparison,
+  'live',
+)
+export const runComparisonCheckQuery = resource(
+  'checkRunComparison',
+  checkRunComparison,
   'live',
 )
 /** The new-run dialog's sample picker (#578): the backend's options for the

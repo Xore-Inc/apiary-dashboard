@@ -21,11 +21,13 @@ import { queuedMessage } from '#/components/analyzers/WorkbenchRuns'
 import { describeError } from '#/lib/actionError'
 import { isLiveRoute } from '#/lib/liveView'
 import { pageFor } from '#/lib/nav'
+import { comparisonHref } from '#/lib/newRun'
 import type { NewRunSearch } from '#/lib/newRun'
 import { ARCHIVE_OLDEST_HREF, isRunLimitRefusal } from '#/lib/runArchive'
 import { useHandedState } from '#/lib/useTypedText'
 import { useUnsavedGuard } from '#/lib/useUnsavedGuard'
 import { BrowserOnlyBody, ProBody, SimpleBody } from './Bodies'
+import { ComparePanel } from './ComparePanel'
 import { PresetBar } from './PresetBar'
 import { SharesMade } from './SharesMade'
 import { EditorActions, EditorTabs, RUN_PANEL_ID } from './TopBar'
@@ -126,6 +128,7 @@ export function RunEditor({
             />
           )}
           <EditorTabs d={d} />
+          {d.comparing && <ComparePanel d={d} />}
           {pro && <PresetBar d={d} />}
           <VStack ref={panel} tabIndex={-1} id={RUN_PANEL_ID} role="tabpanel">
             {d.state.tab === 'browser' ? (
@@ -203,8 +206,16 @@ function Submit({
           onClick={d.applyAuto}
         />
       )}
+      {!d.comparing && (
+        <Button
+          label="Compare two setups"
+          variant="secondary"
+          isDisabled={d.blockers.length > 0}
+          onClick={d.compare}
+        />
+      )}
       <Button
-        label="Run analysis"
+        label={d.comparing ? 'Run both' : 'Run analysis'}
         variant="primary"
         isLoading={d.busy}
         isDisabled={d.blockers.length > 0}
@@ -226,7 +237,7 @@ function Queued({
   onCopied: () => void
   back?: string
 }) {
-  const { run, reused, shares } = queued
+  const { run, reused, shares, comparison } = queued
   const live = run?.children.find((c) => isLiveRoute(c.analyzerWire))
   return (
     <>
@@ -234,6 +245,17 @@ function Queued({
         <Banner
           status={reused ? 'info' : 'success'}
           {...queuedMessage({ run, reused })}
+        />
+      )}
+      {comparison && (
+        <Banner
+          status={reused ? 'info' : 'success'}
+          title={
+            reused
+              ? 'This comparison was already queued'
+              : 'Both runs are queued'
+          }
+          description={`${comparison.name}: the second starts when the first has ended.`}
         />
       )}
       {shares.length > 0 && (
@@ -251,6 +273,11 @@ function Queued({
         </>
       )}
       <HStack gap={4} wrap="wrap" vAlign="center">
+        {comparison && (
+          <ActionLink href={comparisonHref(comparison.id)}>
+            Open the comparison
+          </ActionLink>
+        )}
         {run && live && (
           <ActionLink href={`/live/${run.id}/${live.analyzerWire}`}>
             Watch the run

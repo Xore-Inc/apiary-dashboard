@@ -132,6 +132,7 @@ import {
   capturedPayload,
   capturedPayloads,
   createWorkbenchRunBody,
+  runComparisonBody,
   ghidraAnalysis,
   githubAnalysis,
   githubAnalysisPage,
@@ -274,6 +275,9 @@ import type {
   OpenShareLinkWire,
   RunShareAccessWire,
   RequestExplanationWire,
+  RunComparisonCancelWire,
+  RunComparisonPreviewWire,
+  RunComparisonWire,
   FamilyHintsWire,
   RunTagsWire,
   AutomationProfileWire,
@@ -3187,6 +3191,41 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
   return queuedRun(wire)
 }
 
+/** The comparison routes (APIARY#4674). The backend checks both setups, works
+ * out their differences and keeps the runs together; its answers go to the
+ * page as they are. */
+const COMPARISONS = '/api/v1/workbench/comparisons'
+const checkRunComparison: Backend['checkRunComparison'] = (config) =>
+  postValue<RunComparisonPreviewWire>(
+    'checkRunComparison',
+    `${COMPARISONS}/preview`,
+    runComparisonBody(config),
+    { mounted: true, user: callerOf() },
+  )
+const startRunComparison: Backend['startRunComparison'] = (config) =>
+  postValue<{ comparison: RunComparisonWire; reused: boolean }>(
+    'startRunComparison',
+    COMPARISONS,
+    runComparisonBody(config),
+    { mounted: true, user: callerOf() },
+  )
+const getRunComparison: Backend['getRunComparison'] = async (id) =>
+  (
+    await get<{ comparison: RunComparisonWire }>(
+      'getRunComparison',
+      `${COMPARISONS}/${encodeURIComponent(id)}`,
+      {},
+      { mounted: true, user: callerOf() },
+    )
+  )?.comparison ?? null
+const cancelRunComparison: Backend['cancelRunComparison'] = (id) =>
+  postValue<RunComparisonCancelWire>(
+    'cancelRunComparison',
+    `${COMPARISONS}/${encodeURIComponent(id)}/cancel`,
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
 /** POST /api/v1/workbench/runs/{id}/again (apiary-dashboard#683): the backend
  * copies every setting and refuses what it can no longer repeat. */
 const runAgain: Backend['runAgain'] = async (runId) =>
@@ -3878,14 +3917,10 @@ const setRunPresetPrefs: Backend['setRunPresetPrefs'] = async (prefs) => {
   return runPresetPrefsOf(wire.prefs)
 }
 
-const setRunChild: Backend['setRunChild'] = async (
-  runId,
-  analyzerId,
-  action,
-) => {
+const setRunChild: Backend['setRunChild'] = async (runId, analyzer, action) => {
   const wire = await postValue<WorkbenchRunEnvelopeWire>(
     'setRunChild',
-    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`,
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzer)}/${action}`,
     {},
     { mounted: true, user: callerOf() },
   )
@@ -5790,6 +5825,10 @@ const LIVE: Backend = {
   openSharedRun,
   getRunShareAccess,
   setRunChild,
+  checkRunComparison,
+  startRunComparison,
+  getRunComparison,
+  cancelRunComparison,
   startLiveView,
   liveControl,
   getAttackTechniques,

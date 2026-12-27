@@ -1388,6 +1388,97 @@ export interface WorkbenchRunWire {
   archived?: boolean
   archived_at?: string
   archived_by?: string
+  /** APIARY#4674: the comparison this run is one side of. */
+  comparison?: { id: string; label: string }
+}
+
+/** POST /api/v1/workbench/comparisons and .../preview (APIARY#4674): one
+ * sample or address, and exactly two variants of what runs on it. */
+export interface RunComparisonBody extends Omit<
+  CreateWorkbenchRunBody,
+  'analyzers' | 'recipe_id' | 'recipe_revision' | 'recipe_name'
+> {
+  operation_id: string
+  name: string
+  variants: Array<{ label: string; analyzers: WorkbenchSelectionWire[] }>
+}
+
+/** What a comparison would run, worked out by the backend. */
+export interface RunComparisonPreviewWire {
+  ok: boolean
+  reasons: string[]
+  variants: Array<{
+    member: string
+    label: string
+    ok: boolean
+    reason: string
+    sandbox?: string | null
+    guest_seconds?: number
+    image?: string
+  }>
+  differences: RunDifferenceWire[]
+  unchanged: Array<{ setting: string; value: string }>
+  guest_seconds: number
+  guest_text: string
+  order_text: string
+  /** The sandboxes a comparison cannot use, and why. */
+  left_out: Array<{ analyzer_id: string; text: string }>
+  quota: { active: number; max: number; runs: number }
+}
+
+export interface RunDifferenceWire extends Record<string, unknown> {
+  setting: string
+  a: string
+  b: string
+}
+
+/** GET /api/v1/workbench/comparisons/{id}. */
+export interface RunComparisonWire {
+  id: string
+  name: string
+  owner: string
+  payload_sha256: string
+  url?: { url?: string; mode?: string } | null
+  created_at: string
+  state: string
+  state_text: string
+  cancelled_at: string
+  cancelled_by: string
+  cancelable: boolean
+  members: Array<{
+    member: string
+    label: string
+    run_id: string
+    state: string
+    state_text: string
+    reason: string
+    retryable: boolean
+    children: Array<{
+      analyzer_id: string
+      display_name: string
+      state: string
+      reason: string
+      summary: string
+      retryable: boolean
+      attempts: number
+    }>
+    image?: { planned: string; started: string; changed: boolean }
+  }>
+  differences: RunDifferenceWire[]
+  unchanged: Array<{ setting: string; value: string }>
+  image_note: string
+  compare: { ready: boolean; reason: string }
+}
+
+/** What cancelling did to each run. */
+export interface RunComparisonCancelWire {
+  comparison: RunComparisonWire
+  outcome: Array<{
+    member: string
+    label: string
+    cancelled: boolean
+    text: string
+  }>
 }
 
 /** The caller's own runs that count toward the per-owner limit, as the

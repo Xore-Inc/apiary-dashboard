@@ -13,6 +13,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   analyzerCatalogQuery,
   payloadAnalysisQuery,
+  runComparisonCheckQuery,
   runPresetsQuery,
   runTargetsQuery,
   workbenchRecipesQuery,
@@ -23,6 +24,7 @@ import {
   saveRunPresetWrite,
   setRunPresetPrefsWrite,
   startAnalysisRunWrite,
+  startRunComparisonWrite,
 } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
 import { useHandedState } from '#/lib/useTypedText'
@@ -38,6 +40,7 @@ import type {
   PayloadUpload,
   QueuedShare,
   RouteRunSpec,
+  RunComparisonConfig,
   RunPreset,
   RunPrivacy,
   RunTool,
@@ -117,6 +120,34 @@ export interface QueuedRun {
   run: WorkbenchRun | null
   reused: boolean
   shares: QueuedShare[]
+  /** APIARY#4674: the comparison, when two setups were queued. */
+  comparison?: { id: string; name: string }
+}
+
+/** What runs and how: the part of the state each side of a comparison has of
+ * its own. The target, the tools and the privacy are shared. */
+const SETUP = [
+  'auto',
+  'picks',
+  'runOptions',
+  'analyzerOptions',
+  'usePreset',
+] as const
+type Setup = Pick<State, (typeof SETUP)[number]>
+const setupOf = (s: Setup): Setup => ({
+  auto: s.auto,
+  picks: s.picks,
+  runOptions: s.runOptions,
+  analyzerOptions: s.analyzerOptions,
+  usePreset: s.usePreset,
+})
+
+/** Two setups of one target (APIARY#4674). The one being edited is the
+ * editor's own state; the other waits here, untouched. */
+interface Comparing {
+  active: 0 | 1
+  labels: [string, string]
+  other: Setup
 }
 
 export interface FailedTool {
@@ -156,6 +187,7 @@ interface State {
   /** Chosen files that are not in the collection. The run waits until each
    * one is retried or removed (#682). */
   toolsFailed: FailedTool[]
+  comparing: Comparing | null
 }
 
 const initialState = (init: RunEditorInit): State => ({
@@ -182,6 +214,7 @@ const initialState = (init: RunEditorInit): State => ({
   tools: [],
   toolsBusy: false,
   toolsFailed: [],
+  comparing: null,
 })
 
 async function sha256Hex(file: File): Promise<string> {
@@ -245,6 +278,7 @@ export function useRunEditor(
   const patch = (next: Partial<State>) =>
     setState((cur) => ({ ...cur, ...next }))
   const startRun = useDataMutation(startAnalysisRunWrite())
+  const startComparison = useDataMutation(startRunComparisonWrite())
   const queueAction = useDataMutation(queuePayloadActionWrite())
   const savePreset = useDataMutation(saveRunPresetWrite())
   const setPrefs = useDataMutation(setRunPresetPrefsWrite())
@@ -323,14 +357,15 @@ export function useRunEditor(
     [rows, catalog],
   )
   // The Browser-only tab runs the Browser-only check and nothing else.
-  const picks =
+  const picksOf = (setup: Setup): PickerId[] =>
     state.tab === 'browser'
       ? selectable(rowOf(rows, 'browser'))
-        ? (['browser'] as PickerId[])
+        ? ['browser']
         : []
-      : state.auto
+      : setup.auto
         ? plan.picks
-        : sanitizePicks(state.picks, rows)
+        : sanitizePicks(setup.picks, rows)
+  const picks = picksOf(state)
   const routes = optionRoutes(picks)
   const specs = useMemo(() => {
     const out: Partial<Record<RunOptionRoute, RouteRunSpec>> = {}
@@ -350,8 +385,11 @@ export function useRunEditor(
     useQuery(workbenchRecipesQuery()).data ?? []
 
   /** The options one route runs with: what the operator set, else Auto's, else the route's defaults. */
-  const valueOf = (route: RunOptionRoute): SandboxRunOptions => {
-    const set = state.runOptions[route]
+  const valueOf = (
+    route: RunOptionRoute,
+    setup: Setup = state,
+  ): SandboxRunOptions => {
+    const set = setup.runOptions[route]
     // A URL run names a browser, a file run none: "default" is the guest image's first one (the backend resolves it from the inventory).
     if (set)
       return {
@@ -371,7 +409,7 @@ export function useRunEditor(
       ...defaultRunOptions(spec),
       ...(url ? { browser: 'default' } : {}),
       ...(guarded ? { networkMode: 'guarded' } : {}),
-      ...(state.auto ? plan.options[route] : {}),
+      ...(setup.auto ? plan.options[route] : {}),
     }
   }
   const shared: SandboxRunOptions | undefined = routes.length
@@ -615,8 +653,9 @@ export function useRunEditor(
   const limitOf = (
     id: AnalyzerId,
     info: AnalyzerInfo | undefined,
+    setup: Setup = state,
   ): AnalyzerOptions | undefined =>
-    state.analyzerOptions[id] ?? info?.defaultOptions
+    setup.analyzerOptions[id] ?? info?.defaultOptions
   const infoOf = (id: PickerId): AnalyzerInfo | undefined =>
     rowOf(rows, id)?.info
 
@@ -676,15 +715,23 @@ export function useRunEditor(
   }
   // Autosave writes the selected preset after the operator edits, never on opening.
   const signature = JSON.stringify([picks, state.runOptions, state.privacy])
+  // Nor while two setups are compared: the preset is neither of them.
   useEffect(() => {
-    if (!state.edited || !prefs.autosave || !selectedPreset) return
+    if (!state.edited || !prefs.autosave || !selectedPreset || state.comparing)
+      return
     const handle = window.setTimeout(() => {
       savePreset
         .mutateAsync([presetBody(selectedPreset.name, selectedPreset.id)])
         .catch(() => undefined)
     }, 800)
     return () => window.clearTimeout(handle)
-  }, [signature, state.edited, prefs.autosave, prefs.selectedPreset])
+  }, [
+    signature,
+    state.edited,
+    prefs.autosave,
+    prefs.selectedPreset,
+    state.comparing,
+  ])
   const saveNewPreset = async () => {
     const created = await savePreset.mutateAsync([presetBody(state.presetName)])
     await setPrefs.mutateAsync([
@@ -801,50 +848,140 @@ export function useRunEditor(
         : `${problemCount} options need fixing.`,
     )
 
-  const queue = async (): Promise<QueuedRun> => {
-    const wb = toWorkbench(picks)
+  /** What one setup runs, as the backend takes it. */
+  const analyzersOf = (setup: Setup) => {
+    const chosen = picksOf(setup)
+    const wb = toWorkbench(chosen)
     const options: Partial<Record<AnalyzerId, AnalyzerOptions>> = {}
-    for (const id of picks) {
+    for (const id of chosen) {
       const analyzer = analyzerIdOf(id)
-      const own = analyzer ? limitOf(analyzer, infoOf(id)) : undefined
+      const own = analyzer ? limitOf(analyzer, infoOf(id), setup) : undefined
       if (analyzer && own && wb.analyzers.includes(analyzer))
         options[analyzer] = own
     }
-    const runOptions = Object.fromEntries(
-      routes.map((route) => [route, valueOf(route)]),
+    return {
+      analyzers: wb.analyzers,
+      options,
+      runOptions: Object.fromEntries(
+        optionRoutes(chosen).map((route) => [route, valueOf(route, setup)]),
+      ),
+      wireRoutes: wb.wireRoutes,
+    }
+  }
+  /** What every run of this editor shares. */
+  const shares = {
+    hash,
+    privacy:
+      state.privacy.visibility === 'link'
+        ? state.privacy
+        : { ...state.privacy, shareLinks: undefined },
+    ...(url
+      ? {
+          target: {
+            url,
+            mode:
+              state.urlMode === 'download'
+                ? ('download' as const)
+                : ('open' as const),
+          },
+        }
+      : {}),
+    ...(state.tools.length ? { tools: state.tools } : {}),
+  }
+
+  // ---- Two setups of one target (APIARY#4674) ------------------------------
+  const { comparing } = state
+  const comparison: RunComparisonConfig | null = comparing && {
+    ...shares,
+    operationId: '',
+    name: `${comparing.labels[0]} and ${comparing.labels[1]}`,
+    variants: (comparing.active === 0
+      ? [state, comparing.other]
+      : [comparing.other, state]
+    ).map((setup, i) => ({
+      label: comparing.labels[i],
+      ...analyzersOf(setup),
+    })),
+  }
+  const comparisonText = JSON.stringify(comparison)
+  const settledComparison = useDebouncedValue(comparisonText, 400)
+  const setupBlocked = blockers.length > 0
+  const check = useQuery({
+    ...runComparisonCheckQuery(
+      JSON.parse(settledComparison) as RunComparisonConfig,
+    ),
+    enabled:
+      settledComparison !== 'null' &&
+      settledComparison === comparisonText &&
+      !setupBlocked,
+    placeholderData: keepPreviousData,
+  })
+  // The answer on screen may still be the one for the setups before.
+  const checking =
+    settledComparison !== comparisonText ||
+    check.isPending ||
+    check.isPlaceholderData
+  if (comparing && !setupBlocked) {
+    if (checking && !check.isError) blockers.push('Checking both variants.')
+    else if (check.isError) blockers.push(describeError(check.error))
+    else if (!check.data.ok) blockers.push(...check.data.reasons)
+  }
+  /** Keeps this setup as A and goes on with a copy of it as B. */
+  const compare = () =>
+    change((cur) => ({
+      ...cur,
+      comparing: {
+        active: 1,
+        labels: ['Variant A', 'Variant B'],
+        other: setupOf(cur),
+      },
+    }))
+  const editVariant = (active: 0 | 1) =>
+    setState((cur) =>
+      cur.comparing && cur.comparing.active !== active
+        ? {
+            ...cur,
+            ...cur.comparing.other,
+            comparing: { ...cur.comparing, active, other: setupOf(cur) },
+          }
+        : cur,
     )
+  const nameVariant = (label: string) =>
+    setState((cur) => {
+      if (!cur.comparing) return cur
+      const labels: [string, string] = [...cur.comparing.labels]
+      labels[cur.comparing.active] = label
+      return { ...cur, comparing: { ...cur.comparing, labels } }
+    })
+  /** Goes on with the variant on screen alone. */
+  const stopComparing = () => patch({ comparing: null })
+  // One id per pair of setups: pressing again, or after an answer that got
+  // lost, finds the comparison that was already made.
+  const operation = useRef({ of: '', id: '' })
+
+  const queue = async (): Promise<QueuedRun> => {
+    if (comparison) {
+      if (operation.current.of !== comparisonText)
+        operation.current = { of: comparisonText, id: crypto.randomUUID() }
+      const made = await startComparison.mutateAsync([
+        { ...comparison, operationId: operation.current.id },
+      ])
+      const { id, name } = made.comparison
+      return {
+        run: null,
+        reused: made.reused,
+        shares: [],
+        comparison: { id, name },
+      }
+    }
+    const own = analyzersOf(state)
     let queued: {
       run: WorkbenchRun
       reused: boolean
       shares?: QueuedShare[]
     } | null = null
-    const target = url
-      ? {
-          url,
-          mode:
-            state.urlMode === 'download'
-              ? ('download' as const)
-              : ('open' as const),
-        }
-      : undefined
-    const privacy =
-      state.privacy.visibility === 'link'
-        ? state.privacy
-        : { ...state.privacy, shareLinks: undefined }
-    if (wb.analyzers.length)
-      queued =
-        (await startRun.mutateAsync([
-          {
-            hash,
-            analyzers: wb.analyzers,
-            options,
-            runOptions,
-            privacy,
-            wireRoutes: wb.wireRoutes,
-            ...(target ? { target } : {}),
-            ...(state.tools.length ? { tools: state.tools } : {}),
-          },
-        ])) ?? null
+    if (own.analyzers.length)
+      queued = (await startRun.mutateAsync([{ ...shares, ...own }])) ?? null
     return {
       run: queued?.run ?? null,
       reused: queued?.reused ?? false,
@@ -920,7 +1057,18 @@ export function useRunEditor(
     fieldProblems,
     blockers,
     queue,
-    busy: startRun.isPending || queueAction.isPending,
+    // two setups
+    comparing,
+    comparisonCheck: comparing ? check.data : undefined,
+    checking,
+    /** The first answer is on its way, so its place is kept. */
+    checkWaits: !setupBlocked && check.isLoading,
+    compare,
+    editVariant,
+    nameVariant,
+    stopComparing,
+    busy:
+      startRun.isPending || startComparison.isPending || queueAction.isPending,
     /** Changes the operator has made, so leaving asks first. */
     dirty:
       state.edited ||

@@ -18,11 +18,23 @@ vi.mock('#/data/resources', () => ({
     queryKey: ['catalog', hash, url ?? ''],
     queryFn: () => catalog(),
   }),
-  payloadAnalysisQuery: read('payload'),
+  payloadAnalysisQuery: () => ({
+    queryKey: ['payload'],
+    queryFn: () => payload(),
+  }),
+  runComparisonCheckQuery: (config: unknown) => ({
+    queryKey: ['check', config],
+    queryFn: () => check(config),
+  }),
   runPresetsQuery: read('presets'),
   runTargetsQuery: read('targets'),
   workbenchRecipesQuery: read('recipes'),
 }))
+const payload = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
+const check = vi.hoisted(() => vi.fn<(config: unknown) => Promise<unknown>>())
+const startComparison = vi.hoisted(() =>
+  vi.fn<(vars: unknown) => Promise<unknown>>(),
+)
 const savePreset = vi.hoisted(() =>
   vi.fn<(vars: unknown) => Promise<unknown>>(),
 )
@@ -39,12 +51,22 @@ vi.mock('#/data/writes', () => ({
     reloadRoutes: false,
   }),
   startAnalysisRunWrite: () => ({ mutationFn: vi.fn() }),
+  startRunComparisonWrite: () => ({
+    write: startComparison,
+    invalidates: [],
+    reloadRoutes: false,
+  }),
 }))
 
 const uploadTool = vi.hoisted(() => vi.fn<(file: File) => Promise<unknown>>())
 vi.mock('#/lib/upload', () => ({ uploadTool, uploadSample: vi.fn() }))
 
-beforeEach(() => void catalog.mockResolvedValue(null))
+beforeEach(() => {
+  catalog.mockResolvedValue(null)
+  payload.mockResolvedValue(null)
+  check.mockReset()
+  startComparison.mockReset()
+})
 afterEach(() => {
   cleanup()
   uploadTool.mockReset()
@@ -186,5 +208,110 @@ describe('useRunEditor', () => {
     expect(d.current.state.toolsFailed.map((f) => f.file.name)).toEqual([
       '9.exe',
     ])
+  })
+
+  describe('two setups of one sample (APIARY#4674)', () => {
+    const ok = { ok: true, reasons: [], differences: [], left_out: [] }
+    const comparing = async () => {
+      payload.mockResolvedValue({ payload: { sha256: 'a'.repeat(64) } })
+      catalog.mockResolvedValue({
+        classification: {
+          code: 'pe',
+          category: 'executable',
+          dynamic: true,
+          platform: 'Windows',
+        },
+        analyzers: [
+          {
+            id: 'sandbox',
+            wireId: 'windows-sandbox',
+            label: 'Windows sandbox',
+            available: true,
+            applicable: true,
+            runSpec: emptyRunSpec('windows-sandbox'),
+            defaultOptions: {
+              timeoutSeconds: 300,
+              maxQueueAgeSeconds: 900,
+              retryLimit: 0,
+            },
+            optionSchema: {
+              timeoutMinSeconds: 10,
+              timeoutMaxSeconds: 900,
+              queueAgeMinSeconds: 10,
+              queueAgeMaxSeconds: 900,
+              retryLimitMax: 3,
+            },
+          },
+        ],
+      })
+      const d = editor({ hash: 'a'.repeat(64) })
+      await waitFor(() => expect(d.current.picks).toEqual(['windows']))
+      await waitFor(() => expect(d.current.blockers).toEqual([]))
+      act(() => d.current.setRun({ durationSeconds: 60 }))
+      act(() => d.current.compare())
+      return d
+    }
+    const durations = (config: unknown) =>
+      (
+        config as {
+          variants: Array<{
+            runOptions: Record<string, { durationSeconds: number }>
+          }>
+        }
+      ).variants.map((v) => v.runOptions['windows-sandbox'].durationSeconds)
+
+    it('changes B only, and shows each setup with its own options', async () => {
+      check.mockResolvedValue(ok)
+      const d = await comparing()
+      act(() => d.current.setRun({ durationSeconds: 120 }))
+      expect(d.current.shared?.durationSeconds).toBe(120)
+      act(() => d.current.editVariant(0))
+      expect(d.current.shared?.durationSeconds).toBe(60)
+      act(() => d.current.setRun({ durationSeconds: 90 }))
+      act(() => d.current.editVariant(1))
+      expect(d.current.shared?.durationSeconds).toBe(120)
+      await waitFor(() => expect(d.current.blockers).toEqual([]))
+      expect(durations(check.mock.calls.at(-1)![0])).toEqual([90, 120])
+    })
+
+    it('cannot be queued before the backend has agreed to exactly these setups', async () => {
+      check.mockResolvedValue({
+        ...ok,
+        ok: false,
+        reasons: ['Both are equal.'],
+      })
+      const d = await comparing()
+      expect(d.current.blockers).toEqual(['Checking both variants.'])
+      await waitFor(() =>
+        expect(d.current.blockers).toEqual(['Both are equal.']),
+      )
+      check.mockResolvedValue(ok)
+      act(() => d.current.setRun({ durationSeconds: 120 }))
+      expect(d.current.blockers).toEqual(['Checking both variants.'])
+      await waitFor(() => expect(d.current.blockers).toEqual([]))
+    })
+
+    it('sends the same id again after an answer that got lost, and another for other setups', async () => {
+      check.mockResolvedValue(ok)
+      const d = await comparing()
+      act(() => d.current.setRun({ durationSeconds: 120 }))
+      await waitFor(() => expect(d.current.blockers).toEqual([]))
+      startComparison.mockRejectedValueOnce(new Error('timed out'))
+      startComparison.mockResolvedValue({
+        comparison: { id: 'cmp_1', name: 'n' },
+        reused: true,
+      })
+      await act(() => d.current.queue().catch(() => undefined))
+      const queued = await act(() => d.current.queue())
+      expect(queued.comparison).toEqual({ id: 'cmp_1', name: 'n' })
+      act(() => d.current.setRun({ durationSeconds: 150 }))
+      await act(() => d.current.queue())
+      const ids = startComparison.mock.calls.map(
+        ([vars]) => (vars as [{ operationId: string }])[0].operationId,
+      )
+      expect(ids[0].length).toBeGreaterThanOrEqual(16)
+      expect(ids[1]).toBe(ids[0])
+      expect(ids[2]).not.toBe(ids[0])
+    })
   })
 })

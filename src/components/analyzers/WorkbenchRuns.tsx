@@ -33,6 +33,7 @@ import { useIsAdmin } from '#/lib/session'
 import { RunStateToken } from './RunStateToken'
 import { isTerminalRunState } from '#/data/runState'
 import { isLiveWatchable, liveHref } from '#/lib/liveView'
+import { comparisonHref } from '#/lib/newRun'
 import { ActionLink } from '../ActionLink'
 import { EntityLink } from '../EntityLink'
 
@@ -92,7 +93,11 @@ function ChildRow({
     setBusy(true)
     try {
       await guard(() =>
-        setChild.mutateAsync([run.id, child.analyzerId, action]),
+        setChild.mutateAsync([
+          run.id,
+          child.analyzerWire ?? child.analyzerId,
+          action,
+        ]),
       )
     } finally {
       setBusy(false)
@@ -553,6 +558,11 @@ export function WorkbenchRuns({
               <Text type="code">{`${run.hash.slice(0, 16)}…`}</Text>
             </EntityLink>
             <Text type="supporting">{`${run.payloadKind} · started by ${run.owner} · ${formatDateTime(run.createdAt)}`}</Text>
+            {run.comparison && (
+              <ActionLink href={comparisonHref(run.comparison.id)}>
+                {`${run.comparison.label} of a comparison`}
+              </ActionLink>
+            )}
           </HStack>
           <List density="compact" hasDividers>
             {run.children.map((child) => (
