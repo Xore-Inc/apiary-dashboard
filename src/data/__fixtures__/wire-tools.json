@@ -121,5 +121,267 @@
     "available": false,
     "error": "elasticsearch unreachable",
     "credentials": []
+  },
+  "lifecyclePage": {
+    "placements": [
+      {
+        "about": "Web decoy \u00b7 confirmed by ada",
+        "category": "Web decoy",
+        "confirmedAt": "2026-12-27T00:20:00Z",
+        "evidence": "confirmed by ada",
+        "id": "pl_452cef09c9bc88fd",
+        "label": "intranet page",
+        "memo": "Fixture token",
+        "removedAt": "",
+        "removedBy": "",
+        "removedWhy": "",
+        "team": "",
+        "tokenId": "t2"
+      },
+      {
+        "about": "SSH decoy files \u00b7 written by the decoy file writer, started by ada",
+        "category": "SSH decoy files",
+        "confirmedAt": "2026-12-27T00:30:00Z",
+        "evidence": "written by the decoy file writer, started by ada",
+        "id": "pl_75670eb4e6e06d06",
+        "label": "bait credential file",
+        "memo": "Fixture token",
+        "removedAt": "",
+        "removedBy": "",
+        "removedWhy": "",
+        "team": "",
+        "tokenId": "t2"
+      }
+    ],
+    "tokens": [
+      {
+        "createdAt": "2026-12-27T09:00:00Z",
+        "createdBy": "",
+        "hostname": "",
+        "id": "t2",
+        "memo": "Fixture token",
+        "placement": "2 confirmed",
+        "retirement": "",
+        "type": "adobe_pdf",
+        "url": ""
+      },
+      {
+        "createdAt": "2026-12-27T09:00:00Z",
+        "createdBy": "",
+        "hostname": "",
+        "id": "t1",
+        "memo": "Fixture token, retired",
+        "placement": "unknown",
+        "retiredAt": "2026-12-27T02:49:48.463633046+00:00",
+        "retirement": "retired",
+        "type": "web",
+        "url": ""
+      }
+    ],
+    "totals": {
+      "asOf": "2026-12-27T02:49:48.466250593+00:00",
+      "complete": true,
+      "minted": 2,
+      "placed": 1,
+      "placementUnknown": 0,
+      "placements": 2,
+      "retired": 1,
+      "targets": 2
+    },
+    "totalsText": "2 minted, 1 retired. Of the 1 in service, 1 with a confirmed placement (2 places, 2 distinct targets) and 0 with placement unknown. Benchmark tokens are not counted."
+  },
+  "lifecycleDetail": {
+    "actions": {
+      "download": true,
+      "place": true,
+      "recheck": false,
+      "replace": false,
+      "retire": true
+    },
+    "categories": [
+      {
+        "label": "SSH decoy files",
+        "value": "ssh_files"
+      },
+      {
+        "label": "Web decoy",
+        "value": "web_decoy"
+      },
+      {
+        "label": "File share or document store",
+        "value": "file_share"
+      },
+      {
+        "label": "Mail",
+        "value": "mail"
+      },
+      {
+        "label": "Workstation or server",
+        "value": "endpoint"
+      },
+      {
+        "label": "Code or configuration repository",
+        "value": "code"
+      },
+      {
+        "label": "Other",
+        "value": "other"
+      }
+    ],
+    "firings": {
+      "rows": [
+        {
+          "about": "web \u00b7 192.0.2.9 \u00b7 curl/8",
+          "hasEvent": true,
+          "id": "evt1",
+          "location": "",
+          "memo": "Fixture token",
+          "srcIp": "192.0.2.9",
+          "tokenId": "t2",
+          "triggeredAt": "2026-12-27T01:00:00Z",
+          "type": "web",
+          "userAgent": "curl/8"
+        }
+      ],
+      "total": 1
+    },
+    "placements": [
+      {
+        "about": "File share or document store \u00b7 platform \u00b7 confirmed by ada",
+        "category": "File share or document store",
+        "confirmedAt": "2026-12-27T00:00:00Z",
+        "evidence": "confirmed by ada",
+        "id": "pl_17a54b92fd239ba0",
+        "label": "finance share",
+        "removedAt": "2026-12-27T00:10:00Z",
+        "removedBy": "ada",
+        "removedWhy": "removed by an operator",
+        "team": "platform"
+      },
+      {
+        "about": "Web decoy \u00b7 confirmed by ada",
+        "category": "Web decoy",
+        "confirmedAt": "2026-12-27T00:20:00Z",
+        "evidence": "confirmed by ada",
+        "id": "pl_452cef09c9bc88fd",
+        "label": "intranet page",
+        "removedAt": "",
+        "removedBy": "",
+        "removedWhy": "",
+        "team": ""
+      },
+      {
+        "about": "SSH decoy files \u00b7 written by the decoy file writer, started by ada",
+        "category": "SSH decoy files",
+        "confirmedAt": "2026-12-27T00:30:00Z",
+        "evidence": "written by the decoy file writer, started by ada",
+        "id": "pl_75670eb4e6e06d06",
+        "label": "bait credential file",
+        "removedAt": "",
+        "removedBy": "",
+        "removedWhy": "",
+        "team": ""
+      }
+    ],
+    "replacedBy": [],
+    "replaces": "t1",
+    "retirement": null,
+    "token": {
+      "createdAt": "2026-12-27T09:00:00Z",
+      "createdBy": "",
+      "hostname": "",
+      "id": "t2",
+      "memo": "Fixture token",
+      "placement": "2 confirmed",
+      "retirement": "",
+      "type": "adobe_pdf",
+      "url": ""
+    }
+  },
+  "lifecycleRetired": {
+    "actions": {
+      "download": false,
+      "place": false,
+      "recheck": false,
+      "replace": true,
+      "retire": false
+    },
+    "categories": [
+      {
+        "label": "SSH decoy files",
+        "value": "ssh_files"
+      },
+      {
+        "label": "Web decoy",
+        "value": "web_decoy"
+      },
+      {
+        "label": "File share or document store",
+        "value": "file_share"
+      },
+      {
+        "label": "Mail",
+        "value": "mail"
+      },
+      {
+        "label": "Workstation or server",
+        "value": "endpoint"
+      },
+      {
+        "label": "Code or configuration repository",
+        "value": "code"
+      },
+      {
+        "label": "Other",
+        "value": "other"
+      }
+    ],
+    "firings": {
+      "rows": [
+        {
+          "about": "web \u00b7 192.0.2.9 \u00b7 curl/8",
+          "hasEvent": true,
+          "id": "evt1",
+          "location": "",
+          "memo": "Fixture token",
+          "srcIp": "192.0.2.9",
+          "tokenId": "t2",
+          "triggeredAt": "2026-12-27T01:00:00Z",
+          "type": "web",
+          "userAgent": "curl/8"
+        }
+      ],
+      "total": 1
+    },
+    "placements": [],
+    "replacedBy": [],
+    "replaces": "",
+    "retirement": {
+      "about": "asked by ada \u00b7 leaked",
+      "attempts": [
+        {
+          "at": "2026-12-27T02:49:48.459403035+00:00",
+          "by": "ada",
+          "reason": "leaked"
+        }
+      ],
+      "headline": "retired: the token service acknowledged the delete",
+      "reason": "leaked",
+      "requestedAt": "2026-12-27T02:49:48.459403035+00:00",
+      "retiredAt": "2026-12-27T02:49:48.463633046+00:00",
+      "state": "retired"
+    },
+    "token": {
+      "createdAt": "2026-12-27T09:00:00Z",
+      "createdBy": "",
+      "hostname": "",
+      "id": "t1",
+      "memo": "Fixture token, retired",
+      "placement": "unknown",
+      "retiredAt": "2026-12-27T02:49:48.463633046+00:00",
+      "retirement": "retired",
+      "type": "web",
+      "url": ""
+    }
   }
 }

@@ -402,7 +402,11 @@ describe('which queries the real backend answers', () => {
         // tools (#80)
         'createCanarytoken',
         'createRunShare',
+        'getCanarytoken',
         'getCanarytokens',
+        'placeCanarytoken',
+        'retireCanarytoken',
+        'unplaceCanarytoken',
         'getCredentials',
         'linkCredentialToken',
         'listRunPresets',

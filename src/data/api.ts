@@ -314,6 +314,7 @@ import type {
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
 import type {
+  CanaryDetail,
   RecordFields,
   RecordKind,
   LiveStream,
@@ -1212,6 +1213,45 @@ const getCanarytokens: Backend['getCanarytokens'] = async () =>
     '/api/v1/canarytokens/page',
   )) ?? { types: [], tokens: [], triggers: [] }
 
+/** APIARY#4474, #4475: one token and the three changes to it; the backend's
+ * answers are handed on as they are. */
+const canaryPath = (id: string) =>
+  `/api/v1/canarytokens/${encodeURIComponent(id)}`
+
+const getCanarytoken: Backend['getCanarytoken'] = (id) =>
+  get<CanaryDetail>('getCanarytoken', canaryPath(id), {}, { user: callerOf() })
+
+const placeCanarytoken: Backend['placeCanarytoken'] = async (id, place) => {
+  await guardReadOnly('placeCanarytoken')
+  return postValue<{ changed: boolean }>(
+    'placeCanarytoken',
+    `${canaryPath(id)}/placements`,
+    place,
+  )
+}
+
+const unplaceCanarytoken: Backend['unplaceCanarytoken'] = async (
+  id,
+  placementId,
+) => {
+  await guardReadOnly('unplaceCanarytoken')
+  return postValue<{ changed: boolean }>(
+    'unplaceCanarytoken',
+    `${canaryPath(id)}/placements/${encodeURIComponent(placementId)}/remove`,
+    {},
+  )
+}
+
+const retireCanarytoken: Backend['retireCanarytoken'] = async (id, reason) => {
+  await guardReadOnly('retireCanarytoken')
+  const wire = await postValue<CreatedCanarytokenWire>(
+    'retireCanarytoken',
+    `${canaryPath(id)}/retire`,
+    { reason },
+  )
+  return createdCanarytoken(wire)
+}
+
 /** POST /api/v1/canarytokens (canarytokens.rs `create`, L154).
  *
  * `created_by` is the signed-in operator's OIDC username (#256), the same value
@@ -1236,6 +1276,7 @@ const createCanarytoken: Backend['createCanarytoken'] = async (input) => {
       token_type: input.type,
       memo: input.memo,
       created_by: sessionIdentityOf(callerOf())?.username ?? '',
+      ...(input.replaces ? { replaces: input.replaces } : {}),
       ...(input.snippet
         ? { include_text_snippet: true, text_snippet: input.snippet }
         : {}),
@@ -5766,6 +5807,10 @@ const LIVE: Backend = {
   // Tools (#80)
   getCanarytokens,
   createCanarytoken,
+  getCanarytoken,
+  placeCanarytoken,
+  retireCanarytoken,
+  unplaceCanarytoken,
   getCredentials,
   provisionCredential,
   rotateCredential,

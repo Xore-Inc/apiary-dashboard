@@ -44,6 +44,7 @@ import {
   getPayloadsPage,
   getAuthEvents,
   getCampaign,
+  getCanarytoken,
   getCanarytokens,
   getCapeRun,
   getCapeRuns,
@@ -318,6 +319,11 @@ export const authEventsQuery = resource(
 export const credentialsQuery = resource(
   'getCredentials',
   getCredentials,
+  'normal',
+)
+export const canarytokenQuery = resource(
+  'getCanarytoken',
+  getCanarytoken,
   'normal',
 )
 export const canarytokensQuery = resource(

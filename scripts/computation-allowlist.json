@@ -7,7 +7,6 @@
   "components/analyzers/SandboxResult.tsx": 5,
   "components/analyzers/WorkbenchRuns.tsx": 2,
   "components/details/AgentCampaign.tsx": 1,
-  "components/details/Canary.tsx": 1,
   "components/details/Report.tsx": 1,
   "components/Detections.tsx": 1,
   "components/dialogs/run/AnalyzerPanel.tsx": 3,

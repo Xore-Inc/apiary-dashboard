@@ -37,6 +37,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getSandboxVncBridge',
   'getCredentialPairs',
   'getCredentials',
+  // One canarytoken with its places and firings (APIARY#4474).
+  'getCanarytoken',
   'getMail',
   'getArtifacts',
   'getArtifactFile',

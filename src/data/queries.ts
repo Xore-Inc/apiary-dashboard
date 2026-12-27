@@ -42,6 +42,21 @@ const archiveRunsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
 
+const placeCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('placeCanarytoken', data)) as Json)
+export const placeCanarytoken = announced('placeCanarytoken', placeCanarytokenFn) as Queries['placeCanarytoken']
+
+const unplaceCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('unplaceCanarytoken', data)) as Json)
+export const unplaceCanarytoken = announced('unplaceCanarytoken', unplaceCanarytokenFn) as Queries['unplaceCanarytoken']
+
+const retireCanarytokenFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('retireCanarytoken', data)) as Json)
+export const retireCanarytoken = announced('retireCanarytoken', retireCanarytokenFn) as Queries['retireCanarytoken']
+
 const createCanarytokenFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createCanarytoken', data)) as Json)
@@ -171,6 +186,11 @@ const getCampaignFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCampaign', data)) as Json)
 export const getCampaign = announced('getCampaign', getCampaignFn) as Queries['getCampaign']
+
+const getCanarytokenFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCanarytoken', data)) as Json)
+export const getCanarytoken = announced('getCanarytoken', getCanarytokenFn) as Queries['getCanarytoken']
 
 const getCanarytokensFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

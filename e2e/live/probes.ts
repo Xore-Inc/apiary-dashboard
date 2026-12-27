@@ -95,6 +95,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
+  // APIARY#4474, #4475: a token that does not exist; nothing is written and
+  // the token service is not asked.
+  getCanarytoken: () => [NONE],
+  placeCanarytoken: () => [
+    NONE,
+    { category: 'other', label: 'live authorization probe', team: '' },
+  ],
+  unplaceCanarytoken: () => [NONE, NONE],
+  retireCanarytoken: () => [NONE, 'live authorization probe'],
   // APIARY#4399: a run that does not exist; nothing is read or queued.
   getRequestExplanation: () => [NONE, 'windows-sandbox', NONE],
   requestExplanation: () => [NONE, 'windows-sandbox', NONE],

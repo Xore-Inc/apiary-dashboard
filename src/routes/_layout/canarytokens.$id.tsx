@@ -1,28 +1,25 @@
+import { useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { HStack } from '@astryxdesign/core/Stack'
+import { CanaryTokenDialog } from '#/components/dialogs/CanaryTokenDialog'
 import { pageSsr } from '#/lib/pageSsr'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
-import type { ResourceData } from '#/lib/query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { TokenInspector } from '#/components/details/Canary'
-import { canarytokensQuery } from '#/data/resources'
+import { canarytokenQuery, canarytokensQuery } from '#/data/resources'
 import { EntityFrame } from '#/components/EntityFrame'
 import { NotFound } from '#/components/NotFound'
 import { formatDateTime } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 
-/** The token the page is about, with every trigger, from the list's read. */
-const pick = (data: ResourceData<typeof canarytokensQuery>, id: string) => {
-  const token = data.tokens.find((t) => t.id === id)
-  return token && { ...token, triggers: data.triggers }
-}
-
 export const Route = createFileRoute('/_layout/canarytokens/$id')({
   ssr: pageSsr,
   loader: async ({ params, context }) => {
-    const row = pick(await ensure(context, canarytokensQuery()), params.id)
-    if (!row) throw notFound()
-    return row
+    const detail = await ensure(context, canarytokenQuery(params.id))
+    if (!detail) throw notFound()
+    return detail
   },
   notFoundComponent: MissingToken,
   component: CanaryTokenPage,
@@ -44,26 +41,57 @@ function MissingToken() {
 
 function CanaryTokenPage() {
   const { id } = Route.useParams()
-  const list = usePageQuery(canarytokensQuery())
-  const d = list && pick(list, id)
   const isAdmin = useIsAdmin()
   if (!isAdmin) return <MissingToken />
+  return <CanaryToken id={id} />
+}
+
+/** A new token that names the retired one as its predecessor (APIARY#4475). */
+function Replacement({ of }: { of: string }) {
+  const types = usePageQuery(canarytokensQuery())?.types
+  const [isOpen, setOpen] = useState(false)
+  const navigate = Route.useNavigate()
+  if (!types?.length) return null
+  return (
+    <HStack>
+      <Button
+        label="Create a replacement"
+        size="sm"
+        variant="secondary"
+        onClick={() => setOpen(true)}
+      />
+      {isOpen && (
+        <CanaryTokenDialog
+          types={types}
+          isOpen={isOpen}
+          onOpenChange={setOpen}
+          replaces={of}
+          onCreated={(token) =>
+            void navigate({ to: '/canarytokens/$id', params: { id: token.id } })
+          }
+        />
+      )}
+    </HStack>
+  )
+}
+
+/** The token's own read: every token has its page, however old. */
+function CanaryToken({ id }: { id: string }) {
+  const d = usePageQuery(canarytokenQuery(id))
   return (
     <EntityFrame
       kind="Canarytoken"
-      title={<Pending width={280}>{d?.memo}</Pending>}
+      title={<Pending width={280}>{d?.token.memo}</Pending>}
       basePath={`/canarytokens/${encodeURIComponent(id)}`}
       facts={[
-        { label: 'Type', value: d?.type },
-        { label: 'Created', value: d && formatDateTime(d.createdAt) },
-        { label: 'By', value: d?.createdBy },
+        { label: 'Type', value: d?.token.type },
+        { label: 'Created', value: d && formatDateTime(d.token.createdAt) },
+        { label: 'By', value: d?.token.createdBy },
+        { label: 'Placement', value: d?.token.placement },
       ]}
     >
-      {d ? (
-        <TokenInspector token={d} triggers={d.triggers} />
-      ) : (
-        <SkeletonPanels />
-      )}
+      {d ? <TokenInspector detail={d} /> : <SkeletonPanels />}
+      {d?.actions.replace && <Replacement of={id} />}
     </EntityFrame>
   )
 }

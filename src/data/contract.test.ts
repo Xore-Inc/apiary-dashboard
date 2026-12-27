@@ -136,6 +136,16 @@ import wireOperations from './__fixtures__/wire-operations.json'
 import wireReports from './__fixtures__/wire-reports.json'
 import wireSettings from './__fixtures__/wire-settings.json'
 import wireTools from './__fixtures__/wire-tools.json'
+import type { Queries } from './queries.contract'
+import type { CanaryDetail } from './types'
+
+/** What the token part of /api/v1/canarytokens/page adds up to. */
+type CanaryPage = Required<
+  Pick<
+    Awaited<ReturnType<Queries['getCanarytokens']>>,
+    'tokens' | 'placements' | 'totals' | 'totalsText'
+  >
+>
 
 // ---- compile-time conformance -------------------------------------------------
 //
@@ -584,6 +594,18 @@ describe('tools wire types', () => {
     expect(JSON.stringify([list, store])).not.toContain('auth_token')
     const fired = accepts<CanaryFiredPageWire>()(wireTools.fired)
     expect(fired.rows[0].record.honeypot.token_type).toBe('ms_word')
+  })
+
+  // Captured from the backend (canary_lifecycle.rs `overview` and `detail`).
+  it('accept the canarytoken placement and retirement responses', () => {
+    const page = conforms<CanaryPage>()(wireTools.lifecyclePage)
+    expect(page.totalsText).toContain('distinct targets')
+    const open = conforms<CanaryDetail>()(wireTools.lifecycleDetail)
+    expect(open.actions).toMatchObject({ retire: true, replace: false })
+    expect(open.firings.rows[0]?.hasEvent).toBe(true)
+    const retired = conforms<CanaryDetail>()(wireTools.lifecycleRetired)
+    expect(retired.actions).toMatchObject({ retire: false, replace: true })
+    expect(retired.retirement.attempts).toHaveLength(1)
   })
 
   it('accept the bait credential responses', () => {

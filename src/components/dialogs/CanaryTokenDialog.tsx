@@ -37,11 +37,14 @@ export function CanaryTokenDialog({
   isOpen,
   onOpenChange,
   onCreated,
+  replaces,
 }: {
   types: CanaryTokenType[]
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (token: CanaryToken) => void
+  /** The id of the token the new one takes the place of (APIARY#4475). */
+  replaces?: string
 }) {
   // Minting invalidates the token and credential reads (data/writes.ts).
   const create = useDataMutation(createCanarytokenWrite())
@@ -76,6 +79,7 @@ export function CanaryTokenDialog({
             {
               type,
               memo: memo.trim(),
+              ...(replaces ? { replaces } : {}),
               ...(selected.supportsSnippet && snippet.trim()
                 ? { snippet: snippet.trim() }
                 : {}),
