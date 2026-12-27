@@ -17,6 +17,7 @@ import {
   capeRunQuery,
   githubAnalysisQuery,
   relatedQuery,
+  reputationQuery,
   revDeckRunQuery,
   trailQuery,
 } from '#/data/resources'
@@ -25,6 +26,7 @@ import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisPaths } from '#/components/analyzers/AnalysisPaths'
 import { TrailRegion } from '#/components/finding/TrailRegion'
+import { ReputationPanel } from '#/components/Reputation'
 import { browserTimeZone } from '#/lib/browserZone'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
@@ -38,6 +40,8 @@ export const Route = createFileRoute('/_layout/payloads/$hash/')({
   loader: ({ params, context }) => {
     startQuery(context, trailQuery('file', params.hash, browserTimeZone()))
     startQuery(context, relatedQuery('payload', params.hash))
+    const rep = reputationArgs(params.hash)
+    if (rep) startQuery(context, reputationQuery(rep))
     const [cape, revdeck, github] = analyzerReads(params.hash)
     startQuery(context, cape)
     startQuery(context, revdeck)
@@ -54,6 +58,10 @@ const analyzerReads = (hash: string) =>
     revDeckRunQuery(hash),
     githubAnalysisQuery(hash),
   ] as const
+
+/** Feeds and lookup services know SHA-256 checksums only. */
+const reputationArgs = (hash: string) =>
+  /^[0-9a-f]{64}$/i.test(hash) ? { hashes: [hash.toLowerCase()] } : undefined
 
 const UNAVAILABLE = 'unavailable'
 
@@ -75,6 +83,7 @@ function PayloadOverview() {
   const { hash } = parent.useParams()
   const base = `/payloads/${hash}`
   const [cape, revdeck, github] = useQueries({ queries: analyzerReads(hash) })
+  const rep = reputationArgs(hash)
   // Each line: its result, null when the analyzer has not run, undefined
   // while its read loads, UNAVAILABLE when the read failed.
   const analyses: Array<[string, string, string | null | undefined]> = [
@@ -120,6 +129,17 @@ function PayloadOverview() {
           href={`${base}/indicators`}
         />
       </Grid>
+      {rep && (
+        <Deferred query={reputationQuery(rep)}>
+          {(data) => (
+            <ReputationPanel
+              what="file"
+              data={data}
+              indicator={rep.hashes[0]}
+            />
+          )}
+        </Deferred>
+      )}
       <Panel title="Analysis paths">
         <AnalysisPaths hash={hash} />
       </Panel>
