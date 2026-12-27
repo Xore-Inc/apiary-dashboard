@@ -353,6 +353,7 @@ import type {
   FeedSource,
   AnalysisRunsPage,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -4340,6 +4341,21 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
+ * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
+  (await request<RelatedRuns>(
+    'getRelatedRuns',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/related`,
+    {
+      method: 'GET',
+      search: { page, tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}
  * (apiary-dashboard#612): the run viewer's shell, handed on as the backend
  * wrote it. */
@@ -5759,6 +5775,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,

@@ -57,6 +57,7 @@ import type {
   AnalysisRunsPage,
   AnalysisRunsQuery,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -613,6 +614,13 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** The runs of other samples that share exact evidence with this one
+   * (apiary-dashboard#732). */
+  getRelatedRuns: (
+    runId: string,
+    page: number,
+    tz?: string,
+  ) => Promise<RelatedRuns>
   /** The sandbox run viewer's shell for one analyzer of a run: header,
    * verdict, tags, actions, counts, status line and Key findings
    * (apiary-dashboard#612). */

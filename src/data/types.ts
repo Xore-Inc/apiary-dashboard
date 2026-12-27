@@ -2303,6 +2303,71 @@ export interface RunRecords {
   }
 }
 
+/** One other sample whose runs share exact evidence with the shown run. */
+export interface RelatedRunRow extends Record<string, unknown> {
+  id: string
+  sha256: string
+  name: string
+  run_id: string
+  href: string
+  started: string
+  runs: number
+  runs_text: string
+  reason: string
+  shared_text: string
+  evidence: Array<{
+    id: number
+    kind: string
+    label: string
+    value: string
+    here: string
+    there: string
+    run_id: string
+  }>
+  evidence_total: number
+  evidence_note: string
+  differs: Array<{
+    kind: string
+    label: string
+    only_here: number
+    only_there: number
+    text: string
+  }>
+  not_recorded: string[]
+  setup: { comparable: boolean; here: string; there: string; text: string }
+}
+
+/** The runs of other samples related to one run (apiary-dashboard#732, GET
+ * /api/v1/workbench/runs/{id}/related): found, ranked, paged and worded by
+ * the backend. */
+export interface RelatedRuns {
+  run_id: string
+  sha256: string
+  /** The revision of the ranking's rules. */
+  ranking: string
+  basis: string
+  notice: string
+  recorded: Array<{
+    kind: string
+    label: string
+    count: number
+    recorded: boolean
+    text: string
+  }>
+  compared: { samples: number; runs: number; text: string }
+  not_counted: Array<{
+    kind: string
+    label: string
+    value: string
+    samples: number
+    text: string
+  }>
+  not_counted_total: number
+  pager: { page: number; pages: number; total: number; size: number }
+  empty_text: string
+  rows: RelatedRunRow[]
+}
+
 /** The sandbox run viewer's shell (apiary-dashboard#612, steps 1 and 1a):
  * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}. Every value is the
  * backend's; the viewer only renders it. */

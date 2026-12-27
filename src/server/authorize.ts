@@ -43,6 +43,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifacts',
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
+  'getRelatedRuns',
   'getRunRecords',
   // A model's words on a captured request (APIARY#4399).
   'getRequestExplanation',
