@@ -21,6 +21,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { createServer } from 'node:http'
+import { createServer as createSocketServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -35,8 +36,9 @@ const REALM_FILE = join(
   import.meta.dirname,
   '../../contracts/realm/apiary-realm.json',
 )
+/** The image APIARY's keycloak stack runs; move it when that stack moves. */
 const KEYCLOAK_IMAGE =
-  'quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b'
+  'ghcr.io/xore-inc/base-keycloak:26.8.4@sha256:03b14bf58caba275fc9e58fd3e3110b90f348e2ce9b28d11b768275d1187ac77'
 const STORE_IMAGE =
   'valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c'
 const SESSION_COOKIE = '__Host-apiary_bff'
@@ -250,9 +252,33 @@ const protectedPage = async (sid: string) =>
 const opens = (status: number) =>
   ![301, 302, 303, 307, 401, 403].includes(status)
 
-// Stands in for the backend's live feed only: a stream that says nothing but
-// keep-alives. Every other call is cut off, as with no backend at all.
+/** A token shaped as the backend's; only the sandbox host checks signatures,
+ * and the stand-in below does not. */
+const liveToken = (claims: object) =>
+  `${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${'x'.repeat(32)}`
+const RUN_ID = 'run_0123456789'
+
+// Stands in for the backend's two live calls: the event stream, which says
+// nothing but keep-alives, and the grant for a run's feed. Every other call is
+// cut off, as with no backend at all.
 const backend = createServer((request, response) => {
+  if (request.url?.startsWith(`/api/v1/workbench/runs/${RUN_ID}/live/feed`)) {
+    response.writeHead(200, { 'content-type': 'application/json' })
+    return void response.end(
+      JSON.stringify({
+        token: liveToken({ run: RUN_ID }),
+        run_id: RUN_ID,
+        analyzer_id: 'linux-sandbox',
+        control_mode: 'view',
+        may_control: false,
+        extend_max_seconds: 0,
+        idle_fallback_seconds: 0,
+        duration_seconds: 600,
+        session_ends_at: null,
+        automation_profile: null,
+      }),
+    )
+  }
   if (!request.url?.startsWith('/api/v1/live'))
     return void request.socket.destroy()
   response.writeHead(200, { 'content-type': 'text/event-stream' })
@@ -261,10 +287,24 @@ const backend = createServer((request, response) => {
   response.on('close', () => clearInterval(beat))
 })
 
-/** The live stream as a saved cookie gets it, and whether it is still open. */
-const liveStream = async (sid: string) => {
+// Stands in for the sandbox host's live bridge: it accepts a feed or a view
+// and keeps sending until the dashboard hangs up.
+const bridgeSocket = join(work, 'bridge.sock')
+const bridge = createSocketServer((socket) => {
+  socket.on('error', () => {})
+  socket.once('data', (hello: Buffer) => {
+    const feed = hello.toString().startsWith('APIARY-FEED/1 ')
+    socket.write(feed ? 'OK feed 600\n' : 'OK view 600\n')
+    const beat = setInterval(() => socket.write('{"k":"beat"}\n'), 2000)
+    socket.on('close', () => clearInterval(beat))
+  })
+})
+
+/** A live stream (by default the events one) as a saved cookie gets it, and
+ * whether it is still open. */
+const liveStream = async (sid: string, path = '/api/live') => {
   const stop = new AbortController()
-  const response = await fetch(`${app}/api/live`, {
+  const response = await fetch(`${app}${path}`, {
     headers: { cookie: `${SESSION_COOKIE}=${sid}` },
     signal: stop.signal,
   })
@@ -284,6 +324,49 @@ const liveStream = async (sid: string) => {
   }
 }
 
+const FEED = `/api/live-feed/${RUN_ID}/linux-sandbox`
+
+/** Opens the live view socket in a page of the signed-in browser. Answers the
+ * page, its close code so far (0 while open) and whether anything arrived. */
+const liveView = async (context: BrowserContext, username: string) => {
+  const page = await context.newPage()
+  await page.goto(`${app}/healthz`)
+  await page.evaluate(
+    (token) =>
+      new Promise<void>((settled) => {
+        const state = { frames: 0, closed: 0 }
+        Object.assign(window, { liveView: state })
+        const socket = new WebSocket(
+          `${location.origin.replace(/^http/, 'ws')}/api/live-view`,
+          ['apiary-live.v1', token],
+        )
+        socket.onmessage = () => {
+          state.frames++
+          settled()
+        }
+        socket.onclose = (event) => {
+          state.closed = event.code
+          settled()
+        }
+        setTimeout(settled, 15_000)
+      }),
+    liveToken({
+      run: RUN_ID,
+      route: 'linux-sandbox',
+      actor: username,
+      mode: 'view',
+      exp: Math.floor(Date.now() / 1000) + 60,
+    }),
+  )
+  const state = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { liveView: { frames: number; closed: number } })
+          .liveView,
+    )
+  return { state }
+}
+
 // ---- the run --------------------------------------------------------------
 
 let server: ReturnType<typeof spawn> | undefined
@@ -291,6 +374,7 @@ const cleanup = () => {
   server?.kill()
   backend.closeAllConnections()
   backend.close()
+  bridge.close()
   spawnSync('docker', ['rm', '-fv', kc, store])
   rmSync(work, { recursive: true, force: true })
 }
@@ -317,6 +401,7 @@ try {
     `the realm keeps the transport and redirect rules${broken.length ? `: ${broken.join(', ')}` : ''}`,
   )
   await new Promise<void>((done) => backend.listen(0, '127.0.0.1', done))
+  await new Promise<void>((done) => bridge.listen(bridgeSocket, done))
   // The image has no import directory: it is copied in whole.
   const importDir = join(work, 'import')
   mkdirSync(importDir, { mode: 0o755 })
@@ -396,6 +481,7 @@ try {
       // Without it the idle limit follows that short backend timeout and cuts
       // every open stream after seconds; a deployment's is two minutes.
       BFF_IDLE_TIMEOUT_S: '120',
+      APIARY_LIVE_SOCKET: bridgeSocket,
       SERVICE_TOKEN: 'checks',
       OIDC_ISSUER_URL: `${idp}/realms/apiary`,
       OIDC_ALLOW_INSECURE: '1',
@@ -578,13 +664,36 @@ try {
   await signIn(gone.page, leaver)
   const leaverSid = (await sessionId(gone.context))!
   check(stored(leaverSid)?.role === 'viewer', 'a second viewer signs in')
-  // A connection that stays open has to follow too (#650). Four are opened
-  // before the change; the fourth account is left as it is.
+  // A connection that stays open has to follow too (#650). Each kind is opened
+  // before the change, with one account of each left as it is.
+  const unchangedSid = (await sessionId(three.context))!
+  const keeper = await account('keeper-test', ['access', 'admin'])
+  const kept = await open()
+  await signIn(kept.page, keeper)
+  const feeds = {
+    demoted: await liveStream(adminSid, FEED),
+    removed: await liveStream(leaverSid, FEED),
+    disabled: await liveStream(sid, FEED),
+    unchanged: await liveStream(unchangedSid, FEED),
+  }
+  check(
+    Object.values(feeds).every((f) => f.status === 200 && f.open()),
+    'a signed-in account can open the live run feed',
+  )
+  const views = {
+    demoted: await liveView(two.context, boss.username),
+    unchanged: await liveView(kept.context, keeper.username),
+  }
+  check(
+    (await views.demoted.state()).frames > 0 &&
+      (await views.unchanged.state()).frames > 0,
+    'an administrator can open the live view',
+  )
   const streams = {
     demoted: await liveStream(adminSid),
     removed: await liveStream(leaverSid),
     disabled: await liveStream(sid),
-    unchanged: await liveStream((await sessionId(three.context))!),
+    unchanged: await liveStream(unchangedSid),
   }
   check(
     Object.values(streams).every((s) => s.status === 200 && s.open()),
@@ -612,6 +721,26 @@ try {
     'the stream of an unchanged account stays open',
   )
   streams.unchanged.stop()
+  for (let i = 0; i < 10 && feeds.disabled.open(); i++) await sleep(1000)
+  check(
+    !feeds.demoted.open() && !feeds.removed.open() && !feeds.disabled.open(),
+    'the same changes close the open live run feed',
+  )
+  check(feeds.unchanged.open(), "an unchanged account's run feed stays open")
+  feeds.unchanged.stop()
+  // 4401 is the dashboard's own "signed out or no longer allowed".
+  check(
+    (await views.demoted.state()).closed === 4401,
+    'a removed admin role closes the open live view',
+  )
+  check(
+    (await views.unchanged.state()).closed === 0,
+    "an unchanged administrator's live view stays open",
+  )
+  check(
+    opens(await protectedPage(unchangedSid)) && !!stored(unchangedSid),
+    'an unchanged session goes on past the token refresh',
+  )
   await protectedPage(leaverSid)
   await protectedPage(adminSid)
   // The request that asks Keycloak, and any beside it, may still be served:
@@ -667,6 +796,8 @@ try {
     if (url.pathname.endsWith('/protocol/openid-connect/logout')) ends.push(url)
   })
   await four.page.goto(`${app}/events`)
+  const signedOut = await liveStream(leaving)
+  check(signedOut.open(), 'the live stream opens before sign-out')
   await four.page.evaluate(() => location.assign('/auth/logout'))
   // With Keycloak the signed-out address goes straight on to its form, which
   // asks for the password again because its own session ended.
@@ -679,6 +810,8 @@ try {
     !stored(leaving) && !opens(await protectedPage(leaving)),
     'the cookie saved before sign-out no longer works',
   )
+  for (let i = 0; i < 20 && signedOut.open(); i++) await sleep(1000)
+  check(!signedOut.open(), 'sign-out closes the open live stream')
 
   // The live checks' own sign-in (e2e/live/): two accounts an operator
   // excused from a second factor, before and after they get their one-time code.
