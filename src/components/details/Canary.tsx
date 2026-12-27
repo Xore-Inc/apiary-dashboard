@@ -71,7 +71,7 @@ export function TokenInspector({ detail }: { detail: CanaryDetail }) {
           variant="secondary"
           onClick={() => void navigator.clipboard.writeText(token.url)}
         />
-        {token.artifact && actions.download && (
+        {actions.download && (
           <Button
             label="Download artifact"
             size="sm"
