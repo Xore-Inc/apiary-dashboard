@@ -533,7 +533,12 @@ export interface AttackersPage {
 
 /** GET /api/v1/overview/page (#578): one region of the overview's live
  * view, composed, filtered and written out by the backend. */
-export type OverviewPart = 'head' | 'activity' | 'origins' | 'vectors'
+export type OverviewPart =
+  | 'head'
+  | 'activity'
+  | 'origins'
+  | 'vectors'
+  | 'description'
 
 export interface OverviewPageQuery {
   part: OverviewPart
@@ -627,6 +632,8 @@ export interface OverviewVectors {
 }
 
 export interface OverviewPageAnswer {
+  /** The page's subtitle alone, for the views without the head's tiles (APIARY#4679). */
+  description: { description: string }
   head: OverviewHead
   activity: OverviewActivity
   origins: OverviewOrigins

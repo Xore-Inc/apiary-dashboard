@@ -111,6 +111,16 @@ const VIEWS = [
 ] as const
 type View = (typeof VIEWS)[number]['id']
 
+/** The view and, where it has sections, the one shown: what the deep-dive read
+ * and its cache entry are keyed by (APIARY#4679). */
+const selectionOf = (view: View, section: unknown): [View, string] => {
+  const tab = VIEWS.find((v) => v.id === view)
+  return [
+    view,
+    tab && 'sections' in tab ? sectionOf(tab.sections, section) : '',
+  ]
+}
+
 export const Route = createFileRoute('/_layout/')({
   ssr: pageSsr,
   staticData: {
@@ -146,13 +156,14 @@ export const Route = createFileRoute('/_layout/')({
   // The live view's regions each read their own part of the overview page
   // (#578): the head (tiles, timeline, recent events) is the page's first
   // content and the loader waits for it; the heatmap, the map and the attack
-  // vectors start here and fill in under their own skeletons. The deep-dive
-  // views read their composite only when one of them is open.
+  // vectors start here and fill in under their own skeletons. A deep-dive
+  // view reads only what its open section draws, and its subtitle.
   // The tiles and the attack vectors follow the app-wide range (?range=,
   // APIARY#426, dash#525).
   loaderDeps: ({ search }) => ({
     range: search.range,
     view: search.view,
+    section: search.section,
     vectorSensors: search.vectorSensors,
     activitySensors: search.activitySensors,
   }),
@@ -160,7 +171,14 @@ export const Route = createFileRoute('/_layout/')({
     const window = eventWindow(rangeOf(deps.range))
     const tz = browserTimeZone()
     if (deps.view !== undefined) {
-      startQuery(context, overviewViewsQuery())
+      startQuery(
+        context,
+        overviewViewsQuery(...selectionOf(deps.view, deps.section)),
+      )
+      startQuery(
+        context,
+        overviewPageQuery.description({ part: 'description', tz }),
+      )
       return
     }
     startQuery(
@@ -212,14 +230,18 @@ const seriesOf = (points: SeriesPoint[]) =>
 /** The deep-dive views' read, under its own Suspense boundary: `fallback`
  * while it loads, the panel's backend gap if the backend has no answer. */
 function Views({
+  view,
+  section,
   fallback,
   children,
 }: {
+  view: View
+  section?: string
   fallback: ReactNode
   children: (views: OverviewViews) => ReactNode
 }) {
   return (
-    <Deferred query={overviewViewsQuery()}>
+    <Deferred query={overviewViewsQuery(...selectionOf(view, section))}>
       {(views) =>
         views === undefined ? (
           fallback
@@ -1060,10 +1082,21 @@ function rangeOf(raw: unknown): RangeId | undefined {
 
 function OverviewPage() {
   const { window, tz } = useRegionArgs()
-  const head = useDeferredData(
-    usePageQuery(overviewPageQuery.head({ part: 'head', tz, ...window })),
-  )
   const { view = 'live', section } = Route.useSearch()
+  // The head is the live view's: the other views ask for the subtitle alone.
+  const live = view === 'live'
+  const head = useDeferredData(
+    usePageQuery(
+      live
+        ? overviewPageQuery.head({ part: 'head', tz, ...window })
+        : undefined,
+    ),
+  )
+  const about = usePageQuery(
+    live
+      ? undefined
+      : overviewPageQuery.description({ part: 'description', tz }),
+  )
   // The numbers follow the live stream, at most every refresh interval; the
   // slow-moving reads only when their own freshness has run out (dash#344).
   useLiveRefresh((usePreferences()?.refreshSeconds ?? 10) * 1000, {
@@ -1076,7 +1109,7 @@ function OverviewPage() {
   return (
     <PageFrame
       title="Overview"
-      description={head ? head.description : rangeLabel(range)}
+      description={head?.description ?? about?.description ?? rangeLabel(range)}
     >
       <VStack gap={5}>
         {/* The headline numbers belong to the at-a-glance view; the other
@@ -1087,7 +1120,11 @@ function OverviewPage() {
             <LiveView head={head} />
           </>
         ) : (
-          <Views fallback={<SkeletonPanels count={4} lines={6} />}>
+          <Views
+            view={view}
+            section={section}
+            fallback={<SkeletonPanels count={4} lines={6} />}
+          >
             {(views) => (
               <>
                 {view === 'health' && <HealthView views={views} />}
