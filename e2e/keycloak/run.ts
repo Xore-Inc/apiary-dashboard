@@ -796,6 +796,8 @@ try {
     if (url.pathname.endsWith('/protocol/openid-connect/logout')) ends.push(url)
   })
   await four.page.goto(`${app}/events`)
+  const signedOut = await liveStream(leaving)
+  check(signedOut.open(), 'the live stream opens before sign-out')
   await four.page.evaluate(() => location.assign('/auth/logout'))
   // With Keycloak the signed-out address goes straight on to its form, which
   // asks for the password again because its own session ended.
@@ -808,6 +810,8 @@ try {
     !stored(leaving) && !opens(await protectedPage(leaving)),
     'the cookie saved before sign-out no longer works',
   )
+  for (let i = 0; i < 20 && signedOut.open(); i++) await sleep(1000)
+  check(!signedOut.open(), 'sign-out closes the open live stream')
 
   // The live checks' own sign-in (e2e/live/): two accounts an operator
   // excused from a second factor, before and after they get their one-time code.
