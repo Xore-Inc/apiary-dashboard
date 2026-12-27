@@ -22,6 +22,10 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { formatBytes } from '#/lib/format'
+import { useNavigate } from '@tanstack/react-router'
+import { createArchiveSelectionWrite } from '#/data/writes'
+import { useDataMutation } from '#/lib/mutation'
+import { useGuardedAction } from '#/lib/useGuardedAction'
 import { FilterSelect } from '../../FilterSelect'
 import { Button } from '@astryxdesign/core/Button'
 import { Selector } from '@astryxdesign/core/Selector'
@@ -229,7 +233,37 @@ function SampleSummary({
             : '…'}
         </MetadataListItem>
       </MetadataList>
+      {d.catalog?.classification.code === 'zip' && (
+        <ChooseMembers hash={p.hash} />
+      )}
     </Card>
+  )
+}
+
+/** apiary-dashboard#673: list the archive and pick members before anything
+ * runs. */
+function ChooseMembers({ hash }: { hash: string }) {
+  const navigate = useNavigate()
+  const create = useDataMutation(createArchiveSelectionWrite())
+  const { error, guard } = useGuardedAction()
+  const open = async () => {
+    const made = await guard(() => create.mutateAsync([hash]))
+    if (made)
+      await navigate({ to: '/analysis/archive/$id', params: { id: made.id } })
+  }
+  return (
+    <VStack gap={2}>
+      <HStack>
+        <Button
+          label="Choose members first"
+          variant="secondary"
+          size="sm"
+          isLoading={create.isPending}
+          onClick={() => void open()}
+        />
+      </HStack>
+      {error && <Text type="supporting">{error}</Text>}
+    </VStack>
   )
 }
 

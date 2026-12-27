@@ -244,6 +244,9 @@ import type {
   StorePage,
 } from './contracts/monitor'
 import type {
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -906,6 +909,8 @@ async function request<T>(
     mounted?: boolean
     user?: Caller
     missing?: 'null' | 'throw'
+    /** Statuses that are the backend refusing this input, with its reason. */
+    refused?: number[]
     /** Send an empty value as `key=` rather than leaving it out. */
     keepEmpty?: boolean
   },
@@ -947,7 +952,11 @@ async function request<T>(
   if (!response.ok) {
     const retryAfter = retryAfterSeconds(response.headers.get('retry-after'))
     throw new ApiError(
-      response.status === 404 ? 'missing' : kindOf(response.status),
+      response.status === 404
+        ? 'missing'
+        : opts.refused?.includes(response.status)
+          ? 'invalid'
+          : kindOf(response.status),
       endpoint,
       {
         ...(retryAfter ? { retryAfter } : {}),
@@ -985,7 +994,7 @@ const postValue = async <T>(
   endpoint: string,
   path: string,
   body: unknown,
-  opts: { mounted?: boolean; user?: Caller } = {},
+  opts: { mounted?: boolean; user?: Caller; refused?: number[] } = {},
 ): Promise<T> => {
   const answer = await request<T>(endpoint, path, {
     method: 'POST',
@@ -3160,6 +3169,71 @@ const requestScope = new AsyncLocalStorage<{
 /** The operator of the request being served — undefined for the trusted
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
+
+// ---- Archive selections (apiary-dashboard#673) ------------------------------
+
+const ARCHIVES = '/api/v1/workbench/archive-selections'
+
+const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
+  (await get<ArchiveSelectionListWire>(
+    'getArchiveSelections',
+    ARCHIVES,
+    {},
+    { mounted: true, user: callerOf() },
+  )) ?? { selections: [] }
+
+const getArchiveSelection: Backend['getArchiveSelection'] = async (id, q) =>
+  get<ArchiveSelectionWire>(
+    'getArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}`,
+    { q },
+    { mounted: true, user: callerOf() },
+  )
+
+/** A choice the backend refuses (409, 410) says why, as a 400 does. */
+const archiveWrite = () => ({
+  mounted: true,
+  user: callerOf(),
+  refused: [409, 410],
+})
+
+const createArchiveSelection: Backend['createArchiveSelection'] = async (
+  sha256,
+) =>
+  postValue<ArchiveSelectionWire>(
+    'createArchiveSelection',
+    ARCHIVES,
+    { sha256 },
+    archiveWrite(),
+  )
+
+const approveArchiveSelection: Backend['approveArchiveSelection'] = async (
+  id,
+  approval,
+) =>
+  postValue<ArchiveApprovalWire>(
+    'approveArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/approve`,
+    {
+      revision: approval.revision,
+      members: approval.members.map((m) => ({
+        member: m.member,
+        analyzers: m.analyzers.map((analyzer_id) => ({ analyzer_id })),
+      })),
+    },
+    archiveWrite(),
+  )
+
+const declineArchiveSelection: Backend['declineArchiveSelection'] = async (
+  id,
+) => {
+  await postValue(
+    'declineArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/decline`,
+    {},
+    archiveWrite(),
+  )
+}
 
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
@@ -5778,6 +5852,11 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getArchiveSelections,
+  getArchiveSelection,
+  createArchiveSelection,
+  approveArchiveSelection,
+  declineArchiveSelection,
   startAnalysisRun,
   runAgain,
   listRunPresets,

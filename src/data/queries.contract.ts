@@ -170,6 +170,10 @@ import type {
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 import type {
+  ArchiveApproval,
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
@@ -429,6 +433,18 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** apiary-dashboard#673: list an archive, choose members, then queue them. */
+  getArchiveSelections: () => Promise<ArchiveSelectionListWire>
+  getArchiveSelection: (
+    id: string,
+    q: string,
+  ) => Promise<ArchiveSelectionWire | null>
+  createArchiveSelection: (sha256: string) => Promise<ArchiveSelectionWire>
+  approveArchiveSelection: (
+    id: string,
+    approval: ArchiveApproval,
+  ) => Promise<ArchiveApprovalWire>
+  declineArchiveSelection: (id: string) => Promise<void>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{
     run: WorkbenchRun
     reused: boolean

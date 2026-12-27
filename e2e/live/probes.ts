@@ -149,6 +149,12 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
   getDeadLetters: () => [''],
+  // apiary-dashboard#673: no such selection, and a hash of no file.
+  getArchiveSelections: () => [],
+  getArchiveSelection: () => [NONE, ''],
+  createArchiveSelection: () => [ZERO_HASH],
+  approveArchiveSelection: () => [NONE, { revision: NONE, members: [] }],
+  declineArchiveSelection: () => [NONE],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.
   getRevDeckOutput: () => [ZERO_HASH, 'live-check.txt', NONE],

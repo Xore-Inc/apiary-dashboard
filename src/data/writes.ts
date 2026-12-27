@@ -55,6 +55,9 @@ import {
   archiveRuns,
   saveRunPreset,
   setRunPresetPrefs,
+  createArchiveSelection,
+  approveArchiveSelection,
+  declineArchiveSelection,
   startAnalysisRun,
   runAgain,
   submitProblemReport,
@@ -64,6 +67,8 @@ import {
   alertDeliveryQuery,
   alertsQuery,
   analysisPathsQuery,
+  archiveSelectionQuery,
+  archiveSelectionsQuery,
   analysisRunsQuery,
   workbenchRunQuery,
   payloadAnalysisSummaryQuery,
@@ -237,6 +242,22 @@ export const revDeckActionWrite = () =>
   plain(revDeckAction, ([sha]) => [
     revDeckRunQuery(sha).queryKey,
     ghidraAnalysisQuery(sha).queryKey,
+  ])
+/** apiary-dashboard#673. */
+export const createArchiveSelectionWrite = () => ({
+  ...plain(createArchiveSelection, [archiveSelectionsQuery.key]),
+  reloadRoutes: false,
+})
+export const approveArchiveSelectionWrite = () =>
+  plain(approveArchiveSelection, [
+    archiveSelectionsQuery.key,
+    archiveSelectionQuery.key,
+    ...RUN_LISTS,
+  ])
+export const declineArchiveSelectionWrite = () =>
+  plain(declineArchiveSelection, [
+    archiveSelectionsQuery.key,
+    archiveSelectionQuery.key,
   ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
