@@ -1054,6 +1054,8 @@ export interface RouteRunSpecWire {
   duration_min_seconds: number
   capabilities: RunCapabilityWire[]
   start_locations: RunChoiceWire[]
+  /** APIARY#4673: the folders a file run may be started in; absent before it. */
+  working_directories?: RunChoiceWire[]
   interactivity: RunChoiceWire[]
   locales: RunChoiceWire[]
   command_line_pe_only: boolean
@@ -1100,6 +1102,9 @@ export interface ImageInventoryWire {
 export interface SandboxRunOptionsWire {
   duration_seconds: number
   start_location: string
+  /** APIARY#4673: a folder below the start location and the folder the sample is started in; left out when empty. */
+  start_subfolder?: string
+  working_directory?: string
   change_extension: boolean
   hide_source: boolean
   command_line: string
@@ -1126,6 +1131,12 @@ export interface SandboxRunOptionsWire {
   automation_profile?: string
   /** The resolved profile a run carries (read only). */
   automation?: { id: string; name: string }
+}
+
+/** `GET /api/v1/workbench/placement` (APIARY#4673). */
+export interface RunPlacementWire {
+  sample_folder: string
+  working_directory: string
 }
 
 /** automation_profiles.rs `AutomationProfile` plus `editable` (APIARY#4338). */

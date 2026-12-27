@@ -527,6 +527,11 @@ const getRunFamilyHintsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunFamilyHints', data)) as Json)
 export const getRunFamilyHints = announced('getRunFamilyHints', getRunFamilyHintsFn) as Queries['getRunFamilyHints']
 
+const getRunPlacementFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunPlacement', data)) as Json)
+export const getRunPlacement = announced('getRunPlacement', getRunPlacementFn) as Queries['getRunPlacement']
+
 const getRunRecordsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunRecords', data)) as Json)

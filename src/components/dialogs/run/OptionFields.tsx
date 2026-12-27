@@ -15,10 +15,15 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { useState } from 'react'
 import { ActionLink } from '#/components/ActionLink'
-import { automationProfilesQuery } from '#/data/resources'
+import { automationProfilesQuery, runPlacementQuery } from '#/data/resources'
 import { usePageQuery } from '#/lib/query'
+import { backendWords } from '#/lib/actionError'
+import { isRefused, refusalStatus } from '#/lib/refusal'
+import { useDebouncedValue } from '#/lib/useDebouncedValue'
 import {
   COMMAND_LINE_PRESETS,
   capability,
@@ -148,41 +153,126 @@ export function StartFields({ s }: { s: Scope }) {
     }),
   ]
   return (
-    <Grid columns={{ minWidth: 200 }} gap={3}>
-      <Selector
-        label="Start location"
-        description={note('Where the sample is placed and runs from.', start)}
-        options={s.spec.startLocations.map((c) => ({
-          value: c.id,
-          label: c.label,
-          disabled: !c.supported,
-          description: c.supported ? undefined : c.reason,
-        }))}
-        value={s.own.startLocation}
-        onChange={(v) => v && s.set({ startLocation: v })}
-        isDisabled={start.isDisabled}
-        disabledMessage={start.disabledMessage}
-      />
-      <Selector
-        label="Browser"
-        description={note(
-          'The browser the link opens in, from what the guest image has installed.',
-          browser,
-        )}
-        options={browserOptions}
-        value={
-          s.urlRun
-            ? s.own.browser === 'none'
-              ? 'default'
-              : s.own.browser
-            : undefined
-        }
-        placeholder="None"
-        onChange={(v) => v && s.set({ browser: v })}
-        isDisabled={browser.isDisabled}
-        disabledMessage={browser.disabledMessage}
-      />
-    </Grid>
+    <VStack gap={3}>
+      <Grid columns={{ minWidth: 200 }} gap={3}>
+        <Selector
+          label="Start location"
+          description={note('Where the sample is placed and runs from.', start)}
+          options={s.spec.startLocations.map((c) => ({
+            value: c.id,
+            label: c.label,
+            disabled: !c.supported,
+            description: c.supported ? undefined : c.reason,
+          }))}
+          value={s.own.startLocation}
+          onChange={(v) => v && s.set({ startLocation: v })}
+          isDisabled={start.isDisabled}
+          disabledMessage={start.disabledMessage}
+        />
+        <Selector
+          label="Browser"
+          description={note(
+            'The browser the link opens in, from what the guest image has installed.',
+            browser,
+          )}
+          options={browserOptions}
+          value={
+            s.urlRun
+              ? s.own.browser === 'none'
+                ? 'default'
+                : s.own.browser
+              : undefined
+          }
+          placeholder="None"
+          onChange={(v) => v && s.set({ browser: v })}
+          isDisabled={browser.isDisabled}
+          disabledMessage={browser.disabledMessage}
+        />
+      </Grid>
+      <LayoutFields s={s} />
+    </VStack>
+  )
+}
+
+/** APIARY#4673: a folder below the start location, the folder the sample is
+ * started in, and where that puts it. The backend checks both and words any
+ * refusal. A held value stays editable where a route cannot take it, so it can
+ * always be cleared. */
+function LayoutFields({ s }: { s: Scope }) {
+  const sub = s.urlRun ? FILE_ONLY : gate(s.spec, 'start_subfolder')
+  const cwd = s.urlRun ? FILE_ONLY : gate(s.spec, 'working_directory')
+  const { startLocation, startSubfolder, workingDirectory } = s.own
+  const settled = useDebouncedValue(startSubfolder, 300)
+  const asks = !sub.isDisabled
+  const preview = useQuery({
+    ...runPlacementQuery(s.routeId, startLocation, settled, workingDirectory),
+    enabled: asks,
+    placeholderData: keepPreviousData,
+  })
+  const answer = asks ? preview.data : undefined
+  const why = isRefused(answer) ? backendWords(answer.refused, true) : undefined
+  const refused = refusalStatus(why ? { refused: why } : undefined)
+  const held = (value: string, g: { reason: string }) =>
+    value && g.reason
+      ? { type: 'warning' as const, message: g.reason }
+      : undefined
+  return (
+    <VStack gap={2}>
+      <Grid columns={{ minWidth: 200 }} gap={3}>
+        <TextInput
+          label="Subfolder"
+          description={note(
+            'A folder below the start location, made if it is missing.',
+            sub,
+          )}
+          value={startSubfolder}
+          onChange={(v) => s.set({ startSubfolder: v })}
+          status={
+            held(startSubfolder, sub) ?? (startSubfolder ? refused : undefined)
+          }
+          isDisabled={sub.isDisabled && !startSubfolder}
+          disabledMessage={sub.disabledMessage}
+        />
+        <Selector
+          label="Working directory"
+          description={note('The folder the sample is started in.', cwd)}
+          options={(s.spec.workingDirectories.length
+            ? s.spec.workingDirectories
+            : [
+                {
+                  id: '',
+                  label: 'Where the sample lies',
+                  supported: true,
+                  reason: '',
+                },
+              ]
+          ).map((c) => ({
+            value: c.id,
+            label: c.label,
+            // Going back to the default is always possible.
+            disabled: c.id !== '' && !c.supported,
+            description: c.id === '' || c.supported ? undefined : c.reason,
+          }))}
+          value={workingDirectory}
+          onChange={(v) => s.set({ workingDirectory: v })}
+          status={
+            held(workingDirectory, cwd) ??
+            (startSubfolder ? undefined : refused)
+          }
+          isDisabled={cwd.isDisabled && !workingDirectory}
+          disabledMessage={cwd.disabledMessage}
+        />
+      </Grid>
+      {asks && preview.isPending && <Skeleton height={20} />}
+      {asks && preview.isError && (
+        <Text type="supporting">
+          Where the sample would be placed could not be loaded.
+        </Text>
+      )}
+      {answer && !isRefused(answer) && (
+        <Text type="supporting">{`The sample is placed in ${answer.sampleFolder} and started in ${answer.workingDirectory}.`}</Text>
+      )}
+    </VStack>
   )
 }
 

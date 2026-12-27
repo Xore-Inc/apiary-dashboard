@@ -25,6 +25,19 @@ const base: SandboxRunOptionsWire = {
   interactivity: 'default',
 }
 
+describe('subfolder and working directory (APIARY#4673)', () => {
+  it('are sent only when set, and read as empty when the backend leaves them out', () => {
+    const plain = sandboxRunOptionsOf(base)
+    expect(plain).toMatchObject({ startSubfolder: '', workingDirectory: '' })
+    expect(wireSandboxRunOptions(plain)).not.toHaveProperty('start_subfolder')
+    expect(wireSandboxRunOptions(plain)).not.toHaveProperty('working_directory')
+    const set = { start_subfolder: 'My Tool/bin', working_directory: 'temp' }
+    expect(
+      wireSandboxRunOptions(sandboxRunOptionsOf({ ...base, ...set })),
+    ).toMatchObject(set)
+  })
+})
+
 const spec: RouteRunSpecWire = {
   route: 'linux-sandbox',
   duration_default_seconds: 120,

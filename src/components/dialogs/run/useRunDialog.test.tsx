@@ -95,6 +95,41 @@ describe('useRunEditor', () => {
     })
   })
 
+  it('never submits a subfolder or working directory with a URL (APIARY#4673)', async () => {
+    catalog.mockResolvedValue({
+      classification: {
+        code: 'pe',
+        category: 'pe',
+        dynamic: true,
+        platform: 'Windows',
+      },
+      analyzers: [
+        {
+          id: 'sandbox',
+          wireId: 'windows-sandbox',
+          label: 'Windows sandbox',
+          available: true,
+          applicable: true,
+          runSpec: {
+            ...emptyRunSpec('windows-sandbox'),
+            targets: ['file', 'url'],
+          },
+        },
+      ],
+    })
+    const d = editor({ hash: 'a'.repeat(64) })
+    await waitFor(() => expect(d.current.picks).toEqual(['windows']))
+    const set = { startSubfolder: 'My Tool', workingDirectory: 'temp' }
+    act(() => d.current.setRun(set))
+    expect(d.current.shared).toMatchObject(set)
+    act(() => d.current.patch({ kind: 'url', url: 'https://a.example.test/' }))
+    await waitFor(() => expect(d.current.url).toBe('https://a.example.test/'))
+    expect(d.current.valueOf('windows-sandbox')).toMatchObject({
+      startSubfolder: '',
+      workingDirectory: '',
+    })
+  })
+
   it('saves a preset without the routes that open addresses only', async () => {
     const analyzer = (route: string, targets: string[]) => ({
       id: 'sandbox',
