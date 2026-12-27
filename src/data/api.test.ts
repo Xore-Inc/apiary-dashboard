@@ -4154,7 +4154,6 @@ describe('the tools slice reads the endpoints the Rust tier actually serves', ()
           srcIp: '203.0.113.42',
           userAgent: '',
           location: 'NL',
-          manageUrl: 'https://canary.example.test/manage?token=x',
         },
       ],
     }
