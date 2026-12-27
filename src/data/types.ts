@@ -1399,8 +1399,6 @@ export interface CanaryTrigger extends Record<string, unknown> {
   srcIp: string
   userAgent: string
   location: string
-  /** The token service's own page for this token, when it gives one. */
-  manageUrl?: string
 }
 
 export interface CanaryTokenType {
