@@ -14,6 +14,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
+import { Text } from '@astryxdesign/core/Text'
 import { ActionLink } from '#/components/ActionLink'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { PageFrame, PageTrail } from '#/components/PageFrame'
@@ -193,6 +194,11 @@ function Submit({
                 message={blocked}
               />
             )
+          )}
+          {d.comparing && (
+            <Text type="supporting">
+              {`Editing ${d.comparing.labels[d.comparing.active]}.`}
+            </Text>
           )}
         </VStack>
       </StackItem>

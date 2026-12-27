@@ -190,6 +190,7 @@ function ComparisonPage() {
 
 function OneComparison({ id }: { id: string }) {
   const c = usePageQuery(runComparisonQuery(id))
+  // The same read, asked again only while something runs.
   useQuery({
     ...runComparisonQuery(id),
     refetchInterval: (query) =>
@@ -236,16 +237,18 @@ function Comparison({ c }: { c: RunComparisonWire }) {
         />
       ))}
       <VStack gap={2}>
-        <Heading level={3}>What differs in the setup</Heading>
-        <RunDifferences rows={c.differences} labels={[a.label, b.label]} />
-        {c.image_note && <Text type="supporting">{c.image_note}</Text>}
-      </VStack>
-      <VStack gap={2}>
         <Heading level={3}>Results</Heading>
         <Text type="supporting">
           {c.compare.ready
             ? 'Both runs have a complete result. Open each run above to read them side by side.'
             : c.compare.reason}
+        </Text>
+      </VStack>
+      <VStack gap={2}>
+        <Heading level={3}>What differs in the setup</Heading>
+        <RunDifferences rows={c.differences} labels={[a.label, b.label]} />
+        <Text type="supporting">
+          {c.image_note || 'Every other setting is the same in both.'}
         </Text>
       </VStack>
       {c.unchanged.length > 0 && (

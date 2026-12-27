@@ -2288,6 +2288,9 @@ export interface PayloadRunsPage {
      * absent from a backend that predates the archive. */
     archived?: boolean
     title: string
+    /** APIARY#4674: the comparison this run is one half of. */
+    comparison_href?: string | null
+    comparison_label?: string | null
     facts: DisplayFact[]
     children: PayloadRunChild[]
   } | null
