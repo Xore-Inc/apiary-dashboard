@@ -3194,7 +3194,7 @@ const getArchiveSelection: Backend['getArchiveSelection'] = async (id, q) =>
 const archiveWrite = () => ({
   mounted: true,
   user: callerOf(),
-  refused: [409, 410],
+  refused: [409, 410, 429],
 })
 
 const createArchiveSelection: Backend['createArchiveSelection'] = async (
