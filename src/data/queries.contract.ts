@@ -173,6 +173,8 @@ import type {
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
 } from './contracts/evidence'
 
 export type LookupTarget =
@@ -468,6 +470,24 @@ export interface Queries {
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
+  getRunNotes: (runId: string, analyzer: string) => Promise<RunNotesWire | null>
+  addRunNote: (
+    runId: string,
+    analyzer: string,
+    note: NewRunNote,
+  ) => Promise<RunNotesWire>
+  editRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+    text: string,
+    version: number,
+  ) => Promise<RunNotesWire>
+  removeRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+  ) => Promise<RunNotesWire>
   /** What the analyses of a run's sample name it (APIARY#4399). */
   getRunFamilyHints: (runId: string) => Promise<FamilyHintsWire | null>
   /** A local model's explanation of one request of a run, and asking for one (APIARY#4399). */

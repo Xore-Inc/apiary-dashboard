@@ -25,6 +25,8 @@ import { ActionLink } from '#/components/ActionLink'
 import { PageFrame } from '#/components/PageFrame'
 import { RunAgain } from '#/components/RunAgain'
 import { FamilyHints } from '#/components/workspace/FamilyHints'
+import { RunNotes } from '#/components/workspace/RunNotes'
+import type { NoteTarget } from '#/components/workspace/RunNotes'
 import { RunTags } from '#/components/workspace/RunTags'
 import { BottomStrip } from '#/components/workspace/WorkspaceBottom'
 import { IocSummary } from '#/components/workspace/WorkspaceHeader'
@@ -184,7 +186,18 @@ function LiveRunPage() {
   const recorded = Boolean(rec)
   const cursor = useMemo(() => (rec ? new ReplayCursor(rec) : null), [rec])
   const [position, setPosition] = useState(Infinity)
-  const s = cursor ? cursor.at(position) : feed.state
+  // An opened note holds the replay to the events up to its own (APIARY#4666),
+  // until the viewer moves it.
+  const [note, setNote] = useState<NoteTarget | null>(null)
+  const unpin = useCallback(
+    () => setNote((held) => held && { ...held, count: null }),
+    [],
+  )
+  const s = !cursor
+    ? feed.state
+    : note?.count != null
+      ? cursor.first(note.count)
+      : cursor.at(position)
   const webPagesQuery = useWebPages(runId, analyzerId, wantRecording && isAdmin)
   const webPages = webPagesQuery.data
 
@@ -272,6 +285,8 @@ function LiveRunPage() {
         rec={rec}
         label={`Screen recording of run ${runId}`}
         onPosition={setPosition}
+        jump={note}
+        onUserMove={unpin}
       />
     ) : finished || s.ended ? (
       <VStack gap={2}>
@@ -345,6 +360,21 @@ function LiveRunPage() {
       />
       <TagsAndIndicators tags={tags} />
       <RunTags key={runId} runId={runId} />
+      {isAdmin &&
+        rec &&
+        recordedQuery.data &&
+        'revision' in recordedQuery.data && (
+          <RunNotes
+            key={`notes-${runId}-${analyzerId}`}
+            runId={runId}
+            analyzer={analyzerId}
+            rec={rec}
+            revision={recordedQuery.data.revision}
+            position={position}
+            shown={note?.count ?? null}
+            onOpen={setNote}
+          />
+        )}
       <FamilyHints key={`family-${runId}`} runId={runId} />
       <HStack gap={2} wrap="wrap" vAlign="center">
         <ActionLink

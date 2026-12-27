@@ -39,11 +39,11 @@ export interface MissingArtifact {
   text: string
 }
 
-/** The file's text, or the backend's reason it has none. */
+/** The file's text and revision, or the backend's reason it has none. */
 async function fetchOrReason(
   url: string,
   signal?: AbortSignal,
-): Promise<{ text: string } | { missing: MissingArtifact }> {
+): Promise<{ text: string; revision: string } | { missing: MissingArtifact }> {
   const r = await fetch(url, { signal, credentials: 'same-origin' })
   if (r.status === 404) {
     const body = (await r.json().catch(() => null)) as {
@@ -61,7 +61,10 @@ async function fetchOrReason(
     throw new Error(
       `${url}: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`,
     )
-  return { text: await r.text() }
+  return {
+    text: await r.text(),
+    revision: r.headers.get('x-artifact-revision') ?? '',
+  }
 }
 
 const KEEP = {
@@ -78,13 +81,18 @@ export function useRecordedFeed(
   analyzer: string,
   enabled: boolean,
 ) {
-  return useQuery<{ recorded: Recorded } | { missing: MissingArtifact }>({
+  return useQuery<
+    { recorded: Recorded; revision: string } | { missing: MissingArtifact }
+  >({
     queryKey: ['runArtifact', runId, analyzer, 'feed'],
     queryFn: async ({ signal }) => {
       const answer = await fetchOrReason(href(runId, analyzer, 'feed'), signal)
       return 'missing' in answer
         ? answer
-        : { recorded: parseRecorded(answer.text) }
+        : {
+            recorded: parseRecorded(answer.text),
+            revision: answer.revision,
+          }
     },
     enabled: enabled && Boolean(runId),
     ...KEEP,

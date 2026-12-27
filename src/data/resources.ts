@@ -21,6 +21,7 @@ import {
   getAnalysisPaths,
   getWorkbenchRun,
   getRunTags,
+  getRunNotes,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -393,6 +394,8 @@ export const workbenchRunQuery = resource(
 )
 /** APIARY#4399: the tags on a run. */
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
+/** APIARY#4666: the notes on a run's recording (administrators). */
+export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(
   'getRequestExplanation',
