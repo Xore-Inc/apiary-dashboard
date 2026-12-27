@@ -1,3 +1,4 @@
+import type { CaptureCollectorWire } from '#/data/contracts/operations'
 import type { OtherSessionList } from './contracts/findings'
 import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
@@ -1092,6 +1093,12 @@ export interface SourceHealth {
    * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
    * 0 when none or unknown. */
   fleetInternal24h: number
+  /** APIARY#4654, as the backend computed it. Absent on an older backend. */
+  capture?: {
+    window_seconds: number
+    loss_threshold: number
+    collectors: CaptureCollectorWire[]
+  }
   /** Workbench runs whose open steps are past their limit: the reconcile
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */

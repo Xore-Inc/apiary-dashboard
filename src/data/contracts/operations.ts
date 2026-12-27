@@ -287,6 +287,34 @@ export interface DeliveryHealthWire {
   updated_at: string
 }
 
+export type CaptureWindowWire = {
+  from: string
+  to: string
+  state: string
+  lost: number
+  total: number
+  loss_ratio: number | null
+  covered_seconds: number
+  samples: number
+  reset: boolean
+}
+
+export interface CaptureCollectorWire {
+  id: string
+  label: string
+  state: string
+  sustained_loss: boolean
+  measure: string
+  volume_unit: string
+  min_volume: number
+  interval_seconds: number
+  source: string
+  last_sample: string
+  last_ingest: string
+  /** Newest first. */
+  windows: CaptureWindowWire[]
+}
+
 /** health.rs `SourceHealth` — GET /api/v1/source-health, the page behind
  * "Source & pipeline health". Two pages read it and both want different
  * slices: the health page wants the whole document, the topology page
@@ -350,6 +378,12 @@ export interface SourceHealthWire {
     seen_not_captured: number
     state: string
   }>
+  /** APIARY#4654: capture-loss windows per collector. Absent on a backend older than that change. */
+  capture?: {
+    window_seconds: number
+    loss_threshold: number
+    collectors: CaptureCollectorWire[]
+  }
   /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
   fleet_internal_24h?: number
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs

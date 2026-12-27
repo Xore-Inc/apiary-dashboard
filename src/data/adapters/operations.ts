@@ -210,6 +210,7 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
       state: row.state === 'gap' || row.state === 'idle' ? row.state : 'ok',
     })),
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
+    capture: wire.capture,
     workbench: {
       coverage: wire.workbench?.coverage,
       inspected: wire.workbench?.inspected,

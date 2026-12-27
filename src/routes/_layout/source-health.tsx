@@ -1,4 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { CaptureLoss } from '#/components/CaptureLoss'
 import { WorkbenchNotice } from '#/components/WorkbenchNotice'
 import { orPending } from '#/lib/pending'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -452,6 +453,7 @@ function Sources({ health }: { health: Health }) {
           <SkeletonTable columns={feedColumns} rows={12} density="compact" />
         )}
       </Panel>
+      <CaptureLoss capture={health?.capture} />
       <VStack gap={3}>
         <Heading level={2}>Payload capture, last 24 hours</Heading>
         {health ? (
