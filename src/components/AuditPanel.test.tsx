@@ -58,6 +58,18 @@ describe('the audit pane', () => {
     expect(screen.getByText(/The kept records go back to/)).toBeTruthy()
   })
 
+  it('says so before anything was lost', () => {
+    show({
+      degraded: true,
+      failed: 0,
+      last_failed_at: null,
+      oldest_record_at: null,
+    })
+    expect(
+      screen.getByText('The audit file takes no writes right now.'),
+    ).toBeTruthy()
+  })
+
   it('stays quiet while they are, and with a backend that says nothing', () => {
     show({
       degraded: false,
