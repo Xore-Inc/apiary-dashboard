@@ -52,6 +52,7 @@ import {
   getCommands,
   getCredentials,
   getDeadLetter,
+  getAlertDelivery,
   getDeadLetters,
   getEntityTimeline,
   getTimelinePage,
@@ -332,6 +333,11 @@ export const canarytokensQuery = resource(
   'normal',
 )
 export const payloadsQuery = resource('getPayloads', getPayloads, 'normal')
+export const alertDeliveryQuery = resource(
+  'getAlertDelivery',
+  getAlertDelivery,
+  'normal',
+)
 export const deadLettersQuery = resource(
   'getDeadLetters',
   getDeadLetters,

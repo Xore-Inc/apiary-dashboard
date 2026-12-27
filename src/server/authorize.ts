@@ -65,6 +65,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getProblemReport',
   // Counts what an administrator is about to acknowledge.
   'getOpenAlertCount',
+  // Who gets the alert mail, and the alert silences (APIARY#4477).
+  'getAlertDelivery',
   'getDeadLetters',
 ])
 

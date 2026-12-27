@@ -266,6 +266,12 @@ describe('which queries the real backend answers', () => {
         'getSettings',
         'getShellConfig',
         'getSessionUser',
+        'getAlertDelivery',
+        'setAlertSending',
+        'setMyAlertMail',
+        'removeAlertRecipient',
+        'addAlertSilence',
+        'endAlertSilence',
         'rollbackConfig',
         'runServiceAction',
         'getServiceLogs',
@@ -7734,5 +7740,54 @@ describe('run archive (apiary-dashboard#607): the backend filters, counts and ch
       archived: true,
     })
     expect(result).toEqual(answer)
+  })
+})
+
+describe('alert delivery (APIARY#4477)', () => {
+  const admin = rememberActor(
+    { name: 'alice', email: 'a@example.test', roles: ['admin' as const] },
+    { sub: 'oidc|alice', username: 'alice' },
+  )
+
+  const sent = () => {
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
+    return {
+      url: new URL(String(url)),
+      body: JSON.parse(String(init?.body)),
+    }
+  }
+
+  it("puts the caller's own address", async () => {
+    stub(operationsFixtures({ '/api/v1/alert-delivery/recipient': {} }))
+    await liveQuery('setMyAlertMail', admin)!(true)
+    expect(sent().url.pathname).toBe('/api/v1/alert-delivery/recipient')
+    expect(sent().body).toEqual({ address: 'a@example.test', send: true })
+  })
+
+  it('removes the named address only', async () => {
+    stub(operationsFixtures({ '/api/v1/alert-delivery/recipient': {} }))
+    await liveQuery('removeAlertRecipient', admin)!('b@example.test')
+    expect(sent().body).toEqual({ address: 'b@example.test', send: false })
+  })
+
+  it('refuses a viewer and a session-less caller before any fetch', async () => {
+    const calls = stub({})
+    const viewer = {
+      name: 'vera',
+      email: 'v@example.test',
+      roles: ['viewer'],
+    }
+    for (const user of [viewer, null]) {
+      await expect(liveQuery('setMyAlertMail', user)!(true)).rejects.toThrow(
+        ApiError,
+      )
+      await expect(liveQuery('setAlertSending', user)!(true)).rejects.toThrow(
+        ApiError,
+      )
+      await expect(
+        liveQuery('removeAlertRecipient', user)!('b@example.test'),
+      ).rejects.toThrow(ApiError)
+    }
+    expect(calls.filter((url) => url.includes('alert-delivery'))).toEqual([])
   })
 })

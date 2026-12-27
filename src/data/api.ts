@@ -378,6 +378,7 @@ import type {
   TopologySensor,
   ReportHistory,
   ReportsData,
+  AlertDelivery,
 } from './types'
 
 /** A dashboard that hangs forever is worse than one that errors. */
@@ -2689,6 +2690,70 @@ const getDeadLetters: Backend['getDeadLetters'] = async (query) =>
       { offset: 0, size: 100, q: query.trim() || undefined },
     )) ?? { total: 0, rows: [] },
   )
+
+/** GET /api/v1/alert-delivery (alertmanager.rs, APIARY#4477), unchanged. */
+const getAlertDelivery: Backend['getAlertDelivery'] = async () => {
+  const wire = await get<AlertDelivery>(
+    'getAlertDelivery',
+    '/api/v1/alert-delivery',
+  )
+  if (!wire) throw new ApiError('unavailable', 'getAlertDelivery', {})
+  return wire
+}
+
+const setAlertSending: Backend['setAlertSending'] = async (enabled) => {
+  await guardReadOnly('setAlertSending')
+  const { subject, username } = await sessionOf()
+  await request('setAlertSending', '/api/v1/alert-delivery', {
+    method: 'PUT',
+    search: { actor_subject: subject, actor_username: username },
+    body: { enabled },
+  })
+}
+
+const putRecipient = async (query: string, address: string, send: boolean) => {
+  await guardReadOnly(query)
+  const { subject, username } = await sessionOf()
+  await request(query, '/api/v1/alert-delivery/recipient', {
+    method: 'PUT',
+    search: { actor_subject: subject, actor_username: username },
+    body: { address, send },
+  })
+}
+
+// The address is the session's, never the browser's.
+const setMyAlertMail: Backend['setMyAlertMail'] = (send) =>
+  putRecipient(
+    'setMyAlertMail',
+    requestScope.getStore()?.user?.email ?? '',
+    send,
+  )
+
+const removeAlertRecipient: Backend['removeAlertRecipient'] = (address) =>
+  putRecipient('removeAlertRecipient', address, false)
+
+const addAlertSilence: Backend['addAlertSilence'] = async (silence) => {
+  await guardReadOnly('addAlertSilence')
+  const { subject, username } = await sessionOf()
+  await request('addAlertSilence', '/api/v1/alert-delivery/silences', {
+    method: 'POST',
+    search: { actor_subject: subject, actor_username: username },
+    body: silence,
+  })
+}
+
+const endAlertSilence: Backend['endAlertSilence'] = async (id) => {
+  await guardReadOnly('endAlertSilence')
+  const { subject, username } = await sessionOf()
+  await request(
+    'endAlertSilence',
+    `/api/v1/alert-delivery/silences/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      search: { actor_subject: subject, actor_username: username },
+    },
+  )
+}
 
 /** GET /api/v1/services/{name}/logs?lines=200 (services adapter): the
  * container's last lines, as canonical's `fetchServiceLogs` read them. A
@@ -5769,6 +5834,12 @@ const LIVE: Backend = {
   getFeeds,
   getDetections,
   getTopology,
+  getAlertDelivery,
+  setAlertSending,
+  setMyAlertMail,
+  removeAlertRecipient,
+  addAlertSilence,
+  endAlertSilence,
   getDeadLetters,
   getDeadLetter,
   getServiceLogs,
