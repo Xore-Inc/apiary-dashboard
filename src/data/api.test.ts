@@ -372,6 +372,7 @@ describe('which queries the real backend answers', () => {
         'getSourceIdentity',
         'getSourceNetwork',
         'getSourcesPage',
+        'getSourcesGeography',
         'getRunFamilyHints',
         'getRequestExplanation',
         'requestExplanation',
@@ -6378,18 +6379,6 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       range_text: '26–50 of 61',
       filters: { q: 'nl' },
       stats: { countries: null, countries_display: 'Unavailable' },
-      by_country: [],
-      country_coverage: {
-        window_days: 10,
-        exclusions: ['internal_probe', 'missing_source_ip'],
-        as_of: '2026-12-16T09:00:00.000Z',
-        complete: false,
-        eligible_events: null,
-        unknown_events: null,
-        other_known_events: null,
-      },
-      map_window_hours: 24,
-      map_points: [],
       listed_note: null,
       empty_text: '',
     }
@@ -6403,10 +6392,25 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       }),
     ).toEqual(answer)
     expect(calls).toHaveLength(1)
+    // Never the map with it (APIARY#4684).
     expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      view: 'rows',
       q: 'nl',
       page: '2',
       size: '25',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('getSourcesGeography hands the map and the totals on unchanged (#715)', async () => {
+    const answer = {
+      map: { state: 'current', points: [], coverage: null },
+      countries: { state: 'unavailable', total: null, rows: [] },
+    }
+    const calls = stub({ '/api/v1/sources/geography': answer })
+    expect(await live('getSourcesGeography')('Europe/Berlin')).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
       tz: 'Europe/Berlin',
     })
   })

@@ -678,7 +678,7 @@ export interface PayloadsListPage {
 }
 
 /** GET /api/v1/sources/page (#578): the attack sources list, filtered,
- * totalled and paged by the backend, with the map's pins. */
+ * totalled and paged by the backend. */
 export interface SourcesPageQuery {
   q?: string
   page?: number
@@ -724,25 +724,50 @@ export interface SourcesListPage {
     logins: number
     logins_display: string
   }
-  by_country: Array<{
-    country: string
-    events: number
-    events_display: string
-    href: string
-  }>
-  country_coverage?: {
-    window_days: number
-    exclusions: string[]
-    as_of: string
-    complete: boolean
-    eligible_events: number | null
-    unknown_events: number | null
-    other_known_events: number | null
-  }
-  map_window_hours?: number
-  map_points: MapPoint[]
   listed_note: string | null
   empty_text: string
+}
+
+/** `current`, `stale` (the last there was; the caption says how old) or
+ * `unavailable`. */
+export type GeographyState = 'current' | 'stale' | 'unavailable'
+
+/** GET /api/v1/sources/geography (APIARY#4684, #717): where the sources are,
+ * apart from the list's filter and page. The map and the country totals have
+ * windows of their own; every text is the backend's, and a count that was not
+ * taken is null. */
+export interface SourcesGeography {
+  map: {
+    state: GeographyState
+    /** The event explorer's `range` for the map's window. */
+    events_range?: string
+    points: MapPoint[]
+    coverage: {
+      eligible_events: number
+      placed_events: number
+      country_only_events: number
+      unknown_events: number
+      omitted_events: number
+      places: number
+      omitted_places: number
+    } | null
+    caption: string
+    coverage_text: string
+    empty_text: string
+  }
+  countries: {
+    state: GeographyState
+    total: number | null
+    rows: Array<{
+      country: string
+      events: number
+      events_display: string
+      href: string
+    }>
+    caption: string
+    coverage_text: string
+    empty_text: string
+  }
 }
 
 export interface MapPoint {

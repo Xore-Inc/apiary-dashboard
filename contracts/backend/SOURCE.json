@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "main",
-  "sha": "2db1aebaf9649f55b8912ddbbc4d051a75b71f27",
+  "ref": "iss9/sources-geography",
+  "sha": "f57551aca36145dd7d6f6d2f18239c970613ee57",
   "apiVersion": 1
 }
