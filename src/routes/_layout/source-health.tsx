@@ -1,5 +1,6 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { WorkbenchNotice } from '#/components/WorkbenchNotice'
+import { FileDispositions } from '#/components/FileDispositions'
 import { orPending } from '#/lib/pending'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -470,6 +471,7 @@ function Sources({ health }: { health: Health }) {
           URLs and missing hashes.
         </Text>
       </VStack>
+      {health ? <FileDispositions data={health.fileDispositions} /> : null}
     </>
   )
 }

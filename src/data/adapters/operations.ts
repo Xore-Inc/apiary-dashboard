@@ -209,6 +209,7 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
       seenNotCaptured: row.seen_not_captured,
       state: row.state === 'gap' || row.state === 'idle' ? row.state : 'ok',
     })),
+    fileDispositions: wire.file_dispositions ?? null,
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
     workbench: {
       coverage: wire.workbench?.coverage,
