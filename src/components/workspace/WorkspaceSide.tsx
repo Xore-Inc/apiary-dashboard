@@ -591,11 +591,12 @@ function Processes({
             <Token size="sm" label="Windows background" />
           )}
           {p.exited !== null && <Token size="sm" label="exited" />}
+          {/* In the label, which wraps: beside the row they squeezed the command line. */}
+          {counts && <Text type="supporting">{counts}</Text>}
         </HStack>
       ),
       // Long values ellipsize here; the whole command line is in the process details.
       description: p.cmd.length > 180 ? `${p.cmd.slice(0, 177)}…` : p.cmd,
-      endContent: counts ? <Text type="supporting">{counts}</Text> : undefined,
       isExpanded: true,
       onClick: () => onOpen(p),
     }
