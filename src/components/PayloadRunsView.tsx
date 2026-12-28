@@ -16,6 +16,7 @@ import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { RunRecords } from '#/components/RunRecords'
+import { RunRelated } from '#/components/RunRelated'
 import { RunViewer } from '#/components/RunViewer'
 import { payloadRunsQuery } from '#/data/resources'
 import { archiveRunsWrite } from '#/data/writes'
@@ -204,6 +205,7 @@ export function PayloadRunsView({
                   first={child.analyzer_id === firstSandbox}
                 />
               ))}
+              {firstSandbox && <RunRelated runId={runId} />}
             </VStack>
           </Panel>
         </>

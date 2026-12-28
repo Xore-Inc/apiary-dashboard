@@ -100,9 +100,10 @@ export function markerLabel(m: Marker): string {
   return `${where}: ${formatNumber(m.events)} events`
 }
 
-/** The event explorer filtered to a marker's countries. */
-export const markerHref = (m: Marker) =>
-  `/events?country=${m.countries.map(encodeURIComponent).join(',')}`
+/** The event explorer filtered to a marker's countries, over the map's own
+ * window when it is given (#717). */
+export const markerHref = (m: Marker, range?: string) =>
+  `/events?country=${m.countries.map(encodeURIComponent).join(',')}${range ? `&range=${encodeURIComponent(range)}` : ''}`
 
 /** The markers that pulse: the busiest few. */
 export const busiest = (markers: Marker[]) =>

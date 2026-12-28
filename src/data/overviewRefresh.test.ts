@@ -23,7 +23,7 @@ describe('the overview on a live tick (dash#344)', () => {
       activity: resources.overviewPageQuery.activity({ part: 'activity' }),
       origins: resources.overviewPageQuery.origins({ part: 'origins' }),
       vectors: resources.overviewPageQuery.vectors({ part: 'vectors' }),
-      views: resources.overviewViewsQuery(),
+      views: resources.overviewViewsQuery('health', ''),
     }
     // Observed as the page observes them, the backend call replaced by a count.
     const off = Object.entries(reads).map(([name, options]) =>

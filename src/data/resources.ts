@@ -21,6 +21,7 @@ import {
   getAnalysisPaths,
   getWorkbenchRun,
   getRunTags,
+  getRunNotes,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -89,6 +90,7 @@ import {
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
   getRequestExplanation,
@@ -135,6 +137,7 @@ import {
   getSourceHealth,
   getSourceIdentity,
   getSourceNetwork,
+  getSourcesGeography,
   getSourcesPage,
   getSourceSessions,
   getTopology,
@@ -250,6 +253,7 @@ const overviewPart = <TPart extends OverviewPart>(
     freshness,
   )
 export const overviewPageQuery = {
+  description: overviewPart<'description'>('live'),
   // The headline numbers, timeline and recent events follow the live stream;
   // the other regions and the deep-dive views move slowly and are asked again
   // only once their own freshness has run out (dash#344).
@@ -280,6 +284,13 @@ export const sourcesPageQuery = resource(
   'getSourcesPage',
   getSourcesPage,
   'normal',
+)
+/** The map and the country totals, which the backend renews every five
+ * minutes: one read for every filter and page of the list (#715). */
+export const sourcesGeographyQuery = resource(
+  'getSourcesGeography',
+  getSourcesGeography,
+  'slow',
 )
 export const networkCampaignsQuery = resource(
   'getNetworkCampaigns',
@@ -400,6 +411,8 @@ export const workbenchRunQuery = resource(
 )
 /** APIARY#4399: the tags on a run. */
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
+/** APIARY#4666: the notes on a run's recording (administrators). */
+export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(
   'getRequestExplanation',
@@ -450,6 +463,13 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** The runs of other samples related to one run, one page of them
+ * (apiary-dashboard#732). */
+export const relatedRunsQuery = resource(
+  'getRelatedRuns',
+  getRelatedRuns,
   'normal',
 )
 /** The sandbox run viewer's shell (apiary-dashboard#612). */

@@ -37,6 +37,11 @@ const addAlertSilenceFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addAlertSilence', data)) as Json)
 export const addAlertSilence = announced('addAlertSilence', addAlertSilenceFn) as Queries['addAlertSilence']
 
+const addRunNoteFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addRunNote', data)) as Json)
+export const addRunNote = announced('addRunNote', addRunNoteFn) as Queries['addRunNote']
+
 const addRunTagFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addRunTag', data)) as Json)
@@ -76,6 +81,11 @@ const deleteRunPresetFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteRunPreset', data)) as Json)
 export const deleteRunPreset = announced('deleteRunPreset', deleteRunPresetFn) as Queries['deleteRunPreset']
+
+const editRunNoteFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('editRunNote', data)) as Json)
+export const editRunNote = announced('editRunNote', editRunNoteFn) as Queries['editRunNote']
 
 const endAlertSilenceFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -487,6 +497,11 @@ const getRelatedFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelated', data)) as Json)
 export const getRelated = announced('getRelated', getRelatedFn) as Queries['getRelated']
 
+const getRelatedRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelatedRuns', data)) as Json)
+export const getRelatedRuns = announced('getRelatedRuns', getRelatedRunsFn) as Queries['getRelatedRuns']
+
 const getReplayDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReplayDetail', data)) as Json)
@@ -531,6 +546,11 @@ const getRunFamilyHintsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunFamilyHints', data)) as Json)
 export const getRunFamilyHints = announced('getRunFamilyHints', getRunFamilyHintsFn) as Queries['getRunFamilyHints']
+
+const getRunNotesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunNotes', data)) as Json)
+export const getRunNotes = announced('getRunNotes', getRunNotesFn) as Queries['getRunNotes']
 
 const getRunRecordsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -717,6 +737,11 @@ const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceSessions', data)) as Json)
 export const getSourceSessions = announced('getSourceSessions', getSourceSessionsFn) as Queries['getSourceSessions']
 
+const getSourcesGeographyFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesGeography', data)) as Json)
+export const getSourcesGeography = announced('getSourcesGeography', getSourcesGeographyFn) as Queries['getSourcesGeography']
+
 const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesPage', data)) as Json)
@@ -796,6 +821,11 @@ const removeAlertRecipientFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('removeAlertRecipient', data)) as Json)
 export const removeAlertRecipient = announced('removeAlertRecipient', removeAlertRecipientFn) as Queries['removeAlertRecipient']
+
+const removeRunNoteFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('removeRunNote', data)) as Json)
+export const removeRunNote = announced('removeRunNote', removeRunNoteFn) as Queries['removeRunNote']
 
 const removeRunTagFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

@@ -57,6 +57,7 @@ import type {
   AnalysisRunsPage,
   AnalysisRunsQuery,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -81,6 +82,7 @@ import type {
   AttackersPageQuery,
   PayloadsListPage,
   PayloadsPageQuery,
+  SourcesGeography,
   SourcesListPage,
   SourcesPageQuery,
   WorkbenchRecipe,
@@ -173,6 +175,8 @@ import type {
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
 } from './contracts/evidence'
 
 export type LookupTarget =
@@ -264,6 +268,7 @@ export interface Queries {
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
   getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
+  getSourcesGeography: (tz?: string) => Promise<SourcesGeography>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
@@ -495,6 +500,24 @@ export interface Queries {
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
+  getRunNotes: (runId: string, analyzer: string) => Promise<RunNotesWire | null>
+  addRunNote: (
+    runId: string,
+    analyzer: string,
+    note: NewRunNote,
+  ) => Promise<RunNotesWire>
+  editRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+    text: string,
+    version: number,
+  ) => Promise<RunNotesWire>
+  removeRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+  ) => Promise<RunNotesWire>
   /** What the analyses of a run's sample name it (APIARY#4399). */
   getRunFamilyHints: (runId: string) => Promise<FamilyHintsWire | null>
   /** A local model's explanation of one request of a run, and asking for one (APIARY#4399). */
@@ -640,6 +663,13 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** The runs of other samples that share exact evidence with this one
+   * (apiary-dashboard#732). */
+  getRelatedRuns: (
+    runId: string,
+    page: number,
+    tz?: string,
+  ) => Promise<RelatedRuns>
   /** The sandbox run viewer's shell for one analyzer of a run: header,
    * verdict, tags, actions, counts, status line and Key findings
    * (apiary-dashboard#612). */
@@ -796,7 +826,7 @@ export interface Queries {
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
-  getOverviewViews: () => Promise<OverviewViews>
+  getOverviewViews: (view: string, section: string) => Promise<OverviewViews>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceNetwork: (ip: string) => Promise<SourceNetwork | null>

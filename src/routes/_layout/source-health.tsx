@@ -1,5 +1,7 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { CaptureLoss } from '#/components/CaptureLoss'
 import { WorkbenchNotice } from '#/components/WorkbenchNotice'
+import { FileDispositions } from '#/components/FileDispositions'
 import { orPending } from '#/lib/pending'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -339,7 +341,9 @@ function SourceHealthPage() {
             />
           )}
 
-        {view === undefined && <Sources health={health} />}
+        {view === undefined && (
+          <Sources health={health} failed={snapshot.isError && !health} />
+        )}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
         {view === 'demand' && <PortDemandView />}
@@ -352,7 +356,7 @@ type Health = SourceHealth | undefined
 
 /** Every sensor's freshness, and what the sensors handed over. The notes
  * open on request. */
-function Sources({ health }: { health: Health }) {
+function Sources({ health, failed }: { health: Health; failed: boolean }) {
   const pipeline = health?.pipeline
   const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length
   return (
@@ -456,6 +460,7 @@ function Sources({ health }: { health: Health }) {
           <SkeletonTable columns={feedColumns} rows={12} density="compact" />
         )}
       </Panel>
+      <CaptureLoss capture={health?.capture} />
       <VStack gap={3}>
         <Heading level={2}>Payload capture, last 24 hours</Heading>
         {health ? (
@@ -474,6 +479,7 @@ function Sources({ health }: { health: Health }) {
           URLs and missing hashes.
         </Text>
       </VStack>
+      <FileDispositions data={failed ? null : health?.fileDispositions} />
     </>
   )
 }
