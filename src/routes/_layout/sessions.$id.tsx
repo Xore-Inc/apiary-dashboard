@@ -3,6 +3,7 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Token } from '@astryxdesign/core/Token'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import { EntityFrame } from '#/components/EntityFrame'
+import { HiddenValuesNote } from '#/components/HiddenValuesNote'
 import { entityTabs } from '#/components/ViewTabs'
 import type { ViewTab } from '#/components/ViewTabs'
 import { EntityLink } from '#/components/EntityLink'
@@ -90,6 +91,7 @@ function SessionLayout() {
       {s?.several && s.otherSessions && (
         <OtherSessions list={s.otherSessions} />
       )}
+      <HiddenValuesNote />
       <Outlet />
     </EntityFrame>
   )

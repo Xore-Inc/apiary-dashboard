@@ -5,6 +5,7 @@ import { RecordingDownloads } from '#/components/RecordingDownloads'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import { NotFound } from '#/components/NotFound'
 import { EntityFrame } from '#/components/EntityFrame'
+import { HiddenValuesNote } from '#/components/HiddenValuesNote'
 import { entityTabs } from '#/components/ViewTabs'
 import type { ViewTab } from '#/components/ViewTabs'
 import { SeverityToken } from '#/components/SeverityToken'
@@ -74,6 +75,7 @@ function EventLayout() {
         )
       }
     >
+      <HiddenValuesNote />
       <Outlet />
     </EntityFrame>
   )
