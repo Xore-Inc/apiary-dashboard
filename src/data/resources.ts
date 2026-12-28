@@ -250,6 +250,7 @@ const overviewPart = <TPart extends OverviewPart>(
     freshness,
   )
 export const overviewPageQuery = {
+  description: overviewPart<'description'>('live'),
   // The headline numbers, timeline and recent events follow the live stream;
   // the other regions and the deep-dive views move slowly and are asked again
   // only once their own freshness has run out (dash#344).

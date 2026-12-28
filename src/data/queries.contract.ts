@@ -768,7 +768,7 @@ export interface Queries {
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
-  getOverviewViews: () => Promise<OverviewViews>
+  getOverviewViews: (view: string, section: string) => Promise<OverviewViews>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceNetwork: (ip: string) => Promise<SourceNetwork | null>

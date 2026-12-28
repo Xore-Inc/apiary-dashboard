@@ -4945,15 +4945,16 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * them properly — `/api/v1/payloads?aggs=sources` (evidence's own query) and
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
-const getOverviewViews: Backend['getOverviewViews'] = async () => {
-  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
-  // with their sources, 15 campaigns and the sixteen charts, in one read.
+const getOverviewViews: Backend['getOverviewViews'] = async (view, section) => {
+  // GET /api/v1/overview/views (#578): the deep-dive views' read. With a view
+  // and section the backend reads only what that region draws; the rest comes
+  // back empty (APIARY#4679).
   const page = await get<{
     dashboard: Dashboard | null
     payloads: PayloadPageWire | null
     campaigns: CampaignPageWire | null
     charts: { [TChart in ChartName]?: Charts[TChart] | null }
-  }>('getOverviewViews', '/api/v1/overview/views')
+  }>('getOverviewViews', '/api/v1/overview/views', { view, section })
   const chart = <TChart extends ChartName>(name: TChart) =>
     page?.charts[name] ?? null
   const dashboard = page?.dashboard ?? null

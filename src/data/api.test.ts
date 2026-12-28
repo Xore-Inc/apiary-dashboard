@@ -5455,7 +5455,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         '/api/v1/campaigns': fail(404),
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(views.protocols).toBeNull()
     expect(views.credentials).toBeNull()
     expect(views.feeds).toBeNull()
@@ -5467,9 +5467,19 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     expect(views.osDistribution?.length).toBeGreaterThan(0)
   })
 
+  it('asks the backend for the open view and section alone (APIARY#4679)', async () => {
+    const calls = stub(monitorFixtures())
+    await live('getOverviewViews')('threats', 'traffic')
+    await live('getOverviewViews')('health', '')
+    expect(calls.map((url) => new URL(url).search)).toEqual([
+      '?view=threats&section=traffic',
+      '?view=health',
+    ])
+  })
+
   it('fills the deep-dive tabs the dashboard endpoint and the chart routes carry', async () => {
     const calls = stub(monitorFixtures())
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     const paths = calls.map((url) => new URL(url).pathname)
     // One read (#578): the backend composes the dashboard, payloads,
     // campaigns and sixteen charts. No sensor catalog and no attack-vectors
@@ -5534,7 +5544,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         },
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(calls.map((url) => new URL(url).pathname)).not.toContain(
       '/api/v1/attack-vectors',
     )
@@ -5556,14 +5566,14 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         ],
       }),
     )
-    expect((await live('getOverviewViews')()).conformance).toEqual([
+    expect((await live('getOverviewViews')('', '')).conformance).toEqual([
       { time: '2026-11-12T01:00:00.000Z', '(none)': 24, http: 3 },
     ])
   })
 
   it('leaves the conformance view unavailable when its chart route has no answer', async () => {
     stub(monitorFixtures({ '/api/v1/charts/anomaly-trend': fail(404) }))
-    expect((await live('getOverviewViews')()).conformance).toBeNull()
+    expect((await live('getOverviewViews')('', '')).conformance).toBeNull()
   })
 
   it('leaves a chart whose route has no answer unavailable, not an empty list', async () => {
@@ -5575,7 +5585,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         '/api/v1/charts/netflow-bytes': fail(404),
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(views.tls).toBeNull()
     expect(views.netflowBytes).toBeNull()
     expect(views.ssh).toEqual([])
@@ -6062,7 +6072,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       ],
       [
         'getOverviewViews',
-        () => live('getOverviewViews')(),
+        () => live('getOverviewViews')('', ''),
         { '/api/v1/overview/views': fail(502) },
       ],
       [
