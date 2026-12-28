@@ -5,7 +5,7 @@ import { VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
   CountTable,
   Panel,
@@ -22,6 +22,10 @@ import type { RoomyColumn } from '#/lib/columns'
 
 export const Route = createFileRoute('/_layout/auth-events/')({
   ssr: pageSsr,
+  // A viewer is refused the read; no empty page behind an old link.
+  beforeLoad: ({ context }) => {
+    if (!context.user.roles.includes('admin')) throw redirect({ to: '/' })
+  },
   loader: ({ context }) => ensure(context, authEventsQuery()),
   component: AuthEventsPage,
   pendingComponent: AuthEventsPage,

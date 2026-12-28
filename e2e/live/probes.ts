@@ -48,6 +48,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   linkCredentialToken: () => [NONE],
   setRunChild: () => [NONE, 'sandbox', 'cancel'],
   runAgain: () => [NONE],
+  // APIARY#4674: no sample and no variants, so nothing can be checked or started.
+  checkRunComparison: () => [
+    { operationId: NONE, name: '', hash: ZERO_HASH, variants: [] },
+  ],
+  startRunComparison: () => [
+    { operationId: NONE, name: '', hash: ZERO_HASH, variants: [] },
+  ],
+  cancelRunComparison: () => [NONE],
+  getRunComparison: () => [NONE],
   // APIARY#4220: a token for a run that does not exist; nothing is opened.
   startLiveView: () => [NONE, 'windows-sandbox', 'view'],
   // APIARY#4338: a control action and a stream on a run that does not exist; a
@@ -128,6 +137,35 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
   getCaptureCoverage: () => [7],
+  // APIARY#4705: a filter that fits nothing, and subscriptions that do not exist.
+  getRunSubscriptionPreview: () => [
+    {
+      scope: 'own',
+      payload_sha256: ZERO_HASH,
+      payload_kind: '',
+      analyzer_id: '',
+      outcome: '',
+      tag: '',
+    },
+  ],
+  getRunUpdates: () => [{}],
+  saveRunSubscription: () => [
+    {
+      id: NONE,
+      name: 'live authorization probe',
+      filter: {
+        scope: 'own',
+        payload_sha256: ZERO_HASH,
+        payload_kind: '',
+        analyzer_id: '',
+        outcome: '',
+        tag: '',
+      },
+      paused: true,
+    },
+  ],
+  deleteRunSubscription: () => [NONE],
+  markRunUpdatesRead: () => [[NONE]],
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
@@ -160,6 +198,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getProblemReport: () => [NONE],
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
+  getDeadLetter: () => [NONE],
+  getAuthEvents: () => [],
   getDeadLetters: () => [''],
   // apiary-dashboard#673: no such selection, and a hash of no file.
   getArchiveSelections: () => [],
@@ -181,6 +221,11 @@ export const MATERIAL: Record<string, () => unknown[]> = {
   acknowledgeAllAnomalies: () => [],
   // Counted before any alert existed: it can match none.
   acknowledgeAllAlerts: () => [{ since: 'all' }, '2000-01-01T00:00:00Z'],
+  // Refused before anything is read: no such revision exists.
+  changeAlertReview: () => [
+    NONE,
+    { action: 'claim', revision: -1, request: 'live-probe' },
+  ],
   saveReportDefinition: () => [PROBE_REPORT],
   generateReportFrom: () => [PROBE_REPORT, false],
   createCanarytoken: () => [

@@ -251,6 +251,87 @@ export interface CaptureCoverage {
   unattributed_text: string
 }
 
+/** Which finished runs an account follows (APIARY#4705). Empty: any. */
+export interface RunFilter {
+  scope: string
+  payload_sha256: string
+  payload_kind: string
+  analyzer_id: string
+  outcome: string
+  tag: string
+}
+
+export interface RunSubscription extends Record<string, unknown> {
+  id: string
+  name: string
+  revision: number
+  filter: RunFilter
+  filter_text: string
+  paused: boolean
+  state: 'active' | 'paused' | 'limited' | 'delayed'
+  state_label: string
+  state_text: string
+  since_text: string
+  unread: number
+  total: number
+  unread_text: string
+}
+
+interface RunFilterChoice {
+  value: string
+  label: string
+}
+
+/** GET /api/v1/workbench/subscriptions: the caller's own, with what a filter
+ * can be. */
+export interface RunSubscriptions {
+  subscriptions: RunSubscription[]
+  unread: number
+  unread_text: string
+  empty_text: string
+  options: {
+    scopes: RunFilterChoice[]
+    analyzers: RunFilterChoice[]
+    outcomes: RunFilterChoice[]
+    max: number
+    kept_text: string
+  }
+}
+
+/** What a filter would follow, before it is saved. */
+export interface RunSubscriptionPreview {
+  filter: RunFilter
+  filter_text: string
+  starts_text: string
+  cadence_text: string
+  today: number
+  today_text: string
+}
+
+export interface RunUpdate extends Record<string, unknown> {
+  id: string
+  subscription_id: string
+  subscription: string
+  why: string
+  older_filter: boolean
+  run_id: string
+  href: string
+  target: string
+  analyzers: string
+  outcome: string
+  outcome_text: string
+  matched: string
+  unread: boolean
+}
+
+/** One page of the caller's inbox, newest first. */
+export interface RunUpdates {
+  rows: RunUpdate[]
+  pager: { page: number; pages: number; total: number; size: number }
+  note: string
+  empty_text: string
+}
+
 export interface CountRow extends Record<string, unknown> {
   id: string
   label: string
@@ -1092,6 +1173,20 @@ export interface AlertCounts {
 /** The alerts a list keeps: those still open, or the acknowledged ones. */
 export type AlertState = 'new' | 'acknowledged'
 
+/** The alerts of one review state (APIARY#4709); `mine` is what the reader
+ * holds. */
+export type AlertReviewFilter = 'unassigned' | 'in_review' | 'resolved' | 'mine'
+
+export const ALERT_REVIEW_FILTERS: {
+  value: AlertReviewFilter
+  label: string
+}[] = [
+  { value: 'unassigned', label: 'Unassigned' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'mine', label: 'Held by me' },
+  { value: 'resolved', label: 'Resolved' },
+]
+
 export interface AlertPageData {
   groups: AlertGroup[]
   /** How many alerts the window, state and text leave. */
@@ -1102,6 +1197,11 @@ export interface AlertPageData {
   counts: AlertCounts | null
   /** The same over the alerts the text finds. */
   matching: AlertCounts | null
+  /** How long unassigned alerts of each severity have waited, over the whole
+   * window; on the first page only. */
+  waiting: { severity: string; count: number; oldest: string | null }[]
+  /** Alerts by review state over the window; null without the first page. */
+  reviewCounts: Record<AlertReviewFilter, number> | null
 }
 
 /** Same-rule alerts folded into one row (hashes/IPs blanked in the message). */
@@ -1121,6 +1221,8 @@ export interface AlertGroup extends Record<string, unknown> {
   sensors?: string[]
   sources?: string[]
   sessions?: string[]
+  /** Where its review stands, and for an administrator who holds it. */
+  review?: { state: string; label: string; occurrence: number; owner?: string }
   count: number
   firstSeen: string
   lastSeen: string
@@ -1892,6 +1994,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   archived?: boolean
   archivedAt?: string
   archivedBy?: string
+  /** APIARY#4674: the comparison this run is one side of. */
+  comparison?: { id: string; label: string }
 }
 
 /** A saved set of analyzers and their options, to start runs from. */
@@ -2186,6 +2290,22 @@ export interface AnalysisRunConfig {
   tools?: RunTool[]
 }
 
+/** One sample or address, run twice with two setups (APIARY#4674). */
+export interface RunComparisonConfig extends Pick<
+  AnalysisRunConfig,
+  'hash' | 'target' | 'tools' | 'privacy'
+> {
+  /** Made once per comparison: sending it again finds the same one. */
+  operationId: string
+  name: string
+  variants: Array<
+    { label: string } & Pick<
+      AnalysisRunConfig,
+      'analyzers' | 'options' | 'runOptions' | 'wireRoutes'
+    >
+  >
+}
+
 /** What the results page asks the backend for (apiary-dashboard#578): one
  * page of the merged runs in the range, of one tab, path, status or payload.
  * `tz` is the browser's IANA zone, used when the operator's time-zone
@@ -2383,6 +2503,9 @@ export interface PayloadRunsPage {
      * absent from a backend that predates the archive. */
     archived?: boolean
     title: string
+    /** APIARY#4674: the comparison this run is one half of. */
+    comparison_href?: string | null
+    comparison_label?: string | null
     facts: DisplayFact[]
     children: PayloadRunChild[]
   } | null
@@ -3382,6 +3505,30 @@ export interface CapturedMail {
     sizeBytes: number
     sha256: string
   }>
+  /** Where the backend matched the attachments against the payload
+   * inventory; absent for a reader it does not tell. */
+  inventory?: MailInventory
+}
+
+export interface MailInventory {
+  rows: Array<{
+    /** Where the part sits in the message, as IMAP numbers parts. */
+    part: string
+    filename: string
+    contentType: string
+    sizeBytes: number
+    sha256: string
+    state: string
+    label: string
+    payload: string | null
+    unopened: boolean
+  }>
+  leftOut: number
+  distinct: number
+  stored: number
+  /** Occurrences the inventory has no whole stored copy of. */
+  unresolved: number
+  messageCut: boolean
 }
 
 export interface MailAddress {

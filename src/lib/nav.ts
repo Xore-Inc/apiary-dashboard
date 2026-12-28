@@ -45,7 +45,16 @@ export type NavSection = {
   items: NavItem[]
 }
 
-export const NAV_SECTIONS: NavSection[] = [
+/** The pages that have no entry for a viewer. */
+const ADMIN_PAGES = ['/auth-events', '/automation-profiles']
+
+/** Whether a path, with or without a query, is one of those pages. */
+export const isAdminPage = (path: string): boolean =>
+  ADMIN_PAGES.some((page) => path.split(/[?#]/)[0].startsWith(page))
+
+/** The sections an account is offered: what a viewer may not read has no
+ * entry for them. */
+export const navSectionsFor = (isAdmin: boolean): NavSection[] => [
   {
     label: 'Monitor',
     items: [
@@ -79,11 +88,16 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/agent-campaigns',
         icon: CommandLineIcon,
       },
-      {
-        label: 'Auth-failure events',
-        to: '/auth-events',
-        icon: LockClosedIcon,
-      },
+      // Sign-ins to our own dashboard, not captured attackers.
+      ...(isAdmin
+        ? [
+            {
+              label: 'Auth-failure events',
+              to: '/auth-events',
+              icon: LockClosedIcon,
+            },
+          ]
+        : []),
     ],
   },
   {
@@ -136,6 +150,9 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ]
 
+/** Every section there is, for labels and headings. */
+export const NAV_SECTIONS: NavSection[] = navSectionsFor(true)
+
 // Drill-down routes with no sidebar entry of their own. First match wins.
 const PAGE_PREFIXES: Array<[string, string]> = [
   ['/payloads/', 'Payload'],
@@ -151,6 +168,7 @@ const PAGE_PREFIXES: Array<[string, string]> = [
   ['/cape/', 'CAPE result'],
   ['/github-analysis/', 'GitHub analysis'],
   ['/live/', 'Live workspace'],
+  ['/analysis/compare/', 'Comparison'],
   ['/sessions/', 'Session'],
   ['/event/', 'Event'],
   ['/investigate/ip/', 'Source IP'],
@@ -209,6 +227,7 @@ export function navHrefFor(pathname: string): string {
   if (
     pathname.startsWith('/payload-workbench/') ||
     pathname.startsWith('/live/') ||
+    pathname.startsWith('/analysis/compare/') ||
     pathname.startsWith('/sandbox/') ||
     /^\/reports\/(sandbox|cape)\//.test(pathname) ||
     pathname.startsWith('/ghidra/') ||

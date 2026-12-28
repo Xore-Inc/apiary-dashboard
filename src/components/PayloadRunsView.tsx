@@ -197,6 +197,11 @@ export function PayloadRunsView({
           >
             <VStack gap={4}>
               <DisplayFacts facts={page.run.facts} />
+              {page.run.comparison_href && (
+                <ActionLink href={page.run.comparison_href}>
+                  {page.run.comparison_label ?? 'Comparison'}
+                </ActionLink>
+              )}
               {page.run.children.map((child) => (
                 <ChildRow
                   key={child.analyzer_id}

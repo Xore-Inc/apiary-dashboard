@@ -120,6 +120,77 @@ export interface AlertFinding extends Finding {
   acknowledged: boolean
   /** When a notification last went out for it. */
   last_notified: string | null
+  /** Who is looking at it and what was decided (APIARY#4709). Absent from a
+   * backend that has no reviews yet. */
+  review?: AlertReview
+}
+
+export type AlertReviewState = 'unassigned' | 'in_review' | 'resolved'
+
+export type AlertReviewActionId =
+  | 'claim'
+  | 'assign'
+  | 'release'
+  | 'resolve'
+  | 'reopen'
+
+export interface AlertReviewEvidence {
+  kind: 'alert' | 'file' | 'session'
+  id: string
+}
+
+/** alert_review.rs. A viewer gets the first four fields only; the rest is an
+ * administrator's. */
+export interface AlertReview {
+  state: AlertReviewState
+  state_label: string
+  /** 1 until new evidence opens a resolved review again. */
+  occurrence: number
+  since_label: string | null
+  owner?: string
+  /** Whether the reader holds it. */
+  mine?: boolean
+  /** Sent back with a change, which is refused if the review moved on. */
+  revision?: number
+  /** What the reader may do now. */
+  actions?: {
+    action: AlertReviewActionId
+    label: string
+    reason_required: boolean
+  }[]
+  assignees?: { subject: string; username: string }[]
+  /** Newest first. */
+  history?: AlertReviewEntry[]
+}
+
+export interface AlertReviewEntry {
+  at_label: string | null
+  action: string
+  label: string
+  by: string
+  owner: string
+  previous_owner: string
+  reason: string
+  occurrence: number
+  /** The decision a new occurrence follows. */
+  follows: {
+    by: string
+    reason: string
+    occurrence: number
+    at_label: string | null
+  } | null
+  evidence: (AlertReviewEvidence & { href: string; note: string })[]
+}
+
+/** POST /api/v1/alerts/{key}/review. */
+export interface AlertReviewChange {
+  action: AlertReviewActionId
+  revision: number
+  /** This change's own id: the same one again writes nothing. */
+  request: string
+  reason?: string
+  assignee?: string
+  evidence?: AlertReviewEvidence[]
 }
 
 export interface FoundRow {

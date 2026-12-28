@@ -86,7 +86,7 @@ import type {
   SettingsData,
 } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
-import { NAV_SECTIONS } from '#/lib/nav'
+import { NAV_SECTIONS, navSectionsFor } from '#/lib/nav'
 import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
 import { prefetchEnabled, setPrefetchEnabled } from '#/lib/prefetch'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
@@ -458,6 +458,7 @@ function PrefetchSwitch() {
 }
 
 function NavigationPanel() {
+  const isAdmin = useIsAdmin()
   const { prefs, setPref, locked } = useSettings()
   return (
     <SettingsCard title="Pages and lists">
@@ -471,7 +472,7 @@ function NavigationPanel() {
             width={CONTROL_WIDTH}
             value={prefs.landing}
             onChange={(landing) => setPref({ landing })}
-            options={NAV_SECTIONS.flatMap((s) =>
+            options={navSectionsFor(isAdmin).flatMap((s) =>
               s.items.map((i) => ({ value: i.to, label: i.label })),
             )}
           />

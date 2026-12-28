@@ -50,6 +50,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
   'getRelatedRuns',
   'getRunRecords',
+  // Two runs of one target (APIARY#4674): only operators start them.
+  'getRunComparison',
   // A model's words on a captured request (APIARY#4399).
   'getRequestExplanation',
   // The sandbox run viewer's shell and Results menu (apiary-dashboard#612).
@@ -78,6 +80,11 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   // The members of a captured archive (apiary-dashboard#673).
   'getArchiveSelections',
   'getArchiveSelection',
+  'getDeadLetter',
+  // Failed sign-ins to our own dashboard: accounts and operators' addresses.
+  'getAuthEvents',
+  // Only an administrator starts runs and edits the profiles they use.
+  'getAutomationProfiles',
 ])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */

@@ -132,6 +132,7 @@ import {
   capturedPayload,
   capturedPayloads,
   createWorkbenchRunBody,
+  runComparisonBody,
   ghidraAnalysis,
   githubAnalysis,
   githubAnalysisPage,
@@ -278,6 +279,9 @@ import type {
   OpenShareLinkWire,
   RunShareAccessWire,
   RequestExplanationWire,
+  RunComparisonCancelWire,
+  RunComparisonPreviewWire,
+  RunComparisonWire,
   FamilyHintsWire,
   RunTagsWire,
   RunNotesWire,
@@ -360,6 +364,9 @@ import type {
   FeedSource,
   AnalysisRunsPage,
   CaptureCoverage,
+  RunSubscriptionPreview,
+  RunSubscriptions,
+  RunUpdates,
   PayloadRunsPage,
   RelatedRuns,
   RunRecords,
@@ -580,7 +587,9 @@ const kindOf = (status: number): ApiErrorKind =>
       ? 'locked'
       : status === 503
         ? 'overloaded'
-        : status === 400 || status === 422
+        : // 409: the record moved on or its state does not allow it; the
+          // backend says which.
+          status === 400 || status === 409 || status === 422
           ? 'invalid'
           : 'unavailable'
 
@@ -2541,6 +2550,7 @@ const getAlerts: Backend['getAlerts'] = async (page) => {
     paging: 'cursor',
     after: page?.after,
     state: page?.state,
+    review: page?.review,
     text: page?.text || undefined,
     aggs: page?.after ? undefined : 'counts',
     ...(page?.window ?? {}),
@@ -2551,6 +2561,8 @@ const getAlerts: Backend['getAlerts'] = async (page) => {
     next: wire.next ?? null,
     counts: wire.counts ?? null,
     matching: wire.matching ?? null,
+    waiting: wire.unassigned_by_severity ?? [],
+    reviewCounts: wire.review_counts ?? null,
   }
 }
 
@@ -2626,6 +2638,27 @@ const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async (
  * into another route's. */
 const isDotSegment = (segment: string): boolean =>
   segment === '.' || segment === '..'
+
+/** POST /api/v1/alerts/{key}/review (alert_review.rs, APIARY#4709). The
+ * backend decides what is allowed; a refusal's words reach the page. */
+const changeAlertReview: Backend['changeAlertReview'] = async (key, change) => {
+  await guardReadOnly('changeAlertReview')
+  if (isDotSegment(key))
+    throw new ApiError('invalid', 'changeAlertReview', {
+      detail: 'not an alert key',
+    })
+  const { subject, username } = await sessionOf()
+  await request(
+    'changeAlertReview',
+    `/api/v1/alerts/${encodeURIComponent(key)}/review`,
+    {
+      method: 'POST',
+      search: { actor_subject: subject, actor_username: username },
+      body: change,
+      missing: 'throw',
+    },
+  )
+}
 
 /** GET /api/v1/alerts/{key} (alert_detail.rs, APIARY#5328): the alert with the
  * events, sensor, session, addresses and files behind it, every link named by
@@ -3290,6 +3323,41 @@ const startAnalysisRun: Backend['startAnalysisRun'] = async (config) => {
   )
   return queuedRun(wire)
 }
+
+/** The comparison routes (APIARY#4674). The backend checks both setups, works
+ * out their differences and keeps the runs together; its answers go to the
+ * page as they are. */
+const COMPARISONS = '/api/v1/workbench/comparisons'
+const checkRunComparison: Backend['checkRunComparison'] = (config) =>
+  postValue<RunComparisonPreviewWire>(
+    'checkRunComparison',
+    `${COMPARISONS}/preview`,
+    runComparisonBody(config),
+    { mounted: true, user: callerOf() },
+  )
+const startRunComparison: Backend['startRunComparison'] = (config) =>
+  postValue<{ comparison: RunComparisonWire; reused: boolean }>(
+    'startRunComparison',
+    COMPARISONS,
+    runComparisonBody(config),
+    { mounted: true, user: callerOf() },
+  )
+const getRunComparison: Backend['getRunComparison'] = async (id) =>
+  (
+    await get<{ comparison: RunComparisonWire }>(
+      'getRunComparison',
+      `${COMPARISONS}/${encodeURIComponent(id)}`,
+      {},
+      { mounted: true, user: callerOf() },
+    )
+  )?.comparison ?? null
+const cancelRunComparison: Backend['cancelRunComparison'] = (id) =>
+  postValue<RunComparisonCancelWire>(
+    'cancelRunComparison',
+    `${COMPARISONS}/${encodeURIComponent(id)}/cancel`,
+    {},
+    { mounted: true, user: callerOf() },
+  )
 
 /** POST /api/v1/workbench/runs/{id}/again (apiary-dashboard#683): the backend
  * copies every setting and refuses what it can no longer repeat. */
@@ -4014,14 +4082,10 @@ const setRunPresetPrefs: Backend['setRunPresetPrefs'] = async (prefs) => {
   return runPresetPrefsOf(wire.prefs)
 }
 
-const setRunChild: Backend['setRunChild'] = async (
-  runId,
-  analyzerId,
-  action,
-) => {
+const setRunChild: Backend['setRunChild'] = async (runId, analyzer, action) => {
   const wire = await postValue<WorkbenchRunEnvelopeWire>(
     'setRunChild',
-    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${encodeURIComponent(action)}`,
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzer)}/${encodeURIComponent(action)}`,
     {},
     { mounted: true, user: callerOf() },
   )
@@ -4910,6 +4974,70 @@ const getWorkbenchRun: Backend['getWorkbenchRun'] = async (id) => {
  * handed on as it is. */
 const runTagsPath = (runId: string) =>
   `/api/v1/workbench/runs/${encodeURIComponent(runId)}/tags`
+
+// Following finished runs (APIARY#4705), handed on as the backend wrote it.
+const SUBSCRIPTIONS = '/api/v1/workbench/subscriptions'
+const subscriptionPath = (id: string) =>
+  `${SUBSCRIPTIONS}/${encodeURIComponent(id)}`
+
+const getRunSubscriptions: Backend['getRunSubscriptions'] = async (tz) =>
+  (await request<RunSubscriptions>('getRunSubscriptions', SUBSCRIPTIONS, {
+    method: 'GET',
+    search: { tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const getRunSubscriptionPreview: Backend['getRunSubscriptionPreview'] = async (
+  filter,
+) =>
+  (await request<RunSubscriptionPreview>(
+    'getRunSubscriptionPreview',
+    `${SUBSCRIPTIONS}/preview`,
+    {
+      method: 'GET',
+      search: { ...filter },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const getRunUpdates: Backend['getRunUpdates'] = async (q, tz) =>
+  (await request<RunUpdates>('getRunUpdates', `${SUBSCRIPTIONS}/updates`, {
+    method: 'GET',
+    search: { ...q, unread: q.unread ? 'true' : undefined, tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const saveRunSubscription: Backend['saveRunSubscription'] = async ({
+  id,
+  ...body
+}) =>
+  (await request<{ id: string; revision: number }>(
+    'saveRunSubscription',
+    id ? subscriptionPath(id) : SUBSCRIPTIONS,
+    {
+      method: id ? 'PUT' : 'POST',
+      body,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const deleteRunSubscription: Backend['deleteRunSubscription'] = async (id) =>
+  (await request<{ deleted: string }>(
+    'deleteRunSubscription',
+    subscriptionPath(id),
+    { method: 'DELETE', user: callerOf(), missing: 'throw' },
+  ))!
+
+const markRunUpdatesRead: Backend['markRunUpdatesRead'] = async (ids) =>
+  (await request<{ marked: number }>(
+    'markRunUpdatesRead',
+    `${SUBSCRIPTIONS}/updates/read`,
+    { method: 'POST', body: { ids }, user: callerOf(), missing: 'throw' },
+  ))!
 
 const getRunTags: Backend['getRunTags'] = (runId) =>
   get<RunTagsWire>(
@@ -5956,6 +6084,12 @@ const LIVE: Backend = {
   getRequestExplanation,
   requestExplanation,
   getRunFamilyHints,
+  getRunSubscriptions,
+  getRunSubscriptionPreview,
+  getRunUpdates,
+  saveRunSubscription,
+  deleteRunSubscription,
+  markRunUpdatesRead,
   getRunTags,
   addRunTag,
   removeRunTag,
@@ -6007,6 +6141,10 @@ const LIVE: Backend = {
   openSharedRun,
   getRunShareAccess,
   setRunChild,
+  checkRunComparison,
+  startRunComparison,
+  getRunComparison,
+  cancelRunComparison,
   startLiveView,
   liveControl,
   getAttackTechniques,
@@ -6047,6 +6185,7 @@ const LIVE: Backend = {
   getOpenAlertCount,
   acknowledgeAllAlerts,
   getAlertDetail,
+  changeAlertReview,
   getTrail,
   getSourceHealth,
   getCaptureCoverage,

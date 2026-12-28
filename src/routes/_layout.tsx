@@ -20,7 +20,7 @@ import {
 } from '#/data/resources'
 import { ensure } from '#/lib/query'
 import { isNarrowViewport } from '#/lib/viewport'
-import { pageFor, sectionFor } from '#/lib/nav'
+import { isAdminPage, pageFor, sectionFor } from '#/lib/nav'
 import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
 import { useSessionOnReturn } from '#/lib/sessionReturn'
 
@@ -68,9 +68,15 @@ export const Route = createFileRoute('/_layout')({
     const fresh = typeof window === 'undefined' || firstClientLoad
     firstClientLoad = false
     const bare = location.searchStr === '' || location.searchStr === '?'
-    if (fresh && bare && location.pathname === '/' && prefs.landing !== '/')
+    // A landing page a viewer may not open sends them back here: no redirect
+    // to it, or the two would go round.
+    const landing =
+      user.roles.includes('admin') || !isAdminPage(prefs.landing)
+        ? prefs.landing
+        : '/'
+    if (fresh && bare && location.pathname === '/' && landing !== '/')
       // nosemgrep: AIK_ts_express_open_redirect -- landing_page is validated by the backend on write as a same-site path (preferences.rs landing_path)
-      throw redirect({ href: prefs.landing })
+      throw redirect({ href: landing })
     if (
       fresh &&
       search.range === undefined &&

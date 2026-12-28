@@ -839,6 +839,28 @@ export const capturedMail = (wire: MailWire): CapturedMail => ({
     sizeBytes: a.size_bytes,
     sha256: a.sha256,
   })),
+  ...(wire.inventory ? { inventory: mailInventory(wire.inventory) } : {}),
+})
+
+const mailInventory = (
+  wire: NonNullable<MailWire['inventory']>,
+): NonNullable<CapturedMail['inventory']> => ({
+  rows: wire.rows.map((row) => ({
+    part: row.part,
+    filename: row.filename,
+    contentType: row.content_type,
+    sizeBytes: row.size_bytes,
+    sha256: row.sha256,
+    state: row.inventory,
+    label: row.inventory_label,
+    payload: row.payload,
+    unopened: row.unopened,
+  })),
+  leftOut: wire.left_out,
+  distinct: wire.distinct,
+  stored: wire.stored,
+  unresolved: wire.unresolved,
+  messageCut: wire.message_cut,
 })
 
 // ---- attack vectors --------------------------------------------------------

@@ -21,8 +21,6 @@ const VIEWER_QUERIES: readonly string[] = [
   'getAsn',
   'getAttackTechniques',
   'getAttackersPage',
-  'getAuthEvents',
-  'getAutomationProfiles',
   'getBlockedIps',
   'getCampaign',
   'getCanarytokens',
@@ -32,7 +30,6 @@ const VIEWER_QUERIES: readonly string[] = [
   'getCaptureCoverage',
   'getCluster',
   'getCommands',
-  'getDeadLetter',
   'getDetections',
   'getDomainIntel',
   'getEntityTimeline',
@@ -92,7 +89,10 @@ const VIEWER_QUERIES: readonly string[] = [
   // administrators change them, and the adder's name is theirs alone.
   // APIARY#4673: checks three typed values and words two paths; reads nothing stored.
   'getRunPlacement',
+  'getRunSubscriptionPreview',
+  'getRunSubscriptions',
   'getRunTags',
+  'getRunUpdates',
   'getRunTargets',
   'getSandboxRun',
   'getSensorCatalog',

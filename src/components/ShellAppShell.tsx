@@ -12,7 +12,7 @@ import { StackItem, VStack } from '@astryxdesign/core/Stack'
 import { ToastViewport } from '@astryxdesign/core/Toast'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import type { SessionUser, ShellConfig } from '#/data/types'
-import { NAV_SECTIONS } from '#/lib/nav'
+import { navSectionsFor } from '#/lib/nav'
 import { paletteSource } from '#/lib/paletteSource'
 import type { PaletteItem } from '#/lib/paletteSource'
 import { PaletteRow } from '#/components/PaletteRow'
@@ -42,8 +42,8 @@ const UNLISTED = [
   { id: '/problem-reports', label: 'Problem reports' },
 ]
 
-const PAGES: PaletteItem[] = [
-  ...NAV_SECTIONS.flatMap((section) =>
+const pagesFor = (isAdmin: boolean): PaletteItem[] => [
+  ...navSectionsFor(isAdmin).flatMap((section) =>
     section.items.map((item) => ({
       id: item.to,
       label: item.label,
@@ -94,14 +94,14 @@ export function ShellAppShell({
       paletteSource(
         isAdmin
           ? [
-              ...PAGES,
+              ...pagesFor(true),
               {
                 id: '/admin',
                 label: 'Administration',
                 auxiliaryData: { group: 'More', href: '/admin' },
               },
             ]
-          : PAGES,
+          : pagesFor(false),
         isAdmin,
       ),
     [isAdmin],

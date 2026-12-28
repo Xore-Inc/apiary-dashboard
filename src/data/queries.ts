@@ -57,6 +57,21 @@ const archiveRunsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
 
+const cancelRunComparisonFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('cancelRunComparison', data)) as Json)
+export const cancelRunComparison = announced('cancelRunComparison', cancelRunComparisonFn) as Queries['cancelRunComparison']
+
+const changeAlertReviewFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('changeAlertReview', data)) as Json)
+export const changeAlertReview = announced('changeAlertReview', changeAlertReviewFn) as Queries['changeAlertReview']
+
+const checkRunComparisonFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('checkRunComparison', data)) as Json)
+export const checkRunComparison = announced('checkRunComparison', checkRunComparisonFn) as Queries['checkRunComparison']
+
 const createArchiveSelectionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createArchiveSelection', data)) as Json)
@@ -96,6 +111,11 @@ const deleteRunPresetFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteRunPreset', data)) as Json)
 export const deleteRunPreset = announced('deleteRunPreset', deleteRunPresetFn) as Queries['deleteRunPreset']
+
+const deleteRunSubscriptionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('deleteRunSubscription', data)) as Json)
+export const deleteRunSubscription = announced('deleteRunSubscription', deleteRunSubscriptionFn) as Queries['deleteRunSubscription']
 
 const editRunNoteFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -572,6 +592,11 @@ const getRevDeckRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRevDeckRuns', data)) as Json)
 export const getRevDeckRuns = announced('getRevDeckRuns', getRevDeckRunsFn) as Queries['getRevDeckRuns']
 
+const getRunComparisonFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunComparison', data)) as Json)
+export const getRunComparison = announced('getRunComparison', getRunComparisonFn) as Queries['getRunComparison']
+
 const getRunFamilyHintsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunFamilyHints', data)) as Json)
@@ -602,6 +627,16 @@ const getRunShareAccessFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunShareAccess', data)) as Json)
 export const getRunShareAccess = announced('getRunShareAccess', getRunShareAccessFn) as Queries['getRunShareAccess']
 
+const getRunSubscriptionPreviewFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunSubscriptionPreview', data)) as Json)
+export const getRunSubscriptionPreview = announced('getRunSubscriptionPreview', getRunSubscriptionPreviewFn) as Queries['getRunSubscriptionPreview']
+
+const getRunSubscriptionsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunSubscriptions', data)) as Json)
+export const getRunSubscriptions = announced('getRunSubscriptions', getRunSubscriptionsFn) as Queries['getRunSubscriptions']
+
 const getRunTagsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTags', data)) as Json)
@@ -611,6 +646,11 @@ const getRunTargetsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunTargets', data)) as Json)
 export const getRunTargets = announced('getRunTargets', getRunTargetsFn) as Queries['getRunTargets']
+
+const getRunUpdatesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunUpdates', data)) as Json)
+export const getRunUpdates = announced('getRunUpdates', getRunUpdatesFn) as Queries['getRunUpdates']
 
 const getRunViewerFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -822,6 +862,11 @@ const liveControlFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('liveControl', data)) as Json)
 export const liveControl = announced('liveControl', liveControlFn) as Queries['liveControl']
 
+const markRunUpdatesReadFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('markRunUpdatesRead', data)) as Json)
+export const markRunUpdatesRead = announced('markRunUpdatesRead', markRunUpdatesReadFn) as Queries['markRunUpdatesRead']
+
 const openSharedRunFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('openSharedRun', data)) as Json)
@@ -942,6 +987,11 @@ const saveRunPresetFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveRunPreset', data)) as Json)
 export const saveRunPreset = announced('saveRunPreset', saveRunPresetFn) as Queries['saveRunPreset']
 
+const saveRunSubscriptionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('saveRunSubscription', data)) as Json)
+export const saveRunSubscription = announced('saveRunSubscription', saveRunSubscriptionFn) as Queries['saveRunSubscription']
+
 const searchAllFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('searchAll', data)) as Json)
@@ -1006,6 +1056,11 @@ const startLiveViewFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('startLiveView', data)) as Json)
 export const startLiveView = announced('startLiveView', startLiveViewFn) as Queries['startLiveView']
+
+const startRunComparisonFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('startRunComparison', data)) as Json)
+export const startRunComparison = announced('startRunComparison', startRunComparisonFn) as Queries['startRunComparison']
 
 const submitProblemReportFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)

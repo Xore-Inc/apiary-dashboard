@@ -10,6 +10,9 @@ import type { DataMutation } from '#/lib/mutation'
 import {
   abortGpuJob,
   requestExplanation,
+  saveRunSubscription,
+  deleteRunSubscription,
+  markRunUpdatesRead,
   addRunTag,
   removeRunTag,
   addRunNote,
@@ -17,6 +20,7 @@ import {
   removeRunNote,
   requestRunReportLlm,
   acknowledgeAllAlerts,
+  changeAlertReview,
   acknowledgeAllAnomalies,
   acknowledgeAnomalies,
   createCanarytoken,
@@ -62,6 +66,8 @@ import {
   approveArchiveSelection,
   declineArchiveSelection,
   startAnalysisRun,
+  startRunComparison,
+  cancelRunComparison,
   runAgain,
   submitProblemReport,
 } from './queries'
@@ -81,7 +87,10 @@ import {
   payloadRunsQuery,
   runReportLlmQuery,
   requestExplanationQuery,
+  runComparisonQuery,
   runPresetsQuery,
+  runSubscriptionsQuery,
+  runUpdatesQuery,
   runTagsQuery,
   runNotesQuery,
   automationProfilesQuery,
@@ -157,6 +166,9 @@ export const acknowledgeAlertsWrite = (): DataMutation<
 
 /** Not optimistic: which alerts of which window changed is the backend's
  * answer (#429), and the lists are read again when it has it. */
+export const changeAlertReviewWrite = () =>
+  plain(changeAlertReview, ALERT_READS)
+
 export const acknowledgeAllAlertsWrite = () =>
   plain(acknowledgeAllAlerts, ALERT_READS)
 
@@ -265,6 +277,11 @@ export const declineArchiveSelectionWrite = () =>
   ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
+/** APIARY#4674: both runs join the lists. */
+export const startRunComparisonWrite = () =>
+  plain(startRunComparison, ([config]) => analysisReads(config.hash))
+export const cancelRunComparisonWrite = () =>
+  plain(cancelRunComparison, [...RUN_LISTS, runComparisonQuery.key])
 /** apiary-dashboard#683: the new run joins the lists and its payload's runs. */
 export const runAgainWrite = () =>
   plain(runAgain, [...RUN_LISTS, payloadRunsQuery.key])
@@ -277,7 +294,8 @@ export const requestRunReportLlmWrite = () => ({
   ]),
   reloadRoutes: false,
 })
-export const setRunChildWrite = () => plain(setRunChild, RUN_LISTS)
+export const setRunChildWrite = () =>
+  plain(setRunChild, [...RUN_LISTS, runComparisonQuery.key])
 export const saveRunPresetWrite = () =>
   plain(saveRunPreset, [runPresetsQuery.key])
 export const createRunShareWrite = () => plain(createRunShare, RUN_LISTS)
@@ -288,6 +306,13 @@ export const archiveRunsWrite = () =>
 /** APIARY#4220: a live view token changes nothing a page reads. */
 export const startLiveViewWrite = () => plain(startLiveView, [])
 export const liveControlWrite = () => plain(liveControl, [])
+/** APIARY#4705 */
+const FOLLOWED = [runSubscriptionsQuery.key, runUpdatesQuery.key]
+export const saveRunSubscriptionWrite = () =>
+  plain(saveRunSubscription, FOLLOWED)
+export const deleteRunSubscriptionWrite = () =>
+  plain(deleteRunSubscription, FOLLOWED)
+export const markRunUpdatesReadWrite = () => plain(markRunUpdatesRead, FOLLOWED)
 /** APIARY#4399 */
 export const addRunTagWrite = () => plain(addRunTag, [runTagsQuery.key])
 export const removeRunTagWrite = () => plain(removeRunTag, [runTagsQuery.key])

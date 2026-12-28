@@ -48,6 +48,7 @@ import type {
   SessionDetail,
   SettingsData,
   AlertPageData,
+  AlertReviewFilter,
   AlertState,
   PayloadAnalysisPaths,
   PayloadAnalysisSummary,
@@ -57,6 +58,10 @@ import type {
   PayloadAnalysisRunRow,
   AnalysisRunsPage,
   CaptureCoverage,
+  RunFilter,
+  RunSubscriptionPreview,
+  RunSubscriptions,
+  RunUpdates,
   AnalysisRunsQuery,
   PayloadRunsPage,
   RelatedRuns,
@@ -93,8 +98,8 @@ import type {
   ArchiveRunsResult,
   ShellSummary,
   AnalysisRunConfig,
+  RunComparisonConfig,
   AnalyzerCatalog,
-  AnalyzerId,
   WorkbenchRun,
   LiveViewGrant,
   BaitCredential,
@@ -172,7 +177,12 @@ import type {
   RunReportTask,
 } from './types'
 import type { WindowParams } from '#/lib/range'
-import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
+import type {
+  AlertFinding,
+  AlertReviewChange,
+  Trail,
+  TrailKind,
+} from './contracts/findings'
 import type {
   ArchiveApproval,
   ArchiveApprovalWire,
@@ -180,6 +190,9 @@ import type {
   ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
+  RunComparisonCancelWire,
+  RunComparisonPreviewWire,
+  RunComparisonWire,
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
@@ -303,11 +316,14 @@ export interface Queries {
     window?: WindowParams
     after?: string
     state?: AlertState
+    review?: AlertReviewFilter
     text?: string
   }) => Promise<AlertPageData>
   /** The shell's one read per page: the bell, the toast preferences and
    * the health conditions (GET /api/v1/shell/summary, #578). */
   getShellSummary: () => Promise<ShellSummary>
+  /** Takes, hands over, gives up, resolves or reopens an alert's review. */
+  changeAlertReview: (key: string, change: AlertReviewChange) => Promise<void>
   setAlertsAcknowledged: (
     keys: string[],
     acknowledged: boolean,
@@ -489,6 +505,16 @@ export interface Queries {
     reused: boolean
     shares?: QueuedShare[]
   } | null>
+  /** What a comparison of two setups would run, and why it cannot
+   * (APIARY#4674). Stores and starts nothing; admin only. */
+  checkRunComparison: (
+    config: RunComparisonConfig,
+  ) => Promise<RunComparisonPreviewWire>
+  startRunComparison: (
+    config: RunComparisonConfig,
+  ) => Promise<{ comparison: RunComparisonWire; reused: boolean }>
+  getRunComparison: (id: string) => Promise<RunComparisonWire | null>
+  cancelRunComparison: (id: string) => Promise<RunComparisonCancelWire>
   /** Repeats a run with exactly its settings, or says why it cannot
    * (apiary-dashboard#683). */
   runAgain: (runId: string) => Promise<{
@@ -520,6 +546,25 @@ export interface Queries {
     shareId: string,
   ) => Promise<{ revoked: string }>
   /** The administrators' tags on a run, and adding or removing one (APIARY#4399). */
+  /** Following finished runs (APIARY#4705): the caller's filters, what one
+   * would follow, and the inbox. */
+  getRunSubscriptions: (tz?: string) => Promise<RunSubscriptions>
+  getRunSubscriptionPreview: (
+    filter: RunFilter,
+  ) => Promise<RunSubscriptionPreview>
+  getRunUpdates: (
+    q: { subscription?: string; unread?: boolean; page?: number },
+    tz?: string,
+  ) => Promise<RunUpdates>
+  /** A new one without `id`. */
+  saveRunSubscription: (input: {
+    id?: string
+    name: string
+    filter: RunFilter
+    paused: boolean
+  }) => Promise<{ id: string; revision: number }>
+  deleteRunSubscription: (id: string) => Promise<{ deleted: string }>
+  markRunUpdatesRead: (ids: string[]) => Promise<{ marked: number }>
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
@@ -564,7 +609,8 @@ export interface Queries {
   ) => Promise<RunShareAccess | null>
   setRunChild: (
     runId: string,
-    analyzerId: AnalyzerId,
+    /** The backend's own analyzer id. */
+    analyzer: string,
     action: 'retry' | 'cancel',
   ) => Promise<WorkbenchRun | null>
   /** APIARY#4220: a short-lived token to watch (and, where the run allows it, control) one running sandbox child live. Admin only. */

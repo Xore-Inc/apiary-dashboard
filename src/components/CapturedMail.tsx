@@ -9,6 +9,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
+import { Link } from '@astryxdesign/core/Link'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { VStack } from '@astryxdesign/core/Stack'
@@ -25,9 +26,12 @@ export const formatAddress = (a: MailAddress) =>
   a.name ? `${a.name} <${a.address}>` : a.address || '—'
 
 type Attachment = CapturedMail['attachments'][number] & { id: string }
+type Occurrence = NonNullable<CapturedMail['inventory']>['rows'][number] & {
+  id: string
+}
 
 /** A double extension or an executable type is worth a second look. */
-const suspicious = (a: Attachment) =>
+const suspicious = (a: { filename: string; contentType: string }) =>
   /\.(exe|scr|js|vbs|bat|cmd|hta|iso|lnk)$/i.test(a.filename) ||
   a.contentType === 'application/octet-stream'
 
@@ -70,6 +74,68 @@ const attachmentColumns: TableColumn<Attachment>[] = [
   },
 ]
 
+const occurrenceColumns: TableColumn<Occurrence>[] = [
+  {
+    key: 'part',
+    header: 'Part',
+    width: pixel(72),
+    renderCell: (row) => <Text type="code">{row.part}</Text>,
+  },
+  ...(attachmentColumns as unknown as TableColumn<Occurrence>[]),
+  {
+    key: 'label',
+    header: 'Payload inventory',
+    width: proportional(2),
+    renderCell: (row) => (
+      <VStack gap={0.5}>
+        {row.payload ? (
+          <Link href={`/payloads/${row.payload}`} hasUnderline>
+            {row.label}
+          </Link>
+        ) : (
+          <Text type="supporting">{row.label}</Text>
+        )}
+        {row.unopened && (
+          <Text type="supporting">
+            An attached message that was not opened: its parts are not listed.
+          </Text>
+        )}
+      </VStack>
+    ),
+  },
+]
+
+/** Every occurrence, by where it sits, with what the inventory says of it. */
+function Occurrences({
+  inventory,
+}: {
+  inventory: NonNullable<CapturedMail['inventory']>
+}) {
+  // A cut message with no attachment left to list still says it was cut.
+  if (inventory.rows.length === 0 && !inventory.messageCut) return null
+  return (
+    <VStack gap={2}>
+      <Text type="label">{`Attachments (${formatNumber(inventory.rows.length)}, ${formatNumber(inventory.distinct)} distinct, ${formatNumber(inventory.stored)} held in the payload inventory, ${formatNumber(inventory.unresolved)} not): metadata only, the bytes are not offered`}</Text>
+      {inventory.messageCut && (
+        <Text type="supporting">
+          The sensor cut this message short, so a part of it may be incomplete.
+        </Text>
+      )}
+      {inventory.leftOut > 0 && (
+        <Text type="supporting">{`${formatNumber(inventory.leftOut)} more part(s) are not listed.`}</Text>
+      )}
+      {inventory.rows.length > 0 && (
+        <Table
+          data={inventory.rows.map((row) => ({ ...row, id: row.part }))}
+          columns={occurrenceColumns}
+          idKey="id"
+          density="compact"
+        />
+      )}
+    </VStack>
+  )
+}
+
 /** Headers, body, attachment metadata. */
 export function MailMessage({ mail }: { mail: CapturedMail }) {
   return (
@@ -104,7 +170,8 @@ export function MailMessage({ mail }: { mail: CapturedMail }) {
         language="text"
         maxHeight={360}
       />
-      {mail.attachments.length > 0 && (
+      {mail.inventory && <Occurrences inventory={mail.inventory} />}
+      {!mail.inventory && mail.attachments.length > 0 && (
         <VStack gap={2}>
           <Text type="label">{`Attachments (${mail.attachments.length}): metadata only, the bytes are not offered`}</Text>
           <Table

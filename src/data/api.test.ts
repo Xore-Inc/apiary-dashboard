@@ -383,6 +383,10 @@ describe('which queries the real backend answers', () => {
         'declineArchiveSelection',
         'startAnalysisRun',
         'runAgain',
+        'checkRunComparison',
+        'startRunComparison',
+        'getRunComparison',
+        'cancelRunComparison',
         'startLiveView',
         'liveControl',
         'getLiveStream',
@@ -423,6 +427,12 @@ describe('which queries the real backend answers', () => {
         'getRunFamilyHints',
         'getRequestExplanation',
         'requestExplanation',
+        'getRunSubscriptions',
+        'getRunSubscriptionPreview',
+        'getRunUpdates',
+        'saveRunSubscription',
+        'deleteRunSubscription',
+        'markRunUpdatesRead',
         'getRunTags',
         'addRunTag',
         'removeRunTag',
@@ -444,6 +454,7 @@ describe('which queries the real backend answers', () => {
         'acknowledgeAllAlerts',
         'getOpenAlertCount',
         'getAlertDetail',
+        'changeAlertReview',
         'getTrail',
         'getAlerts',
         'getDeadLetters',
@@ -2067,6 +2078,55 @@ describe('the mutations', () => {
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
   })
 
+  it('sends both setups of a comparison as single runs send theirs, and hands the answer on (APIARY#4674)', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    const answer = { comparison: { id: 'cmp_1', members: [] }, reused: false }
+    const calls = stub({
+      '/api/v1/workbench/comparisons': answer,
+      '/api/v1/workbench/runs/run_1/children/windows-sandbox/retry': {
+        run: { id: 'run_1', payload_sha256: 'a'.repeat(64), children: [] },
+      },
+    })
+    const limits = { timeoutSeconds: 300, maxQueueAgeSeconds: 900 }
+    const variant = (label: string, retryLimit: number) => ({
+      label,
+      analyzers: ['sandbox' as const],
+      options: { sandbox: { ...limits, retryLimit } },
+      wireRoutes: { sandbox: 'windows-sandbox' },
+    })
+    const started = await (
+      liveQuery('startRunComparison', admin) as Backend['startRunComparison']
+    )({
+      operationId: 'operation-1234567',
+      name: 'A and B',
+      hash: 'a'.repeat(64),
+      variants: [variant('A', 0), variant('B', 1)],
+    })
+    expect(started).toEqual(answer)
+    expect(calls[0]).toBe(
+      'http://backend-service-mounted/api/v1/workbench/comparisons',
+    )
+    const body = JSON.parse(
+      (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
+    )
+    expect(body).toMatchObject({
+      operation_id: 'operation-1234567',
+      payload_sha256: 'a'.repeat(64),
+      variants: [
+        { label: 'A', analyzers: [{ analyzer_id: 'windows-sandbox' }] },
+        { label: 'B', analyzers: [{ analyzer_id: 'windows-sandbox' }] },
+      ],
+    })
+    expect(body).not.toHaveProperty('analyzers')
+    // A sandbox run is acted on by the backend's own analyzer id.
+    await (liveQuery('setRunChild', admin) as Backend['setRunChild'])(
+      'run_1',
+      'windows-sandbox',
+      'retry',
+    )
+    expect(calls.at(-1)).toMatch(/children\/windows-sandbox\/retry$/)
+  })
+
   it("hands on each queue-time link with the backend's token, and says why one was not made (#578)", async () => {
     process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
     const share = {
@@ -2610,6 +2670,23 @@ describe('record fields (APIARY#4373)', () => {
   })
 })
 
+describe('an alert review change the backend refuses (APIARY#4709)', () => {
+  it('passes a 409 on with the backend words', async () => {
+    const words = 'the review changed since you read it; load it again'
+    stub({
+      '/api/v1/config': configWire,
+      '/api/v1/alerts/yara%3Aaaa/review': fail(409, words),
+    })
+    await expect(
+      live('changeAlertReview')('yara:aaa', {
+        action: 'claim',
+        revision: 0,
+        request: 'request-1',
+      }),
+    ).rejects.toMatchObject({ kind: 'invalid', detail: words })
+  })
+})
+
 describe('read-only mode, which the Rust tier does not enforce', () => {
   it('refuses a write with a 423 while read-only mode is on', async () => {
     // Nothing in the backend implements read_only — it is a dashboard
@@ -2718,6 +2795,53 @@ describe('services, mail and problem reports', () => {
   it('answers a mail session that captured nothing with null, not an error', async () => {
     stub({ '/api/v1/mail/': fail(404, 'no capture') })
     expect(await live('getMail')('sess-none')).toBeNull()
+  })
+
+  it('carries each attachment occurrence with what the inventory said (APIARY#4716)', async () => {
+    const wire = {
+      session_id: 'sess-1',
+      body_path: 'one.eml',
+      size_bytes: 1,
+      imported_at: '',
+      from: null,
+      to: [],
+      subject: '',
+      date: '',
+      message_id: '',
+      body_text: '',
+      attachments: [],
+      eml_base64: '',
+    }
+    stub({ '/api/v1/mail/': wire })
+    expect((await live('getMail')('sess-1'))?.inventory).toBeUndefined()
+    stub({
+      '/api/v1/mail/': {
+        ...wire,
+        inventory: {
+          rows: [
+            {
+              part: '3.2',
+              filename: 'a.bin',
+              content_type: 'application/octet-stream',
+              size_bytes: 5,
+              sha256: 'ab',
+              inventory: 'stored',
+              inventory_label: 'Held in the payload inventory',
+              payload: 'ab',
+              unopened: false,
+            },
+          ],
+          left_out: 0,
+          distinct: 1,
+          stored: 1,
+          unresolved: 0,
+          message_cut: false,
+        },
+      },
+    })
+    expect((await live('getMail')('sess-1'))?.inventory?.rows[0]).toMatchObject(
+      { part: '3.2', state: 'stored', payload: 'ab' },
+    )
   })
 
   it('lists problem reports from the store passthrough, the only endpoint that serves them', async () => {
@@ -7463,6 +7587,24 @@ describe('related runs (#732): one mounted backend read, handed on', () => {
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('following finished runs (APIARY#4705): handed on', () => {
+  it('asks for one page of the inbox and returns it unchanged', async () => {
+    const answer = { rows: [], pager: { page: 2 }, note: '', empty_text: '' }
+    const calls = stub({ '/api/v1/workbench/subscriptions/updates': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const data = await liveQuery('getRunUpdates', viewer)!(
+      { unread: true, page: 2 },
+      'UTC',
+    )
+    expect(data).toEqual(answer)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      unread: 'true',
+      page: '2',
+      tz: 'UTC',
+    })
   })
 })
 

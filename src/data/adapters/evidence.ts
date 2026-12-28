@@ -46,6 +46,7 @@ import type {
   CapeRunPageWire,
   CapeRunWire,
   CreateWorkbenchRunBody,
+  RunComparisonBody,
   GhidraCallGraphWire,
   GhidraAnnotationEntriesWire,
   GhidraRefWire,
@@ -88,7 +89,12 @@ import {
 } from './runOptions'
 import { netGwOf } from './netgw'
 import { psChanges } from '#/lib/runReport'
-import type { RunPrivacy, SandboxRunOptions, RunTool } from '#/data/types'
+import type {
+  RunComparisonConfig,
+  RunPrivacy,
+  SandboxRunOptions,
+  RunTool,
+} from '#/data/types'
 import { capeState, revDeckState, runState } from '../runState'
 
 /** Raw sandbox records can predate run_status. A missing score is never zero. */
@@ -1393,6 +1399,14 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
           ...(wire.archived_by ? { archivedBy: wire.archived_by } : {}),
         }
       : {}),
+    ...(wire.comparison
+      ? {
+          comparison: {
+            id: wire.comparison.id,
+            label: wire.comparison.label,
+          },
+        }
+      : {}),
     ...(wire.shares?.length
       ? {
           shares: wire.shares.map((s) => ({
@@ -1457,6 +1471,41 @@ const wireAnalyzerId = (id: AnalyzerId): string =>
       : id === 'browser'
         ? 'browser-check'
         : id
+
+/** POST /api/v1/workbench/comparisons: each variant's analyzers go out as a
+ * single run's do (APIARY#4674). */
+export function runComparisonBody(
+  config: RunComparisonConfig,
+): RunComparisonBody {
+  const { analyzers: _, ...shared } = createWorkbenchRunBody(
+    config.hash,
+    [],
+    {},
+    undefined,
+    undefined,
+    config.privacy,
+    undefined,
+    config.target,
+    config.tools,
+  )
+  return {
+    ...shared,
+    operation_id: config.operationId,
+    name: config.name,
+    variants: config.variants.map((v) => ({
+      label: v.label,
+      analyzers: createWorkbenchRunBody(
+        config.hash,
+        v.analyzers,
+        v.options,
+        undefined,
+        v.runOptions,
+        undefined,
+        v.wireRoutes,
+      ).analyzers,
+    })),
+  }
+}
 
 /** POST /api/v1/workbench/runs. Each chosen analyzer goes out with its three
  * numbers when the caller set them, and without an options object otherwise
