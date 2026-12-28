@@ -3420,6 +3420,14 @@ export interface DashboardOperator {
   lastSeenAt: string
 }
 
+export interface AuditHealth {
+  degraded: boolean
+  /** Records lost since the writing process started. */
+  failed: number
+  lastFailedAt: string
+  oldestRecordAt: string
+}
+
 export interface SettingsData {
   user: SessionUser
   users: DashboardOperator[]
@@ -3427,6 +3435,8 @@ export interface SettingsData {
   services: ServiceStatus[]
   history: ConfigRevision[]
   audit: AuditEntry[]
+  /** How the audit trail is being written; null when the backend says nothing. */
+  auditHealth: AuditHealth | null
   config: DashboardConfig
   reporter: ReporterStats
   storage: EsStorage

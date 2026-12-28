@@ -150,6 +150,10 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
   getDeadLetters: () => [''],
+  // apiary-dashboard#714: the administration page's read, and the log of a
+  // service that does not exist.
+  getSettings: () => [],
+  getServiceLogs: () => [NONE],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.
   getRevDeckOutput: () => [ZERO_HASH, 'live-check.txt', NONE],

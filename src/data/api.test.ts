@@ -2303,12 +2303,11 @@ describe('the settings page, composed by the backend in one read (#578)', () => 
     })
   })
 
-  it('APIARY#3976: a viewer reads the settings without the config history', async () => {
-    // The backend leaves the admin-only part out (null) for a viewer.
-    stub({ '/api/v1/settings/page': settingsPage({ history: null }) })
-    const out = await liveAs('getSettings', VIEWER_CALLER)()
-    expect(out.config.revision).toBe(14)
-    expect(out.history).toEqual([])
+  it('apiary-dashboard#714: a viewer reads nothing of the administration page', async () => {
+    stub({ '/api/v1/settings/page': settingsPage({}) })
+    await expect(liveAs('getSettings', VIEWER_CALLER)()).rejects.toMatchObject({
+      kind: 'forbidden',
+    })
   })
 
   it('fails the whole read when the backend could not read a part, rather than building a panel of defaults', async () => {
