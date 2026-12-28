@@ -45,6 +45,7 @@ describe('map markers', () => {
     expect(markerLabel(us)).toBe('US: 900 events')
     expect(markerLabel(eu)).toBe('2 origins in DE, NL: 500 events')
     expect(markerHref(eu)).toBe('/events?country=DE,NL')
+    expect(markerHref(eu, 'a..b')).toBe('/events?country=DE,NL&range=a..b')
   })
 
   it('pulses only the busiest few', () => {

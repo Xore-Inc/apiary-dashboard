@@ -39,6 +39,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getSandboxLiveStatus',
   'getSandboxVncBridge',
   'getCredentialPairs',
+  // Which unanswered ports are in demand (APIARY#4661).
+  'getPortDemand',
   'getCredentials',
   // One canarytoken with its places and firings (APIARY#4474).
   'getCanarytoken',
@@ -46,6 +48,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifacts',
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
+  'getRelatedRuns',
   'getRunRecords',
   // A model's words on a captured request (APIARY#4399).
   'getRequestExplanation',
@@ -63,6 +66,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewerDebug',
   'getRunViewerPages',
   'getRunViewerBehaviours',
+  'getRunNotes',
   'getRevDeckOutput',
   'getProblemReports',
   'getProblemReport',

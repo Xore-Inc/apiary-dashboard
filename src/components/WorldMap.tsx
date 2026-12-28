@@ -33,7 +33,14 @@ const CARD = 'var(--color-background-card)'
  * A country's marker opens its events; a cluster's zooms in on its members.
  * Markers are links a keyboard reaches. The busiest pulse, unless the
  * operator turned map animation off or asked for reduced motion. */
-export function WorldMap({ points }: { points: MapPoint[] }) {
+export function WorldMap({
+  points,
+  range,
+}: {
+  points: MapPoint[]
+  /** The event explorer's `range` for the window the points are from. */
+  range?: string
+}) {
   const navigate = useNavigate()
   const prefs = usePreferences()
   const tiles = useShellConfig().map ?? DEFAULT_MAP_TILES
@@ -47,6 +54,7 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
     L: typeof Leaflet
     map: LeafletMap
     animate: boolean
+    life: { disposed: boolean }
   } | null>(null)
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
@@ -103,7 +111,7 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
       })
       observer = new ResizeObserver(fit)
       observer.observe(box)
-      setMap({ L, map: m, animate })
+      setMap({ L, map: m, animate, life })
     })()
     return () => {
       life.disposed = true
@@ -116,7 +124,9 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
   // The tiles: swapped in place when the mode or the provider changes, so a
   // theme switch keeps the reader's view.
   useEffect(() => {
-    if (!map) return
+    // A page that was hidden and shown again runs its effects before the state
+    // above is cleared: nothing is drawn on a map that is already gone.
+    if (!map || map.life.disposed) return
     const layer = map.L.tileLayer(provider.url, {
       attribution: provider.attribution,
       noWrap: true,
@@ -164,7 +174,7 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
   // the map, not the prop, so a change of the setting never redraws onto the
   // map being torn down for it before its replacement exists (#317).
   useEffect(() => {
-    if (!map) return
+    if (!map || map.life.disposed) return
     const { L, map: m, animate: built } = map
     const layer = L.layerGroup().addTo(m)
     let frame = 0
@@ -199,7 +209,10 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
           fillColor: DATA_INK,
           fillOpacity: isCluster ? 0.75 : 0.55,
         })
-        circle.bindTooltip(isCluster ? `${label}. Click to zoom in.` : label, {
+        // As text: Leaflet reads a string as HTML.
+        const words = document.createElement('span')
+        words.textContent = isCluster ? `${label}. Click to zoom in.` : label
+        circle.bindTooltip(words, {
           direction: 'top',
           offset: [0, -marker.radius],
         })
@@ -214,7 +227,7 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
                 animate: built,
               },
             )
-          } else void navigateRef.current({ href: markerHref(marker) })
+          } else void navigateRef.current({ href: markerHref(marker, range) })
         }
         circle.on('click', go)
         circle.on('add', () => {
@@ -257,7 +270,7 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
       m.off('zoomend', draw)
       layer.remove()
     }
-  }, [map, points, clustering])
+  }, [map, points, clustering, range])
 
   return (
     <div

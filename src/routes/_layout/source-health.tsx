@@ -1,4 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { CaptureLoss } from '#/components/CaptureLoss'
 import { WorkbenchNotice } from '#/components/WorkbenchNotice'
 import { FileDispositions } from '#/components/FileDispositions'
 import { orPending } from '#/lib/pending'
@@ -16,7 +17,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { FeedBudgetCell, QUEUE_NOTE } from '#/components/FeedBudget'
 import { FeedStateLabel } from '#/components/FeedState'
+import { CaptureCoverageView } from '#/components/CaptureCoverageView'
 import { PageFrame } from '#/components/PageFrame'
+import { PortDemandView } from '#/components/PortDemandView'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import type {
@@ -41,11 +44,24 @@ export const Route = createFileRoute('/_layout/source-health')({
   staticData: { viewTabs: healthTabs },
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view?: 'pipeline' | 'feeds' } => ({
+  ): {
+    view?: 'captures' | 'pipeline' | 'feeds' | 'demand'
+    days?: 1 | 30
+  } => ({
     view:
-      search.view === 'pipeline' || search.view === 'feeds'
+      search.view === 'captures' ||
+      search.view === 'pipeline' ||
+      search.view === 'feeds' ||
+      search.view === 'demand'
         ? search.view
         : undefined,
+    // The capture coverage's period; 7 days without one.
+    days:
+      Number(search.days) === 1
+        ? 1
+        : Number(search.days) === 30
+          ? 30
+          : undefined,
   }),
   loader: ({ context }) =>
     Promise.all([
@@ -272,7 +288,7 @@ const feedColumns: TableColumn<SensorFeed>[] = [
 ]
 
 function SourceHealthPage() {
-  const { view } = Route.useSearch()
+  const { view, days } = Route.useSearch()
   const snapshot = useQuery(sourceHealthQuery())
   const health = orPending(snapshot.data)
   const upstream = usePageQuery(feedsQuery())
@@ -340,8 +356,10 @@ function SourceHealthPage() {
         {view === undefined && (
           <Sources health={health} failed={snapshot.isError && !health} />
         )}
+        {view === 'captures' && <CaptureCoverageView days={days ?? 7} />}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
+        {view === 'demand' && <PortDemandView />}
       </VStack>
     </PageFrame>
   )
@@ -455,6 +473,7 @@ function Sources({ health, failed }: { health: Health; failed: boolean }) {
           <SkeletonTable columns={feedColumns} rows={12} density="compact" />
         )}
       </Panel>
+      <CaptureLoss capture={health?.capture} />
       <VStack gap={3}>
         <Heading level={2}>Payload capture, last 24 hours</Heading>
         {health ? (

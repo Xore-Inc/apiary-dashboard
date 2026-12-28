@@ -1,3 +1,4 @@
+import type { CaptureCollectorWire } from '#/data/contracts/operations'
 import type { OtherSessionList } from './contracts/findings'
 import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
@@ -189,6 +190,65 @@ export interface FacetOption {
   value: string
   label: string
   count: number
+}
+
+/** A reason for which reported files do not count, and how many. */
+export interface CaptureLeftOut {
+  reason: string
+  label: string
+  files: number
+}
+
+/** One sensor's complete files within the chosen period. */
+export interface CaptureCoverageRow extends Record<string, unknown> {
+  sensor: string
+  state: 'counted' | 'none' | 'none_counted' | 'not_observed'
+  state_text: string
+  complete: number
+  exclusive: number
+  shared: number
+  reports: number
+  last_file_at: string | null
+  last_file_text: string
+  left_out: CaptureLeftOut[]
+  /** Set only where the inventory lists files under this sensor's name. */
+  inventory_href: string | null
+  observed: {
+    hours: number
+    of_hours: number
+    whole_window: boolean
+    text: string
+  }
+  overlaps: Array<{ sensor: string; files: number }>
+  exclusive_files: Array<{
+    sha256: string
+    kind: string
+    last_seen_at: string
+    last_seen_text: string
+  }>
+}
+
+/** Which sensors bring in complete files no other sensor does
+ * (apiary-dashboard#730, GET /api/v1/source-health/capture-coverage): counted,
+ * compared, ordered and worded by the backend. */
+export interface CaptureCoverage {
+  window: { days: number; hours: number; text: string }
+  complete_answer: boolean
+  note: string
+  explanation: string
+  fleet: {
+    complete: number
+    exclusive: number
+    shared: number
+    reported: number
+    left_out: CaptureLeftOut[]
+  }
+  /** The sensors with files of their own, most first. */
+  exclusive_by_sensor: CountRow[]
+  sensors: CaptureCoverageRow[]
+  not_covered: Array<{ sensor: string; label: string }>
+  unattributed_reports: number
+  unattributed_text: string
 }
 
 export interface CountRow extends Record<string, unknown> {
@@ -534,7 +594,12 @@ export interface AttackersPage {
 
 /** GET /api/v1/overview/page (#578): one region of the overview's live
  * view, composed, filtered and written out by the backend. */
-export type OverviewPart = 'head' | 'activity' | 'origins' | 'vectors'
+export type OverviewPart =
+  | 'head'
+  | 'activity'
+  | 'origins'
+  | 'vectors'
+  | 'description'
 
 export interface OverviewPageQuery {
   part: OverviewPart
@@ -628,6 +693,8 @@ export interface OverviewVectors {
 }
 
 export interface OverviewPageAnswer {
+  /** The page's subtitle alone, for the views without the head's tiles (APIARY#4679). */
+  description: { description: string }
   head: OverviewHead
   activity: OverviewActivity
   origins: OverviewOrigins
@@ -679,7 +746,7 @@ export interface PayloadsListPage {
 }
 
 /** GET /api/v1/sources/page (#578): the attack sources list, filtered,
- * totalled and paged by the backend, with the map's pins. */
+ * totalled and paged by the backend. */
 export interface SourcesPageQuery {
   q?: string
   page?: number
@@ -725,25 +792,50 @@ export interface SourcesListPage {
     logins: number
     logins_display: string
   }
-  by_country: Array<{
-    country: string
-    events: number
-    events_display: string
-    href: string
-  }>
-  country_coverage?: {
-    window_days: number
-    exclusions: string[]
-    as_of: string
-    complete: boolean
-    eligible_events: number | null
-    unknown_events: number | null
-    other_known_events: number | null
-  }
-  map_window_hours?: number
-  map_points: MapPoint[]
   listed_note: string | null
   empty_text: string
+}
+
+/** `current`, `stale` (the last there was; the caption says how old) or
+ * `unavailable`. */
+export type GeographyState = 'current' | 'stale' | 'unavailable'
+
+/** GET /api/v1/sources/geography (APIARY#4684, #717): where the sources are,
+ * apart from the list's filter and page. The map and the country totals have
+ * windows of their own; every text is the backend's, and a count that was not
+ * taken is null. */
+export interface SourcesGeography {
+  map: {
+    state: GeographyState
+    /** The event explorer's `range` for the map's window. */
+    events_range?: string
+    points: MapPoint[]
+    coverage: {
+      eligible_events: number
+      placed_events: number
+      country_only_events: number
+      unknown_events: number
+      omitted_events: number
+      places: number
+      omitted_places: number
+    } | null
+    caption: string
+    coverage_text: string
+    empty_text: string
+  }
+  countries: {
+    state: GeographyState
+    total: number | null
+    rows: Array<{
+      country: string
+      events: number
+      events_display: string
+      href: string
+    }>
+    caption: string
+    coverage_text: string
+    empty_text: string
+  }
 }
 
 export interface MapPoint {
@@ -1095,6 +1187,12 @@ export interface SourceHealth {
    * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
    * 0 when none or unknown. */
   fleetInternal24h: number
+  /** APIARY#4654, as the backend computed it. Absent on an older backend. */
+  capture?: {
+    window_seconds: number
+    loss_threshold: number
+    collectors: CaptureCollectorWire[]
+  }
   /** Workbench runs whose open steps are past their limit: the reconcile
    * sweep is not finishing them. `checked` is false when the runs index could
    * not be read. */
@@ -2304,6 +2402,71 @@ export interface RunRecords {
     rows: Array<{ filename: string; kind: string; size: string; href: string }>
     empty_text: string
   }
+}
+
+/** One other sample whose runs share exact evidence with the shown run. */
+export interface RelatedRunRow extends Record<string, unknown> {
+  id: string
+  sha256: string
+  name: string
+  run_id: string
+  href: string
+  started: string
+  runs: number
+  runs_text: string
+  reason: string
+  shared_text: string
+  evidence: Array<{
+    id: number
+    kind: string
+    label: string
+    value: string
+    here: string
+    there: string
+    run_id: string
+  }>
+  evidence_total: number
+  evidence_note: string
+  differs: Array<{
+    kind: string
+    label: string
+    only_here: number
+    only_there: number
+    text: string
+  }>
+  not_recorded: string[]
+  setup: { comparable: boolean; here: string; there: string; text: string }
+}
+
+/** The runs of other samples related to one run (apiary-dashboard#732, GET
+ * /api/v1/workbench/runs/{id}/related): found, ranked, paged and worded by
+ * the backend. */
+export interface RelatedRuns {
+  run_id: string
+  sha256: string
+  /** The revision of the ranking's rules. */
+  ranking: string
+  basis: string
+  notice: string
+  recorded: Array<{
+    kind: string
+    label: string
+    count: number
+    recorded: boolean
+    text: string
+  }>
+  compared: { samples: number; runs: number; text: string }
+  not_counted: Array<{
+    kind: string
+    label: string
+    value: string
+    samples: number
+    text: string
+  }>
+  not_counted_total: number
+  pager: { page: number; pages: number; total: number; size: number }
+  empty_text: string
+  rows: RelatedRunRow[]
 }
 
 /** The sandbox run viewer's shell (apiary-dashboard#612, steps 1 and 1a):
