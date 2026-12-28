@@ -1,23 +1,22 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { useEffect } from 'react'
 import { Button } from '@astryxdesign/core/Button'
-import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
-import { VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Token } from '@astryxdesign/core/Token'
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline'
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { CountTable, Panel, StatTile } from '#/components/DashboardBlocks'
 import { RecordList } from '#/components/RecordList'
 import { RepToken } from '#/components/Reputation'
-import { WorldMap } from '#/components/WorldMap'
+import { SourcesSummary } from '#/components/SourcesSummary'
 import type { PageRequest, SourceRow } from '#/data/types'
 import { apiHref } from '#/lib/apiHref'
-import { ensure, usePageQuery } from '#/lib/query'
-import { sourcesPageQuery } from '#/data/resources'
+import { orPending } from '#/lib/pending'
+import { ensure, keepWithin, startQuery } from '#/lib/query'
+import { sourcesGeographyQuery, sourcesPageQuery } from '#/data/resources'
 import { pageParam, pageRequest, usePageRequest } from '#/lib/paging'
 import { textParam } from '#/lib/searchParams'
 import { browserTimeZone } from '#/lib/browserZone'
@@ -43,12 +42,18 @@ export const Route = createFileRoute('/_layout/ips')({
     page: pageParam(search.page),
   }),
   loaderDeps: ({ search }) => ({ q: search.q, page: search.page }),
-  // The backend filters, totals and pages the list (#578).
-  loader: async ({ deps, context }) =>
-    ensure(
-      context,
-      sourcesPageQuery(pageArgs(await pageRequest(context, deps.page), deps)),
-    ),
+  // The backend filters, totals and pages the list (#578). The map does not
+  // follow the filter or the page, so it is read apart (#715) and asked again
+  // only once its answer is old. A new filter or page does not wait here: the
+  // router would show a second copy of the page meanwhile, with a new map.
+  loader: async ({ cause, deps, context }) => {
+    startQuery(context, sourcesGeographyQuery(browserTimeZone()))
+    const list = sourcesPageQuery(
+      pageArgs(await pageRequest(context, deps.page), deps),
+    )
+    if (cause === 'stay') startQuery(context, list)
+    else await ensure(context, list)
+  },
   component: SourcesPage,
   pendingComponent: SourcesPage,
 })
@@ -133,9 +138,19 @@ function SourcesPage() {
   const deps = Route.useLoaderDeps()
   const navigate = useNavigate({ from: Route.fullPath })
   const request = usePageRequest(deps.page)
-  const data = usePageQuery(
-    request && sourcesPageQuery(pageArgs(request, deps)),
-  )
+  // The totals cover every source, so the last ones stay while a filter or a
+  // page loads; the rows never show under a filter they were not read for.
+  const { data: answer, isPlaceholderData } = useQuery({
+    ...keepWithin(
+      0,
+      sourcesPageQuery(pageArgs(request ?? { limit: 0, offset: 0 }, deps)),
+    ),
+    enabled: request !== undefined,
+    // A list that cannot be read is the page's error, as from the loader.
+    throwOnError: (_, query) => query.state.data === undefined,
+  })
+  const shown = orPending(answer)
+  const data = isPlaceholderData ? undefined : shown
   // The filter lives in the address; typing settles before the page asks again.
   const [filter, setFilter, onSubmit, field] = useQueryDraft(deps.q)
   const settled = useDebouncedValue(filter.trim(), 300)
@@ -149,7 +164,6 @@ function SourcesPage() {
       replace: true,
     })
   }, [settled, filter, deps.q, navigate])
-  const stats = data?.stats
 
   return (
     <RecordList
@@ -166,46 +180,11 @@ function SourcesPage() {
         />
       }
       summary={
-        <Grid columns={{ minWidth: 320, repeat: 'fit' }} gap={4}>
-          <Panel
-            title="Attack origins"
-            action={
-              <Text type="supporting">Click a country to see its events</Text>
-            }
-          >
-            <WorldMap points={data?.map_points ?? []} />
-          </Panel>
-          <VStack gap={4}>
-            <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={3}>
-              <StatTile label="Unique source IPs" value={stats?.unique} />
-              <StatTile label="Countries" value={stats?.countries} />
-              <StatTile label="Sessions" value={stats?.sessions} />
-              <StatTile
-                label="Login attempts"
-                value={stats?.logins}
-                href="/events?kind=login"
-              />
-            </Grid>
-            {data?.listed_note && (
-              <Text type="supporting">{data.listed_note}</Text>
-            )}
-            <Panel title="By country">
-              <CountTable
-                header="Country"
-                countHeader="Events"
-                rows={data?.by_country.map((c) => ({
-                  id: c.country,
-                  label: c.country,
-                  count: c.events,
-                }))}
-                linkTo={(country) =>
-                  data?.by_country.find((c) => c.country === country)?.href ??
-                  ''
-                }
-              />
-            </Panel>
-          </VStack>
-        </Grid>
+        <SourcesSummary
+          stats={shown?.stats}
+          note={shown?.listed_note}
+          geography={sourcesGeographyQuery(browserTimeZone())}
+        />
       }
       toolbar={
         <TextInput

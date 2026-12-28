@@ -717,6 +717,11 @@ const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceSessions', data)) as Json)
 export const getSourceSessions = announced('getSourceSessions', getSourceSessionsFn) as Queries['getSourceSessions']
 
+const getSourcesGeographyFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesGeography', data)) as Json)
+export const getSourcesGeography = announced('getSourcesGeography', getSourcesGeographyFn) as Queries['getSourcesGeography']
+
 const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesPage', data)) as Json)

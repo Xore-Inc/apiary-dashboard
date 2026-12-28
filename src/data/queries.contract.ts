@@ -82,6 +82,7 @@ import type {
   AttackersPageQuery,
   PayloadsListPage,
   PayloadsPageQuery,
+  SourcesGeography,
   SourcesListPage,
   SourcesPageQuery,
   WorkbenchRecipe,
@@ -238,6 +239,7 @@ export interface Queries {
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
   getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
+  getSourcesGeography: (tz?: string) => Promise<SourcesGeography>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
@@ -774,7 +776,7 @@ export interface Queries {
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
-  getOverviewViews: () => Promise<OverviewViews>
+  getOverviewViews: (view: string, section: string) => Promise<OverviewViews>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceNetwork: (ip: string) => Promise<SourceNetwork | null>
