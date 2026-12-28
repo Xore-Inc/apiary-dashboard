@@ -3282,10 +3282,11 @@ export interface DashboardConfig {
     maxExportRows: number
     refreshIntervalOptions: number[]
     sourceStaleMinutes: number
-    /** Days without a new sighting until a warning is due for review; 0: never. */
-    reviewAddressDays: number
-    reviewDomainDays: number
-    reviewChecksumDays: number
+    /** Days without a new sighting until a warning is due for review. 0 means
+     * never, so a window nobody set is absent, not 0. */
+    reviewAddressDays?: number
+    reviewDomainDays?: number
+    reviewChecksumDays?: number
     mapProvider: 'osm'
     defaultTimezone: string
     showMlPanels: boolean

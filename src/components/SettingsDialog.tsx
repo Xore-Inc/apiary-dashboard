@@ -1105,7 +1105,7 @@ function BehaviorPanel() {
                 min={0}
                 max={3650}
                 units="days"
-                value={isDefault(field) ? null : form[field]}
+                value={isDefault(field) ? null : (form[field] ?? null)}
                 placeholder={DEFAULT_PLACEHOLDER}
                 status={statusOf(field)}
                 onChange={(days) => set({ [field]: days })}
