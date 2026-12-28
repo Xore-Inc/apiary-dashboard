@@ -91,11 +91,15 @@ import { AppDialog, AppDialogHeader, ConfirmDialog } from './AppDialog'
 import { prefetchEnabled, setPrefetchEnabled } from '#/lib/prefetch'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
 import { DEFAULT_TITLE_FORMAT, formatTitle } from '#/lib/title'
-import { useQueryClient } from '@tanstack/react-query'
-import { alertDeliveryQuery, settingsQuery } from '#/data/resources'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  alertDeliveryQuery,
+  preferencesQuery,
+  settingsQuery,
+} from '#/data/resources'
 import { usePageQuery } from '#/lib/query'
 import { AlertDeliveryPanel } from './settings/AlertDeliveryPanel'
-import { useIsAdmin, useShellConfig } from '#/lib/session'
+import { useIsAdmin, useSessionUser, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
 import { useDebouncedSave } from '#/lib/useDebouncedSave'
@@ -110,8 +114,9 @@ const SHELL_HEIGHT = 'min(800px, calc(100dvh - 2rem))'
 // ---- Shared state for the panels ---------------------------------------------------
 
 type SettingsContextValue = {
-  data: SettingsData
-  reload: () => Promise<void>
+  /** What the administration panels read and write. The dialog has none: it
+   * shows personal settings and reads nothing of the administration (#714). */
+  admin?: { data: SettingsData; reload: () => Promise<void> }
   prefs: Preferences
   setPref: (patch: Partial<Preferences>) => void
   /** A viewer's preferences are shown, not changed (APIARY#3857). */
@@ -122,6 +127,11 @@ type SettingsContextValue = {
 }
 const SettingsContext = createContext<SettingsContextValue | null>(null)
 const useSettings = () => useContext(SettingsContext)!
+/** The context of an administration panel: those render on /admin only. */
+const useAdminSettings = () => {
+  const context = useSettings()
+  return { ...context, ...context.admin! }
+}
 
 /** An admin section's staged form: dirty tracking, validation as you type
  * (the config store's persist-nothing preview), revert and save. */
@@ -129,7 +139,7 @@ function useStagedForm<TSection extends ConfigSection>(
   panel: PaneId,
   section: TSection,
 ) {
-  const { data, reload, setDirty } = useSettings()
+  const { data, reload, setDirty } = useAdminSettings()
   // Saving invalidates the settings and shell configuration reads, then the
   // routes re-run (data/writes.ts): the shell renders with it at once.
   const save = useDataMutation(saveConfigSectionWrite())
@@ -244,12 +254,12 @@ const external = (href: string, label = 'Open') => (
 /** The signed-in address; an administrator can have alert mail sent to it
  * (APIARY#4477). */
 function EmailRow() {
-  const { data } = useSettings()
+  const user = useSessionUser()
   const isAdmin = useIsAdmin()
   const delivery = usePageQuery(isAdmin ? alertDeliveryQuery() : undefined)
   const save = useDataMutation(setMyAlertMailWrite())
   const { error, guard } = useGuardedAction()
-  const email = data.user.email
+  const email = user.email
   return (
     <SettingsRow
       setting="email"
@@ -280,18 +290,18 @@ function EmailRow() {
 }
 
 function AccountPanel() {
-  const { data } = useSettings()
+  const user = useSessionUser()
   const account = accountLinks(useShellConfig().links.accountConsole)
   return (
     <>
       <SettingsCard title="Identity">
-        <SettingsRow setting="name" control={<Text>{data.user.name}</Text>} />
+        <SettingsRow setting="name" control={<Text>{user.name}</Text>} />
         <EmailRow />
         <SettingsRow
           setting="roles"
           control={
             <HStack gap={1}>
-              {data.user.roles.map((role) => (
+              {user.roles.map((role) => (
                 <Token key={role} size="sm" label={role} />
               ))}
             </HStack>
@@ -540,7 +550,8 @@ const timezoneOption = (zone: string) => ({
 })
 
 function TimePanel() {
-  const { data, prefs, setPref, locked } = useSettings()
+  const { prefs, setPref, locked } = useSettings()
+  const choices = useShellConfig().behavior.refreshIntervalOptions
   return (
     <>
       <SettingsCard title="Time">
@@ -614,16 +625,15 @@ function TimePanel() {
               isDisabled={locked || !prefs.autoRefresh}
               value={String(prefs.refreshSeconds)}
               onChange={(v) => setPref({ refreshSeconds: Number(v) })}
-              options={refreshChoices(
-                data.config.behavior.refreshIntervalOptions,
-                prefs.refreshSeconds,
-              ).map((n) => ({
-                value: String(n),
-                label:
-                  n < 60
-                    ? `${n} seconds`
-                    : `${n / 60} minute${n === 60 ? '' : 's'}`,
-              }))}
+              options={refreshChoices(choices, prefs.refreshSeconds).map(
+                (n) => ({
+                  value: String(n),
+                  label:
+                    n < 60
+                      ? `${n} seconds`
+                      : `${n / 60} minute${n === 60 ? '' : 's'}`,
+                }),
+              )}
             />
           }
         />
@@ -1147,7 +1157,7 @@ function BehaviorPanel() {
 const mib = (bytes: number) => Math.round(bytes / 1024 ** 2)
 
 function ReporterCard() {
-  const { data } = useSettings()
+  const { data } = useAdminSettings()
   const { reporter } = data
   const stats = reporter.stats
   return (
@@ -1309,7 +1319,7 @@ function HoneypotPanel() {
 }
 
 function ReportPresetsPanel() {
-  const { data, openPage } = useSettings()
+  const { data, openPage } = useAdminSettings()
   const { form, set, statusOf, actions } = useStagedForm(
     'report-presets',
     'reportPresets',
@@ -1379,7 +1389,7 @@ const bytesHuman = (bytes: number) =>
 const CLUSTER_COLOR = { green: 'green', yellow: 'orange', red: 'red' } as const
 
 function StoragePanel() {
-  const { data, openPage } = useSettings()
+  const { data, openPage } = useAdminSettings()
   const { storage } = data
   const columns: TableColumn<EsStorage['families'][number] & { id: string }>[] =
     [
@@ -1466,7 +1476,7 @@ function refreshChoices(offered: number[], current: number): number[] {
 }
 
 function UsersPanel() {
-  const { data } = useSettings()
+  const { data } = useAdminSettings()
   return (
     <SettingsCard>
       <SettingsRow
@@ -1573,7 +1583,7 @@ function ServiceLogsDialog({
 }
 
 function ServicesPanel() {
-  const { data, reload } = useSettings()
+  const { data, reload } = useAdminSettings()
   const runService = useDataMutation(runServiceActionWrite())
   const [busy, setBusy] = useState<string | null>(null)
   const [logsOf, setLogsOf] = useState<string | null>(null)
@@ -1667,7 +1677,7 @@ function ServicesPanel() {
 
 function HistoryPanel() {
   const rollback = useDataMutation(rollbackConfigWrite())
-  const { data, reload } = useSettings()
+  const { data, reload } = useAdminSettings()
   const [target, setTarget] = useState<ConfigRevision | null>(null)
   const [busy, setBusy] = useState(false)
   const { error, guard } = useGuardedAction()
@@ -1798,9 +1808,30 @@ const auditColumns: TableColumn<AuditEntry>[] = [
 ]
 
 function AuditPanel() {
-  const { data } = useSettings()
+  const { data } = useAdminSettings()
+  const health = data.auditHealth
   return (
     <SettingsCard>
+      {health && (health.degraded || health.failed > 0) && (
+        <Banner
+          status={health.degraded ? 'error' : 'warning'}
+          title={
+            health.degraded
+              ? 'Audit records are not being written'
+              : 'Some audit records were not written'
+          }
+          description={
+            health.failed > 0
+              ? `${health.failed} lost since the service started, the last at ${formatDateTime(health.lastFailedAt)}. The service log has the cause.`
+              : 'The audit file takes no writes right now.'
+          }
+        />
+      )}
+      {health?.oldestRecordAt && (
+        <Text type="supporting">
+          The kept records go back to {formatDateTime(health.oldestRecordAt)}.
+        </Text>
+      )}
       <SettingsRow
         setting="audit"
         detail={
@@ -1937,8 +1968,7 @@ export function AdminPanelView({
   return (
     <SettingsContext.Provider
       value={{
-        data,
-        reload,
+        admin: { data, reload },
         prefs: data.preferences,
         setPref: noop,
         locked: false,
@@ -1982,7 +2012,6 @@ export function SettingsDialog({
 }) {
   const titleId = useId()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const savePrefs = useDataMutation(savePreferencesWrite())
   // The administration panels live on their own page (/admin): an old link
   // to one takes an admin there, and anyone else to their own account.
@@ -1993,8 +2022,11 @@ export function SettingsDialog({
       void navigate({ to: '/admin', search: { pane: asked } })
   }, [asked, isAdmin, navigate])
   const isNarrow = useMediaQuery(NARROW_VIEWPORT)
-  const [data, setData] = useState<SettingsData | null>(null)
-  const [prefs, setPrefs] = useState<Preferences | null>(null)
+  // The dialog needs the operator's preferences and nothing else that the
+  // shell does not already hold (APIARY#4683).
+  const stored = useQuery(preferencesQuery())
+  const [edited, setPrefs] = useState<Preferences | null>(null)
+  const prefs = edited ?? stored.data
   const [dirtyPanels, setDirtyPanels] = useState<ReadonlySet<PaneId>>(new Set())
   // A navigation or close waiting on "discard unsaved changes?".
   const [pending, setPending] = useState<{
@@ -2015,24 +2047,6 @@ export function SettingsDialog({
   )
   // Two changes in one tick both build on the newest preferences.
   const latest = useRef<Preferences>(undefined)
-  // The first read failed: say so instead of a skeleton for good (#695). A
-  // later failure keeps the settings already shown.
-  const [loadFailed, setLoadFailed] = useState(false)
-
-  const reload = useCallback(async () => {
-    setLoadFailed(false)
-    try {
-      const next = await queryClient.query(settingsQuery())
-      setData(next)
-      setPrefs((current) => current ?? next.preferences)
-    } catch {
-      setLoadFailed(true)
-    }
-  }, [queryClient])
-  useEffect(() => {
-    void reload()
-  }, [reload])
-
   const setDirty = useCallback((panel: PaneId, dirty: boolean) => {
     setDirtyPanels((prev) => {
       if (prev.has(panel) === dirty) return prev
@@ -2048,7 +2062,7 @@ export function SettingsDialog({
     // The controls are disabled for a viewer; this keeps a stray change from
     // reaching the backend, which refuses it (APIARY#3857).
     if (!isAdmin) return
-    const next = { ...(latest.current ?? prefs ?? data!.preferences), ...patch }
+    const next = { ...(latest.current ?? prefs!), ...patch }
     latest.current = next
     setPrefs(next)
     savePreferences(next)
@@ -2102,22 +2116,22 @@ export function SettingsDialog({
       }}
     />
   )
-  const placeholder = loadFailed ? (
+  // A read that failed with nothing to show says so (#695); a later failure
+  // keeps the settings already shown.
+  const placeholder = stored.isError ? (
     <Banner
       status="error"
       title="Settings could not be read"
       endContent={
-        <Button label="Retry" size="sm" onClick={() => void reload()} />
+        <Button label="Retry" size="sm" onClick={() => void stored.refetch()} />
       }
     />
   ) : (
     <Skeleton height={320} />
   )
-  const body = data && prefs && (
+  const body = prefs && (
     <SettingsContext.Provider
       value={{
-        data,
-        reload,
         prefs,
         setPref,
         locked: !isAdmin,
