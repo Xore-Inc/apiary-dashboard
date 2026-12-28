@@ -355,6 +355,7 @@ import type {
   FeedSource,
   AnalysisRunsPage,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -372,6 +373,7 @@ import type {
   RunTargets,
   AttackersPage,
   PayloadsListPage,
+  SourcesGeography,
   SourcesListPage,
   ShellSummary,
   OverviewPageQuery,
@@ -1927,7 +1929,8 @@ export const liveRow = pageEvent
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
 /** GET /api/v1/sources/page (#578): the Attack sources page, filtered,
- * totalled and paged by the backend with the map's pins in the same answer. */
+ * totalled and paged by the backend. The map is a read of its own (APIARY#4684),
+ * so that no filter or page sends it again. */
 const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
   (await request<SourcesListPage>('getSourcesPage', '/api/v1/sources/page', {
     method: 'GET',
@@ -1936,10 +1939,18 @@ const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
       page: query.page,
       size: query.size,
       tz: query.tz,
+      view: 'rows',
     },
     user: callerOf(),
     missing: 'throw',
   }))!
+
+const getSourcesGeography: Backend['getSourcesGeography'] = async (tz) =>
+  (await request<SourcesGeography>(
+    'getSourcesGeography',
+    '/api/v1/sources/geography',
+    { method: 'GET', search: { tz }, user: callerOf(), missing: 'throw' },
+  ))!
 
 /** GET /api/v1/attackers/page (#578): one page of attacker identities with
  * the store's real totals, every value written out by the backend. */
@@ -4342,6 +4353,21 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
     },
   ))!
 
+/** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
+ * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
+  (await request<RelatedRuns>(
+    'getRelatedRuns',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/related`,
+    {
+      method: 'GET',
+      search: { page, tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}
  * (apiary-dashboard#612): the run viewer's shell, handed on as the backend
  * wrote it. */
@@ -4989,15 +5015,16 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * them properly — `/api/v1/payloads?aggs=sources` (evidence's own query) and
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
-const getOverviewViews: Backend['getOverviewViews'] = async () => {
-  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
-  // with their sources, 15 campaigns and the sixteen charts, in one read.
+const getOverviewViews: Backend['getOverviewViews'] = async (view, section) => {
+  // GET /api/v1/overview/views (#578): the deep-dive views' read. With a view
+  // and section the backend reads only what that region draws; the rest comes
+  // back empty (APIARY#4679).
   const page = await get<{
     dashboard: Dashboard | null
     payloads: PayloadPageWire | null
     campaigns: CampaignPageWire | null
     charts: { [TChart in ChartName]?: Charts[TChart] | null }
-  }>('getOverviewViews', '/api/v1/overview/views')
+  }>('getOverviewViews', '/api/v1/overview/views', { view, section })
   const chart = <TChart extends ChartName>(name: TChart) =>
     page?.charts[name] ?? null
   const dashboard = page?.dashboard ?? null
@@ -5817,6 +5844,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,
@@ -5904,6 +5932,7 @@ const LIVE: Backend = {
   purgeDeadLetters,
   // Sources and correlation (#76)
   getSourcesPage,
+  getSourcesGeography,
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,

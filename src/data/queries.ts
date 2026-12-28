@@ -492,6 +492,11 @@ const getRelatedFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelated', data)) as Json)
 export const getRelated = announced('getRelated', getRelatedFn) as Queries['getRelated']
 
+const getRelatedRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelatedRuns', data)) as Json)
+export const getRelatedRuns = announced('getRelatedRuns', getRelatedRunsFn) as Queries['getRelatedRuns']
+
 const getReplayDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReplayDetail', data)) as Json)
@@ -726,6 +731,11 @@ const getSourceSessionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourceSessions', data)) as Json)
 export const getSourceSessions = announced('getSourceSessions', getSourceSessionsFn) as Queries['getSourceSessions']
+
+const getSourcesGeographyFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSourcesGeography', data)) as Json)
+export const getSourcesGeography = announced('getSourcesGeography', getSourcesGeographyFn) as Queries['getSourcesGeography']
 
 const getSourcesPageFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

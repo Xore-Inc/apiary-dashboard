@@ -129,6 +129,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
+  getRelatedRuns: () => [NONE, 1],
   getRunRecords: () => [NONE, 'linux-sandbox'],
   getRunViewer: () => [NONE, 'linux-sandbox'],
   getRunViewerResults: () => [NONE, 'linux-sandbox'],
