@@ -30,9 +30,12 @@ export const isRead = (query: string): boolean =>
  * APIARY#3976 (Xore, 2026-11-27: viewers get analytics only): credentials and
  * bait, raw EML, run artifacts, problem reports and dead letters. The backend
  * refuses the same reads to a viewer (backend-service trust.rs
- * ADMIN_READ_ROUTES); config history and cred-reuse, which ride inside
- * getSettings and getNetworkCampaigns, are left out of those for a viewer. */
+ * ADMIN_READ_ROUTES); cred-reuse, which rides inside
+ * getNetworkCampaigns, is left out of that for a viewer. The administration
+ * page's read and the service logs are admin-only like the page (#714). */
 export const ADMIN_READS: ReadonlySet<string> = new Set([
+  'getSettings',
+  'getServiceLogs',
   'getSandboxLiveStatus',
   'getSandboxVncBridge',
   'getCredentialPairs',

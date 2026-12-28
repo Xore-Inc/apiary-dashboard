@@ -361,12 +361,12 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getSensorCatalog` | 401 | allow | allow |
 | `getSensorDetail` | 401 | allow | allow |
 | `getSensorEvents` | 401 | allow | allow |
-| `getServiceLogs` | 401 | allow | allow |
+| `getServiceLogs` | 401 | 403 | allow |
 | `getSessionDetail` | 401 | allow | allow |
 | `getSessionEvents` | 401 | allow | allow |
 | `getSessionSummary` | 401 | allow | allow |
 | `getSessionUser` | 401 | allow | allow |
-| `getSettings` | 401 | allow | allow |
+| `getSettings` | 401 | 403 | allow |
 | `getShellConfig` | 401 | allow | allow |
 | `getShellSummary` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
