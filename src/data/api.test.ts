@@ -380,6 +380,11 @@ describe('which queries the real backend answers', () => {
         'getRunTags',
         'addRunTag',
         'removeRunTag',
+        // notes on a run's recording (APIARY#4666)
+        'getRunNotes',
+        'addRunNote',
+        'editRunNote',
+        'removeRunNote',
         'getSourceSessions',
         'getSessionSummary',
         'getTimelinePage',

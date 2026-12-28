@@ -100,6 +100,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
+  // APIARY#4666: a run that does not exist; no note is written.
+  getRunNotes: () => [NONE, 'linux-sandbox'],
+  addRunNote: () => [
+    NONE,
+    'linux-sandbox',
+    { anchor: { kind: 'time', at_ms: 0 }, revision: '', text: 'probe' },
+  ],
+  editRunNote: () => [NONE, 'linux-sandbox', NONE, 'probe', 1],
+  removeRunNote: () => [NONE, 'linux-sandbox', NONE],
   // APIARY#4474, #4475: a token that does not exist; nothing is written and
   // the token service is not asked.
   getCanarytoken: () => [NONE],

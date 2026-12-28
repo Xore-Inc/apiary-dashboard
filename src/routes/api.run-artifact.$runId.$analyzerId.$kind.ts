@@ -95,7 +95,13 @@ export async function serveRunArtifact(
     'x-content-type-options': 'nosniff',
     'content-disposition': `${meta.inline ? 'inline' : 'attachment'}; filename="${runId}-${analyzerId}.${meta.ext}"`,
   })
-  for (const name of ['content-length', 'content-range', 'accept-ranges']) {
+  for (const name of [
+    'content-length',
+    'content-range',
+    'accept-ranges',
+    // What a note on this file is written on (APIARY#4666).
+    'x-artifact-revision',
+  ]) {
     const value = upstream.headers.get(name)
     if (value) headers.set(name, value)
   }

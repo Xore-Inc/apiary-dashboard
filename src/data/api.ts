@@ -276,6 +276,8 @@ import type {
   RequestExplanationWire,
   FamilyHintsWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
   AutomationProfileWire,
   AutomationProfilesWire,
   LiveFeedGrantWire,
@@ -4807,6 +4809,58 @@ const removeRunTag: Backend['removeRunTag'] = async (runId, tagId) =>
     { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** APIARY#4666: notes on moments of a run's recording. The backend that
+ * holds the run's files answers, and its answer is handed on as it is. */
+const runNotesPath = (runId: string, analyzer: string) =>
+  `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzer)}/notes`
+
+const getRunNotes: Backend['getRunNotes'] = (runId, analyzer) =>
+  get<RunNotesWire>(
+    'getRunNotes',
+    runNotesPath(runId, analyzer),
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
+const addRunNote: Backend['addRunNote'] = async (runId, analyzer, note) =>
+  (await request<RunNotesWire>('addRunNote', runNotesPath(runId, analyzer), {
+    method: 'POST',
+    body: note satisfies NewRunNote,
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const editRunNote: Backend['editRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+  text,
+  version,
+) =>
+  (await request<RunNotesWire>(
+    'editRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    {
+      method: 'PUT',
+      body: { text, version },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const removeRunNote: Backend['removeRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+) =>
+  (await request<RunNotesWire>(
+    'removeRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
+
 /** APIARY#4399: the backend's answer is handed on as it is. */
 const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
   get<FamilyHintsWire>(
@@ -5779,6 +5833,10 @@ const LIVE: Backend = {
   getRunTags,
   addRunTag,
   removeRunTag,
+  getRunNotes,
+  addRunNote,
+  editRunNote,
+  removeRunNote,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
