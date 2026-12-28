@@ -443,10 +443,10 @@ export const runZipFile =
 
 // ---- Run report: one export (apiary-dashboard#727) -----------------------------
 
-const RUN_EXPORT = /^(stix-2\.1|misp-event)\.json$/
+const RUN_EXPORT = /^(stix-2\.1|misp-event|attack-layer)\.json$/
 
-/** GET /api/run-export/{kind}/{id}/{name}: a run's STIX bundle or MISP event
- * as the backend builds it for the run's zip, streamed through unchanged, so
+/** GET /api/run-export/{kind}/{id}/{name}: a run's STIX bundle, MISP event or
+ * ATT&CK Navigator layer as the backend builds it for the run's zip, streamed through unchanged, so
  * both downloads carry the same detection flags and tags. */
 export const runExportFile =
   (kind: string, id: string, name: string) =>

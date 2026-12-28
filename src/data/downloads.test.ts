@@ -538,6 +538,20 @@ describe('a run export (dash#727)', () => {
     )
   })
 
+  it('asks the backend for the Navigator layer (APIARY#4711)', async () => {
+    const calls = stub({
+      '/api/v1/run-reports/sandbox/': () => new Response('{"techniques":[]}'),
+    })
+    const response = await asUser(
+      runExportFile('sandbox', job, 'attack-layer.json'),
+      viewer,
+    )
+    expect(response.status).toBe(200)
+    expect(new URL(calls[0]).pathname).toBe(
+      `/api/v1/run-reports/sandbox/${job}/export/attack-layer.json`,
+    )
+  })
+
   it('refuses any other file name before a backend call', async () => {
     const calls = stub({})
     for (const name of ['run.json', '../zip', 'misp-event.json/..'])
