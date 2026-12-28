@@ -3445,6 +3445,11 @@ export interface DashboardConfig {
     maxExportRows: number
     refreshIntervalOptions: number[]
     sourceStaleMinutes: number
+    /** Days without a new sighting until a warning is due for review. 0 means
+     * never, so a window nobody set is absent, not 0. */
+    reviewAddressDays?: number
+    reviewDomainDays?: number
+    reviewChecksumDays?: number
     mapProvider: 'osm'
     defaultTimezone: string
     showMlPanels: boolean
@@ -4677,6 +4682,18 @@ export interface Reputation extends Record<string, unknown> {
   level: RepLevel
   flagged: number
   sources: RepEntry[]
+  /** Null when no source warns or warned. */
+  relevance: Relevance | null
+}
+
+/** Whether a warning about an indicator still matters now, in the backend's words (APIARY#4706). */
+export interface Relevance extends Record<string, unknown> {
+  state: 'active' | 'review_due' | 'expired' | 'unknown'
+  label: string
+  reasons: Array<{ code: string; text: string }>
+  nextReview: string
+  policy: string
+  evidence: Array<{ source: string; text: string }>
 }
 
 export interface FeedFreshness {

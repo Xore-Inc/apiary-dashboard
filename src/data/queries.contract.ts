@@ -324,6 +324,8 @@ export interface Queries {
     ips?: string[]
     hashes?: string[]
     domains?: string[]
+    /** For the times in the texts. */
+    tz?: string
   }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
