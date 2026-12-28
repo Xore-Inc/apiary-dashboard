@@ -132,6 +132,7 @@ export const HEALTH_TABS: ViewTab[] = [
   },
   { id: 'pipeline', label: 'Pipeline', href: '/source-health?view=pipeline' },
   { id: 'feeds', label: 'Rule feeds', href: '/source-health?view=feeds' },
+  { id: 'demand', label: 'Port demand', href: '/source-health?view=demand' },
   { id: 'dead-letters', label: 'Dead letters', href: '/dead-letters' },
   { id: 'problem-reports', label: 'Problem reports', href: '/problem-reports' },
 ]

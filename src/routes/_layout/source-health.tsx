@@ -1,5 +1,7 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { CaptureLoss } from '#/components/CaptureLoss'
 import { WorkbenchNotice } from '#/components/WorkbenchNotice'
+import { FileDispositions } from '#/components/FileDispositions'
 import { orPending } from '#/lib/pending'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -17,6 +19,7 @@ import { FeedBudgetCell, QUEUE_NOTE } from '#/components/FeedBudget'
 import { FeedStateLabel } from '#/components/FeedState'
 import { CaptureCoverageView } from '#/components/CaptureCoverageView'
 import { PageFrame } from '#/components/PageFrame'
+import { PortDemandView } from '#/components/PortDemandView'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
 import type {
@@ -41,11 +44,15 @@ export const Route = createFileRoute('/_layout/source-health')({
   staticData: { viewTabs: healthTabs },
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view?: 'captures' | 'pipeline' | 'feeds'; days?: 1 | 30 } => ({
+  ): {
+    view?: 'captures' | 'pipeline' | 'feeds' | 'demand'
+    days?: 1 | 30
+  } => ({
     view:
       search.view === 'captures' ||
       search.view === 'pipeline' ||
-      search.view === 'feeds'
+      search.view === 'feeds' ||
+      search.view === 'demand'
         ? search.view
         : undefined,
     // The capture coverage's period; 7 days without one.
@@ -346,10 +353,13 @@ function SourceHealthPage() {
             />
           )}
 
-        {view === undefined && <Sources health={health} />}
+        {view === undefined && (
+          <Sources health={health} failed={snapshot.isError && !health} />
+        )}
         {view === 'captures' && <CaptureCoverageView days={days ?? 7} />}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
+        {view === 'demand' && <PortDemandView />}
       </VStack>
     </PageFrame>
   )
@@ -359,7 +369,7 @@ type Health = SourceHealth | undefined
 
 /** Every sensor's freshness, and what the sensors handed over. The notes
  * open on request. */
-function Sources({ health }: { health: Health }) {
+function Sources({ health, failed }: { health: Health; failed: boolean }) {
   const pipeline = health?.pipeline
   const unhealthy = health?.feeds.filter((f) => f.state !== 'fresh').length
   return (
@@ -463,6 +473,7 @@ function Sources({ health }: { health: Health }) {
           <SkeletonTable columns={feedColumns} rows={12} density="compact" />
         )}
       </Panel>
+      <CaptureLoss capture={health?.capture} />
       <VStack gap={3}>
         <Heading level={2}>Payload capture, last 24 hours</Heading>
         {health ? (
@@ -481,6 +492,7 @@ function Sources({ health }: { health: Health }) {
           URLs and missing hashes.
         </Text>
       </VStack>
+      <FileDispositions data={failed ? null : health?.fileDispositions} />
     </>
   )
 }

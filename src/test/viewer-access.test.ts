@@ -109,6 +109,7 @@ const VIEWER_QUERIES: readonly string[] = [
   'getSourceSessions',
   'getTimelinePage',
   'getTrail',
+  'getSourcesGeography',
   'getSourcesPage',
   'getTopology',
   'getWorkbenchRecipes',
