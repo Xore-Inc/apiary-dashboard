@@ -34,7 +34,7 @@ const stem = (model: RunReportModel) =>
 /** One export of the run, built by the backend as the zip carries it (dash#727). */
 export const runExportHref = (
   model: RunReportModel,
-  name: 'stix-2.1.json' | 'misp-event.json',
+  name: 'stix-2.1.json' | 'misp-event.json' | 'attack-layer.json',
 ) =>
   `/api/run-export/${encodeURIComponent(model.reportKind)}/${encodeURIComponent(model.reportId)}/${name}`
 
@@ -126,6 +126,11 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
           label="MISP JSON"
           description="An event with typed attributes"
           href={runExportHref(model, 'misp-event.json')}
+        />
+        <DropdownMenuItem
+          label="ATT&CK Navigator layer"
+          description="The run's techniques; one run's activity, not detection coverage"
+          href={runExportHref(model, 'attack-layer.json')}
         />
         <DropdownMenuItem
           label="Process graph, SVG"
