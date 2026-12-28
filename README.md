@@ -249,6 +249,10 @@ Full documentation (tooling, credentials, fail-open choice, event log): [APIARY 
 
   The theme CLI runs under Bun (`bunx --bun`, with `JITI_TRY_NATIVE=0`) and `icons.tsx` carries a `@jsxRuntime automatic` pragma for the same loader. The CLI is pinned at 0.6.8 with a patch (`patches/@astryxdesign%2Fcli@0.6.8.patch`, applied by `bun install`; the 0.6.5 patch was rebased onto 0.6.8 with the same hunks): unpatched, the build read core's component docs in the filesystem's directory order and let a parent doc's name-only entry erase a sub-component's built-in values, so `theme:check` failed on some CI runners (#304). Upstream fixed this in CLI 0.7.11; drop the patch when moving to it. A colour is changed in `roles.ts` only; `roles.test.ts` holds text to 4.5:1 on every ground it stands on.
 
+## Bugs, ideas and questions
+
+Read [how to open an issue](https://github.com/Xore-Inc/.github/blob/main/HOW-TO-OPEN-AN-ISSUE.md) first. Only the team opens pull requests.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
