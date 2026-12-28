@@ -39,6 +39,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getSandboxLiveStatus',
   'getSandboxVncBridge',
   'getCredentialPairs',
+  // Which unanswered ports are in demand (APIARY#4661).
+  'getPortDemand',
   'getCredentials',
   // One canarytoken with its places and firings (APIARY#4474).
   'getCanarytoken',

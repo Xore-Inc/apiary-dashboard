@@ -86,6 +86,7 @@ import {
   getOverviewPage,
   getOverviewViews,
   getCredentialPairs,
+  getPortDemand,
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
@@ -264,6 +265,12 @@ export const overviewPageQuery = {
 export const overviewViewsQuery = resource(
   'getOverviewViews',
   getOverviewViews,
+  'normal',
+)
+/** APIARY#4661: administrators only. */
+export const portDemandQuery = resource(
+  'getPortDemand',
+  getPortDemand,
   'normal',
 )
 /** The admin-only credential pairs (D4): read only by an administrator's overview. */

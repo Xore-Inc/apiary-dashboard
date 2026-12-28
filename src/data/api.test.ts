@@ -407,6 +407,7 @@ describe('which queries the real backend answers', () => {
         'getSensorDetail',
         'getSensorEvents',
         'getSourceHealth',
+        'getPortDemand',
         'getFeeds',
         'getDetections',
         'getTopology',
