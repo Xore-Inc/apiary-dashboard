@@ -50,6 +50,7 @@ export function runSpecOf(wire: RouteRunSpecWire): RouteRunSpec {
       ]),
     ),
     startLocations: wire.start_locations.map(choiceOf),
+    workingDirectories: (wire.working_directories ?? []).map(choiceOf),
     interactivity: wire.interactivity.map(choiceOf),
     locales: wire.locales.map(choiceOf),
     commandLinePeOnly: wire.command_line_pe_only,
@@ -95,6 +96,8 @@ export function sandboxRunOptionsOf(
   return {
     durationSeconds: wire.duration_seconds,
     startLocation: wire.start_location,
+    startSubfolder: wire.start_subfolder ?? '',
+    workingDirectory: wire.working_directory ?? '',
     changeExtension: wire.change_extension,
     hideSource: wire.hide_source,
     commandLine: wire.command_line,
@@ -122,6 +125,13 @@ export function wireSandboxRunOptions(
   return {
     duration_seconds: options.durationSeconds,
     start_location: options.startLocation,
+    // APIARY#4673: sent only when set; a backend from before refuses the fields.
+    ...(options.startSubfolder
+      ? { start_subfolder: options.startSubfolder }
+      : {}),
+    ...(options.workingDirectory
+      ? { working_directory: options.workingDirectory }
+      : {}),
     change_extension: options.changeExtension,
     hide_source: options.hideSource,
     command_line: options.commandLine,

@@ -14,6 +14,8 @@ export function defaultRunOptions(spec: RouteRunSpec): SandboxRunOptions {
   return {
     durationSeconds: spec.durationDefaultSeconds,
     startLocation: spec.startLocations[0]?.id ?? '',
+    startSubfolder: '',
+    workingDirectory: '',
     changeExtension: false,
     hideSource: false,
     commandLine: '',
@@ -43,6 +45,7 @@ export const emptyRunSpec = (route: string): RouteRunSpec => ({
   durationMinSeconds: 30,
   capabilities: {},
   startLocations: [],
+  workingDirectories: [],
   interactivity: [],
   locales: [],
   commandLinePeOnly: false,

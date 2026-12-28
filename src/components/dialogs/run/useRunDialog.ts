@@ -356,6 +356,8 @@ export function useRunEditor(
     if (set)
       return {
         ...set,
+        // APIARY#4673: a URL run takes no subfolder or working directory.
+        ...(url ? { startSubfolder: '', workingDirectory: '' } : {}),
         browser: !url
           ? 'none'
           : set.browser === 'none'

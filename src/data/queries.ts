@@ -582,6 +582,11 @@ const getRunNotesFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunNotes', data)) as Json)
 export const getRunNotes = announced('getRunNotes', getRunNotesFn) as Queries['getRunNotes']
 
+const getRunPlacementFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunPlacement', data)) as Json)
+export const getRunPlacement = announced('getRunPlacement', getRunPlacementFn) as Queries['getRunPlacement']
+
 const getRunRecordsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunRecords', data)) as Json)
