@@ -299,6 +299,7 @@ function UploadSummary({ d }: { d: RunEditorState }) {
             <MetadataListItem label="Email">{`${u.email.format.toUpperCase()} · “${u.email.subject || 'no subject'}” from ${u.email.from || 'unknown'} · ${u.email.attachments.length} attachment(s), ${u.email.urls.length} link(s)`}</MetadataListItem>
           )}
         </MetadataList>
+        {u.kind === 'zip' && <ChooseMembers hash={u.sha256} />}
         {u.email && parts.length > 0 && (
           <Selector
             label="Analyze a part of the email instead"
