@@ -3329,6 +3329,7 @@ function queuedRun(wire: CreateWorkbenchRunWire) {
 export async function streamUpload(
   kind: 'sample' | 'tool',
   filename: string,
+  submission: string,
   body: ReadableStream<Uint8Array>,
   length: number,
   user: Caller,
@@ -3339,7 +3340,11 @@ export async function streamUpload(
     kind === 'sample' ? '/api/v1/payloads/upload' : '/api/v1/workbench/tools'
   try {
     return await limited(endpoint, () => {
-      const url = backendURL(path, endpoint, true, { filename })
+      const url = backendURL(path, endpoint, true, {
+        filename,
+        // The backend checks its form; without one every request is its own.
+        idempotency_key: submission,
+      })
       return fetch(url.href, {
         ...backendFetchTls(),
         method: 'POST',

@@ -8,12 +8,19 @@ import type { PayloadUpload, RunTool } from '#/data/types'
 
 type ClassificationWire = { code: string }
 
+/** The submission a chosen file belongs to until it was answered. Sending it
+ * again after an interruption names the same one, so the backend keeps one
+ * receipt (APIARY#4698). */
+const submissions = new WeakMap<File, string>()
+
 async function post(
   kind: 'sample' | 'tool',
   file: File,
 ): Promise<Record<string, unknown>> {
+  const submission = submissions.get(file) ?? crypto.randomUUID()
+  submissions.set(file, submission)
   const response = await fetch(
-    `/api/upload/${kind}?${new URLSearchParams({ filename: file.name })}`,
+    `/api/upload/${kind}?${new URLSearchParams({ filename: file.name, submission })}`,
     {
       method: 'POST',
       headers: {
@@ -28,6 +35,8 @@ async function post(
     string,
     unknown
   >
+  // Taken or refused for good: the same file again is a submission of its own.
+  if (response.status < 500 && response.status !== 429) submissions.delete(file)
   if (!response.ok)
     throw new Error(
       typeof body.error === 'string'

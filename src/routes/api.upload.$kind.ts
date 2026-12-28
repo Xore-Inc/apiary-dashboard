@@ -76,15 +76,15 @@ export async function serveUpload(
       error: `the file is larger than ${Math.round(limit / 1024 ** 2)} MiB`,
     })
   if (!request.body) return json(400, { error: 'empty upload' })
-  const filename = (
-    new URL(request.url).searchParams.get('filename') ?? ''
-  ).slice(0, 255)
+  const params = new URL(request.url).searchParams
+  const filename = (params.get('filename') ?? '').slice(0, 255)
   const { streamUpload } = await import('#/data/api')
   let upstream: Response
   try {
     upstream = await streamUpload(
       kind === 'sample' ? 'sample' : 'tool',
       filename,
+      params.get('submission') ?? '',
       capped(request.body, limit),
       length,
       user,
