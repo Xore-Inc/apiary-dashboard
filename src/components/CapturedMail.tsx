@@ -111,10 +111,11 @@ function Occurrences({
 }: {
   inventory: NonNullable<CapturedMail['inventory']>
 }) {
-  if (inventory.rows.length === 0) return null
+  // A cut message with no attachment left to list still says it was cut.
+  if (inventory.rows.length === 0 && !inventory.messageCut) return null
   return (
     <VStack gap={2}>
-      <Text type="label">{`Attachments (${formatNumber(inventory.rows.length)}, ${formatNumber(inventory.distinct)} distinct, ${formatNumber(inventory.stored)} held in the payload inventory): metadata only, the bytes are not offered`}</Text>
+      <Text type="label">{`Attachments (${formatNumber(inventory.rows.length)}, ${formatNumber(inventory.distinct)} distinct, ${formatNumber(inventory.stored)} held in the payload inventory, ${formatNumber(inventory.unresolved)} not): metadata only, the bytes are not offered`}</Text>
       {inventory.messageCut && (
         <Text type="supporting">
           The sensor cut this message short, so a part of it may be incomplete.
@@ -123,12 +124,14 @@ function Occurrences({
       {inventory.leftOut > 0 && (
         <Text type="supporting">{`${formatNumber(inventory.leftOut)} more part(s) are not listed.`}</Text>
       )}
-      <Table
-        data={inventory.rows.map((row) => ({ ...row, id: row.part }))}
-        columns={occurrenceColumns}
-        idKey="id"
-        density="compact"
-      />
+      {inventory.rows.length > 0 && (
+        <Table
+          data={inventory.rows.map((row) => ({ ...row, id: row.part }))}
+          columns={occurrenceColumns}
+          idKey="id"
+          density="compact"
+        />
+      )}
     </VStack>
   )
 }

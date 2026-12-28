@@ -3391,6 +3391,8 @@ export interface MailInventory {
   leftOut: number
   distinct: number
   stored: number
+  /** Occurrences the inventory has no whole stored copy of. */
+  unresolved: number
   messageCut: boolean
 }
 

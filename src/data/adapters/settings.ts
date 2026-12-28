@@ -859,6 +859,7 @@ const mailInventory = (
   leftOut: wire.left_out,
   distinct: wire.distinct,
   stored: wire.stored,
+  unresolved: wire.unresolved,
   messageCut: wire.message_cut,
 })
 
