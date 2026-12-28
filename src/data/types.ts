@@ -1,6 +1,7 @@
 import type { OtherSessionList } from './contracts/findings'
 import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
 import type { RunState } from './runState'
+import type { FileDispositionsWire } from './contracts/operations'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
 // adapters (./adapters) map the backend's wire shapes into them.
 
@@ -1094,6 +1095,8 @@ export interface SourceHealth {
    * recoverable client address: in every total, attributed to no source. */
   unattributed24h: number
   payloadCapture: PayloadCapture[]
+  /** What became of the files the proxy sensor saw in 24 h; null when unread. */
+  fileDispositions: FileDispositionsWire | null
   /** Events in the last 24 h with no source address because the fleet itself
    * produced them (our VPS and homeserver, health checks, operator UIs):
    * not attacker traffic, counted apart from `unattributed24h` (APIARY#3573);
