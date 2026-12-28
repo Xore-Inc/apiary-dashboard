@@ -47,10 +47,20 @@ const addRunTagFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('addRunTag', data)) as Json)
 export const addRunTag = announced('addRunTag', addRunTagFn) as Queries['addRunTag']
 
+const approveArchiveSelectionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('approveArchiveSelection', data)) as Json)
+export const approveArchiveSelection = announced('approveArchiveSelection', approveArchiveSelectionFn) as Queries['approveArchiveSelection']
+
 const archiveRunsFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
+
+const createArchiveSelectionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createArchiveSelection', data)) as Json)
+export const createArchiveSelection = announced('createArchiveSelection', createArchiveSelectionFn) as Queries['createArchiveSelection']
 
 const createCanarytokenFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -61,6 +71,11 @@ const createRunShareFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createRunShare', data)) as Json)
 export const createRunShare = announced('createRunShare', createRunShareFn) as Queries['createRunShare']
+
+const declineArchiveSelectionFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('declineArchiveSelection', data)) as Json)
+export const declineArchiveSelection = announced('declineArchiveSelection', declineArchiveSelectionFn) as Queries['declineArchiveSelection']
 
 const deleteAutomationProfileFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -151,6 +166,16 @@ const getAnomalyFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnomaly', data)) as Json)
 export const getAnomaly = announced('getAnomaly', getAnomalyFn) as Queries['getAnomaly']
+
+const getArchiveSelectionFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getArchiveSelection', data)) as Json)
+export const getArchiveSelection = announced('getArchiveSelection', getArchiveSelectionFn) as Queries['getArchiveSelection']
+
+const getArchiveSelectionsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getArchiveSelections', data)) as Json)
+export const getArchiveSelections = announced('getArchiveSelections', getArchiveSelectionsFn) as Queries['getArchiveSelections']
 
 const getArtifactFileFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

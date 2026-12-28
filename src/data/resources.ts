@@ -19,6 +19,8 @@ import {
   getTrail,
   getAlerts,
   getAnalysisPaths,
+  getArchiveSelection,
+  getArchiveSelections,
   getWorkbenchRun,
   getRunTags,
   getRunNotes,
@@ -556,6 +558,18 @@ export const runViewerDebugQuery = resource(
   getRunViewerDebug,
   'normal',
 )
+/** apiary-dashboard#673. */
+export const archiveSelectionsQuery = resource(
+  'getArchiveSelections',
+  getArchiveSelections,
+  'live',
+)
+export const archiveSelectionQuery = resource(
+  'getArchiveSelection',
+  getArchiveSelection,
+  'slow',
+)
+
 /** The workbench tab's own regions: the operator's newest runs, and the GPU
  * queue they wait in (live: a run's progress is why the tab is open). */
 export const recentWorkbenchRunsQuery = resource(

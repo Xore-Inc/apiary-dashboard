@@ -1762,3 +1762,73 @@ export interface EmbeddedPayloadWire {
   } | null
   children?: EmbeddedPayloadWire[]
 }
+
+/** apiary-dashboard#673: /api/v1/workbench/archive-selections, as the backend
+ * answers it. The page draws these fields as they are. */
+export type ArchiveMemberWire = {
+  id: string
+  /** Its place in the archive, from 1. */
+  number: number
+  name: string
+  name_clipped: boolean
+  size: number
+  compressed: number
+  sha256: string | null
+  kind: string | null
+  analyzers: { id: string; name: string; detonates: boolean }[]
+  selectable: boolean
+  reason: string | null
+}
+
+export type ArchiveChosenWire = {
+  member: string
+  analyzers: string[]
+  name: string
+  sha256: string
+  run_id: string
+  error: string
+}
+
+export type ArchiveSelectionWire = {
+  id: string
+  parent_sha256: string
+  revision: string
+  state: string
+  state_label: string
+  created_at: string
+  expires_at: string
+  decided_at: string
+  chosen: ArchiveChosenWire[]
+  max_selected: number
+  total: number | null
+  omitted: number | null
+  changed: boolean
+  unavailable: string | null
+  members: ArchiveMemberWire[]
+}
+
+export type ArchiveSelectionListWire = {
+  selections: {
+    id: string
+    parent_sha256: string
+    state: string
+    state_label: string
+    created_at: string
+    expires_at: string
+    chosen: number
+  }[]
+}
+
+export type ArchiveApprovalWire = {
+  selection: Pick<
+    ArchiveSelectionWire,
+    'id' | 'state' | 'state_label' | 'chosen'
+  >
+  reused: boolean
+}
+
+/** What the operator confirmed: the members by id, each with its analyzers. */
+export type ArchiveApproval = {
+  revision: string
+  members: { member: string; analyzers: string[] }[]
+}
