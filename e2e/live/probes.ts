@@ -175,6 +175,11 @@ export const MATERIAL: Record<string, () => unknown[]> = {
   acknowledgeAllAnomalies: () => [],
   // Counted before any alert existed: it can match none.
   acknowledgeAllAlerts: () => [{ since: 'all' }, '2000-01-01T00:00:00Z'],
+  // Refused before anything is read: no such revision exists.
+  changeAlertReview: () => [
+    NONE,
+    { action: 'claim', revision: -1, request: 'live-probe' },
+  ],
   saveReportDefinition: () => [PROBE_REPORT],
   generateReportFrom: () => [PROBE_REPORT, false],
   createCanarytoken: () => [

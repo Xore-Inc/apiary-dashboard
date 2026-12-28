@@ -497,6 +497,311 @@
         ]
       }
     },
+    "/api/v1/alert-windows": {
+      "get": {
+        "operationId": "get_api_v1_alert_windows",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Maintenance windows for alert sending (APIARY#4707), and the kinds of alert one may hold.",
+        "tags": [
+          "other"
+        ]
+      }
+    },
+    "/api/v1/alert-windows/preview": {
+      "post": {
+        "operationId": "post_api_v1_alert_windows_preview",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "415": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The `Content-Type` is not `application/json`; the extractor refused the body before the handler ran."
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The body is not the expected shape; the extractor refused it before the handler ran."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Which alerts seen in the last 7 days a window with this scope would have held. Changes nothing.",
+        "tags": [
+          "other"
+        ]
+      }
+    },
+    "/api/v1/alert-windows/{id}": {
+      "delete": {
+        "operationId": "delete_api_v1_alert_windows__id_",
+        "parameters": [
+          {
+            "description": "The window's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled, or already over."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such window."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Cancel a maintenance window. What it held is summed up once, as at its end.",
+        "tags": [
+          "other"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_alert_windows__id_",
+        "parameters": [
+          {
+            "description": "8 to 64 letters, digits, '-' or '_'.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The window."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "409": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The id names another window."
+          },
+          "415": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The `Content-Type` is not `application/json`; the extractor refused the body before the handler ran."
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The body is not the expected shape; the extractor refused it before the handler ran."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Schedule a maintenance window. The caller picks the id; the same request again changes nothing.",
+        "tags": [
+          "other"
+        ]
+      }
+    },
     "/api/v1/alerts": {
       "get": {
         "operationId": "get_api_v1_alerts",
@@ -545,6 +850,15 @@
             "description": "`new` (not acknowledged), `acknowledged`, or `all` (the default).",
             "in": "query",
             "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`unassigned`, `in_review`, `resolved`, `mine` (what the caller holds), or `all` (the default). Each row carries `Review`; with `aggs=counts` the answer also has `review_counts` and `unassigned_by_severity` ([{severity, count, oldest}], unacknowledged alerts only).",
+            "in": "query",
+            "name": "review",
             "required": false,
             "schema": {
               "type": "string"
@@ -958,6 +1272,123 @@
           }
         ],
         "summary": "Acknowledge one alert.",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/api/v1/alerts/{key}/review": {
+      "post": {
+        "operationId": "post_api_v1_alerts__key__review",
+        "parameters": [
+          {
+            "description": "The alert's key.",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "The review as it is now."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No such alert."
+          },
+          "409": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The review changed since it was read, or its state does not allow this."
+          },
+          "415": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The `Content-Type` is not `application/json`; the extractor refused the body before the handler ran."
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The body is not the expected shape; the extractor refused it before the handler ran."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Claim, hand over, release, resolve or open again an alert's review (APIARY#4709). Silences nothing.",
         "tags": [
           "stores"
         ]
@@ -7938,7 +8369,7 @@
                 "schema": {}
               }
             },
-            "description": "CSV of source addresses. X-Export-Limit gives the effective cap, X-Export-Rows the row count and X-Export-State is complete or limited."
+            "description": "CSV of source addresses. sessions_estimated counts distinct sessions approximately, the other numbers are exact. X-Export-Limit gives the effective cap, X-Export-Rows the row count and X-Export-State is complete or limited."
           },
           "400": {
             "content": {

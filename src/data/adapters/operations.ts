@@ -84,6 +84,16 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
       sensors: row.Refs?.sensors,
       sources: row.Refs?.sources,
       sessions: row.Refs?.sessions,
+      ...(row.Review
+        ? {
+            review: {
+              state: row.Review.state,
+              label: row.Review.state_label,
+              occurrence: row.Review.occurrence,
+              ...(row.Review.owner ? { owner: row.Review.owner } : {}),
+            },
+          }
+        : {}),
       count: record.count,
       firstSeen: record.firstSeen,
       lastSeen: record.lastSeen,

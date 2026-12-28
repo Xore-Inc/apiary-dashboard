@@ -17,7 +17,14 @@ import { SeverityToken } from '#/components/SeverityToken'
 import { alertKeyOf } from '#/data/queries'
 import { acknowledgeAllAlertsWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { AlertGroup, AlertPageData, OpenAlertCount } from '#/data/types'
+import { ALERT_REVIEW_FILTERS } from '#/data/types'
+import type {
+  AlertGroup,
+  AlertPageData,
+  AlertReviewFilter,
+  OpenAlertCount,
+} from '#/data/types'
+import { FilterSelect } from '#/components/FilterSelect'
 import { formatNumber, formatTime } from '#/lib/format'
 import { AckButton } from '#/components/details/Alert'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -58,17 +65,26 @@ export const Route = createFileRoute('/_layout/alerts/')({
       },
     }),
   },
-  validateSearch: (search: Record<string, unknown>): { view?: View } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { view?: View; review?: AlertReviewFilter } => ({
     view: search.view === 'acknowledged' ? 'acknowledged' : undefined,
+    review: ALERT_REVIEW_FILTERS.find((one) => one.value === search.review)
+      ?.value,
   }),
   // The first page of the window the picker chose (?range=, All time by default, APIARY#426).
-  loaderDeps: ({ search }) => ({ range: search.range, view: search.view }),
+  loaderDeps: ({ search }) => ({
+    range: search.range,
+    view: search.view,
+    review: search.review,
+  }),
   loader: ({ deps, context }) =>
     ensure(
       context,
       alertsQuery({
         window: eventWindow(alertRangeOf(deps.range)),
         state: deps.view ?? 'new',
+        ...(deps.review ? { review: deps.review } : {}),
       }),
     ),
   component: AlertsPage,
@@ -164,10 +180,16 @@ function AlertText({ group }: { group: AlertGroup }) {
           {group.reason}
         </Text>
       )}
-      {(group.severityFrom || sensors.length > 0 || sources.length > 0) && (
+      {(group.severityFrom ||
+        shownReview(group) ||
+        sensors.length > 0 ||
+        sources.length > 0) && (
         <HStack gap={2} vAlign="center" wrap="wrap">
           {group.severityFrom && (
             <Text type="supporting">Severity: {group.severityFrom}</Text>
+          )}
+          {shownReview(group) && (
+            <Token label={shownReview(group)!} size="sm" />
           )}
           {sensors.map((sensor) => (
             <EntityLink key={sensor} kind="sensor" id={sensor} />
@@ -179,6 +201,14 @@ function AlertText({ group }: { group: AlertGroup }) {
       )}
     </VStack>
   )
+}
+
+/** Nothing for an alert nobody has touched. */
+function shownReview({ review }: AlertGroup): string | undefined {
+  if (!review) return undefined
+  if (review.state !== 'unassigned')
+    return review.owner ? `${review.label}: ${review.owner}` : review.label
+  return review.occurrence > 1 ? 'Opened again by new evidence' : undefined
 }
 
 /** The events behind the alert and what was counted. An alert that stores no
@@ -205,6 +235,12 @@ function EventTally({ group }: { group: AlertGroup }) {
  * column, no bulk action. */
 const viewerColumns = columns.filter((column) => column.key !== 'acknowledged')
 
+/** A viewer holds nothing, so is not offered what they hold. */
+const VIEWER_REVIEW_FILTERS = [
+  ...ALERT_REVIEW_FILTERS.slice(0, 2),
+  ...ALERT_REVIEW_FILTERS.slice(3),
+]
+
 /** The range a route was given, or All time: the alert list's own default. */
 function alertRangeOf(raw: unknown): RangeId {
   return typeof raw === 'string' && isRange(raw) ? raw : 'all'
@@ -223,11 +259,16 @@ function AlertsPage() {
   })
   const timeWindow = eventWindow(range)
   const windowKey = JSON.stringify(timeWindow)
-  const { view = 'new' } = Route.useSearch()
+  const { view = 'new', review } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [filter, setFilter, field] = useTypedText('filter')
   // Typing settles before the backend is asked.
   const text = useDebouncedValue(filter.trim(), 300)
-  const list = { window: timeWindow, state: view }
+  const list = {
+    window: timeWindow,
+    state: view,
+    ...(review ? { review } : {}),
+  }
   // The unfiltered list stays read while a text is typed: the tabs' counts
   // come with it, and an acknowledgement refreshes them.
   const base = usePageQuery(alertsQuery(list))
@@ -237,7 +278,9 @@ function AlertsPage() {
     // The rows on screen stay while the next text of the same list loads.
     placeholderData: (previous, before) => {
       const was = before?.queryKey[1] as typeof list | undefined
-      return was?.state === view && JSON.stringify(was.window) === windowKey
+      return was?.state === view &&
+        was.review === review &&
+        JSON.stringify(was.window) === windowKey
         ? previous
         : undefined
     },
@@ -250,7 +293,7 @@ function AlertsPage() {
   const first = isRefused(answered) ? undefined : answered
   const searching = text !== '' && (search.isPlaceholderData || !found)
   // Cursors of the older pages asked for, in order; they belong to one list.
-  const listKey = JSON.stringify([timeWindow, view, text])
+  const listKey = JSON.stringify([timeWindow, view, review, text])
   const [walk, setWalk] = useState<{ list: string; cursors: string[] }>()
   const cursors = walk?.list === listKey ? walk.cursors : []
   const olderPages = useQueries({
@@ -358,6 +401,39 @@ function AlertsPage() {
               onChange={setFilter}
             />
             {hint && <Text type="supporting">{hint}</Text>}
+            <FilterSelect
+              label="Review"
+              mode="single"
+              placeholder="Any review state"
+              options={(isAdmin
+                ? ALERT_REVIEW_FILTERS
+                : VIEWER_REVIEW_FILTERS
+              ).map((one) => ({
+                ...one,
+                count: first?.reviewCounts?.[one.value],
+              }))}
+              value={review ? [review] : []}
+              onChange={([picked]) =>
+                void navigate({
+                  search: (previous) => ({
+                    ...previous,
+                    review: picked as AlertReviewFilter | undefined,
+                  }),
+                  replace: true,
+                })
+              }
+            />
+            {first && first.waiting.length > 0 && (
+              <Text type="supporting">
+                Open and unassigned:{' '}
+                {first.waiting
+                  .map(
+                    (one) =>
+                      `${formatNumber(one.count)} ${one.severity}${one.oldest ? ` (oldest ${formatTime(one.oldest)})` : ''}`,
+                  )
+                  .join(', ')}
+              </Text>
+            )}
           </HStack>
         }
         summary={

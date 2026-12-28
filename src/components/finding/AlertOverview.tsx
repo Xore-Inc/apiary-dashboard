@@ -11,6 +11,7 @@ import { Panel } from '#/components/DashboardBlocks'
 import { JsonBlock } from '#/components/EntityBlocks'
 import type { AlertFinding } from '#/data/contracts/findings'
 import { formatDateTime, formatNumber } from '#/lib/format'
+import { AlertReviewPanel } from './AlertReviewPanel'
 import { FindingEvents } from './FindingEvents'
 import { FindingLinks } from './FindingLinks'
 import { Rest, Why, saysWhy } from './Why'
@@ -30,6 +31,9 @@ export function AlertOverview({ alert }: { alert: AlertFinding }) {
           </ActionLink>
         )}
       </VStack>
+      {alert.review && (
+        <AlertReviewPanel alertKey={alert.key} review={alert.review} />
+      )}
       <FindingLinks finding={alert} />
       <FindingEvents finding={alert} />
       <Panel title="Facts">

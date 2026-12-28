@@ -221,6 +221,13 @@ export interface AlertStateWire {
     sessions?: string[]
     sources?: string[]
   }
+  /** alert_review.rs `row_view`; `owner` is an administrator's. */
+  Review?: {
+    state: string
+    state_label: string
+    occurrence: number
+    owner?: string
+  }
 }
 
 /** GET /api/v1/alerts?offset&size=100: the generic store page (rows capped
@@ -234,6 +241,23 @@ export interface AlertPageWire {
    * alerts `text` finds (APIARY#5191). */
   counts?: AlertCountsWire
   matching?: AlertCountsWire
+  /** With aggs=counts, over the window (APIARY#4709). */
+  review_counts?: AlertReviewCountsWire
+  unassigned_by_severity?: AlertWaitingWire[]
+}
+
+export interface AlertReviewCountsWire extends Record<string, number> {
+  unassigned: number
+  in_review: number
+  resolved: number
+  mine: number
+}
+
+/** Unassigned, unacknowledged alerts of one severity. */
+export interface AlertWaitingWire {
+  severity: string
+  count: number
+  oldest: string | null
 }
 
 export interface AlertCountsWire {

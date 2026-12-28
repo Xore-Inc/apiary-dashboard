@@ -398,6 +398,7 @@ describe('which queries the real backend answers', () => {
         'acknowledgeAllAlerts',
         'getOpenAlertCount',
         'getAlertDetail',
+        'changeAlertReview',
         'getTrail',
         'getAlerts',
         'getDeadLetters',
@@ -2561,6 +2562,23 @@ describe('record fields (APIARY#4373)', () => {
         live('getRecordFields')(kind as never, 'ab12', {}),
       ).rejects.toThrow(ApiError)
     expect(calls).toHaveLength(1)
+  })
+})
+
+describe('an alert review change the backend refuses (APIARY#4709)', () => {
+  it('passes a 409 on with the backend words', async () => {
+    const words = 'the review changed since you read it; load it again'
+    stub({
+      '/api/v1/config': configWire,
+      '/api/v1/alerts/yara%3Aaaa/review': fail(409, words),
+    })
+    await expect(
+      live('changeAlertReview')('yara:aaa', {
+        action: 'claim',
+        revision: 0,
+        request: 'request-1',
+      }),
+    ).rejects.toMatchObject({ kind: 'invalid', detail: words })
   })
 })
 
