@@ -143,6 +143,16 @@ export const reputation = (wire: ReputationWire): Record<string, Reputation> =>
           ports: s.ports,
           cves: s.cves,
         })),
+        relevance: rep.relevance
+          ? {
+              state: rep.relevance.state,
+              label: rep.relevance.label,
+              reasons: rep.relevance.reasons,
+              nextReview: rep.relevance.next_review,
+              policy: rep.relevance.policy,
+              evidence: rep.relevance.evidence,
+            }
+          : null,
       },
     ]),
   )

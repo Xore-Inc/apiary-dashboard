@@ -1,6 +1,7 @@
 // Settings, preferences and shell adapters: one realistic wire fixture per
 // endpoint, mapped to the page types the settings page already renders.
 import { describe, expect, it } from 'vitest'
+import { stagedFields } from '#/lib/stagedFields'
 import { themeName } from '#/themes/appTheme'
 import type {
   ConfigWire,
@@ -429,6 +430,22 @@ describe('config adapters', () => {
       'unknown config section "mystery"': 'unknown config section "mystery"',
     })
     expect(configProblems({ ok: true, problems: [] })).toEqual({})
+  })
+})
+
+describe('the review windows', () => {
+  const unset = dashboardConfig({ revision: 0, payload: {} }).behavior
+  const sent = (change: Partial<typeof unset>) => {
+    const form = { ...unset, ...change }
+    return configSectionBody('behavior', form, stagedFields(unset, form, []))
+  }
+
+  it('sends 0 for never, although nobody set the window before', () => {
+    expect(sent({ reviewAddressDays: 0 })).toEqual({ review_address_days: 0 })
+  })
+
+  it('leaves the windows alone when another field changes', () => {
+    expect(sent({ maxExportRows: 500 })).toEqual({ max_export_rows: 500 })
   })
 })
 

@@ -244,6 +244,9 @@ import type {
   StorePage,
 } from './contracts/monitor'
 import type {
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -268,6 +271,7 @@ import type {
   WorkbenchRunListWire,
   ArchiveRunsWire,
   RunPresetEnvelopeWire,
+  RunPlacementWire,
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
   RunShareWire,
@@ -276,6 +280,8 @@ import type {
   RequestExplanationWire,
   FamilyHintsWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
   AutomationProfileWire,
   AutomationProfilesWire,
   LiveFeedGrantWire,
@@ -313,6 +319,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
+import type { PortDemand } from './queries.contract'
 import type {
   CanaryDetail,
   RecordFields,
@@ -352,7 +359,9 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  CaptureCoverage,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -370,6 +379,7 @@ import type {
   RunTargets,
   AttackersPage,
   PayloadsListPage,
+  SourcesGeography,
   SourcesListPage,
   ShellSummary,
   OverviewPageQuery,
@@ -906,6 +916,8 @@ async function request<T>(
     mounted?: boolean
     user?: Caller
     missing?: 'null' | 'throw'
+    /** Statuses that are the backend refusing this input, with its reason. */
+    refused?: number[]
     /** Send an empty value as `key=` rather than leaving it out. */
     keepEmpty?: boolean
   },
@@ -947,7 +959,11 @@ async function request<T>(
   if (!response.ok) {
     const retryAfter = retryAfterSeconds(response.headers.get('retry-after'))
     throw new ApiError(
-      response.status === 404 ? 'missing' : kindOf(response.status),
+      response.status === 404
+        ? 'missing'
+        : opts.refused?.includes(response.status)
+          ? 'invalid'
+          : kindOf(response.status),
       endpoint,
       {
         ...(retryAfter ? { retryAfter } : {}),
@@ -985,7 +1001,7 @@ const postValue = async <T>(
   endpoint: string,
   path: string,
   body: unknown,
-  opts: { mounted?: boolean; user?: Caller } = {},
+  opts: { mounted?: boolean; user?: Caller; refused?: number[] } = {},
 ): Promise<T> => {
   const answer = await request<T>(endpoint, path, {
     method: 'POST',
@@ -1925,7 +1941,8 @@ export const liveRow = pageEvent
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
 /** GET /api/v1/sources/page (#578): the Attack sources page, filtered,
- * totalled and paged by the backend with the map's pins in the same answer. */
+ * totalled and paged by the backend. The map is a read of its own (APIARY#4684),
+ * so that no filter or page sends it again. */
 const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
   (await request<SourcesListPage>('getSourcesPage', '/api/v1/sources/page', {
     method: 'GET',
@@ -1934,10 +1951,18 @@ const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
       page: query.page,
       size: query.size,
       tz: query.tz,
+      view: 'rows',
     },
     user: callerOf(),
     missing: 'throw',
   }))!
+
+const getSourcesGeography: Backend['getSourcesGeography'] = async (tz) =>
+  (await request<SourcesGeography>(
+    'getSourcesGeography',
+    '/api/v1/sources/geography',
+    { method: 'GET', search: { tz }, user: callerOf(), missing: 'throw' },
+  ))!
 
 /** GET /api/v1/attackers/page (#578): one page of attacker identities with
  * the store's real totals, every value written out by the backend. */
@@ -2652,6 +2677,20 @@ const getSourceHealth: Backend['getSourceHealth'] = async () =>
       EMPTY_HEALTH,
   )
 
+/** GET /api/v1/source-health/capture-coverage (apiary-dashboard#730), handed
+ * on as the backend wrote it. */
+const getCaptureCoverage: Backend['getCaptureCoverage'] = async (days, tz) =>
+  (await request<CaptureCoverage>(
+    'getCaptureCoverage',
+    '/api/v1/source-health/capture-coverage',
+    {
+      method: 'GET',
+      search: { days, tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/topology/page `view`: the fleet's shape joined with each
  * sensor's feed (source health) and each container's state (services), as
  * the page draws it — the backend's join (page_compose.rs `topology_view`).
@@ -3161,6 +3200,71 @@ const requestScope = new AsyncLocalStorage<{
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
 
+// ---- Archive selections (apiary-dashboard#673) ------------------------------
+
+const ARCHIVES = '/api/v1/workbench/archive-selections'
+
+const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
+  (await get<ArchiveSelectionListWire>(
+    'getArchiveSelections',
+    ARCHIVES,
+    {},
+    { mounted: true, user: callerOf() },
+  )) ?? { selections: [] }
+
+const getArchiveSelection: Backend['getArchiveSelection'] = async (id, q) =>
+  get<ArchiveSelectionWire>(
+    'getArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}`,
+    { q },
+    { mounted: true, user: callerOf() },
+  )
+
+/** A choice the backend refuses (409, 410) says why, as a 400 does. */
+const archiveWrite = () => ({
+  mounted: true,
+  user: callerOf(),
+  refused: [409, 410, 429],
+})
+
+const createArchiveSelection: Backend['createArchiveSelection'] = async (
+  sha256,
+) =>
+  postValue<ArchiveSelectionWire>(
+    'createArchiveSelection',
+    ARCHIVES,
+    { sha256 },
+    archiveWrite(),
+  )
+
+const approveArchiveSelection: Backend['approveArchiveSelection'] = async (
+  id,
+  approval,
+) =>
+  postValue<ArchiveApprovalWire>(
+    'approveArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/approve`,
+    {
+      revision: approval.revision,
+      members: approval.members.map((m) => ({
+        member: m.member,
+        analyzers: m.analyzers.map((analyzer_id) => ({ analyzer_id })),
+      })),
+    },
+    archiveWrite(),
+  )
+
+const declineArchiveSelection: Backend['declineArchiveSelection'] = async (
+  id,
+) => {
+  await postValue(
+    'declineArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/decline`,
+    {},
+    archiveWrite(),
+  )
+}
+
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
  * `x-actor-username` with a JSON 401, and takes run ownership from it.
@@ -3434,6 +3538,7 @@ const getReputation: Backend['getReputation'] = async (query) => {
   if (query.domains?.length)
     search.domains = query.domains.slice(0, 100).join(',')
   if (!Object.keys(search).length) return {}
+  if (query.tz) search.tz = query.tz
   const wire = await get<ReputationWire>(
     'getReputation',
     '/api/v1/reputation',
@@ -3591,6 +3696,32 @@ const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
     fromCache: wire?.from_cache === true,
     reason: str(wire?.reason) || (wire ? '' : 'no answer'),
   }
+}
+
+/** GET /api/v1/workbench/placement (APIARY#4673): the backend checks the three values as it would for a run. */
+const getRunPlacement: Backend['getRunPlacement'] = async (
+  route,
+  startLocation,
+  startSubfolder,
+  workingDirectory,
+) => {
+  const wire = await get<RunPlacementWire>(
+    'getRunPlacement',
+    '/api/v1/workbench/placement',
+    {
+      route,
+      start_location: startLocation,
+      start_subfolder: startSubfolder,
+      working_directory: workingDirectory,
+    },
+    { mounted: true, user: callerOf() },
+  )
+  return wire
+    ? {
+        sampleFolder: wire.sample_folder,
+        workingDirectory: wire.working_directory,
+      }
+    : null
 }
 
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
@@ -3885,7 +4016,7 @@ const setRunChild: Backend['setRunChild'] = async (
 ) => {
   const wire = await postValue<WorkbenchRunEnvelopeWire>(
     'setRunChild',
-    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`,
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${encodeURIComponent(action)}`,
     {},
     { mounted: true, user: callerOf() },
   )
@@ -4073,6 +4204,9 @@ const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
     count: pair.count,
   }))
 }
+
+const getPortDemand: Backend['getPortDemand'] = async () =>
+  (await get<PortDemand>('getPortDemand', '/api/v1/port-demand')) ?? null
 
 const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
   const wire = await get<GhidraRunDetailWire>(
@@ -4334,6 +4468,21 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
     {
       method: 'GET',
       search: { tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
+ * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
+  (await request<RelatedRuns>(
+    'getRelatedRuns',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/related`,
+    {
+      method: 'GET',
+      search: { page, tz },
       mounted: true,
       user: callerOf(),
       missing: 'throw',
@@ -4781,6 +4930,58 @@ const removeRunTag: Backend['removeRunTag'] = async (runId, tagId) =>
     { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** APIARY#4666: notes on moments of a run's recording. The backend that
+ * holds the run's files answers, and its answer is handed on as it is. */
+const runNotesPath = (runId: string, analyzer: string) =>
+  `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzer)}/notes`
+
+const getRunNotes: Backend['getRunNotes'] = (runId, analyzer) =>
+  get<RunNotesWire>(
+    'getRunNotes',
+    runNotesPath(runId, analyzer),
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
+const addRunNote: Backend['addRunNote'] = async (runId, analyzer, note) =>
+  (await request<RunNotesWire>('addRunNote', runNotesPath(runId, analyzer), {
+    method: 'POST',
+    body: note satisfies NewRunNote,
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const editRunNote: Backend['editRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+  text,
+  version,
+) =>
+  (await request<RunNotesWire>(
+    'editRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    {
+      method: 'PUT',
+      body: { text, version },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const removeRunNote: Backend['removeRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+) =>
+  (await request<RunNotesWire>(
+    'removeRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
+
 /** APIARY#4399: the backend's answer is handed on as it is. */
 const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
   get<FamilyHintsWire>(
@@ -4935,15 +5136,16 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * them properly — `/api/v1/payloads?aggs=sources` (evidence's own query) and
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
-const getOverviewViews: Backend['getOverviewViews'] = async () => {
-  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
-  // with their sources, 15 campaigns and the sixteen charts, in one read.
+const getOverviewViews: Backend['getOverviewViews'] = async (view, section) => {
+  // GET /api/v1/overview/views (#578): the deep-dive views' read. With a view
+  // and section the backend reads only what that region draws; the rest comes
+  // back empty (APIARY#4679).
   const page = await get<{
     dashboard: Dashboard | null
     payloads: PayloadPageWire | null
     campaigns: CampaignPageWire | null
     charts: { [TChart in ChartName]?: Charts[TChart] | null }
-  }>('getOverviewViews', '/api/v1/overview/views')
+  }>('getOverviewViews', '/api/v1/overview/views', { view, section })
   const chart = <TChart extends ChartName>(name: TChart) =>
     page?.charts[name] ?? null
   const dashboard = page?.dashboard ?? null
@@ -5752,6 +5954,10 @@ const LIVE: Backend = {
   getRunTags,
   addRunTag,
   removeRunTag,
+  getRunNotes,
+  addRunNote,
+  editRunNote,
+  removeRunNote,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -5759,6 +5965,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,
@@ -5778,6 +5985,11 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getArchiveSelections,
+  getArchiveSelection,
+  createArchiveSelection,
+  approveArchiveSelection,
+  declineArchiveSelection,
   startAnalysisRun,
   runAgain,
   listRunPresets,
@@ -5797,6 +6009,7 @@ const LIVE: Backend = {
   getReputation,
   getLiveStream,
   getAutomationProfiles,
+  getRunPlacement,
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,
@@ -5831,6 +6044,8 @@ const LIVE: Backend = {
   getAlertDetail,
   getTrail,
   getSourceHealth,
+  getCaptureCoverage,
+  getPortDemand,
   getFeeds,
   getDetections,
   getTopology,
@@ -5846,6 +6061,7 @@ const LIVE: Backend = {
   purgeDeadLetters,
   // Sources and correlation (#76)
   getSourcesPage,
+  getSourcesGeography,
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,

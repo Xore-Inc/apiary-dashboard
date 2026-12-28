@@ -6,12 +6,20 @@
 // services are asked for hashes, addresses and domains only.
 import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Link } from '@astryxdesign/core/Link'
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import type { RepBadge, RepEntry, RepLevel, Reputation } from '#/data/types'
+import type {
+  RepBadge,
+  RepEntry,
+  RepLevel,
+  Relevance,
+  Reputation,
+} from '#/data/types'
 import { isBackendGap } from '#/lib/backendGap'
 import type { BackendGap } from '#/lib/backendGap'
 import { formatDateTime } from '#/lib/format'
@@ -174,6 +182,46 @@ const columns: TableColumn<RepEntry>[] = [
   },
 ]
 
+const RELEVANCE_COLOR: Record<Relevance['state'], 'red' | 'orange' | 'gray'> = {
+  active: 'red',
+  review_due: 'orange',
+  expired: 'gray',
+  unknown: 'gray',
+}
+
+/** Whether the warnings still matter, beside the sources' own verdicts. */
+export function RelevanceBlock({ relevance }: { relevance: Relevance }) {
+  return (
+    <VStack gap={2}>
+      <HStack gap={2} wrap="wrap" align="center">
+        <Token
+          size="sm"
+          color={RELEVANCE_COLOR[relevance.state]}
+          label={relevance.label}
+        />
+        {relevance.nextReview && (
+          <Text type="supporting">{relevance.nextReview}</Text>
+        )}
+      </HStack>
+      {relevance.reasons.map((reason) => (
+        <Text key={reason.text}>{reason.text}</Text>
+      ))}
+      <Collapsible trigger="What this is based on">
+        <MetadataList label={{ position: 'start', width: 144 }}>
+          {relevance.evidence.map((item) => (
+            <MetadataListItem key={item.source + item.text} label={item.source}>
+              {item.text}
+            </MetadataListItem>
+          ))}
+          <MetadataListItem label="Rules and settings">
+            {`version ${relevance.policy}`}
+          </MetadataListItem>
+        </MetadataList>
+      </Collapsible>
+    </VStack>
+  )
+}
+
 /** One indicator's answer; none when no source knows it. */
 const repOf = (
   data: Record<string, Reputation>,
@@ -228,6 +276,7 @@ export function ReputationPanel({
         ) : undefined
       }
     >
+      {rep?.relevance && <RelevanceBlock relevance={rep.relevance} />}
       {rep && rep.sources.length > 0 ? (
         <Table
           data={rep.sources.map((s) => ({ ...s, id: `${s.kind}:${s.source}` }))}

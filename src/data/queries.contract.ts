@@ -18,6 +18,7 @@ import type {
   LiveControlResult,
   LiveStream,
   AgentCampaign,
+  RunPlacement,
   RunPreset,
   RunPresetPrefs,
   SaveRunPresetInput,
@@ -55,8 +56,10 @@ import type {
   PayloadIndicatorRow,
   PayloadAnalysisRunRow,
   AnalysisRunsPage,
+  CaptureCoverage,
   AnalysisRunsQuery,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -81,6 +84,7 @@ import type {
   AttackersPageQuery,
   PayloadsListPage,
   PayloadsPageQuery,
+  SourcesGeography,
   SourcesListPage,
   SourcesPageQuery,
   WorkbenchRecipe,
@@ -170,9 +174,15 @@ import type {
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 import type {
+  ArchiveApproval,
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
 } from './contracts/evidence'
 
 export type LookupTarget =
@@ -211,6 +221,33 @@ export interface ArtifactFile {
   body: string | Uint8Array
 }
 
+export type PortDemandDay = {
+  day: string
+  /** covered / partial / blind / not_computed */
+  state: string
+  covered_hours: number
+  capture_loss: number | null
+  capture_measured_hours: number
+}
+
+export type PortDemandRow = {
+  transport: string
+  port: number
+  source_days: number
+  attempts: number
+  peak_sources: number
+  days_asked: number
+  days_answered: number
+  covered_hours: number
+  sources_per_covered_hour: number
+}
+
+export type PortDemand = {
+  window_days: number
+  days: PortDemandDay[]
+  ports: PortDemandRow[]
+}
+
 /** Every query, by name. */
 export interface Queries {
   getSessionUser: () => Promise<SessionUser | null>
@@ -237,6 +274,7 @@ export interface Queries {
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
   getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
+  getSourcesGeography: (tz?: string) => Promise<SourcesGeography>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]
@@ -281,6 +319,9 @@ export interface Queries {
     asOf: string,
   ) => Promise<{ acknowledged: number; remaining: number }>
   getSourceHealth: () => Promise<SourceHealth>
+  /** The complete files each sensor captured, alone and with others, over 1, 7
+   * or 30 days (apiary-dashboard#730). */
+  getCaptureCoverage: (days: number, tz?: string) => Promise<CaptureCoverage>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
   /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
@@ -288,6 +329,8 @@ export interface Queries {
     ips?: string[]
     hashes?: string[]
     domains?: string[]
+    /** For the times in the texts. */
+    tz?: string
   }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
@@ -429,6 +472,18 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** apiary-dashboard#673: list an archive, choose members, then queue them. */
+  getArchiveSelections: () => Promise<ArchiveSelectionListWire>
+  getArchiveSelection: (
+    id: string,
+    q: string,
+  ) => Promise<ArchiveSelectionWire | null>
+  createArchiveSelection: (sha256: string) => Promise<ArchiveSelectionWire>
+  approveArchiveSelection: (
+    id: string,
+    approval: ArchiveApproval,
+  ) => Promise<ArchiveApprovalWire>
+  declineArchiveSelection: (id: string) => Promise<void>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{
     run: WorkbenchRun
     reused: boolean
@@ -468,6 +523,24 @@ export interface Queries {
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>
+  getRunNotes: (runId: string, analyzer: string) => Promise<RunNotesWire | null>
+  addRunNote: (
+    runId: string,
+    analyzer: string,
+    note: NewRunNote,
+  ) => Promise<RunNotesWire>
+  editRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+    text: string,
+    version: number,
+  ) => Promise<RunNotesWire>
+  removeRunNote: (
+    runId: string,
+    analyzer: string,
+    noteId: string,
+  ) => Promise<RunNotesWire>
   /** What the analyses of a run's sample name it (APIARY#4399). */
   getRunFamilyHints: (runId: string) => Promise<FamilyHintsWire | null>
   /** A local model's explanation of one request of a run, and asking for one (APIARY#4399). */
@@ -516,6 +589,13 @@ export interface Queries {
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
   getDomainIntel: (domain: string) => Promise<DomainIntel>
+  /** APIARY#4673: where a file run would put the sample and start it. */
+  getRunPlacement: (
+    route: string,
+    startLocation: string,
+    startSubfolder: string,
+    workingDirectory: string,
+  ) => Promise<RunPlacement | null>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (
@@ -613,6 +693,13 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** The runs of other samples that share exact evidence with this one
+   * (apiary-dashboard#732). */
+  getRelatedRuns: (
+    runId: string,
+    page: number,
+    tz?: string,
+  ) => Promise<RelatedRuns>
   /** The sandbox run viewer's shell for one analyzer of a run: header,
    * verdict, tags, actions, counts, status line and Key findings
    * (apiary-dashboard#612). */
@@ -745,6 +832,9 @@ export interface Queries {
     since?: string
   }>
   getSandboxVncBridge: () => Promise<{ job: string; bridge: string } | null>
+  /** Admin-only (authorize.ts): ports asked for while nothing answers
+   * (APIARY#4661), as the backend ranks them. */
+  getPortDemand: () => Promise<PortDemand | null>
   /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */
   getCredentialPairs: () => Promise<CredentialPair[]>
   getGhidraAnalysis: (sha: string) => Promise<GhidraAnalysis | null>
@@ -766,7 +856,7 @@ export interface Queries {
   getCapeRun: (sha: string) => Promise<CapeRun | null>
   getGithubAnalyses: () => Promise<GithubAnalysis[]>
   getGithubAnalysis: (sha: string) => Promise<GithubAnalysis | null>
-  getOverviewViews: () => Promise<OverviewViews>
+  getOverviewViews: (view: string, section: string) => Promise<OverviewViews>
   getSourceEvents: (ip: string, range?: string) => Promise<HoneypotEvent[]>
   getSourceSessions: (ip: string, range?: string) => Promise<SessionSummary[]>
   getSourceNetwork: (ip: string) => Promise<SourceNetwork | null>

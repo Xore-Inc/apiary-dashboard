@@ -27,7 +27,10 @@ export const Route = createFileRoute('/_layout/sources/$ip/')({
   loader: ({ params, context }) => {
     startQuery(context, trailQuery('source', params.ip, browserTimeZone()))
     startQuery(context, relatedQuery('source', params.ip))
-    startQuery(context, reputationQuery({ ips: [params.ip] }))
+    startQuery(
+      context,
+      reputationQuery({ ips: [params.ip], tz: browserTimeZone() }),
+    )
   },
   component: SourceOverview,
   pendingComponent: SourceOverview,
@@ -72,7 +75,7 @@ function SourceOverview() {
           href={`${base}/behavior`}
         />
       </Grid>
-      <Deferred query={reputationQuery({ ips: [ip] })}>
+      <Deferred query={reputationQuery({ ips: [ip], tz: browserTimeZone() })}>
         {(data) => (
           <ReputationPanel what="address" data={data} indicator={ip} />
         )}

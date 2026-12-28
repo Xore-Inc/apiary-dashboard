@@ -1054,6 +1054,8 @@ export interface RouteRunSpecWire {
   duration_min_seconds: number
   capabilities: RunCapabilityWire[]
   start_locations: RunChoiceWire[]
+  /** APIARY#4673: the folders a file run may be started in; absent before it. */
+  working_directories?: RunChoiceWire[]
   interactivity: RunChoiceWire[]
   locales: RunChoiceWire[]
   command_line_pe_only: boolean
@@ -1100,6 +1102,9 @@ export interface ImageInventoryWire {
 export interface SandboxRunOptionsWire {
   duration_seconds: number
   start_location: string
+  /** APIARY#4673: a folder below the start location and the folder the sample is started in; left out when empty. */
+  start_subfolder?: string
+  working_directory?: string
   change_extension: boolean
   hide_source: boolean
   command_line: string
@@ -1126,6 +1131,12 @@ export interface SandboxRunOptionsWire {
   automation_profile?: string
   /** The resolved profile a run carries (read only). */
   automation?: { id: string; name: string }
+}
+
+/** `GET /api/v1/workbench/placement` (APIARY#4673). */
+export interface RunPlacementWire {
+  sample_folder: string
+  working_directory: string
 }
 
 /** automation_profiles.rs `AutomationProfile` plus `editable` (APIARY#4338). */
@@ -1408,6 +1419,43 @@ export interface RunTagsWire {
   }>
   can_edit: boolean
   max_label: number
+}
+
+/** What a note on a run's recording is written on (APIARY#4666): an event by
+ * its place in the recorded feed's file order, a screen frame, or a time. */
+export type RunNoteAnchor =
+  | { kind: 'event'; index: number }
+  | { kind: 'frame'; shot: string; at_ms?: number }
+  | { kind: 'time'; at_ms: number }
+
+/** GET, POST /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/notes, PUT and
+ * DELETE .../notes/{note_id}. Times are milliseconds after the recording's
+ * first event. */
+export interface RunNotesWire {
+  notes: Array<{
+    id: string
+    anchor: RunNoteAnchor
+    precision: 'event' | 'frame' | 'time'
+    at_ms: number
+    end_ms?: number
+    text: string
+    available: boolean
+    revision: string
+    version: number
+    created_by: string
+    created_at: string
+    history: Array<{ text: string; by: string; at: string }>
+  }>
+  revision: string | null
+  max_chars: number
+}
+
+/** The body of a new note. */
+export interface NewRunNote {
+  anchor: RunNoteAnchor
+  revision: string
+  text: string
+  end_ms?: number
 }
 
 /** GET /api/v1/workbench/runs/{id}/family-hints (APIARY#4399): what the
@@ -1713,4 +1761,74 @@ export interface EmbeddedPayloadWire {
     entries_total?: number
   } | null
   children?: EmbeddedPayloadWire[]
+}
+
+/** apiary-dashboard#673: /api/v1/workbench/archive-selections, as the backend
+ * answers it. The page draws these fields as they are. */
+export type ArchiveMemberWire = {
+  id: string
+  /** Its place in the archive, from 1. */
+  number: number
+  name: string
+  name_clipped: boolean
+  size: number
+  compressed: number
+  sha256: string | null
+  kind: string | null
+  analyzers: { id: string; name: string; detonates: boolean }[]
+  selectable: boolean
+  reason: string | null
+}
+
+export type ArchiveChosenWire = {
+  member: string
+  analyzers: string[]
+  name: string
+  sha256: string
+  run_id: string
+  error: string
+}
+
+export type ArchiveSelectionWire = {
+  id: string
+  parent_sha256: string
+  revision: string
+  state: string
+  state_label: string
+  created_at: string
+  expires_at: string
+  decided_at: string
+  chosen: ArchiveChosenWire[]
+  max_selected: number
+  total: number | null
+  omitted: number | null
+  changed: boolean
+  unavailable: string | null
+  members: ArchiveMemberWire[]
+}
+
+export type ArchiveSelectionListWire = {
+  selections: {
+    id: string
+    parent_sha256: string
+    state: string
+    state_label: string
+    created_at: string
+    expires_at: string
+    chosen: number
+  }[]
+}
+
+export type ArchiveApprovalWire = {
+  selection: Pick<
+    ArchiveSelectionWire,
+    'id' | 'state' | 'state_label' | 'chosen'
+  >
+  reused: boolean
+}
+
+/** What the operator confirmed: the members by id, each with its analyzers. */
+export type ArchiveApproval = {
+  revision: string
+  members: { member: string; analyzers: string[] }[]
 }

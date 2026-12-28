@@ -19,8 +19,11 @@ import {
   getTrail,
   getAlerts,
   getAnalysisPaths,
+  getArchiveSelection,
+  getArchiveSelections,
   getWorkbenchRun,
   getRunTags,
+  getRunNotes,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -33,6 +36,7 @@ import {
   getAnalyzerCatalog,
   listRunPresets,
   getAutomationProfiles,
+  getRunPlacement,
   getLiveStream,
   getAttackTechniques,
   getDomainIntel,
@@ -85,9 +89,11 @@ import {
   getOverviewPage,
   getOverviewViews,
   getCredentialPairs,
+  getPortDemand,
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
   getRequestExplanation,
@@ -132,8 +138,10 @@ import {
   getShellConfig,
   getSourceEvents,
   getSourceHealth,
+  getCaptureCoverage,
   getSourceIdentity,
   getSourceNetwork,
+  getSourcesGeography,
   getSourcesPage,
   getSourceSessions,
   getTopology,
@@ -230,6 +238,13 @@ export const sandboxLiveStatusQuery = resource(
 
 // ---- normal: lists and aggregates, reused for 30 s --------------------------
 
+/** What each sensor captured alone and with others (apiary-dashboard#730). */
+export const captureCoverageQuery = resource(
+  'getCaptureCoverage',
+  getCaptureCoverage,
+  'normal',
+)
+
 /** The shell's summary (the bell, the toasts' preferences and conditions):
  * refreshed on the bell's own minute and by acknowledging, so a navigation
  * reuses it for 30 s. */
@@ -249,6 +264,7 @@ const overviewPart = <TPart extends OverviewPart>(
     freshness,
   )
 export const overviewPageQuery = {
+  description: overviewPart<'description'>('live'),
   // The headline numbers, timeline and recent events follow the live stream;
   // the other regions and the deep-dive views move slowly and are asked again
   // only once their own freshness has run out (dash#344).
@@ -262,6 +278,12 @@ export const overviewViewsQuery = resource(
   getOverviewViews,
   'normal',
 )
+/** APIARY#4661: administrators only. */
+export const portDemandQuery = resource(
+  'getPortDemand',
+  getPortDemand,
+  'normal',
+)
 /** The admin-only credential pairs (D4): read only by an administrator's overview. */
 export const credentialPairsQuery = resource(
   'getCredentialPairs',
@@ -273,6 +295,13 @@ export const sourcesPageQuery = resource(
   'getSourcesPage',
   getSourcesPage,
   'normal',
+)
+/** The map and the country totals, which the backend renews every five
+ * minutes: one read for every filter and page of the list (#715). */
+export const sourcesGeographyQuery = resource(
+  'getSourcesGeography',
+  getSourcesGeography,
+  'slow',
 )
 export const networkCampaignsQuery = resource(
   'getNetworkCampaigns',
@@ -393,6 +422,8 @@ export const workbenchRunQuery = resource(
 )
 /** APIARY#4399: the tags on a run. */
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
+/** APIARY#4666: the notes on a run's recording (administrators). */
+export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(
   'getRequestExplanation',
@@ -443,6 +474,13 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** The runs of other samples related to one run, one page of them
+ * (apiary-dashboard#732). */
+export const relatedRunsQuery = resource(
+  'getRelatedRuns',
+  getRelatedRuns,
   'normal',
 )
 /** The sandbox run viewer's shell (apiary-dashboard#612). */
@@ -520,6 +558,18 @@ export const runViewerDebugQuery = resource(
   getRunViewerDebug,
   'normal',
 )
+/** apiary-dashboard#673. */
+export const archiveSelectionsQuery = resource(
+  'getArchiveSelections',
+  getArchiveSelections,
+  'live',
+)
+export const archiveSelectionQuery = resource(
+  'getArchiveSelection',
+  getArchiveSelection,
+  'slow',
+)
+
 /** The workbench tab's own regions: the operator's newest runs, and the GPU
  * queue they wait in (live: a run's progress is why the tab is open). */
 export const recentWorkbenchRunsQuery = resource(
@@ -551,6 +601,13 @@ export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,
   'normal',
+)
+/** APIARY#4673: the run dialog's preview; a refusal is an answer, shown at the field. */
+export const runPlacementQuery = resource(
+  'getRunPlacement',
+  (...args: Parameters<typeof getRunPlacement>) =>
+    orRefused(args[0], getRunPlacement(...args)),
+  'slow',
 )
 /** APIARY#4338: ATT&CK rows for technique ids. */
 export const attackTechniquesQuery = resource(

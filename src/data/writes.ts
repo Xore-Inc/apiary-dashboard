@@ -12,6 +12,9 @@ import {
   requestExplanation,
   addRunTag,
   removeRunTag,
+  addRunNote,
+  editRunNote,
+  removeRunNote,
   requestRunReportLlm,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
@@ -55,6 +58,9 @@ import {
   archiveRuns,
   saveRunPreset,
   setRunPresetPrefs,
+  createArchiveSelection,
+  approveArchiveSelection,
+  declineArchiveSelection,
   startAnalysisRun,
   runAgain,
   submitProblemReport,
@@ -64,6 +70,8 @@ import {
   alertDeliveryQuery,
   alertsQuery,
   analysisPathsQuery,
+  archiveSelectionQuery,
+  archiveSelectionsQuery,
   analysisRunsQuery,
   workbenchRunQuery,
   payloadAnalysisSummaryQuery,
@@ -75,6 +83,7 @@ import {
   requestExplanationQuery,
   runPresetsQuery,
   runTagsQuery,
+  runNotesQuery,
   automationProfilesQuery,
   anomalyQuery,
   canarytokenQuery,
@@ -238,6 +247,22 @@ export const revDeckActionWrite = () =>
     revDeckRunQuery(sha).queryKey,
     ghidraAnalysisQuery(sha).queryKey,
   ])
+/** apiary-dashboard#673. */
+export const createArchiveSelectionWrite = () => ({
+  ...plain(createArchiveSelection, [archiveSelectionsQuery.key]),
+  reloadRoutes: false,
+})
+export const approveArchiveSelectionWrite = () =>
+  plain(approveArchiveSelection, [
+    archiveSelectionsQuery.key,
+    archiveSelectionQuery.key,
+    ...RUN_LISTS,
+  ])
+export const declineArchiveSelectionWrite = () =>
+  plain(declineArchiveSelection, [
+    archiveSelectionsQuery.key,
+    archiveSelectionQuery.key,
+  ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
 /** apiary-dashboard#683: the new run joins the lists and its payload's runs. */
@@ -266,6 +291,10 @@ export const liveControlWrite = () => plain(liveControl, [])
 /** APIARY#4399 */
 export const addRunTagWrite = () => plain(addRunTag, [runTagsQuery.key])
 export const removeRunTagWrite = () => plain(removeRunTag, [runTagsQuery.key])
+export const addRunNoteWrite = () => plain(addRunNote, [runNotesQuery.key])
+export const editRunNoteWrite = () => plain(editRunNote, [runNotesQuery.key])
+export const removeRunNoteWrite = () =>
+  plain(removeRunNote, [runNotesQuery.key])
 /** APIARY#4399 */
 export const requestExplanationWrite = () => ({
   ...plain(requestExplanation, [requestExplanationQuery.key]),

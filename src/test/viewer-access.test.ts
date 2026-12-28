@@ -29,6 +29,7 @@ const VIEWER_QUERIES: readonly string[] = [
   'getCapeRaw',
   'getCapeRun',
   'getCapeRuns',
+  'getCaptureCoverage',
   'getCluster',
   'getCommands',
   'getDeadLetter',
@@ -89,6 +90,8 @@ const VIEWER_QUERIES: readonly string[] = [
   'getRunFamilyHints',
   // APIARY#4399 (Xore, 2026-12-26): everyone sees a run's tags; only
   // administrators change them, and the adder's name is theirs alone.
+  // APIARY#4673: checks three typed values and words two paths; reads nothing stored.
+  'getRunPlacement',
   'getRunTags',
   'getRunTargets',
   'getSandboxRun',
@@ -108,6 +111,7 @@ const VIEWER_QUERIES: readonly string[] = [
   'getSourceSessions',
   'getTimelinePage',
   'getTrail',
+  'getSourcesGeography',
   'getSourcesPage',
   'getTopology',
   'getWorkbenchRecipes',
