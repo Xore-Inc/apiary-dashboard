@@ -103,6 +103,9 @@
           60
         ],
         "source_stale_minutes": 30,
+        "review_address_days": 30,
+        "review_domain_days": 90,
+        "review_checksum_days": 0,
         "map_provider": "osm",
         "default_timezone": "browser",
         "show_ml_panels": true,

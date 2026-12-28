@@ -61,7 +61,9 @@ const analyzerReads = (hash: string) =>
 
 /** Feeds and lookup services know SHA-256 checksums only. */
 const reputationArgs = (hash: string) =>
-  /^[0-9a-f]{64}$/i.test(hash) ? { hashes: [hash.toLowerCase()] } : undefined
+  /^[0-9a-f]{64}$/i.test(hash)
+    ? { hashes: [hash.toLowerCase()], tz: browserTimeZone() }
+    : undefined
 
 const UNAVAILABLE = 'unavailable'
 

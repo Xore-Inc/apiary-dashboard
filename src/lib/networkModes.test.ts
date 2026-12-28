@@ -35,6 +35,8 @@ const spec: Pick<RouteRunSpec, 'networkModes' | 'torCountries'> = {
 const own: SandboxRunOptions = {
   durationSeconds: 120,
   startLocation: '',
+  startSubfolder: '',
+  workingDirectory: '',
   changeExtension: false,
   hideSource: false,
   commandLine: '',

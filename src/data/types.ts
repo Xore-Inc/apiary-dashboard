@@ -192,6 +192,65 @@ export interface FacetOption {
   count: number
 }
 
+/** A reason for which reported files do not count, and how many. */
+export interface CaptureLeftOut {
+  reason: string
+  label: string
+  files: number
+}
+
+/** One sensor's complete files within the chosen period. */
+export interface CaptureCoverageRow extends Record<string, unknown> {
+  sensor: string
+  state: 'counted' | 'none' | 'none_counted' | 'not_observed'
+  state_text: string
+  complete: number
+  exclusive: number
+  shared: number
+  reports: number
+  last_file_at: string | null
+  last_file_text: string
+  left_out: CaptureLeftOut[]
+  /** Set only where the inventory lists files under this sensor's name. */
+  inventory_href: string | null
+  observed: {
+    hours: number
+    of_hours: number
+    whole_window: boolean
+    text: string
+  }
+  overlaps: Array<{ sensor: string; files: number }>
+  exclusive_files: Array<{
+    sha256: string
+    kind: string
+    last_seen_at: string
+    last_seen_text: string
+  }>
+}
+
+/** Which sensors bring in complete files no other sensor does
+ * (apiary-dashboard#730, GET /api/v1/source-health/capture-coverage): counted,
+ * compared, ordered and worded by the backend. */
+export interface CaptureCoverage {
+  window: { days: number; hours: number; text: string }
+  complete_answer: boolean
+  note: string
+  explanation: string
+  fleet: {
+    complete: number
+    exclusive: number
+    shared: number
+    reported: number
+    left_out: CaptureLeftOut[]
+  }
+  /** The sensors with files of their own, most first. */
+  exclusive_by_sensor: CountRow[]
+  sensors: CaptureCoverageRow[]
+  not_covered: Array<{ sensor: string; label: string }>
+  unattributed_reports: number
+  unattributed_text: string
+}
+
 export interface CountRow extends Record<string, unknown> {
   id: string
   label: string
@@ -1866,6 +1925,8 @@ export interface RouteRunSpec {
   /** Per option: whether the route honours it, and the reason when it does not. */
   capabilities: Record<string, { supported: boolean; reason: string }>
   startLocations: RunChoice[]
+  /** APIARY#4673: the folders a file run may be started in; "" is the one the sample lies in. */
+  workingDirectories: RunChoice[]
   interactivity: RunChoice[]
   locales: RunChoice[]
   commandLinePeOnly: boolean
@@ -1957,6 +2018,10 @@ export interface QueuedShare {
 export interface SandboxRunOptions {
   durationSeconds: number
   startLocation: string
+  /** APIARY#4673: a folder below the start location, "" for none. */
+  startSubfolder: string
+  /** APIARY#4673: the folder the sample is started in, "" for the one it lies in. */
+  workingDirectory: string
   changeExtension: boolean
   hideSource: boolean
   commandLine: string
@@ -1984,6 +2049,12 @@ export interface SandboxRunOptions {
   idleFallbackSeconds: number
   /** APIARY#4338: '' none, 'auto' the payload type's default, or a profile id. */
   automationProfile: string
+}
+
+/** APIARY#4673: where a file run would put the sample and start it, in the guest's notation. */
+export interface RunPlacement {
+  sampleFolder: string
+  workingDirectory: string
 }
 
 /** APIARY#4338: one automation profile (automation_profiles.rs). */
@@ -3386,6 +3457,11 @@ export interface DashboardConfig {
     maxExportRows: number
     refreshIntervalOptions: number[]
     sourceStaleMinutes: number
+    /** Days without a new sighting until a warning is due for review. 0 means
+     * never, so a window nobody set is absent, not 0. */
+    reviewAddressDays?: number
+    reviewDomainDays?: number
+    reviewChecksumDays?: number
     mapProvider: 'osm'
     defaultTimezone: string
     showMlPanels: boolean
@@ -4618,6 +4694,18 @@ export interface Reputation extends Record<string, unknown> {
   level: RepLevel
   flagged: number
   sources: RepEntry[]
+  /** Null when no source warns or warned. */
+  relevance: Relevance | null
+}
+
+/** Whether a warning about an indicator still matters now, in the backend's words (APIARY#4706). */
+export interface Relevance extends Record<string, unknown> {
+  state: 'active' | 'review_due' | 'expired' | 'unknown'
+  label: string
+  reasons: Array<{ code: string; text: string }>
+  nextReview: string
+  policy: string
+  evidence: Array<{ source: string; text: string }>
 }
 
 export interface FeedFreshness {

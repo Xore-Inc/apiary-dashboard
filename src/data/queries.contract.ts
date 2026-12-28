@@ -18,6 +18,7 @@ import type {
   LiveControlResult,
   LiveStream,
   AgentCampaign,
+  RunPlacement,
   RunPreset,
   RunPresetPrefs,
   SaveRunPresetInput,
@@ -55,6 +56,7 @@ import type {
   PayloadIndicatorRow,
   PayloadAnalysisRunRow,
   AnalysisRunsPage,
+  CaptureCoverage,
   AnalysisRunsQuery,
   PayloadRunsPage,
   RelatedRuns,
@@ -172,6 +174,10 @@ import type {
 import type { WindowParams } from '#/lib/range'
 import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
 import type {
+  ArchiveApproval,
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
@@ -313,6 +319,9 @@ export interface Queries {
     asOf: string,
   ) => Promise<{ acknowledged: number; remaining: number }>
   getSourceHealth: () => Promise<SourceHealth>
+  /** The complete files each sensor captured, alone and with others, over 1, 7
+   * or 30 days (apiary-dashboard#730). */
+  getCaptureCoverage: (days: number, tz?: string) => Promise<CaptureCoverage>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
   /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */
@@ -320,6 +329,8 @@ export interface Queries {
     ips?: string[]
     hashes?: string[]
     domains?: string[]
+    /** For the times in the texts. */
+    tz?: string
   }) => Promise<Record<string, Reputation>>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
@@ -461,6 +472,18 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** apiary-dashboard#673: list an archive, choose members, then queue them. */
+  getArchiveSelections: () => Promise<ArchiveSelectionListWire>
+  getArchiveSelection: (
+    id: string,
+    q: string,
+  ) => Promise<ArchiveSelectionWire | null>
+  createArchiveSelection: (sha256: string) => Promise<ArchiveSelectionWire>
+  approveArchiveSelection: (
+    id: string,
+    approval: ArchiveApproval,
+  ) => Promise<ArchiveApprovalWire>
+  declineArchiveSelection: (id: string) => Promise<void>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{
     run: WorkbenchRun
     reused: boolean
@@ -566,6 +589,13 @@ export interface Queries {
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
   getDomainIntel: (domain: string) => Promise<DomainIntel>
+  /** APIARY#4673: where a file run would put the sample and start it. */
+  getRunPlacement: (
+    route: string,
+    startLocation: string,
+    startSubfolder: string,
+    workingDirectory: string,
+  ) => Promise<RunPlacement | null>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (

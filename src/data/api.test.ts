@@ -8,6 +8,8 @@
 // every failure path here asserts an ApiError, and the empty assertions are
 // about a body the backend really sends, never about a failed call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { backendWords } from '#/lib/actionError'
+import { isRefused, orRefused } from '#/lib/refusal'
 import { ApiError } from './errors'
 import type { RunReportLlm, RunReportLlmJob, SessionUser } from './types'
 import { getRaw, isLiveBackend, liveQuery, liveQueryNames } from './api'
@@ -212,6 +214,44 @@ const live = <TQuery extends keyof Backend>(name: TQuery): Backend[TQuery] => {
   return liveQuery(name, undefined) as Backend[TQuery]
 }
 
+describe('the run placement preview (APIARY#4673)', () => {
+  it("answers a refusal with the backend's own words", async () => {
+    stub({
+      '/api/v1/workbench/placement': fail(
+        400,
+        '{"error":"a subfolder may not contain .."}',
+      ),
+    })
+    const answer = await orRefused(
+      'linux-sandbox',
+      live('getRunPlacement')('linux-sandbox', 'home', '../x', ''),
+    )
+    expect(isRefused(answer) && backendWords(answer.refused, true)).toBe(
+      'a subfolder may not contain ..',
+    )
+  })
+
+  it('passes the three values on and returns both folders', async () => {
+    const calls = stub({
+      '/api/v1/workbench/placement': {
+        sample_folder: '~/a',
+        working_directory: '/tmp',
+      },
+    })
+    await expect(
+      live('getRunPlacement')('linux-sandbox', 'home', 'a', 'temp'),
+    ).resolves.toEqual({ sampleFolder: '~/a', workingDirectory: '/tmp' })
+    expect(
+      Object.fromEntries(new URL(calls[0]).searchParams.entries()),
+    ).toEqual({
+      route: 'linux-sandbox',
+      start_location: 'home',
+      start_subfolder: 'a',
+      working_directory: 'temp',
+    })
+  })
+})
+
 /** The live query run for a signed-in caller, for the reads whose shape
  * depends on the role (APIARY#3976). */
 const ADMIN_CALLER = {
@@ -336,6 +376,11 @@ describe('which queries the real backend answers', () => {
         'revDeckAction',
         'setRunChild',
         'setRunPresetPrefs',
+        'getArchiveSelections',
+        'getArchiveSelection',
+        'createArchiveSelection',
+        'approveArchiveSelection',
+        'declineArchiveSelection',
         'startAnalysisRun',
         'runAgain',
         'startLiveView',
@@ -345,6 +390,7 @@ describe('which queries the real backend answers', () => {
         'getDomainIntel',
         'getReputation',
         'getAutomationProfiles',
+        'getRunPlacement',
         'saveAutomationProfile',
         'deleteAutomationProfile',
         // sources & correlation (#76)
@@ -407,6 +453,7 @@ describe('which queries the real backend answers', () => {
         'getSensorDetail',
         'getSensorEvents',
         'getSourceHealth',
+        'getCaptureCoverage',
         'getPortDemand',
         'getFeeds',
         'getDetections',
@@ -7379,6 +7426,21 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('capture coverage (#730): one backend read, handed on', () => {
+  it('asks for one period and returns the answer unchanged', async () => {
+    const answer = { window: { days: 30 }, fleet: { complete: 3 }, sensors: [] }
+    const calls = stub({ '/api/v1/source-health/capture-coverage': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const data = await liveQuery('getCaptureCoverage', viewer)!(30, 'UTC')
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      days: '30',
+      tz: 'UTC',
+    })
   })
 })
 
