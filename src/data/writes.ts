@@ -66,6 +66,8 @@ import {
   approveArchiveSelection,
   declineArchiveSelection,
   startAnalysisRun,
+  startRunComparison,
+  cancelRunComparison,
   runAgain,
   submitProblemReport,
 } from './queries'
@@ -85,6 +87,7 @@ import {
   payloadRunsQuery,
   runReportLlmQuery,
   requestExplanationQuery,
+  runComparisonQuery,
   runPresetsQuery,
   runSubscriptionsQuery,
   runUpdatesQuery,
@@ -274,6 +277,11 @@ export const declineArchiveSelectionWrite = () =>
   ])
 export const startAnalysisRunWrite = () =>
   plain(startAnalysisRun, ([run]) => analysisReads(run.hash))
+/** APIARY#4674: both runs join the lists. */
+export const startRunComparisonWrite = () =>
+  plain(startRunComparison, ([config]) => analysisReads(config.hash))
+export const cancelRunComparisonWrite = () =>
+  plain(cancelRunComparison, [...RUN_LISTS, runComparisonQuery.key])
 /** apiary-dashboard#683: the new run joins the lists and its payload's runs. */
 export const runAgainWrite = () =>
   plain(runAgain, [...RUN_LISTS, payloadRunsQuery.key])
@@ -286,7 +294,8 @@ export const requestRunReportLlmWrite = () => ({
   ]),
   reloadRoutes: false,
 })
-export const setRunChildWrite = () => plain(setRunChild, RUN_LISTS)
+export const setRunChildWrite = () =>
+  plain(setRunChild, [...RUN_LISTS, runComparisonQuery.key])
 export const saveRunPresetWrite = () =>
   plain(saveRunPreset, [runPresetsQuery.key])
 export const createRunShareWrite = () => plain(createRunShare, RUN_LISTS)

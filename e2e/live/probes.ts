@@ -48,6 +48,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   linkCredentialToken: () => [NONE],
   setRunChild: () => [NONE, 'sandbox', 'cancel'],
   runAgain: () => [NONE],
+  // APIARY#4674: no sample and no variants, so nothing can be checked or started.
+  checkRunComparison: () => [
+    { operationId: NONE, name: '', hash: ZERO_HASH, variants: [] },
+  ],
+  startRunComparison: () => [
+    { operationId: NONE, name: '', hash: ZERO_HASH, variants: [] },
+  ],
+  cancelRunComparison: () => [NONE],
+  getRunComparison: () => [NONE],
   // APIARY#4220: a token for a run that does not exist; nothing is opened.
   startLiveView: () => [NONE, 'windows-sandbox', 'view'],
   // APIARY#4338: a control action and a stream on a run that does not exist; a

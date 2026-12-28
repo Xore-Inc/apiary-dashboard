@@ -98,8 +98,8 @@ import type {
   ArchiveRunsResult,
   ShellSummary,
   AnalysisRunConfig,
+  RunComparisonConfig,
   AnalyzerCatalog,
-  AnalyzerId,
   WorkbenchRun,
   LiveViewGrant,
   BaitCredential,
@@ -190,6 +190,9 @@ import type {
   ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
+  RunComparisonCancelWire,
+  RunComparisonPreviewWire,
+  RunComparisonWire,
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
@@ -502,6 +505,16 @@ export interface Queries {
     reused: boolean
     shares?: QueuedShare[]
   } | null>
+  /** What a comparison of two setups would run, and why it cannot
+   * (APIARY#4674). Stores and starts nothing; admin only. */
+  checkRunComparison: (
+    config: RunComparisonConfig,
+  ) => Promise<RunComparisonPreviewWire>
+  startRunComparison: (
+    config: RunComparisonConfig,
+  ) => Promise<{ comparison: RunComparisonWire; reused: boolean }>
+  getRunComparison: (id: string) => Promise<RunComparisonWire | null>
+  cancelRunComparison: (id: string) => Promise<RunComparisonCancelWire>
   /** Repeats a run with exactly its settings, or says why it cannot
    * (apiary-dashboard#683). */
   runAgain: (runId: string) => Promise<{
@@ -596,7 +609,8 @@ export interface Queries {
   ) => Promise<RunShareAccess | null>
   setRunChild: (
     runId: string,
-    analyzerId: AnalyzerId,
+    /** The backend's own analyzer id. */
+    analyzer: string,
     action: 'retry' | 'cancel',
   ) => Promise<WorkbenchRun | null>
   /** APIARY#4220: a short-lived token to watch (and, where the run allows it, control) one running sandbox child live. Admin only. */

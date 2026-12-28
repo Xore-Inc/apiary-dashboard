@@ -1994,6 +1994,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   archived?: boolean
   archivedAt?: string
   archivedBy?: string
+  /** APIARY#4674: the comparison this run is one side of. */
+  comparison?: { id: string; label: string }
 }
 
 /** A saved set of analyzers and their options, to start runs from. */
@@ -2288,6 +2290,22 @@ export interface AnalysisRunConfig {
   tools?: RunTool[]
 }
 
+/** One sample or address, run twice with two setups (APIARY#4674). */
+export interface RunComparisonConfig extends Pick<
+  AnalysisRunConfig,
+  'hash' | 'target' | 'tools' | 'privacy'
+> {
+  /** Made once per comparison: sending it again finds the same one. */
+  operationId: string
+  name: string
+  variants: Array<
+    { label: string } & Pick<
+      AnalysisRunConfig,
+      'analyzers' | 'options' | 'runOptions' | 'wireRoutes'
+    >
+  >
+}
+
 /** What the results page asks the backend for (apiary-dashboard#578): one
  * page of the merged runs in the range, of one tab, path, status or payload.
  * `tz` is the browser's IANA zone, used when the operator's time-zone
@@ -2485,6 +2503,9 @@ export interface PayloadRunsPage {
      * absent from a backend that predates the archive. */
     archived?: boolean
     title: string
+    /** APIARY#4674: the comparison this run is one half of. */
+    comparison_href?: string | null
+    comparison_label?: string | null
     facts: DisplayFact[]
     children: PayloadRunChild[]
   } | null

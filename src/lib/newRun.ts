@@ -58,3 +58,7 @@ export function useNewRunHref(hash?: string): string {
   const search = useNewRunSearch(hash)
   return useRouter().buildLocation({ to: '/analysis/new', search }).href
 }
+
+/** The page of one comparison (APIARY#4674). */
+export const comparisonHref = (id: string) =>
+  `/analysis/compare/${encodeURIComponent(id)}`

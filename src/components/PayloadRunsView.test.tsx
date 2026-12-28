@@ -54,3 +54,33 @@ it('shows the chosen run in the drop-down and nothing of the last one', () => {
   expect(screen.queryByText('Run of the first')).toBeNull()
   expect(screen.queryByText(page.notice)).toBeNull()
 })
+
+it('leads back to the comparison a run is one half of (APIARY#4674)', () => {
+  const half = {
+    ...page,
+    run: {
+      ...page.run,
+      comparison_href: '/analysis/compare/cmp_1',
+      comparison_label: 'Longer of a comparison',
+    },
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PayloadRunsView
+        hash={'a'.repeat(64)}
+        run="run_a"
+        runs={
+          {
+            read: { isPlaceholderData: false, data: half },
+            page: half,
+          } as never
+        }
+      />
+    </QueryClientProvider>,
+  )
+  expect(
+    screen
+      .getByRole('link', { name: 'Longer of a comparison' })
+      .getAttribute('href'),
+  ).toBe('/analysis/compare/cmp_1')
+})

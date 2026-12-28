@@ -383,6 +383,10 @@ describe('which queries the real backend answers', () => {
         'declineArchiveSelection',
         'startAnalysisRun',
         'runAgain',
+        'checkRunComparison',
+        'startRunComparison',
+        'getRunComparison',
+        'cancelRunComparison',
         'startLiveView',
         'liveControl',
         'getLiveStream',
@@ -2072,6 +2076,55 @@ describe('the mutations', () => {
     )
     // The page's 'static' analyzer id goes out as the workbench's own name.
     expect(body.analyzers[0].analyzer_id).toBe('deterministic')
+  })
+
+  it('sends both setups of a comparison as single runs send theirs, and hands the answer on (APIARY#4674)', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    const answer = { comparison: { id: 'cmp_1', members: [] }, reused: false }
+    const calls = stub({
+      '/api/v1/workbench/comparisons': answer,
+      '/api/v1/workbench/runs/run_1/children/windows-sandbox/retry': {
+        run: { id: 'run_1', payload_sha256: 'a'.repeat(64), children: [] },
+      },
+    })
+    const limits = { timeoutSeconds: 300, maxQueueAgeSeconds: 900 }
+    const variant = (label: string, retryLimit: number) => ({
+      label,
+      analyzers: ['sandbox' as const],
+      options: { sandbox: { ...limits, retryLimit } },
+      wireRoutes: { sandbox: 'windows-sandbox' },
+    })
+    const started = await (
+      liveQuery('startRunComparison', admin) as Backend['startRunComparison']
+    )({
+      operationId: 'operation-1234567',
+      name: 'A and B',
+      hash: 'a'.repeat(64),
+      variants: [variant('A', 0), variant('B', 1)],
+    })
+    expect(started).toEqual(answer)
+    expect(calls[0]).toBe(
+      'http://backend-service-mounted/api/v1/workbench/comparisons',
+    )
+    const body = JSON.parse(
+      (vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string,
+    )
+    expect(body).toMatchObject({
+      operation_id: 'operation-1234567',
+      payload_sha256: 'a'.repeat(64),
+      variants: [
+        { label: 'A', analyzers: [{ analyzer_id: 'windows-sandbox' }] },
+        { label: 'B', analyzers: [{ analyzer_id: 'windows-sandbox' }] },
+      ],
+    })
+    expect(body).not.toHaveProperty('analyzers')
+    // A sandbox run is acted on by the backend's own analyzer id.
+    await (liveQuery('setRunChild', admin) as Backend['setRunChild'])(
+      'run_1',
+      'windows-sandbox',
+      'retry',
+    )
+    expect(calls.at(-1)).toMatch(/children\/windows-sandbox\/retry$/)
   })
 
   it("hands on each queue-time link with the backend's token, and says why one was not made (#578)", async () => {
