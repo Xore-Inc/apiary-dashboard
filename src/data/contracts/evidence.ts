@@ -1410,6 +1410,43 @@ export interface RunTagsWire {
   max_label: number
 }
 
+/** What a note on a run's recording is written on (APIARY#4666): an event by
+ * its place in the recorded feed's file order, a screen frame, or a time. */
+export type RunNoteAnchor =
+  | { kind: 'event'; index: number }
+  | { kind: 'frame'; shot: string; at_ms?: number }
+  | { kind: 'time'; at_ms: number }
+
+/** GET, POST /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/notes, PUT and
+ * DELETE .../notes/{note_id}. Times are milliseconds after the recording's
+ * first event. */
+export interface RunNotesWire {
+  notes: Array<{
+    id: string
+    anchor: RunNoteAnchor
+    precision: 'event' | 'frame' | 'time'
+    at_ms: number
+    end_ms?: number
+    text: string
+    available: boolean
+    revision: string
+    version: number
+    created_by: string
+    created_at: string
+    history: Array<{ text: string; by: string; at: string }>
+  }>
+  revision: string | null
+  max_chars: number
+}
+
+/** The body of a new note. */
+export interface NewRunNote {
+  anchor: RunNoteAnchor
+  revision: string
+  text: string
+  end_ms?: number
+}
+
 /** GET /api/v1/workbench/runs/{id}/family-hints (APIARY#4399): what the
  * analyses of the run's sample name it, worded by the backend. */
 export interface FamilyHintsWire {

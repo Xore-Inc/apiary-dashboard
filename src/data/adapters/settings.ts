@@ -7,6 +7,7 @@
 // its default, and neither widens a page type.
 import type {
   AuditEntry,
+  AuditHealth,
   CapturedMail,
   ConfigProblems,
   ConfigRevision,
@@ -292,6 +293,9 @@ export function dashboardConfig(wire: ConfigWire): DashboardConfig {
       maxExportRows: b.max_export_rows ?? 0,
       refreshIntervalOptions: b.refresh_interval_seconds_options ?? [],
       sourceStaleMinutes: b.source_stale_minutes ?? 0,
+      reviewAddressDays: b.review_address_days,
+      reviewDomainDays: b.review_domain_days,
+      reviewChecksumDays: b.review_checksum_days,
       mapProvider: 'osm',
       defaultTimezone: text(b.default_timezone),
       showMlPanels: b.show_ml_panels ?? false,
@@ -379,6 +383,9 @@ const CONFIG_WIRE_KEYS = {
     maxExportRows: 'max_export_rows',
     refreshIntervalOptions: 'refresh_interval_seconds_options',
     sourceStaleMinutes: 'source_stale_minutes',
+    reviewAddressDays: 'review_address_days',
+    reviewDomainDays: 'review_domain_days',
+    reviewChecksumDays: 'review_checksum_days',
     mapProvider: 'map_provider',
     defaultTimezone: 'default_timezone',
     showMlPanels: 'show_ml_panels',
@@ -475,6 +482,9 @@ function fullConfigSectionBody(
       max_export_rows: b.maxExportRows,
       refresh_interval_seconds_options: b.refreshIntervalOptions,
       source_stale_minutes: b.sourceStaleMinutes,
+      review_address_days: b.reviewAddressDays,
+      review_domain_days: b.reviewDomainDays,
+      review_checksum_days: b.reviewChecksumDays,
       map_provider: b.mapProvider,
       default_timezone: b.defaultTimezone,
       show_ml_panels: b.showMlPanels,
@@ -579,6 +589,16 @@ export function configRollbackBody(
   const revision = Number(revisionId.replace(/^rev-/, ''))
   return Number.isInteger(revision) && revision >= 0 ? { revision } : null
 }
+
+export const auditHealth = ({ health }: AuditWire): AuditHealth | null =>
+  health
+    ? {
+        degraded: health.degraded,
+        failed: health.failed,
+        lastFailedAt: health.last_failed_at ?? '',
+        oldestRecordAt: health.oldest_record_at ?? '',
+      }
+    : null
 
 /** GET /api/v1/audit. There is no id on the wire — the log is JSONL with no
  * key — so the row's `id` is derived from its position, which is stable for
@@ -862,6 +882,7 @@ export function settingsData(parts: {
     services: services(parts.services).services,
     history: configHistory(parts.history),
     audit: auditEntries(parts.audit),
+    auditHealth: auditHealth(parts.audit),
     config: dashboardConfig(parts.config),
     configSet: configSetFields(parts.config),
     reporter: reporterStats(parts.reporter),

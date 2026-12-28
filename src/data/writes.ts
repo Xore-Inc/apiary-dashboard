@@ -12,6 +12,9 @@ import {
   requestExplanation,
   addRunTag,
   removeRunTag,
+  addRunNote,
+  editRunNote,
+  removeRunNote,
   requestRunReportLlm,
   acknowledgeAllAlerts,
   acknowledgeAllAnomalies,
@@ -80,6 +83,7 @@ import {
   requestExplanationQuery,
   runPresetsQuery,
   runTagsQuery,
+  runNotesQuery,
   automationProfilesQuery,
   anomalyQuery,
   canarytokenQuery,
@@ -287,6 +291,10 @@ export const liveControlWrite = () => plain(liveControl, [])
 /** APIARY#4399 */
 export const addRunTagWrite = () => plain(addRunTag, [runTagsQuery.key])
 export const removeRunTagWrite = () => plain(removeRunTag, [runTagsQuery.key])
+export const addRunNoteWrite = () => plain(addRunNote, [runNotesQuery.key])
+export const editRunNoteWrite = () => plain(editRunNote, [runNotesQuery.key])
+export const removeRunNoteWrite = () =>
+  plain(removeRunNote, [runNotesQuery.key])
 /** APIARY#4399 */
 export const requestExplanationWrite = () => ({
   ...plain(requestExplanation, [requestExplanationQuery.key]),

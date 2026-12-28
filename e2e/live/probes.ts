@@ -93,6 +93,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getSandboxLiveStatus: () => [],
   getSandboxVncBridge: () => [],
   getCredentialPairs: () => [],
+  getPortDemand: () => [],
   // Run options and share links (#4102): a read of the caller's presets, and
   // writes on records that do not exist.
   listRunPresets: () => [],
@@ -100,6 +101,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
+  // APIARY#4666: a run that does not exist; no note is written.
+  getRunNotes: () => [NONE, 'linux-sandbox'],
+  addRunNote: () => [
+    NONE,
+    'linux-sandbox',
+    { anchor: { kind: 'time', at_ms: 0 }, revision: '', text: 'probe' },
+  ],
+  editRunNote: () => [NONE, 'linux-sandbox', NONE, 'probe', 1],
+  removeRunNote: () => [NONE, 'linux-sandbox', NONE],
   // APIARY#4474, #4475: a token that does not exist; nothing is written and
   // the token service is not asked.
   getCanarytoken: () => [NONE],
@@ -117,9 +127,11 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   archiveRuns: () => [[NONE], true],
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
+  getCaptureCoverage: () => [7],
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
+  getRelatedRuns: () => [NONE, 1],
   getRunRecords: () => [NONE, 'linux-sandbox'],
   getRunViewer: () => [NONE, 'linux-sandbox'],
   getRunViewerResults: () => [NONE, 'linux-sandbox'],
@@ -155,6 +167,10 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   createArchiveSelection: () => [ZERO_HASH],
   approveArchiveSelection: () => [NONE, { revision: NONE, members: [] }],
   declineArchiveSelection: () => [NONE],
+  // apiary-dashboard#714: the administration page's read, and the log of a
+  // service that does not exist.
+  getSettings: () => [],
+  getServiceLogs: () => [NONE],
   // The RevDeck output of an analysed sample (dash #483): a file of a sample
   // that does not exist, read as the admin-only artifact reads are.
   getRevDeckOutput: () => [ZERO_HASH, 'live-check.txt', NONE],
