@@ -58,6 +58,10 @@ import type {
   PayloadAnalysisRunRow,
   AnalysisRunsPage,
   CaptureCoverage,
+  RunFilter,
+  RunSubscriptionPreview,
+  RunSubscriptions,
+  RunUpdates,
   AnalysisRunsQuery,
   PayloadRunsPage,
   RelatedRuns,
@@ -529,6 +533,25 @@ export interface Queries {
     shareId: string,
   ) => Promise<{ revoked: string }>
   /** The administrators' tags on a run, and adding or removing one (APIARY#4399). */
+  /** Following finished runs (APIARY#4705): the caller's filters, what one
+   * would follow, and the inbox. */
+  getRunSubscriptions: (tz?: string) => Promise<RunSubscriptions>
+  getRunSubscriptionPreview: (
+    filter: RunFilter,
+  ) => Promise<RunSubscriptionPreview>
+  getRunUpdates: (
+    q: { subscription?: string; unread?: boolean; page?: number },
+    tz?: string,
+  ) => Promise<RunUpdates>
+  /** A new one without `id`. */
+  saveRunSubscription: (input: {
+    id?: string
+    name: string
+    filter: RunFilter
+    paused: boolean
+  }) => Promise<{ id: string; revision: number }>
+  deleteRunSubscription: (id: string) => Promise<{ deleted: string }>
+  markRunUpdatesRead: (ids: string[]) => Promise<{ marked: number }>
   getRunTags: (runId: string) => Promise<RunTagsWire | null>
   addRunTag: (runId: string, label: string) => Promise<RunTagsWire>
   removeRunTag: (runId: string, tagId: string) => Promise<RunTagsWire>

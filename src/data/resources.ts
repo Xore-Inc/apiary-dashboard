@@ -22,6 +22,9 @@ import {
   getArchiveSelection,
   getArchiveSelections,
   getWorkbenchRun,
+  getRunSubscriptions,
+  getRunSubscriptionPreview,
+  getRunUpdates,
   getRunTags,
   getRunNotes,
   getPayloadAnalysisSummary,
@@ -421,6 +424,18 @@ export const workbenchRunQuery = resource(
   'live',
 )
 /** APIARY#4399: the tags on a run. */
+/** Following finished runs (APIARY#4705). */
+export const runSubscriptionsQuery = resource(
+  'getRunSubscriptions',
+  getRunSubscriptions,
+  'live',
+)
+export const runSubscriptionPreviewQuery = resource(
+  'getRunSubscriptionPreview',
+  getRunSubscriptionPreview,
+  'live',
+)
+export const runUpdatesQuery = resource('getRunUpdates', getRunUpdates, 'live')
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** APIARY#4666: the notes on a run's recording (administrators). */
 export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')

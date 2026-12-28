@@ -423,6 +423,12 @@ describe('which queries the real backend answers', () => {
         'getRunFamilyHints',
         'getRequestExplanation',
         'requestExplanation',
+        'getRunSubscriptions',
+        'getRunSubscriptionPreview',
+        'getRunUpdates',
+        'saveRunSubscription',
+        'deleteRunSubscription',
+        'markRunUpdatesRead',
         'getRunTags',
         'addRunTag',
         'removeRunTag',
@@ -7528,6 +7534,24 @@ describe('related runs (#732): one mounted backend read, handed on', () => {
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('following finished runs (APIARY#4705): handed on', () => {
+  it('asks for one page of the inbox and returns it unchanged', async () => {
+    const answer = { rows: [], pager: { page: 2 }, note: '', empty_text: '' }
+    const calls = stub({ '/api/v1/workbench/subscriptions/updates': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const data = await liveQuery('getRunUpdates', viewer)!(
+      { unread: true, page: 2 },
+      'UTC',
+    )
+    expect(data).toEqual(answer)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      unread: 'true',
+      page: '2',
+      tz: 'UTC',
+    })
   })
 })
 

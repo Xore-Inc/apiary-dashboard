@@ -92,7 +92,10 @@ const VIEWER_QUERIES: readonly string[] = [
   // administrators change them, and the adder's name is theirs alone.
   // APIARY#4673: checks three typed values and words two paths; reads nothing stored.
   'getRunPlacement',
+  'getRunSubscriptionPreview',
+  'getRunSubscriptions',
   'getRunTags',
+  'getRunUpdates',
   'getRunTargets',
   'getSandboxRun',
   'getSensorCatalog',
