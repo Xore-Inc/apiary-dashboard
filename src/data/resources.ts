@@ -88,6 +88,7 @@ import {
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
   getRequestExplanation,
@@ -452,6 +453,13 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** The runs of other samples related to one run, one page of them
+ * (apiary-dashboard#732). */
+export const relatedRunsQuery = resource(
+  'getRelatedRuns',
+  getRelatedRuns,
   'normal',
 )
 /** The sandbox run viewer's shell (apiary-dashboard#612). */

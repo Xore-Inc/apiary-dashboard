@@ -482,6 +482,11 @@ const getRelatedFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelated', data)) as Json)
 export const getRelated = announced('getRelated', getRelatedFn) as Queries['getRelated']
 
+const getRelatedRunsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRelatedRuns', data)) as Json)
+export const getRelatedRuns = announced('getRelatedRuns', getRelatedRunsFn) as Queries['getRelatedRuns']
+
 const getReplayDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getReplayDetail', data)) as Json)

@@ -293,6 +293,7 @@ describe('which queries the real backend answers', () => {
         'getRecordFields',
         'getAnalysisRuns',
         'getPayloadRuns',
+        'getRelatedRuns',
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
@@ -7369,6 +7370,28 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
       const url = new URL(calls[0])
       expect(url.origin).toBe('http://backend-service-mounted')
       expect(Object.fromEntries(url.searchParams)).toEqual({ tz: 'UTC' })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+})
+
+describe('related runs (#732): one mounted backend read, handed on', () => {
+  it('asks for one page of one run and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { run_id: 'run_a', ranking: 'exact-evidence-1', rows: [] }
+      const calls = stub({ '/api/v1/workbench/runs/run_a/related': answer })
+      const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+      const data = await liveQuery('getRelatedRuns', admin)!('run_a', 2, 'UTC')
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        page: '2',
+        tz: 'UTC',
+      })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
