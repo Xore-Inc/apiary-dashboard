@@ -134,6 +134,7 @@ import {
   getSourceHealth,
   getSourceIdentity,
   getSourceNetwork,
+  getSourcesGeography,
   getSourcesPage,
   getSourceSessions,
   getTopology,
@@ -274,6 +275,13 @@ export const sourcesPageQuery = resource(
   'getSourcesPage',
   getSourcesPage,
   'normal',
+)
+/** The map and the country totals, which the backend renews every five
+ * minutes: one read for every filter and page of the list (#715). */
+export const sourcesGeographyQuery = resource(
+  'getSourcesGeography',
+  getSourcesGeography,
+  'slow',
 )
 export const networkCampaignsQuery = resource(
   'getNetworkCampaigns',

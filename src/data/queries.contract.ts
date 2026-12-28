@@ -81,6 +81,7 @@ import type {
   AttackersPageQuery,
   PayloadsListPage,
   PayloadsPageQuery,
+  SourcesGeography,
   SourcesListPage,
   SourcesPageQuery,
   WorkbenchRecipe,
@@ -237,6 +238,7 @@ export interface Queries {
   getEvents: (filters: EventFilters & PageRequest) => Promise<EventsPage>
   getFilterValues: () => Promise<FilterValues>
   getSourcesPage: (query: SourcesPageQuery) => Promise<SourcesListPage>
+  getSourcesGeography: (tz?: string) => Promise<SourcesGeography>
   getNetworkCampaigns: () => Promise<{
     campaigns: NetworkCampaign[]
     credReuse: CredEdge[]

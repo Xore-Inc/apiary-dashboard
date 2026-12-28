@@ -370,6 +370,7 @@ import type {
   RunTargets,
   AttackersPage,
   PayloadsListPage,
+  SourcesGeography,
   SourcesListPage,
   ShellSummary,
   OverviewPageQuery,
@@ -1925,7 +1926,8 @@ export const liveRow = pageEvent
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
 /** GET /api/v1/sources/page (#578): the Attack sources page, filtered,
- * totalled and paged by the backend with the map's pins in the same answer. */
+ * totalled and paged by the backend. The map is a read of its own (APIARY#4684),
+ * so that no filter or page sends it again. */
 const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
   (await request<SourcesListPage>('getSourcesPage', '/api/v1/sources/page', {
     method: 'GET',
@@ -1934,10 +1936,18 @@ const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
       page: query.page,
       size: query.size,
       tz: query.tz,
+      view: 'rows',
     },
     user: callerOf(),
     missing: 'throw',
   }))!
+
+const getSourcesGeography: Backend['getSourcesGeography'] = async (tz) =>
+  (await request<SourcesGeography>(
+    'getSourcesGeography',
+    '/api/v1/sources/geography',
+    { method: 'GET', search: { tz }, user: callerOf(), missing: 'throw' },
+  ))!
 
 /** GET /api/v1/attackers/page (#578): one page of attacker identities with
  * the store's real totals, every value written out by the backend. */
@@ -5847,6 +5857,7 @@ const LIVE: Backend = {
   purgeDeadLetters,
   // Sources and correlation (#76)
   getSourcesPage,
+  getSourcesGeography,
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,
