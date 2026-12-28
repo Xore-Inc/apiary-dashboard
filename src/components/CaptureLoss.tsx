@@ -141,7 +141,7 @@ export function CaptureLoss({ capture }: { capture: SourceHealth['capture'] }) {
   return (
     <VStack gap={3}>
       <Heading level={2}>Capture loss, last hour</Heading>
-      <Grid columns={{ minWidth: 420, repeat: 'fit' }} gap={4}>
+      <Grid columns={{ minWidth: 640, repeat: 'fit' }} gap={4}>
         {capture.collectors.map((collector) => (
           <Collector
             key={collector.id}
