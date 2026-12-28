@@ -263,11 +263,21 @@ export interface AuditEventWire {
 }
 
 /** GET /api/v1/audit?limit=&action= — newest first. `limit` defaults to 100
- * and is clamped to [1, 500]. Not paged and not ES-backed: the log is one
- * JSONL file, one rotated generation, so the ceiling is however many events
- * fit in 8 MiB since the last rotation. */
+ * and is clamped to [1, 500]. Not paged and not ES-backed: the log is a JSONL
+ * file rotated at 8 MiB, and the read covers the rotated files that are kept
+ * (DASHBOARD_AUDIT_KEEP_FILES). */
 export interface AuditWire {
   events: AuditEventWire[]
+  /** APIARY#4694; absent from an older backend and for a viewer. */
+  health?: AuditHealthWire | null
+}
+
+/** Whether audit records reach the disk, and how far back they go. */
+export interface AuditHealthWire {
+  degraded: boolean
+  failed: number
+  last_failed_at: string | null
+  oldest_record_at: string | null
 }
 
 // ---- users -----------------------------------------------------------------
