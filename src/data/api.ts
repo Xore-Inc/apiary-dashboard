@@ -268,6 +268,7 @@ import type {
   WorkbenchRunListWire,
   ArchiveRunsWire,
   RunPresetEnvelopeWire,
+  RunPlacementWire,
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
   RunShareWire,
@@ -3623,6 +3624,32 @@ const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
   }
 }
 
+/** GET /api/v1/workbench/placement (APIARY#4673): the backend checks the three values as it would for a run. */
+const getRunPlacement: Backend['getRunPlacement'] = async (
+  route,
+  startLocation,
+  startSubfolder,
+  workingDirectory,
+) => {
+  const wire = await get<RunPlacementWire>(
+    'getRunPlacement',
+    '/api/v1/workbench/placement',
+    {
+      route,
+      start_location: startLocation,
+      start_subfolder: startSubfolder,
+      working_directory: workingDirectory,
+    },
+    { mounted: true, user: callerOf() },
+  )
+  return wire
+    ? {
+        sampleFolder: wire.sample_folder,
+        workingDirectory: wire.working_directory,
+      }
+    : null
+}
+
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
 const getAutomationProfiles: Backend['getAutomationProfiles'] = async () => {
   const wire = await get<AutomationProfilesWire>(
@@ -5903,6 +5930,7 @@ const LIVE: Backend = {
   getReputation,
   getLiveStream,
   getAutomationProfiles,
+  getRunPlacement,
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,

@@ -1925,6 +1925,8 @@ export interface RouteRunSpec {
   /** Per option: whether the route honours it, and the reason when it does not. */
   capabilities: Record<string, { supported: boolean; reason: string }>
   startLocations: RunChoice[]
+  /** APIARY#4673: the folders a file run may be started in; "" is the one the sample lies in. */
+  workingDirectories: RunChoice[]
   interactivity: RunChoice[]
   locales: RunChoice[]
   commandLinePeOnly: boolean
@@ -2016,6 +2018,10 @@ export interface QueuedShare {
 export interface SandboxRunOptions {
   durationSeconds: number
   startLocation: string
+  /** APIARY#4673: a folder below the start location, "" for none. */
+  startSubfolder: string
+  /** APIARY#4673: the folder the sample is started in, "" for the one it lies in. */
+  workingDirectory: string
   changeExtension: boolean
   hideSource: boolean
   commandLine: string
@@ -2043,6 +2049,12 @@ export interface SandboxRunOptions {
   idleFallbackSeconds: number
   /** APIARY#4338: '' none, 'auto' the payload type's default, or a profile id. */
   automationProfile: string
+}
+
+/** APIARY#4673: where a file run would put the sample and start it, in the guest's notation. */
+export interface RunPlacement {
+  sampleFolder: string
+  workingDirectory: string
 }
 
 /** APIARY#4338: one automation profile (automation_profiles.rs). */

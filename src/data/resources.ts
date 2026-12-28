@@ -34,6 +34,7 @@ import {
   getAnalyzerCatalog,
   listRunPresets,
   getAutomationProfiles,
+  getRunPlacement,
   getLiveStream,
   getAttackTechniques,
   getDomainIntel,
@@ -586,6 +587,13 @@ export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,
   'normal',
+)
+/** APIARY#4673: the run dialog's preview; a refusal is an answer, shown at the field. */
+export const runPlacementQuery = resource(
+  'getRunPlacement',
+  (...args: Parameters<typeof getRunPlacement>) =>
+    orRefused(args[0], getRunPlacement(...args)),
+  'slow',
 )
 /** APIARY#4338: ATT&CK rows for technique ids. */
 export const attackTechniquesQuery = resource(
