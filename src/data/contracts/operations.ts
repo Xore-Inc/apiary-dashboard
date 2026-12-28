@@ -315,6 +315,13 @@ export interface CaptureCollectorWire {
   windows: CaptureWindowWire[]
 }
 
+/** Every observed file is in exactly one outcome; only outcomes that
+ * happened are listed, in the backend's order and words. */
+export type FileDispositionsWire = {
+  observed: number
+  outcomes: Array<{ outcome: string; label: string; files: number }>
+}
+
 /** health.rs `SourceHealth` — GET /api/v1/source-health, the page behind
  * "Source & pipeline health". Two pages read it and both want different
  * slices: the health page wants the whole document, the topology page
@@ -384,6 +391,9 @@ export interface SourceHealthWire {
     loss_threshold: number
     collectors: CaptureCollectorWire[]
   }
+  /** APIARY#4670: what became of every file the proxy sensor saw in the last
+   * 24 h. Null when it could not be read; absent on an older backend. */
+  file_dispositions?: FileDispositionsWire | null
   /** The fleet's own traffic with no source address (APIARY#3573). Absent on a backend older than that change. */
   fleet_internal_24h?: number
   /** Payload Workbench runs the reconcile sweep has not finished (health.rs
