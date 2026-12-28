@@ -3899,7 +3899,7 @@ const setRunChild: Backend['setRunChild'] = async (
 ) => {
   const wire = await postValue<WorkbenchRunEnvelopeWire>(
     'setRunChild',
-    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`,
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${encodeURIComponent(action)}`,
     {},
     { mounted: true, user: callerOf() },
   )
