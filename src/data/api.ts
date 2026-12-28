@@ -580,7 +580,9 @@ const kindOf = (status: number): ApiErrorKind =>
       ? 'locked'
       : status === 503
         ? 'overloaded'
-        : status === 400 || status === 422
+        : // 409: the record moved on or its state does not allow it; the
+          // backend says which.
+          status === 400 || status === 409 || status === 422
           ? 'invalid'
           : 'unavailable'
 
@@ -2541,6 +2543,7 @@ const getAlerts: Backend['getAlerts'] = async (page) => {
     paging: 'cursor',
     after: page?.after,
     state: page?.state,
+    review: page?.review,
     text: page?.text || undefined,
     aggs: page?.after ? undefined : 'counts',
     ...(page?.window ?? {}),
@@ -2551,6 +2554,8 @@ const getAlerts: Backend['getAlerts'] = async (page) => {
     next: wire.next ?? null,
     counts: wire.counts ?? null,
     matching: wire.matching ?? null,
+    waiting: wire.unassigned_by_severity ?? [],
+    reviewCounts: wire.review_counts ?? null,
   }
 }
 
@@ -2626,6 +2631,27 @@ const acknowledgeAllAlerts: Backend['acknowledgeAllAlerts'] = async (
  * into another route's. */
 const isDotSegment = (segment: string): boolean =>
   segment === '.' || segment === '..'
+
+/** POST /api/v1/alerts/{key}/review (alert_review.rs, APIARY#4709). The
+ * backend decides what is allowed; a refusal's words reach the page. */
+const changeAlertReview: Backend['changeAlertReview'] = async (key, change) => {
+  await guardReadOnly('changeAlertReview')
+  if (isDotSegment(key))
+    throw new ApiError('invalid', 'changeAlertReview', {
+      detail: 'not an alert key',
+    })
+  const { subject, username } = await sessionOf()
+  await request(
+    'changeAlertReview',
+    `/api/v1/alerts/${encodeURIComponent(key)}/review`,
+    {
+      method: 'POST',
+      search: { actor_subject: subject, actor_username: username },
+      body: change,
+      missing: 'throw',
+    },
+  )
+}
 
 /** GET /api/v1/alerts/{key} (alert_detail.rs, APIARY#5328): the alert with the
  * events, sensor, session, addresses and files behind it, every link named by
@@ -6047,6 +6073,7 @@ const LIVE: Backend = {
   getOpenAlertCount,
   acknowledgeAllAlerts,
   getAlertDetail,
+  changeAlertReview,
   getTrail,
   getSourceHealth,
   getCaptureCoverage,

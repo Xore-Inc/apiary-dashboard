@@ -1092,6 +1092,20 @@ export interface AlertCounts {
 /** The alerts a list keeps: those still open, or the acknowledged ones. */
 export type AlertState = 'new' | 'acknowledged'
 
+/** The alerts of one review state (APIARY#4709); `mine` is what the reader
+ * holds. */
+export type AlertReviewFilter = 'unassigned' | 'in_review' | 'resolved' | 'mine'
+
+export const ALERT_REVIEW_FILTERS: {
+  value: AlertReviewFilter
+  label: string
+}[] = [
+  { value: 'unassigned', label: 'Unassigned' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'mine', label: 'Held by me' },
+  { value: 'resolved', label: 'Resolved' },
+]
+
 export interface AlertPageData {
   groups: AlertGroup[]
   /** How many alerts the window, state and text leave. */
@@ -1102,6 +1116,11 @@ export interface AlertPageData {
   counts: AlertCounts | null
   /** The same over the alerts the text finds. */
   matching: AlertCounts | null
+  /** How long unassigned alerts of each severity have waited, over the whole
+   * window; on the first page only. */
+  waiting: { severity: string; count: number; oldest: string | null }[]
+  /** Alerts by review state over the window; null without the first page. */
+  reviewCounts: Record<AlertReviewFilter, number> | null
 }
 
 /** Same-rule alerts folded into one row (hashes/IPs blanked in the message). */
@@ -1121,6 +1140,8 @@ export interface AlertGroup extends Record<string, unknown> {
   sensors?: string[]
   sources?: string[]
   sessions?: string[]
+  /** Where its review stands, and for an administrator who holds it. */
+  review?: { state: string; label: string; occurrence: number; owner?: string }
   count: number
   firstSeen: string
   lastSeen: string

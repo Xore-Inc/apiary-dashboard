@@ -67,6 +67,8 @@ function mounted() {
     next: null,
     counts: null,
     matching: null,
+    waiting: [],
+    reviewCounts: null,
   })
   const detail = alertDetailQuery(alertKeyOf(open))
   const answer = {

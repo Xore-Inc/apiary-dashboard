@@ -57,6 +57,11 @@ const archiveRunsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
 
+const changeAlertReviewFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('changeAlertReview', data)) as Json)
+export const changeAlertReview = announced('changeAlertReview', changeAlertReviewFn) as Queries['changeAlertReview']
+
 const createArchiveSelectionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createArchiveSelection', data)) as Json)

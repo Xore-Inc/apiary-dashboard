@@ -48,6 +48,7 @@ import type {
   SessionDetail,
   SettingsData,
   AlertPageData,
+  AlertReviewFilter,
   AlertState,
   PayloadAnalysisPaths,
   PayloadAnalysisSummary,
@@ -172,7 +173,12 @@ import type {
   RunReportTask,
 } from './types'
 import type { WindowParams } from '#/lib/range'
-import type { AlertFinding, Trail, TrailKind } from './contracts/findings'
+import type {
+  AlertFinding,
+  AlertReviewChange,
+  Trail,
+  TrailKind,
+} from './contracts/findings'
 import type {
   ArchiveApproval,
   ArchiveApprovalWire,
@@ -303,11 +309,14 @@ export interface Queries {
     window?: WindowParams
     after?: string
     state?: AlertState
+    review?: AlertReviewFilter
     text?: string
   }) => Promise<AlertPageData>
   /** The shell's one read per page: the bell, the toast preferences and
    * the health conditions (GET /api/v1/shell/summary, #578). */
   getShellSummary: () => Promise<ShellSummary>
+  /** Takes, hands over, gives up, resolves or reopens an alert's review. */
+  changeAlertReview: (key: string, change: AlertReviewChange) => Promise<void>
   setAlertsAcknowledged: (
     keys: string[],
     acknowledged: boolean,

@@ -17,6 +17,7 @@ import {
   removeRunNote,
   requestRunReportLlm,
   acknowledgeAllAlerts,
+  changeAlertReview,
   acknowledgeAllAnomalies,
   acknowledgeAnomalies,
   createCanarytoken,
@@ -157,6 +158,9 @@ export const acknowledgeAlertsWrite = (): DataMutation<
 
 /** Not optimistic: which alerts of which window changed is the backend's
  * answer (#429), and the lists are read again when it has it. */
+export const changeAlertReviewWrite = () =>
+  plain(changeAlertReview, ALERT_READS)
+
 export const acknowledgeAllAlertsWrite = () =>
   plain(acknowledgeAllAlerts, ALERT_READS)
 
