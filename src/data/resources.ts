@@ -135,6 +135,7 @@ import {
   getShellConfig,
   getSourceEvents,
   getSourceHealth,
+  getCaptureCoverage,
   getSourceIdentity,
   getSourceNetwork,
   getSourcesGeography,
@@ -233,6 +234,13 @@ export const sandboxLiveStatusQuery = resource(
 )
 
 // ---- normal: lists and aggregates, reused for 30 s --------------------------
+
+/** What each sensor captured alone and with others (apiary-dashboard#730). */
+export const captureCoverageQuery = resource(
+  'getCaptureCoverage',
+  getCaptureCoverage,
+  'normal',
+)
 
 /** The shell's summary (the bell, the toasts' preferences and conditions):
  * refreshed on the bell's own minute and by acknowledging, so a navigation

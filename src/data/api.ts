@@ -355,6 +355,7 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  CaptureCoverage,
   PayloadRunsPage,
   RelatedRuns,
   RunRecords,
@@ -2665,6 +2666,20 @@ const getSourceHealth: Backend['getSourceHealth'] = async () =>
     (await get<SourceHealthWire>('getSourceHealth', '/api/v1/source-health')) ??
       EMPTY_HEALTH,
   )
+
+/** GET /api/v1/source-health/capture-coverage (apiary-dashboard#730), handed
+ * on as the backend wrote it. */
+const getCaptureCoverage: Backend['getCaptureCoverage'] = async (days, tz) =>
+  (await request<CaptureCoverage>(
+    'getCaptureCoverage',
+    '/api/v1/source-health/capture-coverage',
+    {
+      method: 'GET',
+      search: { days, tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
 
 /** GET /api/v1/topology/page `view`: the fleet's shape joined with each
  * sensor's feed (source health) and each container's state (services), as
@@ -5921,6 +5936,7 @@ const LIVE: Backend = {
   getAlertDetail,
   getTrail,
   getSourceHealth,
+  getCaptureCoverage,
   getPortDemand,
   getFeeds,
   getDetections,

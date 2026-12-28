@@ -55,6 +55,7 @@ import type {
   PayloadIndicatorRow,
   PayloadAnalysisRunRow,
   AnalysisRunsPage,
+  CaptureCoverage,
   AnalysisRunsQuery,
   PayloadRunsPage,
   RelatedRuns,
@@ -313,6 +314,9 @@ export interface Queries {
     asOf: string,
   ) => Promise<{ acknowledged: number; remaining: number }>
   getSourceHealth: () => Promise<SourceHealth>
+  /** The complete files each sensor captured, alone and with others, over 1, 7
+   * or 30 days (apiary-dashboard#730). */
+  getCaptureCoverage: (days: number, tz?: string) => Promise<CaptureCoverage>
   /** APIARY#4339: version, age, last sync and state of every upstream rule and knowledge feed. */
   getFeeds: () => Promise<FeedFreshness>
   /** APIARY#4339 feeds-2: per indicator, what every upstream feed and lookup service says (hashes, IPs and domains only). */

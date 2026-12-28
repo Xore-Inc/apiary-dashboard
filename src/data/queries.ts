@@ -222,6 +222,11 @@ const getCapeRunsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCapeRuns', data)) as Json)
 export const getCapeRuns = announced('getCapeRuns', getCapeRunsFn) as Queries['getCapeRuns']
 
+const getCaptureCoverageFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCaptureCoverage', data)) as Json)
+export const getCaptureCoverage = announced('getCaptureCoverage', getCaptureCoverageFn) as Queries['getCaptureCoverage']
+
 const getClusterFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getCluster', data)) as Json)
