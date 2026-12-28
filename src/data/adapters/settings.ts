@@ -7,6 +7,7 @@
 // its default, and neither widens a page type.
 import type {
   AuditEntry,
+  AuditHealth,
   CapturedMail,
   ConfigProblems,
   ConfigRevision,
@@ -580,6 +581,16 @@ export function configRollbackBody(
   return Number.isInteger(revision) && revision >= 0 ? { revision } : null
 }
 
+export const auditHealth = ({ health }: AuditWire): AuditHealth | null =>
+  health
+    ? {
+        degraded: health.degraded,
+        failed: health.failed,
+        lastFailedAt: health.last_failed_at ?? '',
+        oldestRecordAt: health.oldest_record_at ?? '',
+      }
+    : null
+
 /** GET /api/v1/audit. There is no id on the wire — the log is JSONL with no
  * key — so the row's `id` is derived from its position, which is stable for
  * a given page of a given log.
@@ -862,6 +873,7 @@ export function settingsData(parts: {
     services: services(parts.services).services,
     history: configHistory(parts.history),
     audit: auditEntries(parts.audit),
+    auditHealth: auditHealth(parts.audit),
     config: dashboardConfig(parts.config),
     configSet: configSetFields(parts.config),
     reporter: reporterStats(parts.reporter),
