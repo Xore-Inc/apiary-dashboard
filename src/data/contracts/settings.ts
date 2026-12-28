@@ -519,6 +519,28 @@ export interface MailAttachmentWire {
   sha256: string
 }
 
+/** mail_inventory.rs `Occurrences` (APIARY#4716): every attachment
+ * occurrence against the payload inventory, attached messages included. */
+export interface MailInventoryWire {
+  rows: {
+    part: string
+    filename: string
+    content_type: string
+    size_bytes: number
+    sha256: string
+    inventory: string
+    inventory_label: string
+    /** The inventory's id of the payload, when it has a record of it. */
+    payload: string | null
+    unopened: boolean
+  }[]
+  left_out: number
+  distinct: number
+  stored: number
+  unresolved: number
+  message_cut: boolean
+}
+
 /** GET /api/v1/mail/{session_id}. One response carries both the summary and
  * the detail — there is no query flag and no second endpoint; the page's
  * two seam functions read the same document.
@@ -543,6 +565,8 @@ export interface MailWire {
   /** The Date header as sent, RFC 3339; "" when the message carried none. */
   date: string
   message_id: string
+  /** For a verified administrator; absent from an older backend. */
+  inventory?: MailInventoryWire
   body_text: string
   attachments: MailAttachmentWire[]
   eml_base64: string

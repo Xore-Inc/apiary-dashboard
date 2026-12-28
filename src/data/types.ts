@@ -3370,6 +3370,28 @@ export interface CapturedMail {
     sizeBytes: number
     sha256: string
   }>
+  /** Where the backend matched the attachments against the payload
+   * inventory; absent for a reader it does not tell. */
+  inventory?: MailInventory
+}
+
+export interface MailInventory {
+  rows: Array<{
+    /** Where the part sits in the message, as IMAP numbers parts. */
+    part: string
+    filename: string
+    contentType: string
+    sizeBytes: number
+    sha256: string
+    state: string
+    label: string
+    payload: string | null
+    unopened: boolean
+  }>
+  leftOut: number
+  distinct: number
+  stored: number
+  messageCut: boolean
 }
 
 export interface MailAddress {
