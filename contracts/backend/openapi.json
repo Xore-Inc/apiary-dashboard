@@ -963,6 +963,111 @@
         ]
       }
     },
+    "/api/v1/analysis/performance": {
+      "get": {
+        "operationId": "get_api_v1_analysis_performance",
+        "parameters": [
+          {
+            "description": "Attempts queued in this window: `all`, or a duration such as `24h` or `7d`. from/to replace it.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window start, RFC 3339, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window end, RFC 3339, exclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Split each analyzer further: `recipe` (saved selection and its revision) or `kind` (payload kind).",
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Operator identity the BFF forwards. The caller's own runs; a verified administrator's include every account's.",
+            "in": "header",
+            "name": "X-Actor-Username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "How long the workbench's attempts waited and worked, per analyzer: p50 and p95 with the number of attempts behind each, and what is missing (APIARY#4708).",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
     "/api/v1/analysis/runs": {
       "get": {
         "operationId": "get_api_v1_analysis_runs",
@@ -12953,6 +13058,55 @@
         ]
       }
     },
+    "/api/v1/port-demand": {
+      "get": {
+        "operationId": "get_api_v1_port_demand",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "502": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Elasticsearch (or a sibling it proxies) refused or failed the query."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "Ports asked for while nothing answers, ranked over the last 14 days (administrators).",
+        "tags": [
+          "other"
+        ]
+      }
+    },
     "/api/v1/preferences": {
       "get": {
         "operationId": "get_api_v1_preferences",
@@ -21023,6 +21177,112 @@
           }
         ],
         "summary": "What one sandbox analyzer of a run recorded, for the run view (#4182): its output excerpts (standard output by section, logcat included; standard error; the runner's log), the files it created or changed with their content previews, and the files it exported with their download links.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/workbench/runs/{id}/related": {
+      "get": {
+        "operationId": "get_api_v1_workbench_runs__id__related",
+        "parameters": [
+          {
+            "description": "Workbench run id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page; 20 samples each.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Operator identity the BFF forwards.",
+            "in": "header",
+            "name": "X-Actor-Username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Success: `{run_id, sha256, ranking, basis, notice, recorded: [{kind, label, count, recorded, text}], compared: {samples, runs, text}, not_counted: [{kind, label, value, samples, text}], not_counted_total, pager: {page, pages, total, size}, empty_text, rows: [{id, sha256, name, run_id, href, started, runs, runs_text, reason, shared_text, evidence: [{id, kind, label, value, here, there, run_id}], evidence_total, evidence_note, differs: [{kind, label, only_here, only_there, text}], not_recorded, setup: {comparable, here, there, text}}]}`. One row per sample. Only runs the caller may open are compared and counted."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the query string is not acceptable."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "No accepted credential, or (under ACTOR_ASSERTION_MODE=enforce) a missing or invalid actor assertion; on the Workbench, also no actor identity."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No such run in the caller's scope."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Elasticsearch refused or failed a read."
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          },
+          {
+            "actorAssertion": [],
+            "serviceToken": []
+          }
+        ],
+        "summary": "The runs of other samples that share exact evidence with this run, each with its reasons (APIARY#4704).",
         "tags": [
           "reports"
         ]
