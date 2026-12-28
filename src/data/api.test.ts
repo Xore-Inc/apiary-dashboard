@@ -2738,6 +2738,53 @@ describe('services, mail and problem reports', () => {
     expect(await live('getMail')('sess-none')).toBeNull()
   })
 
+  it('carries each attachment occurrence with what the inventory said (APIARY#4716)', async () => {
+    const wire = {
+      session_id: 'sess-1',
+      body_path: 'one.eml',
+      size_bytes: 1,
+      imported_at: '',
+      from: null,
+      to: [],
+      subject: '',
+      date: '',
+      message_id: '',
+      body_text: '',
+      attachments: [],
+      eml_base64: '',
+    }
+    stub({ '/api/v1/mail/': wire })
+    expect((await live('getMail')('sess-1'))?.inventory).toBeUndefined()
+    stub({
+      '/api/v1/mail/': {
+        ...wire,
+        inventory: {
+          rows: [
+            {
+              part: '3.2',
+              filename: 'a.bin',
+              content_type: 'application/octet-stream',
+              size_bytes: 5,
+              sha256: 'ab',
+              inventory: 'stored',
+              inventory_label: 'Held in the payload inventory',
+              payload: 'ab',
+              unopened: false,
+            },
+          ],
+          left_out: 0,
+          distinct: 1,
+          stored: 1,
+          unresolved: 0,
+          message_cut: false,
+        },
+      },
+    })
+    expect((await live('getMail')('sess-1'))?.inventory?.rows[0]).toMatchObject(
+      { part: '3.2', state: 'stored', payload: 'ab' },
+    )
+  })
+
   it('lists problem reports from the store passthrough, the only endpoint that serves them', async () => {
     // The Rust tier serves only the POST and the PATCH under
     // /api/v1/problem-reports — no GET — so the list comes from the
