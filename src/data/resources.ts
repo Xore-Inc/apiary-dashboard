@@ -20,6 +20,9 @@ import {
   getAlerts,
   getAnalysisPaths,
   getWorkbenchRun,
+  getRunSubscriptions,
+  getRunSubscriptionPreview,
+  getRunUpdates,
   getRunTags,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
@@ -392,6 +395,18 @@ export const workbenchRunQuery = resource(
   'live',
 )
 /** APIARY#4399: the tags on a run. */
+/** Following finished runs (APIARY#4705). */
+export const runSubscriptionsQuery = resource(
+  'getRunSubscriptions',
+  getRunSubscriptions,
+  'live',
+)
+export const runSubscriptionPreviewQuery = resource(
+  'getRunSubscriptionPreview',
+  getRunSubscriptionPreview,
+  'live',
+)
+export const runUpdatesQuery = resource('getRunUpdates', getRunUpdates, 'live')
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(

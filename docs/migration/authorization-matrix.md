@@ -227,7 +227,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (188)
+## Server queries (194)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -246,6 +246,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `deleteGeneratedReport` | 401 | 403 | allow |
 | `deleteReportDefinition` | 401 | 403 | allow |
 | `deleteRunPreset` | 401 | 403 | allow |
+| `deleteRunSubscription` | 401 | 403 | allow |
 | `endAlertSilence` | 401 | 403 | allow |
 | `generatePayloadReport` | 401 | 403 | allow |
 | `generateReport` | 401 | 403 | allow |
@@ -339,8 +340,11 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRunRecords` | 401 | 403 | allow |
 | `getRunReportLlm` | 401 | allow | allow |
 | `getRunShareAccess` | 401 | allow | allow |
+| `getRunSubscriptionPreview` | 401 | allow | allow |
+| `getRunSubscriptions` | 401 | allow | allow |
 | `getRunTags` | 401 | allow | allow |
 | `getRunTargets` | 401 | allow | allow |
+| `getRunUpdates` | 401 | allow | allow |
 | `getRunViewer` | 401 | 403 | allow |
 | `getRunViewerBehaviour` | 401 | 403 | allow |
 | `getRunViewerBehaviours` | 401 | 403 | allow |
@@ -382,6 +386,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `linkCredentialToken` | 401 | 403 | allow |
 | `listRunPresets` | 401 | 403 | allow |
 | `liveControl` | 401 | 403 | allow |
+| `markRunUpdatesRead` | 401 | 403 | allow |
 | `openSharedRun` | allow with the link's access code | allow | allow |
 | `placeCanarytoken` | 401 | 403 | allow |
 | `previewReport` | 401 | 403 | allow |
@@ -405,6 +410,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `savePreferences` | 401 | 403 | allow |
 | `saveReportDefinition` | 401 | 403 | allow |
 | `saveRunPreset` | 401 | 403 | allow |
+| `saveRunSubscription` | 401 | 403 | allow |
 | `searchAll` | 401 | allow | allow |
 | `searchHistory` | 401 | allow | allow |
 | `semanticSearch` | 401 | allow | allow |

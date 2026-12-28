@@ -119,6 +119,14 @@ export function analysisTabs(
   })
 }
 
+// ---- Watchlist --------------------------------------------------------------
+
+export const WATCHLIST_TABS: ViewTab[] = [
+  { id: 'pins', label: 'Pins', href: '/watchlist' },
+  { id: 'updates', label: 'Updates', href: '/watchlist?view=updates' },
+]
+export const watchlistTabs = family('Watchlist views', WATCHLIST_TABS)
+
 // ---- Source & pipeline health -----------------------------------------------
 
 /** What the platform reports as wrong with itself: collection health, events

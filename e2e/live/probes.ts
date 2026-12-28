@@ -117,6 +117,35 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   archiveRuns: () => [[NONE], true],
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
+  // APIARY#4705: a filter that fits nothing, and subscriptions that do not exist.
+  getRunSubscriptionPreview: () => [
+    {
+      scope: 'own',
+      payload_sha256: ZERO_HASH,
+      payload_kind: '',
+      analyzer_id: '',
+      outcome: '',
+      tag: '',
+    },
+  ],
+  getRunUpdates: () => [{}],
+  saveRunSubscription: () => [
+    {
+      id: NONE,
+      name: 'live authorization probe',
+      filter: {
+        scope: 'own',
+        payload_sha256: ZERO_HASH,
+        payload_kind: '',
+        analyzer_id: '',
+        outcome: '',
+        tag: '',
+      },
+      paused: true,
+    },
+  ],
+  deleteRunSubscription: () => [NONE],
+  markRunUpdatesRead: () => [[NONE]],
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],

@@ -190,6 +190,87 @@ export interface FacetOption {
   count: number
 }
 
+/** Which finished runs an account follows (APIARY#4705). Empty: any. */
+export interface RunFilter {
+  scope: string
+  payload_sha256: string
+  payload_kind: string
+  analyzer_id: string
+  outcome: string
+  tag: string
+}
+
+export interface RunSubscription extends Record<string, unknown> {
+  id: string
+  name: string
+  revision: number
+  filter: RunFilter
+  filter_text: string
+  paused: boolean
+  state: 'active' | 'paused' | 'limited' | 'delayed'
+  state_label: string
+  state_text: string
+  since_text: string
+  unread: number
+  total: number
+  unread_text: string
+}
+
+interface RunFilterChoice {
+  value: string
+  label: string
+}
+
+/** GET /api/v1/workbench/subscriptions: the caller's own, with what a filter
+ * can be. */
+export interface RunSubscriptions {
+  subscriptions: RunSubscription[]
+  unread: number
+  unread_text: string
+  empty_text: string
+  options: {
+    scopes: RunFilterChoice[]
+    analyzers: RunFilterChoice[]
+    outcomes: RunFilterChoice[]
+    max: number
+    kept_text: string
+  }
+}
+
+/** What a filter would follow, before it is saved. */
+export interface RunSubscriptionPreview {
+  filter: RunFilter
+  filter_text: string
+  starts_text: string
+  cadence_text: string
+  today: number
+  today_text: string
+}
+
+export interface RunUpdate extends Record<string, unknown> {
+  id: string
+  subscription_id: string
+  subscription: string
+  why: string
+  older_filter: boolean
+  run_id: string
+  href: string
+  target: string
+  analyzers: string
+  outcome: string
+  outcome_text: string
+  matched: string
+  unread: boolean
+}
+
+/** One page of the caller's inbox, newest first. */
+export interface RunUpdates {
+  rows: RunUpdate[]
+  pager: { page: number; pages: number; total: number; size: number }
+  note: string
+  empty_text: string
+}
+
 export interface CountRow extends Record<string, unknown> {
   id: string
   label: string

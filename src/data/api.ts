@@ -352,6 +352,9 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  RunSubscriptionPreview,
+  RunSubscriptions,
+  RunUpdates,
   PayloadRunsPage,
   RunRecords,
   RunViewer,
@@ -4757,6 +4760,70 @@ const getWorkbenchRun: Backend['getWorkbenchRun'] = async (id) => {
 const runTagsPath = (runId: string) =>
   `/api/v1/workbench/runs/${encodeURIComponent(runId)}/tags`
 
+// Following finished runs (APIARY#4705), handed on as the backend wrote it.
+const SUBSCRIPTIONS = '/api/v1/workbench/subscriptions'
+const subscriptionPath = (id: string) =>
+  `${SUBSCRIPTIONS}/${encodeURIComponent(id)}`
+
+const getRunSubscriptions: Backend['getRunSubscriptions'] = async (tz) =>
+  (await request<RunSubscriptions>('getRunSubscriptions', SUBSCRIPTIONS, {
+    method: 'GET',
+    search: { tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const getRunSubscriptionPreview: Backend['getRunSubscriptionPreview'] = async (
+  filter,
+) =>
+  (await request<RunSubscriptionPreview>(
+    'getRunSubscriptionPreview',
+    `${SUBSCRIPTIONS}/preview`,
+    {
+      method: 'GET',
+      search: { ...filter },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const getRunUpdates: Backend['getRunUpdates'] = async (q, tz) =>
+  (await request<RunUpdates>('getRunUpdates', `${SUBSCRIPTIONS}/updates`, {
+    method: 'GET',
+    search: { ...q, unread: q.unread ? 'true' : undefined, tz },
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const saveRunSubscription: Backend['saveRunSubscription'] = async ({
+  id,
+  ...body
+}) =>
+  (await request<{ id: string; revision: number }>(
+    'saveRunSubscription',
+    id ? subscriptionPath(id) : SUBSCRIPTIONS,
+    {
+      method: id ? 'PUT' : 'POST',
+      body,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const deleteRunSubscription: Backend['deleteRunSubscription'] = async (id) =>
+  (await request<{ deleted: string }>(
+    'deleteRunSubscription',
+    subscriptionPath(id),
+    { method: 'DELETE', user: callerOf(), missing: 'throw' },
+  ))!
+
+const markRunUpdatesRead: Backend['markRunUpdatesRead'] = async (ids) =>
+  (await request<{ marked: number }>(
+    'markRunUpdatesRead',
+    `${SUBSCRIPTIONS}/updates/read`,
+    { method: 'POST', body: { ids }, user: callerOf(), missing: 'throw' },
+  ))!
+
 const getRunTags: Backend['getRunTags'] = (runId) =>
   get<RunTagsWire>(
     'getRunTags',
@@ -5749,6 +5816,12 @@ const LIVE: Backend = {
   getRequestExplanation,
   requestExplanation,
   getRunFamilyHints,
+  getRunSubscriptions,
+  getRunSubscriptionPreview,
+  getRunUpdates,
+  saveRunSubscription,
+  deleteRunSubscription,
+  markRunUpdatesRead,
   getRunTags,
   addRunTag,
   removeRunTag,
