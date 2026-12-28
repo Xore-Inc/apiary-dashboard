@@ -199,7 +199,10 @@ export function WorldMap({ points }: { points: MapPoint[] }) {
           fillColor: DATA_INK,
           fillOpacity: isCluster ? 0.75 : 0.55,
         })
-        circle.bindTooltip(isCluster ? `${label}. Click to zoom in.` : label, {
+        // As text: Leaflet reads a string as HTML.
+        const words = document.createElement('span')
+        words.textContent = isCluster ? `${label}. Click to zoom in.` : label
+        circle.bindTooltip(words, {
           direction: 'top',
           offset: [0, -marker.radius],
         })
