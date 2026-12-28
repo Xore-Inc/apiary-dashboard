@@ -244,6 +244,9 @@ import type {
   StorePage,
 } from './contracts/monitor'
 import type {
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -268,6 +271,7 @@ import type {
   WorkbenchRunListWire,
   ArchiveRunsWire,
   RunPresetEnvelopeWire,
+  RunPlacementWire,
   RunPresetListWire,
   RunPresetPrefsEnvelopeWire,
   RunShareWire,
@@ -914,6 +918,8 @@ async function request<T>(
     mounted?: boolean
     user?: Caller
     missing?: 'null' | 'throw'
+    /** Statuses that are the backend refusing this input, with its reason. */
+    refused?: number[]
     /** Send an empty value as `key=` rather than leaving it out. */
     keepEmpty?: boolean
   },
@@ -955,7 +961,11 @@ async function request<T>(
   if (!response.ok) {
     const retryAfter = retryAfterSeconds(response.headers.get('retry-after'))
     throw new ApiError(
-      response.status === 404 ? 'missing' : kindOf(response.status),
+      response.status === 404
+        ? 'missing'
+        : opts.refused?.includes(response.status)
+          ? 'invalid'
+          : kindOf(response.status),
       endpoint,
       {
         ...(retryAfter ? { retryAfter } : {}),
@@ -993,7 +1003,7 @@ const postValue = async <T>(
   endpoint: string,
   path: string,
   body: unknown,
-  opts: { mounted?: boolean; user?: Caller } = {},
+  opts: { mounted?: boolean; user?: Caller; refused?: number[] } = {},
 ): Promise<T> => {
   const answer = await request<T>(endpoint, path, {
     method: 'POST',
@@ -3216,6 +3226,71 @@ const requestScope = new AsyncLocalStorage<{
  * internal caller, which is what `actorHeaders` omits headers for. */
 const callerOf = (): Caller => requestScope.getStore()?.user
 
+// ---- Archive selections (apiary-dashboard#673) ------------------------------
+
+const ARCHIVES = '/api/v1/workbench/archive-selections'
+
+const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
+  (await get<ArchiveSelectionListWire>(
+    'getArchiveSelections',
+    ARCHIVES,
+    {},
+    { mounted: true, user: callerOf() },
+  )) ?? { selections: [] }
+
+const getArchiveSelection: Backend['getArchiveSelection'] = async (id, q) =>
+  get<ArchiveSelectionWire>(
+    'getArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}`,
+    { q },
+    { mounted: true, user: callerOf() },
+  )
+
+/** A choice the backend refuses (409, 410) says why, as a 400 does. */
+const archiveWrite = () => ({
+  mounted: true,
+  user: callerOf(),
+  refused: [409, 410, 429],
+})
+
+const createArchiveSelection: Backend['createArchiveSelection'] = async (
+  sha256,
+) =>
+  postValue<ArchiveSelectionWire>(
+    'createArchiveSelection',
+    ARCHIVES,
+    { sha256 },
+    archiveWrite(),
+  )
+
+const approveArchiveSelection: Backend['approveArchiveSelection'] = async (
+  id,
+  approval,
+) =>
+  postValue<ArchiveApprovalWire>(
+    'approveArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/approve`,
+    {
+      revision: approval.revision,
+      members: approval.members.map((m) => ({
+        member: m.member,
+        analyzers: m.analyzers.map((analyzer_id) => ({ analyzer_id })),
+      })),
+    },
+    archiveWrite(),
+  )
+
+const declineArchiveSelection: Backend['declineArchiveSelection'] = async (
+  id,
+) => {
+  await postValue(
+    'declineArchiveSelection',
+    `${ARCHIVES}/${encodeURIComponent(id)}/decline`,
+    {},
+    archiveWrite(),
+  )
+}
+
 /** POST /api/v1/workbench/runs. Mounted, and it forwards the session's
  * actor: workbench_api.rs's `require_actor` rejects a missing or blank
  * `x-actor-username` with a JSON 401, and takes run ownership from it.
@@ -3647,6 +3722,32 @@ const getDomainIntel: Backend['getDomainIntel'] = async (domain) => {
     fromCache: wire?.from_cache === true,
     reason: str(wire?.reason) || (wire ? '' : 'no answer'),
   }
+}
+
+/** GET /api/v1/workbench/placement (APIARY#4673): the backend checks the three values as it would for a run. */
+const getRunPlacement: Backend['getRunPlacement'] = async (
+  route,
+  startLocation,
+  startSubfolder,
+  workingDirectory,
+) => {
+  const wire = await get<RunPlacementWire>(
+    'getRunPlacement',
+    '/api/v1/workbench/placement',
+    {
+      route,
+      start_location: startLocation,
+      start_subfolder: startSubfolder,
+      working_directory: workingDirectory,
+    },
+    { mounted: true, user: callerOf() },
+  )
+  return wire
+    ? {
+        sampleFolder: wire.sample_folder,
+        workingDirectory: wire.working_directory,
+      }
+    : null
 }
 
 /** GET /api/v1/workbench/automation-profiles (APIARY#4338). */
@@ -5910,6 +6011,11 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getArchiveSelections,
+  getArchiveSelection,
+  createArchiveSelection,
+  approveArchiveSelection,
+  declineArchiveSelection,
   startAnalysisRun,
   runAgain,
   listRunPresets,
@@ -5929,6 +6035,7 @@ const LIVE: Backend = {
   getReputation,
   getLiveStream,
   getAutomationProfiles,
+  getRunPlacement,
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,

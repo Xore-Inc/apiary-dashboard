@@ -18,6 +18,7 @@ import type {
   LiveControlResult,
   LiveStream,
   AgentCampaign,
+  RunPlacement,
   RunPreset,
   RunPresetPrefs,
   SaveRunPresetInput,
@@ -179,6 +180,10 @@ import type {
   TrailKind,
 } from './contracts/findings'
 import type {
+  ArchiveApproval,
+  ArchiveApprovalWire,
+  ArchiveSelectionListWire,
+  ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,
   RunTagsWire,
@@ -476,6 +481,18 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** apiary-dashboard#673: list an archive, choose members, then queue them. */
+  getArchiveSelections: () => Promise<ArchiveSelectionListWire>
+  getArchiveSelection: (
+    id: string,
+    q: string,
+  ) => Promise<ArchiveSelectionWire | null>
+  createArchiveSelection: (sha256: string) => Promise<ArchiveSelectionWire>
+  approveArchiveSelection: (
+    id: string,
+    approval: ArchiveApproval,
+  ) => Promise<ArchiveApprovalWire>
+  declineArchiveSelection: (id: string) => Promise<void>
   startAnalysisRun: (config: AnalysisRunConfig) => Promise<{
     run: WorkbenchRun
     reused: boolean
@@ -581,6 +598,13 @@ export interface Queries {
   /** APIARY#4338: ATT&CK reference rows for ids derived from observed behaviour; unknown ids are absent. */
   getAttackTechniques: (ids: string[]) => Promise<AttackTechnique[]>
   getDomainIntel: (domain: string) => Promise<DomainIntel>
+  /** APIARY#4673: where a file run would put the sample and start it. */
+  getRunPlacement: (
+    route: string,
+    startLocation: string,
+    startSubfolder: string,
+    workingDirectory: string,
+  ) => Promise<RunPlacement | null>
   /** APIARY#4338: the team's automation profiles and each payload type's default. */
   getAutomationProfiles: () => Promise<AutomationProfiles | null>
   saveAutomationProfile: (

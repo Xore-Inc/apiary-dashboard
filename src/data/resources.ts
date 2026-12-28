@@ -19,6 +19,8 @@ import {
   getTrail,
   getAlerts,
   getAnalysisPaths,
+  getArchiveSelection,
+  getArchiveSelections,
   getWorkbenchRun,
   getRunTags,
   getRunNotes,
@@ -34,6 +36,7 @@ import {
   getAnalyzerCatalog,
   listRunPresets,
   getAutomationProfiles,
+  getRunPlacement,
   getLiveStream,
   getAttackTechniques,
   getDomainIntel,
@@ -555,6 +558,18 @@ export const runViewerDebugQuery = resource(
   getRunViewerDebug,
   'normal',
 )
+/** apiary-dashboard#673. */
+export const archiveSelectionsQuery = resource(
+  'getArchiveSelections',
+  getArchiveSelections,
+  'live',
+)
+export const archiveSelectionQuery = resource(
+  'getArchiveSelection',
+  getArchiveSelection,
+  'slow',
+)
+
 /** The workbench tab's own regions: the operator's newest runs, and the GPU
  * queue they wait in (live: a run's progress is why the tab is open). */
 export const recentWorkbenchRunsQuery = resource(
@@ -586,6 +601,13 @@ export const runPresetsQuery = resource(
   'listRunPresets',
   listRunPresets,
   'normal',
+)
+/** APIARY#4673: the run dialog's preview; a refusal is an answer, shown at the field. */
+export const runPlacementQuery = resource(
+  'getRunPlacement',
+  (...args: Parameters<typeof getRunPlacement>) =>
+    orRefused(args[0], getRunPlacement(...args)),
+  'slow',
 )
 /** APIARY#4338: ATT&CK rows for technique ids. */
 export const attackTechniquesQuery = resource(

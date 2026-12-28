@@ -75,6 +75,9 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   // Who gets the alert mail, and the alert silences (APIARY#4477).
   'getAlertDelivery',
   'getDeadLetters',
+  // The members of a captured archive (apiary-dashboard#673).
+  'getArchiveSelections',
+  'getArchiveSelection',
 ])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */
