@@ -287,6 +287,34 @@ export interface DeliveryHealthWire {
   updated_at: string
 }
 
+export type CaptureWindowWire = {
+  from: string
+  to: string
+  state: string
+  lost: number
+  total: number
+  loss_ratio: number | null
+  covered_seconds: number
+  samples: number
+  reset: boolean
+}
+
+export interface CaptureCollectorWire {
+  id: string
+  label: string
+  state: string
+  sustained_loss: boolean
+  measure: string
+  volume_unit: string
+  min_volume: number
+  interval_seconds: number
+  source: string
+  last_sample: string
+  last_ingest: string
+  /** Newest first. */
+  windows: CaptureWindowWire[]
+}
+
 /** Every observed file is in exactly one outcome; only outcomes that
  * happened are listed, in the backend's order and words. */
 export type FileDispositionsWire = {
@@ -357,6 +385,12 @@ export interface SourceHealthWire {
     seen_not_captured: number
     state: string
   }>
+  /** APIARY#4654: capture-loss windows per collector. Absent on a backend older than that change. */
+  capture?: {
+    window_seconds: number
+    loss_threshold: number
+    collectors: CaptureCollectorWire[]
+  }
   /** APIARY#4670: what became of every file the proxy sensor saw in the last
    * 24 h. Null when it could not be read; absent on an older backend. */
   file_dispositions?: FileDispositionsWire | null

@@ -211,6 +211,7 @@ export function sourceHealth(wire: SourceHealthWire): SourceHealth {
     })),
     fileDispositions: wire.file_dispositions ?? null,
     fleetInternal24h: wire.fleet_internal_24h ?? 0,
+    capture: wire.capture,
     workbench: {
       coverage: wire.workbench?.coverage,
       inspected: wire.workbench?.inspected,
