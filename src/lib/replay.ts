@@ -18,6 +18,9 @@ export interface Recorded {
   events: Raw[]
   /** Epoch seconds of each event, same order (alert times are ISO strings in the feed). */
   times: number[]
+  /** Each event's place in the file (hello and end not counted), same order:
+   * what a note names it by. */
+  indices: number[]
   end: Raw | null
   first: number
   last: number
@@ -64,6 +67,7 @@ export function parseRecorded(text: string): Recorded {
     hello,
     events: rows.map((r) => r.e),
     times,
+    indices: rows.map((r) => r.i),
     end,
     first:
       typeof hello?.first_event === 'number' && hello.first_event > 0
@@ -113,8 +117,14 @@ export class ReplayCursor {
   constructor(private readonly rec: Recorded) {}
 
   at(epoch: number): WorkspaceState {
-    const n =
-      epoch === Infinity ? this.rec.events.length : countUntil(this.rec, epoch)
+    return this.first(
+      epoch === Infinity ? this.rec.events.length : countUntil(this.rec, epoch),
+    )
+  }
+
+  /** The state after the first `n` events: stops between two events of one
+   * time, which a position in time cannot. */
+  first(n: number): WorkspaceState {
     if (n === this.n) return this.state
     if (n < this.n || this.n < 0) {
       this.state = applyEvents(

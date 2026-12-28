@@ -93,11 +93,17 @@ export function RecordedScreen({
   rec,
   label,
   onPosition,
+  jump,
+  onUserMove,
 }: {
   src: string
   rec: Recorded
   label: string
   onPosition: (epoch: number) => void
+  /** Go to this epoch time (a note was opened); a new object jumps, once. */
+  jump?: { epoch: number } | null
+  /** The viewer moved the replay: play, scrub, a mark or "Show all". */
+  onUserMove?: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const start =
@@ -133,6 +139,16 @@ export function RecordedScreen({
     [duration],
   )
 
+  // Once per opened note: `seek` changes when the video's length arrives.
+  const jumped = useRef<{ epoch: number } | null>(null)
+  useEffect(() => {
+    if (!jump || jumped.current === jump) return
+    jumped.current = jump
+    video.current?.pause()
+    setShowAll(false)
+    seek(jump.epoch - start)
+  }, [jump, seek, start])
+
   useEffect(() => {
     if (video.current) video.current.playbackRate = Number(speed)
   }, [speed])
@@ -140,6 +156,7 @@ export function RecordedScreen({
   const toggle = () => {
     const v = video.current
     if (!v) return
+    onUserMove?.()
     if (v.paused)
       void v
         .play()
@@ -208,7 +225,10 @@ export function RecordedScreen({
             max={Math.ceil(duration)}
             step={1}
             formatValue={(v: number) => `+${clock(v)}`}
-            onChange={(v: number) => seek(v)}
+            onChange={(v: number) => {
+              onUserMove?.()
+              seek(v)
+            }}
           />
         </StackItem>
       </HStack>
@@ -226,7 +246,10 @@ export function RecordedScreen({
         <Switch
           label="Show all"
           value={showAll}
-          onChange={setShowAll}
+          onChange={(on) => {
+            onUserMove?.()
+            setShowAll(on)
+          }}
           size="sm"
         />
       </HStack>
@@ -238,7 +261,10 @@ export function RecordedScreen({
           onItemClick={(e) => {
             const value = (e.data as { value?: [number, string] } | undefined)
               ?.value
-            if (value) seek(value[0])
+            if (value) {
+              onUserMove?.()
+              seek(value[0])
+            }
           }}
         />
       ) : (
