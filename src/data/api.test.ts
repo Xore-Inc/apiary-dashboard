@@ -333,6 +333,7 @@ describe('which queries the real backend answers', () => {
         'getRecordFields',
         'getAnalysisRuns',
         'getPayloadRuns',
+        'getRelatedRuns',
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
@@ -413,12 +414,18 @@ describe('which queries the real backend answers', () => {
         'getSourceIdentity',
         'getSourceNetwork',
         'getSourcesPage',
+        'getSourcesGeography',
         'getRunFamilyHints',
         'getRequestExplanation',
         'requestExplanation',
         'getRunTags',
         'addRunTag',
         'removeRunTag',
+        // notes on a run's recording (APIARY#4666)
+        'getRunNotes',
+        'addRunNote',
+        'editRunNote',
+        'removeRunNote',
         'getSourceSessions',
         'getSessionSummary',
         'getTimelinePage',
@@ -441,6 +448,8 @@ describe('which queries the real backend answers', () => {
         'getSensorDetail',
         'getSensorEvents',
         'getSourceHealth',
+        'getCaptureCoverage',
+        'getPortDemand',
         'getFeeds',
         'getDetections',
         'getTopology',
@@ -2343,12 +2352,11 @@ describe('the settings page, composed by the backend in one read (#578)', () => 
     })
   })
 
-  it('APIARY#3976: a viewer reads the settings without the config history', async () => {
-    // The backend leaves the admin-only part out (null) for a viewer.
-    stub({ '/api/v1/settings/page': settingsPage({ history: null }) })
-    const out = await liveAs('getSettings', VIEWER_CALLER)()
-    expect(out.config.revision).toBe(14)
-    expect(out.history).toEqual([])
+  it('apiary-dashboard#714: a viewer reads nothing of the administration page', async () => {
+    stub({ '/api/v1/settings/page': settingsPage({}) })
+    await expect(liveAs('getSettings', VIEWER_CALLER)()).rejects.toMatchObject({
+      kind: 'forbidden',
+    })
   })
 
   it('fails the whole read when the backend could not read a part, rather than building a panel of defaults', async () => {
@@ -5496,7 +5504,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         '/api/v1/campaigns': fail(404),
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(views.protocols).toBeNull()
     expect(views.credentials).toBeNull()
     expect(views.feeds).toBeNull()
@@ -5508,9 +5516,19 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
     expect(views.osDistribution?.length).toBeGreaterThan(0)
   })
 
+  it('asks the backend for the open view and section alone (APIARY#4679)', async () => {
+    const calls = stub(monitorFixtures())
+    await live('getOverviewViews')('threats', 'traffic')
+    await live('getOverviewViews')('health', '')
+    expect(calls.map((url) => new URL(url).search)).toEqual([
+      '?view=threats&section=traffic',
+      '?view=health',
+    ])
+  })
+
   it('fills the deep-dive tabs the dashboard endpoint and the chart routes carry', async () => {
     const calls = stub(monitorFixtures())
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     const paths = calls.map((url) => new URL(url).pathname)
     // One read (#578): the backend composes the dashboard, payloads,
     // campaigns and sixteen charts. No sensor catalog and no attack-vectors
@@ -5575,7 +5593,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         },
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(calls.map((url) => new URL(url).pathname)).not.toContain(
       '/api/v1/attack-vectors',
     )
@@ -5597,14 +5615,14 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         ],
       }),
     )
-    expect((await live('getOverviewViews')()).conformance).toEqual([
+    expect((await live('getOverviewViews')('', '')).conformance).toEqual([
       { time: '2026-11-12T01:00:00.000Z', '(none)': 24, http: 3 },
     ])
   })
 
   it('leaves the conformance view unavailable when its chart route has no answer', async () => {
     stub(monitorFixtures({ '/api/v1/charts/anomaly-trend': fail(404) }))
-    expect((await live('getOverviewViews')()).conformance).toBeNull()
+    expect((await live('getOverviewViews')('', '')).conformance).toBeNull()
   })
 
   it('leaves a chart whose route has no answer unavailable, not an empty list', async () => {
@@ -5616,7 +5634,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
         '/api/v1/charts/netflow-bytes': fail(404),
       }),
     )
-    const views = await live('getOverviewViews')()
+    const views = await live('getOverviewViews')('', '')
     expect(views.tls).toBeNull()
     expect(views.netflowBytes).toBeNull()
     expect(views.ssh).toEqual([])
@@ -6103,7 +6121,7 @@ describe('the Monitor slice reads the endpoints the Rust tier actually serves', 
       ],
       [
         'getOverviewViews',
-        () => live('getOverviewViews')(),
+        () => live('getOverviewViews')('', ''),
         { '/api/v1/overview/views': fail(502) },
       ],
       [
@@ -6419,18 +6437,6 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       range_text: '26–50 of 61',
       filters: { q: 'nl' },
       stats: { countries: null, countries_display: 'Unavailable' },
-      by_country: [],
-      country_coverage: {
-        window_days: 10,
-        exclusions: ['internal_probe', 'missing_source_ip'],
-        as_of: '2026-12-16T09:00:00.000Z',
-        complete: false,
-        eligible_events: null,
-        unknown_events: null,
-        other_known_events: null,
-      },
-      map_window_hours: 24,
-      map_points: [],
       listed_note: null,
       empty_text: '',
     }
@@ -6444,10 +6450,25 @@ describe('the sources slice reads the endpoints the Rust tier actually serves', 
       }),
     ).toEqual(answer)
     expect(calls).toHaveLength(1)
+    // Never the map with it (APIARY#4684).
     expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      view: 'rows',
       q: 'nl',
       page: '2',
       size: '25',
+      tz: 'Europe/Berlin',
+    })
+  })
+
+  it('getSourcesGeography hands the map and the totals on unchanged (#715)', async () => {
+    const answer = {
+      map: { state: 'current', points: [], coverage: null },
+      countries: { state: 'unavailable', total: null, rows: [] },
+    }
+    const calls = stub({ '/api/v1/sources/geography': answer })
+    expect(await live('getSourcesGeography')('Europe/Berlin')).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
       tz: 'Europe/Berlin',
     })
   })
@@ -7397,6 +7418,43 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
       const url = new URL(calls[0])
       expect(url.origin).toBe('http://backend-service-mounted')
       expect(Object.fromEntries(url.searchParams)).toEqual({ tz: 'UTC' })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+})
+
+describe('capture coverage (#730): one backend read, handed on', () => {
+  it('asks for one period and returns the answer unchanged', async () => {
+    const answer = { window: { days: 30 }, fleet: { complete: 3 }, sensors: [] }
+    const calls = stub({ '/api/v1/source-health/capture-coverage': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const data = await liveQuery('getCaptureCoverage', viewer)!(30, 'UTC')
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      days: '30',
+      tz: 'UTC',
+    })
+  })
+})
+
+describe('related runs (#732): one mounted backend read, handed on', () => {
+  it('asks for one page of one run and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { run_id: 'run_a', ranking: 'exact-evidence-1', rows: [] }
+      const calls = stub({ '/api/v1/workbench/runs/run_a/related': answer })
+      const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+      const data = await liveQuery('getRelatedRuns', admin)!('run_a', 2, 'UTC')
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        page: '2',
+        tz: 'UTC',
+      })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }

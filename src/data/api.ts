@@ -277,6 +277,8 @@ import type {
   RequestExplanationWire,
   FamilyHintsWire,
   RunTagsWire,
+  RunNotesWire,
+  NewRunNote,
   AutomationProfileWire,
   AutomationProfilesWire,
   LiveFeedGrantWire,
@@ -314,6 +316,7 @@ import type {
   SourcesPageWire,
 } from './contracts/sources'
 import type { Backend, Caller } from './backend'
+import type { PortDemand } from './queries.contract'
 import type {
   CanaryDetail,
   RecordFields,
@@ -353,7 +356,9 @@ import type {
   FeedQuota,
   FeedSource,
   AnalysisRunsPage,
+  CaptureCoverage,
   PayloadRunsPage,
+  RelatedRuns,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -371,6 +376,7 @@ import type {
   RunTargets,
   AttackersPage,
   PayloadsListPage,
+  SourcesGeography,
   SourcesListPage,
   ShellSummary,
   OverviewPageQuery,
@@ -1926,7 +1932,8 @@ export const liveRow = pageEvent
  * The page's `mapPoints` is the OTHER endpoint (see `fetchMapPoints`): two
  * calls, joined here because the page reads one loader. */
 /** GET /api/v1/sources/page (#578): the Attack sources page, filtered,
- * totalled and paged by the backend with the map's pins in the same answer. */
+ * totalled and paged by the backend. The map is a read of its own (APIARY#4684),
+ * so that no filter or page sends it again. */
 const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
   (await request<SourcesListPage>('getSourcesPage', '/api/v1/sources/page', {
     method: 'GET',
@@ -1935,10 +1942,18 @@ const getSourcesPage: Backend['getSourcesPage'] = async (query) =>
       page: query.page,
       size: query.size,
       tz: query.tz,
+      view: 'rows',
     },
     user: callerOf(),
     missing: 'throw',
   }))!
+
+const getSourcesGeography: Backend['getSourcesGeography'] = async (tz) =>
+  (await request<SourcesGeography>(
+    'getSourcesGeography',
+    '/api/v1/sources/geography',
+    { method: 'GET', search: { tz }, user: callerOf(), missing: 'throw' },
+  ))!
 
 /** GET /api/v1/attackers/page (#578): one page of attacker identities with
  * the store's real totals, every value written out by the backend. */
@@ -2652,6 +2667,20 @@ const getSourceHealth: Backend['getSourceHealth'] = async () =>
     (await get<SourceHealthWire>('getSourceHealth', '/api/v1/source-health')) ??
       EMPTY_HEALTH,
   )
+
+/** GET /api/v1/source-health/capture-coverage (apiary-dashboard#730), handed
+ * on as the backend wrote it. */
+const getCaptureCoverage: Backend['getCaptureCoverage'] = async (days, tz) =>
+  (await request<CaptureCoverage>(
+    'getCaptureCoverage',
+    '/api/v1/source-health/capture-coverage',
+    {
+      method: 'GET',
+      search: { days, tz },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
 
 /** GET /api/v1/topology/page `view`: the fleet's shape joined with each
  * sensor's feed (source health) and each container's state (services), as
@@ -3435,6 +3464,7 @@ const getReputation: Backend['getReputation'] = async (query) => {
   if (query.domains?.length)
     search.domains = query.domains.slice(0, 100).join(',')
   if (!Object.keys(search).length) return {}
+  if (query.tz) search.tz = query.tz
   const wire = await get<ReputationWire>(
     'getReputation',
     '/api/v1/reputation',
@@ -3912,7 +3942,7 @@ const setRunChild: Backend['setRunChild'] = async (
 ) => {
   const wire = await postValue<WorkbenchRunEnvelopeWire>(
     'setRunChild',
-    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${action}`,
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/children/${encodeURIComponent(analyzerId)}/${encodeURIComponent(action)}`,
     {},
     { mounted: true, user: callerOf() },
   )
@@ -4100,6 +4130,9 @@ const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
     count: pair.count,
   }))
 }
+
+const getPortDemand: Backend['getPortDemand'] = async () =>
+  (await get<PortDemand>('getPortDemand', '/api/v1/port-demand')) ?? null
 
 const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
   const wire = await get<GhidraRunDetailWire>(
@@ -4361,6 +4394,21 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
     {
       method: 'GET',
       search: { tz },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+/** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
+ * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
+  (await request<RelatedRuns>(
+    'getRelatedRuns',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/related`,
+    {
+      method: 'GET',
+      search: { page, tz },
       mounted: true,
       user: callerOf(),
       missing: 'throw',
@@ -4808,6 +4856,58 @@ const removeRunTag: Backend['removeRunTag'] = async (runId, tagId) =>
     { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** APIARY#4666: notes on moments of a run's recording. The backend that
+ * holds the run's files answers, and its answer is handed on as it is. */
+const runNotesPath = (runId: string, analyzer: string) =>
+  `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzer)}/notes`
+
+const getRunNotes: Backend['getRunNotes'] = (runId, analyzer) =>
+  get<RunNotesWire>(
+    'getRunNotes',
+    runNotesPath(runId, analyzer),
+    {},
+    { mounted: true, user: callerOf() },
+  )
+
+const addRunNote: Backend['addRunNote'] = async (runId, analyzer, note) =>
+  (await request<RunNotesWire>('addRunNote', runNotesPath(runId, analyzer), {
+    method: 'POST',
+    body: note satisfies NewRunNote,
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const editRunNote: Backend['editRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+  text,
+  version,
+) =>
+  (await request<RunNotesWire>(
+    'editRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    {
+      method: 'PUT',
+      body: { text, version },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
+const removeRunNote: Backend['removeRunNote'] = async (
+  runId,
+  analyzer,
+  noteId,
+) =>
+  (await request<RunNotesWire>(
+    'removeRunNote',
+    `${runNotesPath(runId, analyzer)}/${encodeURIComponent(noteId)}`,
+    { method: 'DELETE', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
+
 /** APIARY#4399: the backend's answer is handed on as it is. */
 const getRunFamilyHints: Backend['getRunFamilyHints'] = (runId) =>
   get<FamilyHintsWire>(
@@ -4962,15 +5062,16 @@ const getOverviewPage = (async (query: OverviewPageQuery) =>
  * them properly — `/api/v1/payloads?aggs=sources` (evidence's own query) and
  * `/api/v1/campaigns?size=15` — which is the same move the evidence and
  * sources slices already make. */
-const getOverviewViews: Backend['getOverviewViews'] = async () => {
-  // GET /api/v1/overview/views (#578): the overview dashboard, 15 payloads
-  // with their sources, 15 campaigns and the sixteen charts, in one read.
+const getOverviewViews: Backend['getOverviewViews'] = async (view, section) => {
+  // GET /api/v1/overview/views (#578): the deep-dive views' read. With a view
+  // and section the backend reads only what that region draws; the rest comes
+  // back empty (APIARY#4679).
   const page = await get<{
     dashboard: Dashboard | null
     payloads: PayloadPageWire | null
     campaigns: CampaignPageWire | null
     charts: { [TChart in ChartName]?: Charts[TChart] | null }
-  }>('getOverviewViews', '/api/v1/overview/views')
+  }>('getOverviewViews', '/api/v1/overview/views', { view, section })
   const chart = <TChart extends ChartName>(name: TChart) =>
     page?.charts[name] ?? null
   const dashboard = page?.dashboard ?? null
@@ -5779,6 +5880,10 @@ const LIVE: Backend = {
   getRunTags,
   addRunTag,
   removeRunTag,
+  getRunNotes,
+  addRunNote,
+  editRunNote,
+  removeRunNote,
   getPayloadAnalysisSummary,
   getPayloadAnalysisIndicators,
   getPayloadAnalysisHistory,
@@ -5786,6 +5891,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getRelatedRuns,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,
@@ -5859,6 +5965,8 @@ const LIVE: Backend = {
   getAlertDetail,
   getTrail,
   getSourceHealth,
+  getCaptureCoverage,
+  getPortDemand,
   getFeeds,
   getDetections,
   getTopology,
@@ -5874,6 +5982,7 @@ const LIVE: Backend = {
   purgeDeadLetters,
   // Sources and correlation (#76)
   getSourcesPage,
+  getSourcesGeography,
   getSourceEvents,
   getSourceSessions,
   getSessionSummary,

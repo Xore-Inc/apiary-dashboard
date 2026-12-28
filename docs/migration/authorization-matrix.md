@@ -227,7 +227,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (189)
+## Server queries (197)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -238,6 +238,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `acknowledgeAllAnomalies` | 401 | 403 | allow |
 | `acknowledgeAnomalies` | 401 | 403 | allow |
 | `addAlertSilence` | 401 | 403 | allow |
+| `addRunNote` | 401 | 403 | allow |
 | `addRunTag` | 401 | 403 | allow |
 | `archiveRuns` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
@@ -246,6 +247,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `deleteGeneratedReport` | 401 | 403 | allow |
 | `deleteReportDefinition` | 401 | 403 | allow |
 | `deleteRunPreset` | 401 | 403 | allow |
+| `editRunNote` | 401 | 403 | allow |
 | `endAlertSilence` | 401 | 403 | allow |
 | `generatePayloadReport` | 401 | 403 | allow |
 | `generateReport` | 401 | 403 | allow |
@@ -273,6 +275,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getCapeRaw` | 401 | allow | allow |
 | `getCapeRun` | 401 | allow | allow |
 | `getCapeRuns` | 401 | allow | allow |
+| `getCaptureCoverage` | 401 | allow | allow |
 | `getCluster` | 401 | allow | allow |
 | `getCommands` | 401 | allow | allow |
 | `getCredentialPairs` | 401 | 403 | allow |
@@ -320,6 +323,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getPayloadStatic` | 401 | allow | allow |
 | `getPayloads` | 401 | allow | allow |
 | `getPayloadsPage` | 401 | allow | allow |
+| `getPortDemand` | 401 | 403 | allow |
 | `getPreferences` | 401 | allow | allow |
 | `getProblemReport` | 401 | 403 | allow |
 | `getProblemReports` | 401 | 403 | allow |
@@ -327,6 +331,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRecordFields` | 401 | allow | allow |
 | `getRecordings` | 401 | allow | allow |
 | `getRelated` | 401 | allow | allow |
+| `getRelatedRuns` | 401 | 403 | allow |
 | `getReplayDetail` | 401 | allow | allow |
 | `getReportHistory` | 401 | allow | allow |
 | `getReports` | 401 | allow | allow |
@@ -336,6 +341,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRevDeckRun` | 401 | allow | allow |
 | `getRevDeckRuns` | 401 | allow | allow |
 | `getRunFamilyHints` | 401 | allow | allow |
+| `getRunNotes` | 401 | 403 | allow |
 | `getRunPlacement` | 401 | allow | allow |
 | `getRunRecords` | 401 | 403 | allow |
 | `getRunReportLlm` | 401 | allow | allow |
@@ -361,12 +367,12 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getSensorCatalog` | 401 | allow | allow |
 | `getSensorDetail` | 401 | allow | allow |
 | `getSensorEvents` | 401 | allow | allow |
-| `getServiceLogs` | 401 | allow | allow |
+| `getServiceLogs` | 401 | 403 | allow |
 | `getSessionDetail` | 401 | allow | allow |
 | `getSessionEvents` | 401 | allow | allow |
 | `getSessionSummary` | 401 | allow | allow |
 | `getSessionUser` | 401 | allow | allow |
-| `getSettings` | 401 | allow | allow |
+| `getSettings` | 401 | 403 | allow |
 | `getShellConfig` | 401 | allow | allow |
 | `getShellSummary` | 401 | allow | allow |
 | `getSourceEvents` | 401 | allow | allow |
@@ -374,6 +380,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getSourceIdentity` | 401 | allow | allow |
 | `getSourceNetwork` | 401 | allow | allow |
 | `getSourceSessions` | 401 | allow | allow |
+| `getSourcesGeography` | 401 | allow | allow |
 | `getSourcesPage` | 401 | allow | allow |
 | `getTimelinePage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
@@ -390,6 +397,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `purgeDeadLetters` | 401 | 403 | allow |
 | `queuePayloadAction` | 401 | 403 | allow |
 | `removeAlertRecipient` | 401 | 403 | allow |
+| `removeRunNote` | 401 | 403 | allow |
 | `removeRunTag` | 401 | 403 | allow |
 | `requestExplanation` | 401 | 403 | allow |
 | `requestRunReportLlm` | 401 | 403 | allow |
