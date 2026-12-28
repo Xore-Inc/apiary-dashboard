@@ -15,6 +15,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Panel, StatTile } from '#/components/DashboardBlocks'
 import { FeedBudgetCell, QUEUE_NOTE } from '#/components/FeedBudget'
 import { FeedStateLabel } from '#/components/FeedState'
+import { CaptureCoverageView } from '#/components/CaptureCoverageView'
 import { PageFrame } from '#/components/PageFrame'
 import { Pending } from '#/components/Pending'
 import { SkeletonTable } from '#/components/SkeletonTable'
@@ -40,11 +41,20 @@ export const Route = createFileRoute('/_layout/source-health')({
   staticData: { viewTabs: healthTabs },
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view?: 'pipeline' | 'feeds' } => ({
+  ): { view?: 'captures' | 'pipeline' | 'feeds'; days?: 1 | 30 } => ({
     view:
-      search.view === 'pipeline' || search.view === 'feeds'
+      search.view === 'captures' ||
+      search.view === 'pipeline' ||
+      search.view === 'feeds'
         ? search.view
         : undefined,
+    // The capture coverage's period; 7 days without one.
+    days:
+      Number(search.days) === 1
+        ? 1
+        : Number(search.days) === 30
+          ? 30
+          : undefined,
   }),
   loader: ({ context }) =>
     Promise.all([
@@ -271,7 +281,7 @@ const feedColumns: TableColumn<SensorFeed>[] = [
 ]
 
 function SourceHealthPage() {
-  const { view } = Route.useSearch()
+  const { view, days } = Route.useSearch()
   const snapshot = useQuery(sourceHealthQuery())
   const health = orPending(snapshot.data)
   const upstream = usePageQuery(feedsQuery())
@@ -337,6 +347,7 @@ function SourceHealthPage() {
           )}
 
         {view === undefined && <Sources health={health} />}
+        {view === 'captures' && <CaptureCoverageView days={days ?? 7} />}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
       </VStack>

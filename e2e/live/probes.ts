@@ -117,6 +117,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   archiveRuns: () => [[NONE], true],
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
+  getCaptureCoverage: () => [7],
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],

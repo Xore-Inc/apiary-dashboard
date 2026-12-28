@@ -400,6 +400,7 @@ describe('which queries the real backend answers', () => {
         'getSensorDetail',
         'getSensorEvents',
         'getSourceHealth',
+        'getCaptureCoverage',
         'getFeeds',
         'getDetections',
         'getTopology',
@@ -7358,6 +7359,21 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('capture coverage (#730): one backend read, handed on', () => {
+  it('asks for one period and returns the answer unchanged', async () => {
+    const answer = { window: { days: 30 }, fleet: { complete: 3 }, sensors: [] }
+    const calls = stub({ '/api/v1/source-health/capture-coverage': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const data = await liveQuery('getCaptureCoverage', viewer)!(30, 'UTC')
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      days: '30',
+      tz: 'UTC',
+    })
   })
 })
 

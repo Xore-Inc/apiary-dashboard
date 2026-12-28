@@ -29,6 +29,7 @@ const VIEWER_QUERIES: readonly string[] = [
   'getCapeRaw',
   'getCapeRun',
   'getCapeRuns',
+  'getCaptureCoverage',
   'getCluster',
   'getCommands',
   'getDeadLetter',

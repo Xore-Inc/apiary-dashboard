@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "main",
-  "sha": "2db1aebaf9649f55b8912ddbbc4d051a75b71f27",
+  "ref": "iss9/sensor-contribution",
+  "sha": "531a29b10e3633fb088f9ea63ec59fc8dc68601f",
   "apiVersion": 1
 }
