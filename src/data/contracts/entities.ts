@@ -62,6 +62,23 @@ export interface ReputationEntryWire {
   details: unknown
 }
 
+/** relevance.rs: whether a warning still matters now (APIARY#4706). The
+ * verdicts beside it stay the sources' own. */
+export interface RelevanceWire {
+  state: 'active' | 'review_due' | 'expired' | 'unknown'
+  label: string
+  reasons: Array<{ code: string; text: string }>
+  seen_at: string
+  seen_by: string
+  next_review_at: string
+  /** The same in words; empty when the state does not change by itself. */
+  next_review: string
+  /** The version of the rules and of the settings. */
+  policy: string
+  window_days: number | null
+  evidence: Array<{ source: string; text: string }>
+}
+
 /** GET /api/v1/reputation?ips&hashes&domains: per indicator, the worst verdict
  * and every source's entry. An indicator no source knows is absent. */
 export interface ReputationWire {
@@ -72,6 +89,8 @@ export interface ReputationWire {
       level: RepBadgeWire['level']
       flagged: number
       sources: ReputationEntryWire[]
+      /** Null when no source warns or warned; absent on a backend before it. */
+      relevance?: RelevanceWire | null
     }
   >
 }

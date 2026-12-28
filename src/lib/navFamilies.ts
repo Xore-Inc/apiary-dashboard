@@ -125,6 +125,11 @@ export function analysisTabs(
  * ingest could not store, and problems operators filed. */
 export const HEALTH_TABS: ViewTab[] = [
   { id: 'sources', label: 'Sources', href: '/source-health' },
+  {
+    id: 'captures',
+    label: 'Capture coverage',
+    href: '/source-health?view=captures',
+  },
   { id: 'pipeline', label: 'Pipeline', href: '/source-health?view=pipeline' },
   { id: 'feeds', label: 'Rule feeds', href: '/source-health?view=feeds' },
   { id: 'demand', label: 'Port demand', href: '/source-health?view=demand' },

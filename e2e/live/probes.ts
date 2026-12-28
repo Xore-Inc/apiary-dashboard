@@ -127,6 +127,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   archiveRuns: () => [[NONE], true],
   // Admin-only reads since APIARY#3976 (dashboard #466).
   getCredentials: () => [],
+  getCaptureCoverage: () => [7],
   getMail: () => [NONE],
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
@@ -160,6 +161,12 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
   getDeadLetters: () => [''],
+  // apiary-dashboard#673: no such selection, and a hash of no file.
+  getArchiveSelections: () => [],
+  getArchiveSelection: () => [NONE, ''],
+  createArchiveSelection: () => [ZERO_HASH],
+  approveArchiveSelection: () => [NONE, { revision: NONE, members: [] }],
+  declineArchiveSelection: () => [NONE],
   // apiary-dashboard#714: the administration page's read, and the log of a
   // service that does not exist.
   getSettings: () => [],

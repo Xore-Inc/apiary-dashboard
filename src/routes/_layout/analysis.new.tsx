@@ -5,6 +5,7 @@ import { recentWorkbenchRunsQuery } from '#/data/resources'
 import { Deferred } from '#/components/Deferred'
 import { isBackendGap } from '#/lib/backendGap'
 import { WorkbenchRuns } from '#/components/analyzers/WorkbenchRuns'
+import { ArchiveSelections } from '#/components/ArchiveSelections'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -244,6 +245,7 @@ function NewAnalysisPage() {
             }
           </Deferred>
         </VStack>
+        <ArchiveSelections />
       </VStack>
     </PageFrame>
   )

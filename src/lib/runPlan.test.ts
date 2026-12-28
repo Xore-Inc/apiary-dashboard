@@ -45,6 +45,7 @@ function spec(route: string, over: Partial<RouteRunSpec> = {}): RouteRunSpec {
     startLocations: [
       { id: 'appdata', label: 'AppData', supported: true, reason: '' },
     ],
+    workingDirectories: [],
     interactivity:
       route === 'cape'
         ? [{ id: 'automated', label: 'Automated', supported: true, reason: '' }]

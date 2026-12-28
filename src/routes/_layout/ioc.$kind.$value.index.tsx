@@ -1,4 +1,5 @@
 import { pageSsr } from '#/lib/pageSsr'
+import { browserTimeZone } from '#/lib/browserZone'
 import { ActionLink } from '#/components/ActionLink'
 import { Grid } from '@astryxdesign/core/Grid'
 import { VStack } from '@astryxdesign/core/Stack'
@@ -34,9 +35,10 @@ export const Route = createFileRoute('/_layout/ioc/$kind/$value/')({
 /** Hashes and domains are what the feeds and lookup services know; the page asks for nothing else. */
 const reputationArgs = (kind: string, value: string) => {
   const v = value.trim().toLowerCase()
-  if (kind === 'hash' && /^[0-9a-f]{64}$/.test(v)) return { hashes: [v] }
+  const tz = browserTimeZone()
+  if (kind === 'hash' && /^[0-9a-f]{64}$/.test(v)) return { hashes: [v], tz }
   if (kind === 'domain' && v.includes('.'))
-    return { domains: [v.replace(/\.$/, '')] }
+    return { domains: [v.replace(/\.$/, '')], tz }
   return undefined
 }
 
@@ -82,7 +84,7 @@ function IocOverview() {
             <ReputationPanel
               what={kind === 'hash' ? 'payload hash' : 'domain'}
               data={data}
-              indicator={Object.values(rep)[0][0]}
+              indicator={(rep.hashes ?? rep.domains)[0]}
             />
           )}
         </Deferred>

@@ -674,6 +674,7 @@ export function scopedSpec(
     durationMinSeconds: min,
     capabilities,
     startLocations: choices((s) => s.startLocations),
+    workingDirectories: choices((s) => s.workingDirectories),
     interactivity: choices((s) => s.interactivity),
     locales: choices((s) => s.locales),
     commandLinePeOnly: list.some(({ spec }) => spec.commandLinePeOnly),
