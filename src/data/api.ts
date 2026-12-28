@@ -3434,6 +3434,7 @@ const getReputation: Backend['getReputation'] = async (query) => {
   if (query.domains?.length)
     search.domains = query.domains.slice(0, 100).join(',')
   if (!Object.keys(search).length) return {}
+  if (query.tz) search.tz = query.tz
   const wire = await get<ReputationWire>(
     'getReputation',
     '/api/v1/reputation',

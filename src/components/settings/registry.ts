@@ -723,6 +723,33 @@ export const SETTINGS: Setting[] = [
     keywords: 'source health threshold',
   },
   {
+    id: 'reviewAddressDays',
+    panel: 'behavior',
+    title: 'Review warnings about addresses after',
+    description:
+      'Days without a new sighting until a warning is due for review. 0 means never. Default: 30.',
+    icon: CalendarDaysIcon,
+    keywords: 'relevance reputation expiry ip',
+  },
+  {
+    id: 'reviewDomainDays',
+    panel: 'behavior',
+    title: 'Review warnings about domains after',
+    description:
+      'The same for domains and download addresses. 0 means never. Default: 90.',
+    icon: CalendarDaysIcon,
+    keywords: 'relevance reputation expiry url',
+  },
+  {
+    id: 'reviewChecksumDays',
+    panel: 'behavior',
+    title: 'Review warnings about checksums after',
+    description:
+      'A checksum always names the same file, so the default is 0: never.',
+    icon: CalendarDaysIcon,
+    keywords: 'relevance reputation expiry hash sha256',
+  },
+  {
     id: 'mapProvider',
     panel: 'behavior',
     title: 'Map provider',

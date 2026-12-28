@@ -1087,6 +1087,32 @@ function BehaviorPanel() {
             />
           }
         />
+        {(
+          [
+            ['reviewAddressDays', 'Review warnings about addresses after'],
+            ['reviewDomainDays', 'Review warnings about domains after'],
+            ['reviewChecksumDays', 'Review warnings about checksums after'],
+          ] as const
+        ).map(([field, label]) => (
+          <SettingsRow
+            key={field}
+            setting={field}
+            control={
+              <NumberInput
+                label={label}
+                isLabelHidden
+                width={CONTROL_WIDTH}
+                min={0}
+                max={3650}
+                units="days"
+                value={isDefault(field) ? null : form[field]}
+                placeholder={DEFAULT_PLACEHOLDER}
+                status={statusOf(field)}
+                onChange={(days) => set({ [field]: days })}
+              />
+            }
+          />
+        ))}
         <SettingsRow
           setting="mapProvider"
           control={

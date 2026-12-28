@@ -122,7 +122,8 @@ export interface PresentationWire {
 
 /** One `payload.behavior` block. `default_time_window`,
  * `rows_per_page_options`, `max_export_rows`,
- * `refresh_interval_seconds_options`, `source_stale_minutes` and
+ * `refresh_interval_seconds_options`, `source_stale_minutes`,
+ * `review_address_days`, `review_domain_days`, `review_checksum_days` and
  * `map_provider` are what config.rs `validate_behavior` constrains; the rest
  * are stored and read elsewhere — `show_problem_report_button` gates
  * POST /api/v1/problem-reports (problem_reports.rs `button_enabled`). */
@@ -133,6 +134,9 @@ export interface BehaviorWire {
   max_export_rows?: number
   refresh_interval_seconds_options?: number[]
   source_stale_minutes?: number
+  review_address_days?: number
+  review_domain_days?: number
+  review_checksum_days?: number
   map_provider?: string
   default_timezone?: string
   show_ml_panels?: boolean
