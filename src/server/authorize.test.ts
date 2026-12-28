@@ -171,3 +171,13 @@ describe('the live tier enforces it', () => {
     expect(await liveQuery('getSessionUser', admin)!()).toEqual(admin)
   })
 })
+
+describe('administration-only reads', () => {
+  it.each(['getAuthEvents', 'getAutomationProfiles', 'getDeadLetter'])(
+    '%s is refused to a viewer',
+    (name) => {
+      expect(authorize(name, viewer)).toBe('admin-only')
+      expect(authorize(name, admin)).toBe('allowed')
+    },
+  )
+})

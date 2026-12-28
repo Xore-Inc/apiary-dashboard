@@ -80,6 +80,11 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   // The members of a captured archive (apiary-dashboard#673).
   'getArchiveSelections',
   'getArchiveSelection',
+  'getDeadLetter',
+  // Failed sign-ins to our own dashboard: accounts and operators' addresses.
+  'getAuthEvents',
+  // Only an administrator starts runs and edits the profiles they use.
+  'getAutomationProfiles',
 ])
 
 /** Refused to anyone but an admin: every write, and the admin-only reads. */

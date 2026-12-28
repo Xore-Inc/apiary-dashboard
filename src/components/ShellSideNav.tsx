@@ -16,7 +16,7 @@ import {
 import type { ReactNode } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import type { SessionUser, ShellConfig } from '#/data/types'
-import { NAV_SECTIONS, navHrefFor } from '#/lib/nav'
+import { navHrefFor, navSectionsFor } from '#/lib/nav'
 import { usePreferences } from '#/lib/prefs'
 import { useQueryClient } from '@tanstack/react-query'
 import { preferencesQuery } from '#/data/resources'
@@ -114,7 +114,7 @@ export function ShellSideNav({
       }
       footerIcons={actions}
     >
-      {NAV_SECTIONS.map((section) => (
+      {navSectionsFor(isAdmin).map((section) => (
         <SideNavSection key={section.label} title={section.label}>
           {/* ML pages hide with the ML panels switch. */}
           {section.items

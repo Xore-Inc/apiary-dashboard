@@ -5,6 +5,8 @@ import {
   navItemFor,
   pageFor,
   sectionFor,
+  navSectionsFor,
+  isAdminPage,
 } from './nav'
 
 describe('navigation metadata', () => {
@@ -117,5 +119,26 @@ describe('breadcrumb labels', () => {
     expect(pageFor('/settings')).toBe('Settings')
     expect(sectionFor('/settings')).toBe('')
     expect(pageFor('/nowhere')).toBe('Dashboard')
+  })
+})
+
+describe('navSectionsFor', () => {
+  const paths = (isAdmin: boolean) =>
+    navSectionsFor(isAdmin).flatMap((s) => s.items.map((i) => i.to))
+
+  it('offers a viewer no link to an admin-only page', () => {
+    expect(paths(true)).toContain('/auth-events')
+    expect(paths(false)).not.toContain('/auth-events')
+    expect(paths(false)).toContain('/alerts')
+  })
+})
+
+describe('isAdminPage', () => {
+  it('knows a page a viewer has no entry for, whatever follows it', () => {
+    expect(isAdminPage('/auth-events')).toBe(true)
+    expect(isAdminPage('/auth-events/abc?x=1')).toBe(true)
+    expect(isAdminPage('/automation-profiles')).toBe(true)
+    expect(isAdminPage('/alerts')).toBe(false)
+    expect(isAdminPage('/')).toBe(false)
   })
 })

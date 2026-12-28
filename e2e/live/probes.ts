@@ -198,6 +198,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getProblemReport: () => [NONE],
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
+  getDeadLetter: () => [NONE],
+  getAuthEvents: () => [],
   getDeadLetters: () => [''],
   // apiary-dashboard#673: no such selection, and a hash of no file.
   getArchiveSelections: () => [],

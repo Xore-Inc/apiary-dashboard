@@ -5,7 +5,7 @@
 // or deletes it. The run dialog and presets pick a profile by id or "the
 // payload type's default".
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
@@ -30,6 +30,10 @@ import { usePageQuery } from '#/lib/query'
 
 export const Route = createFileRoute('/_layout/automation-profiles')({
   ssr: pageSsr,
+  // A viewer is refused the read; no empty page behind an old link.
+  beforeLoad: ({ context }) => {
+    if (!context.user.roles.includes('admin')) throw redirect({ to: '/' })
+  },
   component: ProfilesPage,
   pendingComponent: ProfilesPage,
 })

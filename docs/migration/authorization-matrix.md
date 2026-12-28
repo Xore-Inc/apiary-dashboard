@@ -273,8 +273,8 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getAsn` | 401 | allow | allow |
 | `getAttackTechniques` | 401 | allow | allow |
 | `getAttackersPage` | 401 | allow | allow |
-| `getAuthEvents` | 401 | allow | allow |
-| `getAutomationProfiles` | 401 | allow | allow |
+| `getAuthEvents` | 401 | 403 | allow |
+| `getAutomationProfiles` | 401 | 403 | allow |
 | `getBlockedIps` | 401 | allow | allow |
 | `getCampaign` | 401 | allow | allow |
 | `getCanarytoken` | 401 | 403 | allow |
@@ -287,7 +287,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getCommands` | 401 | allow | allow |
 | `getCredentialPairs` | 401 | 403 | allow |
 | `getCredentials` | 401 | 403 | allow |
-| `getDeadLetter` | 401 | allow | allow |
+| `getDeadLetter` | 401 | 403 | allow |
 | `getDeadLetters` | 401 | 403 | allow |
 | `getDetections` | 401 | allow | allow |
 | `getDomainIntel` | 401 | allow | allow |

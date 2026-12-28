@@ -3,7 +3,7 @@ import { SkeletonPanels } from '#/components/EntityBlocks'
 import { Pending } from '#/components/Pending'
 import { ensure, usePageQuery } from '#/lib/query'
 import type { ResourceData } from '#/lib/query'
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { AuthInspector } from '#/components/details/AuthFailure'
 import { authEventsQuery } from '#/data/resources'
 import { EntityFrame } from '#/components/EntityFrame'
@@ -16,6 +16,10 @@ const pick = (data: ResourceData<typeof authEventsQuery>, id: string) =>
 
 export const Route = createFileRoute('/_layout/auth-events/$id')({
   ssr: pageSsr,
+  // A viewer is refused the read; no empty page behind an old link.
+  beforeLoad: ({ context }) => {
+    if (!context.user.roles.includes('admin')) throw redirect({ to: '/' })
+  },
   loader: async ({ params, context }) => {
     const row = pick(await ensure(context, authEventsQuery()), params.id)
     if (!row) throw notFound()
