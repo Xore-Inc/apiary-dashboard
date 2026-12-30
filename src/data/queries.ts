@@ -57,6 +57,11 @@ const archiveRunsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
 
+const cancelAlertWindowFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('cancelAlertWindow', data)) as Json)
+export const cancelAlertWindow = announced('cancelAlertWindow', cancelAlertWindowFn) as Queries['cancelAlertWindow']
+
 const cancelRunComparisonFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('cancelRunComparison', data)) as Json)
@@ -71,6 +76,11 @@ const checkRunComparisonFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('checkRunComparison', data)) as Json)
 export const checkRunComparison = announced('checkRunComparison', checkRunComparisonFn) as Queries['checkRunComparison']
+
+const createAlertWindowFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createAlertWindow', data)) as Json)
+export const createAlertWindow = announced('createAlertWindow', createAlertWindowFn) as Queries['createAlertWindow']
 
 const createArchiveSelectionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -161,6 +171,16 @@ const getAlertDetailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertDetail', data)) as Json)
 export const getAlertDetail = announced('getAlertDetail', getAlertDetailFn) as Queries['getAlertDetail']
+
+const getAlertWindowPreviewFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertWindowPreview', data)) as Json)
+export const getAlertWindowPreview = announced('getAlertWindowPreview', getAlertWindowPreviewFn) as Queries['getAlertWindowPreview']
+
+const getAlertWindowsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertWindows', data)) as Json)
+export const getAlertWindows = announced('getAlertWindows', getAlertWindowsFn) as Queries['getAlertWindows']
 
 const getAlertsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

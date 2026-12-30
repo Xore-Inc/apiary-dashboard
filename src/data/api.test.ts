@@ -312,6 +312,10 @@ describe('which queries the real backend answers', () => {
         'removeAlertRecipient',
         'addAlertSilence',
         'endAlertSilence',
+        'getAlertWindows',
+        'getAlertWindowPreview',
+        'createAlertWindow',
+        'cancelAlertWindow',
         'rollbackConfig',
         'runServiceAction',
         'getServiceLogs',
@@ -7985,6 +7989,65 @@ describe('run archive (apiary-dashboard#607): the backend filters, counts and ch
       archived: true,
     })
     expect(result).toEqual(answer)
+  })
+})
+
+describe('maintenance windows (#731)', () => {
+  const admin = rememberActor(
+    { name: 'alice', email: 'a@example.test', roles: ['admin' as const] },
+    { sub: 'oidc|alice', username: 'alice' },
+  )
+  const viewer = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
+  const scope = { kinds: ['SensorStale'], sensors: [], critical_goes_out: true }
+  const window = {
+    ...scope,
+    starts: '2026-12-31T10:00',
+    ends: '2026-12-31T12:00',
+    timezone: 'UTC',
+    reason: 'r',
+  }
+  const last = () => {
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
+    const { pathname } = new URL(String(url))
+    return {
+      path: `${init?.method} ${pathname}`,
+      actor: new Headers(init?.headers).get('x-actor-username'),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    }
+  }
+
+  it('hands both reads and the write on as they are', async () => {
+    const answer = { windows: [], kinds: [] }
+    stub(operationsFixtures({ '/api/v1/alert-windows': answer }))
+    expect(await liveQuery('getAlertWindows', admin)!()).toEqual(answer)
+    await liveQuery('getAlertWindowPreview', admin)!(scope)
+    expect(last()).toMatchObject({
+      path: 'POST /api/v1/alert-windows/preview',
+      body: scope,
+    })
+    await liveQuery('createAlertWindow', admin)!('window-1', window)
+    expect(last()).toEqual({
+      path: 'PUT /api/v1/alert-windows/window-1',
+      actor: 'alice',
+      body: window,
+    })
+    await liveQuery('cancelAlertWindow', admin)!('window-1')
+    expect(last()).toMatchObject({
+      path: 'DELETE /api/v1/alert-windows/window-1',
+      actor: 'alice',
+    })
+  })
+
+  it('refuses a viewer all four before any fetch', async () => {
+    const calls = stub({})
+    for (const ask of [
+      () => liveQuery('getAlertWindows', viewer)!(),
+      () => liveQuery('getAlertWindowPreview', viewer)!(scope),
+      () => liveQuery('createAlertWindow', viewer)!('window-1', window),
+      () => liveQuery('cancelAlertWindow', viewer)!('window-1'),
+    ])
+      await expect((async () => ask())()).rejects.toThrow(ApiError)
+    expect(calls).toEqual([])
   })
 })
 

@@ -76,6 +76,9 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getOpenAlertCount',
   // Who gets the alert mail, and the alert silences (APIARY#4477).
   'getAlertDelivery',
+  // Maintenance windows name their owners and reasons (APIARY#4707).
+  'getAlertWindows',
+  'getAlertWindowPreview',
   'getDeadLetters',
   // The members of a captured archive (apiary-dashboard#673).
   'getArchiveSelections',

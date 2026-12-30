@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ConfirmDialog } from '#/components/AppDialog'
 import { Button } from '@astryxdesign/core/Button'
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack'
+import { Link } from '@astryxdesign/core/Link'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
@@ -182,6 +183,7 @@ function AlertText({ group }: { group: AlertGroup }) {
       )}
       {(group.severityFrom ||
         shownReview(group) ||
+        group.isHeld ||
         sensors.length > 0 ||
         sources.length > 0) && (
         <HStack gap={2} vAlign="center" wrap="wrap">
@@ -191,6 +193,7 @@ function AlertText({ group }: { group: AlertGroup }) {
           {shownReview(group) && (
             <Token label={shownReview(group)!} size="sm" />
           )}
+          {group.isHeld && <HeldMark />}
           {sensors.map((sensor) => (
             <EntityLink key={sensor} kind="sensor" id={sensor} />
           ))}
@@ -200,6 +203,19 @@ function AlertText({ group }: { group: AlertGroup }) {
         </HStack>
       )}
     </VStack>
+  )
+}
+
+/** Recorded and listed, but not sent. The windows are an administrator's. */
+function HeldMark() {
+  const isAdmin = useIsAdmin()
+  return (
+    <HStack gap={1} vAlign="center">
+      <Token label="Not sent: maintenance window" size="sm" color="orange" />
+      {isAdmin && (
+        <Link href="/admin?pane=alert-windows">Show the windows</Link>
+      )}
+    </HStack>
   )
 }
 

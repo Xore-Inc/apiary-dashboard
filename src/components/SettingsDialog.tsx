@@ -99,6 +99,8 @@ import {
 } from '#/data/resources'
 import { usePageQuery } from '#/lib/query'
 import { AlertDeliveryPanel } from './settings/AlertDeliveryPanel'
+import { AlertWindowsPanel } from './settings/AlertWindowsPanel'
+import { TIMEZONES, timezoneOption } from './settings/timezones'
 import { useIsAdmin, useSessionUser, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -533,22 +535,15 @@ function NavigationPanel() {
   )
 }
 
-/** IANA zones worth a shortcut; the store accepts any valid zone. */
-const TIMEZONES = [
-  'browser',
-  'UTC',
-  'Europe/Berlin',
-  'Europe/London',
-  'America/New_York',
-  'America/Los_Angeles',
-  'Asia/Singapore',
-  'Asia/Tokyo',
-  'Australia/Sydney',
-]
-const timezoneOption = (zone: string) => ({
-  value: zone,
-  label: zone === 'browser' ? 'Browser time zone' : zone,
-})
+/** Its form is kept from being dropped like the staged ones are. */
+function WindowsPanel() {
+  const { setDirty } = useAdminSettings()
+  const onDirty = useCallback(
+    (dirty: boolean) => setDirty('alert-windows', dirty),
+    [setDirty],
+  )
+  return <AlertWindowsPanel onDirty={onDirty} />
+}
 
 function TimePanel() {
   const { prefs, setPref, locked } = useSettings()
@@ -1946,6 +1941,8 @@ function PanelBody({ panel }: { panel: PaneId }) {
       )
     case 'alert-delivery':
       return <AlertDeliveryPanel />
+    case 'alert-windows':
+      return <WindowsPanel />
     case 'history':
       return <HistoryPanel />
     case 'audit':
