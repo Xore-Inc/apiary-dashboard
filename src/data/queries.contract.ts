@@ -196,6 +196,8 @@ import type {
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
+  PerformanceSplit,
+  PerformanceWire,
 } from './contracts/evidence'
 
 export type LookupTarget =
@@ -739,6 +741,11 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** How long the attempts of a time range waited and worked (APIARY#4708). */
+  getAnalysisPerformance: (
+    range: string,
+    by?: PerformanceSplit,
+  ) => Promise<PerformanceWire>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (

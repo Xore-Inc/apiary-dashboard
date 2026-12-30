@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (220)
+## HTTP routes (221)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -139,6 +139,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/payload-analysis/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/$tab` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/all` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/performance` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/queue` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/cape` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/delivered-by` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -229,7 +230,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (213)
+## Server queries (214)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -267,6 +268,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getAlertDetail` | 401 | allow | allow |
 | `getAlerts` | 401 | allow | allow |
 | `getAnalysisPaths` | 401 | allow | allow |
+| `getAnalysisPerformance` | 401 | allow | allow |
 | `getAnalysisRuns` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |

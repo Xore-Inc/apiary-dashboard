@@ -32,6 +32,7 @@ import {
   getPayloadAnalysisHistory,
   getRecordFields,
   getAnalysisRuns,
+  getAnalysisPerformance,
   getGpuQueuePage,
   getRunTargets,
   getWorkbenchRecipes,
@@ -491,6 +492,12 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** Waiting, working and the time to the first result (#729). */
+export const analysisPerformanceQuery = resource(
+  'getAnalysisPerformance',
+  getAnalysisPerformance,
   'normal',
 )
 /** The runs of other samples related to one run, one page of them

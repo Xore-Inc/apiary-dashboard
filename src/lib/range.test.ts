@@ -66,6 +66,7 @@ describe('the app-wide time range', () => {
     expect(timeScopeOf('/payload-workbench/results')).toBe('full')
     expect(timeScopeOf('/payload-workbench/results/cape')).toBe('full')
     expect(timeScopeOf('/payload-workbench/results/all')).toBe('full')
+    expect(timeScopeOf('/payload-workbench/results/performance')).toBe('full')
     expect(timeScopeOf('/payload-workbench/results/queue')).toBe('none')
     expect(timeScopeOf('/sources/10.0.0.1/sessions')).toBe('presets')
     expect(timeScopeOf('/identities/abc/timeline')).toBe('presets')

@@ -248,6 +248,7 @@ import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
   ArchiveSelectionWire,
+  PerformanceWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -4499,6 +4500,22 @@ const getAnalysisRuns: Backend['getAnalysisRuns'] = async (query) =>
     missing: 'throw',
   }))!
 
+/** GET /api/v1/analysis/performance, for the caller's own scope. */
+const getAnalysisPerformance: Backend['getAnalysisPerformance'] = async (
+  range,
+  by,
+) =>
+  (await request<PerformanceWire>(
+    'getAnalysisPerformance',
+    '/api/v1/analysis/performance',
+    {
+      method: 'GET',
+      search: { ...eventWindow(range), by },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/payloads/{hash}/static (dash#596): the payload's whole static
  * analysis as display regions, handed on as the backend wrote it. */
 const getPayloadStatic: Backend['getPayloadStatic'] = async (hash, query) =>
@@ -6102,6 +6119,7 @@ const LIVE: Backend = {
   getPayloadAnalysisHistory,
   getRecordFields,
   getAnalysisRuns,
+  getAnalysisPerformance,
   getPayloadStatic,
   getPayloadRuns,
   getRelatedRuns,
