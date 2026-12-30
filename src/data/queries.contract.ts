@@ -189,6 +189,8 @@ import type {
   ArchiveSelectionListWire,
   ArchiveSelectionWire,
   FamilyHintsWire,
+  PerformanceSplit,
+  PerformanceWire,
   RequestExplanationWire,
   RunComparisonCancelWire,
   RunComparisonPreviewWire,
@@ -196,8 +198,6 @@ import type {
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
-  PerformanceSplit,
-  PerformanceWire,
 } from './contracts/evidence'
 
 export type LookupTarget =
@@ -477,6 +477,11 @@ export interface Queries {
   /** One page of every analysis path's runs, merged, filtered, counted and
    * formatted by the backend (GET /api/v1/analysis/runs, #578). */
   getAnalysisRuns: (query: AnalysisRunsQuery) => Promise<AnalysisRunsPage>
+  /** How long the attempts of a time range waited and worked (APIARY#4708). */
+  getAnalysisPerformance: (
+    range: string,
+    by?: PerformanceSplit,
+  ) => Promise<PerformanceWire>
   /** The operator's newest workbench runs (every account's for an administrator), and their count. */
   getRecentWorkbenchRuns: (
     range?: string,
@@ -741,11 +746,6 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
-  /** How long the attempts of a time range waited and worked (APIARY#4708). */
-  getAnalysisPerformance: (
-    range: string,
-    by?: PerformanceSplit,
-  ) => Promise<PerformanceWire>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (

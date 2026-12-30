@@ -476,6 +476,12 @@ export const analysisRunsQuery = resource(
   getAnalysisRuns,
   'normal',
 )
+/** Waiting, working and the time to the first result (#729). */
+export const analysisPerformanceQuery = resource(
+  'getAnalysisPerformance',
+  getAnalysisPerformance,
+  'normal',
+)
 /** The payload's Static tab: one backend read of every static record (dash#596). */
 export const payloadStaticQuery = resource(
   'getPayloadStatic',
@@ -492,12 +498,6 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
-  'normal',
-)
-/** Waiting, working and the time to the first result (#729). */
-export const analysisPerformanceQuery = resource(
-  'getAnalysisPerformance',
-  getAnalysisPerformance,
   'normal',
 )
 /** The runs of other samples related to one run, one page of them

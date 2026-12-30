@@ -1908,6 +1908,26 @@ describe('the Evidence queries against a fixture per endpoint', () => {
   })
 })
 
+describe('analysis performance (#729): one backend read, handed on', () => {
+  it('asks for one window and split, as the caller, unchanged', async () => {
+    const answer = { runs: 1, attempts: 2, rows: [], without_record: 421 }
+    const calls = stub({ '/api/v1/analysis/performance': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const read = liveQuery('getAnalysisPerformance', viewer)!
+    expect(await read('7d', 'kind')).toEqual(answer)
+    await read('2026-12-01T00:00Z..2026-12-02T00:00Z')
+    expect(
+      calls.map((url) => Object.fromEntries(new URL(url).searchParams)),
+    ).toEqual([
+      { since: '7d', by: 'kind' },
+      { from: '2026-12-01T00:00:00.000Z', to: '2026-12-02T00:00:00.000Z' },
+    ])
+    // The backend scopes by who asks, so the caller has to be named.
+    const [, init] = vi.mocked(globalThis.fetch).mock.calls[0]
+    expect(new Headers(init?.headers).get('x-actor-username')).toBe('bob')
+  })
+})
+
 describe('getAnalysisRuns, the results page on the backend run list (#578)', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const answer = {
@@ -7551,26 +7571,6 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
-  })
-})
-
-describe('analysis performance (#729): one backend read, handed on', () => {
-  it('asks for one window and split, as the caller, unchanged', async () => {
-    const answer = { runs: 1, attempts: 2, rows: [], without_record: 421 }
-    const calls = stub({ '/api/v1/analysis/performance': answer })
-    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
-    const read = liveQuery('getAnalysisPerformance', viewer)!
-    expect(await read('7d', 'kind')).toEqual(answer)
-    await read('2026-12-01T00:00Z..2026-12-02T00:00Z')
-    expect(
-      calls.map((url) => Object.fromEntries(new URL(url).searchParams)),
-    ).toEqual([
-      { since: '7d', by: 'kind' },
-      { from: '2026-12-01T00:00:00.000Z', to: '2026-12-02T00:00:00.000Z' },
-    ])
-    // The backend scopes by who asks, so the caller has to be named.
-    const [, init] = vi.mocked(globalThis.fetch).mock.calls[0]
-    expect(new Headers(init?.headers).get('x-actor-username')).toBe('bob')
   })
 })
 
