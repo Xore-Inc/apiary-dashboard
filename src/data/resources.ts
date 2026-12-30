@@ -135,6 +135,7 @@ import {
   getSensorDetail,
   getSensorEvents,
   getSessionDetail,
+  getSessionTransfers,
   getSessionUser,
   getRunShareAccess,
   checkRunComparison,
@@ -730,6 +731,12 @@ export const sessionDetailQuery = resource(
   'getSessionDetail',
   getSessionDetail,
   'slow',
+)
+/** One page of a session's reported transfers (#663). */
+export const sessionTransfersQuery = resource(
+  'getSessionTransfers',
+  getSessionTransfers,
+  'normal',
 )
 export const replayDetailQuery = resource(
   'getReplayDetail',

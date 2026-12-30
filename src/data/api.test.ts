@@ -295,6 +295,7 @@ describe('which queries the real backend answers', () => {
         'getRecordings',
         'getReplayDetail',
         'getSessionDetail',
+        'getSessionTransfers',
         'getSessionEvents',
         'searchAll',
         'searchHistory',
@@ -7565,6 +7566,26 @@ describe('capture coverage (#730): one backend read, handed on', () => {
       days: '30',
       tz: 'UTC',
     })
+  })
+})
+
+describe('session transfers (#663): one backend read, handed on', () => {
+  const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+
+  it('asks for one page of one session, unchanged', async () => {
+    const answer = { session: 's1', rows: [], next: null, truncated: false }
+    const calls = stub({ '/api/v1/sessions/s1/transfers': answer })
+    const data = await liveQuery('getSessionTransfers', viewer)!('s1', 'c2')
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      after: 'c2',
+    })
+  })
+
+  it('answers null where the backend has no such history', async () => {
+    stub({ '/api/v1/sessions/s1/transfers': fail(404, 'no route') })
+    expect(await liveQuery('getSessionTransfers', viewer)!('s1', '')).toBeNull()
   })
 })
 

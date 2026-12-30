@@ -176,6 +176,7 @@ import type {
   RunReportLlmJob,
   RunReportTask,
 } from './types'
+import type { SessionTransfersWire } from './contracts/explorer'
 import type { WindowParams } from '#/lib/range'
 import type {
   AlertFinding,
@@ -667,6 +668,12 @@ export interface Queries {
   ) => Promise<RunReportLlmJob>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>
+  /** One page of a session's reported transfers (APIARY#4664); null where the
+   * backend has no history for it. */
+  getSessionTransfers: (
+    id: string,
+    after: string,
+  ) => Promise<SessionTransfersWire | null>
   getIpProfile: (ip: string) => Promise<IpProfile | null>
   getBlockedIps: () => Promise<string[]>
   setIpBlocked: (
