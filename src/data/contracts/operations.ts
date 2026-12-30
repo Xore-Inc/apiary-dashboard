@@ -230,6 +230,38 @@ export interface AlertStateWire {
   }
 }
 
+/** upload_ledger.rs `Tally`: null age when there is none. */
+export type UploadTallyWire = {
+  count: number
+  oldest_age_seconds: number | null
+}
+
+export type UploadCountsWire = {
+  pending_receipts: UploadTallyWire
+  missing_objects: UploadTallyWire
+  unreferenced_objects: UploadTallyWire
+  abandoned_temporary_files: UploadTallyWire
+  uploads_in_progress: UploadTallyWire
+}
+
+/** One upload folder against its receipts (APIARY#4698); not available where
+ * the backend cannot list it. */
+export type UploadComparisonWire =
+  | { available: false }
+  | (UploadCountsWire & {
+      available: true
+      /** False when there were more receipts than one read takes. */
+      complete: boolean
+      receipts: number
+      objects: number
+    })
+
+/** GET /api/v1/payloads/upload/reconciliation. */
+export type UploadReceiptsWire = {
+  samples: UploadComparisonWire
+  tools: UploadComparisonWire
+}
+
 /** GET /api/v1/alerts?offset&size=100: the generic store page (rows capped
  * at 100 per page, sorted LastSeen desc with a _doc tiebreak). */
 export interface AlertPageWire {

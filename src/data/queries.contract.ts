@@ -3,6 +3,7 @@
 // file by scripts/gen-queries.ts) are typed by it, and the live adapters
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
+import type { UploadReceiptsWire } from './contracts/operations'
 import type {
   AlertDelivery,
   RecordFields,
@@ -488,6 +489,8 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** Upload receipts against the stored files, counts only (APIARY#4698). */
+  getUploadReceipts: () => Promise<UploadReceiptsWire>
   /** apiary-dashboard#673: list an archive, choose members, then queue them. */
   getArchiveSelections: () => Promise<ArchiveSelectionListWire>
   getArchiveSelection: (

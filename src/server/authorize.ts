@@ -78,6 +78,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getAlertDelivery',
   'getDeadLetters',
   // The members of a captured archive (apiary-dashboard#673).
+  // What was uploaded, counted against its receipts (APIARY#4698).
+  'getUploadReceipts',
   'getArchiveSelections',
   'getArchiveSelection',
   'getDeadLetter',
