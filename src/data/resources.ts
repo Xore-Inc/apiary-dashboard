@@ -374,6 +374,17 @@ export const alertDeliveryQuery = resource(
   getAlertDelivery,
   'normal',
 )
+/** Maintenance windows for alert sending (#731). */
+export const alertWindowsQuery = resource(
+  'getAlertWindows',
+  getAlertWindows,
+  'live',
+)
+export const alertWindowPreviewQuery = resource(
+  'getAlertWindowPreview',
+  getAlertWindowPreview,
+  'live',
+)
 export const deadLettersQuery = resource(
   'getDeadLetters',
   getDeadLetters,
@@ -850,16 +861,4 @@ export const recordFieldsQuery = resource(
   'getRecordFields',
   getRecordFields,
   'slow',
-)
-
-/** Maintenance windows for alert sending (#731). */
-export const alertWindowsQuery = resource(
-  'getAlertWindows',
-  getAlertWindows,
-  'live',
-)
-export const alertWindowPreviewQuery = resource(
-  'getAlertWindowPreview',
-  getAlertWindowPreview,
-  'live',
 )
