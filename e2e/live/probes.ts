@@ -170,6 +170,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
   getRelatedRuns: () => [NONE, 1],
+  getDerivations: () => [ZERO_HASH, 'parents', ''],
   getRunRecords: () => [NONE, 'linux-sandbox'],
   getRunViewer: () => [NONE, 'linux-sandbox'],
   getRunViewerResults: () => [NONE, 'linux-sandbox'],

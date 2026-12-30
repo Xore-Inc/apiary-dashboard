@@ -162,6 +162,7 @@ import { Route as LayoutPayloadsHashFieldsRouteImport } from './routes/_layout/p
 import { Route as LayoutPayloadsHashGhidraRouteImport } from './routes/_layout/payloads.$hash.ghidra'
 import { Route as LayoutPayloadsHashGithubRouteImport } from './routes/_layout/payloads.$hash.github'
 import { Route as LayoutPayloadsHashIndicatorsRouteImport } from './routes/_layout/payloads.$hash.indicators'
+import { Route as LayoutPayloadsHashOriginsRouteImport } from './routes/_layout/payloads.$hash.origins'
 import { Route as LayoutPayloadsHashRevdeckRouteImport } from './routes/_layout/payloads.$hash.revdeck'
 import { Route as LayoutPayloadsHashRunsRouteImport } from './routes/_layout/payloads.$hash.runs'
 import { Route as LayoutPayloadsHashSandboxRouteImport } from './routes/_layout/payloads.$hash.sandbox'
@@ -1045,6 +1046,12 @@ const LayoutPayloadsHashIndicatorsRoute =
     path: '/indicators',
     getParentRoute: () => LayoutPayloadsHashRoute,
   } as any)
+const LayoutPayloadsHashOriginsRoute =
+  LayoutPayloadsHashOriginsRouteImport.update({
+    id: '/origins',
+    path: '/origins',
+    getParentRoute: () => LayoutPayloadsHashRoute,
+  } as any)
 const LayoutPayloadsHashRevdeckRoute =
   LayoutPayloadsHashRevdeckRouteImport.update({
     id: '/revdeck',
@@ -1572,6 +1579,7 @@ export interface FileRoutesByFullPath {
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -1778,6 +1786,7 @@ export interface FileRoutesByTo {
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -2002,6 +2011,7 @@ export interface FileRoutesById {
   '/_layout/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/_layout/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/_layout/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/_layout/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/_layout/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/_layout/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/_layout/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -2226,6 +2236,7 @@ export interface FileRouteTypes {
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
+    | '/payloads/$hash/origins'
     | '/payloads/$hash/revdeck'
     | '/payloads/$hash/runs'
     | '/payloads/$hash/sandbox'
@@ -2432,6 +2443,7 @@ export interface FileRouteTypes {
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
+    | '/payloads/$hash/origins'
     | '/payloads/$hash/revdeck'
     | '/payloads/$hash/runs'
     | '/payloads/$hash/sandbox'
@@ -2655,6 +2667,7 @@ export interface FileRouteTypes {
     | '/_layout/payloads/$hash/ghidra'
     | '/_layout/payloads/$hash/github'
     | '/_layout/payloads/$hash/indicators'
+    | '/_layout/payloads/$hash/origins'
     | '/_layout/payloads/$hash/revdeck'
     | '/_layout/payloads/$hash/runs'
     | '/_layout/payloads/$hash/sandbox'
@@ -3839,6 +3852,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPayloadsHashIndicatorsRouteImport
       parentRoute: typeof LayoutPayloadsHashRoute
     }
+    '/_layout/payloads/$hash/origins': {
+      id: '/_layout/payloads/$hash/origins'
+      path: '/origins'
+      fullPath: '/payloads/$hash/origins'
+      preLoaderRoute: typeof LayoutPayloadsHashOriginsRouteImport
+      parentRoute: typeof LayoutPayloadsHashRoute
+    }
     '/_layout/payloads/$hash/revdeck': {
       id: '/_layout/payloads/$hash/revdeck'
       path: '/revdeck'
@@ -4508,6 +4528,7 @@ interface LayoutPayloadsHashRouteChildren {
   LayoutPayloadsHashGhidraRoute: typeof LayoutPayloadsHashGhidraRoute
   LayoutPayloadsHashGithubRoute: typeof LayoutPayloadsHashGithubRoute
   LayoutPayloadsHashIndicatorsRoute: typeof LayoutPayloadsHashIndicatorsRoute
+  LayoutPayloadsHashOriginsRoute: typeof LayoutPayloadsHashOriginsRoute
   LayoutPayloadsHashRevdeckRoute: typeof LayoutPayloadsHashRevdeckRoute
   LayoutPayloadsHashRunsRoute: typeof LayoutPayloadsHashRunsRoute
   LayoutPayloadsHashSandboxRoute: typeof LayoutPayloadsHashSandboxRoute
@@ -4524,6 +4545,7 @@ const LayoutPayloadsHashRouteChildren: LayoutPayloadsHashRouteChildren = {
   LayoutPayloadsHashGhidraRoute: LayoutPayloadsHashGhidraRoute,
   LayoutPayloadsHashGithubRoute: LayoutPayloadsHashGithubRoute,
   LayoutPayloadsHashIndicatorsRoute: LayoutPayloadsHashIndicatorsRoute,
+  LayoutPayloadsHashOriginsRoute: LayoutPayloadsHashOriginsRoute,
   LayoutPayloadsHashRevdeckRoute: LayoutPayloadsHashRevdeckRoute,
   LayoutPayloadsHashRunsRoute: LayoutPayloadsHashRunsRoute,
   LayoutPayloadsHashSandboxRoute: LayoutPayloadsHashSandboxRoute,
