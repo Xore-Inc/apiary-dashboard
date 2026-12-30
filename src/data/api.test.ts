@@ -3822,6 +3822,28 @@ describe('the fleet topology', () => {
   })
 })
 
+describe('upload receipts (#963)', () => {
+  const path = '/api/v1/payloads/upload/reconciliation'
+
+  it('is one read, handed on unchanged, and never for a viewer', async () => {
+    const answer = {
+      samples: { available: false },
+      tools: { available: false },
+    }
+    const calls = stub({ [path]: answer })
+    const as = (role: string) =>
+      liveQuery('getUploadReceipts', {
+        name: 'alice',
+        email: 'a@example.test',
+        roles: [role],
+      })!
+    expect(await as('admin')()).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    await expect((async () => as('viewer')())()).rejects.toThrow()
+    expect(calls).toHaveLength(1)
+  })
+})
+
 describe('sensors', () => {
   it('reads the catalog as the one aggregation it is', async () => {
     const calls = stub(operationsFixtures())
@@ -7986,28 +8008,6 @@ describe('run archive (apiary-dashboard#607): the backend filters, counts and ch
       archived: true,
     })
     expect(result).toEqual(answer)
-  })
-})
-
-describe('upload receipts (#963)', () => {
-  const path = '/api/v1/payloads/upload/reconciliation'
-
-  it('is one read, handed on unchanged, and never for a viewer', async () => {
-    const answer = {
-      samples: { available: false },
-      tools: { available: false },
-    }
-    const calls = stub({ [path]: answer })
-    const as = (role: string) =>
-      liveQuery('getUploadReceipts', {
-        name: 'alice',
-        email: 'a@example.test',
-        roles: [role],
-      })!
-    expect(await as('admin')()).toEqual(answer)
-    expect(calls).toHaveLength(1)
-    await expect((async () => as('viewer')())()).rejects.toThrow()
-    expect(calls).toHaveLength(1)
   })
 })
 

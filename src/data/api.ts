@@ -206,12 +206,12 @@ import type {
   DeadLetterWire,
   PurgeDeadLettersWire,
   SensorCatalogWire,
+  UploadReceiptsWire,
   SensorEventsWire,
   SensorOverviewWire,
   SourceHealthWire,
   TopologySensorWire,
   TopologyWire,
-  UploadReceiptsWire,
 } from './contracts/operations'
 import type {
   AuditWire,
