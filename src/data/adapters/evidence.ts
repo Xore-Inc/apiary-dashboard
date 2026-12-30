@@ -1392,6 +1392,7 @@ export function workbenchRun(wire: WorkbenchRunWire): WorkbenchRun {
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
     children,
+    ...(wire.attempt_log ? { attempts: wire.attempt_log } : {}),
     ...(wire.archived
       ? {
           archived: true,

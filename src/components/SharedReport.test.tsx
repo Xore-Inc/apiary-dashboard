@@ -23,6 +23,8 @@ const wire = {
     created_at: '2026-12-27T10:00:00Z',
     updated_at: '2026-12-27T11:00:00Z',
     owner: MARK,
+    // apiary-dashboard#941: a clean-up is not part of a shared report.
+    attempt_log: [{ cleanup: { state: MARK, reason: MARK }, reason: MARK }],
     children: [
       {
         analyzer_id: 'ghidra',
