@@ -49,6 +49,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
   'getRelatedRuns',
+  // The contents of a run's small bundle, as its download (apiary-dashboard#725).
+  'getRunHandoff',
   'getRunRecords',
   // Two runs of one target (APIARY#4674): only operators start them.
   'getRunComparison',

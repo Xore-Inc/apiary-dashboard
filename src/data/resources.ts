@@ -129,6 +129,7 @@ import {
   getRevDeckRuns,
   getSandboxLiveStatus,
   getSandboxRun,
+  getRunHandoff,
   getRunReportLlm,
   getCapeRaw,
   getSensorCatalog,
@@ -848,4 +849,11 @@ export const recordFieldsQuery = resource(
   'getRecordFields',
   getRecordFields,
   'slow',
+)
+
+/** What a run's small bundle would hold and leave out (#725). */
+export const runHandoffQuery = resource(
+  'getRunHandoff',
+  getRunHandoff,
+  'normal',
 )

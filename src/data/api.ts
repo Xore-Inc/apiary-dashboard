@@ -248,6 +248,7 @@ import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
   ArchiveSelectionWire,
+  RunHandoffWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -4103,6 +4104,34 @@ const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
 }
 
 /** APIARY#4146: GET /api/v1/run-reports/{kind}/{id}/llm (run_report_llm.rs), any signed-in reader. */
+const handoffPath = (kind: string, id: string) =>
+  `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/handoff`
+
+// The plan depends on the settings of the instance that makes it, so the
+// preview and the download ask the same one.
+const getRunHandoff: Backend['getRunHandoff'] = async (kind, id) =>
+  get<RunHandoffWire>(
+    'getRunHandoff',
+    handoffPath(kind, id),
+    {},
+    { user: callerOf() },
+  )
+
+/** APIARY#4700: the bundle of one previewed plan. A plan that is no longer the
+ * run's answers 409 with the backend's words. */
+export async function getRunHandoffZip(
+  kind: string,
+  id: string,
+  plan: string,
+  user: Caller,
+): Promise<Response> {
+  return raw(
+    `${handoffPath(kind, id)}/zip`,
+    { user, search: { plan }, passThrough: [409] },
+    'serveDownload',
+  )
+}
+
 const getRunReportLlm: Backend['getRunReportLlm'] = async (kind, id) =>
   runReportLlm(
     await get<RunReportLlmWire>(
@@ -6156,6 +6185,7 @@ const LIVE: Backend = {
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,
+  getRunHandoff,
   getRunReportLlm,
   requestRunReportLlm,
   getSandboxRun,

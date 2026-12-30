@@ -35,7 +35,8 @@ import type { ActionRow } from '#/lib/runActions'
 import { NetworkTabs } from '#/components/report/NetworkTabs'
 import { KeyFindings } from '#/components/report/KeyFindings'
 import { ReportExtras } from '#/components/report/ReportExtras'
-import { ResultsMenu } from '#/components/report/ResultsMenu'
+import { ResultsMenu, runZipHref } from '#/components/report/ResultsMenu'
+import { RunDownloads } from '#/components/report/RunDownloads'
 import { RecordingPanel } from '#/components/report/RecordingPanel'
 import { ReportLlmPanel } from '#/components/report/LlmPanels'
 import { REPORT_AREAS } from './areas'
@@ -62,6 +63,7 @@ const AREA_TITLE: Record<ReportArea, string> = {
   graph: 'Process graph',
   config: 'Malware configuration',
   actions: 'Actions',
+  downloads: 'Downloads',
 }
 
 function areaCount(model: RunReportModel, area: ReportArea): string {
@@ -213,6 +215,13 @@ export function RunReportArea({
       {area === 'config' && <ReportExtras model={model} only="config" />}
       {area === 'summary' && <ReportLlmPanel model={model} task="summary" />}
       {area === 'sigma' && <ReportLlmPanel model={model} task="sigma" />}
+      {area === 'downloads' && (
+        <RunDownloads
+          kind={model.reportKind}
+          id={model.reportId}
+          zipHref={runZipHref(model)}
+        />
+      )}
       {area === 'actions' && (
         <Panel title="Actions">
           <Actions model={model} />

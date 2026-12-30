@@ -323,6 +323,7 @@ describe('which queries the real backend answers', () => {
         // evidence & analysis (#78)
         'abortGpuJob',
         // the run report's local-LLM jobs (APIARY#4146)
+        'getRunHandoff',
         'getRunReportLlm',
         'requestRunReportLlm',
         'getAnalysisPaths',
@@ -7985,6 +7986,30 @@ describe('run archive (apiary-dashboard#607): the backend filters, counts and ch
       archived: true,
     })
     expect(result).toEqual(answer)
+  })
+})
+
+describe('what a small bundle would hold (#725)', () => {
+  const path = '/api/v1/run-reports/sandbox/linux-1/handoff'
+
+  it('is one read, handed on unchanged, and null from an older backend', async () => {
+    const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+    const answer = { plan: 'p', files: [], categories: [] }
+    const calls = stub({ [path]: answer })
+    const read = () => liveQuery('getRunHandoff', admin)!('sandbox', 'linux-1')
+    expect(await read()).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    stub({ [path]: fail(404, 'no such route') })
+    expect(await read()).toBeNull()
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () => liveQuery('getRunHandoff', viewer)!('sandbox', 'linux-1'))(),
+    ).rejects.toThrow()
+    expect(calls).toEqual([])
   })
 })
 
