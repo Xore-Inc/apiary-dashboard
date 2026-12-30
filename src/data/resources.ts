@@ -441,6 +441,12 @@ export const runSubscriptionPreviewQuery = resource(
 export const runUpdatesQuery = resource('getRunUpdates', getRunUpdates, 'live')
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** APIARY#4666: the notes on a run's recording (administrators). */
+/** What a run's small bundle would hold and leave out (#725). */
+export const runHandoffQuery = resource(
+  'getRunHandoff',
+  getRunHandoff,
+  'normal',
+)
 export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(
@@ -849,11 +855,4 @@ export const recordFieldsQuery = resource(
   'getRecordFields',
   getRecordFields,
   'slow',
-)
-
-/** What a run's small bundle would hold and leave out (#725). */
-export const runHandoffQuery = resource(
-  'getRunHandoff',
-  getRunHandoff,
-  'normal',
 )

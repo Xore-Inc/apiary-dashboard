@@ -193,10 +193,10 @@ import type {
   RunComparisonCancelWire,
   RunComparisonPreviewWire,
   RunComparisonWire,
+  RunHandoffWire,
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
-  RunHandoffWire,
 } from './contracts/evidence'
 
 export type LookupTarget =
