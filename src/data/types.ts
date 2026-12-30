@@ -3758,6 +3758,19 @@ export interface AuditHealth {
   oldestRecordAt: string
 }
 
+/** A part of the settings answer, by its name there. */
+export type SettingsPart =
+  | 'config'
+  | 'users'
+  | 'history'
+  | 'audit'
+  | 'services'
+  | 'reporter'
+  | 'storage'
+  | 'templates'
+
+/** A part that was not asked for has its default here: a panel shows only
+ * the parts its tab names (components/settings/registry.ts). */
 export interface SettingsData {
   user: SessionUser
   users: DashboardOperator[]
