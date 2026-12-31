@@ -9,7 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { UploadComparisonWire } from '#/data/contracts/operations'
+import type { UploadComparisonWire } from '#/data/contracts/evidence'
 import { UploadReceipts } from './UploadReceipts'
 
 const read = vi.hoisted(() => vi.fn())

@@ -206,7 +206,6 @@ import type {
   DeadLetterWire,
   PurgeDeadLettersWire,
   SensorCatalogWire,
-  UploadReceiptsWire,
   SensorEventsWire,
   SensorOverviewWire,
   SourceHealthWire,
@@ -248,6 +247,7 @@ import type {
 import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
   AnalyzerCatalogWire,
   ArtifactListWire,

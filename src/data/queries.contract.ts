@@ -3,7 +3,6 @@
 // file by scripts/gen-queries.ts) are typed by it, and the live adapters
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
-import type { UploadReceiptsWire } from './contracts/operations'
 import type {
   AlertDelivery,
   RecordFields,
@@ -188,6 +187,7 @@ import type {
   ArchiveApproval,
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
   FamilyHintsWire,
   RequestExplanationWire,

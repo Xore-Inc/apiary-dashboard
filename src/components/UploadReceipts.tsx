@@ -14,7 +14,7 @@ import { Panel } from '#/components/DashboardBlocks'
 import type {
   UploadComparisonWire,
   UploadCountsWire,
-} from '#/data/contracts/operations'
+} from '#/data/contracts/evidence'
 import { uploadReceiptsQuery } from '#/data/resources'
 import { describeError } from '#/lib/actionError'
 import { formatDurationMs, formatNumber } from '#/lib/format'
