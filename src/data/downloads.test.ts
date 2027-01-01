@@ -18,6 +18,7 @@ import {
   recordingFile,
   reportPdf,
   runExportFile,
+  runHandoffFile,
   runZipFile,
   serveDownload,
 } from './downloads'
@@ -505,6 +506,52 @@ describe('run artifacts are admin-only, and every download carries its user (das
       delete process.env.BACKEND_MOUNTED_URL
     }
   })
+})
+
+describe('the small bundle of a run (dash#725)', () => {
+  const job = 'linux-20261213T000000Z-0123456789ab'
+  const plan = 'a'.repeat(64)
+  const path = `/api/v1/run-reports/sandbox/${job}/handoff/zip`
+  const ask = (user: Caller, search = `plan=${plan}`, id = job) =>
+    runHandoffFile('sandbox', id)(new URLSearchParams(search), { user })
+
+  it('asks for the previewed plan and hands the zip on unchanged', async () => {
+    const calls = stub({
+      [path]: bytes('PK\x03\x04small', 'application/zip'),
+    })
+    const response = await ask(operator)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('application/zip')
+    expect(await response.text()).toBe('PK\x03\x04small')
+    const url = new URL(calls[0])
+    expect([url.pathname, url.search]).toEqual([path, `?plan=${plan}`])
+  })
+
+  it('refuses a viewer, a missing plan and a bad id before any call', async () => {
+    const calls = stub({})
+    const viewer = { ...operator, roles: ['viewer'] }
+    expect((await ask(viewer)).status).toBe(403)
+    expect((await ask(null)).status).toBe(403)
+    expect((await ask(operator, '')).status).toBe(400)
+    expect((await ask(operator, 'plan=latest')).status).toBe(400)
+    expect((await ask(operator, `plan=${plan}`, '../zip')).status).toBe(404)
+    expect(calls).toEqual([])
+  })
+
+  it.each([409, 404, 403, 502])(
+    'answers a backend %i as that, and never with the full archive',
+    async (status) => {
+      const calls = stub({ [path]: bytes('no', 'text/plain', status) })
+      const response = await serveDownload(
+        new Request(`http://dashboard.test/api/run-handoff/x?plan=${plan}`),
+        (search) => runHandoffFile('sandbox', job)(search, { user: operator }),
+        { session: false },
+      )
+      expect(response.status).toBe(status)
+      expect(response.headers.get('content-type')).toContain('text/plain')
+      expect(calls.map((url) => new URL(url).pathname)).toEqual([path])
+    },
+  )
 })
 
 describe('a run export (dash#727)', () => {

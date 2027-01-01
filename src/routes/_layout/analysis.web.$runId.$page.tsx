@@ -766,7 +766,10 @@ function Screenshots({
   if (!shots.length)
     return (
       <Panel title="Screenshots">
-        <Text type="supporting">The run kept no screen frames.</Text>
+        <Text type="supporting">
+          No screen frame is assigned to this page. Any others the run kept are
+          in its replay.
+        </Text>
       </Panel>
     )
   if (!isAdmin)

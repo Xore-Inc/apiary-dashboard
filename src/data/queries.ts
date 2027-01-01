@@ -57,6 +57,11 @@ const archiveRunsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('archiveRuns', data)) as Json)
 export const archiveRuns = announced('archiveRuns', archiveRunsFn) as Queries['archiveRuns']
 
+const cancelAlertWindowFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('cancelAlertWindow', data)) as Json)
+export const cancelAlertWindow = announced('cancelAlertWindow', cancelAlertWindowFn) as Queries['cancelAlertWindow']
+
 const cancelRunComparisonFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('cancelRunComparison', data)) as Json)
@@ -71,6 +76,11 @@ const checkRunComparisonFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('checkRunComparison', data)) as Json)
 export const checkRunComparison = announced('checkRunComparison', checkRunComparisonFn) as Queries['checkRunComparison']
+
+const createAlertWindowFn = createServerFn({ method: 'POST' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('createAlertWindow', data)) as Json)
+export const createAlertWindow = announced('createAlertWindow', createAlertWindowFn) as Queries['createAlertWindow']
 
 const createArchiveSelectionFn = createServerFn({ method: 'POST' })
   .validator((args: unknown[]) => args)
@@ -162,6 +172,16 @@ const getAlertDetailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertDetail', data)) as Json)
 export const getAlertDetail = announced('getAlertDetail', getAlertDetailFn) as Queries['getAlertDetail']
 
+const getAlertWindowPreviewFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertWindowPreview', data)) as Json)
+export const getAlertWindowPreview = announced('getAlertWindowPreview', getAlertWindowPreviewFn) as Queries['getAlertWindowPreview']
+
+const getAlertWindowsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlertWindows', data)) as Json)
+export const getAlertWindows = announced('getAlertWindows', getAlertWindowsFn) as Queries['getAlertWindows']
+
 const getAlertsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAlerts', data)) as Json)
@@ -171,6 +191,11 @@ const getAnalysisPathsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisPaths', data)) as Json)
 export const getAnalysisPaths = announced('getAnalysisPaths', getAnalysisPathsFn) as Queries['getAnalysisPaths']
+
+const getAnalysisPerformanceFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisPerformance', data)) as Json)
+export const getAnalysisPerformance = announced('getAnalysisPerformance', getAnalysisPerformanceFn) as Queries['getAnalysisPerformance']
 
 const getAnalysisRunsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -301,6 +326,11 @@ const getDeadLettersFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDeadLetters', data)) as Json)
 export const getDeadLetters = announced('getDeadLetters', getDeadLettersFn) as Queries['getDeadLetters']
+
+const getDerivationsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDerivations', data)) as Json)
+export const getDerivations = announced('getDerivations', getDerivationsFn) as Queries['getDerivations']
 
 const getDetectionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
@@ -602,6 +632,11 @@ const getRunFamilyHintsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunFamilyHints', data)) as Json)
 export const getRunFamilyHints = announced('getRunFamilyHints', getRunFamilyHintsFn) as Queries['getRunFamilyHints']
 
+const getRunHandoffFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunHandoff', data)) as Json)
+export const getRunHandoff = announced('getRunHandoff', getRunHandoffFn) as Queries['getRunHandoff']
+
 const getRunNotesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunNotes', data)) as Json)
@@ -767,6 +802,11 @@ const getSessionSummaryFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionSummary', data)) as Json)
 export const getSessionSummary = announced('getSessionSummary', getSessionSummaryFn) as Queries['getSessionSummary']
 
+const getSessionTransfersFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionTransfers', data)) as Json)
+export const getSessionTransfers = announced('getSessionTransfers', getSessionTransfersFn) as Queries['getSessionTransfers']
+
 const getSessionUserFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionUser', data)) as Json)
@@ -836,6 +876,11 @@ const getTrailFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getTrail', data)) as Json)
 export const getTrail = announced('getTrail', getTrailFn) as Queries['getTrail']
+
+const getUploadReceiptsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getUploadReceipts', data)) as Json)
+export const getUploadReceipts = announced('getUploadReceipts', getUploadReceiptsFn) as Queries['getUploadReceipts']
 
 const getWorkbenchRecipesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

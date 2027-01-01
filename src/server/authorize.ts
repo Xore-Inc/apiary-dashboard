@@ -49,6 +49,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
   'getRelatedRuns',
+  // Which runs produced a file, and which files they left (APIARY#4663).
+  'getDerivations',
   'getRunRecords',
   // Two runs of one target (APIARY#4674): only operators start them.
   'getRunComparison',
@@ -68,6 +70,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewerDebug',
   'getRunViewerPages',
   'getRunViewerBehaviours',
+  // The contents of a run's small bundle, as its download (apiary-dashboard#725).
+  'getRunHandoff',
   'getRunNotes',
   'getRevDeckOutput',
   'getProblemReports',
@@ -76,8 +80,13 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getOpenAlertCount',
   // Who gets the alert mail, and the alert silences (APIARY#4477).
   'getAlertDelivery',
+  // Maintenance windows name their owners and reasons (APIARY#4707).
+  'getAlertWindows',
+  'getAlertWindowPreview',
   'getDeadLetters',
   // The members of a captured archive (apiary-dashboard#673).
+  // What was uploaded, counted against its receipts (APIARY#4698).
+  'getUploadReceipts',
   'getArchiveSelections',
   'getArchiveSelection',
   'getDeadLetter',

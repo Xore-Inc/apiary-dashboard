@@ -7,7 +7,11 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PageFrame } from '#/components/PageFrame'
 import { AdminPanelView } from '#/components/SettingsDialog'
 import { SettingsPanelHeading } from '#/components/settings/parts'
-import { ADMIN_PANES, adminPaneOf } from '#/components/settings/registry'
+import {
+  ADMIN_PANES,
+  adminPaneOf,
+  partsOf,
+} from '#/components/settings/registry'
 import type { PaneId } from '#/components/settings/registry'
 import { searchTabs } from '#/components/ViewTabs'
 import { SkeletonPanels } from '#/components/EntityBlocks'
@@ -34,23 +38,27 @@ export const Route = createFileRoute('/_layout/admin')({
   beforeLoad: ({ context }) => {
     if (!context.user.roles.includes('admin')) throw redirect({ to: '/' })
   },
-  // The panels' data comes with the page, so an outage shows as one.
-  loader: ({ context }) => ensure(context, settingsQuery()),
+  loaderDeps: ({ search }) => ({ parts: partsOf(adminPaneOf(search)) }),
+  // The tab's data comes with the page, so an outage shows as one.
+  loader: ({ context, deps }) =>
+    deps.parts && ensure(context, settingsQuery(deps.parts)),
   component: AdminPage,
   pendingComponent: AdminPage,
 })
 
 function AdminPage() {
   const pane = adminPaneOf(Route.useSearch())
-  const data = usePageQuery(settingsQuery())
+  const parts = partsOf(pane)
+  const data = usePageQuery(parts && settingsQuery(parts))
   return (
     <PageFrame
       title="Administration"
       description="Settings that affect everyone: branding, defaults, operations, users and the record of changes."
     >
       <SettingsPanelHeading panel={pane} />
-      {data ? (
-        <AdminPanelView pane={pane} initial={data} />
+      {data || !parts ? (
+        // A form starts from its own tab's data, so each tab is a new one.
+        <AdminPanelView key={pane} pane={pane} initial={data} />
       ) : (
         <SkeletonPanels count={2} lines={6} />
       )}

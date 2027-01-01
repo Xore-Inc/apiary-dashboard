@@ -295,6 +295,7 @@ describe('which queries the real backend answers', () => {
         'getRecordings',
         'getReplayDetail',
         'getSessionDetail',
+        'getSessionTransfers',
         'getSessionEvents',
         'searchAll',
         'searchHistory',
@@ -312,6 +313,10 @@ describe('which queries the real backend answers', () => {
         'removeAlertRecipient',
         'addAlertSilence',
         'endAlertSilence',
+        'getAlertWindows',
+        'getAlertWindowPreview',
+        'createAlertWindow',
+        'cancelAlertWindow',
         'rollbackConfig',
         'runServiceAction',
         'getServiceLogs',
@@ -323,6 +328,7 @@ describe('which queries the real backend answers', () => {
         // evidence & analysis (#78)
         'abortGpuJob',
         // the run report's local-LLM jobs (APIARY#4146)
+        'getRunHandoff',
         'getRunReportLlm',
         'requestRunReportLlm',
         'getAnalysisPaths',
@@ -332,8 +338,10 @@ describe('which queries the real backend answers', () => {
         'getPayloadAnalysisHistory',
         'getRecordFields',
         'getAnalysisRuns',
+        'getAnalysisPerformance',
         'getPayloadRuns',
         'getRelatedRuns',
+        'getDerivations',
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
@@ -376,6 +384,7 @@ describe('which queries the real backend answers', () => {
         'revDeckAction',
         'setRunChild',
         'setRunPresetPrefs',
+        'getUploadReceipts',
         'getArchiveSelections',
         'getArchiveSelection',
         'createArchiveSelection',
@@ -1907,6 +1916,26 @@ describe('the Evidence queries against a fixture per endpoint', () => {
   })
 })
 
+describe('analysis performance (#729): one backend read, handed on', () => {
+  it('asks for one window and split, as the caller, unchanged', async () => {
+    const answer = { runs: 1, attempts: 2, rows: [], without_record: 421 }
+    const calls = stub({ '/api/v1/analysis/performance': answer })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    const read = liveQuery('getAnalysisPerformance', viewer)!
+    expect(await read('7d', 'kind')).toEqual(answer)
+    await read('2026-12-01T00:00Z..2026-12-02T00:00Z')
+    expect(
+      calls.map((url) => Object.fromEntries(new URL(url).searchParams)),
+    ).toEqual([
+      { since: '7d', by: 'kind' },
+      { from: '2026-12-01T00:00:00.000Z', to: '2026-12-02T00:00:00.000Z' },
+    ])
+    // The backend scopes by who asks, so the caller has to be named.
+    const [, init] = vi.mocked(globalThis.fetch).mock.calls[0]
+    expect(new Headers(init?.headers).get('x-actor-username')).toBe('bob')
+  })
+})
+
 describe('getAnalysisRuns, the results page on the backend run list (#578)', () => {
   const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
   const answer = {
@@ -2415,6 +2444,17 @@ describe('the settings page, composed by the backend in one read (#578)', () => 
       rowsPerPage: 50,
       notifyCanary: false,
     })
+  })
+
+  it('asks only for the parts a tab shows (APIARY#4683)', async () => {
+    const { audit } = settingsPage()
+    const calls = stub({ '/api/v1/settings/page': { audit } })
+    const out = await liveAs('getSettings', ADMIN_CALLER)(['audit'])
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      parts: 'audit',
+    })
+    expect(out.audit).toHaveLength(1)
   })
 
   it('apiary-dashboard#714: a viewer reads nothing of the administration page', async () => {
@@ -3777,6 +3817,30 @@ describe('source health', () => {
   })
 })
 
+describe('what a small bundle would hold (#725)', () => {
+  const path = '/api/v1/run-reports/sandbox/linux-1/handoff'
+
+  it('is one read, handed on unchanged, and null from an older backend', async () => {
+    const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+    const answer = { plan: 'p', files: [], categories: [] }
+    const calls = stub({ [path]: answer })
+    const read = () => liveQuery('getRunHandoff', admin)!('sandbox', 'linux-1')
+    expect(await read()).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    stub({ [path]: fail(404, 'no such route') })
+    expect(await read()).toBeNull()
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () => liveQuery('getRunHandoff', viewer)!('sandbox', 'linux-1'))(),
+    ).rejects.toThrow()
+    expect(calls).toEqual([])
+  })
+})
+
 describe('the fleet topology', () => {
   // The backend joins the shape, the feeds and the container states into
   // the page as drawn (#578, page_compose.rs `topology_view`, tested there).
@@ -3818,6 +3882,28 @@ describe('the fleet topology', () => {
     await expect(live('getTopology')()).rejects.toThrow(ApiError)
     stub({ '/api/v1/topology/page': { shape: {} } })
     await expect(live('getTopology')()).rejects.toThrow(ApiError)
+  })
+})
+
+describe('upload receipts (#963)', () => {
+  const path = '/api/v1/payloads/upload/reconciliation'
+
+  it('is one read, handed on unchanged, and never for a viewer', async () => {
+    const answer = {
+      samples: { available: false },
+      tools: { available: false },
+    }
+    const calls = stub({ [path]: answer })
+    const as = (role: string) =>
+      liveQuery('getUploadReceipts', {
+        name: 'alice',
+        email: 'a@example.test',
+        roles: [role],
+      })!
+    expect(await as('admin')()).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    await expect((async () => as('viewer')())()).rejects.toThrow()
+    expect(calls).toHaveLength(1)
   })
 })
 
@@ -7553,6 +7639,27 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
   })
 })
 
+describe('the attempts of a run (#941)', () => {
+  const run = {
+    id: 'run_a',
+    payload_sha256: 'a'.repeat(64),
+    state: 'completed',
+    children: [],
+  }
+  const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+  const attemptsOf = async (extra: object) => {
+    stub({ '/api/v1/workbench/runs/run_a': { run: { ...run, ...extra } } })
+    const answer = await liveQuery('getWorkbenchRun', viewer)!('run_a')
+    return (answer as { attempts?: unknown }).attempts
+  }
+
+  it('hands the record on as the backend keeps it, and adds none', async () => {
+    const log = [{ analyzer_id: 'cape', number: 1, cleanup: { state: 'x' } }]
+    expect(await attemptsOf({ attempt_log: log })).toEqual(log)
+    expect(await attemptsOf({})).toBeUndefined()
+  })
+})
+
 describe('capture coverage (#730): one backend read, handed on', () => {
   it('asks for one period and returns the answer unchanged', async () => {
     const answer = { window: { days: 30 }, fleet: { complete: 3 }, sensors: [] }
@@ -7565,6 +7672,33 @@ describe('capture coverage (#730): one backend read, handed on', () => {
       days: '30',
       tz: 'UTC',
     })
+  })
+})
+
+describe('file origins (#664): one backend read a direction, handed on', () => {
+  const hash = 'a'.repeat(64)
+  const path = `/api/v1/payloads/${hash}/derivations`
+
+  it('asks for one page of one direction, unchanged', async () => {
+    const answer = { sha256: hash, direction: 'children', rows: [], next: 'n' }
+    const calls = stub({ [path]: answer })
+    const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+    const read = liveQuery('getDerivations', admin)!
+    expect(await read(hash, 'children', 'c2')).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      direction: 'children',
+      after: 'c2',
+    })
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () => liveQuery('getDerivations', viewer)!(hash, 'parents', ''))(),
+    ).rejects.toThrow()
+    expect(calls).toHaveLength(0)
   })
 })
 
@@ -7587,6 +7721,26 @@ describe('related runs (#732): one mounted backend read, handed on', () => {
     } finally {
       delete process.env.BACKEND_MOUNTED_URL
     }
+  })
+})
+
+describe('session transfers (#663): one backend read, handed on', () => {
+  const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+
+  it('asks for one page of one session, unchanged', async () => {
+    const answer = { session: 's1', rows: [], next: null, truncated: false }
+    const calls = stub({ '/api/v1/sessions/s1/transfers': answer })
+    const data = await liveQuery('getSessionTransfers', viewer)!('s1', 'c2')
+    expect(data).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      after: 'c2',
+    })
+  })
+
+  it('answers null where the backend has no such history', async () => {
+    stub({ '/api/v1/sessions/s1/transfers': fail(404, 'no route') })
+    expect(await liveQuery('getSessionTransfers', viewer)!('s1', '')).toBeNull()
   })
 })
 
@@ -7985,6 +8139,65 @@ describe('run archive (apiary-dashboard#607): the backend filters, counts and ch
       archived: true,
     })
     expect(result).toEqual(answer)
+  })
+})
+
+describe('maintenance windows (#731)', () => {
+  const admin = rememberActor(
+    { name: 'alice', email: 'a@example.test', roles: ['admin' as const] },
+    { sub: 'oidc|alice', username: 'alice' },
+  )
+  const viewer = { name: 'vera', email: 'v@example.test', roles: ['viewer'] }
+  const scope = { kinds: ['SensorStale'], sensors: [], critical_goes_out: true }
+  const window = {
+    ...scope,
+    starts: '2026-12-31T10:00',
+    ends: '2026-12-31T12:00',
+    timezone: 'UTC',
+    reason: 'r',
+  }
+  const last = () => {
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls.at(-1)!
+    const { pathname } = new URL(String(url))
+    return {
+      path: `${init?.method} ${pathname}`,
+      actor: new Headers(init?.headers).get('x-actor-username'),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    }
+  }
+
+  it('hands both reads and the write on as they are', async () => {
+    const answer = { windows: [], kinds: [] }
+    stub(operationsFixtures({ '/api/v1/alert-windows': answer }))
+    expect(await liveQuery('getAlertWindows', admin)!()).toEqual(answer)
+    await liveQuery('getAlertWindowPreview', admin)!(scope)
+    expect(last()).toMatchObject({
+      path: 'POST /api/v1/alert-windows/preview',
+      body: scope,
+    })
+    await liveQuery('createAlertWindow', admin)!('window-1', window)
+    expect(last()).toEqual({
+      path: 'PUT /api/v1/alert-windows/window-1',
+      actor: 'alice',
+      body: window,
+    })
+    await liveQuery('cancelAlertWindow', admin)!('window-1')
+    expect(last()).toMatchObject({
+      path: 'DELETE /api/v1/alert-windows/window-1',
+      actor: 'alice',
+    })
+  })
+
+  it('refuses a viewer all four before any fetch', async () => {
+    const calls = stub({})
+    for (const ask of [
+      () => liveQuery('getAlertWindows', viewer)!(),
+      () => liveQuery('getAlertWindowPreview', viewer)!(scope),
+      () => liveQuery('createAlertWindow', viewer)!('window-1', window),
+      () => liveQuery('cancelAlertWindow', viewer)!('window-1'),
+    ])
+      await expect((async () => ask())()).rejects.toThrow(ApiError)
+    expect(calls).toEqual([])
   })
 })
 

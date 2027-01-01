@@ -228,6 +228,8 @@ export interface AlertStateWire {
     occurrence: number
     owner?: string
   }
+  /** APIARY#4707: the maintenance window that keeps it from being sent. */
+  HeldBy?: string | null
 }
 
 /** GET /api/v1/alerts?offset&size=100: the generic store page (rows capped
@@ -621,4 +623,64 @@ export interface ProblemReportPageWire {
  * about. Responds 204 No Content. */
 export interface ProblemStatusBody {
   status: 'open' | 'triaged' | 'closed'
+}
+
+/** alert_windows.rs (APIARY#4707): what a maintenance window is for. */
+export type AlertWindowScope = {
+  kinds: string[]
+  /** Empty: alerts of any sensor. */
+  sensors: string[]
+  critical_goes_out: boolean
+}
+
+/** PUT /api/v1/alert-windows/{id}: wall-clock times (YYYY-MM-DDTHH:MM) of
+ * `timezone`. */
+export type NewAlertWindow = AlertWindowScope & {
+  starts: string
+  ends: string
+  timezone: string
+  reason: string
+}
+
+export type AlertWindowWire = AlertWindowScope & {
+  id: string
+  starts_at: string
+  ends_at: string
+  timezone: string
+  reason: string
+  owner: string
+  created_at: string
+  cancelled_at: string | null
+  cancelled_by: string
+  released_at: string | null
+  still_open: number
+  /** Empty before the window is over. */
+  summary_state: string
+  summary_text: string
+  /** `active`, `upcoming`, `ended` or `cancelled`. */
+  state: string
+  /** Alerts it holds now, or released at its end. */
+  held: number
+}
+
+/** GET /api/v1/alert-windows: every window, and the kinds one may hold. */
+export type AlertWindowsWire = {
+  windows: AlertWindowWire[]
+  kinds: { name: string; label: string }[]
+}
+
+/** POST /api/v1/alert-windows/preview: changes nothing. */
+export type AlertWindowPreviewWire = {
+  since: string
+  count: number
+  /** False when there were more alerts than it looked at. */
+  complete: boolean
+  alerts: {
+    key: string
+    kind: string
+    label: string
+    title: string
+    severity: string
+    last_seen: string
+  }[]
 }

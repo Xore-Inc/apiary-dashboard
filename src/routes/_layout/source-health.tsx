@@ -31,6 +31,7 @@ import type {
   SourceHealth,
 } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
+import { UploadReceipts } from '#/components/UploadReceipts'
 import { EntityLink } from '#/components/EntityLink'
 import { useCallback } from 'react'
 import { useLiveInterval } from '#/lib/live'
@@ -358,6 +359,7 @@ function SourceHealthPage() {
         )}
         {view === 'captures' && <CaptureCoverageView days={days ?? 7} />}
         {view === 'pipeline' && <Pipeline health={health} />}
+        {view === 'pipeline' && <UploadReceipts />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
         {view === 'demand' && <PortDemandView />}
       </VStack>

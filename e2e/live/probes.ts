@@ -97,6 +97,20 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   removeAlertRecipient: () => [NONE],
   addAlertSilence: () => [{ feed: NONE, hours: 0, reason: '' }],
   endAlertSilence: () => [NONE],
+  // A window without a kind is refused before anything is written.
+  createAlertWindow: () => [
+    NONE,
+    {
+      kinds: [],
+      sensors: [],
+      critical_goes_out: true,
+      starts: '',
+      ends: '',
+      timezone: 'UTC',
+      reason: '',
+    },
+  ],
+  cancelAlertWindow: () => [NONE],
   rollbackConfig: () => [NONE],
   queuePayloadAction: () => [ZERO_HASH, 'pdf'],
   getSandboxLiveStatus: () => [],
@@ -110,6 +124,8 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
+  // APIARY#4700: a run that does not exist.
+  getRunHandoff: () => ['sandbox', NONE],
   // APIARY#4666: a run that does not exist; no note is written.
   getRunNotes: () => [NONE, 'linux-sandbox'],
   addRunNote: () => [
@@ -170,6 +186,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
   getRelatedRuns: () => [NONE, 1],
+  getDerivations: () => [ZERO_HASH, 'parents', ''],
   getRunRecords: () => [NONE, 'linux-sandbox'],
   getRunViewer: () => [NONE, 'linux-sandbox'],
   getRunViewerResults: () => [NONE, 'linux-sandbox'],
@@ -198,10 +215,15 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getProblemReport: () => [NONE],
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
+  getAlertWindows: () => [],
+  getAlertWindowPreview: () => [
+    { kinds: [NONE], sensors: [], critical_goes_out: true },
+  ],
   getDeadLetter: () => [NONE],
   getAuthEvents: () => [],
   getDeadLetters: () => [''],
   // apiary-dashboard#673: no such selection, and a hash of no file.
+  getUploadReceipts: () => [],
   getArchiveSelections: () => [],
   getArchiveSelection: () => [NONE, ''],
   createArchiveSelection: () => [ZERO_HASH],

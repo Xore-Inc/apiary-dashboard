@@ -62,7 +62,12 @@ import {
   ThemeChoiceCards,
   useSettingsSearch,
 } from './settings/parts'
-import { adminPaneOf, isAdminPanel, panelOf } from './settings/registry'
+import {
+  adminPaneOf,
+  isAdminPanel,
+  panelOf,
+  partsOf,
+} from './settings/registry'
 import type { PaneId } from './settings/registry'
 import { getServiceLogs, validateConfig } from '#/data/queries'
 import {
@@ -99,6 +104,8 @@ import {
 } from '#/data/resources'
 import { usePageQuery } from '#/lib/query'
 import { AlertDeliveryPanel } from './settings/AlertDeliveryPanel'
+import { AlertWindowsPanel } from './settings/AlertWindowsPanel'
+import { TIMEZONES, timezoneOption } from './settings/timezones'
 import { useIsAdmin, useSessionUser, useShellConfig } from '#/lib/session'
 import { accountLinks } from '#/lib/toolLinks'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -117,7 +124,8 @@ type SettingsContextValue = {
   /** What the administration panels read and write. The dialog has none: it
    * shows personal settings and reads nothing of the administration (#714). */
   admin?: { data: SettingsData; reload: () => Promise<void> }
-  prefs: Preferences
+  /** The dialog's; the administration panels have none. */
+  prefs?: Preferences
   setPref: (patch: Partial<Preferences>) => void
   /** A viewer's preferences are shown, not changed (APIARY#3857). */
   locked: boolean
@@ -127,6 +135,11 @@ type SettingsContextValue = {
 }
 const SettingsContext = createContext<SettingsContextValue | null>(null)
 const useSettings = () => useContext(SettingsContext)!
+/** The context of a personal panel: those render in the dialog only. */
+const usePersonalSettings = () => {
+  const context = useSettings()
+  return { ...context, prefs: context.prefs! }
+}
 /** The context of an administration panel: those render on /admin only. */
 const useAdminSettings = () => {
   const context = useSettings()
@@ -349,7 +362,7 @@ function AccountPanel() {
 }
 
 function AppearancePanel() {
-  const { prefs, setPref, locked } = useSettings()
+  const { prefs, setPref, locked } = usePersonalSettings()
   return (
     <>
       <SettingsCard title="Display">
@@ -459,7 +472,7 @@ function PrefetchSwitch() {
 
 function NavigationPanel() {
   const isAdmin = useIsAdmin()
-  const { prefs, setPref, locked } = useSettings()
+  const { prefs, setPref, locked } = usePersonalSettings()
   return (
     <SettingsCard title="Pages and lists">
       <SettingsRow
@@ -533,25 +546,18 @@ function NavigationPanel() {
   )
 }
 
-/** IANA zones worth a shortcut; the store accepts any valid zone. */
-const TIMEZONES = [
-  'browser',
-  'UTC',
-  'Europe/Berlin',
-  'Europe/London',
-  'America/New_York',
-  'America/Los_Angeles',
-  'Asia/Singapore',
-  'Asia/Tokyo',
-  'Australia/Sydney',
-]
-const timezoneOption = (zone: string) => ({
-  value: zone,
-  label: zone === 'browser' ? 'Browser time zone' : zone,
-})
+/** Its form is kept from being dropped like the staged ones are. */
+function WindowsPanel() {
+  const { setDirty } = useAdminSettings()
+  const onDirty = useCallback(
+    (dirty: boolean) => setDirty('alert-windows', dirty),
+    [setDirty],
+  )
+  return <AlertWindowsPanel onDirty={onDirty} />
+}
 
 function TimePanel() {
-  const { prefs, setPref, locked } = useSettings()
+  const { prefs, setPref, locked } = usePersonalSettings()
   const choices = useShellConfig().behavior.refreshIntervalOptions
   return (
     <>
@@ -762,7 +768,7 @@ const WINDOW_OPTIONS = [
 ]
 
 function InvestigationPanel() {
-  const { prefs, setPref, locked } = useSettings()
+  const { prefs, setPref, locked } = usePersonalSettings()
   return (
     <>
       <SettingsCard title="Investigations">
@@ -1946,6 +1952,8 @@ function PanelBody({ panel }: { panel: PaneId }) {
       )
     case 'alert-delivery':
       return <AlertDeliveryPanel />
+    case 'alert-windows':
+      return <WindowsPanel />
     case 'history':
       return <HistoryPanel />
     case 'audit':
@@ -1970,17 +1978,19 @@ export function AdminPanelView({
   initial,
 }: {
   pane: PaneId
-  initial: SettingsData
+  /** The parts this tab reads; undefined for a tab that reads none. */
+  initial?: SettingsData
 }) {
   const navigate = useNavigate()
   // The route loaded it; saving reloads it here.
-  const [data, setData] = useState<SettingsData>(initial)
+  const [data, setData] = useState(initial)
   useEffect(() => setData(initial), [initial])
   const queryClient = useQueryClient()
   // Through the cache: a write has just invalidated it, so this asks again.
   const reload = useCallback(async () => {
-    setData(await queryClient.query(settingsQuery()))
-  }, [queryClient])
+    const parts = partsOf(pane)
+    if (parts) setData(await queryClient.query(settingsQuery(parts)))
+  }, [queryClient, pane])
   // Administration changes save per panel (Save / Revert); nothing personal
   // is edited here.
   const noop = useCallback(() => {}, [])
@@ -1995,8 +2005,7 @@ export function AdminPanelView({
   return (
     <SettingsContext.Provider
       value={{
-        admin: { data, reload },
-        prefs: data.preferences,
+        admin: data && { data, reload },
         setPref: noop,
         locked: false,
         setDirty,

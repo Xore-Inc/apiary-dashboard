@@ -20,6 +20,7 @@ import {
   getAlerts,
   getAnalysisPaths,
   getArchiveSelection,
+  getUploadReceipts,
   getArchiveSelections,
   getWorkbenchRun,
   getRunSubscriptions,
@@ -32,6 +33,7 @@ import {
   getPayloadAnalysisHistory,
   getRecordFields,
   getAnalysisRuns,
+  getAnalysisPerformance,
   getGpuQueuePage,
   getRunTargets,
   getWorkbenchRecipes,
@@ -60,6 +62,8 @@ import {
   getCredentials,
   getDeadLetter,
   getAlertDelivery,
+  getAlertWindows,
+  getAlertWindowPreview,
   getDeadLetters,
   getEntityTimeline,
   getTimelinePage,
@@ -96,6 +100,7 @@ import {
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getDerivations,
   getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
@@ -129,12 +134,14 @@ import {
   getRevDeckRuns,
   getSandboxLiveStatus,
   getSandboxRun,
+  getRunHandoff,
   getRunReportLlm,
   getCapeRaw,
   getSensorCatalog,
   getSensorDetail,
   getSensorEvents,
   getSessionDetail,
+  getSessionTransfers,
   getSessionUser,
   getRunShareAccess,
   checkRunComparison,
@@ -234,6 +241,12 @@ export const sourceHealthQuery = resource(
   'getSourceHealth',
   getSourceHealth,
   'live',
+)
+/** Upload receipts against the stored files (#963). */
+export const uploadReceiptsQuery = resource(
+  'getUploadReceipts',
+  getUploadReceipts,
+  'normal',
 )
 export const sandboxLiveStatusQuery = resource(
   'getSandboxLiveStatus',
@@ -372,6 +385,17 @@ export const alertDeliveryQuery = resource(
   getAlertDelivery,
   'normal',
 )
+/** Maintenance windows for alert sending (#731). */
+export const alertWindowsQuery = resource(
+  'getAlertWindows',
+  getAlertWindows,
+  'live',
+)
+export const alertWindowPreviewQuery = resource(
+  'getAlertWindowPreview',
+  getAlertWindowPreview,
+  'live',
+)
 export const deadLettersQuery = resource(
   'getDeadLetters',
   getDeadLetters,
@@ -440,6 +464,12 @@ export const runSubscriptionPreviewQuery = resource(
 export const runUpdatesQuery = resource('getRunUpdates', getRunUpdates, 'live')
 export const runTagsQuery = resource('getRunTags', getRunTags, 'normal')
 /** APIARY#4666: the notes on a run's recording (administrators). */
+/** What a run's small bundle would hold and leave out (#725). */
+export const runHandoffQuery = resource(
+  'getRunHandoff',
+  getRunHandoff,
+  'normal',
+)
 export const runNotesQuery = resource('getRunNotes', getRunNotes, 'normal')
 /** APIARY#4399: one request's explanation job. */
 export const requestExplanationQuery = resource(
@@ -475,6 +505,12 @@ export const analysisRunsQuery = resource(
   getAnalysisRuns,
   'normal',
 )
+/** Waiting, working and the time to the first result (#729). */
+export const analysisPerformanceQuery = resource(
+  'getAnalysisPerformance',
+  getAnalysisPerformance,
+  'normal',
+)
 /** The payload's Static tab: one backend read of every static record (dash#596). */
 export const payloadStaticQuery = resource(
   'getPayloadStatic',
@@ -491,6 +527,12 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** One page of a file's origins, or of what its runs produced (#664). */
+export const derivationsQuery = resource(
+  'getDerivations',
+  getDerivations,
   'normal',
 )
 /** The runs of other samples related to one run, one page of them
@@ -730,6 +772,12 @@ export const sessionDetailQuery = resource(
   'getSessionDetail',
   getSessionDetail,
   'slow',
+)
+/** One page of a session's reported transfers (#663). */
+export const sessionTransfersQuery = resource(
+  'getSessionTransfers',
+  getSessionTransfers,
+  'normal',
 )
 export const replayDetailQuery = resource(
   'getReplayDetail',

@@ -70,6 +70,8 @@ export function routePolicy(
     return 'admin-handler'
   // APIARY#4560: a run's whole data, the sample included, is admin only.
   if (route === '/api/run-zip/$kind/$id') return 'admin-handler'
+  // apiary-dashboard#725: its small bundle, offered to administrators only.
+  if (route === '/api/run-handoff/$kind/$id') return 'admin-handler'
   // apiary-dashboard#727: a run's STIX and MISP exports, any signed-in reader.
   if (route === '/api/run-export/$kind/$id/$name') return 'handler'
   if (route === '/api/live-view/authorize') return 'internal'

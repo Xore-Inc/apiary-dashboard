@@ -1,6 +1,10 @@
 import type { CaptureCollectorWire } from '#/data/contracts/operations'
 import type { OtherSessionList } from './contracts/findings'
-import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
+import type {
+  RunAttemptWire,
+  SandboxOverview,
+  TelemetryWire,
+} from './contracts/evidence'
 import type { RunState } from './runState'
 import type { FileDispositionsWire } from './contracts/operations'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
@@ -1223,6 +1227,8 @@ export interface AlertGroup extends Record<string, unknown> {
   sessions?: string[]
   /** Where its review stands, and for an administrator who holds it. */
   review?: { state: string; label: string; occurrence: number; owner?: string }
+  /** A maintenance window keeps it from being sent (APIARY#4707). */
+  isHeld?: boolean
   count: number
   firstSeen: string
   lastSeen: string
@@ -1996,6 +2002,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   archivedBy?: string
   /** APIARY#4674: the comparison this run is one side of. */
   comparison?: { id: string; label: string }
+  /** APIARY#4697: the record of each attempt, as the backend keeps it. */
+  attempts?: RunAttemptWire[]
 }
 
 /** A saved set of analyzers and their options, to start runs from. */
@@ -3758,6 +3766,19 @@ export interface AuditHealth {
   oldestRecordAt: string
 }
 
+/** A part of the settings answer, by its name there. */
+export type SettingsPart =
+  | 'config'
+  | 'users'
+  | 'history'
+  | 'audit'
+  | 'services'
+  | 'reporter'
+  | 'storage'
+  | 'templates'
+
+/** A part that was not asked for has its default here: a panel shows only
+ * the parts its tab names (components/settings/registry.ts). */
 export interface SettingsData {
   user: SessionUser
   users: DashboardOperator[]

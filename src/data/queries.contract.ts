@@ -4,6 +4,13 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  AlertWindowPreviewWire,
+  AlertWindowScope,
+  AlertWindowWire,
+  AlertWindowsWire,
+  NewAlertWindow,
+} from './contracts/operations'
+import type {
   AlertDelivery,
   RecordFields,
   RecordFieldsQuery,
@@ -47,6 +54,7 @@ import type {
   SearchGroup,
   SessionDetail,
   SettingsData,
+  SettingsPart,
   AlertPageData,
   AlertReviewFilter,
   AlertState,
@@ -176,6 +184,7 @@ import type {
   RunReportLlmJob,
   RunReportTask,
 } from './types'
+import type { SessionTransfersWire } from './contracts/explorer'
 import type { WindowParams } from '#/lib/range'
 import type {
   AlertFinding,
@@ -187,12 +196,18 @@ import type {
   ArchiveApproval,
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
+  DerivationDirection,
+  DerivationsWire,
   FamilyHintsWire,
+  PerformanceSplit,
+  PerformanceWire,
   RequestExplanationWire,
   RunComparisonCancelWire,
   RunComparisonPreviewWire,
   RunComparisonWire,
+  RunHandoffWire,
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
@@ -475,6 +490,11 @@ export interface Queries {
   /** One page of every analysis path's runs, merged, filtered, counted and
    * formatted by the backend (GET /api/v1/analysis/runs, #578). */
   getAnalysisRuns: (query: AnalysisRunsQuery) => Promise<AnalysisRunsPage>
+  /** How long the attempts of a time range waited and worked (APIARY#4708). */
+  getAnalysisPerformance: (
+    range: string,
+    by?: PerformanceSplit,
+  ) => Promise<PerformanceWire>
   /** The operator's newest workbench runs (every account's for an administrator), and their count. */
   getRecentWorkbenchRuns: (
     range?: string,
@@ -488,6 +508,8 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** Upload receipts against the stored files, counts only (APIARY#4698). */
+  getUploadReceipts: () => Promise<UploadReceiptsWire>
   /** apiary-dashboard#673: list an archive, choose members, then queue them. */
   getArchiveSelections: () => Promise<ArchiveSelectionListWire>
   getArchiveSelection: (
@@ -659,6 +681,12 @@ export interface Queries {
   abortGpuJob: (jobId: string) => Promise<boolean>
   /** APIARY#4146: the run report's local-LLM summary and Sigma rule jobs, with their results. Any signed-in reader. */
   getRunReportLlm: (kind: RunReportKind, id: string) => Promise<RunReportLlm>
+  /** What a run's small bundle would hold and leave out (APIARY#4700); null
+   * where the backend offers none. */
+  getRunHandoff: (
+    kind: RunReportKind,
+    id: string,
+  ) => Promise<RunHandoffWire | null>
   /** APIARY#4146: queue the summary or the Sigma rules on the GPU queue. Administrators (viewers are read-only). */
   requestRunReportLlm: (
     kind: RunReportKind,
@@ -667,6 +695,12 @@ export interface Queries {
   ) => Promise<RunReportLlmJob>
   getEventDetail: (id: string) => Promise<EventDetail | null>
   getSessionDetail: (id: string) => Promise<SessionDetail | null>
+  /** One page of a session's reported transfers (APIARY#4664); null where the
+   * backend has no history for it. */
+  getSessionTransfers: (
+    id: string,
+    after: string,
+  ) => Promise<SessionTransfersWire | null>
   getIpProfile: (ip: string) => Promise<IpProfile | null>
   getBlockedIps: () => Promise<string[]>
   setIpBlocked: (
@@ -688,6 +722,18 @@ export interface Queries {
     reason: string
   }) => Promise<void>
   endAlertSilence: (id: string) => Promise<void>
+  /** Maintenance windows for alert sending (APIARY#4707). */
+  getAlertWindows: () => Promise<AlertWindowsWire>
+  /** The recent alerts a window of this scope would have held. */
+  getAlertWindowPreview: (
+    scope: AlertWindowScope,
+  ) => Promise<AlertWindowPreviewWire>
+  /** The same id with the same content changes nothing. */
+  createAlertWindow: (
+    id: string,
+    window: NewAlertWindow,
+  ) => Promise<AlertWindowWire>
+  cancelAlertWindow: (id: string) => Promise<void>
   getDeadLetters: (query: string) => Promise<DeadLetterList>
   getDeadLetter: (id: string) => Promise<DeadLetter | null>
   purgeDeadLetters: (query: string) => Promise<number>
@@ -696,7 +742,8 @@ export interface Queries {
   getMail: (sessionId: string) => Promise<CapturedMail | null>
   submitProblemReport: (input: ProblemReportInput) => Promise<{ id: string }>
   setProblemStatus: (id: string, status: ProblemStatus) => Promise<void>
-  getSettings: () => Promise<SettingsData>
+  /** The named parts of the settings answer; all of them without a name. */
+  getSettings: (parts?: SettingsPart[]) => Promise<SettingsData>
   savePreferences: (next: Preferences) => Promise<void>
   getPreferences: () => Promise<Preferences>
   getShellConfig: () => Promise<ShellConfig>
@@ -739,6 +786,13 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** One page of the runs that produced a file, or of the files its runs
+   * produced (APIARY#4663). */
+  getDerivations: (
+    hash: string,
+    direction: DerivationDirection,
+    after: string,
+  ) => Promise<DerivationsWire>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (

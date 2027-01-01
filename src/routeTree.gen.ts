@@ -154,6 +154,7 @@ import { Route as LayoutPayloadAnalysisHashIndicatorsRouteImport } from './route
 import { Route as LayoutPayloadWorkbenchResultsIndexRouteImport } from './routes/_layout/payload-workbench.results.index'
 import { Route as LayoutPayloadWorkbenchResultsTabRouteImport } from './routes/_layout/payload-workbench.results.$tab'
 import { Route as LayoutPayloadWorkbenchResultsAllRouteImport } from './routes/_layout/payload-workbench.results.all'
+import { Route as LayoutPayloadWorkbenchResultsPerformanceRouteImport } from './routes/_layout/payload-workbench.results.performance'
 import { Route as LayoutPayloadWorkbenchResultsQueueRouteImport } from './routes/_layout/payload-workbench.results.queue'
 import { Route as LayoutPayloadsHashIndexRouteImport } from './routes/_layout/payloads.$hash.index'
 import { Route as LayoutPayloadsHashCapeRouteImport } from './routes/_layout/payloads.$hash.cape'
@@ -162,6 +163,7 @@ import { Route as LayoutPayloadsHashFieldsRouteImport } from './routes/_layout/p
 import { Route as LayoutPayloadsHashGhidraRouteImport } from './routes/_layout/payloads.$hash.ghidra'
 import { Route as LayoutPayloadsHashGithubRouteImport } from './routes/_layout/payloads.$hash.github'
 import { Route as LayoutPayloadsHashIndicatorsRouteImport } from './routes/_layout/payloads.$hash.indicators'
+import { Route as LayoutPayloadsHashOriginsRouteImport } from './routes/_layout/payloads.$hash.origins'
 import { Route as LayoutPayloadsHashRevdeckRouteImport } from './routes/_layout/payloads.$hash.revdeck'
 import { Route as LayoutPayloadsHashRunsRouteImport } from './routes/_layout/payloads.$hash.runs'
 import { Route as LayoutPayloadsHashSandboxRouteImport } from './routes/_layout/payloads.$hash.sandbox'
@@ -208,6 +210,7 @@ import { Route as ApiPayloadHashDownloadRouteImport } from './routes/api.payload
 import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report.$kind.$sha'
 import { Route as ApiRecordingShasumFormatRouteImport } from './routes/api.recording.$shasum.$format'
 import { Route as ApiReportIdPdfRouteImport } from './routes/api.report.$id.pdf'
+import { Route as ApiRunHandoffKindIdRouteImport } from './routes/api.run-handoff.$kind.$id'
 import { Route as ApiRunRecordingRunIdAnalyzerIdRouteImport } from './routes/api.run-recording.$runId.$analyzerId'
 import { Route as ApiRunZipKindIdRouteImport } from './routes/api.run-zip.$kind.$id'
 import { Route as LayoutAnalysisWebRunIdPageRouteImport } from './routes/_layout/analysis.web.$runId.$page'
@@ -999,6 +1002,12 @@ const LayoutPayloadWorkbenchResultsAllRoute =
     path: '/payload-workbench/results/all',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutPayloadWorkbenchResultsPerformanceRoute =
+  LayoutPayloadWorkbenchResultsPerformanceRouteImport.update({
+    id: '/payload-workbench/results/performance',
+    path: '/payload-workbench/results/performance',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutPayloadWorkbenchResultsQueueRoute =
   LayoutPayloadWorkbenchResultsQueueRouteImport.update({
     id: '/payload-workbench/results/queue',
@@ -1043,6 +1052,12 @@ const LayoutPayloadsHashIndicatorsRoute =
   LayoutPayloadsHashIndicatorsRouteImport.update({
     id: '/indicators',
     path: '/indicators',
+    getParentRoute: () => LayoutPayloadsHashRoute,
+  } as any)
+const LayoutPayloadsHashOriginsRoute =
+  LayoutPayloadsHashOriginsRouteImport.update({
+    id: '/origins',
+    path: '/origins',
     getParentRoute: () => LayoutPayloadsHashRoute,
   } as any)
 const LayoutPayloadsHashRevdeckRoute =
@@ -1299,6 +1314,11 @@ const ApiRecordingShasumFormatRoute =
 const ApiReportIdPdfRoute = ApiReportIdPdfRouteImport.update({
   id: '/api/report/$id/pdf',
   path: '/api/report/$id/pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRunHandoffKindIdRoute = ApiRunHandoffKindIdRouteImport.update({
+  id: '/api/run-handoff/$kind/$id',
+  path: '/api/run-handoff/$kind/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRunRecordingRunIdAnalyzerIdRoute =
@@ -1565,6 +1585,7 @@ export interface FileRoutesByFullPath {
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -1572,6 +1593,7 @@ export interface FileRoutesByFullPath {
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -1614,6 +1636,7 @@ export interface FileRoutesByFullPath {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-handoff/$kind/$id': typeof ApiRunHandoffKindIdRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
@@ -1771,6 +1794,7 @@ export interface FileRoutesByTo {
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -1778,6 +1802,7 @@ export interface FileRoutesByTo {
   '/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -1820,6 +1845,7 @@ export interface FileRoutesByTo {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-handoff/$kind/$id': typeof ApiRunHandoffKindIdRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/agent-campaigns/$id': typeof LayoutAgentCampaignsIdIndexRoute
@@ -1995,6 +2021,7 @@ export interface FileRoutesById {
   '/_layout/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/_layout/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/_layout/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/_layout/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/_layout/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/_layout/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/_layout/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -2002,6 +2029,7 @@ export interface FileRoutesById {
   '/_layout/payloads/$hash/ghidra': typeof LayoutPayloadsHashGhidraRoute
   '/_layout/payloads/$hash/github': typeof LayoutPayloadsHashGithubRoute
   '/_layout/payloads/$hash/indicators': typeof LayoutPayloadsHashIndicatorsRoute
+  '/_layout/payloads/$hash/origins': typeof LayoutPayloadsHashOriginsRoute
   '/_layout/payloads/$hash/revdeck': typeof LayoutPayloadsHashRevdeckRoute
   '/_layout/payloads/$hash/runs': typeof LayoutPayloadsHashRunsRoute
   '/_layout/payloads/$hash/sandbox': typeof LayoutPayloadsHashSandboxRoute
@@ -2044,6 +2072,7 @@ export interface FileRoutesById {
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
   '/api/recording/$shasum/$format': typeof ApiRecordingShasumFormatRoute
   '/api/report/$id/pdf': typeof ApiReportIdPdfRoute
+  '/api/run-handoff/$kind/$id': typeof ApiRunHandoffKindIdRoute
   '/api/run-recording/$runId/$analyzerId': typeof ApiRunRecordingRunIdAnalyzerIdRoute
   '/api/run-zip/$kind/$id': typeof ApiRunZipKindIdRoute
   '/_layout/agent-campaigns/$id/': typeof LayoutAgentCampaignsIdIndexRoute
@@ -2219,6 +2248,7 @@ export interface FileRouteTypes {
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
     | '/payload-workbench/results/all'
+    | '/payload-workbench/results/performance'
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
@@ -2226,6 +2256,7 @@ export interface FileRouteTypes {
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
+    | '/payloads/$hash/origins'
     | '/payloads/$hash/revdeck'
     | '/payloads/$hash/runs'
     | '/payloads/$hash/sandbox'
@@ -2268,6 +2299,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-handoff/$kind/$id'
     | '/api/run-recording/$runId/$analyzerId'
     | '/api/run-zip/$kind/$id'
     | '/agent-campaigns/$id/'
@@ -2425,6 +2457,7 @@ export interface FileRouteTypes {
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
     | '/payload-workbench/results/all'
+    | '/payload-workbench/results/performance'
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
@@ -2432,6 +2465,7 @@ export interface FileRouteTypes {
     | '/payloads/$hash/ghidra'
     | '/payloads/$hash/github'
     | '/payloads/$hash/indicators'
+    | '/payloads/$hash/origins'
     | '/payloads/$hash/revdeck'
     | '/payloads/$hash/runs'
     | '/payloads/$hash/sandbox'
@@ -2474,6 +2508,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-handoff/$kind/$id'
     | '/api/run-recording/$runId/$analyzerId'
     | '/api/run-zip/$kind/$id'
     | '/agent-campaigns/$id'
@@ -2648,6 +2683,7 @@ export interface FileRouteTypes {
     | '/_layout/payload-analysis/$hash/indicators'
     | '/_layout/payload-workbench/results/$tab'
     | '/_layout/payload-workbench/results/all'
+    | '/_layout/payload-workbench/results/performance'
     | '/_layout/payload-workbench/results/queue'
     | '/_layout/payloads/$hash/cape'
     | '/_layout/payloads/$hash/delivered-by'
@@ -2655,6 +2691,7 @@ export interface FileRouteTypes {
     | '/_layout/payloads/$hash/ghidra'
     | '/_layout/payloads/$hash/github'
     | '/_layout/payloads/$hash/indicators'
+    | '/_layout/payloads/$hash/origins'
     | '/_layout/payloads/$hash/revdeck'
     | '/_layout/payloads/$hash/runs'
     | '/_layout/payloads/$hash/sandbox'
@@ -2697,6 +2734,7 @@ export interface FileRouteTypes {
     | '/api/raw-report/$kind/$sha'
     | '/api/recording/$shasum/$format'
     | '/api/report/$id/pdf'
+    | '/api/run-handoff/$kind/$id'
     | '/api/run-recording/$runId/$analyzerId'
     | '/api/run-zip/$kind/$id'
     | '/_layout/agent-campaigns/$id/'
@@ -2759,6 +2797,7 @@ export interface RootRouteChildren {
   ApiRawReportKindShaRoute: typeof ApiRawReportKindShaRoute
   ApiRecordingShasumFormatRoute: typeof ApiRecordingShasumFormatRoute
   ApiReportIdPdfRoute: typeof ApiReportIdPdfRoute
+  ApiRunHandoffKindIdRoute: typeof ApiRunHandoffKindIdRoute
   ApiRunRecordingRunIdAnalyzerIdRoute: typeof ApiRunRecordingRunIdAnalyzerIdRoute
   ApiRunZipKindIdRoute: typeof ApiRunZipKindIdRoute
   ApiArtifactKindKeyFilenameRoute: typeof ApiArtifactKindKeyFilenameRoute
@@ -3783,6 +3822,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPayloadWorkbenchResultsAllRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/payload-workbench/results/performance': {
+      id: '/_layout/payload-workbench/results/performance'
+      path: '/payload-workbench/results/performance'
+      fullPath: '/payload-workbench/results/performance'
+      preLoaderRoute: typeof LayoutPayloadWorkbenchResultsPerformanceRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/payload-workbench/results/queue': {
       id: '/_layout/payload-workbench/results/queue'
       path: '/payload-workbench/results/queue'
@@ -3837,6 +3883,13 @@ declare module '@tanstack/react-router' {
       path: '/indicators'
       fullPath: '/payloads/$hash/indicators'
       preLoaderRoute: typeof LayoutPayloadsHashIndicatorsRouteImport
+      parentRoute: typeof LayoutPayloadsHashRoute
+    }
+    '/_layout/payloads/$hash/origins': {
+      id: '/_layout/payloads/$hash/origins'
+      path: '/origins'
+      fullPath: '/payloads/$hash/origins'
+      preLoaderRoute: typeof LayoutPayloadsHashOriginsRouteImport
       parentRoute: typeof LayoutPayloadsHashRoute
     }
     '/_layout/payloads/$hash/revdeck': {
@@ -4159,6 +4212,13 @@ declare module '@tanstack/react-router' {
       path: '/api/report/$id/pdf'
       fullPath: '/api/report/$id/pdf'
       preLoaderRoute: typeof ApiReportIdPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/run-handoff/$kind/$id': {
+      id: '/api/run-handoff/$kind/$id'
+      path: '/api/run-handoff/$kind/$id'
+      fullPath: '/api/run-handoff/$kind/$id'
+      preLoaderRoute: typeof ApiRunHandoffKindIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/run-recording/$runId/$analyzerId': {
@@ -4508,6 +4568,7 @@ interface LayoutPayloadsHashRouteChildren {
   LayoutPayloadsHashGhidraRoute: typeof LayoutPayloadsHashGhidraRoute
   LayoutPayloadsHashGithubRoute: typeof LayoutPayloadsHashGithubRoute
   LayoutPayloadsHashIndicatorsRoute: typeof LayoutPayloadsHashIndicatorsRoute
+  LayoutPayloadsHashOriginsRoute: typeof LayoutPayloadsHashOriginsRoute
   LayoutPayloadsHashRevdeckRoute: typeof LayoutPayloadsHashRevdeckRoute
   LayoutPayloadsHashRunsRoute: typeof LayoutPayloadsHashRunsRoute
   LayoutPayloadsHashSandboxRoute: typeof LayoutPayloadsHashSandboxRoute
@@ -4524,6 +4585,7 @@ const LayoutPayloadsHashRouteChildren: LayoutPayloadsHashRouteChildren = {
   LayoutPayloadsHashGhidraRoute: LayoutPayloadsHashGhidraRoute,
   LayoutPayloadsHashGithubRoute: LayoutPayloadsHashGithubRoute,
   LayoutPayloadsHashIndicatorsRoute: LayoutPayloadsHashIndicatorsRoute,
+  LayoutPayloadsHashOriginsRoute: LayoutPayloadsHashOriginsRoute,
   LayoutPayloadsHashRevdeckRoute: LayoutPayloadsHashRevdeckRoute,
   LayoutPayloadsHashRunsRoute: LayoutPayloadsHashRunsRoute,
   LayoutPayloadsHashSandboxRoute: LayoutPayloadsHashSandboxRoute,
@@ -4763,6 +4825,7 @@ interface LayoutRouteChildren {
   LayoutPayloadAnalysisHashIndicatorsRoute: typeof LayoutPayloadAnalysisHashIndicatorsRoute
   LayoutPayloadWorkbenchResultsTabRoute: typeof LayoutPayloadWorkbenchResultsTabRoute
   LayoutPayloadWorkbenchResultsAllRoute: typeof LayoutPayloadWorkbenchResultsAllRoute
+  LayoutPayloadWorkbenchResultsPerformanceRoute: typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   LayoutPayloadWorkbenchResultsQueueRoute: typeof LayoutPayloadWorkbenchResultsQueueRoute
   LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRoute
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
@@ -4859,6 +4922,8 @@ const LayoutRouteChildren: LayoutRouteChildren = {
     LayoutPayloadAnalysisHashIndicatorsRoute,
   LayoutPayloadWorkbenchResultsTabRoute: LayoutPayloadWorkbenchResultsTabRoute,
   LayoutPayloadWorkbenchResultsAllRoute: LayoutPayloadWorkbenchResultsAllRoute,
+  LayoutPayloadWorkbenchResultsPerformanceRoute:
+    LayoutPayloadWorkbenchResultsPerformanceRoute,
   LayoutPayloadWorkbenchResultsQueueRoute:
     LayoutPayloadWorkbenchResultsQueueRoute,
   LayoutReportsCapeShaRoute: LayoutReportsCapeShaRoute,
@@ -4902,6 +4967,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRawReportKindShaRoute: ApiRawReportKindShaRoute,
   ApiRecordingShasumFormatRoute: ApiRecordingShasumFormatRoute,
   ApiReportIdPdfRoute: ApiReportIdPdfRoute,
+  ApiRunHandoffKindIdRoute: ApiRunHandoffKindIdRoute,
   ApiRunRecordingRunIdAnalyzerIdRoute: ApiRunRecordingRunIdAnalyzerIdRoute,
   ApiRunZipKindIdRoute: ApiRunZipKindIdRoute,
   ApiArtifactKindKeyFilenameRoute: ApiArtifactKindKeyFilenameRoute,

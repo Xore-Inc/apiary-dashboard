@@ -63,7 +63,7 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
         />
         <DropdownMenuItem
           label="Indicators (IOCs), text"
-          description={`${model.iocs.length} indicator(s)`}
+          description={`${model.iocs.length} indicator(s), made in the browser from this page`}
           onClick={() =>
             saveFile(`${stem(model)}-iocs.txt`, iocText, 'text/plain')
           }
@@ -98,6 +98,7 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
         <DropdownMenuDivider />
         <DropdownMenuItem
           label="Text report"
+          description="Only what this page shows, made in the browser"
           icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
           onClick={() =>
             saveFile(
@@ -109,6 +110,7 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
         />
         <DropdownMenuItem
           label="JSON summary"
+          description="Only what this page shows, made in the browser"
           onClick={() =>
             saveFile(
               `${stem(model)}-summary.json`,
@@ -134,6 +136,7 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
         />
         <DropdownMenuItem
           label="Process graph, SVG"
+          description="Only what this page shows, made in the browser"
           onClick={() =>
             saveFile(
               `${stem(model)}-process-graph.svg`,
@@ -142,6 +145,13 @@ export function ResultsMenu({ model }: { model: RunReportModel }) {
             )
           }
         />
+        {isAdmin && (
+          <DropdownMenuItem
+            label="Small bundle, report only"
+            description="See what it includes and leaves out, then download it"
+            href={`${model.basePath}/area/downloads`}
+          />
+        )}
         {isAdmin && (
           <DropdownMenuItem
             label="Download all data (zip)"

@@ -12,6 +12,11 @@ vi.mock('@tanstack/react-router', async (original) => ({
   useRouter: () => ({ invalidate: vi.fn() }),
 }))
 vi.mock('#/lib/session', () => ({ useIsAdmin: () => false }))
+// The run's attempts are read beside it (#941, RunAttempts.test.tsx).
+vi.mock('#/data/queries', async (original) => ({
+  ...(await original<object>()),
+  getWorkbenchRun: () => Promise.resolve({ id: 'run_a', children: [] }),
+}))
 
 afterEach(cleanup)
 

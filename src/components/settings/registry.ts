@@ -49,6 +49,8 @@ import {
   SunIcon,
 } from '@heroicons/react/24/outline'
 
+import type { SettingsPart } from '#/data/types'
+
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
 
 export type PaneId =
@@ -63,6 +65,7 @@ export type PaneId =
   | 'users'
   | 'services'
   | 'alert-delivery'
+  | 'alert-windows'
   | 'report-presets'
   | 'canarytokens'
   | 'elasticsearch'
@@ -192,6 +195,13 @@ export const PANEL_GROUPS: Array<{
         icon: EnvelopeIcon,
       },
       {
+        id: 'alert-windows',
+        label: 'Maintenance windows',
+        description:
+          'Hold back the sending of chosen operational alerts for a limited time, and see what was held.',
+        icon: ClockIcon,
+      },
+      {
         id: 'history',
         label: 'Configuration history',
         description: 'Retained configuration revisions, with rollback.',
@@ -218,6 +228,22 @@ export const isAdminPanel = (id: PaneId) =>
 /** The tab an address of /admin shows: the first one unless it names another. */
 export const adminPaneOf = (search: { pane?: unknown }): PaneId =>
   (ADMIN_PANES.find((panel) => panel.id === search.pane) ?? ADMIN_PANES[0]).id
+
+/** What each tab of /admin reads of the settings answer (APIARY#4683). A tab
+ * without an entry shows nothing of it, so nothing is asked. */
+const PANE_PARTS: Partial<Record<PaneId, SettingsPart[]>> = {
+  branding: ['config'],
+  behavior: ['config'],
+  honeypot: ['config', 'reporter'],
+  users: ['users'],
+  services: ['services'],
+  'report-presets': ['config', 'templates'],
+  elasticsearch: ['storage'],
+  history: ['history'],
+  audit: ['audit'],
+}
+export const partsOf = (pane: PaneId): SettingsPart[] | undefined =>
+  PANE_PARTS[pane]
 
 export type Setting = {
   id: string
@@ -270,6 +296,15 @@ export const SETTINGS: Setting[] = [
       'Stops the sending for a while. The alerts are still recorded and shown here.',
     icon: ArrowUturnLeftIcon,
     keywords: 'maintenance mute',
+  },
+  {
+    id: 'alertWindows',
+    panel: 'alert-windows',
+    title: 'Maintenance windows',
+    description:
+      'Chosen operational alerts are not sent for a limited time. They are still recorded and listed.',
+    icon: ClockIcon,
+    keywords: 'alert silence mute planned work suppress notification',
   },
   {
     id: 'roles',

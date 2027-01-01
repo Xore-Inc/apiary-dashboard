@@ -165,6 +165,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
       { id: 'overview', label: 'Overview' },
       STATIC_TAB,
       { id: 'runs', label: 'Analysis runs' },
+      { id: 'origins', label: 'File origins' },
       { id: 'indicators', label: 'Indicators' },
       { id: 'sandbox', label: 'Sandbox', sections: LINUX_SANDBOX },
       { id: 'ghidra', label: 'Ghidra', sections: GHIDRA_SECTIONS },
@@ -182,6 +183,7 @@ function tabsFor(loaded: unknown): ViewTab[] {
     { id: 'overview', label: 'Overview' },
     STATIC_TAB,
     { id: 'runs', label: 'Analysis runs' },
+    { id: 'origins', label: 'File origins' },
     {
       id: 'indicators',
       label: 'Indicators',

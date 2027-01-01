@@ -15,6 +15,11 @@ import { Panel } from '#/components/DashboardBlocks'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { SkeletonPanels } from '#/components/EntityBlocks'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
+import {
+  AttemptList,
+  CleanupNotices,
+  useRunAttempts,
+} from '#/components/RunAttempts'
 import { RunRecords } from '#/components/RunRecords'
 import { RunRelated } from '#/components/RunRelated'
 import { RunViewer } from '#/components/RunViewer'
@@ -135,6 +140,10 @@ export function PayloadRunsView({
       }),
       resetScroll: false,
     } as never)
+  // Of the run that is shown, never of the last one while another loads.
+  const attempts = useRunAttempts(
+    read.isPlaceholderData ? undefined : page?.run?.id,
+  )
   if (!page) {
     if (read.error)
       return (
@@ -165,6 +174,9 @@ export function PayloadRunsView({
       </Panel>
     )
   const runId = page.run.id
+  const labelOf = (analyzerId: string) =>
+    page.run?.children.find((c) => c.analyzer_id === analyzerId)?.label ??
+    analyzerId
   const firstSandbox = page.run.children.find((c) => c.sandbox)?.analyzer_id
   return (
     <VStack gap={4} aria-busy={read.isPlaceholderData || undefined}>
@@ -186,6 +198,7 @@ export function PayloadRunsView({
       ) : (
         <>
           {page.notice && <Banner status="info" title={page.notice} />}
+          <CleanupNotices read={attempts} labelOf={labelOf} />
           <Panel
             title={page.run.title}
             action={
@@ -202,6 +215,7 @@ export function PayloadRunsView({
                   {page.run.comparison_label ?? 'Comparison'}
                 </ActionLink>
               )}
+              <AttemptList read={attempts} labelOf={labelOf} />
               {page.run.children.map((child) => (
                 <ChildRow
                   key={child.analyzer_id}

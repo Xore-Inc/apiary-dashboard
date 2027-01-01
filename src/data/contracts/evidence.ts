@@ -680,6 +680,46 @@ export interface GhidraRunDetailWire {
   _doc_id?: string
 }
 
+/** GET /api/v1/analysis/performance (run_performance.rs, APIARY#4708). */
+export type PerformanceSplit = 'recipe' | 'kind'
+
+/** One kind of duration over a group of attempts, or of runs. */
+export type PerformanceSpansWire = {
+  count: number
+  p50_seconds: number | null
+  p95_seconds: number | null
+  p50_text: string | null
+  p95_text: string | null
+  /** Of `count`: an end is when the backend first saw it. */
+  approximate: number
+  missing: number
+  /** The end lies before the start; in no figure. */
+  excluded: number
+}
+
+export type PerformanceRowWire = {
+  analyzer_id: string
+  display_name: string
+  /** The value of the split; empty without one. */
+  split: string
+  attempts: number
+  retries: number
+  open: number
+  outcomes: Record<string, number>
+  waiting: PerformanceSpansWire
+  working: PerformanceSpansWire
+  total: PerformanceSpansWire
+}
+
+export type PerformanceWire = {
+  runs: number
+  attempts: number
+  /** Attempts from before times were kept. */
+  without_record: number
+  rows: PerformanceRowWire[]
+  first_result: PerformanceSpansWire
+}
+
 /** GET /api/v1/store/ghidra-runs?offset&size: raw `_source` rows. */
 export interface GhidraRunPageWire {
   total: number
@@ -1401,6 +1441,43 @@ export interface WorkbenchRunWire {
   archived_by?: string
   /** APIARY#4674: the comparison this run is one side of. */
   comparison?: { id: string; label: string }
+  /** APIARY#4697: one record per attempt, oldest first; absent on a run from
+   * before they were kept. */
+  attempt_log?: RunAttemptWire[]
+}
+
+/** run_attempts.rs `Attempt`. An empty text is left out of the answer. */
+export type RunAttemptWire = {
+  analyzer_id: string
+  number: number
+  queued_at: string
+  started_at?: string
+  /** `host`: the host's own time; `observed`: when the backend first saw it. */
+  started_source?: string
+  finished_at?: string
+  finished_source?: string
+  /** Absent while the attempt is open. */
+  state?: string
+  reason?: string
+  job?: string
+  admission: {
+    policy: string
+    environment?: string
+    observed_at?: string
+    /** `fresh`, `stale`, `missing` or `not_applicable`. */
+    observation: string
+    /** `passed`, `failed`, `unmeasured` or `not_applicable`. */
+    isolation: string
+    /** `admitted` or `refused`. */
+    decision: string
+  }
+  cleanup: {
+    /** `pending`, `passed`, `failed`, `unmeasured`, `not_applicable`; empty
+     * while the attempt is open. */
+    state: string
+    checked_at?: string
+    reason?: string
+  }
 }
 
 /** POST /api/v1/workbench/comparisons and .../preview (APIARY#4674): one
@@ -1518,6 +1595,36 @@ export type RunNoteAnchor =
   | { kind: 'event'; index: number }
   | { kind: 'frame'; shot: string; at_ms?: number }
   | { kind: 'time'; at_ms: number }
+
+/** GET /api/v1/run-reports/{kind}/{id}/handoff (handoff.rs, APIARY#4700): what
+ * the small bundle would hold and leave out. The zip's manifest says the same. */
+export type HandoffCategoryWire = {
+  category: string
+  /** `included`, `omitted` or `review` (left out until somebody decides). */
+  state: string
+  /** Null for what is never read at all. */
+  count: number | null
+  reason: string
+}
+
+export type HandoffFileWire = {
+  path: string
+  bytes: number
+  sha256: string
+  what: string
+}
+
+export type RunHandoffWire = {
+  schema: string
+  profile: string
+  revision: number
+  /** Names exactly these contents; the download asks for it. */
+  plan: string
+  run: { kind: string; id: string }
+  files: HandoffFileWire[]
+  categories: HandoffCategoryWire[]
+  integrity: string
+}
 
 /** GET, POST /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/notes, PUT and
  * DELETE .../notes/{note_id}. Times are milliseconds after the recording's
@@ -1880,6 +1987,38 @@ export type ArchiveChosenWire = {
   error: string
 }
 
+/** upload_ledger.rs `Tally`: null age when there is none. */
+export type UploadTallyWire = {
+  count: number
+  oldest_age_seconds: number | null
+}
+
+export type UploadCountsWire = {
+  pending_receipts: UploadTallyWire
+  missing_objects: UploadTallyWire
+  unreferenced_objects: UploadTallyWire
+  abandoned_temporary_files: UploadTallyWire
+  uploads_in_progress: UploadTallyWire
+}
+
+/** One upload folder against its receipts (APIARY#4698); not available where
+ * the backend cannot list it. */
+export type UploadComparisonWire =
+  | { available: false }
+  | (UploadCountsWire & {
+      available: true
+      /** False when there were more receipts than one read takes. */
+      complete: boolean
+      receipts: number
+      objects: number
+    })
+
+/** GET /api/v1/payloads/upload/reconciliation. */
+export type UploadReceiptsWire = {
+  samples: UploadComparisonWire
+  tools: UploadComparisonWire
+}
+
 export type ArchiveSelectionWire = {
   id: string
   parent_sha256: string
@@ -1922,4 +2061,39 @@ export type ArchiveApprovalWire = {
 export type ArchiveApproval = {
   revision: string
   members: { member: string; analyzers: string[] }[]
+}
+
+/** GET /api/v1/payloads/{hash}/derivations (derivations.rs, APIARY#4663):
+ * `parents` are the runs that produced the file, `children` the files the runs
+ * on it produced. */
+export type DerivationDirection = 'parents' | 'children'
+
+export type DerivationRowWire = {
+  /** The other end of the link; null for a run that opened a web address. */
+  sha256: string | null
+  kind: string
+  /** The sandbox job, or the sample's hash for CAPE (one result per sample). */
+  run: string
+  /** The Workbench run; empty when the document names none. */
+  run_id: string
+  at: string
+  analyzer_version: string
+  /** The run document the link was read from. */
+  evidence: string
+  operation: string
+  name: string
+  path: string
+  size: number | null
+  pid: number | null
+  /** Children only: the run left a copy of the sample itself. */
+  same_as_parent?: boolean
+}
+
+export type DerivationsWire = {
+  /** Null for a capture without a SHA-256: nothing to match by. */
+  sha256: string | null
+  direction: DerivationDirection
+  rows: DerivationRowWire[]
+  next: string | null
+  truncated: boolean
 }

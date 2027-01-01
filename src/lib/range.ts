@@ -82,6 +82,7 @@ export function rangeShort(range: RangeId | undefined): string {
 /** The analysis results' lists in the window (apiary-dashboard#579). */
 const RESULT_LISTS = [
   `${RESULTS}/all`,
+  `${RESULTS}/performance`,
   ...RESULT_TABS.map((tab) => `${RESULTS}/${tab}`),
 ]
 

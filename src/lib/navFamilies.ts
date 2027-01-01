@@ -4,6 +4,7 @@
 // top-bar entry (the Astryx TopNav "Multiple Dropdowns" block).
 import {
   BoltIcon,
+  ClockIcon,
   CpuChipIcon,
   ListBulletIcon,
   TableCellsIcon,
@@ -82,6 +83,12 @@ export const ANALYSIS_TABS: ViewTab[] = [
         label: 'All analysis paths',
         icon: TableCellsIcon,
         href: `${RESULTS}/all`,
+      },
+      {
+        id: 'performance',
+        label: 'Performance',
+        icon: ClockIcon,
+        href: `${RESULTS}/performance`,
       },
     ],
   },

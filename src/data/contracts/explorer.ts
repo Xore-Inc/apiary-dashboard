@@ -238,6 +238,49 @@ export interface SessionDetailWire {
   other_sessions?: OtherSessionList
 }
 
+/** GET /api/v1/sessions/{id}/transfers (session_transfers.rs, APIARY#4664):
+ * one reported attempt. */
+export type SessionTransferWire = {
+  /** The event that reported it. */
+  id: string
+  at: string
+  session: string
+  sensor: string | null
+  direction: string
+  /** What the sensor reported: `completed` or `failed`. */
+  outcome: string
+  error: string | null
+  url: string | null
+  name: string | null
+  destination: string | null
+  sha256: string | null
+  /** `stored`, `truncated`, `record_only`, `absent` or `no_digest`. */
+  capture: string
+  /** The content was on the sensor before; null when it did not say. */
+  seen_before: boolean | null
+  /** Reported after the session closed; null when nothing was said, which is
+   * not "in time". */
+  late: true | null
+  session_closed_at: string | null
+}
+
+export type SessionTransfersWire = {
+  session: string
+  rows: SessionTransferWire[]
+  next: string | null
+  totals: {
+    attempts: number
+    completed: number
+    failed: number
+    late: number
+    with_content: number
+    distinct_content: number
+    replayed: number
+    terminal_logs: number
+  }
+  truncated: boolean
+}
+
 /** session.rs `Flow` (APIARY#4075). */
 export interface FlowWire {
   community_id: string

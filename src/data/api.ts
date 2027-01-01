@@ -156,6 +156,7 @@ import type {
   ReplayWire,
   SearchResultWire,
   SessionDetailWire,
+  SessionTransfersWire,
 } from './contracts/explorer'
 import type {
   EventKindWire,
@@ -211,6 +212,9 @@ import type {
   SourceHealthWire,
   TopologySensorWire,
   TopologyWire,
+  AlertWindowPreviewWire,
+  AlertWindowWire,
+  AlertWindowsWire,
 } from './contracts/operations'
 import type {
   AuditWire,
@@ -247,12 +251,15 @@ import type {
 import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
+  DerivationsWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
   CapeRunWire,
   CreateWorkbenchRunWire,
+  RunHandoffWire,
   GhidraRunDetailWire,
   GithubAnalysisPageWire,
   GithubAnalysisWire,
@@ -262,6 +269,7 @@ import type {
   RunReportLlmRequestWire,
   PayloadDetailWire,
   PayloadPageWire,
+  PerformanceWire,
   RevDeckRunPageWire,
   RevDeckRunWire,
   SandboxRunDetailWire,
@@ -1497,19 +1505,22 @@ type SettingsPageWire = {
   templates: ReportTemplatesWire | null
   preferences: PreferencesWire | null
 }
-const getSettings: Backend['getSettings'] = async () => {
+const getSettings: Backend['getSettings'] = async (parts) => {
   const session = await sessionOf()
   const page = await get<Partial<SettingsPageWire>>(
     'getSettings',
     '/api/v1/settings/page',
-    session.subject
-      ? {
-          ...preferencesQuery(session.subject, {
-            username: session.username,
-            role: session.user?.roles[0],
-          }),
-        }
-      : {},
+    // A backend from before the selector ignores it and answers every part.
+    parts
+      ? { parts: parts.join(',') }
+      : session.subject
+        ? {
+            ...preferencesQuery(session.subject, {
+              username: session.username,
+              role: session.user?.roles[0],
+            }),
+          }
+        : {},
   )
   const config = page?.config ?? null
   const users = page?.users ?? null
@@ -2827,6 +2838,54 @@ const endAlertSilence: Backend['endAlertSilence'] = async (id) => {
   )
 }
 
+// Maintenance windows (alert_windows.rs, APIARY#4707), handed on unchanged.
+const ALERT_WINDOWS = '/api/v1/alert-windows'
+
+const getAlertWindows: Backend['getAlertWindows'] = async () =>
+  (await request<AlertWindowsWire>('getAlertWindows', ALERT_WINDOWS, {
+    method: 'GET',
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const getAlertWindowPreview: Backend['getAlertWindowPreview'] = async (scope) =>
+  (await request<AlertWindowPreviewWire>(
+    'getAlertWindowPreview',
+    `${ALERT_WINDOWS}/preview`,
+    { method: 'POST', body: scope, user: callerOf(), missing: 'throw' },
+  ))!
+
+const createAlertWindow: Backend['createAlertWindow'] = async (id, window) => {
+  await guardReadOnly('createAlertWindow')
+  const { subject, username } = await sessionOf()
+  return (await request<AlertWindowWire>(
+    'createAlertWindow',
+    `${ALERT_WINDOWS}/${encodeURIComponent(id)}`,
+    {
+      method: 'PUT',
+      search: { actor_subject: subject, actor_username: username },
+      body: window,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+}
+
+const cancelAlertWindow: Backend['cancelAlertWindow'] = async (id) => {
+  await guardReadOnly('cancelAlertWindow')
+  const { subject, username } = await sessionOf()
+  await request(
+    'cancelAlertWindow',
+    `${ALERT_WINDOWS}/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      search: { actor_subject: subject, actor_username: username },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  )
+}
+
 /** GET /api/v1/services/{name}/logs?lines=200 (services adapter): the
  * container's last lines, as canonical's `fetchServiceLogs` read them. A
  * container that does not exist (404) or that the adapter does not serve
@@ -3163,6 +3222,14 @@ const detailRow = (wire: EventPageWire): EventRow => ({
   record: wire.record,
 })
 
+// Read as the caller: a viewer gets the addresses without their passwords.
+const getSessionTransfers: Backend['getSessionTransfers'] = async (id, after) =>
+  request<SessionTransfersWire>(
+    'getSessionTransfers',
+    `/api/v1/sessions/${encodeURIComponent(id)}/transfers`,
+    { method: 'GET', search: { after }, user: callerOf() },
+  )
+
 const getSessionDetail: Backend['getSessionDetail'] = async (id) => {
   const wire = await get<SessionDetailWire>(
     'getSessionDetail',
@@ -3236,6 +3303,14 @@ const callerOf = (): Caller => requestScope.getStore()?.user
 // ---- Archive selections (apiary-dashboard#673) ------------------------------
 
 const ARCHIVES = '/api/v1/workbench/archive-selections'
+
+/** Only the mounted instance has the upload folders to compare with. */
+const getUploadReceipts: Backend['getUploadReceipts'] = async () =>
+  (await request<UploadReceiptsWire>(
+    'getUploadReceipts',
+    '/api/v1/payloads/upload/reconciliation',
+    { method: 'GET', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
 
 const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
   (await get<ArchiveSelectionListWire>(
@@ -4103,6 +4178,34 @@ const abortGpuJob: Backend['abortGpuJob'] = async (jobId) => {
 }
 
 /** APIARY#4146: GET /api/v1/run-reports/{kind}/{id}/llm (run_report_llm.rs), any signed-in reader. */
+const handoffPath = (kind: string, id: string) =>
+  `/api/v1/run-reports/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/handoff`
+
+// The plan depends on the settings of the instance that makes it, so the
+// preview and the download ask the same one.
+const getRunHandoff: Backend['getRunHandoff'] = async (kind, id) =>
+  get<RunHandoffWire>(
+    'getRunHandoff',
+    handoffPath(kind, id),
+    {},
+    { user: callerOf() },
+  )
+
+/** APIARY#4700: the bundle of one previewed plan. A plan that is no longer the
+ * run's answers 409 with the backend's words. */
+export async function getRunHandoffZip(
+  kind: string,
+  id: string,
+  plan: string,
+  user: Caller,
+): Promise<Response> {
+  return raw(
+    `${handoffPath(kind, id)}/zip`,
+    { user, search: { plan }, passThrough: [409] },
+    'serveDownload',
+  )
+}
+
 const getRunReportLlm: Backend['getRunReportLlm'] = async (kind, id) =>
   runReportLlm(
     await get<RunReportLlmWire>(
@@ -4499,6 +4602,22 @@ const getAnalysisRuns: Backend['getAnalysisRuns'] = async (query) =>
     missing: 'throw',
   }))!
 
+/** GET /api/v1/analysis/performance, for the caller's own scope. */
+const getAnalysisPerformance: Backend['getAnalysisPerformance'] = async (
+  range,
+  by,
+) =>
+  (await request<PerformanceWire>(
+    'getAnalysisPerformance',
+    '/api/v1/analysis/performance',
+    {
+      method: 'GET',
+      search: { ...eventWindow(range), by },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** GET /api/v1/payloads/{hash}/static (dash#596): the payload's whole static
  * analysis as display regions, handed on as the backend wrote it. */
 const getPayloadStatic: Backend['getPayloadStatic'] = async (hash, query) =>
@@ -4545,6 +4664,22 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
 
 /** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
  * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getDerivations: Backend['getDerivations'] = async (
+  hash,
+  direction,
+  after,
+) =>
+  (await request<DerivationsWire>(
+    'getDerivations',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/derivations`,
+    {
+      method: 'GET',
+      search: { direction, after },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
   (await request<RelatedRuns>(
     'getRelatedRuns',
@@ -6059,6 +6194,7 @@ const LIVE: Backend = {
   searchHistory,
   getEventDetail,
   getSessionDetail,
+  getSessionTransfers,
   getSessionEvents,
   getRecordings,
   getReplayDetail,
@@ -6102,8 +6238,10 @@ const LIVE: Backend = {
   getPayloadAnalysisHistory,
   getRecordFields,
   getAnalysisRuns,
+  getAnalysisPerformance,
   getPayloadStatic,
   getPayloadRuns,
+  getDerivations,
   getRelatedRuns,
   getRunRecords,
   getRunViewer,
@@ -6124,6 +6262,7 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getUploadReceipts,
   getArchiveSelections,
   getArchiveSelection,
   createArchiveSelection,
@@ -6156,6 +6295,7 @@ const LIVE: Backend = {
   saveAutomationProfile,
   deleteAutomationProfile,
   abortGpuJob,
+  getRunHandoff,
   getRunReportLlm,
   requestRunReportLlm,
   getSandboxRun,
@@ -6199,6 +6339,10 @@ const LIVE: Backend = {
   removeAlertRecipient,
   addAlertSilence,
   endAlertSilence,
+  getAlertWindows,
+  getAlertWindowPreview,
+  createAlertWindow,
+  cancelAlertWindow,
   getDeadLetters,
   getDeadLetter,
   getServiceLogs,

@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (220)
+## HTTP routes (223)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -139,6 +139,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/payload-analysis/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/$tab` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/all` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payload-workbench/results/performance` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payload-workbench/results/queue` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/cape` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/delivered-by` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -146,6 +147,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/payloads/$hash/ghidra` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/github` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/indicators` | 307 sign-in | allow | allow | `_layout` navigation guard |
+| `/payloads/$hash/origins` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/revdeck` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/runs` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/payloads/$hash/sandbox` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -188,6 +190,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
 | `/api/recording/$shasum/$format` | 401 | allow | allow | route handler session check |
 | `/api/report/$id/pdf` | 401 | allow | allow | route handler session check |
+| `/api/run-handoff/$kind/$id` | 401 | 403 | allow | route handler session and role checks |
 | `/api/run-recording/$runId/$analyzerId` | 401 | 403 | allow | route handler session and role checks |
 | `/api/run-zip/$kind/$id` | 401 | 403 | allow | route handler session and role checks |
 | `/agent-campaigns/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -229,7 +232,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (213)
+## Server queries (222)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -244,9 +247,11 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `addRunTag` | 401 | 403 | allow |
 | `approveArchiveSelection` | 401 | 403 | allow |
 | `archiveRuns` | 401 | 403 | allow |
+| `cancelAlertWindow` | 401 | 403 | allow |
 | `cancelRunComparison` | 401 | 403 | allow |
 | `changeAlertReview` | 401 | 403 | allow |
 | `checkRunComparison` | 401 | 403 | allow |
+| `createAlertWindow` | 401 | 403 | allow |
 | `createArchiveSelection` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
 | `createRunShare` | 401 | 403 | allow |
@@ -265,8 +270,11 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getAgentCampaigns` | 401 | allow | allow |
 | `getAlertDelivery` | 401 | 403 | allow |
 | `getAlertDetail` | 401 | allow | allow |
+| `getAlertWindowPreview` | 401 | 403 | allow |
+| `getAlertWindows` | 401 | 403 | allow |
 | `getAlerts` | 401 | allow | allow |
 | `getAnalysisPaths` | 401 | allow | allow |
+| `getAnalysisPerformance` | 401 | allow | allow |
 | `getAnalysisRuns` | 401 | allow | allow |
 | `getAnalyzerCatalog` | 401 | allow | allow |
 | `getAnomaly` | 401 | allow | allow |
@@ -293,6 +301,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getCredentials` | 401 | 403 | allow |
 | `getDeadLetter` | 401 | 403 | allow |
 | `getDeadLetters` | 401 | 403 | allow |
+| `getDerivations` | 401 | 403 | allow |
 | `getDetections` | 401 | allow | allow |
 | `getDomainIntel` | 401 | allow | allow |
 | `getEntityTimeline` | 401 | allow | allow |
@@ -353,6 +362,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRevDeckRuns` | 401 | allow | allow |
 | `getRunComparison` | 401 | 403 | allow |
 | `getRunFamilyHints` | 401 | allow | allow |
+| `getRunHandoff` | 401 | 403 | allow |
 | `getRunNotes` | 401 | 403 | allow |
 | `getRunPlacement` | 401 | allow | allow |
 | `getRunRecords` | 401 | 403 | allow |
@@ -386,6 +396,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getSessionDetail` | 401 | allow | allow |
 | `getSessionEvents` | 401 | allow | allow |
 | `getSessionSummary` | 401 | allow | allow |
+| `getSessionTransfers` | 401 | allow | allow |
 | `getSessionUser` | 401 | allow | allow |
 | `getSettings` | 401 | 403 | allow |
 | `getShellConfig` | 401 | allow | allow |
@@ -400,6 +411,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getTimelinePage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `getTrail` | 401 | allow | allow |
+| `getUploadReceipts` | 401 | 403 | allow |
 | `getWorkbenchRecipes` | 401 | allow | allow |
 | `getWorkbenchRun` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |
