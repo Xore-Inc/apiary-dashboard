@@ -101,6 +101,9 @@ const VIEWER_QUERIES: readonly string[] = [
   'getSessionDetail',
   'getSessionEvents',
   'getSessionSummary',
+  // APIARY#4664: the session's own events, which a viewer already reads; the
+  // backend takes the passwords out of the addresses.
+  'getSessionTransfers',
   'getSessionUser',
   'getShellConfig',
   'getShellSummary',

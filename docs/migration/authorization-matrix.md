@@ -388,6 +388,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getSessionDetail` | 401 | allow | allow |
 | `getSessionEvents` | 401 | allow | allow |
 | `getSessionSummary` | 401 | allow | allow |
+| `getSessionTransfers` | 401 | allow | allow |
 | `getSessionUser` | 401 | allow | allow |
 | `getSettings` | 401 | 403 | allow |
 | `getShellConfig` | 401 | allow | allow |

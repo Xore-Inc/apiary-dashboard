@@ -772,6 +772,11 @@ const getSessionSummaryFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionSummary', data)) as Json)
 export const getSessionSummary = announced('getSessionSummary', getSessionSummaryFn) as Queries['getSessionSummary']
 
+const getSessionTransfersFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionTransfers', data)) as Json)
+export const getSessionTransfers = announced('getSessionTransfers', getSessionTransfersFn) as Queries['getSessionTransfers']
+
 const getSessionUserFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getSessionUser', data)) as Json)

@@ -156,6 +156,7 @@ import type {
   ReplayWire,
   SearchResultWire,
   SessionDetailWire,
+  SessionTransfersWire,
 } from './contracts/explorer'
 import type {
   EventKindWire,
@@ -3164,6 +3165,14 @@ const detailRow = (wire: EventPageWire): EventRow => ({
   record: wire.record,
 })
 
+// Read as the caller: a viewer gets the addresses without their passwords.
+const getSessionTransfers: Backend['getSessionTransfers'] = async (id, after) =>
+  request<SessionTransfersWire>(
+    'getSessionTransfers',
+    `/api/v1/sessions/${encodeURIComponent(id)}/transfers`,
+    { method: 'GET', search: { after }, user: callerOf() },
+  )
+
 const getSessionDetail: Backend['getSessionDetail'] = async (id) => {
   const wire = await get<SessionDetailWire>(
     'getSessionDetail',
@@ -6076,6 +6085,7 @@ const LIVE: Backend = {
   searchHistory,
   getEventDetail,
   getSessionDetail,
+  getSessionTransfers,
   getSessionEvents,
   getRecordings,
   getReplayDetail,
