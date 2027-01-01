@@ -355,6 +355,15 @@ export interface PortbridgeProfileWire {
 
 /** GET /api/v1/investigate/ip/{ip}. 404 when the address has no events in
  * the 10-day window — there is no empty profile. */
+/** One network as the events named it; a part they did not carry is null. */
+export interface ObservedNetworkWire {
+  as_number: number | null
+  organization: string | null
+  count: number
+  first: string
+  last: string
+}
+
 export interface IpProfileWire {
   ip: string
   total: number
@@ -368,6 +377,12 @@ export interface IpProfileWire {
   as_organization?: string
   /** The AS number; null when unknown. Absent before APIARY #3696. */
   as_number?: number | null
+  /** Every pair of number and organization that events of this address
+   * carried together, most frequent first (APIARY#4727). Absent before
+   * apiary-backend#260. */
+  networks?: ObservedNetworkWire[]
+  /** False when there may be more pairs than `networks` holds. */
+  networks_complete?: boolean
   sensors: KvWire[]
   ports: KvWire[]
   protos: KvWire[]

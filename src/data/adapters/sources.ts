@@ -310,6 +310,8 @@ export const ipProfile = (wire: IpProfileWire): IpProfile => {
     },
     blocked: false,
     confirmedMalicious: wire.confirmed_malicious,
+    networks: wire.networks ?? [],
+    networksComplete: wire.networks_complete ?? true,
     events: [],
     sensors: counts(wire.sensors),
     credentials: counts(wire.credentials),

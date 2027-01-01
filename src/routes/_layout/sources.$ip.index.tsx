@@ -6,6 +6,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { RelatedPanel } from '#/components/Related'
 import { StatTile } from '#/components/DashboardBlocks'
 import { EventsPanel } from '#/components/DetailBlocks'
+import { ObservedNetworks } from '#/components/ObservedNetworks'
 import { osGuessCaption } from '#/components/EntityBlocks'
 import { startQuery, usePageQuery } from '#/lib/query'
 import {
@@ -75,6 +76,9 @@ function SourceOverview() {
           href={`${base}/behavior`}
         />
       </Grid>
+      {p && (
+        <ObservedNetworks networks={p.networks} complete={p.networksComplete} />
+      )}
       <Deferred query={reputationQuery({ ips: [ip], tz: browserTimeZone() })}>
         {(data) => (
           <ReputationPanel what="address" data={data} indicator={ip} />
