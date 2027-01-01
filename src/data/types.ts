@@ -1,4 +1,5 @@
 import type { CaptureCollectorWire } from '#/data/contracts/operations'
+import type { ObservedNetworkWire } from './contracts/sources'
 import type { OtherSessionList } from './contracts/findings'
 import type {
   RunAttemptWire,
@@ -3454,6 +3455,10 @@ export interface IpProfile {
    * connected to it: two independent pipelines agree. Informational; an
    * absent badge means no such corroboration, not benign. */
   confirmedMalicious: boolean
+  /** The networks the events of this address carried, as recorded with them;
+   * empty when the backend names none. */
+  networks: ObservedNetworkWire[]
+  networksComplete: boolean
   events: HoneypotEvent[]
   sensors: CountRow[]
   credentials: CountRow[]

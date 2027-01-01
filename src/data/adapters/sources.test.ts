@@ -424,3 +424,64 @@ describe('sources adapters', () => {
     expect(out.correlation.tunnelOsGuesses).toEqual([])
   })
 })
+
+describe('observed networks of a source (APIARY#4727)', () => {
+  const wire = {
+    ip: '198.51.100.7',
+    total: 10,
+    first: '2026-10-04T00:00:00Z',
+    last: '2026-10-05T00:00:00Z',
+    country: '',
+    asn: 'One',
+    as_organization: 'One',
+    as_number: 64512,
+    sensors: [],
+    ports: [],
+    protos: [],
+    credentials: [],
+    commands: [],
+    sessions: [],
+    techniques: [],
+    payloads: [],
+    alerts: [],
+    fingerprints: [],
+    paths: [],
+    events: [],
+    portbridge: null,
+    correlation: {
+      total: 0,
+      tunnel_connections: 0,
+      sensors: [],
+      tunnel_os_guesses: [],
+    } as never,
+    confirmed_malicious: false,
+  } satisfies IpProfileWire
+
+  it('hands the pairs on as the backend sent them', () => {
+    const networks = [
+      {
+        as_number: 64512,
+        organization: 'One',
+        count: 4,
+        first: '2026-10-04T00:00:00Z',
+        last: '2026-10-04T10:00:00Z',
+      },
+      {
+        as_number: null,
+        organization: 'Two',
+        count: 3,
+        first: '2026-10-05T00:00:00Z',
+        last: '2026-10-05T00:00:00Z',
+      },
+    ]
+    const out = ipProfile({ ...wire, networks, networks_complete: false })
+    expect(out.networks).toBe(networks)
+    expect(out.networksComplete).toBe(false)
+  })
+
+  it('names none for a backend that does not send them', () => {
+    const out = ipProfile(wire)
+    expect(out.networks).toEqual([])
+    expect(out.networksComplete).toBe(true)
+  })
+})
