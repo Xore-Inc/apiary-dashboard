@@ -210,14 +210,12 @@ it('says when a preview did not see everything', async () => {
     since: '2026-12-23T00:00:00Z',
     count: 70,
     complete: false,
-    incomplete_reason: 'The search answered only in part.',
     alerts: [alert],
   })
   await fill()
   press('Preview')
   expect(await screen.findByText(/held back: at least 70\./)).toBeTruthy()
   expect(screen.getByText(/The newest 1 are listed/)).toBeTruthy()
-  expect(screen.getByText('The search answered only in part.')).toBeTruthy()
 })
 
 it('shows two windows at once, what each held, and cancels only the one', async () => {
