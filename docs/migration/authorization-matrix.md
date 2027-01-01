@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (223)
+## HTTP routes (224)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -185,6 +185,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sources/$ip/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/canarytoken/$id/download` | 401 | 403 | allow | route handler session and role checks |
+| `/api/document-page/$hash/$page` | 401 | 403 | allow | route handler session and role checks |
 | `/api/live-feed/$runId/$analyzerId` | 401 | allow | allow | route handler session check |
 | `/api/payload/$hash/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
@@ -303,6 +304,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getDeadLetters` | 401 | 403 | allow |
 | `getDerivations` | 401 | 403 | allow |
 | `getDetections` | 401 | allow | allow |
+| `getDocumentPages` | 401 | 403 | allow |
 | `getDomainIntel` | 401 | allow | allow |
 | `getEntityTimeline` | 401 | allow | allow |
 | `getEventDetail` | 401 | allow | allow |

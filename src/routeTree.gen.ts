@@ -205,6 +205,7 @@ import { Route as LayoutSourcesIpPayloadsRouteImport } from './routes/_layout/so
 import { Route as LayoutSourcesIpSessionsRouteImport } from './routes/_layout/sources.$ip.sessions'
 import { Route as LayoutSourcesIpTimelineRouteImport } from './routes/_layout/sources.$ip.timeline'
 import { Route as ApiCanarytokenIdDownloadRouteImport } from './routes/api.canarytoken.$id.download'
+import { Route as ApiDocumentPageHashPageRouteImport } from './routes/api.document-page.$hash.$page'
 import { Route as ApiLiveFeedRunIdAnalyzerIdRouteImport } from './routes/api.live-feed.$runId.$analyzerId'
 import { Route as ApiPayloadHashDownloadRouteImport } from './routes/api.payload.$hash.download'
 import { Route as ApiRawReportKindShaRouteImport } from './routes/api.raw-report.$kind.$sha'
@@ -1289,6 +1290,11 @@ const ApiCanarytokenIdDownloadRoute =
     path: '/api/canarytoken/$id/download',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiDocumentPageHashPageRoute = ApiDocumentPageHashPageRouteImport.update({
+  id: '/api/document-page/$hash/$page',
+  path: '/api/document-page/$hash/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLiveFeedRunIdAnalyzerIdRoute =
   ApiLiveFeedRunIdAnalyzerIdRouteImport.update({
     id: '/api/live-feed/$runId/$analyzerId',
@@ -1631,6 +1637,7 @@ export interface FileRoutesByFullPath {
   '/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/document-page/$hash/$page': typeof ApiDocumentPageHashPageRoute
   '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
@@ -1840,6 +1847,7 @@ export interface FileRoutesByTo {
   '/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/document-page/$hash/$page': typeof ApiDocumentPageHashPageRoute
   '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
@@ -2067,6 +2075,7 @@ export interface FileRoutesById {
   '/_layout/sources/$ip/sessions': typeof LayoutSourcesIpSessionsRoute
   '/_layout/sources/$ip/timeline': typeof LayoutSourcesIpTimelineRoute
   '/api/canarytoken/$id/download': typeof ApiCanarytokenIdDownloadRoute
+  '/api/document-page/$hash/$page': typeof ApiDocumentPageHashPageRoute
   '/api/live-feed/$runId/$analyzerId': typeof ApiLiveFeedRunIdAnalyzerIdRoute
   '/api/payload/$hash/download': typeof ApiPayloadHashDownloadRoute
   '/api/raw-report/$kind/$sha': typeof ApiRawReportKindShaRoute
@@ -2294,6 +2303,7 @@ export interface FileRouteTypes {
     | '/sources/$ip/sessions'
     | '/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/document-page/$hash/$page'
     | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
@@ -2503,6 +2513,7 @@ export interface FileRouteTypes {
     | '/sources/$ip/sessions'
     | '/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/document-page/$hash/$page'
     | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
@@ -2729,6 +2740,7 @@ export interface FileRouteTypes {
     | '/_layout/sources/$ip/sessions'
     | '/_layout/sources/$ip/timeline'
     | '/api/canarytoken/$id/download'
+    | '/api/document-page/$hash/$page'
     | '/api/live-feed/$runId/$analyzerId'
     | '/api/payload/$hash/download'
     | '/api/raw-report/$kind/$sha'
@@ -2792,6 +2804,7 @@ export interface RootRouteChildren {
   ApiTopologyFlowRoute: typeof ApiTopologyFlowRoute
   ApiUploadKindRoute: typeof ApiUploadKindRoute
   ApiCanarytokenIdDownloadRoute: typeof ApiCanarytokenIdDownloadRoute
+  ApiDocumentPageHashPageRoute: typeof ApiDocumentPageHashPageRoute
   ApiLiveFeedRunIdAnalyzerIdRoute: typeof ApiLiveFeedRunIdAnalyzerIdRoute
   ApiPayloadHashDownloadRoute: typeof ApiPayloadHashDownloadRoute
   ApiRawReportKindShaRoute: typeof ApiRawReportKindShaRoute
@@ -4179,6 +4192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCanarytokenIdDownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/document-page/$hash/$page': {
+      id: '/api/document-page/$hash/$page'
+      path: '/api/document-page/$hash/$page'
+      fullPath: '/api/document-page/$hash/$page'
+      preLoaderRoute: typeof ApiDocumentPageHashPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/live-feed/$runId/$analyzerId': {
       id: '/api/live-feed/$runId/$analyzerId'
       path: '/api/live-feed/$runId/$analyzerId'
@@ -4962,6 +4982,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTopologyFlowRoute: ApiTopologyFlowRoute,
   ApiUploadKindRoute: ApiUploadKindRoute,
   ApiCanarytokenIdDownloadRoute: ApiCanarytokenIdDownloadRoute,
+  ApiDocumentPageHashPageRoute: ApiDocumentPageHashPageRoute,
   ApiLiveFeedRunIdAnalyzerIdRoute: ApiLiveFeedRunIdAnalyzerIdRoute,
   ApiPayloadHashDownloadRoute: ApiPayloadHashDownloadRoute,
   ApiRawReportKindShaRoute: ApiRawReportKindShaRoute,
@@ -4978,13 +4999,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

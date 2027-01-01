@@ -256,6 +256,7 @@ import type {
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationsWire,
+  DocumentPagesWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -3968,6 +3969,31 @@ export async function streamRunArtifact(
   }
 }
 
+/** The picture of one page of a stored PDF file (document_preview.rs,
+ * APIARY#4726), handed through as the backend sends it. */
+export async function streamDocumentPage(
+  hash: string,
+  page: string,
+  user: Caller,
+  signal: AbortSignal,
+): Promise<Response> {
+  const endpoint = 'getDocumentPages'
+  const path = `/api/v1/payloads/${encodeURIComponent(hash)}/pages/${encodeURIComponent(page)}`
+  try {
+    return await limited(endpoint, () => {
+      const url = backendURL(path, endpoint, false)
+      return fetch(url.href, {
+        ...backendFetchTls(),
+        headers: credentialHeaders(user, 'GET', url, false),
+        signal,
+      })
+    })
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('unavailable', endpoint)
+  }
+}
+
 /** APIARY#4220: one sandbox child's screen recording, as the backend streams it
  * (live_view.rs `recording`): the status (200, 206, 404, 416), the range
  * headers and the body stream are handed through as they are, so the browser's
@@ -4704,6 +4730,13 @@ const getDerivations: Backend['getDerivations'] = async (
       missing: 'throw',
     },
   ))!
+
+const getDocumentPages: Backend['getDocumentPages'] = async (hash) =>
+  request<DocumentPagesWire>(
+    'getDocumentPages',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/pages`,
+    { method: 'GET', user: callerOf() },
+  )
 
 const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
   (await request<RelatedRuns>(
@@ -6285,6 +6318,7 @@ const LIVE: Backend = {
   getPayloadStatic,
   getPayloadRuns,
   getDerivations,
+  getDocumentPages,
   getRelatedRuns,
   getRunRecords,
   getRunViewer,
