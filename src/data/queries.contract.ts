@@ -188,6 +188,8 @@ import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
   ArchiveSelectionWire,
+  DerivationDirection,
+  DerivationsWire,
   FamilyHintsWire,
   RequestExplanationWire,
   RunComparisonCancelWire,
@@ -739,6 +741,13 @@ export interface Queries {
     analyzerId: string,
     tz?: string,
   ) => Promise<RunRecords>
+  /** One page of the runs that produced a file, or of the files its runs
+   * produced (APIARY#4663). */
+  getDerivations: (
+    hash: string,
+    direction: DerivationDirection,
+    after: string,
+  ) => Promise<DerivationsWire>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (

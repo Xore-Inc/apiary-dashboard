@@ -334,6 +334,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisRuns',
         'getPayloadRuns',
         'getRelatedRuns',
+        'getDerivations',
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
@@ -7565,6 +7566,33 @@ describe('capture coverage (#730): one backend read, handed on', () => {
       days: '30',
       tz: 'UTC',
     })
+  })
+})
+
+describe('file origins (#664): one backend read a direction, handed on', () => {
+  const hash = 'a'.repeat(64)
+  const path = `/api/v1/payloads/${hash}/derivations`
+
+  it('asks for one page of one direction, unchanged', async () => {
+    const answer = { sha256: hash, direction: 'children', rows: [], next: 'n' }
+    const calls = stub({ [path]: answer })
+    const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+    const read = liveQuery('getDerivations', admin)!
+    expect(await read(hash, 'children', 'c2')).toEqual(answer)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      direction: 'children',
+      after: 'c2',
+    })
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () => liveQuery('getDerivations', viewer)!(hash, 'parents', ''))(),
+    ).rejects.toThrow()
+    expect(calls).toHaveLength(0)
   })
 })
 

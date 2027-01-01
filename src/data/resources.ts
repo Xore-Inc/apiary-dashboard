@@ -96,6 +96,7 @@ import {
   getFilterValues,
   getPayloadAnalysis,
   getPayloadRuns,
+  getDerivations,
   getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
@@ -491,6 +492,12 @@ export const payloadRunsQuery = resource(
 export const runRecordsQuery = resource(
   'getRunRecords',
   getRunRecords,
+  'normal',
+)
+/** One page of a file's origins, or of what its runs produced (#664). */
+export const derivationsQuery = resource(
+  'getDerivations',
+  getDerivations,
   'normal',
 )
 /** The runs of other samples related to one run, one page of them

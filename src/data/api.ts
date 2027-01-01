@@ -248,6 +248,7 @@ import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
   ArchiveSelectionWire,
+  DerivationsWire,
   AnalyzerCatalogWire,
   ArtifactListWire,
   CapeRunPageWire,
@@ -4545,6 +4546,22 @@ const getRunRecords: Backend['getRunRecords'] = async (runId, analyzerId, tz) =>
 
 /** GET /api/v1/workbench/runs/{id}/related (apiary-dashboard#732): other
  * samples' runs with evidence in common, handed on as the backend wrote it. */
+const getDerivations: Backend['getDerivations'] = async (
+  hash,
+  direction,
+  after,
+) =>
+  (await request<DerivationsWire>(
+    'getDerivations',
+    `/api/v1/payloads/${encodeURIComponent(hash)}/derivations`,
+    {
+      method: 'GET',
+      search: { direction, after },
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
   (await request<RelatedRuns>(
     'getRelatedRuns',
@@ -6104,6 +6121,7 @@ const LIVE: Backend = {
   getAnalysisRuns,
   getPayloadStatic,
   getPayloadRuns,
+  getDerivations,
   getRelatedRuns,
   getRunRecords,
   getRunViewer,

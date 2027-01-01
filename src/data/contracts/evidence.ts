@@ -1923,3 +1923,38 @@ export type ArchiveApproval = {
   revision: string
   members: { member: string; analyzers: string[] }[]
 }
+
+/** GET /api/v1/payloads/{hash}/derivations (derivations.rs, APIARY#4663):
+ * `parents` are the runs that produced the file, `children` the files the runs
+ * on it produced. */
+export type DerivationDirection = 'parents' | 'children'
+
+export type DerivationRowWire = {
+  /** The other end of the link; null for a run that opened a web address. */
+  sha256: string | null
+  kind: string
+  /** The sandbox job, or the sample's hash for CAPE (one result per sample). */
+  run: string
+  /** The Workbench run; empty when the document names none. */
+  run_id: string
+  at: string
+  analyzer_version: string
+  /** The run document the link was read from. */
+  evidence: string
+  operation: string
+  name: string
+  path: string
+  size: number | null
+  pid: number | null
+  /** Children only: the run left a copy of the sample itself. */
+  same_as_parent?: boolean
+}
+
+export type DerivationsWire = {
+  /** Null for a capture without a SHA-256: nothing to match by. */
+  sha256: string | null
+  direction: DerivationDirection
+  rows: DerivationRowWire[]
+  next: string | null
+  truncated: boolean
+}

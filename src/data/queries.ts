@@ -302,6 +302,11 @@ const getDeadLettersFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDeadLetters', data)) as Json)
 export const getDeadLetters = announced('getDeadLetters', getDeadLettersFn) as Queries['getDeadLetters']
 
+const getDerivationsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDerivations', data)) as Json)
+export const getDerivations = announced('getDerivations', getDerivationsFn) as Queries['getDerivations']
+
 const getDetectionsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDetections', data)) as Json)
