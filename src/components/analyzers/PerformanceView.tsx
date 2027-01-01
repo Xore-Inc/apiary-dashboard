@@ -102,6 +102,17 @@ const columns = (by: PerformanceSplit | undefined): TableColumn<Row>[] => [
     renderCell: (row) => <Spans spans={row.total} of="attempts" />,
   },
   {
+    key: 'report',
+    header: 'Until the report was there',
+    width: proportional(2, { minWidth: 208 }),
+    renderCell: (row) =>
+      row.report ? (
+        <Spans spans={row.report} of="attempts" />
+      ) : (
+        <Text>Not reported</Text>
+      ),
+  },
+  {
     key: 'attempts',
     header: 'Attempts',
     width: pixel(168),
@@ -235,8 +246,10 @@ export function PerformanceView({
           )}
           <Text type="supporting">
             Working includes preparing the guest and collecting the results.
-            They are not recorded separately yet. An attempt that was cancelled
-            or timed out before it started has only a waiting time.
+            They are not recorded separately yet. No analyzer reports when its
+            first evidence could be looked at, so that time is not shown. An
+            attempt that was cancelled or timed out before it started has only a
+            waiting time.
           </Text>
         </VStack>
       </Panel>
