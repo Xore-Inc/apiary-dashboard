@@ -75,12 +75,15 @@ export function validateQueue(search: Record<string, unknown>): QueueSearch {
 }
 
 /** What the performance page splits each analyzer by (#729). */
-export type PerformanceSearch = { by?: 'recipe' | 'kind' }
+export type PerformanceSearch = { by?: 'recipe' | 'kind' | 'size' }
 
 export const validatePerformance = (
   search: Record<string, unknown>,
 ): PerformanceSearch => ({
-  by: search.by === 'recipe' || search.by === 'kind' ? search.by : undefined,
+  by:
+    search.by === 'recipe' || search.by === 'kind' || search.by === 'size'
+      ? search.by
+      : undefined,
 })
 
 /** The operator's own run list (apiary-dashboard#607): archived or every run

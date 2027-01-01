@@ -681,7 +681,7 @@ export interface GhidraRunDetailWire {
 }
 
 /** GET /api/v1/analysis/performance (run_performance.rs, APIARY#4708). */
-export type PerformanceSplit = 'recipe' | 'kind'
+export type PerformanceSplit = 'recipe' | 'kind' | 'size'
 
 /** One kind of duration over a group of attempts, or of runs. */
 export type PerformanceSpansWire = {
