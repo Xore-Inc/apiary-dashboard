@@ -407,6 +407,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getTimelinePage` | 401 | allow | allow |
 | `getTopology` | 401 | allow | allow |
 | `getTrail` | 401 | allow | allow |
+| `getUploadReceipts` | 401 | 403 | allow |
 | `getWorkbenchRecipes` | 401 | allow | allow |
 | `getWorkbenchRun` | 401 | allow | allow |
 | `linkCredentialToken` | 401 | 403 | allow |

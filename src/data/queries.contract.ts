@@ -188,6 +188,7 @@ import type {
   ArchiveApproval,
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationDirection,
   DerivationsWire,
@@ -499,6 +500,8 @@ export interface Queries {
     hash: string,
     url?: string,
   ) => Promise<AnalyzerCatalog | null>
+  /** Upload receipts against the stored files, counts only (APIARY#4698). */
+  getUploadReceipts: () => Promise<UploadReceiptsWire>
   /** apiary-dashboard#673: list an archive, choose members, then queue them. */
   getArchiveSelections: () => Promise<ArchiveSelectionListWire>
   getArchiveSelection: (

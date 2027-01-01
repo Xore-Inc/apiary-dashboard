@@ -20,6 +20,7 @@ import {
   getAlerts,
   getAnalysisPaths,
   getArchiveSelection,
+  getUploadReceipts,
   getArchiveSelections,
   getWorkbenchRun,
   getRunSubscriptions,
@@ -238,6 +239,12 @@ export const sourceHealthQuery = resource(
   'getSourceHealth',
   getSourceHealth,
   'live',
+)
+/** Upload receipts against the stored files (#963). */
+export const uploadReceiptsQuery = resource(
+  'getUploadReceipts',
+  getUploadReceipts,
+  'normal',
 )
 export const sandboxLiveStatusQuery = resource(
   'getSandboxLiveStatus',

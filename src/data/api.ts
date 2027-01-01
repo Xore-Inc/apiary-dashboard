@@ -248,6 +248,7 @@ import type {
 import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationsWire,
   AnalyzerCatalogWire,
@@ -3249,6 +3250,14 @@ const callerOf = (): Caller => requestScope.getStore()?.user
 
 const ARCHIVES = '/api/v1/workbench/archive-selections'
 
+/** Only the mounted instance has the upload folders to compare with. */
+const getUploadReceipts: Backend['getUploadReceipts'] = async () =>
+  (await request<UploadReceiptsWire>(
+    'getUploadReceipts',
+    '/api/v1/payloads/upload/reconciliation',
+    { method: 'GET', mounted: true, user: callerOf(), missing: 'throw' },
+  ))!
+
 const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
   (await get<ArchiveSelectionListWire>(
     'getArchiveSelections',
@@ -6199,6 +6208,7 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getUploadReceipts,
   getArchiveSelections,
   getArchiveSelection,
   createArchiveSelection,
