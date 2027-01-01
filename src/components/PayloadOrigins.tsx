@@ -305,6 +305,24 @@ function Direction({
   )
 }
 
+/** The overview of a file that was never captured: which recorded runs made it,
+ * under what name and with what size. One read. */
+export function PayloadProducedBy({ hash }: { hash: string }) {
+  const isAdmin = useIsAdmin()
+  const page = useDirection(hash, 'parents', {}, isAdmin)
+  if (!isAdmin) return null
+  return (
+    <VStack gap={3}>
+      <Banner
+        status="info"
+        title="Never captured"
+        description="This file was not captured itself, so there is nothing to analyse or download. It is known because a recorded run produced it; the runs are listed here. A checksum marked “Reported by the guest” was taken inside the machine the sample ran on, so the sample could have falsified it."
+      />
+      <Direction hash={hash} direction="parents" search={{}} page={page} />
+    </VStack>
+  )
+}
+
 export function PayloadOrigins({
   hash,
   search,

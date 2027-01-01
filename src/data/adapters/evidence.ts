@@ -292,6 +292,7 @@ export function payloadAnalysis(
     preview: analysis.Hexdump || wire.hex_preview.join('\n'),
     ghidra: wire.analyses?.includes('ghidra') ?? false,
     sampleInStore: wire.sample_in_store ?? Boolean(wire.inventory),
+    analysed: wire.analyses === undefined || wire.analyses.length > 0,
   }
 }
 

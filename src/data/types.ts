@@ -3835,6 +3835,9 @@ export interface PayloadAnalysis {
   /** False when the captured file is not in the store and only its analysis
    * records are (APIARY#4078): the page says so and keeps every analysis tab. */
   sampleInStore: boolean
+  /** False when no analysis holds a record for this hash: a file that was never
+   * captured and that only a recorded run names (APIARY#4663). */
+  analysed: boolean
 }
 
 /** The Windows sandbox's golden image: how old it is and whether its

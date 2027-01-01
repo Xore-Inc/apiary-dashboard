@@ -22,6 +22,7 @@ import {
   trailQuery,
 } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
+import { PayloadProducedBy } from '#/components/PayloadOrigins'
 import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
 import { AnalysisPaths } from '#/components/analyzers/AnalysisPaths'
@@ -107,30 +108,34 @@ function PayloadOverview() {
     <VStack gap={4}>
       <Text type="code">{hash}</Text>
       <TrailRegion kind="file" id={hash} />
-      <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={4}>
-        <StatTile
-          label="Static risk"
-          value={a?.staticRisk}
-          caption="out of 100"
-          href={`${base}/static`}
-        />
-        <StatTile
-          label="Packing likelihood"
-          value={a?.packingLikelihood}
-          caption="percent"
-          href={`${base}/static`}
-        />
-        <StatTile
-          label="Extracted IOCs"
-          value={a?.iocs.length}
-          href={`${base}/indicators`}
-        />
-        <StatTile
-          label="YARA matches"
-          value={a?.yara.length}
-          href={`${base}/indicators`}
-        />
-      </Grid>
+      {a && !a.sampleInStore && !a.analysed ? (
+        <PayloadProducedBy hash={hash} />
+      ) : (
+        <Grid columns={{ minWidth: 180, repeat: 'fit' }} gap={4}>
+          <StatTile
+            label="Static risk"
+            value={a?.staticRisk}
+            caption="out of 100"
+            href={`${base}/static`}
+          />
+          <StatTile
+            label="Packing likelihood"
+            value={a?.packingLikelihood}
+            caption="percent"
+            href={`${base}/static`}
+          />
+          <StatTile
+            label="Extracted IOCs"
+            value={a?.iocs.length}
+            href={`${base}/indicators`}
+          />
+          <StatTile
+            label="YARA matches"
+            value={a?.yara.length}
+            href={`${base}/indicators`}
+          />
+        </Grid>
+      )}
       {rep && (
         <Deferred query={reputationQuery(rep)}>
           {(data) => (

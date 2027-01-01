@@ -71,6 +71,8 @@ function PayloadLayout() {
   const p = a?.payload
   // The file left the store but its analyses are still on record (APIARY#4078): no size, capture or download to show.
   const absent = a?.sampleInStore === false
+  // Only a recorded run names it (APIARY#4663): no analysis, so no scores.
+  const producedOnly = absent && !a.analysed
   // The latest deterministic analysis (the Workbench card, shared with the
   // analysis page); the legacy static document's score only without one.
   const latest = a?.workbench?.deterministic
@@ -81,9 +83,11 @@ function PayloadLayout() {
       title={`${hash.slice(0, 16)}…`}
       description={
         a && p
-          ? absent
-            ? 'Sample file not in the store'
-            : `${a.fileType} · ${p.platform}`
+          ? producedOnly
+            ? 'Produced by a recorded run'
+            : absent
+              ? 'Sample file not in the store'
+              : `${a.fileType} · ${p.platform}`
           : undefined
       }
       basePath={`/payloads/${hash}`}
@@ -135,7 +139,11 @@ function PayloadLayout() {
               label: 'Risk (latest analysis)',
               value: `${latest.riskScore} / 100`,
             }
-          : { label: 'Static risk', value: a && `${a.staticRisk} / 100` },
+          : {
+              label: 'Static risk',
+              value:
+                a && (producedOnly ? 'Not analysed' : `${a.staticRisk} / 100`),
+            },
         {
           label: 'Delivered by',
           value:
@@ -145,7 +153,7 @@ function PayloadLayout() {
       ]}
     >
       <VStack gap={3}>
-        {absent && (
+        {absent && !producedOnly && (
           <Banner
             status="info"
             title="Sample file not in the store"

@@ -249,7 +249,7 @@ it('shows the producing runs on the page of a file that was never captured', asy
   const [only] = bodyRows(table)
   expect(only.textContent).toContain('C:\\Temp\\x.dll')
   expect(only.textContent).toContain('Reported by the guest')
-  expect(only.textContent).toContain('2.0 KB')
+  expect(only.textContent).toContain('2 KB')
   expect(screen.getByText('Never captured')).toBeTruthy()
   // One read, and only the direction that says where it came from.
   expect(read.mock.calls.map((call) => call[1])).toEqual(['parents'])
