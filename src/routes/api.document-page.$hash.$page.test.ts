@@ -14,7 +14,7 @@ const HASH = 'a'.repeat(64)
 const user = (role: string): SessionUser => ({
   name: role,
   email: `${role}@example.test`,
-  roles: [role as SessionUser['roles'][number]],
+  roles: [role],
 })
 const ask = (hash = HASH, page = '1') =>
   serveDocumentPage(new Request('https://dashboard.example/x'), hash, page)
