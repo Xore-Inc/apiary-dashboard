@@ -46,6 +46,7 @@ const answer = {
 
 function show(order: 'tree' | 'time', selected?: string) {
   const onSelect = vi.fn()
+  const onFollow = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RunViewerNavigation
@@ -54,11 +55,12 @@ function show(order: 'tree' | 'time', selected?: string) {
         order={order}
         selected={selected}
         onSelect={onSelect}
+        onFollow={onFollow}
         onClose={() => {}}
       />
     </QueryClientProvider>,
   )
-  return onSelect
+  return Object.assign(onSelect, { onFollow })
 }
 
 it('nests each step under what it came from and keeps the unproven apart', async () => {
@@ -83,7 +85,7 @@ it('shows the picked step with its request and what it came from', async () => {
   fireEvent.click(
     screen.getByRole('button', { name: 'Show what it came from' }),
   )
-  expect(onSelect).toHaveBeenCalledWith('n1')
+  expect(onSelect.onFollow).toHaveBeenCalledWith('n1')
 })
 
 it('says that a step of an old link is not there, and that a run kept none', async () => {

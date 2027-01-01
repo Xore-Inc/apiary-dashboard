@@ -67,3 +67,13 @@ it('keeps the steps view and the picked step of an address, and no other text', 
     nav: 'tree',
   })
 })
+
+it('drops the picked step with its view, and both with the tab', () => {
+  const at = { tab: 'browser', nav: 'tree', visit: 'n2' } as const
+  expect(nextPlace(at, { nav: null })).toEqual({ tab: 'browser' })
+  expect(nextPlace(at, { nav: 'time' })).toEqual({
+    tab: 'browser',
+    nav: 'time',
+  })
+  expect(nextPlace(at, { view: 'actions' })).toEqual({ tab: 'actions' })
+})
