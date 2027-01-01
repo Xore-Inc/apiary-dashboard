@@ -396,6 +396,16 @@ describe('evidence adapters', () => {
     ).toBe(false)
   })
 
+  it('knows a file that only a run names from one with analyses', () => {
+    const analysed = (analyses?: string[]) =>
+      payloadAnalysis({ ...detail, analyses }, {} as never, 0).analysed
+    expect([analysed([]), analysed(['ghidra']), analysed()]).toEqual([
+      false,
+      true,
+      true,
+    ])
+  })
+
   it('maps GET /payloads/{hash} with no analysis document at all', () => {
     const analysis = payloadAnalysis(
       {
