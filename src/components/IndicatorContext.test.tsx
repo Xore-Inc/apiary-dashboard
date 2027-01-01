@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ContextRowWire } from '#/data/contracts/evidence'
-import { IndicatorContext, IndicatorContextBatch } from './IndicatorContext'
+import {
+  IndicatorContext,
+  IndicatorContextBatch,
+  useHeldWhileReading,
+} from './IndicatorContext'
 import type { Indicator } from './IndicatorContext'
 
 const read = vi.hoisted(() => vi.fn())
@@ -118,6 +122,40 @@ it('asks again only when a row that came later is opened', async () => {
   fireEvent.click(buttons('192.0.2.9')[0])
   expect(await screen.findByText('Known here: ip:192.0.2.9')).toBeTruthy()
   expect(read).toHaveBeenCalledTimes(2)
+})
+
+function LiveList({ live }: { live: string[] }) {
+  const [held, onReading] = useHeldWhileReading(live)
+  const rows = held ?? live
+  return (
+    <IndicatorContextBatch
+      onReading={onReading}
+      indicators={rows.map((value) => ({ kind: 'ip', value }))}
+    >
+      {rows.map((value) => (
+        <IndicatorContext key={value} kind="ip" value={value} />
+      ))}
+    </IndicatorContextBatch>
+  )
+}
+
+it('keeps the panel and its row while new rows arrive, and goes on after it', async () => {
+  const client = new QueryClient()
+  const list = (live: string[]) => (
+    <QueryClientProvider client={client}>
+      <LiveList live={live} />
+    </QueryClientProvider>
+  )
+  const { rerender } = render(list(['192.0.2.1']))
+  fireEvent.click(buttons('192.0.2.1')[0])
+  await screen.findByText('Known here: ip:192.0.2.1')
+  rerender(list(['192.0.2.2']))
+  expect(screen.getByText('Known here: ip:192.0.2.1')).toBeTruthy()
+  fireEvent.click(buttons('192.0.2.1')[0])
+  expect(buttons('192.0.2.2')).toHaveLength(1)
+  expect(
+    screen.queryByRole('button', { name: /about 192\.0\.2\.1$/ }),
+  ).toBeNull()
 })
 
 it('offers nothing for a value that has no context', () => {

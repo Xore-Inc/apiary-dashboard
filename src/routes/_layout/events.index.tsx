@@ -42,6 +42,7 @@ import { EntityLink } from '#/components/EntityLink'
 import {
   IndicatorContext,
   IndicatorContextBatch,
+  useHeldWhileReading,
 } from '#/components/IndicatorContext'
 import {
   ReadingLine,
@@ -264,7 +265,9 @@ function EventsPage() {
   const tapeColumns = useTapeColumns(columns, 'summary')
   const current = useMemo(() => ({ scope, rows }), [scope, rows])
   const deferred = useDeferredData(current)
-  const events = deferred?.scope === scope ? deferred.rows : undefined
+  const live = deferred?.scope === scope ? deferred : undefined
+  const [held, onReading] = useHeldWhileReading(live)
+  const events = (held?.scope === scope ? held : live)?.rows
   const vocabulary = usePageQuery(
     facets && isBackendGap(facets) ? filterValuesQuery() : undefined,
   )
@@ -275,6 +278,7 @@ function EventsPage() {
 
   return (
     <IndicatorContextBatch
+      onReading={onReading}
       indicators={(data?.rows ?? []).map((row) => ({
         kind: 'ip',
         value: row.srcIp,
