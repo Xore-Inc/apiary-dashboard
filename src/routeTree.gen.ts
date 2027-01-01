@@ -154,6 +154,7 @@ import { Route as LayoutPayloadAnalysisHashIndicatorsRouteImport } from './route
 import { Route as LayoutPayloadWorkbenchResultsIndexRouteImport } from './routes/_layout/payload-workbench.results.index'
 import { Route as LayoutPayloadWorkbenchResultsTabRouteImport } from './routes/_layout/payload-workbench.results.$tab'
 import { Route as LayoutPayloadWorkbenchResultsAllRouteImport } from './routes/_layout/payload-workbench.results.all'
+import { Route as LayoutPayloadWorkbenchResultsPerformanceRouteImport } from './routes/_layout/payload-workbench.results.performance'
 import { Route as LayoutPayloadWorkbenchResultsQueueRouteImport } from './routes/_layout/payload-workbench.results.queue'
 import { Route as LayoutPayloadsHashIndexRouteImport } from './routes/_layout/payloads.$hash.index'
 import { Route as LayoutPayloadsHashCapeRouteImport } from './routes/_layout/payloads.$hash.cape'
@@ -1001,6 +1002,12 @@ const LayoutPayloadWorkbenchResultsAllRoute =
     path: '/payload-workbench/results/all',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutPayloadWorkbenchResultsPerformanceRoute =
+  LayoutPayloadWorkbenchResultsPerformanceRouteImport.update({
+    id: '/payload-workbench/results/performance',
+    path: '/payload-workbench/results/performance',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutPayloadWorkbenchResultsQueueRoute =
   LayoutPayloadWorkbenchResultsQueueRouteImport.update({
     id: '/payload-workbench/results/queue',
@@ -1578,6 +1585,7 @@ export interface FileRoutesByFullPath {
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -1786,6 +1794,7 @@ export interface FileRoutesByTo {
   '/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -2012,6 +2021,7 @@ export interface FileRoutesById {
   '/_layout/payload-analysis/$hash/indicators': typeof LayoutPayloadAnalysisHashIndicatorsRoute
   '/_layout/payload-workbench/results/$tab': typeof LayoutPayloadWorkbenchResultsTabRoute
   '/_layout/payload-workbench/results/all': typeof LayoutPayloadWorkbenchResultsAllRoute
+  '/_layout/payload-workbench/results/performance': typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   '/_layout/payload-workbench/results/queue': typeof LayoutPayloadWorkbenchResultsQueueRoute
   '/_layout/payloads/$hash/cape': typeof LayoutPayloadsHashCapeRoute
   '/_layout/payloads/$hash/delivered-by': typeof LayoutPayloadsHashDeliveredByRoute
@@ -2238,6 +2248,7 @@ export interface FileRouteTypes {
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
     | '/payload-workbench/results/all'
+    | '/payload-workbench/results/performance'
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
@@ -2446,6 +2457,7 @@ export interface FileRouteTypes {
     | '/payload-analysis/$hash/indicators'
     | '/payload-workbench/results/$tab'
     | '/payload-workbench/results/all'
+    | '/payload-workbench/results/performance'
     | '/payload-workbench/results/queue'
     | '/payloads/$hash/cape'
     | '/payloads/$hash/delivered-by'
@@ -2671,6 +2683,7 @@ export interface FileRouteTypes {
     | '/_layout/payload-analysis/$hash/indicators'
     | '/_layout/payload-workbench/results/$tab'
     | '/_layout/payload-workbench/results/all'
+    | '/_layout/payload-workbench/results/performance'
     | '/_layout/payload-workbench/results/queue'
     | '/_layout/payloads/$hash/cape'
     | '/_layout/payloads/$hash/delivered-by'
@@ -3809,6 +3822,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPayloadWorkbenchResultsAllRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/payload-workbench/results/performance': {
+      id: '/_layout/payload-workbench/results/performance'
+      path: '/payload-workbench/results/performance'
+      fullPath: '/payload-workbench/results/performance'
+      preLoaderRoute: typeof LayoutPayloadWorkbenchResultsPerformanceRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/payload-workbench/results/queue': {
       id: '/_layout/payload-workbench/results/queue'
       path: '/payload-workbench/results/queue'
@@ -4805,6 +4825,7 @@ interface LayoutRouteChildren {
   LayoutPayloadAnalysisHashIndicatorsRoute: typeof LayoutPayloadAnalysisHashIndicatorsRoute
   LayoutPayloadWorkbenchResultsTabRoute: typeof LayoutPayloadWorkbenchResultsTabRoute
   LayoutPayloadWorkbenchResultsAllRoute: typeof LayoutPayloadWorkbenchResultsAllRoute
+  LayoutPayloadWorkbenchResultsPerformanceRoute: typeof LayoutPayloadWorkbenchResultsPerformanceRoute
   LayoutPayloadWorkbenchResultsQueueRoute: typeof LayoutPayloadWorkbenchResultsQueueRoute
   LayoutReportsCapeShaRoute: typeof LayoutReportsCapeShaRoute
   LayoutReportsDefinitionsIdRoute: typeof LayoutReportsDefinitionsIdRoute
@@ -4901,6 +4922,8 @@ const LayoutRouteChildren: LayoutRouteChildren = {
     LayoutPayloadAnalysisHashIndicatorsRoute,
   LayoutPayloadWorkbenchResultsTabRoute: LayoutPayloadWorkbenchResultsTabRoute,
   LayoutPayloadWorkbenchResultsAllRoute: LayoutPayloadWorkbenchResultsAllRoute,
+  LayoutPayloadWorkbenchResultsPerformanceRoute:
+    LayoutPayloadWorkbenchResultsPerformanceRoute,
   LayoutPayloadWorkbenchResultsQueueRoute:
     LayoutPayloadWorkbenchResultsQueueRoute,
   LayoutReportsCapeShaRoute: LayoutReportsCapeShaRoute,

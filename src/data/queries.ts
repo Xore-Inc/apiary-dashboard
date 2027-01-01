@@ -172,6 +172,11 @@ const getAnalysisPathsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisPaths', data)) as Json)
 export const getAnalysisPaths = announced('getAnalysisPaths', getAnalysisPathsFn) as Queries['getAnalysisPaths']
 
+const getAnalysisPerformanceFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisPerformance', data)) as Json)
+export const getAnalysisPerformance = announced('getAnalysisPerformance', getAnalysisPerformanceFn) as Queries['getAnalysisPerformance']
+
 const getAnalysisRunsFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getAnalysisRuns', data)) as Json)

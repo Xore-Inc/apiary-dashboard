@@ -16,6 +16,8 @@ const VIEWER_QUERIES: readonly string[] = [
   'getAlerts',
   'getAnalysisPaths',
   'getAnalysisRuns',
+  // APIARY#4708: counted by the backend over the caller's own runs only.
+  'getAnalysisPerformance',
   'getAnalyzerCatalog',
   'getAnomaly',
   'getAsn',

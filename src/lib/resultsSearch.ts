@@ -74,6 +74,15 @@ export function validateQueue(search: Record<string, unknown>): QueueSearch {
   }
 }
 
+/** What the performance page splits each analyzer by (#729). */
+export type PerformanceSearch = { by?: 'recipe' | 'kind' }
+
+export const validatePerformance = (
+  search: Record<string, unknown>,
+): PerformanceSearch => ({
+  by: search.by === 'recipe' || search.by === 'kind' ? search.by : undefined,
+})
+
 /** The operator's own run list (apiary-dashboard#607): archived or every run
  * instead of the active ones, oldest first, only the caller's own, how many,
  * and every listed run selected (the run limit's link). */

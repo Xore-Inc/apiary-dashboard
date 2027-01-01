@@ -680,6 +680,46 @@ export interface GhidraRunDetailWire {
   _doc_id?: string
 }
 
+/** GET /api/v1/analysis/performance (run_performance.rs, APIARY#4708). */
+export type PerformanceSplit = 'recipe' | 'kind'
+
+/** One kind of duration over a group of attempts, or of runs. */
+export type PerformanceSpansWire = {
+  count: number
+  p50_seconds: number | null
+  p95_seconds: number | null
+  p50_text: string | null
+  p95_text: string | null
+  /** Of `count`: an end is when the backend first saw it. */
+  approximate: number
+  missing: number
+  /** The end lies before the start; in no figure. */
+  excluded: number
+}
+
+export type PerformanceRowWire = {
+  analyzer_id: string
+  display_name: string
+  /** The value of the split; empty without one. */
+  split: string
+  attempts: number
+  retries: number
+  open: number
+  outcomes: Record<string, number>
+  waiting: PerformanceSpansWire
+  working: PerformanceSpansWire
+  total: PerformanceSpansWire
+}
+
+export type PerformanceWire = {
+  runs: number
+  attempts: number
+  /** Attempts from before times were kept. */
+  without_record: number
+  rows: PerformanceRowWire[]
+  first_result: PerformanceSpansWire
+}
+
 /** GET /api/v1/store/ghidra-runs?offset&size: raw `_source` rows. */
 export interface GhidraRunPageWire {
   total: number

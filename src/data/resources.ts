@@ -32,6 +32,7 @@ import {
   getPayloadAnalysisHistory,
   getRecordFields,
   getAnalysisRuns,
+  getAnalysisPerformance,
   getGpuQueuePage,
   getRunTargets,
   getWorkbenchRecipes,
@@ -482,6 +483,12 @@ export const payloadAnalysisHistoryQuery = resource(
 export const analysisRunsQuery = resource(
   'getAnalysisRuns',
   getAnalysisRuns,
+  'normal',
+)
+/** Waiting, working and the time to the first result (#729). */
+export const analysisPerformanceQuery = resource(
+  'getAnalysisPerformance',
+  getAnalysisPerformance,
   'normal',
 )
 /** The payload's Static tab: one backend read of every static record (dash#596). */
