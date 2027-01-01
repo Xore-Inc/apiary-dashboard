@@ -111,6 +111,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
   // APIARY#4666: a run that does not exist; no note is written.
+  getRunHandoff: () => ['sandbox', NONE],
   getRunNotes: () => [NONE, 'linux-sandbox'],
   addRunNote: () => [
     NONE,

@@ -196,6 +196,7 @@ import type {
   RunComparisonCancelWire,
   RunComparisonPreviewWire,
   RunComparisonWire,
+  RunHandoffWire,
   RunTagsWire,
   RunNotesWire,
   NewRunNote,
@@ -662,6 +663,12 @@ export interface Queries {
   abortGpuJob: (jobId: string) => Promise<boolean>
   /** APIARY#4146: the run report's local-LLM summary and Sigma rule jobs, with their results. Any signed-in reader. */
   getRunReportLlm: (kind: RunReportKind, id: string) => Promise<RunReportLlm>
+  /** What a run's small bundle would hold and leave out (APIARY#4700); null
+   * where the backend offers none. */
+  getRunHandoff: (
+    kind: RunReportKind,
+    id: string,
+  ) => Promise<RunHandoffWire | null>
   /** APIARY#4146: queue the summary or the Sigma rules on the GPU queue. Administrators (viewers are read-only). */
   requestRunReportLlm: (
     kind: RunReportKind,

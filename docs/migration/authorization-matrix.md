@@ -189,6 +189,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
 | `/api/recording/$shasum/$format` | 401 | allow | allow | route handler session check |
 | `/api/report/$id/pdf` | 401 | allow | allow | route handler session check |
+| `/api/run-handoff/$kind/$id` | 401 | 403 | allow | route handler session and role checks |
 | `/api/run-recording/$runId/$analyzerId` | 401 | 403 | allow | route handler session and role checks |
 | `/api/run-zip/$kind/$id` | 401 | 403 | allow | route handler session and role checks |
 | `/agent-campaigns/$id/` | 307 sign-in | allow | allow | `_layout` navigation guard |
@@ -355,6 +356,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRevDeckRuns` | 401 | allow | allow |
 | `getRunComparison` | 401 | 403 | allow |
 | `getRunFamilyHints` | 401 | allow | allow |
+| `getRunHandoff` | 401 | 403 | allow |
 | `getRunNotes` | 401 | 403 | allow |
 | `getRunPlacement` | 401 | allow | allow |
 | `getRunRecords` | 401 | 403 | allow |

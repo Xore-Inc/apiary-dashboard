@@ -441,6 +441,38 @@ export const runZipFile =
     return new Response(upstream.body, { headers })
   }
 
+/** GET /api/run-handoff/{kind}/{id}?plan=: the small bundle of a previewed plan
+ * (APIARY#4700), administrators only. Only a zip is ever handed on: a changed
+ * plan is the backend's 409, any other failure its status, and neither is
+ * answered with the full archive. */
+export const runHandoffFile =
+  (kind: string, id: string) =>
+  async (search: URLSearchParams, reach: Reach) => {
+    const refused = adminOnly(reach)
+    if (refused) return refused
+    if (!RUN_KIND.test(kind) || !RUN_KEY.test(id))
+      return text(404, 'no such run')
+    const plan = search.get('plan') ?? ''
+    if (!/^[0-9a-f]{64}$/.test(plan))
+      return text(400, 'preview the bundle first')
+    const upstream = await (
+      await seam()
+    ).getRunHandoffZip(kind, id, plan, reach.user)
+    if (upstream.status === 404) return text(404, 'no such run')
+    if (!upstream.ok)
+      return text(upstream.status, (await upstream.text()).slice(0, 500))
+    return new Response(upstream.body, {
+      headers: {
+        'content-type': 'application/zip',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+        'content-disposition':
+          upstream.headers.get('content-disposition') ??
+          `attachment; filename="${kind}-handoff.zip"`,
+      },
+    })
+  }
+
 // ---- Run report: one export (apiary-dashboard#727) -----------------------------
 
 const RUN_EXPORT = /^(stix-2\.1|misp-event|attack-layer)\.json$/

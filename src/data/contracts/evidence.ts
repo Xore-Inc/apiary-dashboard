@@ -1556,6 +1556,36 @@ export type RunNoteAnchor =
   | { kind: 'frame'; shot: string; at_ms?: number }
   | { kind: 'time'; at_ms: number }
 
+/** GET /api/v1/run-reports/{kind}/{id}/handoff (handoff.rs, APIARY#4700): what
+ * the small bundle would hold and leave out. The zip's manifest says the same. */
+export type HandoffCategoryWire = {
+  category: string
+  /** `included`, `omitted` or `review` (left out until somebody decides). */
+  state: string
+  /** Null for what is never read at all. */
+  count: number | null
+  reason: string
+}
+
+export type HandoffFileWire = {
+  path: string
+  bytes: number
+  sha256: string
+  what: string
+}
+
+export type RunHandoffWire = {
+  schema: string
+  profile: string
+  revision: number
+  /** Names exactly these contents; the download asks for it. */
+  plan: string
+  run: { kind: string; id: string }
+  files: HandoffFileWire[]
+  categories: HandoffCategoryWire[]
+  integrity: string
+}
+
 /** GET, POST /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/notes, PUT and
  * DELETE .../notes/{note_id}. Times are milliseconds after the recording's
  * first event. */

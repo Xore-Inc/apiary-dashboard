@@ -13,5 +13,6 @@ export const REPORT_AREAS = [
   'config',
   'sigma',
   'actions',
+  'downloads',
 ] as const
 export type ReportArea = (typeof REPORT_AREAS)[number]
