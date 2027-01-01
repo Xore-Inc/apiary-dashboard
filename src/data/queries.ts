@@ -462,6 +462,11 @@ const getMailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getMail', data)) as Json)
 export const getMail = announced('getMail', getMailFn) as Queries['getMail']
 
+const getMailAttachmentsFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getMailAttachments', data)) as Json)
+export const getMailAttachments = announced('getMailAttachments', getMailAttachmentsFn) as Queries['getMailAttachments']
+
 const getMlAnomaliesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getMlAnomalies', data)) as Json)

@@ -251,6 +251,7 @@ import type {
 import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  MailAttachmentsWire,
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationsWire,
@@ -3312,6 +3313,14 @@ const getUploadReceipts: Backend['getUploadReceipts'] = async () =>
     { method: 'GET', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** Counted over the stored mail when it is asked for. */
+const getMailAttachments: Backend['getMailAttachments'] = async () =>
+  (await request<MailAttachmentsWire>(
+    'getMailAttachments',
+    '/api/v1/mail-attachments',
+    { method: 'GET', user: callerOf(), missing: 'throw' },
+  ))!
+
 const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
   (await get<ArchiveSelectionListWire>(
     'getArchiveSelections',
@@ -6262,6 +6271,7 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getMailAttachments,
   getUploadReceipts,
   getArchiveSelections,
   getArchiveSelection,

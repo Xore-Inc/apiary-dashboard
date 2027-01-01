@@ -2097,3 +2097,24 @@ export type DerivationsWire = {
   next: string | null
   truncated: boolean
 }
+
+/** GET /api/v1/mail-attachments: every attachment of the stored mail, by whether
+ * the payload inventory holds its bytes (APIARY#4716). Only states that occur. */
+export interface MailAttachmentsWire {
+  mails: number
+  /** Below `mails` when only the newest were read. */
+  read: number
+  unreadable: number
+  with_attachments: number
+  attachments: number
+  /** Attachments beyond what one mail may list. */
+  left_out: number
+  distinct: number
+  states: { state: string; label: string; count: number }[]
+  compared: number
+  stored: number
+  /** Null when nothing could be compared. */
+  stored_percent: number | null
+  from: string | null
+  to: string | null
+}

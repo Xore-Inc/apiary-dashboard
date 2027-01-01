@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "main",
-  "sha": "d4fb137796ee4612fedfd79525cd58ea1ce05b04",
+  "ref": "feat/4716-mail-attachment-count",
+  "sha": "805179b15cd1720b49af509261cb0cb30bcb111a",
   "apiVersion": 1
 }
