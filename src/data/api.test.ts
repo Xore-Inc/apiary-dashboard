@@ -2442,6 +2442,17 @@ describe('the settings page, composed by the backend in one read (#578)', () => 
     })
   })
 
+  it('asks only for the parts a tab shows (APIARY#4683)', async () => {
+    const { audit } = settingsPage()
+    const calls = stub({ '/api/v1/settings/page': { audit } })
+    const out = await liveAs('getSettings', ADMIN_CALLER)(['audit'])
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      parts: 'audit',
+    })
+    expect(out.audit).toHaveLength(1)
+  })
+
   it('apiary-dashboard#714: a viewer reads nothing of the administration page', async () => {
     stub({ '/api/v1/settings/page': settingsPage({}) })
     await expect(liveAs('getSettings', VIEWER_CALLER)()).rejects.toMatchObject({

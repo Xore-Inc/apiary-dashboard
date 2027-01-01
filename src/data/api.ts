@@ -1502,19 +1502,22 @@ type SettingsPageWire = {
   templates: ReportTemplatesWire | null
   preferences: PreferencesWire | null
 }
-const getSettings: Backend['getSettings'] = async () => {
+const getSettings: Backend['getSettings'] = async (parts) => {
   const session = await sessionOf()
   const page = await get<Partial<SettingsPageWire>>(
     'getSettings',
     '/api/v1/settings/page',
-    session.subject
-      ? {
-          ...preferencesQuery(session.subject, {
-            username: session.username,
-            role: session.user?.roles[0],
-          }),
-        }
-      : {},
+    // A backend from before the selector ignores it and answers every part.
+    parts
+      ? { parts: parts.join(',') }
+      : session.subject
+        ? {
+            ...preferencesQuery(session.subject, {
+              username: session.username,
+              role: session.user?.roles[0],
+            }),
+          }
+        : {},
   )
   const config = page?.config ?? null
   const users = page?.users ?? null

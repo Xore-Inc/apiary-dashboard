@@ -49,6 +49,8 @@ import {
   SunIcon,
 } from '@heroicons/react/24/outline'
 
+import type { SettingsPart } from '#/data/types'
+
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
 
 export type PaneId =
@@ -218,6 +220,22 @@ export const isAdminPanel = (id: PaneId) =>
 /** The tab an address of /admin shows: the first one unless it names another. */
 export const adminPaneOf = (search: { pane?: unknown }): PaneId =>
   (ADMIN_PANES.find((panel) => panel.id === search.pane) ?? ADMIN_PANES[0]).id
+
+/** What each tab of /admin reads of the settings answer (APIARY#4683). A tab
+ * without an entry shows nothing of it, so nothing is asked. */
+const PANE_PARTS: Partial<Record<PaneId, SettingsPart[]>> = {
+  branding: ['config'],
+  behavior: ['config'],
+  honeypot: ['config', 'reporter'],
+  users: ['users'],
+  services: ['services'],
+  'report-presets': ['config', 'templates'],
+  elasticsearch: ['storage'],
+  history: ['history'],
+  audit: ['audit'],
+}
+export const partsOf = (pane: PaneId): SettingsPart[] | undefined =>
+  PANE_PARTS[pane]
 
 export type Setting = {
   id: string

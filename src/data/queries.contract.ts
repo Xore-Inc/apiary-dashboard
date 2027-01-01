@@ -47,6 +47,7 @@ import type {
   SearchGroup,
   SessionDetail,
   SettingsData,
+  SettingsPart,
   AlertPageData,
   AlertReviewFilter,
   AlertState,
@@ -722,7 +723,8 @@ export interface Queries {
   getMail: (sessionId: string) => Promise<CapturedMail | null>
   submitProblemReport: (input: ProblemReportInput) => Promise<{ id: string }>
   setProblemStatus: (id: string, status: ProblemStatus) => Promise<void>
-  getSettings: () => Promise<SettingsData>
+  /** The named parts of the settings answer; all of them without a name. */
+  getSettings: (parts?: SettingsPart[]) => Promise<SettingsData>
   savePreferences: (next: Preferences) => Promise<void>
   getPreferences: () => Promise<Preferences>
   getShellConfig: () => Promise<ShellConfig>
