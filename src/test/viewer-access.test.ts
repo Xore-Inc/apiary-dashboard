@@ -79,6 +79,8 @@ const VIEWER_QUERIES: readonly string[] = [
   'getReplayDetail',
   'getReportHistory',
   'getReports',
+  // APIARY#4725: local records only; the backend counts runs in the caller's own scope.
+  'getIndicatorContext',
   'getReputation',
   'getRevDeckRun',
   'getRevDeckRuns',

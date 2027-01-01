@@ -197,6 +197,7 @@ import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
   MailAttachmentsWire,
+  IndicatorContextWire,
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationDirection,
@@ -364,6 +365,11 @@ export interface Queries {
     /** For the times in the texts. */
     tz?: string
   }) => Promise<Record<string, Reputation>>
+  /** APIARY#4725: what is known here about several indicators (`kind:value`), in one read. */
+  getIndicatorContext: (
+    values: string[],
+    tz?: string,
+  ) => Promise<IndicatorContextWire>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>

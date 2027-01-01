@@ -318,6 +318,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getIdentity` | 401 | allow | allow |
 | `getIdentityFusion` | 401 | allow | allow |
 | `getIdentityIndicators` | 401 | allow | allow |
+| `getIndicatorContext` | 401 | allow | allow |
 | `getInfraClusters` | 401 | allow | allow |
 | `getIoc` | 401 | allow | allow |
 | `getIocCatalog` | 401 | allow | allow |

@@ -402,6 +402,7 @@ describe('which queries the real backend answers', () => {
         'getLiveStream',
         'getAttackTechniques',
         'getDomainIntel',
+        'getIndicatorContext',
         'getReputation',
         'getAutomationProfiles',
         'getRunPlacement',

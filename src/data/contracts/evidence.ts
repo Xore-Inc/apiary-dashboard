@@ -2123,3 +2123,43 @@ export interface MailAttachmentsWire {
   from: string | null
   to: string | null
 }
+
+/** One part of an indicator's context: our sightings, the alerts, the runs the
+ * reader may see, or the sources' opinions. */
+export interface ContextPartWire {
+  state: 'found' | 'none' | 'unavailable' | 'not_applicable'
+  label: string
+  count: number
+  last_at: string
+  /** An address of this dashboard; empty when there is nothing to open. */
+  href: string
+}
+
+/** GET /api/v1/context (APIARY#4725), one row per different value asked for. */
+export interface ContextRowWire {
+  /** The spellings the value was asked in. */
+  inputs: string[]
+  kind: string
+  value: string
+  outcome: 'known' | 'no_record' | 'incomplete' | 'not_answered'
+  outcome_label: string
+  /** The parts are absent from a row that is not answered. */
+  sightings?: ContextPartWire & { first_at?: string; sensors?: string[] }
+  alerts?: ContextPartWire
+  runs?: ContextPartWire
+  opinions?: ContextPartWire & {
+    sources: {
+      source: string
+      verdict: string
+      summary: string
+      looked_up_at: string
+    }[]
+    relevance: { state: string; label: string } | null
+  }
+}
+
+export interface IndicatorContextWire {
+  checked_at: string
+  runs_scope: 'own' | 'all' | 'none'
+  rows: ContextRowWire[]
+}
