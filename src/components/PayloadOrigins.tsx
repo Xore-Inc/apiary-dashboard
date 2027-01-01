@@ -34,6 +34,7 @@ const OPERATIONS: Record<string, string> = {
   dropped: 'Dropped',
   extracted: 'Extracted',
   downloaded: 'Downloaded in the browser',
+  written: 'Written during the run',
 }
 const RUN_KINDS: Record<string, { label: string; report: string }> = {
   cape: { label: 'CAPE', report: '/reports/cape/' },
@@ -82,9 +83,16 @@ const evidence: TableColumn<Row>[] = [
             {row.path || row.name}
           </Text>
         )}
-        <Text type="supporting">
-          {row.pid === null ? 'No process recorded' : `Process ${row.pid}`}
+        <Text type="supporting" wordBreak="break-all">
+          {row.pid !== null
+            ? `Process ${row.pid}`
+            : row.process
+              ? `Process ${row.process}`
+              : 'No process recorded'}
         </Text>
+        {row.reported_by === 'guest' && (
+          <Token size="sm" label="Reported by the guest" />
+        )}
       </VStack>
     ),
   },
@@ -155,9 +163,15 @@ const childColumns = (hash: string): TableColumn<Row>[] => [
 
 /** The same file name twice is two rows, as is one file from two processes. */
 const rowKey = (row: Row) =>
-  [row.evidence, row.sha256, row.operation, row.path, row.name, row.pid].join(
-    '\n',
-  )
+  [
+    row.evidence,
+    row.sha256,
+    row.operation,
+    row.path,
+    row.name,
+    row.pid,
+    row.process,
+  ].join('\n')
 
 const TEXT: Record<
   DerivationDirection,
@@ -310,11 +324,15 @@ export function PayloadOrigins({
   return (
     <VStack gap={4}>
       <Text type="supporting">
-        Files are linked by the SHA-256 of their whole content, never by name.
-        Ordinary Linux and Windows runs do not record checksums yet, so the
-        files they wrote are missing here. Content a run received from the web
-        is not counted as a produced file. A link says that the run left the
-        file behind, not that the sample itself wrote it.
+        Files are linked by the SHA-256 of their whole content, never by name. A
+        checksum marked “Reported by the guest” was taken inside the machine the
+        sample ran on, so the sample could have falsified it. One without the
+        mark was taken by the analysis host from the file itself. Older runs
+        recorded no checksums for the files they wrote, nor does a file over the
+        size limit or, on Windows, one that is not a program, so those are
+        missing here. Content a run received from the web is not counted as a
+        produced file. A link says that the run left the file behind, not that
+        the sample itself wrote it.
       </Text>
       <Direction
         hash={hash}

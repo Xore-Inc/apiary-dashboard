@@ -149,7 +149,7 @@ function PayloadLayout() {
           <Banner
             status="info"
             title="Sample file not in the store"
-            description="The captured file for this hash is not stored here, so there is no size, capture time, copy count or download. Every analysis recorded for it is still shown in the tabs."
+            description="The captured file for this hash is not stored here, so there is no size, capture time, copy count or download. Every analysis recorded for it is still shown in the tabs, and File origins names the runs that produced it, where one did."
           />
         )}
         <Outlet />

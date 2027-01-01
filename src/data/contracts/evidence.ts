@@ -2085,6 +2085,11 @@ export type DerivationRowWire = {
   path: string
   size: number | null
   pid: number | null
+  /** The writing program, where a guest named it instead of a process id. */
+  process: string
+  /** Who took the checksum: the analysis host from the file, or the guest the
+   * sample ran on, which the sample can influence (apiary-sandbox#52). */
+  reported_by: 'host' | 'guest'
   /** Children only: the run left a copy of the sample itself. */
   same_as_parent?: boolean
 }
