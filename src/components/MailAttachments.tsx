@@ -39,6 +39,11 @@ function Counts({ data }: { data: MailAttachmentsWire }) {
           description={`${formatNumber(data.read)} of ${formatNumber(data.mails)} stored mails are in this count.`}
         />
       )}
+      {!!data.empty_mails && (
+        <Text type="supporting">
+          {`Empty mails, of which nothing was received: ${formatNumber(data.empty_mails)}.`}
+        </Text>
+      )}
       {data.unreadable > 0 && (
         <Banner
           status="warning"

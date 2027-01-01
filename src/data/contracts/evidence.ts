@@ -2112,6 +2112,9 @@ export interface MailAttachmentsWire {
   /** Below `mails` when only the newest were read. */
   read: number
   unreadable: number
+  /** Mails of which nothing was received; an older backend counts them as
+   * unreadable and sends none. */
+  empty_mails?: number
   with_attachments: number
   attachments: number
   /** Attachments beyond what one mail may list. */
