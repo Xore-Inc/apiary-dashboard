@@ -254,7 +254,7 @@ export type SessionTransferWire = {
   name: string | null
   destination: string | null
   sha256: string | null
-  /** `stored`, `truncated`, `absent` or `no_digest`. */
+  /** `stored`, `truncated`, `record_only`, `absent` or `no_digest`. */
   capture: string
   /** The content was on the sensor before; null when it did not say. */
   seen_before: boolean | null

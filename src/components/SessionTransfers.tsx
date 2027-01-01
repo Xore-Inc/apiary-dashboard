@@ -43,6 +43,7 @@ const CAPTURES: Record<string, { label: string; color: TokenColor }> = {
   stored: { label: 'File stored', color: 'green' },
   truncated: { label: 'File stored, cut short', color: 'orange' },
   absent: { label: 'File missing from the store', color: 'orange' },
+  record_only: { label: 'Recorded, file no longer held', color: 'orange' },
 }
 
 const columns = (asked: string): TableColumn<Row>[] => [
@@ -151,8 +152,10 @@ function Content({ row }: { row: Row }) {
         color={capture?.color}
         label={capture?.label ?? row.capture}
       />
-      {/* Only what the store holds has a page. */}
-      {row.capture === 'stored' || row.capture === 'truncated' ? (
+      {/* Only what the store has a record of has a page. */}
+      {row.capture === 'stored' ||
+      row.capture === 'truncated' ||
+      row.capture === 'record_only' ? (
         <EntityLink kind="payload" id={row.sha256} />
       ) : (
         <Text type="code" wordBreak="break-all">

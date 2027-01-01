@@ -124,8 +124,9 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   // APIARY#4399: a run that does not exist; no tag is written.
   addRunTag: () => [NONE, 'live authorization probe'],
   removeRunTag: () => [NONE, NONE],
-  // APIARY#4666: a run that does not exist; no note is written.
+  // APIARY#4700: a run that does not exist.
   getRunHandoff: () => ['sandbox', NONE],
+  // APIARY#4666: a run that does not exist; no note is written.
   getRunNotes: () => [NONE, 'linux-sandbox'],
   addRunNote: () => [
     NONE,
