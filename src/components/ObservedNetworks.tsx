@@ -14,7 +14,7 @@ const columns: TableColumn<Row>[] = [
   {
     key: 'as_number',
     header: 'AS number',
-    width: proportional(1),
+    width: proportional(1, { minWidth: 130 }),
     renderCell: (row) =>
       row.as_number === null ? (
         <Text color="secondary">not recorded</Text>
@@ -27,26 +27,26 @@ const columns: TableColumn<Row>[] = [
   {
     key: 'organization',
     header: 'Organization',
-    width: proportional(2),
+    width: proportional(2, { minWidth: 200 }),
     renderCell: (row) =>
       row.organization ?? <Text color="secondary">not recorded</Text>,
   },
   {
     key: 'count',
     header: 'Events',
-    width: proportional(1),
+    width: proportional(1, { minWidth: 90 }),
     renderCell: (row) => formatNumber(row.count),
   },
   {
     key: 'first',
     header: 'First seen with it',
-    width: proportional(1),
+    width: proportional(1, { minWidth: 170 }),
     renderCell: (row) => formatDateTime(row.first),
   },
   {
     key: 'last',
     header: 'Last seen with it',
-    width: proportional(1),
+    width: proportional(1, { minWidth: 170 }),
     renderCell: (row) => formatDateTime(row.last),
   },
 ]
@@ -80,6 +80,7 @@ export function ObservedNetworks({
             columns={columns}
             idKey={(row) => `${row.as_number} ${row.organization}`}
             density="compact"
+            aria-label="Networks observed"
           />
         </Collapsible>
       </VStack>
