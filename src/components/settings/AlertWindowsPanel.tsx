@@ -263,8 +263,7 @@ function Preview({ preview }: { preview: AlertWindowPreviewWire }) {
       </Text>
       {!preview.complete && (
         <Text type="supporting">
-          {preview.incomplete_reason ??
-            'There were more alerts than one preview looks at.'}
+          There were more alerts than one preview looks at.
         </Text>
       )}
       {preview.alerts.length > 0 && (
