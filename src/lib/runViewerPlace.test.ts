@@ -55,3 +55,25 @@ it('reads its own address back and drops anything else', () => {
     viewerSearch({ row: '-1', stream: 'x', tp: 0, vq: {}, via: 1.5 }),
   ).toEqual(viewerSearch({}))
 })
+
+it('keeps the steps view and the picked step of an address, and no other text', () => {
+  expect(viewerSearch({ nav: 'time', visit: 'n12' })).toMatchObject({
+    nav: 'time',
+    visit: 'n12',
+  })
+  const other = viewerSearch({ nav: 'pages', visit: 'https://example.test/' })
+  expect([other.nav, other.visit]).toEqual([undefined, undefined])
+  expect(nextPlace({ nav: 'tree', visit: 'n1' }, { visit: null })).toEqual({
+    nav: 'tree',
+  })
+})
+
+it('drops the picked step with its view, and both with the tab', () => {
+  const at = { tab: 'browser', nav: 'tree', visit: 'n2' } as const
+  expect(nextPlace(at, { nav: null })).toEqual({ tab: 'browser' })
+  expect(nextPlace(at, { nav: 'time' })).toEqual({
+    tab: 'browser',
+    nav: 'time',
+  })
+  expect(nextPlace(at, { view: 'actions' })).toEqual({ tab: 'actions' })
+})

@@ -68,6 +68,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewerNetwork',
   'getRunViewerFiles',
   'getRunViewerDebug',
+  'getRunViewerNavigation',
   'getRunViewerPages',
   'getRunViewerBehaviours',
   // The contents of a run's small bundle, as its download (apiary-dashboard#725).

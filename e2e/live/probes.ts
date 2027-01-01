@@ -210,6 +210,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getRunViewerFiles: () => [NONE, 'linux-sandbox', '', false, 1],
   getRunViewerDebug: () => [NONE, 'linux-sandbox', '', false, 1],
   getRunViewerPages: () => [NONE, 'linux-sandbox', '', false, 1],
+  getRunViewerNavigation: () => [NONE, 'linux-sandbox', 'tree'],
   getRunViewerBehaviours: () => [NONE, 'linux-sandbox', '', false, 1],
   getProblemReports: () => [],
   getProblemReport: () => [NONE],

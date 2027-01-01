@@ -21,7 +21,7 @@ export function nextPlace(current: ViewerPlace, step: ViewerStep): ViewerPlace {
   const { view, ...rest } = step
   const tab = TABS.find((t) => t === view)
   if (tab) {
-    if (tab !== (current.tab ?? 'processes')) drop('tq', 'tp')
+    if (tab !== (current.tab ?? 'processes')) drop('tq', 'tp', 'nav', 'visit')
     next.tab = tab
   } else if (view) {
     if (view !== current.view) drop('vq', 'vp', 'row', 'stream', 'via')
@@ -37,6 +37,7 @@ export function nextPlace(current: ViewerPlace, step: ViewerStep): ViewerPlace {
   if (changes('detail')) drop('behaviour', 'event')
   if (changes('behaviour')) drop('event')
   if (changes('row')) drop('stream', 'via')
+  if (changes('nav')) drop('visit')
   Object.assign(next, rest)
   // What is closed, off or on its first page stays out of the address.
   for (const key of ['tp', 'vp', 'event', 'stream'] as const)

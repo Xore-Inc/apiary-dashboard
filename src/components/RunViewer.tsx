@@ -37,7 +37,7 @@ import { useReturnFocus } from '#/components/DetailRegion'
 import { ProcessDetail } from '#/components/RunViewerProcessDetail'
 import { viewerSearch } from '#/components/payloadRunsArgs'
 import { DisplayFacts } from '#/components/DisplayRegions'
-import { BrowserPages } from '#/components/RunViewerPages'
+import { BrowserData } from '#/components/RunViewerBrowser'
 import { RunAgain } from '#/components/RunAgain'
 import { RunCoverage } from '#/components/RunCoverage'
 import { ProcessTree } from '#/components/RunViewerProcesses'
@@ -439,11 +439,12 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           place={place}
         />
       ) : selected.id === 'browser' && data.job && selected.count > 0 ? (
-        <BrowserPages
-          key="browser"
+        <BrowserData
+          // Another run starts with its own search and page.
+          key={`browser:${data.run_id}:${data.analyzer_id}`}
           runId={data.run_id}
           analyzerId={data.analyzer_id}
-          important={place.important ?? false}
+          place={place}
         />
       ) : selected.id === 'actions' && data.job ? (
         <ViewerTable
