@@ -166,7 +166,7 @@ export function PerformanceView({
     )
   return (
     <VStack gap={4} aria-busy={!data || isPlaceholderData}>
-      <Panel title="Time to the first result">
+      <Panel title="Time to the first completed result">
         {data ? (
           <VStack gap={1}>
             <Spans spans={data.first_result} of="runs" />

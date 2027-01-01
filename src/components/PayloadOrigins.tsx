@@ -54,7 +54,7 @@ function RunCell({ row, sample }: { row: Row; sample: string | null }) {
       )}
       {row.run_id && sample && (
         <Link
-          href={`/payloads/${sample}/runs?run=${encodeURIComponent(row.run_id)}`}
+          href={`/payloads/${encodeURIComponent(sample)}/runs?run=${encodeURIComponent(row.run_id)}`}
         >
           Analysis run
         </Link>
@@ -244,7 +244,7 @@ function Direction({
     }))
       if (value) params.set(key, value)
     const query = params.toString()
-    return `/payloads/${hash}/origins${query ? `?${query}` : ''}`
+    return `/payloads/${encodeURIComponent(hash)}/origins${query ? `?${query}` : ''}`
   }
   return (
     <Panel title={text.title}>
