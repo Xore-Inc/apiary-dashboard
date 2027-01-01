@@ -64,6 +64,7 @@ function Spans({ spans, of }: { spans: PerformanceSpansWire; of: string }) {
 const SPLITS: Record<PerformanceSplit, string> = {
   recipe: 'Saved selection',
   kind: 'Kind of sample',
+  size: 'Size of sample',
 }
 
 const columns = (by: PerformanceSplit | undefined): TableColumn<Row>[] => [
@@ -188,13 +189,14 @@ export function PerformanceView({
               value={by ?? 'none'}
               onChange={(value) =>
                 onSplit(
-                  value === 'recipe' || value === 'kind' ? value : undefined,
+                  value in SPLITS ? (value as PerformanceSplit) : undefined,
                 )
               }
             >
               <SegmentedControlItem value="none" label="Analyzer only" />
               <SegmentedControlItem value="recipe" label={SPLITS.recipe} />
               <SegmentedControlItem value="kind" label={SPLITS.kind} />
+              <SegmentedControlItem value="size" label={SPLITS.size} />
             </SegmentedControl>
             <ActionLink
               href={`${RESULTS}/all?range=${encodeURIComponent(range)}`}

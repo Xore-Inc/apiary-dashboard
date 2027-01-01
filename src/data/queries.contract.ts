@@ -196,6 +196,8 @@ import type {
   ArchiveApproval,
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  MailAttachmentsWire,
+  IndicatorContextWire,
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationDirection,
@@ -363,6 +365,11 @@ export interface Queries {
     /** For the times in the texts. */
     tz?: string
   }) => Promise<Record<string, Reputation>>
+  /** APIARY#4725: what is known here about several indicators (`kind:value`), in one read. */
+  getIndicatorContext: (
+    values: string[],
+    tz?: string,
+  ) => Promise<IndicatorContextWire>
   /** APIARY#4339: Sigma detections (upstream rules over the event indices), newest first with a per-rule rollup. */
   getDetections: (filter: DetectionFilter) => Promise<Detections>
   getTopology: () => Promise<Topology>
@@ -510,6 +517,8 @@ export interface Queries {
   ) => Promise<AnalyzerCatalog | null>
   /** Upload receipts against the stored files, counts only (APIARY#4698). */
   getUploadReceipts: () => Promise<UploadReceiptsWire>
+  /** All stored mail's attachments against the payload inventory (APIARY#4716). */
+  getMailAttachments: () => Promise<MailAttachmentsWire>
   /** apiary-dashboard#673: list an archive, choose members, then queue them. */
   getArchiveSelections: () => Promise<ArchiveSelectionListWire>
   getArchiveSelection: (

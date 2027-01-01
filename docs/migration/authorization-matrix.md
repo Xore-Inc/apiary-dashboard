@@ -232,7 +232,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (222)
+## Server queries (224)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -318,6 +318,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getIdentity` | 401 | allow | allow |
 | `getIdentityFusion` | 401 | allow | allow |
 | `getIdentityIndicators` | 401 | allow | allow |
+| `getIndicatorContext` | 401 | allow | allow |
 | `getInfraClusters` | 401 | allow | allow |
 | `getIoc` | 401 | allow | allow |
 | `getIocCatalog` | 401 | allow | allow |
@@ -328,6 +329,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getLlmAnalyses` | 401 | allow | allow |
 | `getLlmAnalysis` | 401 | allow | allow |
 | `getMail` | 401 | 403 | allow |
+| `getMailAttachments` | 401 | 403 | allow |
 | `getMlAnomalies` | 401 | allow | allow |
 | `getNetwork` | 401 | allow | allow |
 | `getNetworkCampaigns` | 401 | allow | allow |

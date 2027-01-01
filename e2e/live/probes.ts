@@ -224,6 +224,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getDeadLetters: () => [''],
   // apiary-dashboard#673: no such selection, and a hash of no file.
   getUploadReceipts: () => [],
+  getMailAttachments: () => [],
   getArchiveSelections: () => [],
   getArchiveSelection: () => [NONE, ''],
   createArchiveSelection: () => [ZERO_HASH],

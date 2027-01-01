@@ -11,7 +11,11 @@ import {
 } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DerivationRowWire } from '#/data/contracts/evidence'
-import { PayloadOrigins, usePayloadOriginsPage } from './PayloadOrigins'
+import {
+  PayloadOrigins,
+  PayloadProducedBy,
+  usePayloadOriginsPage,
+} from './PayloadOrigins'
 import type { OriginsSearch } from './PayloadOrigins'
 
 const read = vi.hoisted(() => vi.fn())
@@ -45,6 +49,8 @@ const row = (over: Partial<DerivationRowWire>): DerivationRowWire => ({
   path: 'C:\\Temp\\x.dll',
   size: 2048,
   pid: 1234,
+  process: '',
+  reported_by: 'host',
   ...over,
 })
 type Page = {
@@ -194,9 +200,7 @@ it('tells loading, empty, cut short, unmatchable and failed apart', async () => 
 
 it('says what is not covered', () => {
   show()
-  expect(
-    screen.getByText(/Linux and Windows runs do not record checksums yet/),
-  ).toBeTruthy()
+  expect(screen.getByText(/Older runs recorded no checksums/)).toBeTruthy()
   expect(
     screen.getByText(/received from the web is not counted as a produced file/),
   ).toBeTruthy()
@@ -208,4 +212,45 @@ it('asks for nothing and shows no count to a viewer', () => {
   expect(screen.getByText('For administrators')).toBeTruthy()
   expect(screen.queryByText('Produced by')).toBeNull()
   expect(read).not.toHaveBeenCalled()
+})
+
+it('marks a checksum the guest reported, and says what that means', async () => {
+  answers.children = {
+    rows: [
+      row({ sha256: 'd'.repeat(64), evidence: 'host' }),
+      row({
+        sha256: 'e'.repeat(64),
+        evidence: 'guest',
+        operation: 'written',
+        pid: null,
+        process: 'C:\\Temp\\dropper.exe',
+        reported_by: 'guest',
+      }),
+    ],
+  }
+  show()
+  const table = await screen.findByRole('table', { name: 'Produced files' })
+  const [host, guest] = bodyRows(table)
+  expect(host.textContent).not.toContain('Reported by the guest')
+  expect(guest.textContent).toContain('Reported by the guest')
+  expect(guest.textContent).toContain('Written during the run')
+  expect(guest.textContent).toContain('C:\\Temp\\dropper.exe')
+  expect(screen.getByText(/the sample could have falsified it/)).toBeTruthy()
+})
+
+it('shows the producing runs on the page of a file that was never captured', async () => {
+  answers.parents = { rows: [row({ reported_by: 'guest', pid: null })] }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PayloadProducedBy hash={HASH} />
+    </QueryClientProvider>,
+  )
+  const table = await screen.findByRole('table', { name: 'Produced by' })
+  const [only] = bodyRows(table)
+  expect(only.textContent).toContain('C:\\Temp\\x.dll')
+  expect(only.textContent).toContain('Reported by the guest')
+  expect(only.textContent).toContain('2 KB')
+  expect(screen.getByText('Never captured')).toBeTruthy()
+  // One read, and only the direction that says where it came from.
+  expect(read.mock.calls.map((call) => call[1])).toEqual(['parents'])
 })

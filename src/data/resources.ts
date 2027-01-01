@@ -20,6 +20,7 @@ import {
   getAlerts,
   getAnalysisPaths,
   getArchiveSelection,
+  getMailAttachments,
   getUploadReceipts,
   getArchiveSelections,
   getWorkbenchRun,
@@ -45,6 +46,7 @@ import {
   getLiveStream,
   getAttackTechniques,
   getDomainIntel,
+  getIndicatorContext,
   getReputation,
   getAnomaly,
   getArtifacts,
@@ -241,6 +243,12 @@ export const sourceHealthQuery = resource(
   'getSourceHealth',
   getSourceHealth,
   'live',
+)
+/** Attachments of the stored mail against the inventory (APIARY#4716). */
+export const mailAttachmentsQuery = resource(
+  'getMailAttachments',
+  getMailAttachments,
+  'normal',
 )
 /** Upload receipts against the stored files (#963). */
 export const uploadReceiptsQuery = resource(
@@ -690,6 +698,12 @@ export const domainIntelQuery = resource(
   'getDomainIntel',
   getDomainIntel,
   'slow',
+)
+/** What is known here about the indicators of one table (APIARY#4725). */
+export const indicatorContextQuery = resource(
+  'getIndicatorContext',
+  getIndicatorContext,
+  'normal',
 )
 export const reputationQuery = resource('getReputation', getReputation, 'slow')
 /** APIARY#4338: the team's automation profiles. */

@@ -21,6 +21,7 @@
 //
 // Where a writer emits a key that no reading route types and no page type
 // reads, the key is left out and named in the slice's gaps instead.
+import type { RunEvidence } from '#/data/types'
 
 /** One dashboard-payload-inventory-v1 `_source`, as the payloads store and
  * GET /api/v1/payloads/{hash}.inventory serve it. `GitHubAnalysisURL` and
@@ -681,7 +682,7 @@ export interface GhidraRunDetailWire {
 }
 
 /** GET /api/v1/analysis/performance (run_performance.rs, APIARY#4708). */
-export type PerformanceSplit = 'recipe' | 'kind'
+export type PerformanceSplit = 'recipe' | 'kind' | 'size'
 
 /** One kind of duration over a group of attempts, or of runs. */
 export type PerformanceSpansWire = {
@@ -934,6 +935,7 @@ export interface CapeRunWire {
     severity: number | null
   }>
   error?: string
+  coverage?: RunEvidence[]
   report_summary?: {
     machine?: unknown
     package?: string
@@ -2085,6 +2087,11 @@ export type DerivationRowWire = {
   path: string
   size: number | null
   pid: number | null
+  /** The writing program, where a guest named it instead of a process id. */
+  process: string
+  /** Who took the checksum: the analysis host from the file, or the guest the
+   * sample ran on, which the sample can influence (apiary-sandbox#52). */
+  reported_by: 'host' | 'guest'
   /** Children only: the run left a copy of the sample itself. */
   same_as_parent?: boolean
 }
@@ -2096,4 +2103,65 @@ export type DerivationsWire = {
   rows: DerivationRowWire[]
   next: string | null
   truncated: boolean
+}
+
+/** GET /api/v1/mail-attachments: every attachment of the stored mail, by whether
+ * the payload inventory holds its bytes (APIARY#4716). Only states that occur. */
+export interface MailAttachmentsWire {
+  mails: number
+  /** Below `mails` when only the newest were read. */
+  read: number
+  unreadable: number
+  with_attachments: number
+  attachments: number
+  /** Attachments beyond what one mail may list. */
+  left_out: number
+  distinct: number
+  states: { state: string; label: string; count: number }[]
+  compared: number
+  stored: number
+  /** Null when nothing could be compared. */
+  stored_percent: number | null
+  from: string | null
+  to: string | null
+}
+
+/** One part of an indicator's context: our sightings, the alerts, the runs the
+ * reader may see, or the sources' opinions. */
+export interface ContextPartWire {
+  state: 'found' | 'none' | 'unavailable' | 'not_applicable'
+  label: string
+  count: number
+  last_at: string
+  /** An address of this dashboard; empty when there is nothing to open. */
+  href: string
+}
+
+/** GET /api/v1/context (APIARY#4725), one row per different value asked for. */
+export interface ContextRowWire {
+  /** The spellings the value was asked in. */
+  inputs: string[]
+  kind: string
+  value: string
+  outcome: 'known' | 'no_record' | 'incomplete' | 'not_answered'
+  outcome_label: string
+  /** The parts are absent from a row that is not answered. */
+  sightings?: ContextPartWire & { first_at?: string; sensors?: string[] }
+  alerts?: ContextPartWire
+  runs?: ContextPartWire
+  opinions?: ContextPartWire & {
+    sources: {
+      source: string
+      verdict: string
+      summary: string
+      looked_up_at: string
+    }[]
+    relevance: { state: string; label: string } | null
+  }
+}
+
+export interface IndicatorContextWire {
+  checked_at: string
+  runs_scope: 'own' | 'all' | 'none'
+  rows: ContextRowWire[]
 }

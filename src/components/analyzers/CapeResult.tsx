@@ -14,6 +14,7 @@ import { AnalyzerSection } from './AnalyzerSection'
 
 import { formatDateTime } from '#/lib/format'
 import { EntityLink } from '../EntityLink'
+import { RunCoverage } from '../RunCoverage'
 
 export function CapeResult({ run }: { run: CapeRun }) {
   return (
@@ -66,6 +67,7 @@ export function CapeResult({ run }: { run: CapeRun }) {
               <StatTile label="Processes traced" value={run.processes.length} />
               <StatTile label="Dumps" value={run.dumps.length} />
             </Grid>
+            <RunCoverage rows={run.coverage} />
             <Panel title="Signatures">
               <Table
                 data={run.signatures.map((s) => ({ ...s, id: s.name }))}

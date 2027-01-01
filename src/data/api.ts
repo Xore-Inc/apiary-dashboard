@@ -251,6 +251,8 @@ import type {
 import type {
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  MailAttachmentsWire,
+  IndicatorContextWire,
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationsWire,
@@ -3312,6 +3314,14 @@ const getUploadReceipts: Backend['getUploadReceipts'] = async () =>
     { method: 'GET', mounted: true, user: callerOf(), missing: 'throw' },
   ))!
 
+/** Counted over the stored mail when it is asked for. */
+const getMailAttachments: Backend['getMailAttachments'] = async () =>
+  (await request<MailAttachmentsWire>(
+    'getMailAttachments',
+    '/api/v1/mail-attachments',
+    { method: 'GET', user: callerOf(), missing: 'throw' },
+  ))!
+
 const getArchiveSelections: Backend['getArchiveSelections'] = async () =>
   (await get<ArchiveSelectionListWire>(
     'getArchiveSelections',
@@ -3693,6 +3703,20 @@ const getReputation: Backend['getReputation'] = async (query) => {
     search,
   )
   return wire ? reputation(wire) : {}
+}
+
+/** GET /api/v1/context (APIARY#4725): local evidence only, nothing is looked up. */
+const getIndicatorContext: Backend['getIndicatorContext'] = async (
+  values,
+  tz,
+) => {
+  const search = new URLSearchParams({ values: values.join(',') })
+  if (tz) search.set('tz', tz)
+  return (await request<IndicatorContextWire>(
+    'getIndicatorContext',
+    `/api/v1/context?${search}`,
+    { method: 'GET', user: callerOf(), missing: 'throw' },
+  ))!
 }
 
 /** GET /api/v1/detections (APIARY#4339): stored Sigma hits and the per-rule rollup. */
@@ -6262,6 +6286,7 @@ const LIVE: Backend = {
   getRunTargets,
   getWorkbenchRecipes,
   getAnalyzerCatalog,
+  getMailAttachments,
   getUploadReceipts,
   getArchiveSelections,
   getArchiveSelection,
@@ -6288,6 +6313,7 @@ const LIVE: Backend = {
   liveControl,
   getAttackTechniques,
   getDomainIntel,
+  getIndicatorContext,
   getReputation,
   getLiveStream,
   getAutomationProfiles,

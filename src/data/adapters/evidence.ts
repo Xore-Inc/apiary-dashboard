@@ -292,6 +292,7 @@ export function payloadAnalysis(
     preview: analysis.Hexdump || wire.hex_preview.join('\n'),
     ghidra: wire.analyses?.includes('ghidra') ?? false,
     sampleInStore: wire.sample_in_store ?? Boolean(wire.inventory),
+    analysed: wire.analyses === undefined || wire.analyses.length > 0,
   }
 }
 
@@ -1122,6 +1123,7 @@ export function capeRun(wire: CapeRunWire): CapeRun {
       (summary?.debug_errors as string[] | undefined) ?? undefined,
     ),
     ...(summary?.package ? { package: summary.package } : {}),
+    ...(doc.coverage ? { coverage: doc.coverage } : {}),
   }
 }
 
