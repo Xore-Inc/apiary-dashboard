@@ -21,6 +21,7 @@
 //
 // Where a writer emits a key that no reading route types and no page type
 // reads, the key is left out and named in the slice's gaps instead.
+import type { RunEvidence } from '#/data/types'
 
 /** One dashboard-payload-inventory-v1 `_source`, as the payloads store and
  * GET /api/v1/payloads/{hash}.inventory serve it. `GitHubAnalysisURL` and
@@ -934,6 +935,7 @@ export interface CapeRunWire {
     severity: number | null
   }>
   error?: string
+  coverage?: RunEvidence[]
   report_summary?: {
     machine?: unknown
     package?: string

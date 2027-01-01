@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "main",
-  "sha": "d4fb137796ee4612fedfd79525cd58ea1ce05b04",
+  "ref": "feat/4723-coverage-cape",
+  "sha": "8ef1d88442d4cd20e22d54c52037a38d5d0944e5",
   "apiVersion": 1
 }
