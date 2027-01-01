@@ -346,6 +346,18 @@ export interface CaptureCollectorWire {
 export type FileDispositionsWire = {
   observed: number
   outcomes: Array<{ outcome: string; label: string; files: number }>
+  /** The file importer's own report (APIARY#5477). Null until it has reported or
+   * when that could not be read; absent on a backend older than that change. */
+  importer?: {
+    as_of: string
+    stale: boolean
+    waiting: number
+    waiting_max: number
+    oldest_since: string | null
+    reading_paused: boolean
+    refused: number
+    gone: number
+  } | null
 }
 
 /** health.rs `SourceHealth` — GET /api/v1/source-health, the page behind

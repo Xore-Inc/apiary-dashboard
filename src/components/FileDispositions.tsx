@@ -1,3 +1,4 @@
+import { Banner } from '@astryxdesign/core/Banner'
 import { Table, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -5,7 +6,7 @@ import { VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import type { FileDispositionsWire } from '#/data/contracts/operations'
 import { SkeletonTable } from '#/components/SkeletonTable'
-import { formatNumber } from '#/lib/format'
+import { formatDateTime, formatNumber } from '#/lib/format'
 
 type Row = FileDispositionsWire['outcomes'][number]
 
@@ -18,6 +19,41 @@ const columns: TableColumn<Row>[] = [
     renderCell: (row) => formatNumber(row.files),
   },
 ]
+
+/** APIARY#5477: what the importer still holds, as it said it. */
+function Importer({
+  data,
+}: {
+  data: FileDispositionsWire['importer'] | undefined
+}) {
+  if (!data)
+    return <Text type="supporting">The importer has not reported.</Text>
+  return (
+    <VStack gap={2}>
+      {data.stale && (
+        <Banner
+          status="warning"
+          title="The importer has stopped reporting"
+          description={`Its last report is from ${formatDateTime(data.as_of)}. The numbers below are from then.`}
+        />
+      )}
+      {data.reading_paused && (
+        <Banner
+          status="error"
+          title="The waiting list is full"
+          description="No further lines of the file log are read until files can be stored again. Nothing is dropped; what is not read stays in the log."
+        />
+      )}
+      <Text type="supporting">
+        {`Waiting to be stored: ${formatNumber(data.waiting)} of ${formatNumber(data.waiting_max)}`}
+        {data.oldest_since
+          ? `, oldest since ${formatDateTime(data.oldest_since)}`
+          : ''}
+        {`. ${formatNumber(data.refused)} refused by the store, ${formatNumber(data.gone)} given up because the file stayed missing or unreadable. As of ${formatDateTime(data.as_of)}.`}
+      </Text>
+    </VStack>
+  )
+}
 
 /** APIARY#4670: the backend's rows, as they are. */
 export function FileDispositions({
@@ -50,6 +86,7 @@ export function FileDispositions({
           </Text>
         </>
       )}
+      {data && <Importer data={data.importer} />}
     </VStack>
   )
 }
