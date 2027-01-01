@@ -412,6 +412,11 @@ const getIdentityIndicatorsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIdentityIndicators', data)) as Json)
 export const getIdentityIndicators = announced('getIdentityIndicators', getIdentityIndicatorsFn) as Queries['getIdentityIndicators']
 
+const getIndicatorContextFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getIndicatorContext', data)) as Json)
+export const getIndicatorContext = announced('getIndicatorContext', getIndicatorContextFn) as Queries['getIndicatorContext']
+
 const getInfraClustersFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getInfraClusters', data)) as Json)

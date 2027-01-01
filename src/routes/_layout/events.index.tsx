@@ -40,6 +40,10 @@ import { formatClock, formatNumber } from '#/lib/format'
 import { ClaimedSource } from '#/components/ClaimedSource'
 import { EntityLink } from '#/components/EntityLink'
 import {
+  IndicatorContext,
+  IndicatorContextBatch,
+} from '#/components/IndicatorContext'
+import {
   ReadingLine,
   RecordedLine,
   useTapeColumns,
@@ -205,6 +209,7 @@ const columns: RoomyColumn<HoneypotEvent>[] = [
       // country out of the cell: it goes under the address.
       <HStack gap={1.5} vAlign="center" wrap="wrap">
         <EntityLink kind="source" id={row.srcIp} />
+        <IndicatorContext kind="ip" value={row.srcIp} />
         <Text type="supporting">{row.country ?? '—'}</Text>
         {row.srcIpClaimed && <ClaimedSource claimed={row.srcIpClaimed} />}
       </HStack>
@@ -269,65 +274,75 @@ function EventsPage() {
   const arrived = useLiveRefresh(3000, { staleOnly: true })
 
   return (
-    <RecordList
-      title="Event explorer"
-      description="Every normalized honeypot event, newest first. Filter by source, sensor, service, or time window."
-      actions={
-        <>
-          <Text type="supporting">
-            <Pending>
-              {data &&
-                `${formatNumber(data.total)} events${arrived ? ` · ${formatNumber(arrived)} arrived live` : ''}`}
-            </Pending>
-          </Text>
-          <InvestigationsButton />
-          <Button
-            data-replay
-            label="CSV"
-            size="sm"
-            variant="secondary"
-            icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
-            tooltip="Export matching events up to the configured row limit"
-            isDisabled={exporting}
-            onClick={async () => {
-              setExporting(true)
-              try {
-                const body = await downloadEvents(
-                  apiHref('/api/export/events.csv', filters),
-                )
-                toast({ body })
-              } catch {
-                toast({ type: 'error', body: 'CSV export failed. Try again.' })
-              } finally {
-                setExporting(false)
-              }
-            }}
-          />
-          <Button
-            data-replay
-            label="JSON"
-            size="sm"
-            variant="secondary"
-            icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
-            tooltip="The loaded rows' full records"
-            isDisabled={!data}
-            onClick={() => data && downloadJson('events.json', data.rows)}
-          />
-        </>
-      }
-      // The filters re-render with the filter counts and the address, not
-      // with every live refresh of the rows (#578).
-      toolbar={<EventFilterBar facets={facets} vocabulary={vocabulary} />}
-      rows={data?.rows}
-      paging={data}
-      columns={tapeColumns}
-      getHref={(row) => entityHref('event', row.id)!}
-      getId={(row) => row.id}
-      emptyState={{
-        title: 'No events match these filters',
-        description: 'Remove a filter or widen the time window.',
-      }}
-    />
+    <IndicatorContextBatch
+      indicators={(data?.rows ?? []).map((row) => ({
+        kind: 'ip',
+        value: row.srcIp,
+      }))}
+    >
+      <RecordList
+        title="Event explorer"
+        description="Every normalized honeypot event, newest first. Filter by source, sensor, service, or time window."
+        actions={
+          <>
+            <Text type="supporting">
+              <Pending>
+                {data &&
+                  `${formatNumber(data.total)} events${arrived ? ` · ${formatNumber(arrived)} arrived live` : ''}`}
+              </Pending>
+            </Text>
+            <InvestigationsButton />
+            <Button
+              data-replay
+              label="CSV"
+              size="sm"
+              variant="secondary"
+              icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
+              tooltip="Export matching events up to the configured row limit"
+              isDisabled={exporting}
+              onClick={async () => {
+                setExporting(true)
+                try {
+                  const body = await downloadEvents(
+                    apiHref('/api/export/events.csv', filters),
+                  )
+                  toast({ body })
+                } catch {
+                  toast({
+                    type: 'error',
+                    body: 'CSV export failed. Try again.',
+                  })
+                } finally {
+                  setExporting(false)
+                }
+              }}
+            />
+            <Button
+              data-replay
+              label="JSON"
+              size="sm"
+              variant="secondary"
+              icon={<Icon icon={ArrowDownTrayIcon} size="sm" />}
+              tooltip="The loaded rows' full records"
+              isDisabled={!data}
+              onClick={() => data && downloadJson('events.json', data.rows)}
+            />
+          </>
+        }
+        // The filters re-render with the filter counts and the address, not
+        // with every live refresh of the rows (#578).
+        toolbar={<EventFilterBar facets={facets} vocabulary={vocabulary} />}
+        rows={data?.rows}
+        paging={data}
+        columns={tapeColumns}
+        getHref={(row) => entityHref('event', row.id)!}
+        getId={(row) => row.id}
+        emptyState={{
+          title: 'No events match these filters',
+          description: 'Remove a filter or widen the time window.',
+        }}
+      />
+    </IndicatorContextBatch>
   )
 }
 

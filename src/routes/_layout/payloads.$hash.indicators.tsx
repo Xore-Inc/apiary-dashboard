@@ -7,6 +7,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { iocColumns } from '#/components/analyzers/PayloadBlocks'
 import { Panel } from '#/components/DashboardBlocks'
+import { IndicatorContextBatch } from '#/components/IndicatorContext'
 import { usePayloadPage } from '#/data/pageData'
 
 const parent = getRouteApi('/_layout/payloads/$hash')
@@ -33,12 +34,14 @@ function PayloadIndicators() {
         )}
       </Panel>
       <Panel title="Extracted indicators">
-        <Table
-          data={a?.iocs}
-          columns={iocColumns}
-          idKey="id"
-          density="compact"
-        />
+        <IndicatorContextBatch indicators={a?.iocs ?? []}>
+          <Table
+            data={a?.iocs}
+            columns={iocColumns}
+            idKey="id"
+            density="compact"
+          />
+        </IndicatorContextBatch>
       </Panel>
     </Grid>
   )

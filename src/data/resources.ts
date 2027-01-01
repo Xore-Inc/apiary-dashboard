@@ -45,6 +45,7 @@ import {
   getLiveStream,
   getAttackTechniques,
   getDomainIntel,
+  getIndicatorContext,
   getReputation,
   getAnomaly,
   getArtifacts,
@@ -690,6 +691,12 @@ export const domainIntelQuery = resource(
   'getDomainIntel',
   getDomainIntel,
   'slow',
+)
+/** What is known here about the indicators of one table (APIARY#4725). */
+export const indicatorContextQuery = resource(
+  'getIndicatorContext',
+  getIndicatorContext,
+  'normal',
 )
 export const reputationQuery = resource('getReputation', getReputation, 'slow')
 /** APIARY#4338: the team's automation profiles. */

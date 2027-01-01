@@ -7,12 +7,14 @@ import {
   ArrowDownTrayIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline'
+import { HStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import type { Ioc } from '#/data/types'
 import { EntityLink } from '../EntityLink'
+import { IndicatorContext } from '../IndicatorContext'
 import { useNewRunHref } from '#/lib/newRun'
 import { useIsAdmin } from '#/lib/session'
 import { apiHref } from '#/lib/apiHref'
@@ -34,12 +36,16 @@ export const iocColumns: TableColumn<Ioc>[] = [
     key: 'value',
     header: 'Indicator',
     width: proportional(1),
-    renderCell: (row) =>
-      row.kind === 'ip' ? (
-        <EntityLink kind="source" id={row.value} />
-      ) : (
-        <Text type="code">{row.value}</Text>
-      ),
+    renderCell: (row) => (
+      <HStack gap={1} vAlign="center">
+        {row.kind === 'ip' ? (
+          <EntityLink kind="source" id={row.value} />
+        ) : (
+          <Text type="code">{row.value}</Text>
+        )}
+        <IndicatorContext kind={row.kind} value={row.value} />
+      </HStack>
+    ),
   },
 ]
 
