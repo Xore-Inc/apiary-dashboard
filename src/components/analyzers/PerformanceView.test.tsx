@@ -16,6 +16,7 @@ import type {
   PerformanceSplit,
   PerformanceWire,
 } from '#/data/contracts/evidence'
+import { validatePerformance } from '#/lib/resultsSearch'
 import { PerformanceView, usePerformancePage } from './PerformanceView'
 
 const read = vi.hoisted(() => vi.fn())
@@ -169,4 +170,18 @@ it('tells loading, empty and failed apart', async () => {
   expect(screen.queryByText(/^No attempt with recorded/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await cells()).toHaveLength(1)
+})
+
+it('splits by the size of the sample, and keeps that in the address', async () => {
+  read.mockResolvedValue(answer({ rows: [row({ split: 'under 64 KB' })] }))
+  show('size')
+  const rows = await cells()
+  expect(rows[0][0]).toContain('Size of sample: under 64 KB')
+  cleanup()
+  show()
+  await cells()
+  fireEvent.click(screen.getByRole('radio', { name: 'Size of sample' }))
+  expect(split).toHaveBeenLastCalledWith('size')
+  expect(validatePerformance({ by: 'size' })).toEqual({ by: 'size' })
+  expect(validatePerformance({ by: 'nonsense' })).toEqual({ by: undefined })
 })
