@@ -109,7 +109,7 @@ const cells = async () =>
 
 it('keeps the three times apart, each with its own counts', async () => {
   show()
-  const [[, waiting, working, total, attempts]] = await cells()
+  const [[, waiting, working, total, , attempts]] = await cells()
   expect(waiting).toContain('Half within 12 s')
   expect(waiting).toContain('95% within 9 min 0 s')
   expect(waiting).toContain('Measured attempts: 3. Without a time: 0.')
@@ -184,4 +184,22 @@ it('splits by the size of the sample, and keeps that in the address', async () =
   expect(split).toHaveBeenLastCalledWith('size')
   expect(validatePerformance({ by: 'size' })).toEqual({ by: 'size' })
   expect(validatePerformance({ by: 'nonsense' })).toEqual({ by: undefined })
+})
+
+it('gives the time until the report was there, and says what is not measured', async () => {
+  read.mockResolvedValue(
+    answer({
+      rows: [
+        row({
+          report: spans({ count: 2, p50_text: '1 min 2 s', approximate: 2 }),
+        }),
+      ],
+    }),
+  )
+  show()
+  const [[, , , , report]] = await cells()
+  expect(screen.getByText('Until the report was there')).toBeTruthy()
+  expect(report).toContain('Half within 1 min 2 s')
+  expect(report).toContain('Approximate, first seen by a check: 2.')
+  expect(screen.getByText(/No analyzer reports .* first evidence/)).toBeTruthy()
 })

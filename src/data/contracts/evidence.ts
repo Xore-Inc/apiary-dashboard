@@ -710,6 +710,8 @@ export type PerformanceRowWire = {
   waiting: PerformanceSpansWire
   working: PerformanceSpansWire
   total: PerformanceSpansWire
+  /** Queued until the result could be opened. Not sent by a backend before it. */
+  report?: PerformanceSpansWire
 }
 
 export type PerformanceWire = {
