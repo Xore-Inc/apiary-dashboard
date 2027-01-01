@@ -686,8 +686,10 @@ export type AlertWindowsWire = {
 export type AlertWindowPreviewWire = {
   since: string
   count: number
-  /** False when there were more alerts than it looked at. */
+  /** False when the count is only part of what there is; the reason says why. */
   complete: boolean
+  /** Absent on a backend older than that field. */
+  incomplete_reason?: string | null
   alerts: {
     key: string
     kind: string
