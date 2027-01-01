@@ -28,11 +28,7 @@ const COLUMNS: TableColumn<RunEvidence>[] = [
     header: 'Answer',
     width: pixel(132),
     renderCell: (row) => (
-      <Token
-        size="sm"
-        color={COLOR[row.state] ?? 'gray'}
-        label={row.state_label}
-      />
+      <Token size="sm" color={COLOR[row.state]} label={row.state_label} />
     ),
   },
   {
