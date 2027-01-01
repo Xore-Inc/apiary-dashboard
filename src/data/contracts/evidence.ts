@@ -2105,6 +2105,37 @@ export type DerivationsWire = {
   truncated: boolean
 }
 
+/** GET /api/v1/payloads/{hash}/pages (document_preview.rs, APIARY#4726):
+ * which pages of a PDF file have a picture, and why others have none. */
+export interface DocumentPageWire {
+  page: number
+  state: 'rendered' | 'incomplete' | 'blank' | 'failed' | 'skipped'
+  label: string
+  /** The words for the picture, or for its place when there is none. */
+  text: string
+  has_picture: boolean
+  width: number | null
+  height: number | null
+}
+
+export interface DocumentPagesWire {
+  state:
+    | 'complete'
+    | 'partial'
+    | 'encrypted'
+    | 'failed'
+    | 'waiting'
+    | 'too_large'
+    | 'unsupported'
+    | 'unavailable'
+  label: string
+  note: string
+  pages_total: number
+  pages: DocumentPageWire[]
+  renderer: string | null
+  rendered_at: string | null
+}
+
 /** GET /api/v1/mail-attachments: every attachment of the stored mail, by whether
  * the payload inventory holds its bytes (APIARY#4716). Only states that occur. */
 export interface MailAttachmentsWire {

@@ -66,6 +66,7 @@ export function routePolicy(
   // APIARY#3976, dash#546: run artifacts (captures, TLS keys, screenshots,
   // diagnostics, a Ghidra run's files) are admin only, on both file routes.
   if (route === '/api/artifact/$kind/$key/$filename') return 'admin-handler'
+  if (route === '/api/document-page/$hash/$page') return 'admin-handler'
   if (route === '/api/run-artifact/$runId/$analyzerId/$kind')
     return 'admin-handler'
   // APIARY#4560: a run's whole data, the sample included, is admin only.

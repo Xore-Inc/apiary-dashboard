@@ -202,6 +202,7 @@ import type {
   ArchiveSelectionWire,
   DerivationDirection,
   DerivationsWire,
+  DocumentPagesWire,
   FamilyHintsWire,
   PerformanceSplit,
   PerformanceWire,
@@ -802,6 +803,9 @@ export interface Queries {
     direction: DerivationDirection,
     after: string,
   ) => Promise<DerivationsWire>
+  /** The pages of a stored PDF file; null when the file is not stored
+   * (APIARY#4726). */
+  getDocumentPages: (hash: string) => Promise<DocumentPagesWire | null>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (

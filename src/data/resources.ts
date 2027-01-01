@@ -103,6 +103,7 @@ import {
   getPayloadAnalysis,
   getPayloadRuns,
   getDerivations,
+  getDocumentPages,
   getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
@@ -541,6 +542,12 @@ export const runRecordsQuery = resource(
 export const derivationsQuery = resource(
   'getDerivations',
   getDerivations,
+  'normal',
+)
+/** The pages of a stored PDF file (APIARY#4726). */
+export const documentPagesQuery = resource(
+  'getDocumentPages',
+  getDocumentPages,
   'normal',
 )
 /** The runs of other samples related to one run, one page of them
