@@ -64,12 +64,12 @@ function show(order: 'tree' | 'time', selected?: string) {
 it('nests each step under what it came from and keeps the unproven apart', async () => {
   load.mockResolvedValue(answer)
   const onSelect = show('tree')
-  expect(await screen.findByText('Second')).toBeTruthy()
+  expect(await screen.findByText('Page · Second')).toBeTruthy()
   expect(screen.getByText('Not linked to what came before')).toBeTruthy()
   expect(screen.getByText(/3 steps/)).toBeTruthy()
   expect(screen.getByText(answer.omitted_text)).toBeTruthy()
   expect(load).toHaveBeenCalledWith('run', 'windows-sandbox', 'tree')
-  fireEvent.click(screen.getByText('Second'))
+  fireEvent.click(screen.getByText('Page · Second'))
   expect(onSelect).toHaveBeenCalledWith('n2')
 })
 
