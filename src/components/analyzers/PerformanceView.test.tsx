@@ -109,7 +109,7 @@ const cells = async () =>
 
 it('keeps the three times apart, each with its own counts', async () => {
   show()
-  const [[, waiting, working, total, attempts]] = await cells()
+  const [[, waiting, working, total, , attempts]] = await cells()
   expect(waiting).toContain('Half within 12 s')
   expect(waiting).toContain('95% within 9 min 0 s')
   expect(waiting).toContain('Measured attempts: 3. Without a time: 0.')
