@@ -34,6 +34,7 @@ export function RunViewerNavigation({
   order,
   selected,
   onSelect,
+  onFollow,
   onClose,
 }: {
   runId: string
@@ -41,6 +42,8 @@ export function RunViewerNavigation({
   order: 'tree' | 'time'
   selected?: string
   onSelect: (key: string) => void
+  /** To the step the picked one came from. */
+  onFollow: (key: string) => void
   onClose: () => void
 }) {
   const read = useQuery(runViewerNavigationQuery(runId, analyzerId, order))
@@ -94,7 +97,7 @@ export function RunViewerNavigation({
       <Text type="supporting">{data.count_text}</Text>
       {data.omitted_text && <Text type="supporting">{data.omitted_text}</Text>}
       {selected && (
-        <Picked step={picked} onSelect={onSelect} onClose={onClose} />
+        <Picked step={picked} onFollow={onFollow} onClose={onClose} />
       )}
       {order === 'tree' ? (
         <>
@@ -161,11 +164,11 @@ export function RunViewerNavigation({
 
 function Picked({
   step,
-  onSelect,
+  onFollow,
   onClose,
 }: {
   step: RunViewerStep | undefined
-  onSelect: (key: string) => void
+  onFollow: (key: string) => void
   onClose: () => void
 }) {
   const from = step?.from
@@ -190,7 +193,7 @@ function Picked({
                   label="Show what it came from"
                   size="sm"
                   variant="secondary"
-                  onClick={() => onSelect(from)}
+                  onClick={() => onFollow(from)}
                 />
               )}
               {step.analysis_href && (

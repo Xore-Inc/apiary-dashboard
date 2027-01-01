@@ -3143,6 +3143,16 @@ export interface RunViewerPages {
     screenshot: { href: string; alt: string } | null
     screenshots_text: string
     analysis_href: string
+    /** How the page was reached (APIARY#4713); an older backend sends none. */
+    origin?: {
+      state: 'linked' | 'unknown'
+      text: string
+      parent: { listed: boolean; analysis_href: string | null } | null
+      /** The redirects on the way. */
+      via: Array<{ url: string; status: number | null }>
+      via_omitted: number
+    }
+    led_to?: { text: string } | null
   }>
   pager: {
     param: string

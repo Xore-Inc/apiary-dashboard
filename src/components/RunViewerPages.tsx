@@ -140,6 +140,8 @@ function PageCard({ page }: { page: RunViewerPages['pages'][number] }) {
             <Text type="supporting">{page.detections_text}</Text>
           </HStack>
           <Text type="code">{page.url}</Text>
+          {page.origin && <Origin origin={page.origin} />}
+          {page.led_to && <Text type="supporting">{page.led_to.text}</Text>}
           <DisplayFacts facts={page.facts} />
           <ActionLink href={page.analysis_href}>
             Open the web-page analysis
@@ -147,5 +149,34 @@ function PageCard({ page }: { page: RunViewerPages['pages'][number] }) {
         </VStack>
       </HStack>
     </Card>
+  )
+}
+
+type Page = RunViewerPages['pages'][number]
+
+/** How the page was reached, as the backend wrote it. Redirect addresses are
+ * text, like every captured address. */
+function Origin({ origin }: { origin: NonNullable<Page['origin']> }) {
+  const { parent } = origin
+  return (
+    <VStack gap={0.5}>
+      <Text type="supporting">{origin.text}</Text>
+      {origin.via.map((hop, index) => (
+        <Text key={index} type="code" wordBreak="break-all">
+          {hop.status} {hop.url}
+        </Text>
+      ))}
+      {origin.via_omitted > 0 && (
+        <Text type="supporting">and {origin.via_omitted} more redirects</Text>
+      )}
+      {parent && !parent.listed && parent.analysis_href && (
+        <Text type="supporting">The filter hides that page.</Text>
+      )}
+      {parent?.analysis_href && (
+        <ActionLink href={parent.analysis_href}>
+          Open the page it came from
+        </ActionLink>
+      )}
+    </VStack>
   )
 }
