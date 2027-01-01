@@ -94,3 +94,12 @@ it('asks for nothing and shows nothing to a viewer', () => {
   expect(container.textContent).toBe('')
   expect(read).not.toHaveBeenCalled()
 })
+
+it('names empty mails as empty, not as unreadable', async () => {
+  read.mockResolvedValue(counted({ empty_mails: 6 }))
+  show()
+  expect(
+    await screen.findByText('Empty mails, of which nothing was received: 6.'),
+  ).toBeTruthy()
+  expect(screen.queryByText('Some mails could not be read')).toBeNull()
+})
