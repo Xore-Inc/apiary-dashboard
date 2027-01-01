@@ -385,6 +385,7 @@ describe('which queries the real backend answers', () => {
         'setRunChild',
         'setRunPresetPrefs',
         'getUploadReceipts',
+        'getMailAttachments',
         'getArchiveSelections',
         'getArchiveSelection',
         'createArchiveSelection',

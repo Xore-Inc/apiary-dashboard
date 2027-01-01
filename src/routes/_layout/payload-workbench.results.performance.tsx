@@ -44,7 +44,7 @@ function PerformancePage() {
   return (
     <PageFrame
       title="Performance"
-      description="How long the workbench’s analyses waited, how long they worked, and how long a run took to its first result. Only runs you may see are counted."
+      description="How long the workbench’s analyses waited, how long they worked, and how long a run took to its first completed result. Only runs you may see are counted."
     >
       <PerformanceView range={range} by={by} onSplit={split} page={page} />
     </PageFrame>

@@ -20,6 +20,7 @@ import {
   getAlerts,
   getAnalysisPaths,
   getArchiveSelection,
+  getMailAttachments,
   getUploadReceipts,
   getArchiveSelections,
   getWorkbenchRun,
@@ -241,6 +242,12 @@ export const sourceHealthQuery = resource(
   'getSourceHealth',
   getSourceHealth,
   'live',
+)
+/** Attachments of the stored mail against the inventory (APIARY#4716). */
+export const mailAttachmentsQuery = resource(
+  'getMailAttachments',
+  getMailAttachments,
+  'normal',
 )
 /** Upload receipts against the stored files (#963). */
 export const uploadReceiptsQuery = resource(

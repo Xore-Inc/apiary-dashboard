@@ -196,6 +196,7 @@ import type {
   ArchiveApproval,
   ArchiveApprovalWire,
   ArchiveSelectionListWire,
+  MailAttachmentsWire,
   UploadReceiptsWire,
   ArchiveSelectionWire,
   DerivationDirection,
@@ -510,6 +511,8 @@ export interface Queries {
   ) => Promise<AnalyzerCatalog | null>
   /** Upload receipts against the stored files, counts only (APIARY#4698). */
   getUploadReceipts: () => Promise<UploadReceiptsWire>
+  /** All stored mail's attachments against the payload inventory (APIARY#4716). */
+  getMailAttachments: () => Promise<MailAttachmentsWire>
   /** apiary-dashboard#673: list an archive, choose members, then queue them. */
   getArchiveSelections: () => Promise<ArchiveSelectionListWire>
   getArchiveSelection: (

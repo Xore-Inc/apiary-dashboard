@@ -31,6 +31,7 @@ import type {
   SourceHealth,
 } from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
+import { MailAttachments } from '#/components/MailAttachments'
 import { UploadReceipts } from '#/components/UploadReceipts'
 import { EntityLink } from '#/components/EntityLink'
 import { useCallback } from 'react'
@@ -358,6 +359,7 @@ function SourceHealthPage() {
           <Sources health={health} failed={snapshot.isError && !health} />
         )}
         {view === 'captures' && <CaptureCoverageView days={days ?? 7} />}
+        {view === 'captures' && <MailAttachments />}
         {view === 'pipeline' && <Pipeline health={health} />}
         {view === 'pipeline' && <UploadReceipts />}
         {view === 'feeds' && <RuleFeeds upstream={upstream} />}
