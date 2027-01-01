@@ -37,6 +37,7 @@ import { useReturnFocus } from '#/components/DetailRegion'
 import { ProcessDetail } from '#/components/RunViewerProcessDetail'
 import { viewerSearch } from '#/components/payloadRunsArgs'
 import { DisplayFacts } from '#/components/DisplayRegions'
+import { RunViewerNavigation } from '#/components/RunViewerNavigation'
 import { BrowserPages } from '#/components/RunViewerPages'
 import { RunAgain } from '#/components/RunAgain'
 import { RunCoverage } from '#/components/RunCoverage'
@@ -439,11 +440,12 @@ function ViewerTabs({ data, place }: { data: Viewer; place: Place }) {
           place={place}
         />
       ) : selected.id === 'browser' && data.job && selected.count > 0 ? (
-        <BrowserPages
-          key="browser"
+        <BrowserData
+          // Another run starts with its own search and page.
+          key={`browser:${data.run_id}:${data.analyzer_id}`}
           runId={data.run_id}
           analyzerId={data.analyzer_id}
-          important={place.important ?? false}
+          place={place}
         />
       ) : selected.id === 'actions' && data.job ? (
         <ViewerTable
@@ -528,5 +530,51 @@ function StatusLine({ data }: { data: Viewer }) {
       {line.process && <Text type="supporting">{line.process}</Text>}
       <Text>{line.text}</Text>
     </HStack>
+  )
+}
+
+/** The Browser data tab: the pages, or the steps between them (#735). */
+function BrowserData({
+  runId,
+  analyzerId,
+  place,
+}: {
+  runId: string
+  analyzerId: string
+  place: Place
+}) {
+  return (
+    <VStack gap={3}>
+      <HStack>
+        <SegmentedControl
+          label="Browser data view"
+          size="sm"
+          value={place.nav ?? 'pages'}
+          onChange={(value) =>
+            place.go({ nav: value === 'pages' ? null : (value as 'tree') })
+          }
+        >
+          <SegmentedControlItem value="pages" label="Pages" />
+          <SegmentedControlItem value="tree" label="How they were reached" />
+          <SegmentedControlItem value="time" label="In order of time" />
+        </SegmentedControl>
+      </HStack>
+      {place.nav ? (
+        <RunViewerNavigation
+          runId={runId}
+          analyzerId={analyzerId}
+          order={place.nav}
+          selected={place.visit}
+          onSelect={(visit) => place.open({ visit })}
+          onClose={() => place.go({ visit: null })}
+        />
+      ) : (
+        <BrowserPages
+          runId={runId}
+          analyzerId={analyzerId}
+          important={place.important ?? false}
+        />
+      )}
+    </VStack>
   )
 }

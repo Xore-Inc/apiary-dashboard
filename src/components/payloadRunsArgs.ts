@@ -63,8 +63,9 @@ const typed = (value: unknown): string | undefined =>
  * (`?pid=`), its detail's section (`?detail=`) and the behaviour and event
  * shown there (`?behaviour=&event=`); the tab's and the panel's search and
  * page (`?tq=&tp=`, `?vq=&vp=`); the panel's open row, its stream and the
- * threat it was opened from (`?row=&stream=&via=`). Unknown values are
- * dropped. */
+ * threat it was opened from (`?row=&stream=&via=`); the Browser data tab's
+ * view of the steps between pages and the picked step (`?nav=&visit=`).
+ * Unknown values are dropped. */
 export const viewerSearch = (
   search: Record<string, unknown>,
 ): {
@@ -83,6 +84,8 @@ export const viewerSearch = (
   row?: number
   stream?: number
   via?: number
+  nav?: 'tree' | 'time'
+  visit?: string
 } => ({
   analyzer:
     typeof search.analyzer === 'string' &&
@@ -112,4 +115,9 @@ export const viewerSearch = (
   row: count(search.row, 0),
   stream: count(search.stream, 1),
   via: count(search.via, 0),
+  nav: search.nav === 'tree' || search.nav === 'time' ? search.nav : undefined,
+  visit:
+    typeof search.visit === 'string' && /^n[1-9]\d{0,5}$/.test(search.visit)
+      ? search.visit
+      : undefined,
 })

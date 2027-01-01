@@ -3096,6 +3096,33 @@ export interface RunViewerRecordsTable {
 
 /** The run viewer's Browser data tab (apiary-dashboard#612, step 5):
  * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/pages. */
+/** One step between a URL run's pages (apiary-dashboard#735). */
+export interface RunViewerStep {
+  key: string
+  from: string | null
+  kind: string
+  kind_label: string
+  title: string
+  url: string
+  at_text: string
+  how: string
+  analysis_href: string | null
+  request_href: string | null
+  /** In the tree; the rows in order of time have none. */
+  children?: RunViewerStep[]
+}
+
+export interface RunViewerNavigation {
+  state: 'recorded' | 'not-kept'
+  /** Why there is nothing to list; empty when there is. */
+  text: string
+  count_text: string
+  omitted_text: string
+  tree: RunViewerStep[]
+  unlinked: RunViewerStep[]
+  rows: RunViewerStep[]
+}
+
 export interface RunViewerPages {
   count: number
   count_text: string

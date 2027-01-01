@@ -731,6 +731,10 @@ const getRunViewerPagesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerPages', data)) as Json)
 export const getRunViewerPages = announced('getRunViewerPages', getRunViewerPagesFn) as Queries['getRunViewerPages']
+const getRunViewerNavigationFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerNavigation', data)) as Json)
+export const getRunViewerNavigation = announced('getRunViewerNavigation', getRunViewerNavigationFn) as Queries['getRunViewerNavigation']
 
 const getRunViewerProcessFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

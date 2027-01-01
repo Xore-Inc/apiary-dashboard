@@ -85,6 +85,7 @@ import type {
   RunViewerBehaviour,
   RunViewerNetwork,
   RunViewerRecordsTable,
+  RunViewerNavigation,
   RunViewerPages,
   PayloadRunsQuery,
   PayloadStaticPage,
@@ -907,6 +908,12 @@ export interface Queries {
     page: number,
     unresolved?: boolean,
   ) => Promise<RunViewerPages>
+  /** The steps between a URL run's pages (apiary-dashboard#735). */
+  getRunViewerNavigation: (
+    runId: string,
+    analyzerId: string,
+    order: 'tree' | 'time',
+  ) => Promise<RunViewerNavigation>
   /** The run viewer's Actions tab: the detected behaviours by priority
    * (apiary-dashboard#612, step 5). */
   getRunViewerBehaviours: (

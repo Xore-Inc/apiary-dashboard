@@ -118,6 +118,7 @@ import {
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
+  getRunViewerNavigation,
   getRunViewerPages,
   getRunViewerBehaviours,
   getPayloadStatic,
@@ -611,6 +612,12 @@ export const runViewerFilesQuery = resource(
 export const runViewerPagesQuery = resource(
   'getRunViewerPages',
   getRunViewerPages,
+  'normal',
+)
+/** The steps between a URL run's pages (apiary-dashboard#735). */
+export const runViewerNavigationQuery = resource(
+  'getRunViewerNavigation',
+  getRunViewerNavigation,
   'normal',
 )
 /** The run viewer's Actions tab (apiary-dashboard#612). */

@@ -390,6 +390,7 @@ import type {
   RunViewerBehaviour,
   RunViewerNetwork,
   RunViewerRecordsTable,
+  RunViewerNavigation,
   RunViewerPages,
   PayloadStaticPage,
   GpuQueuePage,
@@ -4972,6 +4973,24 @@ const getRunViewerPages: Backend['getRunViewerPages'] =
 const getRunViewerBehaviours: Backend['getRunViewerBehaviours'] =
   viewerRecordsTable('getRunViewerBehaviours', 'behaviours')
 
+/** GET .../viewer/{analyzer_id}/navigation (#735), handed on. */
+const getRunViewerNavigation: Backend['getRunViewerNavigation'] = async (
+  runId,
+  analyzerId,
+  order,
+) =>
+  (await request<RunViewerNavigation>(
+    'getRunViewerNavigation',
+    `/api/v1/workbench/runs/${encodeURIComponent(runId)}/viewer/${encodeURIComponent(analyzerId)}/navigation`,
+    {
+      method: 'GET',
+      search: { order },
+      mounted: true,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+
 /** How many of the operator's runs the workbench tab lists (the rest are in
  * the merged run list below it). */
 const RECENT_RUNS = 10
@@ -6279,6 +6298,7 @@ const LIVE: Backend = {
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
+  getRunViewerNavigation,
   getRunViewerPages,
   getRunViewerBehaviours,
   getRecentWorkbenchRuns,
