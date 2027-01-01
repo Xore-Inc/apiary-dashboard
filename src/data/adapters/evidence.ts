@@ -1123,6 +1123,7 @@ export function capeRun(wire: CapeRunWire): CapeRun {
       (summary?.debug_errors as string[] | undefined) ?? undefined,
     ),
     ...(summary?.package ? { package: summary.package } : {}),
+    ...(doc.coverage ? { coverage: doc.coverage } : {}),
   }
 }
 

@@ -2643,6 +2643,20 @@ export type RunViewerView =
   | 'files'
   | 'debug'
 
+/** One question about what a run's record proves, answered by the backend
+ * (run_coverage.rs, APIARY#4723). */
+export interface RunEvidence extends Record<string, unknown> {
+  id: string
+  label: string
+  state: 'confirmed' | 'partial' | 'unavailable' | 'not_applicable'
+  state_label: string
+  detail: string
+  /** The field it was read from; empty when there is none. */
+  source: string
+  /** When it was recorded, never the run's own start; empty when not known. */
+  at: string
+}
+
 export interface RunViewer {
   run_id: string
   analyzer_id: string
@@ -2693,6 +2707,8 @@ export interface RunViewer {
       }>
     }>
   }
+  /** Absent from older backends. */
+  coverage?: RunEvidence[]
   /** Step 6: the recording and screenshot frames placed from payload start;
    * CPU and RAM are not captured yet. Absent from older backends. */
   timeline?: {
@@ -4432,6 +4448,8 @@ export interface CapeRun extends Record<string, unknown> {
   debugErrors: string[]
   /** The package CAPE ran the sample with (exe, dll, …), when it reports one. */
   package?: string
+  /** What the record proves. Absent from older backends. */
+  coverage?: RunEvidence[]
 }
 
 export type GithubStatus =

@@ -39,6 +39,7 @@ import { viewerSearch } from '#/components/payloadRunsArgs'
 import { DisplayFacts } from '#/components/DisplayRegions'
 import { BrowserPages } from '#/components/RunViewerPages'
 import { RunAgain } from '#/components/RunAgain'
+import { RunCoverage } from '#/components/RunCoverage'
 import { ProcessTree } from '#/components/RunViewerProcesses'
 import { Timeline } from '#/components/RunViewerTimeline'
 import { ViewerTable } from '#/components/RunViewerTable'
@@ -184,6 +185,7 @@ function ViewerRegions({
       ) : data ? (
         <>
           <KeyFindings data={data} onFilter={place.go} />
+          <RunCoverage rows={data.coverage} />
           <ViewerTabs data={data} place={place} />
           <BottomPanel data={data} place={place} />
           {data.timeline && <Timeline timeline={data.timeline} />}
