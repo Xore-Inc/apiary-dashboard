@@ -4,6 +4,13 @@
 // (./api.ts) implement it: `LIVE` must answer every query here, so a query
 // the backend cannot answer does not exist. Types only; nothing runs here.
 import type {
+  AlertWindowPreviewWire,
+  AlertWindowScope,
+  AlertWindowWire,
+  AlertWindowsWire,
+  NewAlertWindow,
+} from './contracts/operations'
+import type {
   AlertDelivery,
   RecordFields,
   RecordFieldsQuery,
@@ -715,6 +722,18 @@ export interface Queries {
     reason: string
   }) => Promise<void>
   endAlertSilence: (id: string) => Promise<void>
+  /** Maintenance windows for alert sending (APIARY#4707). */
+  getAlertWindows: () => Promise<AlertWindowsWire>
+  /** The recent alerts a window of this scope would have held. */
+  getAlertWindowPreview: (
+    scope: AlertWindowScope,
+  ) => Promise<AlertWindowPreviewWire>
+  /** The same id with the same content changes nothing. */
+  createAlertWindow: (
+    id: string,
+    window: NewAlertWindow,
+  ) => Promise<AlertWindowWire>
+  cancelAlertWindow: (id: string) => Promise<void>
   getDeadLetters: (query: string) => Promise<DeadLetterList>
   getDeadLetter: (id: string) => Promise<DeadLetter | null>
   purgeDeadLetters: (query: string) => Promise<number>

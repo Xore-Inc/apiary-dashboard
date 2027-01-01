@@ -97,6 +97,20 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   removeAlertRecipient: () => [NONE],
   addAlertSilence: () => [{ feed: NONE, hours: 0, reason: '' }],
   endAlertSilence: () => [NONE],
+  // A window without a kind is refused before anything is written.
+  createAlertWindow: () => [
+    NONE,
+    {
+      kinds: [],
+      sensors: [],
+      critical_goes_out: true,
+      starts: '',
+      ends: '',
+      timezone: 'UTC',
+      reason: '',
+    },
+  ],
+  cancelAlertWindow: () => [NONE],
   rollbackConfig: () => [NONE],
   queuePayloadAction: () => [ZERO_HASH, 'pdf'],
   getSandboxLiveStatus: () => [],
@@ -200,6 +214,10 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getProblemReport: () => [NONE],
   getOpenAlertCount: () => [{ since: 'all' }],
   getAlertDelivery: () => [],
+  getAlertWindows: () => [],
+  getAlertWindowPreview: () => [
+    { kinds: [NONE], sensors: [], critical_goes_out: true },
+  ],
   getDeadLetter: () => [NONE],
   getAuthEvents: () => [],
   getDeadLetters: () => [''],

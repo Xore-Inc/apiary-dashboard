@@ -212,6 +212,9 @@ import type {
   SourceHealthWire,
   TopologySensorWire,
   TopologyWire,
+  AlertWindowPreviewWire,
+  AlertWindowWire,
+  AlertWindowsWire,
 } from './contracts/operations'
 import type {
   AuditWire,
@@ -2831,6 +2834,54 @@ const endAlertSilence: Backend['endAlertSilence'] = async (id) => {
     {
       method: 'DELETE',
       search: { actor_subject: subject, actor_username: username },
+    },
+  )
+}
+
+// Maintenance windows (alert_windows.rs, APIARY#4707), handed on unchanged.
+const ALERT_WINDOWS = '/api/v1/alert-windows'
+
+const getAlertWindows: Backend['getAlertWindows'] = async () =>
+  (await request<AlertWindowsWire>('getAlertWindows', ALERT_WINDOWS, {
+    method: 'GET',
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
+const getAlertWindowPreview: Backend['getAlertWindowPreview'] = async (scope) =>
+  (await request<AlertWindowPreviewWire>(
+    'getAlertWindowPreview',
+    `${ALERT_WINDOWS}/preview`,
+    { method: 'POST', body: scope, user: callerOf(), missing: 'throw' },
+  ))!
+
+const createAlertWindow: Backend['createAlertWindow'] = async (id, window) => {
+  await guardReadOnly('createAlertWindow')
+  const { subject, username } = await sessionOf()
+  return (await request<AlertWindowWire>(
+    'createAlertWindow',
+    `${ALERT_WINDOWS}/${encodeURIComponent(id)}`,
+    {
+      method: 'PUT',
+      search: { actor_subject: subject, actor_username: username },
+      body: window,
+      user: callerOf(),
+      missing: 'throw',
+    },
+  ))!
+}
+
+const cancelAlertWindow: Backend['cancelAlertWindow'] = async (id) => {
+  await guardReadOnly('cancelAlertWindow')
+  const { subject, username } = await sessionOf()
+  await request(
+    'cancelAlertWindow',
+    `${ALERT_WINDOWS}/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      search: { actor_subject: subject, actor_username: username },
+      user: callerOf(),
+      missing: 'throw',
     },
   )
 }
@@ -6288,6 +6339,10 @@ const LIVE: Backend = {
   removeAlertRecipient,
   addAlertSilence,
   endAlertSilence,
+  getAlertWindows,
+  getAlertWindowPreview,
+  createAlertWindow,
+  cancelAlertWindow,
   getDeadLetters,
   getDeadLetter,
   getServiceLogs,

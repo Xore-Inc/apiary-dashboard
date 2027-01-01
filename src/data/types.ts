@@ -1227,6 +1227,8 @@ export interface AlertGroup extends Record<string, unknown> {
   sessions?: string[]
   /** Where its review stands, and for an administrator who holds it. */
   review?: { state: string; label: string; occurrence: number; owner?: string }
+  /** A maintenance window keeps it from being sent (APIARY#4707). */
+  isHeld?: boolean
   count: number
   firstSeen: string
   lastSeen: string

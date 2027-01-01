@@ -39,6 +39,8 @@ import {
   revDeckAction,
   addAlertSilence,
   endAlertSilence,
+  createAlertWindow,
+  cancelAlertWindow,
   setAlertSending,
   setMyAlertMail,
   removeAlertRecipient,
@@ -74,6 +76,7 @@ import {
 import {
   alertDetailQuery,
   alertDeliveryQuery,
+  alertWindowsQuery,
   alertsQuery,
   analysisPathsQuery,
   archiveSelectionQuery,
@@ -347,6 +350,12 @@ export const addAlertSilenceWrite = () =>
   plain(addAlertSilence, [alertDeliveryQuery.key])
 export const endAlertSilenceWrite = () =>
   plain(endAlertSilence, [alertDeliveryQuery.key])
+/** A cancelled window lets its alerts go, which the alert list shows. */
+const ALERT_WINDOW_READS = [alertWindowsQuery.key, alertsQuery.key]
+export const createAlertWindowWrite = () =>
+  plain(createAlertWindow, ALERT_WINDOW_READS)
+export const cancelAlertWindowWrite = () =>
+  plain(cancelAlertWindow, ALERT_WINDOW_READS)
 export const rollbackConfigWrite = () => plain(rollbackConfig, CONFIG_READS)
 export const runServiceActionWrite = () =>
   plain(runServiceAction, [settingsQuery.key])

@@ -62,6 +62,8 @@ import {
   getCredentials,
   getDeadLetter,
   getAlertDelivery,
+  getAlertWindows,
+  getAlertWindowPreview,
   getDeadLetters,
   getEntityTimeline,
   getTimelinePage,
@@ -382,6 +384,17 @@ export const alertDeliveryQuery = resource(
   'getAlertDelivery',
   getAlertDelivery,
   'normal',
+)
+/** Maintenance windows for alert sending (#731). */
+export const alertWindowsQuery = resource(
+  'getAlertWindows',
+  getAlertWindows,
+  'live',
+)
+export const alertWindowPreviewQuery = resource(
+  'getAlertWindowPreview',
+  getAlertWindowPreview,
+  'live',
 )
 export const deadLettersQuery = resource(
   'getDeadLetters',

@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (221)
+## HTTP routes (223)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -232,7 +232,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (214)
+## Server queries (222)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -247,9 +247,11 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `addRunTag` | 401 | 403 | allow |
 | `approveArchiveSelection` | 401 | 403 | allow |
 | `archiveRuns` | 401 | 403 | allow |
+| `cancelAlertWindow` | 401 | 403 | allow |
 | `cancelRunComparison` | 401 | 403 | allow |
 | `changeAlertReview` | 401 | 403 | allow |
 | `checkRunComparison` | 401 | 403 | allow |
+| `createAlertWindow` | 401 | 403 | allow |
 | `createArchiveSelection` | 401 | 403 | allow |
 | `createCanarytoken` | 401 | 403 | allow |
 | `createRunShare` | 401 | 403 | allow |
@@ -268,6 +270,8 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getAgentCampaigns` | 401 | allow | allow |
 | `getAlertDelivery` | 401 | 403 | allow |
 | `getAlertDetail` | 401 | allow | allow |
+| `getAlertWindowPreview` | 401 | 403 | allow |
+| `getAlertWindows` | 401 | 403 | allow |
 | `getAlerts` | 401 | allow | allow |
 | `getAnalysisPaths` | 401 | allow | allow |
 | `getAnalysisPerformance` | 401 | allow | allow |

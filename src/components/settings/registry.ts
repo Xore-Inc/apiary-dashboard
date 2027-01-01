@@ -65,6 +65,7 @@ export type PaneId =
   | 'users'
   | 'services'
   | 'alert-delivery'
+  | 'alert-windows'
   | 'report-presets'
   | 'canarytokens'
   | 'elasticsearch'
@@ -194,6 +195,13 @@ export const PANEL_GROUPS: Array<{
         icon: EnvelopeIcon,
       },
       {
+        id: 'alert-windows',
+        label: 'Maintenance windows',
+        description:
+          'Hold back the sending of chosen operational alerts for a limited time, and see what was held.',
+        icon: ClockIcon,
+      },
+      {
         id: 'history',
         label: 'Configuration history',
         description: 'Retained configuration revisions, with rollback.',
@@ -288,6 +296,15 @@ export const SETTINGS: Setting[] = [
       'Stops the sending for a while. The alerts are still recorded and shown here.',
     icon: ArrowUturnLeftIcon,
     keywords: 'maintenance mute',
+  },
+  {
+    id: 'alertWindows',
+    panel: 'alert-windows',
+    title: 'Maintenance windows',
+    description:
+      'Chosen operational alerts are not sent for a limited time. They are still recorded and listed.',
+    icon: ClockIcon,
+    keywords: 'alert silence mute planned work suppress notification',
   },
   {
     id: 'roles',

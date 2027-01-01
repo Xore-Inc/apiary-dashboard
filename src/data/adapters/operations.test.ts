@@ -167,6 +167,10 @@ describe('operations adapters', () => {
 
     it('hands on what an alert says it is about, and claims nothing more (APIARY#5328)', () => {
       const [old] = alertPage(alerts)
+      // APIARY#4707: held back by a window, or not.
+      const held = { ...alerts, rows: [{ ...alerts.rows[0], HeldBy: 'w1' }] }
+      expect(alertPage(held)[0].isHeld).toBe(true)
+      expect(old.isHeld).toBeUndefined()
       expect(old.severity).toBeUndefined()
       expect(old.members[0]).not.toHaveProperty('severity')
       const [told] = alertPage({

@@ -94,6 +94,7 @@ export function alertPage(wire: AlertPageWire): AlertGroup[] {
             },
           }
         : {}),
+      ...(row.HeldBy ? { isHeld: true } : {}),
       count: record.count,
       firstSeen: record.firstSeen,
       lastSeen: record.lastSeen,
