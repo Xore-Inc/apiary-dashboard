@@ -1,6 +1,10 @@
 import type { CaptureCollectorWire } from '#/data/contracts/operations'
 import type { OtherSessionList } from './contracts/findings'
-import type { SandboxOverview, TelemetryWire } from './contracts/evidence'
+import type {
+  RunAttemptWire,
+  SandboxOverview,
+  TelemetryWire,
+} from './contracts/evidence'
 import type { RunState } from './runState'
 import type { FileDispositionsWire } from './contracts/operations'
 // Domain types the UI renders, shaped after the canonical BFF responses. The
@@ -1996,6 +2000,8 @@ export interface WorkbenchRun extends Record<string, unknown> {
   archivedBy?: string
   /** APIARY#4674: the comparison this run is one side of. */
   comparison?: { id: string; label: string }
+  /** APIARY#4697: the record of each attempt, as the backend keeps it. */
+  attempts?: RunAttemptWire[]
 }
 
 /** A saved set of analyzers and their options, to start runs from. */

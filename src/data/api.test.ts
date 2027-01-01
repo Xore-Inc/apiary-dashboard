@@ -7555,6 +7555,27 @@ describe('run records (APIARY#4182): one mounted backend read, handed on', () =>
   })
 })
 
+describe('the attempts of a run (#941)', () => {
+  const run = {
+    id: 'run_a',
+    payload_sha256: 'a'.repeat(64),
+    state: 'completed',
+    children: [],
+  }
+  const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+  const attemptsOf = async (extra: object) => {
+    stub({ '/api/v1/workbench/runs/run_a': { run: { ...run, ...extra } } })
+    const answer = await liveQuery('getWorkbenchRun', viewer)!('run_a')
+    return (answer as { attempts?: unknown }).attempts
+  }
+
+  it('hands the record on as the backend keeps it, and adds none', async () => {
+    const log = [{ analyzer_id: 'cape', number: 1, cleanup: { state: 'x' } }]
+    expect(await attemptsOf({ attempt_log: log })).toEqual(log)
+    expect(await attemptsOf({})).toBeUndefined()
+  })
+})
+
 describe('capture coverage (#730): one backend read, handed on', () => {
   it('asks for one period and returns the answer unchanged', async () => {
     const answer = { window: { days: 30 }, fleet: { complete: 3 }, sensors: [] }

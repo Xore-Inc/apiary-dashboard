@@ -1401,6 +1401,43 @@ export interface WorkbenchRunWire {
   archived_by?: string
   /** APIARY#4674: the comparison this run is one side of. */
   comparison?: { id: string; label: string }
+  /** APIARY#4697: one record per attempt, oldest first; absent on a run from
+   * before they were kept. */
+  attempt_log?: RunAttemptWire[]
+}
+
+/** run_attempts.rs `Attempt`. An empty text is left out of the answer. */
+export type RunAttemptWire = {
+  analyzer_id: string
+  number: number
+  queued_at: string
+  started_at?: string
+  /** `host`: the host's own time; `observed`: when the backend first saw it. */
+  started_source?: string
+  finished_at?: string
+  finished_source?: string
+  /** Absent while the attempt is open. */
+  state?: string
+  reason?: string
+  job?: string
+  admission: {
+    policy: string
+    environment?: string
+    observed_at?: string
+    /** `fresh`, `stale`, `missing` or `not_applicable`. */
+    observation: string
+    /** `passed`, `failed`, `unmeasured` or `not_applicable`. */
+    isolation: string
+    /** `admitted` or `refused`. */
+    decision: string
+  }
+  cleanup: {
+    /** `pending`, `passed`, `failed`, `unmeasured`, `not_applicable`; empty
+     * while the attempt is open. */
+    state: string
+    checked_at?: string
+    reason?: string
+  }
 }
 
 /** POST /api/v1/workbench/comparisons and .../preview (APIARY#4674): one
