@@ -47,7 +47,7 @@ describe('FileDispositions', () => {
     expect(container.textContent).toContain('oldest since')
     expect(container.textContent).toContain('2 refused by the store')
     expect(container.textContent).toContain('1 given up')
-    expect(container.textContent).toContain('3 logs removed before')
+    expect(container.textContent).toContain('read to the end: 3')
     // The sensor's retention removes what the importer has not read.
     expect(container.textContent).not.toContain('Nothing is dropped')
   })

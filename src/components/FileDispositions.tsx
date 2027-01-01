@@ -41,7 +41,7 @@ function Importer({
         <Banner
           status="error"
           title="The waiting list is full"
-          description="No further lines of the file log are read until files can be stored again. Nothing is dropped; what is not read stays in the log."
+          description="No further lines of the file log are read until files can be stored again. The sensor removes its logs and extracted files after its retention time, whether they are stored or not."
         />
       )}
       <Text type="supporting">
@@ -49,7 +49,7 @@ function Importer({
         {data.oldest_since
           ? `, oldest since ${formatDateTime(data.oldest_since)}`
           : ''}
-        {`. ${formatNumber(data.refused)} refused by the store, ${formatNumber(data.gone)} given up because the file stayed missing or unreadable. As of ${formatDateTime(data.as_of)}.`}
+        {`. ${formatNumber(data.refused)} refused by the store, ${formatNumber(data.gone)} given up because the file stayed missing or unreadable. Logs removed before they were read to the end: ${formatNumber(data.unread_logs_removed)}. As of ${formatDateTime(data.as_of)}.`}
       </Text>
     </VStack>
   )

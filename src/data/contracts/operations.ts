@@ -357,6 +357,7 @@ export type FileDispositionsWire = {
     reading_paused: boolean
     refused: number
     gone: number
+    unread_logs_removed: number
   } | null
 }
 
