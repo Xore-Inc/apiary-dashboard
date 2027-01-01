@@ -16,6 +16,7 @@ const importer: NonNullable<FileDispositionsWire['importer']> = {
   reading_paused: true,
   refused: 2,
   gone: 1,
+  unread_logs_removed: 3,
 }
 const empty = { observed: 0, outcomes: [] }
 
@@ -46,6 +47,9 @@ describe('FileDispositions', () => {
     expect(container.textContent).toContain('oldest since')
     expect(container.textContent).toContain('2 refused by the store')
     expect(container.textContent).toContain('1 given up')
+    expect(container.textContent).toContain('3 logs removed before')
+    // The sensor's retention removes what the importer has not read.
+    expect(container.textContent).not.toContain('Nothing is dropped')
   })
 
   it('says when the importer has not reported, or not lately', () => {
