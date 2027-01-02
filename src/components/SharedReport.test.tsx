@@ -22,6 +22,8 @@ const wire = {
     state: 'completed',
     created_at: '2026-12-27T10:00:00Z',
     updated_at: '2026-12-27T11:00:00Z',
+    tags: ['triage'],
+    tag_log: [{ label: MARK, added_by: MARK }],
     owner: MARK,
     // apiary-dashboard#941: a clean-up is not part of a shared report.
     attempt_log: [{ cleanup: { state: MARK, reason: MARK }, reason: MARK }],
@@ -68,6 +70,16 @@ describe('the shared report page', () => {
     const { container } = show()
     expect(await screen.findByText(FACT)).toBeTruthy()
     expect(everything(container)).not.toContain(MARK)
+  })
+
+  it('shows the tags of the run, without a way to change them', async () => {
+    vi.mocked(openSharedRun).mockResolvedValue({
+      ok: true,
+      view: sharedRunViewOf(wire),
+    })
+    show()
+    expect(await screen.findByText('triage')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('shows none of it when the link is refused', async () => {
