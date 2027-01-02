@@ -4842,6 +4842,9 @@ export interface IocEntity {
   group: SourceGroup
   sessions: SessionSummary[]
   payloads: CountRow[]
+  /** The backend's sentence for a name no captured event carries, which only
+   * sandbox runs recorded (APIARY#4734). */
+  recordedByRuns?: string
 }
 
 /** The addresses that used an indicator, each profiled, and the networks
@@ -4849,6 +4852,7 @@ export interface IocEntity {
 export interface IocMembers {
   members: SourceProfile[]
   networks: CountRow[]
+  recordedByRuns?: string
 }
 
 /** Which entity a timeline belongs to. */

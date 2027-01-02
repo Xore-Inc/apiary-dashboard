@@ -24,6 +24,13 @@ import { useIsAdmin } from '#/lib/session'
 const TITLE = 'DNS records in the runs'
 
 const COLUMNS: TableColumn<DnsHistoryRow>[] = [
+  // As recorded: the name asked for, or an alias that points at it.
+  {
+    key: 'name',
+    header: 'Name',
+    width: proportional(2),
+    renderCell: (row) => <Text type="code">{row.name}</Text>,
+  },
   {
     key: 'type',
     header: 'Type',
@@ -64,12 +71,21 @@ const COLUMNS: TableColumn<DnsHistoryRow>[] = [
 ]
 
 /** An administrator's read, like the run's records. */
-export function DnsHistory({ name }: { name: string }) {
+export function DnsHistory({
+  name,
+  defaultOpen = false,
+}: {
+  name: string
+  /** Open from the start: the records are all the page has about the name. */
+  defaultOpen?: boolean
+}) {
   const isAdmin = useIsAdmin()
-  const [isOpen, setIsOpen] = useState(false)
+  // The reader's own choice, once made, wins over the page's.
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const isOpen = chosen ?? defaultOpen
   if (!isAdmin) return null
   return (
-    <Collapsible trigger={TITLE} isOpen={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible trigger={TITLE} isOpen={isOpen} onOpenChange={setChosen}>
       {isOpen && <HistoryRegion key={name} name={name} />}
     </Collapsible>
   )

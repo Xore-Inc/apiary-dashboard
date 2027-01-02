@@ -45,10 +45,10 @@ const row = (
   run_href: '/payloads/abc/runs?run=run_1',
 })
 
-const shown = () =>
+const shown = (defaultOpen?: boolean) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DnsHistory name="one.example.org" />
+      <DnsHistory name="one.example.org" defaultOpen={defaultOpen} />
     </QueryClientProvider>,
   )
 
@@ -89,4 +89,10 @@ it('is not there for a view-only account', () => {
   session.isAdmin = false
   shown()
   expect(screen.queryByText('DNS records in the runs')).toBeNull()
+})
+
+it('is open from the start where the records are all there is', async () => {
+  shown(true)
+  await waitFor(() => expect(screen.getByText('Recorded answer')).toBeTruthy())
+  expect(screen.getAllByText('one.example.org')).toHaveLength(2)
 })
