@@ -3,7 +3,7 @@
 // operator's preferences and what the shell holds. The administration read
 // is never asked, so its failure cannot keep them from opening.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFERENCES_WIRE, preferences } from '#/data/adapters/settings'
 import { SettingsDialog } from './SettingsDialog'
@@ -48,6 +48,7 @@ vi.mock('@tanstack/react-router', async (actual) => ({
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.useRealTimers()
 })
 
 const open = (pane: PaneId) =>
@@ -77,6 +78,9 @@ describe.each([true, false])('SettingsDialog, administrator: %s', (admin) => {
 })
 
 it('saves a changed interval once', async () => {
+  // The save waits for the typing to stop; the clock is moved there instead
+  // of sitting the wait out.
+  vi.useFakeTimers({ shouldAdvanceTime: true })
   session.admin = true
   save.mockResolvedValue(undefined)
   reads.preferences.mockResolvedValue({
@@ -87,8 +91,7 @@ it('saves a changed interval once', async () => {
   open('time')
   fireEvent.click((await screen.findAllByText('45 seconds'))[0])
   fireEvent.click(await screen.findByRole('option', { name: '1 minute' }))
-  await vi.waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 3000 })
-  await new Promise((done) => setTimeout(done, 1000))
+  await act(() => vi.advanceTimersByTimeAsync(2000))
   expect(save).toHaveBeenCalledTimes(1)
   expect(save.mock.calls[0]?.[0]).toMatchObject({ refreshSeconds: 60 })
   expect(reads.settings).not.toHaveBeenCalled()

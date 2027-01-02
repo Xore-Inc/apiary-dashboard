@@ -117,18 +117,28 @@ async function open() {
   await screen.findByText('editor open')
   return { router, user: userEvent.setup() }
 }
-/** Back, once the address has settled after an earlier one that was refused
- * (jsdom moves through its history some time after it is asked to). */
+/** Back, once the address has settled after an earlier one that was refused.
+ * jsdom moves through its history some time after it is asked to, and says
+ * with `popstate` when it has. */
 async function back(router: { history: { back: () => void } }) {
   await waitFor(() =>
     expect(window.location.pathname).toBe('/automation-profiles'),
   )
   await act(async () => {
+    const moved = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    )
     router.history.back()
-    await new Promise((r) => setTimeout(r, 300))
+    await moved
   })
 }
 const urls = () => screen.getByLabelText(/^Browse/)
+/** Lines put at the end of the list in one go; only the tests about the
+ * question itself type, since every keystroke renders the editor again. */
+async function add(user: ReturnType<typeof userEvent.setup>, lines: string) {
+  await user.click(urls())
+  await user.paste(lines)
+}
 const cancel = () => screen.getByRole('button', { name: 'Cancel' })
 const questions = () =>
   screen
@@ -148,7 +158,7 @@ it('closes at once when nothing changed, or everything was put back', async () =
 
 it('asks after an edit to the URLs alone, and keeps them on "Keep editing"', async () => {
   const { user } = await open()
-  await user.type(urls(), '\nhttps://b.example/')
+  await add(user, '\nhttps://b.example/')
   await user.click(cancel())
   expect(questions()).toHaveLength(1)
   await user.click(answer('Keep editing'))
@@ -184,15 +194,15 @@ it('keeps the draft and names the line after a refused save, and lets go after a
       detail: 'browse URL "http://10.0.0.1/": 10.0.0.1 is not a public address',
     }),
   )
-  await user.type(urls(), '\nhttp://10.0.0.1/')
+  await add(user, '\nhttp://10.0.0.1/')
   await user.click(screen.getByRole('button', { name: 'Save profile' }))
   expect(await screen.findByText(/^Line 2 of Browse: /)).toBeTruthy()
   await back(router)
   expect(questions()).toHaveLength(1)
   await user.click(answer('Keep editing'))
 
-  await user.type(urls(), '{Backspace>16/}')
-  await user.type(urls(), 'https://c.example/')
+  await user.clear(urls())
+  await add(user, 'https://a.example/\nhttps://c.example/')
   await user.click(screen.getByRole('button', { name: 'Save profile' }))
   await waitFor(() => expect(screen.getByText('editor closed')).toBeTruthy())
   expect(write.mock.lastCall?.[0][0].actions.browseUrls).toEqual([
@@ -200,7 +210,7 @@ it('keeps the draft and names the line after a refused save, and lets go after a
     'https://c.example/',
   ])
   await back(router)
-  expect(router.state.location.pathname).toBe('/events')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/events'))
 })
 
 it('does not hold the page back once the session is over', async () => {
@@ -219,6 +229,39 @@ it('does not hold the page back once the session is over', async () => {
     assign: () => {},
   })
   expect(leave()).toBe(false)
+})
+
+// The parts without a text field are only built again when their own part of
+// the draft changes. So each is looked at right after it was set, before a
+// change elsewhere in the same part could bring it up to date.
+it('shows and saves what is set in every part of the editor', async () => {
+  const { user } = await open()
+  const field = (name: RegExp) => screen.getByLabelText<HTMLInputElement>(name)
+  /** Clicks a switch or box and says how it then looks. */
+  const flip = async (name: RegExp) => {
+    await user.click(field(name))
+    return field(name).checked
+  }
+  const number = async (name: RegExp, keys: string) => {
+    await user.type(field(name), keys)
+    await user.tab()
+    return field(name).value
+  }
+  expect(await flip(/^Move the mouse/)).toBe(false)
+  expect(await flip(/^Reboot the guest/)).toBe(true)
+  expect(await number(/^Start after/, '5')).toBe('5')
+  expect(await number(/^Reboot after/, '{Backspace}5')).toBe('65')
+  expect(await flip(/^capa/)).toBe(true)
+  expect(await flip(/^PE/)).toBe(true)
+  await user.type(field(/^Description/), 'x')
+  await user.click(screen.getByRole('button', { name: 'Save profile' }))
+  expect(write.mock.lastCall?.[0][0]).toMatchObject({
+    description: 'x',
+    actions: { clickDialogs: true, reboot: true, moveMouse: false },
+    timing: { startDelaySeconds: 5, rebootAfterSeconds: 65 },
+    analyzersAfter: ['capa'],
+    defaultsFor: ['pe'],
+  })
 })
 
 it('checks a pasted list line by line once it is left, and cuts nothing', async () => {
