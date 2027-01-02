@@ -4744,6 +4744,7 @@ const getDnsHistory: Backend['getDnsHistory'] = async (name, page, tz) =>
   (await request<DnsHistory>('getDnsHistory', '/api/v1/dns/history', {
     method: 'GET',
     search: { name, page, tz },
+    mounted: true,
     user: callerOf(),
     missing: 'throw',
   }))!
