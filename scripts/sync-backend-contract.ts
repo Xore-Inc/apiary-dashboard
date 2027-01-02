@@ -11,6 +11,7 @@ import { join } from 'node:path'
 
 const REPO = 'Xore-Inc/apiary-backend'
 const PATH = 'backend-service/openapi.json'
+const VECTORS = 'backend-service/src/dns-name-vectors.json'
 const dir = join(import.meta.dirname, '..', 'contracts', 'backend')
 
 const gh = (...args: string[]) => {
@@ -22,11 +23,13 @@ const gh = (...args: string[]) => {
 
 const ref = process.argv[2] ?? 'main'
 const sha = gh(`repos/${REPO}/commits/${ref}`, '--jq', '.sha').trim()
-const document = gh(
-  '-H',
-  'Accept: application/vnd.github.raw',
-  `repos/${REPO}/contents/${PATH}?ref=${sha}`,
-)
+const fetched = (path: string) =>
+  gh(
+    '-H',
+    'Accept: application/vnd.github.raw',
+    `repos/${REPO}/contents/${path}?ref=${sha}`,
+  )
+const document = fetched(PATH)
 const version = JSON.parse(document).info?.['x-api-version']
 if (typeof version !== 'number')
   throw new Error(
@@ -34,6 +37,9 @@ if (typeof version !== 'number')
   )
 
 writeFileSync(join(dir, 'openapi.json'), document)
+// The cases of one reading of a DNS name, shared with the backend's exports
+// and lookup (APIARY#4735).
+writeFileSync(join(dir, 'dns-name-vectors.json'), fetched(VECTORS))
 writeFileSync(
   join(dir, 'SOURCE.json'),
   `${JSON.stringify({ repo: REPO, path: PATH, ref, sha, apiVersion: version }, null, 2)}\n`,

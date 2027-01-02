@@ -1,10 +1,24 @@
+import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
+
+// Vitest's own default is one test process per hardware thread but one. The
+// component tests are CPU work from start to end, so on a large machine that
+// is two of them per core: each test takes far longer for it, and the slower
+// ones then run into their time limit (#1001). Half the threads keeps them
+// clear of it, though the whole run can take longer. Small machines, as in CI,
+// keep the default.
+const threads = availableParallelism()
+const maxWorkers = Math.max(
+  1,
+  Math.min(threads - 1, Math.max(3, Math.floor(threads / 2))),
+)
 
 // Unit tests run in plain Node with only the #/ path alias; the app's
 // vite.config.ts pulls in the TanStack Start plugin, which tests don't need.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
+    maxWorkers,
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'e2e/live/**/*.test.ts'],
     environment: 'node',
     // Component tests opt into a DOM per file with a

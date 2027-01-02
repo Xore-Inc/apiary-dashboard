@@ -1,6 +1,6 @@
 // The editor of one automation profile (APIARY#4338 part B). Unsaved edits are
 // asked about once, whichever way the dialog would go away (#652).
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
@@ -128,6 +128,133 @@ export function AutomationProfileDialog({
       setError(line ? `Line ${line} of Browse: ${words}` : words)
     })
   }
+  // Every keystroke in one of the fields renders the dialog again. What does
+  // not read a text field is built anew only when its own part of the draft
+  // changes, so typing stays light.
+  const automation = useMemo(
+    () => (
+      <>
+        <Text weight="semibold">What the automated user does</Text>
+        <Grid columns={{ minWidth: 260 }} gap={3}>
+          {PROFILE_ACTIONS.map((a) => (
+            <Switch
+              key={a.key}
+              label={a.label}
+              description={a.description}
+              value={d.actions[a.key] === true}
+              onChange={(v) =>
+                setD((now) => ({
+                  ...now,
+                  actions: { ...now.actions, [a.key]: v },
+                }))
+              }
+            />
+          ))}
+        </Grid>
+      </>
+    ),
+    [d.actions],
+  )
+  const settings = useMemo(
+    () => (
+      <>
+        <Text weight="semibold">Timing</Text>
+        <Grid columns={{ minWidth: 180 }} gap={3}>
+          <NumberInput
+            label="Start after (s)"
+            value={d.timing.startDelaySeconds}
+            min={0}
+            max={120}
+            onChange={(v) =>
+              setD((now) => ({
+                ...now,
+                timing: { ...now.timing, startDelaySeconds: v },
+              }))
+            }
+          />
+          <NumberInput
+            label="Step at least (ms)"
+            value={d.timing.intervalMinMs}
+            min={100}
+            max={30000}
+            onChange={(v) =>
+              setD((now) => ({
+                ...now,
+                timing: { ...now.timing, intervalMinMs: v },
+              }))
+            }
+          />
+          <NumberInput
+            label="Step at most (ms)"
+            value={d.timing.intervalMaxMs}
+            min={200}
+            max={60000}
+            onChange={(v) =>
+              setD((now) => ({
+                ...now,
+                timing: { ...now.timing, intervalMaxMs: v },
+              }))
+            }
+          />
+          {d.actions.reboot && (
+            <NumberInput
+              label="Reboot after (s)"
+              description="Seconds after the sample started."
+              value={d.timing.rebootAfterSeconds}
+              min={10}
+              max={600}
+              onChange={(v) =>
+                setD((now) => ({
+                  ...now,
+                  timing: { ...now.timing, rebootAfterSeconds: v },
+                }))
+              }
+            />
+          )}
+        </Grid>
+        <Text weight="semibold">Runs with this profile also get</Text>
+        <HStack gap={3} wrap="wrap">
+          {analyzers.map((a) => (
+            <CheckboxInput
+              key={a}
+              label={a}
+              value={d.analyzersAfter.includes(a)}
+              onChange={(on) =>
+                setD((now) => ({
+                  ...now,
+                  analyzersAfter: toggle(now.analyzersAfter, a, on),
+                }))
+              }
+            />
+          ))}
+        </HStack>
+        <Text weight="semibold">Default for these payload types</Text>
+        <HStack gap={3} wrap="wrap">
+          {types.map((t) => (
+            <CheckboxInput
+              key={t}
+              label={TYPE_LABEL[t] ?? t}
+              value={d.defaultsFor.includes(t)}
+              onChange={(on) =>
+                setD((now) => ({
+                  ...now,
+                  defaultsFor: toggle(now.defaultsFor, t, on),
+                }))
+              }
+            />
+          ))}
+        </HStack>
+      </>
+    ),
+    [
+      d.actions.reboot,
+      d.timing,
+      d.analyzersAfter,
+      d.defaultsFor,
+      analyzers,
+      types,
+    ],
+  )
   return (
     <AppDialog
       isOpen
@@ -156,20 +283,7 @@ export function AutomationProfileDialog({
                 value={d.description}
                 onChange={(description) => setD({ ...d, description })}
               />
-              <Text weight="semibold">What the automated user does</Text>
-              <Grid columns={{ minWidth: 260 }} gap={3}>
-                {PROFILE_ACTIONS.map((a) => (
-                  <Switch
-                    key={a.key}
-                    label={a.label}
-                    description={a.description}
-                    value={d.actions[a.key] === true}
-                    onChange={(v) =>
-                      setD({ ...d, actions: { ...d.actions, [a.key]: v } })
-                    }
-                  />
-                ))}
-              </Grid>
+              {automation}
               <TextArea
                 label="Extra button labels"
                 description={`One per line: buttons the dialog clicker should also press. ${labelCapacity(labels)}`}
@@ -189,83 +303,7 @@ export function AutomationProfileDialog({
                 statusVariant="detached"
                 hasSpellCheck={false}
               />
-              <Text weight="semibold">Timing</Text>
-              <Grid columns={{ minWidth: 180 }} gap={3}>
-                <NumberInput
-                  label="Start after (s)"
-                  value={d.timing.startDelaySeconds}
-                  min={0}
-                  max={120}
-                  onChange={(v) =>
-                    setD({
-                      ...d,
-                      timing: { ...d.timing, startDelaySeconds: v },
-                    })
-                  }
-                />
-                <NumberInput
-                  label="Step at least (ms)"
-                  value={d.timing.intervalMinMs}
-                  min={100}
-                  max={30000}
-                  onChange={(v) =>
-                    setD({ ...d, timing: { ...d.timing, intervalMinMs: v } })
-                  }
-                />
-                <NumberInput
-                  label="Step at most (ms)"
-                  value={d.timing.intervalMaxMs}
-                  min={200}
-                  max={60000}
-                  onChange={(v) =>
-                    setD({ ...d, timing: { ...d.timing, intervalMaxMs: v } })
-                  }
-                />
-                {d.actions.reboot && (
-                  <NumberInput
-                    label="Reboot after (s)"
-                    description="Seconds after the sample started."
-                    value={d.timing.rebootAfterSeconds}
-                    min={10}
-                    max={600}
-                    onChange={(v) =>
-                      setD({
-                        ...d,
-                        timing: { ...d.timing, rebootAfterSeconds: v },
-                      })
-                    }
-                  />
-                )}
-              </Grid>
-              <Text weight="semibold">Runs with this profile also get</Text>
-              <HStack gap={3} wrap="wrap">
-                {analyzers.map((a) => (
-                  <CheckboxInput
-                    key={a}
-                    label={a}
-                    value={d.analyzersAfter.includes(a)}
-                    onChange={(on) =>
-                      setD({
-                        ...d,
-                        analyzersAfter: toggle(d.analyzersAfter, a, on),
-                      })
-                    }
-                  />
-                ))}
-              </HStack>
-              <Text weight="semibold">Default for these payload types</Text>
-              <HStack gap={3} wrap="wrap">
-                {types.map((t) => (
-                  <CheckboxInput
-                    key={t}
-                    label={TYPE_LABEL[t] ?? t}
-                    value={d.defaultsFor.includes(t)}
-                    onChange={(on) =>
-                      setD({ ...d, defaultsFor: toggle(d.defaultsFor, t, on) })
-                    }
-                  />
-                ))}
-              </HStack>
+              {settings}
               {error && (
                 <Banner status="error" title="Not saved" description={error} />
               )}

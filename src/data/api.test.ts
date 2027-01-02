@@ -341,6 +341,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisPerformance',
         'getPayloadRuns',
         'getRelatedRuns',
+        'getDnsHistory',
         'getDerivations',
         'getDocumentPages',
         'getRunRecords',
@@ -2493,7 +2494,7 @@ describe('the shell config', () => {
   it('reads the config document, and takes links from the deployment environment', async () => {
     // `links` has no endpoint — canonical builds them from its own process
     // env, so this tier does too rather than inventing a source.
-    stub({ '/api/v1/config': configWire })
+    stub({ '/api/v1/config': { ...configWire, kibana_access: true } })
     process.env.HONEYPOT_DOMAIN = 'hp.example.test'
     process.env.KIBANA_PUBLIC_URL = 'https://kibana.other.test/'
     const out = await live('getShellConfig')()
@@ -2508,6 +2509,25 @@ describe('the shell config', () => {
     expect(out.links.accountConsole).toBeUndefined()
     delete process.env.HONEYPOT_DOMAIN
     delete process.env.KIBANA_PUBLIC_URL
+  })
+
+  it.each([
+    ['refused', { kibana_access: false }],
+    ['not stated', {}],
+  ])('leaves the Kibana address out when access is %s', async (_, access) => {
+    stub({ '/api/v1/config': { ...configWire, ...access } })
+    process.env.HONEYPOT_DOMAIN = 'hp.example.test'
+    process.env.KIBANA_PUBLIC_URL = 'https://kibana.other.test/'
+    const explicit = await live('getShellConfig')()
+    delete process.env.KIBANA_PUBLIC_URL
+    const derived = await live('getShellConfig')()
+    delete process.env.HONEYPOT_DOMAIN
+    for (const out of [explicit, derived]) {
+      expect(out.links).toEqual({
+        evebox: 'https://evebox.hp.example.test',
+        arkime: 'https://arkime.hp.example.test',
+      })
+    }
   })
 
   it('leaves an unconfigured tool out rather than guessing at a URL', async () => {
@@ -8272,5 +8292,44 @@ describe('alert delivery (APIARY#4477)', () => {
       ).rejects.toThrow(ApiError)
     }
     expect(calls.filter((url) => url.includes('alert-delivery'))).toEqual([])
+  })
+})
+
+describe('DNS history (APIARY#4734): one mounted backend read, handed on', () => {
+  const path = '/api/v1/dns/history'
+
+  it('asks for one page of one name and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { basis: 'from the runs', runs_read: 0, rows: [] }
+      const calls = stub({ [path]: answer })
+      const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+      const data = await liveQuery('getDnsHistory', admin)!(
+        'one.example.org',
+        2,
+        'UTC',
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        name: 'one.example.org',
+        page: '2',
+        tz: 'UTC',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () =>
+        liveQuery('getDnsHistory', viewer)!('one.example.org', 1, 'UTC'))(),
+    ).rejects.toThrow()
+    expect(calls).toHaveLength(0)
   })
 })

@@ -15,9 +15,10 @@ import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
 import { List, ListItem } from '@astryxdesign/core/List'
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
-import { VStack } from '@astryxdesign/core/Stack'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { Token } from '@astryxdesign/core/Token'
 import { openSharedRun } from '#/data/queries'
 import { formatDateTime } from '#/lib/format'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
@@ -120,6 +121,15 @@ function SharedReport({ view }: { view: SharedRunView }) {
       <Card padding={4}>
         <MetadataList orientation="vertical">
           <MetadataListItem label="Run">{run.id}</MetadataListItem>
+          {run.tags.length > 0 && (
+            <MetadataListItem label="Tags">
+              <HStack gap={1} wrap="wrap">
+                {run.tags.map((tag) => (
+                  <Token key={tag} size="sm" label={tag} />
+                ))}
+              </HStack>
+            </MetadataListItem>
+          )}
           <MetadataListItem label="Status">
             <RunStateToken state={run.state} />
           </MetadataListItem>

@@ -93,6 +93,12 @@ export interface ReputationWire {
       relevance?: RelevanceWire | null
     }
   >
+  /** The domains no source was asked about, and why (APIARY#4735). */
+  not_asked?: {
+    value: string
+    kind: 'dns_name' | 'address' | 'malformed'
+    reason: string
+  }[]
 }
 
 /** GET /api/v1/ioc/catalog — every kind present, busiest value first;

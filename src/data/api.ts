@@ -15,7 +15,7 @@
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { backendFetchTls } from '../server/backendTls'
+import { backendFetch } from '../server/backendTls'
 import { ApiError, asApiError } from './errors'
 import { retryAfterSeconds } from '#/lib/retryAfter'
 import {
@@ -380,6 +380,7 @@ import type {
   RunUpdates,
   PayloadRunsPage,
   RelatedRuns,
+  DnsHistory,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -694,8 +695,7 @@ async function raw(
   try {
     response = await limited(endpoint, () => {
       const url = backendURL(path, endpoint, opts.mounted, opts.search)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: credentialHeaders(opts.user, 'GET', url, opts.mounted),
         signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
       })
@@ -953,8 +953,7 @@ async function request<T>(
   let response: Response
   try {
     response = await limited(endpoint, () =>
-      fetch(url.href, {
-        ...backendFetchTls(),
+      backendFetch(url.href, {
         method: opts.method,
         // Only a request that carries a body declares a content type: a
         // bodyless PUT/PATCH declares none, so the tier is not invited to
@@ -1075,8 +1074,7 @@ async function stream(
     // an admin the full feed and a viewer the redacted one. Never the plain
     // actor headers without it: the backend refuses an actor claim with no
     // assertion, which would cut the feed instead of degrading it.
-    response = await fetch(url.href, {
-      ...backendFetchTls(),
+    response = await backendFetch(url.href, {
       headers: credentialHeaders(user, 'GET', url, false, false),
       signal,
     })
@@ -1647,6 +1645,7 @@ const ANONYMOUS_USER: SessionUser = { name: '—', email: '', roles: [] }
  * outright over `https://{tool}.{HONEYPOT_DOMAIN}`. Deployment config, not
  * telemetry, so it is read from the environment here too. A tool that is
  * neither configured nor derivable is left out rather than guessed at.
+ * Kibana is also left out unless the backend says this account gets in.
  *
  * `accountConsole` stays absent: canonical derives it from the OIDC issuer
  * (oidc.server.ts `accountConsoleActions`) and this tier has no issuer
@@ -1655,12 +1654,16 @@ const ANONYMOUS_USER: SessionUser = { name: '—', email: '', roles: [] }
 const getShellConfig: Backend['getShellConfig'] = async () => {
   const wire = await get<ConfigWire>('getShellConfig', '/api/v1/config')
   return {
-    ...shellConfig(wire ?? { revision: 0, payload: {} }, deploymentLinks()),
+    ...shellConfig(
+      wire ?? { revision: 0, payload: {} },
+      deploymentLinks(wire?.kibana_access === true),
+    ),
     map: mapTiles(),
   }
 }
 
 function deploymentLinks(
+  kibanaAccess: boolean,
   env: NodeJS.ProcessEnv = process.env,
 ): ShellConfig['links'] {
   const domain = (env.HONEYPOT_DOMAIN ?? '').trim().replace(/\.+$/, '')
@@ -1668,7 +1671,7 @@ function deploymentLinks(
     const trimmed = (explicit ?? '').trim()
     return trimmed || (domain ? `https://${tool}.${domain}` : '')
   }
-  const kibana = base('kibana', env.KIBANA_PUBLIC_URL)
+  const kibana = kibanaAccess ? base('kibana', env.KIBANA_PUBLIC_URL) : ''
   const evebox = base('evebox', env.EVEBOX_PUBLIC_URL)
   const arkime = base('arkime', env.ARKIME_PUBLIC_URL)
   return {
@@ -3500,8 +3503,7 @@ export async function streamUpload(
         // The backend checks its form; without one every request is its own.
         idempotency_key: submission,
       })
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         method: 'POST',
         headers: {
           'content-type': 'application/octet-stream',
@@ -3509,7 +3511,7 @@ export async function streamUpload(
           ...credentialHeaders(user, 'POST', url, true),
         },
         body,
-        // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
+        // Bun and undici stream a request body only in half-duplex mode.
         duplex: 'half',
         signal,
       })
@@ -3957,8 +3959,7 @@ export async function streamRunArtifact(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, true)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: { ...credentialHeaders(user, 'GET', url, true), ...ranged },
         signal,
       })
@@ -3982,8 +3983,7 @@ export async function streamDocumentPage(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, false)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: credentialHeaders(user, 'GET', url, false),
         signal,
       })
@@ -4011,8 +4011,7 @@ export async function streamRunRecording(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, true)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: {
           ...credentialHeaders(user, 'GET', url, true),
           ...(range ? { range } : {}),
@@ -4737,6 +4736,16 @@ const getDocumentPages: Backend['getDocumentPages'] = async (hash) =>
     `/api/v1/payloads/${encodeURIComponent(hash)}/pages`,
     { method: 'GET', user: callerOf() },
   )
+
+/** GET /api/v1/dns/history (APIARY#4734), handed on as the backend wrote it. */
+const getDnsHistory: Backend['getDnsHistory'] = async (name, page, tz) =>
+  (await request<DnsHistory>('getDnsHistory', '/api/v1/dns/history', {
+    method: 'GET',
+    search: { name, page, tz },
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
 
 const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
   (await request<RelatedRuns>(
@@ -6320,6 +6329,7 @@ const LIVE: Backend = {
   getDerivations,
   getDocumentPages,
   getRelatedRuns,
+  getDnsHistory,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,

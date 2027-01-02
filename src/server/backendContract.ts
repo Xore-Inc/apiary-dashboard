@@ -12,7 +12,7 @@
 //
 // Used by `/readyz` only. `/healthz` stays pure liveness and never calls
 // the backend: a backend problem must not restart a healthy dashboard.
-import { backendFetchTls } from './backendTls'
+import { backendFetch } from './backendTls'
 
 /** Backend contract versions this build is written against. Add a version
  * here only after the pin (`bun run contract:sync`) and the hand-written
@@ -47,12 +47,15 @@ async function probe(
 ): Promise<ListenerStatus> {
   let body: unknown
   try {
-    const response = await fetchImpl(`${base.replace(/\/$/, '')}/healthz`, {
-      // APIARY#3577: the TLS listener needs the client certificate on
-      // /healthz too; an untrusted server certificate fails this probe.
-      ...backendFetchTls(),
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    })
+    const response = await backendFetch(
+      `${base.replace(/\/$/, '')}/healthz`,
+      {
+        // APIARY#3577: the TLS listener needs the client certificate on
+        // /healthz too; an untrusted server certificate fails this probe.
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      },
+      fetchImpl,
+    )
     if (!response.ok)
       return {
         listener,

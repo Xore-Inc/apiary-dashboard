@@ -120,9 +120,27 @@ export const iocCatalog = (
     ]),
   ) as Record<IocHubKind, IocRow[]>
 
-/** GET /api/v1/reputation → per indicator, the worst verdict and each source's entry. */
-export const reputation = (wire: ReputationWire): Record<string, Reputation> =>
+/** A name nobody was asked about still has a row, with the reason. */
+const notAskedRows = (wire: ReputationWire): Record<string, Reputation> =>
   Object.fromEntries(
+    (wire.not_asked ?? []).map((one) => [
+      one.value,
+      {
+        level: 'unknown',
+        flagged: 0,
+        sources: [],
+        relevance: null,
+        notAsked: one.reason,
+      } satisfies Reputation,
+    ]),
+  )
+
+/** GET /api/v1/reputation → per indicator, the worst verdict and each source's entry. */
+export const reputation = (
+  wire: ReputationWire,
+): Record<string, Reputation> => ({
+  ...notAskedRows(wire),
+  ...Object.fromEntries(
     Object.entries(wire.rows).map(([value, rep]) => [
       value,
       {
@@ -155,7 +173,8 @@ export const reputation = (wire: ReputationWire): Record<string, Reputation> =>
           : null,
       },
     ]),
-  )
+  ),
+})
 
 const NO_PIVOTS: EventRow['pivots'] = {
   persona: '',

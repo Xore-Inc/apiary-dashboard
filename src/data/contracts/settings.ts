@@ -184,6 +184,8 @@ export interface ConfigWire {
   schema_version?: number
   /** RFC 3339, written on every save. Absent on the never-written default. */
   updated?: string
+  /** Whether this account gets into Kibana; the backend decides. */
+  kibana_access?: boolean
 }
 
 /** The URL section names `PUT /api/v1/config/{section}` accepts

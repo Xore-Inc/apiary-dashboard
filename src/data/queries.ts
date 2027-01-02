@@ -337,6 +337,11 @@ const getDetectionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDetections', data)) as Json)
 export const getDetections = announced('getDetections', getDetectionsFn) as Queries['getDetections']
 
+const getDnsHistoryFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDnsHistory', data)) as Json)
+export const getDnsHistory = announced('getDnsHistory', getDnsHistoryFn) as Queries['getDnsHistory']
+
 const getDocumentPagesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDocumentPages', data)) as Json)

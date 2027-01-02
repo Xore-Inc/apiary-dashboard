@@ -58,6 +58,8 @@ export type DnsRow = {
   query: string
   type: string
   answers: string
+  /** Where the answers came from, in the backend's words (APIARY#4734). */
+  origin?: string
 }
 
 export type ThreatRow = {
@@ -335,6 +337,7 @@ export function capeNetwork(
   sha: string,
   netgw?: NetGw,
   ids?: IdsRecord,
+  dnsRows?: unknown,
 ): NetworkView {
   const network = record(report.network)
   const offset = (epoch: unknown) => {
@@ -380,17 +383,16 @@ export function capeNetwork(
       }
     })
   const connections = [...flows('tcp'), ...flows('udp')]
-  const dns = list(network.dns).map((entry, i): DnsRow => {
-    const e = record(entry)
-    const answers = list(e.answers)
-      .map((a) => text(record(a).data))
-      .filter(Boolean)
+  // The backend writes these rows out, with where each answer came from.
+  const dns = list(dnsRows).map((entry): DnsRow => {
+    const row = record(entry)
     return {
-      id: `dns-${i}`,
-      offset: offsetLabel(offset(e.first_seen)),
-      query: text(e.request),
-      type: text(e.type) || '—',
-      answers: answers.length ? answers.join(', ') : '—',
+      id: text(row.id),
+      offset: text(row.offset),
+      query: text(row.query),
+      type: text(row.type),
+      answers: text(row.answers),
+      origin: text(row.origin_label),
     }
   })
   const signatures = list(report.signatures).map((s) => record(s))

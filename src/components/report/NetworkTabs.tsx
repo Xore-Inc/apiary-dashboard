@@ -353,6 +353,16 @@ function DnsTable({ rows }: { rows: DnsRow[] }) {
           width: proportional(2),
           renderCell: (row) => <Text type="code">{row.answers}</Text>,
         },
+        ...(rows.some((row) => row.origin)
+          ? [
+              {
+                key: 'origin',
+                header: 'Origin',
+                width: pixel(200),
+                renderCell: (row: DnsRow) => <Text>{row.origin}</Text>,
+              },
+            ]
+          : []),
       ]}
     />
   )

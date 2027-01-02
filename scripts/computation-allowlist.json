@@ -78,7 +78,7 @@
   "lib/runActions.ts": 2,
   "lib/runExports.ts": 2,
   "lib/runGraph.ts": 1,
-  "lib/runNetwork.ts": 5,
+  "lib/runNetwork.ts": 4,
   "lib/runPlan.ts": 10,
   "lib/runReport.ts": 11,
   "lib/runReportModel.ts": 17,

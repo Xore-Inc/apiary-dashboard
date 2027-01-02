@@ -104,6 +104,7 @@ import {
   getPayloadRuns,
   getDerivations,
   getDocumentPages,
+  getDnsHistory,
   getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
@@ -556,6 +557,12 @@ export const documentPagesQuery = resource(
 export const relatedRunsQuery = resource(
   'getRelatedRuns',
   getRelatedRuns,
+  'normal',
+)
+/** What the runs recorded about a DNS name (APIARY#4734). */
+export const dnsHistoryQuery = resource(
+  'getDnsHistory',
+  getDnsHistory,
   'normal',
 )
 /** The sandbox run viewer's shell (apiary-dashboard#612). */

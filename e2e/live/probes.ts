@@ -186,6 +186,7 @@ export const INERT: Record<string, (prefs: unknown) => unknown[]> = {
   getArtifacts: () => ['sandbox', NONE],
   getArtifactFile: () => ['sandbox', NONE, 'live-check.txt'],
   getRelatedRuns: () => [NONE, 1],
+  getDnsHistory: () => ['live-check.example.org', 1],
   getDerivations: () => [ZERO_HASH, 'parents', ''],
   getDocumentPages: () => [ZERO_HASH],
   getRunRecords: () => [NONE, 'linux-sandbox'],

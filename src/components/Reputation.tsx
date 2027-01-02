@@ -277,7 +277,9 @@ export function ReputationPanel({
       }
     >
       {rep?.relevance && <RelevanceBlock relevance={rep.relevance} />}
-      {rep && rep.sources.length > 0 ? (
+      {rep?.notAsked ? (
+        <Text type="supporting">{`Not looked up: ${rep.notAsked}.`}</Text>
+      ) : rep && rep.sources.length > 0 ? (
         <Table
           data={rep.sources.map((s) => ({ ...s, id: `${s.kind}:${s.source}` }))}
           columns={columns}

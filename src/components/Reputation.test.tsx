@@ -92,4 +92,26 @@ describe('ReputationPanel', () => {
     )
     expect(screen.queryByText('What this is based on')).toBeNull()
   })
+
+  it('says why a name was not looked up', () => {
+    render(
+      <ReputationPanel
+        what="domain"
+        indicator="_service._tcp.example.org"
+        data={{
+          '_service._tcp.example.org': {
+            level: 'unknown',
+            flagged: 0,
+            sources: [],
+            relevance: null,
+            notAsked: "a DNS record's name, not a host",
+          },
+        }}
+      />,
+    )
+    expect(
+      screen.getByText("Not looked up: a DNS record's name, not a host."),
+    ).toBeTruthy()
+    expect(screen.queryByText(/No upstream feed/)).toBeNull()
+  })
 })
