@@ -31,7 +31,6 @@ Costs a few lines in each repository, plus keeping the made-up data of the
 recording as rich as the type: each newly declared field has to appear in a
 recording or be listed as unrecorded.
 
-
 In apiary-backend: give the module a `#[cfg(test)] recorded()` that calls the
 function its route answers with, add it to `answers` in
 `src/recorded_answers.rs`, and write the files with
