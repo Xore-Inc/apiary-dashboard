@@ -15,6 +15,7 @@ import { iocQuery, relatedQuery, reputationQuery } from '#/data/resources'
 import { ReputationPanel } from '#/components/Reputation'
 import { Deferred } from '#/components/Deferred'
 import { CommandValue } from '#/components/CommandValue'
+import { DnsHistory } from '#/components/DnsHistory'
 
 const parent = getRouteApi('/_layout/ioc/$kind/$value')
 
@@ -89,6 +90,7 @@ function IocOverview() {
           )}
         </Deferred>
       )}
+      {kind === 'domain' && <DnsHistory name={value} />}
       <EventsPanel
         title="Newest events"
         events={ioc?.events.slice(0, 5)}

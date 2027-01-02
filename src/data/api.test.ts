@@ -341,6 +341,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisPerformance',
         'getPayloadRuns',
         'getRelatedRuns',
+        'getDnsHistory',
         'getDerivations',
         'getDocumentPages',
         'getRunRecords',
@@ -8272,5 +8273,44 @@ describe('alert delivery (APIARY#4477)', () => {
       ).rejects.toThrow(ApiError)
     }
     expect(calls.filter((url) => url.includes('alert-delivery'))).toEqual([])
+  })
+})
+
+describe('DNS history (APIARY#4734): one mounted backend read, handed on', () => {
+  const path = '/api/v1/dns/history'
+
+  it('asks for one page of one name and returns the answer unchanged', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const answer = { basis: 'from the runs', runs_read: 0, rows: [] }
+      const calls = stub({ [path]: answer })
+      const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+      const data = await liveQuery('getDnsHistory', admin)!(
+        'one.example.org',
+        2,
+        'UTC',
+      )
+      expect(data).toEqual(answer)
+      expect(calls).toHaveLength(1)
+      const url = new URL(calls[0])
+      expect(url.origin).toBe('http://backend-service-mounted')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        name: 'one.example.org',
+        page: '2',
+        tz: 'UTC',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+
+  it('refuses a viewer before the backend is asked', async () => {
+    const calls = stub({ [path]: {} })
+    const viewer = { name: 'bob', email: 'b@example.test', roles: ['viewer'] }
+    await expect(
+      (async () =>
+        liveQuery('getDnsHistory', viewer)!('one.example.org', 1, 'UTC'))(),
+    ).rejects.toThrow()
+    expect(calls).toHaveLength(0)
   })
 })

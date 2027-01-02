@@ -34,6 +34,7 @@ import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Table, pixel, proportional } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { Thumbnail } from '@astryxdesign/core/Thumbnail'
+import { Tooltip } from '@astryxdesign/core/Tooltip'
 import { Token } from '@astryxdesign/core/Token'
 import {
   CheckCircleIcon,
@@ -401,6 +402,17 @@ function RepIcon({ rep }: { rep: Reputation | undefined }) {
         color="success"
         label="known good"
       />
+    )
+  if (rep?.notAsked)
+    return (
+      <Tooltip content={`Not looked up: ${rep.notAsked}.`}>
+        <Icon
+          icon={QuestionMarkCircleIcon}
+          size="sm"
+          color="tertiary"
+          label={`not looked up: ${rep.notAsked}`}
+        />
+      </Tooltip>
     )
   return (
     <Icon

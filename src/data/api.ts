@@ -380,6 +380,7 @@ import type {
   RunUpdates,
   PayloadRunsPage,
   RelatedRuns,
+  DnsHistory,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -4731,6 +4732,16 @@ const getDocumentPages: Backend['getDocumentPages'] = async (hash) =>
     { method: 'GET', user: callerOf() },
   )
 
+/** GET /api/v1/dns/history (APIARY#4734), handed on as the backend wrote it. */
+const getDnsHistory: Backend['getDnsHistory'] = async (name, page, tz) =>
+  (await request<DnsHistory>('getDnsHistory', '/api/v1/dns/history', {
+    method: 'GET',
+    search: { name, page, tz },
+    mounted: true,
+    user: callerOf(),
+    missing: 'throw',
+  }))!
+
 const getRelatedRuns: Backend['getRelatedRuns'] = async (runId, page, tz) =>
   (await request<RelatedRuns>(
     'getRelatedRuns',
@@ -6313,6 +6324,7 @@ const LIVE: Backend = {
   getDerivations,
   getDocumentPages,
   getRelatedRuns,
+  getDnsHistory,
   getRunRecords,
   getRunViewer,
   getRunViewerResults,

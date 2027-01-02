@@ -49,6 +49,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getArtifactFile',
   // A sandbox run's guest output, written files and downloads (APIARY#4182).
   'getRelatedRuns',
+  // What the runs recorded about a DNS name (APIARY#4734), read like them.
+  'getDnsHistory',
   // Which runs produced a file, and which files they left (APIARY#4663).
   'getDerivations',
   // What the pages of a captured document show (APIARY#4726).
