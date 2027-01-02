@@ -328,6 +328,7 @@ export function sharedRunViewOf(wire: SharedRunViewWire): SharedRunView {
       state: runState(wire.run.state),
       createdAt: wire.run.created_at,
       updatedAt: wire.run.updated_at,
+      tags: wire.run.tags ?? [],
       children: wire.run.children.map((c) => ({
         analyzerId: c.analyzer_id,
         displayName: c.display_name,

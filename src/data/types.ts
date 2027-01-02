@@ -1951,6 +1951,7 @@ export interface SharedRunView {
     state: RunState
     createdAt: string
     updatedAt: string
+    tags: string[]
     children: Array<{
       analyzerId: string
       displayName: string

@@ -1645,6 +1645,7 @@ const ANONYMOUS_USER: SessionUser = { name: '—', email: '', roles: [] }
  * outright over `https://{tool}.{HONEYPOT_DOMAIN}`. Deployment config, not
  * telemetry, so it is read from the environment here too. A tool that is
  * neither configured nor derivable is left out rather than guessed at.
+ * Kibana is also left out unless the backend says this account gets in.
  *
  * `accountConsole` stays absent: canonical derives it from the OIDC issuer
  * (oidc.server.ts `accountConsoleActions`) and this tier has no issuer
@@ -1653,12 +1654,16 @@ const ANONYMOUS_USER: SessionUser = { name: '—', email: '', roles: [] }
 const getShellConfig: Backend['getShellConfig'] = async () => {
   const wire = await get<ConfigWire>('getShellConfig', '/api/v1/config')
   return {
-    ...shellConfig(wire ?? { revision: 0, payload: {} }, deploymentLinks()),
+    ...shellConfig(
+      wire ?? { revision: 0, payload: {} },
+      deploymentLinks(wire?.kibana_access === true),
+    ),
     map: mapTiles(),
   }
 }
 
 function deploymentLinks(
+  kibanaAccess: boolean,
   env: NodeJS.ProcessEnv = process.env,
 ): ShellConfig['links'] {
   const domain = (env.HONEYPOT_DOMAIN ?? '').trim().replace(/\.+$/, '')
@@ -1666,7 +1671,7 @@ function deploymentLinks(
     const trimmed = (explicit ?? '').trim()
     return trimmed || (domain ? `https://${tool}.${domain}` : '')
   }
-  const kibana = base('kibana', env.KIBANA_PUBLIC_URL)
+  const kibana = kibanaAccess ? base('kibana', env.KIBANA_PUBLIC_URL) : ''
   const evebox = base('evebox', env.EVEBOX_PUBLIC_URL)
   const arkime = base('arkime', env.ARKIME_PUBLIC_URL)
   return {

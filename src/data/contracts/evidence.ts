@@ -1376,6 +1376,8 @@ export interface SharedRunViewWire {
     state: string
     created_at: string
     updated_at: string
+    /** The labels of the run's tags. */
+    tags?: string[]
     children: Array<{
       analyzer_id: string
       display_name: string
