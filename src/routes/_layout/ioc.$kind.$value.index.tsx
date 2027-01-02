@@ -1,6 +1,7 @@
 import { pageSsr } from '#/lib/pageSsr'
 import { browserTimeZone } from '#/lib/browserZone'
 import { ActionLink } from '#/components/ActionLink'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Grid } from '@astryxdesign/core/Grid'
 import { VStack } from '@astryxdesign/core/Stack'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
@@ -57,6 +58,9 @@ function IocOverview() {
   return (
     <VStack gap={4}>
       {kind === 'command' && <CommandValue raw={value} />}
+      {ioc?.recordedByRuns && (
+        <Banner status="info" title={ioc.recordedByRuns} />
+      )}
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
         <StatTile
           label="Events"
@@ -90,7 +94,9 @@ function IocOverview() {
           )}
         </Deferred>
       )}
-      {kind === 'domain' && <DnsHistory name={value} />}
+      {kind === 'domain' && (
+        <DnsHistory name={value} defaultOpen={Boolean(ioc?.recordedByRuns)} />
+      )}
       <EventsPanel
         title="Newest events"
         events={ioc?.events.slice(0, 5)}

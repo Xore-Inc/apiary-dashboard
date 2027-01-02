@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Link } from '@astryxdesign/core/Link'
 import { Pagination } from '@astryxdesign/core/Pagination'
@@ -24,16 +25,23 @@ import { useIsAdmin } from '#/lib/session'
 const TITLE = 'DNS records in the runs'
 
 const COLUMNS: TableColumn<DnsHistoryRow>[] = [
+  // As recorded: the name asked for, or an alias that points at it.
+  {
+    key: 'name',
+    header: 'Name',
+    width: proportional(2, { minWidth: 140 }),
+    renderCell: (row) => <Text type="code">{row.name}</Text>,
+  },
   {
     key: 'type',
     header: 'Type',
-    width: pixel(80),
+    width: pixel(72),
     renderCell: (row) => <Text type="code">{row.type || '—'}</Text>,
   },
   {
     key: 'data',
     header: 'Answer',
-    width: proportional(2),
+    width: proportional(2, { minWidth: 140 }),
     renderCell: (row) =>
       row.data_href ? (
         <Link href={row.data_href}>{row.data}</Link>
@@ -44,7 +52,7 @@ const COLUMNS: TableColumn<DnsHistoryRow>[] = [
   {
     key: 'origin',
     header: 'Origin',
-    width: pixel(200),
+    width: pixel(176),
     renderCell: (row) => (
       <Token
         size="sm"
@@ -53,23 +61,40 @@ const COLUMNS: TableColumn<DnsHistoryRow>[] = [
       />
     ),
   },
-  { key: 'first_seen', header: 'First seen', width: proportional(1) },
-  { key: 'last_seen', header: 'Last seen', width: proportional(1) },
+  {
+    key: 'first_seen',
+    header: 'First seen',
+    width: proportional(1, { minWidth: 96 }),
+  },
+  {
+    key: 'last_seen',
+    header: 'Last seen',
+    width: proportional(1, { minWidth: 96 }),
+  },
   {
     key: 'records_text',
     header: 'Records',
-    width: pixel(112),
+    width: pixel(104),
     renderCell: (row) => <Link href={row.run_href}>{row.records_text}</Link>,
   },
 ]
 
 /** An administrator's read, like the run's records. */
-export function DnsHistory({ name }: { name: string }) {
+export function DnsHistory({
+  name,
+  defaultOpen = false,
+}: {
+  name: string
+  /** Open from the start: the records are all the page has about the name. */
+  defaultOpen?: boolean
+}) {
   const isAdmin = useIsAdmin()
-  const [isOpen, setIsOpen] = useState(false)
+  // The reader's own choice, once made, wins over the page's.
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const isOpen = chosen ?? defaultOpen
   if (!isAdmin) return null
   return (
-    <Collapsible trigger={TITLE} isOpen={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible trigger={TITLE} isOpen={isOpen} onOpenChange={setChosen}>
       {isOpen && <HistoryRegion key={name} name={name} />}
     </Collapsible>
   )
@@ -109,13 +134,17 @@ function HistoryRegion({ name }: { name: string }) {
       {data.rows.length === 0 ? (
         <Text>{data.empty_text}</Text>
       ) : (
-        <Table
-          data={data.rows}
-          columns={COLUMNS}
-          idKey="id"
-          density="compact"
-          aria-label={TITLE}
-        />
+        // An Astryx table bleeds to the edges of the nearest container: without
+        // one of its own it lies over the block below.
+        <Card variant="transparent" padding={0}>
+          <Table
+            data={data.rows}
+            columns={COLUMNS}
+            idKey="id"
+            density="compact"
+            aria-label={TITLE}
+          />
+        </Card>
       )}
       {data.pager.pages > 1 && (
         <Pagination

@@ -8333,3 +8333,41 @@ describe('DNS history (APIARY#4734): one mounted backend read, handed on', () =>
     expect(calls).toHaveLength(0)
   })
 })
+
+describe('a name only sandbox runs recorded (APIARY#4734)', () => {
+  it('hands on the sentence of the page and of its addresses', async () => {
+    const path = '/api/v1/ioc/domain/one.example.org'
+    const recorded_by_runs = 'only sandbox runs recorded it'
+    stub({
+      [path]: {
+        kind: 'domain',
+        value: 'one.example.org',
+        events: 0,
+        sources_total: 0,
+        sessions_total: 0,
+        first_seen: null,
+        last_seen: null,
+        sessions: [],
+        payloads: [],
+        recent_events: [],
+        recorded_by_runs,
+      },
+      [`${path}/members`]: { rows: [], networks: [], recorded_by_runs },
+    })
+    const admin = { name: 'alice', email: 'a@example.test', roles: ['admin'] }
+    const page = await liveQuery('getIoc', admin)!('domain', 'one.example.org')
+    expect(page).toMatchObject({
+      eventsTotal: 0,
+      recordedByRuns: recorded_by_runs,
+    })
+    const members = await liveQuery('getIocMembers', admin)!(
+      'domain',
+      'one.example.org',
+    )
+    expect(members).toEqual({
+      members: [],
+      networks: [],
+      recordedByRuns: recorded_by_runs,
+    })
+  })
+})

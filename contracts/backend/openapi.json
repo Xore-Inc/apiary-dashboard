@@ -6747,7 +6747,7 @@
         "operationId": "get_api_v1_dns_history",
         "parameters": [
           {
-            "description": "Only this name, compared by its comparison form (capitals, root dot, `xn--`).",
+            "description": "Only this name, and the aliases that point at it, compared by its comparison form (capitals, root dot, `xn--`).",
             "in": "query",
             "name": "name",
             "required": false,
@@ -11075,7 +11075,7 @@
                 "schema": {}
               }
             },
-            "description": "{id, kind, value, range, events, first_seen, last_seen, sources_total, sessions_total, sensors: [{key, count}], sources: [{key, count}] (top 20), sessions: [{session, events, first, last}] (newest 20), payloads: [{key, count}] (canonical_shasum in the matching events and, for other kinds, in the matching sessions), recent_events: [{id, time, sensor, src_ip, country, kind, proto, detail, session}] (newest 20)}."
+            "description": "{id, kind, value, range, events, first_seen, last_seen, sources_total, sessions_total, sensors: [{key, count}], sources: [{key, count}] (top 20), sessions: [{session, events, first, last}] (newest 20), payloads: [{key, count}] (canonical_shasum in the matching events and, for other kinds, in the matching sessions), recent_events: [{id, time, sensor, src_ip, country, kind, proto, detail, session}] (newest 20)}. A domain that no event carries but the sandbox runs recorded answers a verified administrator with empty counts and `recorded_by_runs`, a sentence saying so; everybody else gets the 404."
           },
           "400": {
             "content": {
@@ -11170,7 +11170,7 @@
                 "schema": {}
               }
             },
-            "description": "{rows: [{ip, country, events, logins, sessions, sensors, first, last, org?, rep?}], networks: [{id, label, count}]}. `rows`: the indicator's top 20 source addresses (the detail's `sources`, busiest first), each profiled over the last 10 days as GET /api/v1/sources does: from its snapshot when that holds the address (no `org`), else live (with `org`); an address without events in those 10 days has no row. `networks`: the /24 (IPv4) or /48 (IPv6) of each row's address, most rows first."
+            "description": "{rows: [{ip, country, events, logins, sessions, sensors, first, last, org?, rep?}], networks: [{id, label, count}]}. For a domain that only the sandbox runs recorded, a verified administrator gets empty lists and `recorded_by_runs`, as GET /api/v1/ioc/{kind}/{value} does. `rows`: the indicator's top 20 source addresses (the detail's `sources`, busiest first), each profiled over the last 10 days as GET /api/v1/sources does: from its snapshot when that holds the address (no `org`), else live (with `org`); an address without events in those 10 days has no row. `networks`: the /24 (IPv4) or /48 (IPv6) of each row's address, most rows first."
           },
           "400": {
             "content": {

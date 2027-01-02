@@ -151,6 +151,8 @@ export interface IocDetailWire {
   payloads: KeyCountWire[]
   /** Newest 20. */
   recent_events: IocEventSummaryWire[]
+  /** Set, with its sentence, for a name only sandbox runs recorded. */
+  recorded_by_runs?: string
 }
 
 /** GET /api/v1/ioc/{kind}/{value}/members (apiary-dashboard#634): the
@@ -158,6 +160,7 @@ export interface IocDetailWire {
 export interface IocMembersWire {
   rows: SourceRowWire[]
   networks: Array<{ id: string; label: string; count: number }>
+  recorded_by_runs?: string
 }
 
 /** `{kind, value}` of a parsed entity id. */

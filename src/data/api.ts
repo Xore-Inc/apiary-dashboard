@@ -6194,6 +6194,7 @@ const getIoc: Backend['getIoc'] = async (kind, value) => {
     sessionsTotal: wire.sessions_total,
     ...(wire.first_seen ? { firstSeen: wire.first_seen } : {}),
     ...(wire.last_seen ? { lastSeen: wire.last_seen } : {}),
+    ...(wire.recorded_by_runs ? { recordedByRuns: wire.recorded_by_runs } : {}),
   }
 }
 
@@ -6209,7 +6210,11 @@ const getIocMembers: Backend['getIocMembers'] = async (kind, value) => {
     { range: '30d' },
   )
   if (!wire) return null
-  return { members: sourceProfiles(wire), networks: wire.networks }
+  return {
+    members: sourceProfiles(wire),
+    networks: wire.networks,
+    ...(wire.recorded_by_runs ? { recordedByRuns: wire.recorded_by_runs } : {}),
+  }
 }
 
 /** GET /api/v1/ioc/catalog (APIARY#3572) — every kind, the 100 busiest values
