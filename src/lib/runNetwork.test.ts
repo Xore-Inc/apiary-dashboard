@@ -126,7 +126,18 @@ describe('capeNetwork', () => {
   }
 
   it('turns CAPE records into rows with offsets from the run start', () => {
-    const view = capeNetwork(report, 1000, 'abc')
+    // The DNS rows come written out by the backend (APIARY#4734).
+    const view = capeNetwork(report, 1000, 'abc', undefined, undefined, [
+      {
+        id: 'dns-0',
+        offset: '+0.00 s',
+        query: 'h.test',
+        type: 'A',
+        answers: 'A 10.40.50.2',
+        origin: 'synthetic',
+        origin_label: 'Synthetic answer',
+      },
+    ])
     expect(view.http[0]).toMatchObject({
       offset: '+2.50 s',
       method: 'GET',
@@ -144,8 +155,9 @@ describe('capeNetwork', () => {
     expect(view.dns[0]).toMatchObject({
       query: 'h.test',
       type: 'A',
-      answers: '10.40.50.2',
+      answers: 'A 10.40.50.2',
       offset: '+0.00 s',
+      origin: 'Synthetic answer',
     })
   })
 

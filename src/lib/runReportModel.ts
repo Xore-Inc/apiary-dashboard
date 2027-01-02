@@ -395,6 +395,7 @@ export function capeReportModel(
     sha,
     netGwOf(raw.netgw),
     ids,
+    raw.dns_rows,
   )
   const basePath = `/reports/cape/${sha}`
   const matrix = findingsMatrix({

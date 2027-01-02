@@ -73,6 +73,7 @@ import type {
   AnalysisRunsQuery,
   PayloadRunsPage,
   RelatedRuns,
+  DnsHistory,
   RunRecords,
   RunViewer,
   RunViewerResults,
@@ -814,6 +815,13 @@ export interface Queries {
     page: number,
     tz?: string,
   ) => Promise<RelatedRuns>
+  /** What the runs this account may open recorded about a DNS name
+   * (APIARY#4734). */
+  getDnsHistory: (
+    name: string,
+    page: number,
+    tz?: string,
+  ) => Promise<DnsHistory>
   /** The sandbox run viewer's shell for one analyzer of a run: header,
    * verdict, tags, actions, counts, status line and Key findings
    * (apiary-dashboard#612). */
