@@ -718,13 +718,6 @@ function ghidraFunctions({ ghidra: doc, _doc_id }: GhidraRunDetailWire) {
 
 export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
   const doc = wire.ghidra
-  const floss = doc.floss?.strings ?? {}
-  const totals = {
-    decoded: floss.decoded?.length ?? 0,
-    stack: floss.stack?.length ?? 0,
-    tight: floss.tight?.length ?? 0,
-    static: floss.static?.length ?? 0,
-  }
   const correlation = wire.ioc_correlation
   const evidence = (k?: {
     floss_only: string[]
@@ -785,14 +778,7 @@ export function ghidraAnalysis(wire: GhidraRunDetailWire): GhidraAnalysis {
     })),
     capaAttack: doc.capa?.attack ?? [],
     capaMbc: doc.capa?.mbc ?? [],
-    floss: {
-      decoded: floss.decoded ?? [],
-      stack: floss.stack ?? [],
-      tight: floss.tight ?? [],
-      static: floss.static ?? [],
-      totals,
-      truncated: doc.floss?.truncated ?? false,
-    },
+    ...(wire.floss_region ? { floss: wire.floss_region } : {}),
     iocCorrelation: {
       hasSandboxRun: correlation?.has_sandbox_run ?? false,
       ips: evidence(correlation?.ips),

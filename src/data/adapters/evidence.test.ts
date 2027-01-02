@@ -195,11 +195,6 @@ const ghidraWire = {
     ],
     mbc: [],
   },
-  floss: {
-    strings: { decoded: ['AAA'], stack: [], tight: ['BBB'], static: ['CCC'] },
-    total: 3,
-    truncated: true,
-  },
   fuzzy_hashes: {
     ssdeep: '3:AXGBicFlg',
     tlsh: 'T1abc',
@@ -228,8 +223,21 @@ const emptyKinds = {
   sandbox_static_only: [],
   confirmed_at_runtime: [],
 }
+const flossRegion = {
+  id: 'floss',
+  title: 'Decoded strings (FLOSS)',
+  lists: [
+    {
+      id: 'decoded_strings',
+      caption: 'Decoded (1)',
+      items: ['AAA'],
+      code: true,
+    },
+  ],
+}
 const ghidraDetail = {
   ghidra: ghidraWire,
+  floss_region: flossRegion,
   ioc_correlation: {
     has_sandbox_run: true,
     has_floss_data: true,
@@ -683,12 +691,8 @@ describe('evidence adapters', () => {
       matches: 1,
       attck: 'T1055',
     })
-    expect(analysis.floss.totals).toEqual({
-      decoded: 1,
-      stack: 0,
-      tight: 1,
-      static: 1,
-    })
+    // The backend's region, as it came: nothing is counted here (#932).
+    expect(analysis.floss).toBe(flossRegion)
     expect(analysis.types).toEqual([
       {
         name: 'conn',

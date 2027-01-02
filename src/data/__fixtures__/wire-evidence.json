@@ -292,15 +292,6 @@
             "attack": [],
             "mbc": []
           },
-          "floss": {
-            "strings": {
-              "static": [
-                "a"
-              ]
-            },
-            "total": 1,
-            "truncated": false
-          },
           "revdeck": null,
           "revdeck_chat_threads": null,
           "revdeck_recovery": null,

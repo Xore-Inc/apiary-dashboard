@@ -4430,11 +4430,11 @@ const getCredentialPairs: Backend['getCredentialPairs'] = async () => {
 const getPortDemand: Backend['getPortDemand'] = async () =>
   (await get<PortDemand>('getPortDemand', '/api/v1/port-demand')) ?? null
 
-const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha) => {
+const getGhidraAnalysis: Backend['getGhidraAnalysis'] = async (sha, tz) => {
   const wire = await get<GhidraRunDetailWire>(
     'getGhidraAnalysis',
     `/api/v1/ghidra/${encodeURIComponent(sha)}`,
-    undefined,
+    { tz },
     { mounted: true },
   )
   return wire ? ghidraAnalysis(wire) : null

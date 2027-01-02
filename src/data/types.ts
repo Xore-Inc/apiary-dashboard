@@ -4288,14 +4288,9 @@ export interface GhidraAnalysis {
   }>
   capaAttack: Array<{ id: string; tactic: string; technique: string }>
   capaMbc: Array<{ id: string; objective: string; behavior: string }>
-  floss: {
-    decoded: string[]
-    stack: string[]
-    tight: string[]
-    static: string[]
-    totals: { decoded: number; stack: number; tight: number; static: number }
-    truncated: boolean
-  }
+  /** The strings FLOSS recovered, as the backend writes them out (the same
+   * region the file's Static tab shows); absent from a backend before it. */
+  floss?: DisplayRegion
   iocCorrelation: {
     hasSandboxRun: boolean
     ips: IocEvidence

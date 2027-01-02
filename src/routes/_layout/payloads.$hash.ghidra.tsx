@@ -9,6 +9,7 @@ import type { GhidraSection } from '#/components/analyzers/sections'
 import { sectionOf } from '#/components/ViewTabs'
 import { ensure, usePageQuery } from '#/lib/query'
 import { ghidraAnalysisQuery } from '#/data/resources'
+import { browserTimeZone } from '#/lib/browserZone'
 import { TrailRegion } from '#/components/finding/TrailRegion'
 
 export const Route = createFileRoute('/_layout/payloads/$hash/ghidra')({
@@ -26,13 +27,15 @@ export const Route = createFileRoute('/_layout/payloads/$hash/ghidra')({
         : undefined,
   }),
   loader: ({ params, context }) =>
-    ensure(context, ghidraAnalysisQuery(params.hash)),
+    ensure(context, ghidraAnalysisQuery(params.hash, browserTimeZone())),
   component: TabView,
   pendingComponent: TabView,
 })
 
 function TabView() {
-  const g = usePageQuery(ghidraAnalysisQuery(Route.useParams().hash))
+  const g = usePageQuery(
+    ghidraAnalysisQuery(Route.useParams().hash, browserTimeZone()),
+  )
   const { fn, section } = Route.useSearch()
   return (
     <VStack gap={3}>

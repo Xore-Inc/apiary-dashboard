@@ -27,7 +27,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check": "oxfmt && oxlint --fix && eslint --fix",
-    "contract:sync": "bun scripts/sync-backend-contract.ts"
+    "contract:sync": "bun scripts/sync-backend-contract.ts",
+    "contract:candidate": "bun scripts/check-backend-candidate.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.6.8",

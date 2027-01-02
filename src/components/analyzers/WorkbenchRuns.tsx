@@ -566,7 +566,13 @@ export function WorkbenchRuns({
           </HStack>
           <List density="compact" hasDividers>
             {run.children.map((child) => (
-              <ChildRow key={child.analyzerId} run={run} child={child} />
+              // By the backend's name: the dashboard's own is the same for
+              // every sandbox route (#967).
+              <ChildRow
+                key={child.analyzerWire ?? child.analyzerId}
+                run={run}
+                child={child}
+              />
             ))}
           </List>
           {isAdmin &&
