@@ -62,9 +62,15 @@ it('saves the view both ways, opens, renames and deletes it', async () => {
   const name = await screen.findByLabelText(/Save this view as/)
   const save = () =>
     user.click(screen.getByRole('button', { name: 'Save investigation' }))
-  await user.type(name, 'Triage')
+  // A name is put in at once: typing it renders the dialog for every letter,
+  // and what is asked here is what gets saved.
+  const put = async (field: HTMLElement, text: string) => {
+    await user.click(field)
+    await user.paste(text)
+  }
+  await put(name, 'Triage')
   await save()
-  await user.type(name, 'Incident')
+  await put(name, 'Incident')
   await user.click(screen.getByRole('radio', { name: /Fixed/ }))
   await save()
 
@@ -84,7 +90,8 @@ it('saves the view both ways, opens, renames and deletes it', async () => {
   await user.click(screen.getByRole('button', { name: 'Rename Triage' }))
   const draft = screen.getByLabelText('New name for Triage')
   await user.clear(draft)
-  await user.type(draft, 'Daily triage{Enter}')
+  await put(draft, 'Daily triage')
+  await user.keyboard('{Enter}')
   await screen.findByRole('link', { name: 'Open Daily triage' })
   await user.click(screen.getByRole('button', { name: 'Delete Incident' }))
   await waitFor(() =>
