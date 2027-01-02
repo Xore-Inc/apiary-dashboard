@@ -9615,6 +9615,15 @@
               "pattern": "^[0-9a-fA-F]{8,64}$",
               "type": "string"
             }
+          },
+          {
+            "description": "The IANA time zone the browser reports, used when the caller's time-zone preference is `browser`.",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9624,7 +9633,17 @@
                 "schema": {}
               }
             },
-            "description": "Success."
+            "description": "Success: the stored record with `ioc_correlation`, and `floss_region`, the FLOSS strings as a display region `{id, title, description?, empty?, facts?, lists?}`, as the file's static analysis shows them."
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Rejected: the request was understood but its input is not acceptable."
           },
           "401": {
             "content": {

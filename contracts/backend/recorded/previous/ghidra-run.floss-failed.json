@@ -1,0 +1,83 @@
+{
+  "@timestamp": "2026-12-11T17:00:00Z",
+  "_doc_id": "ghidra:recorded",
+  "file": {
+    "hash": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "ghidra": {
+    "ai_triage": null,
+    "annotations": null,
+    "call_graph_svg": null,
+    "capa": null,
+    "completed_at": "2026-12-11T17:00:00Z",
+    "contract_version": "1.0",
+    "exit_status": "ok",
+    "findcrypt": [],
+    "floss": null,
+    "functions": [
+      {
+        "address": "00401000",
+        "callees": [],
+        "callers": [],
+        "name": "entry",
+        "pseudocode": "return;",
+        "signature": "void entry(void)",
+        "size": 64
+      }
+    ],
+    "functions_deepened": 1,
+    "functions_deepened_truncated": false,
+    "fuzzy_hashes": null,
+    "globals": [],
+    "imports": [],
+    "lief": null,
+    "memory_map": [],
+    "report_pdf": null,
+    "requested_at": "2026-12-11T17:00:00Z",
+    "revdeck": null,
+    "revdeck_chat_threads": null,
+    "revdeck_recovery": null,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "started_at": "2026-12-11T17:00:00Z",
+    "static_stages": {
+      "floss": {
+        "observed_at": "2026-12-11T17:00:00Z",
+        "reason": "floss exited with an error",
+        "schema": 1,
+        "state": "permanent_failure"
+      }
+    },
+    "strings": [
+      "a string of the sample"
+    ],
+    "types": [],
+    "version": 9
+  },
+  "ioc_correlation": {
+    "domains": {
+      "confirmed_at_runtime": [],
+      "floss_only": [],
+      "sandbox_static_only": []
+    },
+    "has_floss_data": false,
+    "has_sandbox_run": false,
+    "ips": {
+      "confirmed_at_runtime": [],
+      "floss_only": [],
+      "sandbox_static_only": []
+    },
+    "is_empty": true,
+    "unc_paths": {
+      "confirmed_at_runtime": [],
+      "floss_only": [],
+      "sandbox_static_only": []
+    },
+    "urls": {
+      "confirmed_at_runtime": [],
+      "floss_only": [],
+      "sandbox_static_only": []
+    }
+  }
+}

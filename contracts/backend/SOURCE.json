@@ -1,7 +1,7 @@
 {
   "repo": "Xore-Inc/apiary-backend",
   "path": "backend-service/openapi.json",
-  "ref": "main",
-  "sha": "ea1419f9dfd59eb6c97454340416c6dbe9301410",
+  "ref": "3d22e14ebee9846a5fdcd0d9d961fc1839dc8bd4",
+  "sha": "3d22e14ebee9846a5fdcd0d9d961fc1839dc8bd4",
   "apiVersion": 1
 }

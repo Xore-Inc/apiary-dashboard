@@ -1,0 +1,276 @@
+{
+  "next": null,
+  "quota": {
+    "active": 1,
+    "max": 100
+  },
+  "runs": [
+    {
+      "archived": true,
+      "archived_at": "2026-12-11T17:00:00+00:00",
+      "archived_by": "operator",
+      "children": [
+        {
+          "analyzer_id": "windows-ghosts",
+          "attempts": 1,
+          "cancelable": false,
+          "created_at": "2026-12-11T17:00:00+00:00",
+          "deadline": "2026-12-11T17:00:00+00:00",
+          "detonates": true,
+          "display_name": "Windows sandbox (WAN-permitted, GHOSTS)",
+          "gpu_consuming": false,
+          "local_only": true,
+          "options": {
+            "max_queue_age_seconds": 60,
+            "retry_limit": 0,
+            "timeout_seconds": 60
+          },
+          "queue_deadline": "2026-12-11T17:00:00+00:00",
+          "reason": "the guest did not answer",
+          "result_url": "/reports/sandbox/job-recorded",
+          "retryable": true,
+          "run_options": {
+            "auto_confirm_uac": false,
+            "automation": {
+              "actions": {
+                "browse_urls": [],
+                "click_dialogs": false,
+                "enable_macros": false,
+                "extra_labels": [],
+                "move_mouse": false,
+                "open_documents": false,
+                "reboot": false,
+                "scroll": false,
+                "type_text": false
+              },
+              "id": "profile_recorded",
+              "name": "Recorded profile",
+              "timing": {
+                "interval_max_ms": 2500,
+                "interval_min_ms": 800,
+                "reboot_after_seconds": 60,
+                "start_delay_seconds": 0
+              }
+            },
+            "automation_profile": "",
+            "browser": "",
+            "change_extension": false,
+            "command_line": "",
+            "control_mode": "",
+            "duration_seconds": 0,
+            "elevate": false,
+            "extend_max_seconds": 0,
+            "guest_image": "",
+            "hide_source": false,
+            "idle_fallback_seconds": 0,
+            "interactivity": "",
+            "live_video": false,
+            "locale": "",
+            "network_mode": "",
+            "software_set": "",
+            "start_location": "",
+            "start_subfolder": "inner",
+            "tls_intercept": false,
+            "tor_exit_country": "",
+            "working_directory": "work"
+          },
+          "stale": false,
+          "state": "failed",
+          "summary": "no report",
+          "target_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "updated_at": "2026-12-11T17:00:00+00:00"
+        },
+        {
+          "analyzer_id": "windows-sandbox",
+          "attempts": 1,
+          "cancelable": true,
+          "created_at": "2026-12-11T17:00:00+00:00",
+          "deadline": "2026-12-11T17:00:00+00:00",
+          "detonates": true,
+          "display_name": "Windows sandbox",
+          "gpu_consuming": false,
+          "local_only": true,
+          "options": {
+            "max_queue_age_seconds": 900,
+            "retry_limit": 1,
+            "timeout_seconds": 1800
+          },
+          "queue_deadline": "2026-12-11T17:00:00+00:00",
+          "retryable": false,
+          "run_options": {
+            "auto_confirm_uac": false,
+            "automation": {
+              "actions": {
+                "browse_urls": [],
+                "click_dialogs": false,
+                "enable_macros": false,
+                "extra_labels": [],
+                "move_mouse": false,
+                "open_documents": false,
+                "reboot": false,
+                "scroll": false,
+                "type_text": false
+              },
+              "id": "profile_recorded",
+              "name": "Recorded profile",
+              "timing": {
+                "interval_max_ms": 2500,
+                "interval_min_ms": 800,
+                "reboot_after_seconds": 60,
+                "start_delay_seconds": 0
+              }
+            },
+            "automation_profile": "",
+            "browser": "",
+            "change_extension": false,
+            "command_line": "",
+            "control_mode": "",
+            "duration_seconds": 0,
+            "elevate": false,
+            "extend_max_seconds": 0,
+            "guest_image": "",
+            "hide_source": false,
+            "idle_fallback_seconds": 0,
+            "interactivity": "",
+            "live_video": false,
+            "locale": "",
+            "network_mode": "",
+            "software_set": "",
+            "start_location": "",
+            "start_subfolder": "inner",
+            "tls_intercept": false,
+            "tor_exit_country": "",
+            "working_directory": "work"
+          },
+          "stale": false,
+          "state": "running",
+          "updated_at": "2026-12-11T17:00:00+00:00"
+        }
+      ],
+      "created_at": "2026-12-11T17:00:00+00:00",
+      "expires_at": "2027-01-11T17:00:00+00:00",
+      "id": "run_recorded",
+      "idempotency_key": "",
+      "owner": "operator",
+      "payload_bytes": 4,
+      "payload_kind": "pe-exe",
+      "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "recipe_id": "recipe_recorded",
+      "recipe_name": "Both Windows routes",
+      "recipe_revision": 0,
+      "recipe_snapshot": [
+        {
+          "analyzer_id": "windows-ghosts",
+          "options": {
+            "max_queue_age_seconds": 60,
+            "retry_limit": 0,
+            "timeout_seconds": 60
+          },
+          "run": {
+            "auto_confirm_uac": false,
+            "automation": {
+              "actions": {
+                "browse_urls": [],
+                "click_dialogs": false,
+                "enable_macros": false,
+                "extra_labels": [],
+                "move_mouse": false,
+                "open_documents": false,
+                "reboot": false,
+                "scroll": false,
+                "type_text": false
+              },
+              "id": "profile_recorded",
+              "name": "Recorded profile",
+              "timing": {
+                "interval_max_ms": 2500,
+                "interval_min_ms": 800,
+                "reboot_after_seconds": 60,
+                "start_delay_seconds": 0
+              }
+            },
+            "automation_profile": "",
+            "browser": "",
+            "change_extension": false,
+            "command_line": "",
+            "control_mode": "",
+            "duration_seconds": 0,
+            "elevate": false,
+            "extend_max_seconds": 0,
+            "guest_image": "",
+            "hide_source": false,
+            "idle_fallback_seconds": 0,
+            "interactivity": "",
+            "live_video": false,
+            "locale": "",
+            "network_mode": "",
+            "software_set": "",
+            "start_location": "",
+            "start_subfolder": "inner",
+            "tls_intercept": false,
+            "tor_exit_country": "",
+            "working_directory": "work"
+          }
+        },
+        {
+          "analyzer_id": "windows-sandbox",
+          "options": {
+            "max_queue_age_seconds": 900,
+            "retry_limit": 1,
+            "timeout_seconds": 1800
+          },
+          "run": {
+            "auto_confirm_uac": false,
+            "automation": {
+              "actions": {
+                "browse_urls": [],
+                "click_dialogs": false,
+                "enable_macros": false,
+                "extra_labels": [],
+                "move_mouse": false,
+                "open_documents": false,
+                "reboot": false,
+                "scroll": false,
+                "type_text": false
+              },
+              "id": "profile_recorded",
+              "name": "Recorded profile",
+              "timing": {
+                "interval_max_ms": 2500,
+                "interval_min_ms": 800,
+                "reboot_after_seconds": 60,
+                "start_delay_seconds": 0
+              }
+            },
+            "automation_profile": "",
+            "browser": "",
+            "change_extension": false,
+            "command_line": "",
+            "control_mode": "",
+            "duration_seconds": 0,
+            "elevate": false,
+            "extend_max_seconds": 0,
+            "guest_image": "",
+            "hide_source": false,
+            "idle_fallback_seconds": 0,
+            "interactivity": "",
+            "live_video": false,
+            "locale": "",
+            "network_mode": "",
+            "software_set": "",
+            "start_location": "",
+            "start_subfolder": "inner",
+            "tls_intercept": false,
+            "tor_exit_country": "",
+            "working_directory": "work"
+          }
+        }
+      ],
+      "schema_version": 1,
+      "state": "running",
+      "updated_at": "2026-12-11T17:00:00+00:00",
+      "visibility": "team"
+    }
+  ],
+  "total": 1
+}

@@ -19,12 +19,18 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { useNavigate } from '@tanstack/react-router'
 import { MiniTable, Panel, StatTile } from '../DashboardBlocks'
+import { DisplayFacts, RegionList } from '../DisplayRegions'
 import { EntityLink } from '../EntityLink'
 import { AnalyzerSection } from './AnalyzerSection'
 import { CallGraph } from './CallGraph'
 import { queuePayloadActionWrite } from '#/data/writes'
 import { useDataMutation } from '#/lib/mutation'
-import type { GhidraAnalysis, GhidraFunction, IocEvidence } from '#/data/types'
+import type {
+  DisplayRegion,
+  GhidraAnalysis,
+  GhidraFunction,
+  IocEvidence,
+} from '#/data/types'
 import { formatDateTime, formatNumber } from '#/lib/format'
 import { useIsAdmin } from '#/lib/session'
 import { useGuardedAction } from '#/lib/useGuardedAction'
@@ -42,7 +48,7 @@ const AiAdvisory = AiGenerated
 // ---- Overview: what this binary is ------------------------------------------
 
 function Overview({ g }: { g: GhidraAnalysis }) {
-  const { lief, floss } = g
+  const { lief } = g
   return (
     <VStack gap={4}>
       <Grid columns={{ minWidth: 170, repeat: 'fit' }} gap={4}>
@@ -193,30 +199,7 @@ function Overview({ g }: { g: GhidraAnalysis }) {
           </VStack>
         </Grid>
       </Panel>
-      <Panel title="Obfuscated strings (FLOSS)">
-        <Grid columns={{ minWidth: 240, repeat: 'fit' }} gap={4}>
-          {(
-            [
-              ['Decoded', floss.decoded, floss.totals.decoded],
-              ['Stack', floss.stack, floss.totals.stack],
-              ['Tight', floss.tight, floss.totals.tight],
-              ['Static', floss.static, floss.totals.static],
-            ] as const
-          ).map(([label, values, total]) => (
-            <VStack key={label} gap={1}>
-              <Text type="label">{`${label} (${formatNumber(total)})`}</Text>
-              {values.map((v) => (
-                <Text key={v} type="code">
-                  {v}
-                </Text>
-              ))}
-              {total > values.length && (
-                <Text type="supporting">{`+ ${formatNumber(total - values.length)} more in the raw record`}</Text>
-              )}
-            </VStack>
-          ))}
-        </Grid>
-      </Panel>
+      <FlossPanel region={g.floss} />
       {g.cryptoConstants.length > 0 && (
         <Panel title="Cryptographic constants">
           {g.cryptoConstants.map((c) => (
@@ -227,6 +210,34 @@ function Overview({ g }: { g: GhidraAnalysis }) {
         </Panel>
       )}
     </VStack>
+  )
+}
+
+/** The strings FLOSS recovered, as the backend writes them out: every string
+ * it has with the lists' real totals, how many the analyzer kept, and why when
+ * there are none (#932). */
+function FlossPanel({ region }: { region?: DisplayRegion }) {
+  return (
+    <Panel title="Obfuscated strings (FLOSS)">
+      {!region ? (
+        <Text type="supporting">
+          Not available: the backend did not send this run's strings.
+        </Text>
+      ) : region.empty ? (
+        <Text type="supporting">{region.empty}</Text>
+      ) : (
+        <VStack gap={3}>
+          {region.facts && region.facts.length > 0 && (
+            <DisplayFacts facts={region.facts} />
+          )}
+          <Grid columns={{ minWidth: 240, repeat: 'fit' }} gap={4}>
+            {region.lists?.map((list) => (
+              <RegionList key={list.id} list={list} />
+            ))}
+          </Grid>
+        </VStack>
+      )}
+    </Panel>
   )
 }
 

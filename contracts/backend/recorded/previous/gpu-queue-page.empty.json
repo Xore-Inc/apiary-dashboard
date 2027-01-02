@@ -1,0 +1,23 @@
+{
+  "empty_text": "The GPU queue holds no job.",
+  "filters": {
+    "status": "all"
+  },
+  "next": null,
+  "options": {
+    "statuses": [
+      {
+        "count": 0,
+        "label": "All statuses (0)",
+        "value": "all"
+      }
+    ]
+  },
+  "page": 1,
+  "pages": 1,
+  "prev": null,
+  "range_text": "",
+  "rows": [],
+  "size": 20,
+  "total": 0
+}

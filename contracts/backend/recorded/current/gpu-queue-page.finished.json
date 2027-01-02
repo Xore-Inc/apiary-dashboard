@@ -1,0 +1,109 @@
+{
+  "empty_text": "The GPU queue holds no job.",
+  "filters": {
+    "status": "all"
+  },
+  "next": "eyJkIjoiYSIsImsiOlsiMjAyNi0xMi0xMVQxNzowMDowMFoiLCJqb2ItMyJdLCJvIjoyMn0",
+  "options": {
+    "statuses": [
+      {
+        "count": 45,
+        "label": "All statuses (45)",
+        "value": "all"
+      },
+      {
+        "count": 40,
+        "label": "completed (40)",
+        "value": "completed"
+      },
+      {
+        "count": 5,
+        "label": "failed (5)",
+        "value": "failed"
+      }
+    ]
+  },
+  "page": 2,
+  "pages": 3,
+  "prev": "eyJkIjoiYiIsImsiOlsiMjAyNi0xMi0xMVQxNzowMDowMFoiLCJqb2ItNSJdLCJvIjoyMH0",
+  "range_text": "21–23 of 45",
+  "rows": [
+    {
+      "abort_label": "Abort ghidra-triage job-5",
+      "abort_requested": false,
+      "abortable": false,
+      "attempts": 1,
+      "error": "",
+      "finished_at": "2026-12-11T17:30:00Z",
+      "job_id": "job-5",
+      "job_type": "ghidra-triage",
+      "model": "example-model",
+      "ran_display": "finished 11 Dec, 17:30:00 UTC",
+      "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requested_at": "2026-12-11T17:00:00Z",
+      "requested_display": "11 Dec, 17:00:00 UTC",
+      "result_href": "/payloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/ghidra",
+      "result_label": "Triage result for Ghidra triage aaaaaaaaaaaa",
+      "result_note": null,
+      "result_text": "Triage result",
+      "started_at": "2026-12-11T17:10:00Z",
+      "status": "completed",
+      "status_raw": "completed",
+      "type_label": "Ghidra triage",
+      "vram_display": "17.6 GB",
+      "vram_mib": 18000
+    },
+    {
+      "abort_label": "Abort vault-rag job-4",
+      "abort_requested": false,
+      "abortable": false,
+      "attempts": 1,
+      "error": "",
+      "finished_at": "2026-12-11T17:06:00Z",
+      "job_id": "job-4",
+      "job_type": "vault-rag",
+      "model": "example-model",
+      "ran_display": "finished 11 Dec, 17:06:00 UTC",
+      "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requested_at": "2026-12-11T17:00:00Z",
+      "requested_display": "11 Dec, 17:00:00 UTC",
+      "result_href": null,
+      "result_label": null,
+      "result_note": "The answer is on the job itself",
+      "result_text": null,
+      "started_at": "2026-12-11T17:05:00Z",
+      "status": "completed",
+      "status_raw": "completed",
+      "type_label": "Vault question",
+      "vram_display": "17.6 GB",
+      "vram_mib": 18000
+    },
+    {
+      "abort_label": "Abort revdeck job-3",
+      "abort_requested": false,
+      "abortable": false,
+      "attempts": 1,
+      "error": "the model answered nothing",
+      "finished_at": "2026-12-11T17:02:00Z",
+      "job_id": "job-3",
+      "job_type": "revdeck",
+      "model": "example-model",
+      "ran_display": "finished 11 Dec, 17:02:00 UTC",
+      "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requested_at": "2026-12-11T17:00:00Z",
+      "requested_display": "11 Dec, 17:00:00 UTC",
+      "result_href": null,
+      "result_label": null,
+      "result_note": "Failed: the model answered nothing",
+      "result_text": null,
+      "started_at": "2026-12-11T17:01:00Z",
+      "status": "failed",
+      "status_raw": "failed",
+      "type_label": "Rev·Deck",
+      "vram_display": "17.6 GB",
+      "vram_mib": 18000
+    }
+  ],
+  "size": 20,
+  "total": 45
+}

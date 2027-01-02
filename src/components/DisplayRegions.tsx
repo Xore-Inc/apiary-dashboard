@@ -90,7 +90,7 @@ function RegionTable({
   )
 }
 
-function RegionList({ list }: { list: DisplayList }) {
+export function RegionList({ list }: { list: DisplayList }) {
   return (
     <VStack gap={1}>
       {list.caption && <Text weight="semibold">{list.caption}</Text>}

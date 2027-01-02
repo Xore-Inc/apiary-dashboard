@@ -21,7 +21,7 @@
 //
 // Where a writer emits a key that no reading route types and no page type
 // reads, the key is left out and named in the slice's gaps instead.
-import type { RunEvidence } from '#/data/types'
+import type { DisplayRegion, RunEvidence } from '#/data/types'
 
 /** One dashboard-payload-inventory-v1 `_source`, as the payloads store and
  * GET /api/v1/payloads/{hash}.inventory serve it. `GitHubAnalysisURL` and
@@ -606,11 +606,6 @@ export interface GhidraRunWire {
     attack?: Array<{ id: string; tactic: string; technique: string }>
     mbc?: Array<{ id: string; objective: string; behavior: string }>
   } | null
-  floss?: {
-    strings?: Record<string, string[] | undefined>
-    total?: number
-    truncated?: boolean
-  } | null
   revdeck?: RevDeckRunWire | null
   /** APIARY#4338 part C: upstream YARA matches, the embedded payload digest, and where this sample was extracted from. */
   yara?: string[] | null
@@ -677,6 +672,9 @@ export interface IocKindCorrelationWire {
  * frontend-next's ghidra.$sha.tsx:1103 reads it from there). */
 export interface GhidraRunDetailWire {
   ghidra: GhidraRunWire
+  /** detail.rs `ghidra_run`: the FLOSS strings as a display region, with their
+   * totals and why there are none (#932). Absent from a backend before it. */
+  floss_region?: DisplayRegion
   ioc_correlation?: IocCorrelationWire
   _doc_id?: string
 }

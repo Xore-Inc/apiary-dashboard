@@ -1,0 +1,84 @@
+{
+  "empty_text": "The GPU queue holds no job.",
+  "filters": {
+    "status": "all"
+  },
+  "next": null,
+  "options": {
+    "statuses": [
+      {
+        "count": 2,
+        "label": "All statuses (2)",
+        "value": "all"
+      },
+      {
+        "count": 1,
+        "label": "queued (1)",
+        "value": "queued"
+      },
+      {
+        "count": 1,
+        "label": "running (1)",
+        "value": "running"
+      }
+    ]
+  },
+  "page": 1,
+  "pages": 1,
+  "prev": null,
+  "range_text": "1–2 of 2",
+  "rows": [
+    {
+      "abort_label": "Abort revdeck job-2",
+      "abort_requested": false,
+      "abortable": false,
+      "attempts": 1,
+      "error": "",
+      "finished_at": "",
+      "job_id": "job-2",
+      "job_type": "revdeck",
+      "model": "example-model",
+      "ran_display": "running 5 m 3 s",
+      "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requested_at": "2026-12-11T17:00:00Z",
+      "requested_display": "11 Dec, 17:00:00 UTC",
+      "result_href": null,
+      "result_label": null,
+      "result_note": "—",
+      "result_text": null,
+      "started_at": "2026-12-11T17:54:57Z",
+      "status": "running",
+      "status_raw": "running",
+      "type_label": "Rev·Deck",
+      "vram_display": "17.6 GB",
+      "vram_mib": 18000
+    },
+    {
+      "abort_label": "Abort ghidra-triage job-1",
+      "abort_requested": false,
+      "abortable": true,
+      "attempts": 1,
+      "error": "",
+      "finished_at": "",
+      "job_id": "job-1",
+      "job_type": "ghidra-triage",
+      "model": "example-model",
+      "ran_display": "waiting",
+      "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requested_at": "2026-12-11T17:00:00Z",
+      "requested_display": "11 Dec, 17:00:00 UTC",
+      "result_href": null,
+      "result_label": null,
+      "result_note": "—",
+      "result_text": null,
+      "started_at": "",
+      "status": "queued",
+      "status_raw": "queued",
+      "type_label": "Ghidra triage",
+      "vram_display": "17.6 GB",
+      "vram_mib": 18000
+    }
+  ],
+  "size": 20,
+  "total": 2
+}

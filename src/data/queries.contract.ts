@@ -965,7 +965,10 @@ export interface Queries {
   getPortDemand: () => Promise<PortDemand | null>
   /** Admin-only (authorize.ts): the top credential pairs with counts (D4). */
   getCredentialPairs: () => Promise<CredentialPair[]>
-  getGhidraAnalysis: (sha: string) => Promise<GhidraAnalysis | null>
+  getGhidraAnalysis: (
+    sha: string,
+    tz?: string,
+  ) => Promise<GhidraAnalysis | null>
   getArtifacts: (kind: string, key: string) => Promise<ArtifactRow[] | null>
   getArtifactFile: (
     kind: string,
