@@ -21,7 +21,8 @@ describe('reputation of a recorded name', () => {
           ]
         : [],
     })
-    expect(shown[asked]?.notAsked).toBe(
+    // A host the backend asked has no row here, so nothing is shown for it.
+    expect(new Map(Object.entries(shown)).get(asked)?.notAsked).toBe(
       skipped ? (name.reason ?? undefined) : undefined,
     )
   })

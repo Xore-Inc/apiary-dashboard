@@ -341,6 +341,7 @@ describe('which queries the real backend answers', () => {
         'getAnalysisPerformance',
         'getPayloadRuns',
         'getRelatedRuns',
+        'getDnsHistory',
         'getDerivations',
         'getDocumentPages',
         'getRunRecords',
