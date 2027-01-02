@@ -22,6 +22,7 @@ import {
   trailQuery,
 } from '#/data/resources'
 import { usePayloadPage } from '#/data/pageData'
+import { DocumentPages } from '#/components/DocumentPages'
 import { PayloadProducedBy } from '#/components/PayloadOrigins'
 import { Deferred } from '#/components/Deferred'
 import { RunStateToken } from '#/components/analyzers/RunStateToken'
@@ -147,6 +148,7 @@ function PayloadOverview() {
           )}
         </Deferred>
       )}
+      <DocumentPages key={hash} hash={hash} />
       <Panel title="Analysis paths">
         <AnalysisPaths hash={hash} />
       </Panel>

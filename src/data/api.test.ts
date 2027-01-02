@@ -342,6 +342,7 @@ describe('which queries the real backend answers', () => {
         'getPayloadRuns',
         'getRelatedRuns',
         'getDerivations',
+        'getDocumentPages',
         'getRunRecords',
         'getRunViewer',
         'getRunViewerResults',
@@ -355,6 +356,7 @@ describe('which queries the real backend answers', () => {
         'getRunViewerFiles',
         'getRunViewerDebug',
         'getRunViewerPages',
+        'getRunViewerNavigation',
         'getRunViewerBehaviours',
         'getPayloadStatic',
         'getRecentWorkbenchRuns',
@@ -7900,6 +7902,27 @@ describe('run viewer (apiary-dashboard#612): one mounted backend read each, hand
       expect(Object.fromEntries(new URL(calls[1]).searchParams)).toEqual({
         important: 'true',
         page: '2',
+      })
+    } finally {
+      delete process.env.BACKEND_MOUNTED_URL
+    }
+  })
+  it('asks for the steps between the pages in the chosen order', async () => {
+    process.env.BACKEND_MOUNTED_URL = 'http://backend-service-mounted'
+    try {
+      const steps = { state: 'recorded', rows: [{ key: 'n1' }] }
+      const calls = stub({
+        '/api/v1/workbench/runs/run_a/viewer/windows-sandbox/navigation': steps,
+      })
+      expect(
+        await liveQuery('getRunViewerNavigation', admin)!(
+          'run_a',
+          'windows-sandbox',
+          'time',
+        ),
+      ).toEqual(steps)
+      expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+        order: 'time',
       })
     } finally {
       delete process.env.BACKEND_MOUNTED_URL

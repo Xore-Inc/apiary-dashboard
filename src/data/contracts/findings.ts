@@ -147,6 +147,8 @@ export interface AlertReview {
   /** 1 until new evidence opens a resolved review again. */
   occurrence: number
   since_label: string | null
+  /** Said of a resolved alert: that no message is sent for it. */
+  quiet?: string
   owner?: string
   /** Whether the reader holds it. */
   mine?: boolean

@@ -85,6 +85,7 @@ import type {
   RunViewerBehaviour,
   RunViewerNetwork,
   RunViewerRecordsTable,
+  RunViewerNavigation,
   RunViewerPages,
   PayloadRunsQuery,
   PayloadStaticPage,
@@ -202,6 +203,7 @@ import type {
   ArchiveSelectionWire,
   DerivationDirection,
   DerivationsWire,
+  DocumentPagesWire,
   FamilyHintsWire,
   PerformanceSplit,
   PerformanceWire,
@@ -802,6 +804,9 @@ export interface Queries {
     direction: DerivationDirection,
     after: string,
   ) => Promise<DerivationsWire>
+  /** The pages of a stored PDF file; null when the file is not stored
+   * (APIARY#4726). */
+  getDocumentPages: (hash: string) => Promise<DocumentPagesWire | null>
   /** The runs of other samples that share exact evidence with this one
    * (apiary-dashboard#732). */
   getRelatedRuns: (
@@ -907,6 +912,12 @@ export interface Queries {
     page: number,
     unresolved?: boolean,
   ) => Promise<RunViewerPages>
+  /** The steps between a URL run's pages (apiary-dashboard#735). */
+  getRunViewerNavigation: (
+    runId: string,
+    analyzerId: string,
+    order: 'tree' | 'time',
+  ) => Promise<RunViewerNavigation>
   /** The run viewer's Actions tab: the detected behaviours by priority
    * (apiary-dashboard#612, step 5). */
   getRunViewerBehaviours: (

@@ -2,7 +2,7 @@
 
 Effective access for every generated HTTP route and every server query. “Viewer” is the canonical user role, and strictly read-only (APIARY#3857): every state-changing query is admin-only. A page redirect is navigation behavior; a direct handler or server query returns an HTTP refusal.
 
-## HTTP routes (223)
+## HTTP routes (224)
 
 | Route | Anonymous | Viewer | Admin | Enforcement owner |
 |---|---|---|---|---|
@@ -185,6 +185,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 | `/sources/$ip/sessions` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/sources/$ip/timeline` | 307 sign-in | allow | allow | `_layout` navigation guard |
 | `/api/canarytoken/$id/download` | 401 | 403 | allow | route handler session and role checks |
+| `/api/document-page/$hash/$page` | 401 | 403 | allow | route handler session and role checks |
 | `/api/live-feed/$runId/$analyzerId` | 401 | allow | allow | route handler session check |
 | `/api/payload/$hash/download` | 401 | 403 | allow | route handler session and role checks |
 | `/api/raw-report/$kind/$sha` | 401 | allow | allow | route handler session check |
@@ -232,7 +233,7 @@ Effective access for every generated HTTP route and every server query. “Viewe
 
 The two canonical catch-all BFF routes are intentionally absent: browser-selected upstream paths were removed. `src/data/api.ts` owns fixed server-side backend calls and sends the service token. Static assets are served by `server.ts` and contain no protected data.
 
-## Server queries (224)
+## Server queries (226)
 
 Every TanStack server function call first passes the gate in `src/start.ts` (`src/server/serverFnGate.ts`), before its body is decoded: the same-origin rule, then the session (without one only the public queries are reached). State-changing calls also require `x-csrf-token`; the role decision below is then enforced by `liveQuery` in `src/data/api.ts` before the backend is called. `e2e/live/authorization.ts` proves this table on the running dashboard.
 
@@ -303,6 +304,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getDeadLetters` | 401 | 403 | allow |
 | `getDerivations` | 401 | 403 | allow |
 | `getDetections` | 401 | allow | allow |
+| `getDocumentPages` | 401 | 403 | allow |
 | `getDomainIntel` | 401 | allow | allow |
 | `getEntityTimeline` | 401 | allow | allow |
 | `getEventDetail` | 401 | allow | allow |
@@ -380,6 +382,7 @@ Every TanStack server function call first passes the gate in `src/start.ts` (`sr
 | `getRunViewerBehaviours` | 401 | 403 | allow |
 | `getRunViewerDebug` | 401 | 403 | allow |
 | `getRunViewerFiles` | 401 | 403 | allow |
+| `getRunViewerNavigation` | 401 | 403 | allow |
 | `getRunViewerNetwork` | 401 | 403 | allow |
 | `getRunViewerPages` | 401 | 403 | allow |
 | `getRunViewerProcess` | 401 | 403 | allow |

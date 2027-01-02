@@ -337,6 +337,11 @@ const getDetectionsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDetections', data)) as Json)
 export const getDetections = announced('getDetections', getDetectionsFn) as Queries['getDetections']
 
+const getDocumentPagesFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDocumentPages', data)) as Json)
+export const getDocumentPages = announced('getDocumentPages', getDocumentPagesFn) as Queries['getDocumentPages']
+
 const getDomainIntelFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getDomainIntel', data)) as Json)
@@ -721,6 +726,11 @@ const getRunViewerFilesFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)
   .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerFiles', data)) as Json)
 export const getRunViewerFiles = announced('getRunViewerFiles', getRunViewerFilesFn) as Queries['getRunViewerFiles']
+
+const getRunViewerNavigationFn = createServerFn({ method: 'GET' })
+  .validator((args: unknown[]) => args)
+  .handler(async ({ data }) => (await (await import('./backend')).runForRequest('getRunViewerNavigation', data)) as Json)
+export const getRunViewerNavigation = announced('getRunViewerNavigation', getRunViewerNavigationFn) as Queries['getRunViewerNavigation']
 
 const getRunViewerNetworkFn = createServerFn({ method: 'GET' })
   .validator((args: unknown[]) => args)

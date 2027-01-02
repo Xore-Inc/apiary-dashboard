@@ -51,6 +51,8 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRelatedRuns',
   // Which runs produced a file, and which files they left (APIARY#4663).
   'getDerivations',
+  // What the pages of a captured document show (APIARY#4726).
+  'getDocumentPages',
   'getRunRecords',
   // Two runs of one target (APIARY#4674): only operators start them.
   'getRunComparison',
@@ -68,6 +70,7 @@ export const ADMIN_READS: ReadonlySet<string> = new Set([
   'getRunViewerNetwork',
   'getRunViewerFiles',
   'getRunViewerDebug',
+  'getRunViewerNavigation',
   'getRunViewerPages',
   'getRunViewerBehaviours',
   // The contents of a run's small bundle, as its download (apiary-dashboard#725).

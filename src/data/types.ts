@@ -1,4 +1,5 @@
 import type { CaptureCollectorWire } from '#/data/contracts/operations'
+import type { ObservedNetworkWire } from './contracts/sources'
 import type { OtherSessionList } from './contracts/findings'
 import type {
   RunAttemptWire,
@@ -3096,6 +3097,33 @@ export interface RunViewerRecordsTable {
 
 /** The run viewer's Browser data tab (apiary-dashboard#612, step 5):
  * GET /api/v1/workbench/runs/{id}/viewer/{analyzer_id}/pages. */
+/** One step between a URL run's pages (apiary-dashboard#735). */
+export interface RunViewerStep {
+  key: string
+  from: string | null
+  kind: string
+  kind_label: string
+  title: string
+  url: string
+  at_text: string
+  how: string
+  analysis_href: string | null
+  request_href: string | null
+  /** In the tree; the rows in order of time have none. */
+  children?: RunViewerStep[]
+}
+
+export interface RunViewerNavigation {
+  state: 'recorded' | 'not-kept'
+  /** Why there is nothing to list; empty when there is. */
+  text: string
+  count_text: string
+  omitted_text: string
+  tree: RunViewerStep[]
+  unlinked: RunViewerStep[]
+  rows: RunViewerStep[]
+}
+
 export interface RunViewerPages {
   count: number
   count_text: string
@@ -3116,6 +3144,16 @@ export interface RunViewerPages {
     screenshot: { href: string; alt: string } | null
     screenshots_text: string
     analysis_href: string
+    /** How the page was reached (APIARY#4713); an older backend sends none. */
+    origin?: {
+      state: 'linked' | 'unknown'
+      text: string
+      parent: { listed: boolean; analysis_href: string | null } | null
+      /** The redirects on the way. */
+      via: Array<{ url: string; status: number | null }>
+      via_omitted: number
+    }
+    led_to?: { text: string } | null
   }>
   pager: {
     param: string
@@ -3417,6 +3455,10 @@ export interface IpProfile {
    * connected to it: two independent pipelines agree. Informational; an
    * absent badge means no such corroboration, not benign. */
   confirmedMalicious: boolean
+  /** The networks the events of this address carried, as recorded with them;
+   * empty when the backend names none. */
+  networks: ObservedNetworkWire[]
+  networksComplete: boolean
   events: HoneypotEvent[]
   sensors: CountRow[]
   credentials: CountRow[]

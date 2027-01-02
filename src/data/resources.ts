@@ -103,6 +103,7 @@ import {
   getPayloadAnalysis,
   getPayloadRuns,
   getDerivations,
+  getDocumentPages,
   getRelatedRuns,
   getRunRecords,
   getRunFamilyHints,
@@ -118,6 +119,7 @@ import {
   getRunViewerNetwork,
   getRunViewerFiles,
   getRunViewerDebug,
+  getRunViewerNavigation,
   getRunViewerPages,
   getRunViewerBehaviours,
   getPayloadStatic,
@@ -543,6 +545,12 @@ export const derivationsQuery = resource(
   getDerivations,
   'normal',
 )
+/** The pages of a stored PDF file (APIARY#4726). */
+export const documentPagesQuery = resource(
+  'getDocumentPages',
+  getDocumentPages,
+  'normal',
+)
 /** The runs of other samples related to one run, one page of them
  * (apiary-dashboard#732). */
 export const relatedRunsQuery = resource(
@@ -611,6 +619,12 @@ export const runViewerFilesQuery = resource(
 export const runViewerPagesQuery = resource(
   'getRunViewerPages',
   getRunViewerPages,
+  'normal',
+)
+/** The steps between a URL run's pages (apiary-dashboard#735). */
+export const runViewerNavigationQuery = resource(
+  'getRunViewerNavigation',
+  getRunViewerNavigation,
   'normal',
 )
 /** The run viewer's Actions tab (apiary-dashboard#612). */

@@ -1,6 +1,6 @@
 // Who is looking at the alert and what was decided (APIARY#4709). The backend
 // says what the reader may do and whether it asks for a reason; a viewer gets
-// the state alone. Nothing here silences the alert.
+// the state alone. Only resolving silences the alert, until new evidence.
 import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { FieldStatus } from '@astryxdesign/core/FieldStatus'
@@ -71,6 +71,7 @@ export function AlertReviewPanel({
           ) : null,
         ]}
       </MetadataList>
+      {review.quiet && <Text type="supporting">{review.quiet}</Text>}
       {review.actions && (
         <HStack gap={2} wrap="wrap">
           {review.actions.map((action) => (
