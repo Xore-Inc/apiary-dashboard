@@ -2582,6 +2582,38 @@ export interface RelatedRunRow extends Record<string, unknown> {
   setup: { comparable: boolean; here: string; there: string; text: string }
 }
 
+/** One thing the runs recorded about a DNS name (APIARY#4734). */
+export interface DnsHistoryRow extends Record<string, unknown> {
+  id: string
+  name: string
+  type: string
+  data: string
+  /** The page about the data; only for a recorded real answer. */
+  data_href: string
+  origin:
+    | 'query-only'
+    | 'negative'
+    | 'recorded'
+    | 'synthetic'
+    | 'unknown-origin'
+  origin_label: string
+  first_seen: string
+  last_seen: string
+  records: number
+  records_text: string
+  run_href: string
+}
+
+/** GET /api/v1/dns/history: grouped, counted, paged and worded by the backend,
+ * over the runs the caller may open. */
+export interface DnsHistory {
+  basis: string
+  runs_read: number
+  rows: DnsHistoryRow[]
+  pager: { page: number; pages: number; total: number; size: number }
+  empty_text: string
+}
+
 /** The runs of other samples related to one run (apiary-dashboard#732, GET
  * /api/v1/workbench/runs/{id}/related): found, ranked, paged and worded by
  * the backend. */
@@ -4927,6 +4959,8 @@ export interface Reputation extends Record<string, unknown> {
   sources: RepEntry[]
   /** Null when no source warns or warned. */
   relevance: Relevance | null
+  /** Why no source was asked about it, in the backend's words. */
+  notAsked?: string
 }
 
 /** Whether a warning about an indicator still matters now, in the backend's words (APIARY#4706). */
