@@ -127,6 +127,21 @@ export function backendFetchTls(env: Env = process.env): {
   return result.kind === 'tls' ? { tls: result.options } : {}
 }
 
+/** Every call to the backend goes through here: a redirect is an error, whatever
+ * the caller's init says, and the TLS material goes along. Nothing else calls
+ * the backend (eslint.config.js and backendFetch.test.ts hold that). */
+export function backendFetch(
+  url: string,
+  init: RequestInit & { duplex?: 'half' },
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  return fetchImpl(url, {
+    ...backendFetchTls(),
+    ...init,
+    redirect: 'error',
+  })
+}
+
 /** Names and states only, for the boot log line. */
 export function describeBackendTls(env: Env = process.env): string {
   const result = loadBackendTls(env)

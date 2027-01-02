@@ -15,7 +15,7 @@
 // — it only ever rides as a request header.
 import { mapTiles } from './mapTiles'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { backendFetchTls } from '../server/backendTls'
+import { backendFetch } from '../server/backendTls'
 import { ApiError, asApiError } from './errors'
 import { retryAfterSeconds } from '#/lib/retryAfter'
 import {
@@ -694,8 +694,7 @@ async function raw(
   try {
     response = await limited(endpoint, () => {
       const url = backendURL(path, endpoint, opts.mounted, opts.search)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: credentialHeaders(opts.user, 'GET', url, opts.mounted),
         signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
       })
@@ -953,8 +952,7 @@ async function request<T>(
   let response: Response
   try {
     response = await limited(endpoint, () =>
-      fetch(url.href, {
-        ...backendFetchTls(),
+      backendFetch(url.href, {
         method: opts.method,
         // Only a request that carries a body declares a content type: a
         // bodyless PUT/PATCH declares none, so the tier is not invited to
@@ -1075,8 +1073,7 @@ async function stream(
     // an admin the full feed and a viewer the redacted one. Never the plain
     // actor headers without it: the backend refuses an actor claim with no
     // assertion, which would cut the feed instead of degrading it.
-    response = await fetch(url.href, {
-      ...backendFetchTls(),
+    response = await backendFetch(url.href, {
       headers: credentialHeaders(user, 'GET', url, false, false),
       signal,
     })
@@ -3500,8 +3497,7 @@ export async function streamUpload(
         // The backend checks its form; without one every request is its own.
         idempotency_key: submission,
       })
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         method: 'POST',
         headers: {
           'content-type': 'application/octet-stream',
@@ -3509,7 +3505,7 @@ export async function streamUpload(
           ...credentialHeaders(user, 'POST', url, true),
         },
         body,
-        // @ts-expect-error -- Bun and undici stream a request body only in half-duplex mode.
+        // Bun and undici stream a request body only in half-duplex mode.
         duplex: 'half',
         signal,
       })
@@ -3957,8 +3953,7 @@ export async function streamRunArtifact(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, true)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: { ...credentialHeaders(user, 'GET', url, true), ...ranged },
         signal,
       })
@@ -3982,8 +3977,7 @@ export async function streamDocumentPage(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, false)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: credentialHeaders(user, 'GET', url, false),
         signal,
       })
@@ -4011,8 +4005,7 @@ export async function streamRunRecording(
   try {
     return await limited(endpoint, () => {
       const url = backendURL(path, endpoint, true)
-      return fetch(url.href, {
-        ...backendFetchTls(),
+      return backendFetch(url.href, {
         headers: {
           ...credentialHeaders(user, 'GET', url, true),
           ...(range ? { range } : {}),

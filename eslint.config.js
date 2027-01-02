@@ -20,6 +20,38 @@ export default [
     },
   },
   {
+    // Calls to the backend go through backendFetch (src/server/backendTls.ts),
+    // which refuses redirects.
+    files: ['src/**/*.{ts,tsx}', 'server.ts'],
+    ignores: ['src/server/backendTls.ts', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/backendTls'],
+              importNames: ['backendFetchTls'],
+              message: 'Call the backend with backendFetch.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/data/api.ts', 'src/server/backendContract.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.name=/^(fetch|fetchImpl)$/]',
+          message: 'Call the backend with backendFetch.',
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       'eslint.config.js',
       // TanStack generates this file with its own blanket eslint-disable.
